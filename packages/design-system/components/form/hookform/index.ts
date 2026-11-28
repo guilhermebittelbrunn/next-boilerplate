@@ -2,6 +2,7 @@
 export * from "./hookformDateInput";
 export * from "./hookformImageUpload";
 export * from "./hookformInput";
+export * from "./hookformInputOtp";
 export * from "./hookformInputPassword";
 export * from "./hookformRadioGroup";
 export * from "./hookformSelect";

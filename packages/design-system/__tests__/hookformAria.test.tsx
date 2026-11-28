@@ -2,6 +2,7 @@ import {
     HookFormDateInput,
     HookFormImageUpload,
     HookFormInput,
+    HookFormInputOTP,
     HookFormInputPassword,
     HookFormRadioGroup,
     HookFormSelect,
@@ -15,6 +16,20 @@ import { type UseFormReturn, useForm } from "react-hook-form";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const WHITESPACE = /\s+/;
+
+class NoopObserver {
+    observe() {
+        return;
+    }
+    unobserve() {
+        return;
+    }
+    disconnect() {
+        return;
+    }
+}
+globalThis.ResizeObserver ??=
+    NoopObserver as unknown as typeof globalThis.ResizeObserver;
 
 const ERROR_MESSAGE = "This field needs attention";
 const FIELD = "field";
@@ -55,6 +70,18 @@ const scenarios: Scenario[] = [
     {
         name: "HookFormInput",
         field: <HookFormInput label={LABEL} name={FIELD} />,
+        control: () => screen.getByLabelText(LABEL),
+    },
+    {
+        name: "HookFormInputOTP",
+        field: (
+            <HookFormInputOTP
+                label={LABEL}
+                length={6}
+                name={FIELD}
+                pushPasswordManagerStrategy="none"
+            />
+        ),
         control: () => screen.getByLabelText(LABEL),
     },
     {
@@ -132,9 +159,14 @@ function describingMessages(control: HTMLElement): string[] {
         .map((element) => element.textContent ?? "");
 }
 
-afterEach(() => {
+// input-otp re-reads the selection on timers of up to 50 ms after each change; letting
+// them run before the file ends keeps them from firing after jsdom is torn down.
+const INPUT_OTP_SETTLE_MS = 80;
+
+afterEach(async () => {
     cleanup();
     formApi = undefined;
+    await new Promise((resolve) => setTimeout(resolve, INPUT_OTP_SETTLE_MS));
 });
 
 describe.each(scenarios)("$name", ({ field, control }) => {
