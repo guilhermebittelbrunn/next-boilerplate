@@ -589,6 +589,36 @@ describe("api proxy rate limit", () => {
         expect(checkRateLimitMock).not.toHaveBeenCalled();
     });
 
+    it("counts sending and confirming the email verification code in the strict budget", async () => {
+        const proxy = await loadProxy(APP_ORIGIN);
+        const codePaths = [
+            "/auth/email-verification/code",
+            "/auth/email-verification/code/confirm",
+        ];
+
+        for (const path of codePaths) {
+            await proxy(
+                makeRequest({ origin: APP_ORIGIN, method: "POST", path })
+            );
+        }
+
+        expect(budgetsSpent()).toEqual(codePaths.map(() => "strict"));
+    });
+
+    it("leaves the email verification code status read off both budgets", async () => {
+        const proxy = await loadProxy(APP_ORIGIN);
+
+        await proxy(
+            makeRequest({
+                origin: APP_ORIGIN,
+                method: "GET",
+                path: "/auth/email-verification/code",
+            })
+        );
+
+        expect(checkRateLimitMock).not.toHaveBeenCalled();
+    });
+
     it("matches the contact endpoint exactly, not by prefix", async () => {
         const proxy = await loadProxy(WEB_ORIGIN);
         const neighbours = ["/contact/", "/contact/x", "/contacts"];

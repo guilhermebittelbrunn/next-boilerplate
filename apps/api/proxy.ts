@@ -69,6 +69,11 @@ const securityOptions = buildApiOptions();
  * `/invitations/preview` is public and answers whether a token is live, `/invitations/accept`
  * consumes one. The pending ceiling and the resend interval still hold without a budget.
  *
+ * The email verification code counts only the POST that sends mail and the confirmation,
+ * since the confirm screen reads the challenge every time it opens. Its resend interval,
+ * hourly send ceiling and attempt limit live in the challenge document, so they hold
+ * without `ARCJET_KEY`; the budget only adds a per-address cap on top.
+ *
  * Matched exactly: a neighbour of a listed path falls back to the standard budget.
  */
 const STRICT_RATE_LIMITED_PATHS = [
@@ -81,6 +86,8 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/auth/email-verification/send",
     "/auth/email-verification/confirm",
     "/auth/email-change/confirm",
+    "/auth/email-verification/code",
+    "/auth/email-verification/code/confirm",
     "/files",
     "/account/export",
     "/account/deletion",
@@ -98,6 +105,7 @@ const STRICT_RATE_LIMITED_PATHS = [
 /** Listed paths that count only these methods; every other listed path counts any method. */
 const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/organization/invitations", ["POST"]],
+    ["/auth/email-verification/code", ["POST"]],
 ]);
 
 /** Stripe retries from a handful of addresses; a 429 here is a lost event. */
