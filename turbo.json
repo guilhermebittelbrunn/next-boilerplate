@@ -8,8 +8,11 @@
       "outputs": [],
       "env": []
     },
+    "transit": {
+      "dependsOn": ["^transit"]
+    },
     "typecheck": {
-      "dependsOn": [],
+      "dependsOn": ["transit"],
       "outputs": [],
       "env": []
     },
