@@ -1,4 +1,5 @@
 import { type UserDTO, UserType } from "@repo/sdk/src/types";
+import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import type { UserRecord } from "firebase-admin/auth";
 import type { NextRequest } from "next/server";
@@ -8,6 +9,7 @@ import {
     type ResolvedAuthRequestContext,
     resolveAuthRequestContext,
 } from "@/(shared)/lib/auth-request-context";
+import { requiresEmailCodeVerification } from "@/(shared)/lib/email-verification-code";
 import { assertReadOnlyWhileImpersonating } from "@/(shared)/lib/impersonation-read-only";
 import { resolveApiActor } from "@/(shared)/lib/resolve-api-actor";
 import { userRepository } from "@/(shared)/repositories/user.repository";
@@ -47,6 +49,61 @@ const acceptsCommonSubjectOrOwnAdmin: SubjectCheck = ({
     (subject.type === UserType.ADMIN &&
         !isImpersonating &&
         subject.reference_id === actorUid);
+
+const commonPanelForbidden = () =>
+    Response.json(
+        { error: { code: "COMMON_PANEL_FORBIDDEN" } },
+        { status: HTTP_STATUS.FORBIDDEN }
+    );
+
+type SubjectResolution =
+    | { ok: true; subjectProfile: UserDTO }
+    | { ok: false; response: Response };
+
+async function resolveSubject(
+    acceptsSubject: SubjectCheck,
+    userRecord: UserRecord,
+    authRequest: ResolvedAuthRequestContext
+): Promise<SubjectResolution> {
+    const subjectProfile = await userRepository.findByReferenceId(
+        authRequest.requestUserId
+    );
+
+    if (
+        !(
+            subjectProfile &&
+            acceptsSubject({
+                subject: subjectProfile,
+                actorUid: userRecord.uid,
+                isImpersonating: authRequest.isImpersonating,
+            })
+        )
+    ) {
+        return { ok: false, response: commonPanelForbidden() };
+    }
+
+    // Without impersonation the subject is the actor, so the fresh Firebase record and the
+    // profile describe the same account. An admin impersonating operates read-only and is
+    // never held back by the subject's unconfirmed address.
+    if (
+        !authRequest.isImpersonating &&
+        requiresEmailCodeVerification({
+            email: userRecord.email,
+            emailVerified: userRecord.emailVerified,
+            type: subjectProfile.type,
+        })
+    ) {
+        return {
+            ok: false,
+            response: Response.json(
+                { error: { code: "AUTH_EMAIL_VERIFICATION_REQUIRED" } },
+                { status: HTTP_STATUS.FORBIDDEN }
+            ),
+        };
+    }
+
+    return { ok: true, subjectProfile };
+}
 
 function guardSubject<TRouteContext extends RouteContext>(
     acceptsSubject: SubjectCheck,
@@ -90,25 +147,15 @@ function guardSubject<TRouteContext extends RouteContext>(
             return readOnlyRefusal;
         }
 
-        const subjectProfile = await userRepository.findByReferenceId(
-            resolved.data.requestUserId
+        const subject = await resolveSubject(
+            acceptsSubject,
+            userRecord,
+            resolved.data
         );
-
-        if (
-            !(
-                subjectProfile &&
-                acceptsSubject({
-                    subject: subjectProfile,
-                    actorUid: userRecord.uid,
-                    isImpersonating: resolved.data.isImpersonating,
-                })
-            )
-        ) {
-            return Response.json(
-                { error: { code: "COMMON_PANEL_FORBIDDEN" } },
-                { status: 403 }
-            );
+        if (!subject.ok) {
+            return subject.response;
         }
+        const { subjectProfile } = subject;
 
         // The actor, never the subject: an admin opening someone's screen is the one using
         // the product, and stamping the subject would mark a dormant account as active

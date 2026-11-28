@@ -143,6 +143,7 @@ describe("GET /auth/me", () => {
         expect(response.status).toBe(HTTP_STATUS.OK);
         expect(Object.keys(body.data).sort()).toEqual([
             "email",
+            "emailVerificationRequired",
             "onboarding",
             "preferences",
             "type",
@@ -154,6 +155,7 @@ describe("GET /auth/me", () => {
             email: `${ADMIN_UID}@example.com`,
             preferences: null,
             onboarding: null,
+            emailVerificationRequired: false,
         });
     });
 

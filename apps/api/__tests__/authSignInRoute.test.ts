@@ -61,6 +61,7 @@ const SESSION_USER = {
     email: EMAIL,
     preferences: { theme: "dark", locale: "pt-br" },
     onboarding: { step: "profile", completedAt: null },
+    emailVerificationRequired: false,
 };
 
 function request(body?: string): Request {
