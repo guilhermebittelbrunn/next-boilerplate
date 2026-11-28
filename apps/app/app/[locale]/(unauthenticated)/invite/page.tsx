@@ -2,8 +2,9 @@ import { getTranslations } from "@repo/internationalization/server";
 import { resolveLocale } from "@repo/internationalization/utils";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getAppSessionUser } from "@/lib/server/authSession";
+import { resolveEmailVerificationRedirect } from "@/lib/server/emailVerification";
 import { isOrganizationMembersEnabled } from "@/shared/lib/organizationMembersEnabled";
 import { InvitationAcceptance } from "./components/InvitationAcceptance";
 
@@ -34,9 +35,21 @@ export const generateMetadata = async ({
     return createMetadata(dictionary.apps.app.pages.invitation.meta);
 };
 
-export default async function InvitePage({ searchParams }: InvitePageProps) {
+export default async function InvitePage({
+    params,
+    searchParams,
+}: InvitePageProps) {
     if (!isOrganizationMembersEnabled()) {
         notFound();
+    }
+
+    // Accepting runs behind the common panel guard, which refuses an unconfirmed address:
+    // the person confirms first and comes back here through `?redirect=`.
+    const { locale } = await params;
+    const emailVerificationPath =
+        await resolveEmailVerificationRedirect(locale);
+    if (emailVerificationPath) {
+        redirect(emailVerificationPath);
     }
 
     const [{ token }, sessionUser] = await Promise.all([

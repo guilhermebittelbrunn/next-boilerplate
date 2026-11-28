@@ -9,6 +9,7 @@ import {
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getServerApiClient } from "@/lib/server/apiServerClient";
+import { resolveEmailVerificationRedirect } from "@/lib/server/emailVerification";
 import { resolvePendingOnboarding } from "@/lib/server/onboarding";
 import { isImpersonating } from "@/lib/server/panelSnapshot";
 import { resolveOnboardingDestination } from "@/shared/lib/onboarding";
@@ -41,6 +42,12 @@ export default async function OnboardingPage({
         typeof rawRedirect === "string" ? rawRedirect : null,
         locale
     );
+
+    const emailVerificationPath =
+        await resolveEmailVerificationRedirect(locale);
+    if (emailVerificationPath) {
+        redirect(emailVerificationPath);
+    }
 
     const pendingOnboarding = await resolvePendingOnboarding();
     if (!pendingOnboarding) {
