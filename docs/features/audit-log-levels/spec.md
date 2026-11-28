@@ -67,7 +67,7 @@ um nível que os distinga das operações sensíveis, filtrável na tela.
   - E-mail confirmado: `POST /auth/email-verification/confirm`
     (`apps/api/app/(routes)/auth/email-verification/confirm/route.ts:27-58`). A rota não é autenticada (usa o
     `oobCode`), então o ator sai do e-mail que o código confirma. Se a spec
-    [`signup-email-verification`](../../../specs/features/signup-email-verification.md) entrar antes, a confirmação por código vira
+    [`signup-email-verification`](../signup-email-verification/spec.md) entrar antes, a confirmação por código vira
     um segundo ponto para o mesmo evento.
 - LGPD: a exclusão de conta já anonimiza a trilha inteira do titular, qualquer que seja a ação
   (`apps/api/(shared)/lib/account-erasure.ts:227`), e a exportação do titular já inclui os eventos dele, com

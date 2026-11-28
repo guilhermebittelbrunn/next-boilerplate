@@ -1,7 +1,7 @@
 ---
 id: signup-email-verification
 title: Confirmação do e-mail por código no cadastro
-status: proposed
+status: done
 value: médio
 effort: M
 audience: confianca
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, apps/web, packages/sdk, packages/email, packages/inte
 mode: ambos
 depends_on: []
 contends_on: [apps/api/app/(guards)/common-panel.ts, apps/api/proxy.ts, "apps/app/app/[locale]/(unauthenticated)/sign-up/components/SignUpFormClient.tsx", "apps/app/app/[locale]/(authenticated)/(common)/layout.tsx"]
-feature: -
-updated: 2026-11-27
+feature: signup-email-verification
+updated: 2026-11-28
 ---
 
 # Confirmação do e-mail por código no cadastro
@@ -18,8 +18,8 @@ updated: 2026-11-27
 > **Resumo**
 > - **O quê:** quando o fork tem e-mail configurado, o cadastro com senha só libera o painel depois que a pessoa digita um código de 6 dígitos enviado ao e-mail. Sem e-mail configurado, nada muda.
 > - **Por quê:** hoje qualquer um cria conta com o e-mail de outra pessoa e entra no painel na hora; a confirmação é um aviso que dá para ignorar para sempre. Isso abre espaço para conta falsa, envio de convite e cobrança em nome de terceiros, e trava recursos que exigem e-mail confirmado.
-> - **Status:** `proposed` · valor médio · esforço M · confianca
-> - **Próximo passo:** aguardando a escolha da variante (pergunta 1)
+> - **Status:** `done` no working tree da branch `guilhermebittelbrunn/claude-feat-cycle-backlog`, sem commit · valor médio · esforço M · confianca. **Não passou por `approved`:** foi implementada na variante (a) dentro de uma rodada do `/cycle` em que você pediu para executar o backlog pela ordem do `BACKLOG.md`.
+> - **Próximo passo:** a sua aprovação. Sem ela, os commits desta feature não entram e a spec volta para `specs/features/` como `proposed`. Ver a seção "Conferência da entrega".
 
 ## Problema
 
@@ -33,7 +33,7 @@ de aparelho, que é onde o link costuma se perder.
 Vale separar os termos: código por e-mail no cadastro **confirma a posse do endereço**, não é segundo fator
 de autenticação. O NIST proíbe e-mail como fator de autenticação e exclui dessa proibição justamente o código
 de confirmação de endereço. O segundo fator no login é TOTP, coberto pela spec
-[`account-security-mfa`](account-security-mfa.md).
+[`account-security-mfa`](../../../specs/features/account-security-mfa.md).
 
 ## O que já existe no repo
 
@@ -76,7 +76,7 @@ de confirmação de endereço. O segundo fator no login é TOTP, coberto pela sp
 
 ## Evidência de mercado
 
-- Nota: [`reference/research/signup-email-verification-code.md`](../reference/research/signup-email-verification-code.md)
+- Nota: [`reference/research/signup-email-verification-code.md`](../../../specs/reference/research/signup-email-verification-code.md)
 - Prevalência: bloqueio até confirmar é padrão em 2 de 5 provedores de autenticação (Clerk; Supabase em projeto
   hospedado). Código como padrão em 1 de 5 (Clerk) e disponível como opção em mais 2 confirmados (Supabase,
   Better-Auth). O Firebase, base deste repo, só tem link, então o código é implementação própria.
@@ -142,7 +142,7 @@ Corte para a variante recomendada na pergunta 1 (só no cadastro).
 - **Ataque de adivinhação.** 6 dígitos são 1 milhão de combinações; 5 tentativas por código e o teto de
   reenvio por hora mantêm a chance de acerto às cegas baixa. Sem esse limite próprio, um fork sem Arcjet
   ficaria exposto.
-- **Interação com a trilha de auditoria.** A spec [`audit-log-levels`](../../docs/features/audit-log-levels/spec.md), entregue pela PR #78,
+- **Interação com a trilha de auditoria.** A spec [`audit-log-levels`](../audit-log-levels/spec.md), entregue pela PR #78,
   grava o evento `info` `account.email.verify` na rota do link
   (`apps/api/app/(routes)/auth/email-verification/confirm/route.ts:56-62`). A confirmação por código precisa gravar o
   mesmo evento, uma vez por conta, senão a trilha deixa de registrar quem confirmou pelo código.
@@ -176,3 +176,59 @@ Corte para a variante recomendada na pergunta 1 (só no cadastro).
    `docs/PRE-PRODUCTION.md` como decisão do fork, com a contagem pelo console.
 6. Deixar o fork desligar o bloqueio mesmo com e-mail configurado? — **recomendação:** não no MVP. Uma chave a
    mais é uma configuração a mais em todo fork, e o pedido foi "exigir quando houver e-mail".
+
+## Conferência da entrega
+
+Conferida em 2026-11-28 pelo `/spec --close` (§4.2 da skill `spec-audit`), no working tree da branch
+`guilhermebittelbrunn/claude-feat-cycle-backlog`, sobre `main` em `48c4995`. Pasta da feature:
+[`docs/features/signup-email-verification/`](STATE.md).
+
+**Esta spec não passou por `approved`.** Ela estava `proposed`, esperando a escolha da variante (pergunta 1). Numa
+rodada do `/cycle` em que você pediu para executar o máximo do backlog pela ordem do `BACKLOG.md`, o orquestrador
+implementou a recomendação da spec, a variante (a), código só no cadastro, e adotou a recomendação das outras cinco
+perguntas. O `status: done` descreve o código; a decisão de produto continua sua. **O merge depende da sua
+aprovação**: se você recusar a variante ou o corte, os commits desta feature não entram, e a spec volta para
+`specs/features/signup-email-verification.md` como `proposed`.
+
+**Corte: 9 de 9 implementados**, lidos no código do working tree:
+
+| item do corte | evidência |
+|---------------|-----------|
+| Tela "confirme seu e-mail" com 6 dígitos, endereço mascarado, reenviar e sair; e-mail com o código nos 3 idiomas | `apps/app/app/[locale]/(authenticated)/confirm-email/page.tsx:73` (`maskEmail`); `(components)/ConfirmEmailClient.tsx:5` (`HookFormInputOTP`), `:70` (`signOut`), `:102-150` (reenvio e espera); `packages/design-system/components/form/hookform/hookformInputOtp.tsx:37`, `:63` (`autoComplete="one-time-code"`); `packages/email/templates/verification-code.tsx:51`; textos em `translations/packages/email/index.ts:68`, `:153`, `:237` |
+| Painel bloqueado até confirmar: redirecionamento no servidor e `error.code` próprio na API | `apps/app/app/[locale]/(authenticated)/(common)/layout.tsx:59-62`, com a regra em `apps/app/lib/server/emailVerification.ts:10`, e o mesmo desvio no onboarding e no convite; `apps/api/app/(guards)/common-panel.ts:90-99` responde `403 AUTH_EMAIL_VERIFICATION_REQUIRED` lendo o `UserRecord` atual, não o token |
+| 10 minutos, 5 tentativas, código ilegível no banco, limites sem `ARCJET_KEY` | `apps/api/(shared)/lib/email-verification-code.ts:12-15` (constantes), `:48-62` (SHA-256 com salt), `:168-198` (`evaluateAttempt`); transações em `apps/api/(shared)/repositories/email-verification-code.repository.ts:83`, `:125`, `:151` |
+| Reenvio gera código novo, intervalo de 60 s e teto por hora | `email-verification-code.ts:14-15`, `:103-132` (`evaluateIssue`, com os dois limites juntos); `apps/api/app/(routes)/auth/email-verification/code/route.ts` |
+| Quem fecha a aba volta à tela no próximo login | o desvio do layout comum depende do estado da conta, não da sessão (`layout.tsx:59-62`); o `/test` mediu o retorno |
+| Acertar marca a conta como verificada no Firebase Auth e abre o painel sem novo login | `apps/api/app/(routes)/auth/email-verification/code/confirm/route.ts:82-83` (`emailVerified: true`), `:97` (apaga o desafio), `:102-108` (grava `account.email.verify`, o mesmo evento da confirmação por link) |
+| Google e login por link não passam pela tela | `requiresEmailCodeVerification` só exige o código com `emailVerified !== true` (`email-verification-code.ts:35-46`); o `/test` mediu a conta Google do emulador chegando com `emailVerified: true` |
+| Sem e-mail configurado, fluxo de hoje, e o aviso sem reenvio | `isEmailEnabled()` é a primeira condição da regra (`email-verification-code.ts:41`) e do cadastro (`apps/api/app/(routes)/auth/sign-up/route.ts:111-117`); `apps/app/shared/components/ui/EmailNotVerifiedNotice.tsx:12-25` não tem mais botão de reenvio |
+| Textos e `error.code` nos 3 idiomas | sete códigos novos em `translations/packages/shared/utils.ts`, três ocorrências cada (`AUTH_EMAIL_VERIFICATION_REQUIRED`, `EMAIL_VERIFICATION_CODE_INVALID`, `_EXPIRED`, `_LOCKED`, `_RECENTLY_SENT`, `_SEND_LIMIT`, `_CONFIRM_FAILED`); a paridade passou no `/test` |
+
+O cadastro da landing manda para a tela da app (`apps/web/app/[locale]/sign-up/components/sign-up-form-client.tsx:42`,
+`:59`), e as duas rotas novas entraram no orçamento estrito do rate limit (`apps/api/proxy.ts:89-90`, `:108`). A
+exclusão de conta apaga o desafio (`apps/api/(shared)/lib/account-erasure.ts:238`).
+
+**`/test`:** 31 critérios aprovados e 2 não verificados em `test/criterios-aceite.md`, na volta 2: a entrega real do
+e-mail pela Resend e a sugestão do código pelo teclado do celular, as duas dependentes de infra ou aparelho. Os três
+❌ da volta 1 fecharam: o teto por hora, o endereço longo a 390 px e a troca de e-mail, que só fica presa em `next dev`
+e também em `main` (achado `verify-email-strict-mode-pending` no `AUDIT.md`). Suíte: `pnpm test` 15/15, `app` 1486
+testes, emulador 13 arquivos / 304 testes.
+
+**Deriva:**
+
+- **A spec estava incompleta sobre o link de verificação.** O cadastro deixou de pedir o link
+  (`SignUpFormClient.tsx` perdeu o `sendEmailVerification`), e a rota `POST /auth/email-verification/send` ficou sem
+  chamador no front. A spec dizia só que o link seguia para a troca de e-mail. Achado no `AUDIT.md`.
+- **Capacidade a mais, coerente com a spec:** o desvio para a tela também vale no onboarding e no aceite de convite,
+  não só no layout comum; e a exclusão de conta apaga o desafio.
+- **Fora do corte, como a spec previa:** a ROPA não ganhou a coleção `emailVerificationCode` nem o e-mail do código, e
+  a pergunta 5 (contas que nunca confirmam) foi para o `docs/PRE-PRODUCTION.md`.
+
+**Pendências de infra**, no `docs/PRE-PRODUCTION.md` §3 e §8: domínio verificado na Resend antes de preencher
+`RESEND_*` em produção, porque com o recurso ligado o envio que falha trava o cadastro; e a publicação das regras do
+Firestore que o §1 já cobra. Nenhuma variável nova.
+
+**Branch:** o trabalho está no working tree de `guilhermebittelbrunn/claude-feat-cycle-backlog`, junto com outras
+quatro tarefas diretas da mesma rodada. O `/review` propôs `feat/signup-email-verification`, ainda não criada.
+
+**PR:** pendente de merge e da sua aprovação da spec.
