@@ -94,11 +94,10 @@ const CREDENTIALS = {
     password: "oito-car",
 };
 const BAD_REQUEST_STATUS = 400;
-const SERVICE_UNAVAILABLE_STATUS = 503;
 const FRESH_ID_TOKEN = "fresh-id-token";
 
 type SignInOptions = {
-    onSuccess: (credential: unknown) => Promise<void>;
+    onSuccess: (credential: unknown) => void;
 };
 
 function renderAndCaptureSignUp(): CapturedMutation {
@@ -168,7 +167,10 @@ describe("web SignUpFormClient", () => {
 
         await createAccount.mutationFn(CREDENTIALS);
 
-        expect(signUpApiMock).toHaveBeenCalledWith(CREDENTIALS);
+        expect(signUpApiMock).toHaveBeenCalledWith({
+            ...CREDENTIALS,
+            locale: "en",
+        });
     });
 
     it("signs in with the same credentials once the account exists", () => {
@@ -182,53 +184,12 @@ describe("web SignUpFormClient", () => {
         );
     });
 
-    it("asks for the verification e-mail with the new account's token once the sign-in succeeds", async () => {
+    it("leaves the confirmation to the code the API sends: no link is requested and no header is written", () => {
         const options = signInOptionsAfterSignUp();
 
-        await options.onSuccess(
+        options.onSuccess(
             credentialWithToken(() => Promise.resolve(FRESH_ID_TOKEN))
         );
-
-        expect(setAuthorizationHeaderMock).toHaveBeenCalledWith(FRESH_ID_TOKEN);
-        expect(sendEmailVerificationMock).toHaveBeenCalledWith({
-            locale: "en",
-        });
-        expect(
-            setAuthorizationHeaderMock.mock.invocationCallOrder[0]
-        ).toBeLessThan(
-            sendEmailVerificationMock.mock.invocationCallOrder[0] ?? 0
-        );
-    });
-
-    it("finishes the sign-up silently when the API has no e-mail provider configured", async () => {
-        const consoleErrorSpy = vi.spyOn(console, "error");
-        sendEmailVerificationMock.mockRejectedValue(
-            apiError("EMAIL_NOT_CONFIGURED", SERVICE_UNAVAILABLE_STATUS)
-        );
-        const options = signInOptionsAfterSignUp();
-
-        await expect(
-            options.onSuccess(
-                credentialWithToken(() => Promise.resolve(FRESH_ID_TOKEN))
-            )
-        ).resolves.toBeUndefined();
-
-        expect(sendEmailVerificationMock).toHaveBeenCalledTimes(1);
-        expect(errorAlertMock).not.toHaveBeenCalled();
-        expect(consoleErrorSpy).not.toHaveBeenCalled();
-        consoleErrorSpy.mockRestore();
-    });
-
-    it("skips the verification request when the new account's token cannot be read", async () => {
-        const options = signInOptionsAfterSignUp();
-
-        await expect(
-            options.onSuccess(
-                credentialWithToken(() =>
-                    Promise.reject(new Error("token unavailable"))
-                )
-            )
-        ).resolves.toBeUndefined();
 
         expect(setAuthorizationHeaderMock).not.toHaveBeenCalled();
         expect(sendEmailVerificationMock).not.toHaveBeenCalled();

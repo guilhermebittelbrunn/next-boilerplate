@@ -17,17 +17,19 @@ import type { SignUpRequest } from "@repo/sdk/src/actions/auth/action";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { useMutation } from "@tanstack/react-query";
-import type { UserCredential } from "firebase/auth";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { FcGoogle } from "react-icons/fc";
+import { env } from "@/env";
 import { apiClient } from "@/shared/lib/client";
 import {
     buildSignUpSchema,
     type SignUpFormValues,
 } from "../validations/signUp";
+
+const TRAILING_SLASHES = /\/+$/;
 
 export const SignUpFormClient = () => {
     const router = useRouter();
@@ -36,29 +38,32 @@ export const SignUpFormClient = () => {
     const { signIn, signInWithGoogle, loading: authLoading, user } = useAuth();
     const trackEvent = useAnalyticsEvent();
 
-    // The account already exists when this runs, so a refused or failed request (an API
-    // without an e-mail provider answers 503) must not turn the sign-up into an error.
-    const requestVerificationEmail = async (credential: UserCredential) => {
-        const accessToken = await credential.user
-            .getIdToken()
-            .catch(() => null);
-        if (!accessToken) {
-            return;
-        }
-        apiClient.setAuthorizationHeader(accessToken);
-        await apiClient.authApi
-            .sendEmailVerification({ locale })
-            .catch(() => null);
-    };
+    const confirmEmailUrl = env.NEXT_PUBLIC_APP_URL
+        ? `${env.NEXT_PUBLIC_APP_URL.replace(TRAILING_SLASHES, "")}/${locale}/confirm-email`
+        : null;
 
     const createAccount = useMutation({
         mutationFn: (credentials: SignUpRequest) =>
-            apiClient.authApi.signUp(credentials),
+            apiClient.authApi.signUp({ ...credentials, locale }),
         onError: (error) =>
             errorAlert(handleClientError(new FormattedError(error, locale))),
-        onSuccess: (_created, credentials) => {
+        onSuccess: (created, credentials) => {
             trackEvent(ANALYTICS_EVENT.signUp, { method: "email" });
-            signIn.mutate(credentials, { onSuccess: requestVerificationEmail });
+            signIn.mutate(
+                { email: credentials.email, password: credentials.password },
+                {
+                    // The code screen lives in the app. Without its address the visitor
+                    // stays here and meets that screen on the first visit to the panel.
+                    onSuccess: () => {
+                        if (
+                            created.emailVerificationRequired &&
+                            confirmEmailUrl
+                        ) {
+                            window.location.assign(confirmEmailUrl);
+                        }
+                    },
+                }
+            );
         },
     });
 
