@@ -8,11 +8,13 @@ import {
     actionLinkPreviewData,
     contactPreviewData,
     emailChangeNoticePreviewData,
+    verificationCodePreviewData,
     welcomePreviewData,
 } from "../preview-data";
 import { actionLinkEmail } from "../templates/action-link";
 import { contactEmail } from "../templates/contact";
 import { emailChangeNoticeEmail } from "../templates/email-change-notice";
+import { verificationCodeEmail } from "../templates/verification-code";
 import { welcomeEmail } from "../templates/welcome";
 
 const templates = [
@@ -20,6 +22,7 @@ const templates = [
     { template: actionLinkEmail, data: actionLinkPreviewData },
     { template: contactEmail, data: contactPreviewData },
     { template: emailChangeNoticeEmail, data: emailChangeNoticePreviewData },
+    { template: verificationCodeEmail, data: verificationCodePreviewData },
 ] as const;
 
 const renderFor = (
@@ -34,7 +37,12 @@ const renderFor = (
     );
 
 /** Everything except `contact`, which is addressed to whoever runs the product. */
-const userFacingTemplates = [templates[0], templates[1], templates[3]] as const;
+const userFacingTemplates = [
+    templates[0],
+    templates[1],
+    templates[3],
+    templates[4],
+] as const;
 
 const accountFooter = (locale: (typeof locales)[number]) =>
     interpolate(emailCopy(locale).layout.footerNote, {
@@ -275,6 +283,53 @@ describe("email-change-notice template", () => {
             emailCopy("en").layout.supportNote.split("{")[0]
         );
     });
+});
+
+describe("verification-code template", () => {
+    it.each(locales)(
+        "renders the %s copy with the code and its validity, and no other locale",
+        async (locale) => {
+            const html = await renderFor(templates[4], locale);
+            const copy = emailCopy(locale).verificationCode;
+
+            expect(html).toContain(verificationCodePreviewData.code);
+            expect(html).toContain(copy.body);
+            expect(html).toContain(copy.ignoreNote);
+            expect(html).toContain(
+                interpolate(copy.expiry, {
+                    minutes: verificationCodePreviewData.expiresInMinutes,
+                })
+            );
+            for (const other of locales.filter((item) => item !== locale)) {
+                expect(html).not.toContain(
+                    emailCopy(other).verificationCode.body
+                );
+            }
+        }
+    );
+
+    it("carries no link: the code is typed, never clicked", async () => {
+        const html = await renderFor(templates[4], "pt-br");
+
+        expect(html).not.toContain("href=");
+    });
+
+    it.each(locales)(
+        "resolves the %s subject from the dictionary, without the code",
+        (locale) => {
+            const subject = verificationCodeEmail.subject(
+                emailCopy(locale),
+                verificationCodePreviewData
+            );
+
+            expect(subject).toBe(
+                interpolate(emailCopy(locale).verificationCode.subject, {
+                    brand: getBrand().name,
+                })
+            );
+            expect(subject).not.toContain(verificationCodePreviewData.code);
+        }
+    );
 });
 
 describe("contact template", () => {

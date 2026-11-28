@@ -1,6 +1,7 @@
 import type { ActionLinkData } from "./templates/action-link";
 import type { ContactData } from "./templates/contact";
 import type { EmailChangeNoticeData } from "./templates/email-change-notice";
+import type { VerificationCodeData } from "./templates/verification-code";
 import type { WelcomeData } from "./templates/welcome";
 
 export const welcomePreviewData: WelcomeData = {
@@ -23,4 +24,10 @@ export const contactPreviewData: ContactData = {
 export const emailChangeNoticePreviewData: EmailChangeNoticeData = {
     name: "Jane Smith",
     newEmail: "jane.new@example.com",
+};
+
+export const verificationCodePreviewData: VerificationCodeData = {
+    name: "Jane Smith",
+    code: "048213",
+    expiresInMinutes: 10,
 };
