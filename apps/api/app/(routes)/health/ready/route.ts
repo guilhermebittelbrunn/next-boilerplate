@@ -1,4 +1,5 @@
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
+import { methodNotAllowed } from "@/(shared)/lib/method-not-allowed";
 import { probeDatabase } from "@/(shared)/lib/readiness";
 
 export const dynamic = "force-dynamic";
@@ -19,3 +20,10 @@ export const GET = async (): Promise<Response> => {
 
     return Response.json({ data: { ready: true } }, { status: HTTP_STATUS.OK });
 };
+
+const rejectMethod = methodNotAllowed(["GET"]);
+
+export const POST = rejectMethod;
+export const PUT = rejectMethod;
+export const PATCH = rejectMethod;
+export const DELETE = rejectMethod;
