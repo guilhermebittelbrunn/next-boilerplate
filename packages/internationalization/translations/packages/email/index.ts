@@ -65,6 +65,15 @@ export const emailTranslations = {
             body: "Recebemos um pedido para trocar o e-mail da sua conta para {newEmail}. Nada muda até alguém abrir o link enviado a esse endereço.",
             advice: "Se não foi você, troque sua senha agora e fale com o suporte.",
         },
+        verificationCode: {
+            subject: "Seu código de confirmação em {brand}",
+            preview: "Use este código para confirmar seu e-mail em {brand}",
+            title: "Olá, {name}",
+            body: "Digite o código abaixo na tela de confirmação para terminar o cadastro.",
+            expiry: "O código vale por {minutes} minutos.",
+            ignoreNote:
+                "Se você não criou uma conta, ignore este e-mail — nada será alterado.",
+        },
         contact: {
             subject: "Nova mensagem do formulário de contato",
             preview: "Nova mensagem de {name}",
@@ -141,6 +150,15 @@ export const emailTranslations = {
             body: "We received a request to change the email of your account to {newEmail}. Nothing changes until someone opens the link sent to that address.",
             advice: "If this was not you, change your password now and contact support.",
         },
+        verificationCode: {
+            subject: "Your confirmation code for {brand}",
+            preview: "Use this code to confirm your email at {brand}",
+            title: "Hi, {name}",
+            body: "Enter the code below on the confirmation screen to finish signing up.",
+            expiry: "The code is valid for {minutes} minutes.",
+            ignoreNote:
+                "If you did not create an account, ignore this email — nothing will change.",
+        },
         contact: {
             subject: "New message from the contact form",
             preview: "New message from {name}",
@@ -215,6 +233,15 @@ export const emailTranslations = {
             title: "Hola, {name}",
             body: "Recibimos una solicitud para cambiar el correo de tu cuenta a {newEmail}. Nada cambia hasta que alguien abra el enlace enviado a esa dirección.",
             advice: "Si no fuiste tú, cambia tu contraseña ahora y contacta con soporte.",
+        },
+        verificationCode: {
+            subject: "Tu código de confirmación en {brand}",
+            preview: "Usa este código para confirmar tu correo en {brand}",
+            title: "Hola, {name}",
+            body: "Escribe el código de abajo en la pantalla de confirmación para terminar el registro.",
+            expiry: "El código es válido por {minutes} minutos.",
+            ignoreNote:
+                "Si no creaste una cuenta, ignora este correo — no se cambiará nada.",
         },
         contact: {
             subject: "Nuevo mensaje del formulario de contacto",
