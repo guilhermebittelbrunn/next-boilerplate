@@ -347,7 +347,7 @@ Sem e-mail, quem esquece a senha perde a conta: o pedido de redefinição respon
 1. Crie a conta, adicione o domínio de envio e publique os registros SPF e DKIM no DNS.
 2. `RESEND_TOKEN` (`re_…`) e `RESEND_FROM` **só na `api`**. Ela envia os e-mails de conta e também os do
    formulário de contato da landing, que chama `POST /contact` da API e entrega no próprio `RESEND_FROM`.
-   `app` e `web` validam as duas se estiverem preenchidas, mas não enviam nada.
+   A `app` valida as duas se estiverem preenchidas, mas não envia nada; a `web` não as lê.
 3. `NEXT_PUBLIC_APP_URL` na `api`, apontando para o painel: é a base dos links de redefinição de senha e de
    verificação de e-mail.
 
@@ -484,7 +484,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
-| `RESEND_TOKEN` · `RESEND_FROM` | api (app e web só validam) | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente e a caixa que recebe o formulário de contato | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
+| `RESEND_TOKEN` · `RESEND_FROM` | api (app só valida) | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente e a caixa que recebe o formulário de contato | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
