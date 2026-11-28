@@ -448,6 +448,20 @@ contestar a troca. O comportamento do Firebase de produção nesse fluxo nunca f
 no emulador para três pontos (conferir o código sem gastá-lo, o link pendente deixar de valer depois que
 outro é aplicado, e o gerador recusar endereço em uso).
 
+Com a Resend configurada, **o cadastro passa a depender da entrega**: a conta comum criada com senha só
+entra no painel depois de digitar o código de 6 dígitos que chega por e-mail. Uma chave da Resend com o
+domínio ainda não verificado só entrega para o endereço do dono da conta Resend, e qualquer outra pessoa fica
+presa na tela do código. A ordem é verificar o domínio e só então preencher `RESEND_FROM` e `RESEND_TOKEN` no
+ambiente de produção. Sem as duas variáveis o cadastro funciona como antes, sem código. Depois de configurar,
+rode o ciclo uma vez: cadastrar → receber o código → digitar → entrar no painel. A entrega real do código
+nunca foi medida; o fluxo foi validado no emulador com o desafio gravado direto no Firestore.
+
+Ligar a Resend vale também para as contas que já existem: toda conta comum com o e-mail ainda não
+confirmado, inclusive as criadas pelo admin, cai na tela do código no próximo acesso e pede um código por lá.
+Enquanto não confirma, a conta não alcança a exportação nem a exclusão pela área de conta, que rodam atrás do
+mesmo guard. Conta que nunca confirma não é apagada sozinha: decida no fork se o admin vai excluí-las pela
+área admin, e conte quantas são no console do Firebase Authentication antes de ligar a Resend.
+
 ### 4. As chaves que os links de ação carregam
 
 - [ ] `FIREBASE_WEB_API_KEY` — a API confirma a redefinição de senha, a verificação de e-mail e a troca de
@@ -856,6 +870,11 @@ O cadastro também fica sem trava. `POST /auth/sign-up` cria a conta pelo Admin 
 limite do Firebase de 100 contas por hora por IP (esse limite vale para a criação pelo cliente). Sem
 `ARCJET_KEY`, um script cria contas pela API até o Firebase recusar por cota do projeto.
 
+O código de confirmação do cadastro não depende da chave: o intervalo de 60 segundos entre envios, o teto de
+5 envios por hora e as 5 tentativas por código moram no documento do desafio. A chave só soma o limite por
+IP. Cada cadastro, porém, manda um e-mail com o código, então o cadastro sem trava também gasta cota da
+Resend.
+
 Uma chave sem o prefixo `ajkey_` tem efeito diferente em cada app. Na `api` ela conta como ausente: o limite
 vira no-op e o boot registra um `console.error`, sem imprimir o valor. Em `app` e `web` o build falha em
 "Collecting page data" com `Invalid environment variables`, e na Vercel o deploy anterior continua no ar.
@@ -865,7 +884,7 @@ limite, não só as rotas de autenticação, e o aviso do boot diz isso.
 
 - [ ] Conferir o plano do Arcjet contra o volume novo
 
-Com a chave, o orçamento padrão consulta o Arcjet em toda requisição mutável da API, além das 21 rotas da
+Com a chave, o orçamento padrão consulta o Arcjet em toda requisição mutável da API, além das 23 rotas da
 lista estrita. A landing também passa a consultar o Arcjet em toda página que serve, para o bloqueio de bot
 do proxy. A cota do plano gratuito não foi medida; confira no painel do Arcjet se as escritas do fork **e o
 tráfego da landing** cabem nela antes de ligar a chave em produção.
