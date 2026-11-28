@@ -147,8 +147,9 @@ O que ficou de fora, e por quê:
 valendo pelo roteiro e pelo gate. A conexão é por pessoa (`claude mcp add --scope user …`, ver
 [`DESIGN.md`](DESIGN.md#1-as-skills-e-quando-usar-cada-uma)); nenhuma chave entra no repositório.
 
-O Founder Skill grava o que produz numa pasta `founder/` na raiz do projeto. Num fork, esse material é
-decisão de produto e pode ser versionado junto de `docs/product/`; no boilerplate ele não existe.
+O Founder Skill grava o que produz numa pasta `founder/` na raiz do projeto, e o `.gitignore` ignora
+`/founder/` por padrão: plano de negócio, preço e custos não entram num commit por descuido. Num fork em
+que esse material é decisão de produto, remova a linha para versioná-lo junto de `docs/product/`.
 
 Para atualizar uma delas, baixe a versão nova num diretório temporário, leia o diff (principalmente
 scripts e hooks), copie por cima da pasta em `.claude/skills/` e atualize a linha da tabela.

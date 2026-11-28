@@ -305,6 +305,9 @@ docs/delivery/reports/**/screenshots/
 # Saída da skill brag-slim (roteiro, quadros, trilha). Os entregáveis finais são copiados
 # para apps/web/public/showcase/ e versionados lá.
 brag-output*/
+# Saída das skills founder-* (plano de negócio, números, painel de compradores). Ignorada
+# por padrão; o fork que quiser versionar esse material remove esta linha.
+/founder/
 # Logs das execuções agendadas do /cycle
 .claude/cycle-logs/
 
