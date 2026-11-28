@@ -16,7 +16,6 @@ import { getDictionary } from "@repo/internationalization/client";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { useMutation } from "@tanstack/react-query";
-import type { UserCredential } from "firebase/auth";
 import { MailIcon } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -26,7 +25,6 @@ import { FullScreenLoader } from "@/shared/components/ui/FullScreenLoader";
 import { useEmailLinkAvailability } from "@/shared/hooks/useEmailLinkSignIn";
 import { useSignedInRedirect } from "@/shared/hooks/useSignedInRedirect";
 import { withRedirectQuery } from "@/shared/lib/authRedirectLink";
-import { apiClient } from "@/shared/lib/client";
 import { signInWithGoogleViaApi } from "@/shared/lib/googleSignInApi";
 import { resolveAppPostLoginPath } from "@/shared/lib/postLoginNavigation";
 import { AuthActionLink } from "../../components/AuthActionLink";
@@ -83,14 +81,6 @@ export const SignInForm = ({ redirect = null }: SignInFormProps) => {
         },
     });
 
-    const handleSuccessSignIn = async (credentials: UserCredential) => {
-        const accessToken = await credentials.user.getIdToken();
-
-        if (accessToken) {
-            apiClient.setAuthorizationHeader(accessToken);
-        }
-    };
-
     if (authLoading || user) {
         return <FullScreenLoader />;
     }
@@ -116,10 +106,7 @@ export const SignInForm = ({ redirect = null }: SignInFormProps) => {
                     className="flex flex-col gap-4"
                     noValidate
                     onSubmit={form.handleSubmit((data) =>
-                        signIn.mutate(
-                            { ...data },
-                            { onSuccess: handleSuccessSignIn }
-                        )
+                        signIn.mutate({ ...data })
                     )}
                 >
                     <HookFormInput
