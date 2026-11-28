@@ -658,10 +658,10 @@ cadastrado, porque faturas antigas não são importadas. Os nomes de plano apare
 preço chegam, o que leva até um ciclo de cobrança; até lá o gráfico mostra "Plano sem nome".
 
 Sem `entitlements.active_entitlement_summary.updated` no endpoint, ou sem recursos cadastrados na Stripe,
-nenhum perfil recebe a lista de recursos. O gate por status (`requirePlanApi` com `{}`) funciona; o gate por
-recurso responde 403 `PLAN_FEATURE_REQUIRED` a todo assinante. Com a cobrança desligada, nenhum dos dois
-bloqueia: `planAccess.enforced` vem `false`. Com `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` vazia, a criação de
-`entity` não tem gate nenhum.
+nenhum perfil recebe a lista de recursos. O gate por status (requisito `{}` no `requirePlanApi` ou no `plan` do
+`requireOrganizationApi`, que nenhuma rota do core usa) funciona; o gate por recurso responde 403
+`PLAN_FEATURE_REQUIRED` a todo assinante. Com a cobrança desligada, nenhum dos dois bloqueia: `planAccess.enforced`
+vem `false`. Com `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` vazia, a criação de `entity` não tem gate nenhum.
 
 **Risco aceito: assinatura duplicada.** O checkout só recusa com 409 `PAYMENTS_SUBSCRIPTION_ALREADY_ACTIVE`
 quando o perfil já tem uma assinatura viva gravada (`apps/api/app/(routes)/payments/checkout/route.ts:41`).
