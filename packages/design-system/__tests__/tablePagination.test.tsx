@@ -62,6 +62,24 @@ function pageStatus(page: number, total: number) {
         .replace("{total}", String(total));
 }
 
+function visiblePageStatus() {
+    return (
+        document.querySelector('[data-slot="table-page-status"]')
+            ?.textContent ?? null
+    );
+}
+
+function pageAnnouncement() {
+    const visibleStatus = document.querySelector(
+        '[data-slot="table-page-status"]'
+    );
+    const region = visibleStatus?.parentElement?.querySelector("[aria-live]");
+    if (!region) {
+        throw new Error("page announcement region is not mounted");
+    }
+    return region.textContent;
+}
+
 function nextButton() {
     return screen.getByRole("button", { name: tableCopy.nextPage });
 }
@@ -118,16 +136,12 @@ describe("paginação da Table", () => {
         renderTable();
 
         expect(bodyRows()).toHaveLength(DEFAULT_PAGE_SIZE);
-        expect(
-            screen.getByText(pageStatus(1, PAGES_AT_DEFAULT_SIZE))
-        ).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(1, PAGES_AT_DEFAULT_SIZE));
         expect(previousButton().hasAttribute("disabled")).toBe(true);
 
         fireEvent.click(nextButton());
 
-        expect(
-            screen.getByText(pageStatus(2, PAGES_AT_DEFAULT_SIZE))
-        ).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(2, PAGES_AT_DEFAULT_SIZE));
         expect(rowNames()[0]).toBe("Registro 11");
     });
 
@@ -137,11 +151,9 @@ describe("paginação da Table", () => {
         fireEvent.click(nextButton());
         fireEvent.click(nextButton());
 
-        expect(
-            screen.getByText(
-                pageStatus(PAGES_AT_DEFAULT_SIZE, PAGES_AT_DEFAULT_SIZE)
-            )
-        ).toBeTruthy();
+        expect(visiblePageStatus()).toBe(
+            pageStatus(PAGES_AT_DEFAULT_SIZE, PAGES_AT_DEFAULT_SIZE)
+        );
         expect(bodyRows()).toHaveLength(ROWS_ON_LAST_PAGE);
         expect(nextButton().hasAttribute("disabled")).toBe(true);
     });
@@ -151,9 +163,7 @@ describe("paginação da Table", () => {
             pagination: { pageSize: DEFAULT_PAGE_SIZE, showSizeChanger: true },
         });
         fireEvent.click(nextButton());
-        expect(
-            screen.getByText(pageStatus(2, PAGES_AT_DEFAULT_SIZE))
-        ).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(2, PAGES_AT_DEFAULT_SIZE));
 
         const sizeSelect = screen.getByRole("combobox") as HTMLSelectElement;
         expect(sizeSelect.closest("label")?.textContent).toContain(
@@ -167,7 +177,7 @@ describe("paginação da Table", () => {
             target: { value: String(LARGER_PAGE_SIZE) },
         });
 
-        expect(screen.getByText(pageStatus(1, 2))).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(1, 2));
         expect(bodyRows()).toHaveLength(LARGER_PAGE_SIZE);
     });
 
@@ -176,9 +186,7 @@ describe("paginação da Table", () => {
             pagination: { pageSize: DEFAULT_PAGE_SIZE },
         });
         fireEvent.click(nextButton());
-        expect(
-            screen.getByText(pageStatus(2, PAGES_AT_DEFAULT_SIZE))
-        ).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(2, PAGES_AT_DEFAULT_SIZE));
 
         rerender(
             <Table<Row>
@@ -191,9 +199,7 @@ describe("paginação da Table", () => {
         );
 
         expect(bodyRows()).toHaveLength(SMALLER_PAGE_SIZE);
-        expect(
-            screen.getByText(pageStatus(1, PAGES_AT_SMALLER_SIZE))
-        ).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(1, PAGES_AT_SMALLER_SIZE));
         expect(rowNames()[0]).toBe("Registro 01");
     });
 
@@ -234,18 +240,16 @@ describe("paginação da Table", () => {
         renderTable({ searchFields: ["name"] });
         fireEvent.click(nextButton());
         fireEvent.click(nextButton());
-        expect(
-            screen.getByText(
-                pageStatus(PAGES_AT_DEFAULT_SIZE, PAGES_AT_DEFAULT_SIZE)
-            )
-        ).toBeTruthy();
+        expect(visiblePageStatus()).toBe(
+            pageStatus(PAGES_AT_DEFAULT_SIZE, PAGES_AT_DEFAULT_SIZE)
+        );
 
         fireEvent.change(
             screen.getByRole("searchbox", { name: tableCopy.searchLabel }),
             { target: { value: "registro 1" } }
         );
 
-        expect(screen.getByText(pageStatus(1, 1))).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(1, 1));
         expect(rowNames()[0]).toBe("Registro 10");
         expect(bodyRows()).toHaveLength(DEFAULT_PAGE_SIZE);
     });
@@ -257,7 +261,7 @@ describe("paginação da Table", () => {
         });
 
         expect(bodyRows()).toHaveLength(FEW_ROWS);
-        expect(screen.queryByText(pageStatus(1, 1))).toBeNull();
+        expect(visiblePageStatus()).toBeNull();
         expect(
             screen.queryByRole("button", { name: tableCopy.nextPage })
         ).toBeNull();
@@ -268,14 +272,14 @@ describe("paginação da Table", () => {
             dataSource: buildRows(ROWS_UNDER_LARGER_SIZE),
             pagination: { hideOnSinglePage: true, showSizeChanger: true },
         });
-        expect(screen.getByText(pageStatus(1, 2))).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(1, 2));
 
         fireEvent.change(screen.getByRole("combobox"), {
             target: { value: String(LARGER_PAGE_SIZE) },
         });
 
         expect(bodyRows()).toHaveLength(ROWS_UNDER_LARGER_SIZE);
-        expect(screen.getByText(pageStatus(1, 1))).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(1, 1));
         const sizeSelect = screen.getByRole("combobox") as HTMLSelectElement;
         expect(sizeSelect.value).toBe(String(LARGER_PAGE_SIZE));
 
@@ -284,7 +288,7 @@ describe("paginação da Table", () => {
         });
 
         expect(bodyRows()).toHaveLength(DEFAULT_PAGE_SIZE);
-        expect(screen.getByText(pageStatus(1, 2))).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(1, 2));
     });
 
     it("esconde o paginador com seletor quando tudo cabe no menor tamanho oferecido", () => {
@@ -295,7 +299,7 @@ describe("paginação da Table", () => {
 
         expect(bodyRows()).toHaveLength(ROWS_UNDER_SMALLEST_SIZE);
         expect(screen.queryByRole("combobox")).toBeNull();
-        expect(screen.queryByText(pageStatus(1, 1))).toBeNull();
+        expect(visiblePageStatus()).toBeNull();
     });
 
     it("esconde o paginador sem seletor quando o pageSize configurado põe tudo numa página", () => {
@@ -305,13 +309,13 @@ describe("paginação da Table", () => {
         });
 
         expect(bodyRows()).toHaveLength(ROWS_UNDER_LARGER_SIZE);
-        expect(screen.queryByText(pageStatus(1, 1))).toBeNull();
+        expect(visiblePageStatus()).toBeNull();
     });
 
     it("mantém o paginador de página única sem hideOnSinglePage", () => {
         renderTable({ dataSource: buildRows(FEW_ROWS) });
 
-        expect(screen.getByText(pageStatus(1, 1))).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(1, 1));
     });
 
     it("mostra todas as linhas sem paginador quando a paginação está desligada", () => {
@@ -421,9 +425,7 @@ describe("limpar a busca da Table", () => {
         expect((searchField() as HTMLInputElement).value).toBe("");
         expect(document.activeElement).toBe(searchField());
         expect(fieldClearButton()).toBeNull();
-        expect(
-            screen.getByText(pageStatus(1, PAGES_AT_DEFAULT_SIZE))
-        ).toBeTruthy();
+        expect(visiblePageStatus()).toBe(pageStatus(1, PAGES_AT_DEFAULT_SIZE));
     });
 
     it("põe o botão do campo entre o campo e o Atualizar na ordem de Tab", () => {
@@ -633,5 +635,96 @@ describe("anúncio do resultado da busca da Table", () => {
         renderTable();
 
         expect(screen.queryByRole("status")).toBeNull();
+    });
+});
+
+describe("anúncio da página da Table", () => {
+    it("começa em silêncio", () => {
+        renderTable();
+
+        expect(pageAnnouncement()).toBe("");
+    });
+
+    it("anuncia a página de destino ao avançar e ao voltar", () => {
+        renderTable();
+
+        fireEvent.click(nextButton());
+        expect(pageAnnouncement()).toBe(pageStatus(2, PAGES_AT_DEFAULT_SIZE));
+
+        fireEvent.click(previousButton());
+        expect(pageAnnouncement()).toBe(pageStatus(1, PAGES_AT_DEFAULT_SIZE));
+    });
+
+    it("anuncia a primeira página com o total novo ao trocar o tamanho da página", () => {
+        renderTable({
+            pagination: {
+                pageSizeOptions: [SMALLER_PAGE_SIZE, DEFAULT_PAGE_SIZE],
+                showSizeChanger: true,
+            },
+        });
+        fireEvent.click(nextButton());
+
+        fireEvent.change(screen.getByRole("combobox"), {
+            target: { value: String(SMALLER_PAGE_SIZE) },
+        });
+
+        expect(pageAnnouncement()).toBe(pageStatus(1, PAGES_AT_SMALLER_SIZE));
+        expect(visiblePageStatus()).toBe(pageStatus(1, PAGES_AT_SMALLER_SIZE));
+    });
+
+    it("não fala pelo paginador enquanto a busca muda o número de páginas", () => {
+        vi.useFakeTimers();
+        renderTable({ searchFields: ["name"] });
+        fireEvent.click(nextButton());
+        expect(pageAnnouncement()).toBe(pageStatus(2, PAGES_AT_DEFAULT_SIZE));
+
+        typeInSearch("registro 1");
+        expect(pageAnnouncement()).toBe("");
+        expect(visiblePageStatus()).toBe(pageStatus(1, 1));
+
+        act(() => {
+            vi.advanceTimersByTime(SEARCH_ANNOUNCE_DELAY_MS);
+        });
+        expect(pageAnnouncement()).toBe("");
+        expect(resultsAnnouncement()).toBe(
+            tableCopy.searchResults.replace(
+                "{count}",
+                String(DEFAULT_PAGE_SIZE)
+            )
+        );
+    });
+
+    it("fica em silêncio quando os dados mudam o total sem ação no paginador", () => {
+        const { rerender } = renderTable();
+        fireEvent.click(nextButton());
+
+        rerender(
+            <Table<Row>
+                columns={[{ dataIndex: "name", title: "Nome" }]}
+                dataSource={buildRows(TOTAL_ROWS + DEFAULT_PAGE_SIZE)}
+                locale={{ emptyText: EMPTY_TEXT }}
+                rowKey="id"
+            />
+        );
+
+        expect(visiblePageStatus()).toBe(
+            pageStatus(2, PAGES_AT_DEFAULT_SIZE + 1)
+        );
+        expect(pageAnnouncement()).toBe(pageStatus(2, PAGES_AT_DEFAULT_SIZE));
+    });
+
+    it("tira o aria-live do texto visível e deixa só a região de anúncio viva", () => {
+        const { container } = renderTable({ searchFields: ["name"] });
+
+        const visibleStatus = container.querySelector(
+            '[data-slot="table-page-status"]'
+        );
+        expect(visibleStatus?.hasAttribute("aria-live")).toBe(false);
+        const liveRegions = container.querySelectorAll("[aria-live]");
+        expect(liveRegions).toHaveLength(1);
+        expect(liveRegions[0]?.getAttribute("aria-atomic")).toBe("true");
+        expect(liveRegions[0]?.parentElement).toBe(
+            visibleStatus?.parentElement
+        );
     });
 });
