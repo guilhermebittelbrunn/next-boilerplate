@@ -6,25 +6,21 @@ import {
     AlertDescription,
     AlertTitle,
 } from "@repo/design-system/components/ui/alert";
-import { Button } from "@repo/design-system/components/ui/button";
 import { getDictionary } from "@repo/internationalization/client";
 import { MailWarningIcon } from "lucide-react";
-import { useEmailVerification } from "@/shared/hooks/useEmailVerification";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 
 /**
- * Tells the account holder that their address is still unconfirmed and offers a resend.
- * A pending state nobody announces is a pending state nobody acts on, so the notice is
- * a live region of its own rather than a hint hanging off some control.
+ * Tells the account holder that their address is still unconfirmed. It only shows while
+ * the fork sends no email: with email on, an unconfirmed account is held at the confirm
+ * screen and never reaches the panel, and with it off there is nothing to resend.
  */
 export function EmailNotVerifiedNotice() {
     const { dictionary } = getDictionary();
     const { user, loading } = useAuth();
     const { isImpersonating } = useAuthRequestPanel();
-    const { resendVerificationMutation } = useEmailVerification();
 
-    // An admin acting as someone else must not be able to send mail to that person,
-    // and the admin's own verification state is not what this screen is about.
+    // The admin's own verification state is not what an impersonated screen is about.
     if (loading || isImpersonating || !user || user.emailVerified) {
         return null;
     }
@@ -38,16 +34,6 @@ export function EmailNotVerifiedNotice() {
                 <AlertTitle>{noticeCopy.title}</AlertTitle>
                 <AlertDescription>
                     <p>{noticeCopy.description}</p>
-                    <Button
-                        disabled={resendVerificationMutation.isPending}
-                        loading={resendVerificationMutation.isPending}
-                        onClick={() => resendVerificationMutation.mutate()}
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                    >
-                        {noticeCopy.resend}
-                    </Button>
                 </AlertDescription>
             </Alert>
         </div>

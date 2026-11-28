@@ -1,26 +1,10 @@
 "use client";
 
 import { logout, reloadCurrentUser } from "@repo/auth/client";
-import useAlert from "@repo/design-system/hooks/useAlert";
-import { getDictionary } from "@repo/internationalization/client";
-import FormattedError from "@repo/shared/utils/helpers/formattedError";
-import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { useMutation } from "@tanstack/react-query";
 import { apiClient } from "@/shared/lib/client";
 
 export function useEmailVerification() {
-    const { dictionary, locale } = getDictionary();
-    const { successAlert, errorAlert } = useAlert();
-    const emailVerificationMessages =
-        dictionary.apps.app.pages.emailVerification.messages;
-
-    const resendVerificationMutation = useMutation({
-        mutationFn: () => apiClient.authApi.sendEmailVerification({ locale }),
-        onSuccess: () => successAlert(emailVerificationMessages.resent),
-        onError: (error) =>
-            errorAlert(handleClientError(new FormattedError(error, locale))),
-    });
-
     const confirmVerificationMutation = useMutation({
         mutationFn: async (oobCode: string) => {
             const confirmed = await apiClient.authApi.confirmEmailVerification({
@@ -54,7 +38,6 @@ export function useEmailVerification() {
     });
 
     return {
-        resendVerificationMutation,
         confirmVerificationMutation,
         confirmEmailChangeMutation,
     };

@@ -2,10 +2,9 @@ import { getDictionary } from "@repo/internationalization/client";
 import { cleanup, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { panelMock, authMock, resendMock } = vi.hoisted(() => ({
+const { panelMock, authMock } = vi.hoisted(() => ({
     panelMock: vi.fn(),
     authMock: vi.fn(),
-    resendMock: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -15,14 +14,6 @@ vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
     useAuthRequestPanel: () => panelMock(),
 }));
 vi.mock("@repo/auth/provider", () => ({ default: () => authMock() }));
-vi.mock("@/shared/hooks/useEmailVerification", () => ({
-    useEmailVerification: () => ({
-        resendVerificationMutation: {
-            mutate: resendMock,
-            isPending: false,
-        },
-    }),
-}));
 
 const { EmailNotVerifiedNotice } = await import(
     "@/shared/components/ui/EmailNotVerifiedNotice"
@@ -49,11 +40,10 @@ beforeEach(() => {
     cleanup();
     panelMock.mockReset();
     authMock.mockReset();
-    resendMock.mockReset();
 });
 
 describe("EmailNotVerifiedNotice", () => {
-    it("announces the pending confirmation and offers a resend", () => {
+    it("announces the pending confirmation without a resend: no email can go out", () => {
         given({});
 
         render(<EmailNotVerifiedNotice />);
@@ -61,8 +51,7 @@ describe("EmailNotVerifiedNotice", () => {
         const notice = screen.getByRole("alert");
         expect(notice.textContent).toContain(noticeCopy.title);
         expect(notice.textContent).toContain(noticeCopy.description);
-        screen.getByRole("button", { name: noticeCopy.resend }).click();
-        expect(resendMock).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole("button")).toBeNull();
     });
 
     it("renders nothing once the address is confirmed", () => {
@@ -73,10 +62,7 @@ describe("EmailNotVerifiedNotice", () => {
         expect(container.innerHTML).toBe("");
     });
 
-    /**
-     * An admin acting as someone else must not be able to send mail to that person,
-     * and their own confirmation state is not what the panel is showing.
-     */
+    /** Their own confirmation state is not what the panel is showing. */
     it("renders nothing while an admin acts as another user", () => {
         given({}, { isImpersonating: true });
 

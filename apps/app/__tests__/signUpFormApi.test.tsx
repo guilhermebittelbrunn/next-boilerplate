@@ -125,7 +125,10 @@ function apiError(code: string): AxiosError {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    signUpApiMock.mockResolvedValue({ created: true });
+    signUpApiMock.mockResolvedValue({
+        created: true,
+        emailVerificationRequired: true,
+    });
     sendEmailVerificationMock.mockResolvedValue({ requested: true });
 });
 
@@ -140,6 +143,7 @@ describe("SignUpFormClient", () => {
         expect(signUpApiMock).toHaveBeenCalledWith({
             email: EMAIL,
             password: ACCEPTED_PASSWORD,
+            locale: "pt-br",
         });
         expect(signInMutateMock.mock.calls[0]?.[0]).toEqual({
             email: EMAIL,
@@ -147,25 +151,14 @@ describe("SignUpFormClient", () => {
         });
     });
 
-    it("still asks for the verification email once the sign-in succeeds", async () => {
+    it("leaves the confirmation to the code screen: no link is requested and no header is written", async () => {
         renderForm();
         fillAndSubmit(ACCEPTED_PASSWORD);
         await waitFor(() => expect(signInMutateMock).toHaveBeenCalledTimes(1));
 
-        const [, options] = signInMutateMock.mock.calls[0] as [
-            unknown,
-            { onSuccess: (credential: unknown) => Promise<void> },
-        ];
-        await options.onSuccess({
-            user: { getIdToken: () => Promise.resolve("fresh-id-token") },
-        });
-
-        expect(setAuthorizationHeaderMock).toHaveBeenCalledWith(
-            "fresh-id-token"
-        );
-        expect(sendEmailVerificationMock).toHaveBeenCalledWith({
-            locale: "pt-br",
-        });
+        expect(signInMutateMock.mock.calls[0]?.[1]).toBeUndefined();
+        expect(sendEmailVerificationMock).not.toHaveBeenCalled();
+        expect(setAuthorizationHeaderMock).not.toHaveBeenCalled();
     });
 
     it("shows the translated API error and does not sign in", async () => {

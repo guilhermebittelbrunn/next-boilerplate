@@ -17,7 +17,6 @@ import type { SignUpRequest } from "@repo/sdk/src/actions/auth/action";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { useMutation } from "@tanstack/react-query";
-import type { UserCredential } from "firebase/auth";
 import Link from "next/link";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -82,31 +81,17 @@ export default function SignUpFormClient({
 
     useSignedInRedirect();
 
-    /**
-     * Only accounts created with a password get here: signing in with Google brings an
-     * address the provider already vouched for. Runs after the redirect has already been
-     * ordered, and swallows its own failure: the account exists at this point and the
-     * panel carries a notice with its own resend button, so a send that does not go
-     * through must never turn a completed sign-up into an error.
-     */
-    const requestVerificationEmail = async (credential: UserCredential) => {
-        try {
-            const accessToken = await credential.user.getIdToken();
-            apiClient.setAuthorizationHeader(accessToken);
-            await apiClient.authApi.sendEmailVerification({ locale });
-        } catch (error) {
-            console.error("Could not request the verification email", error);
-        }
-    };
-
     const createAccount = useMutation({
         mutationFn: (credentials: SignUpRequest) =>
-            apiClient.authApi.signUp(credentials),
+            apiClient.authApi.signUp({ ...credentials, locale }),
         onError: (error) =>
             errorAlert(handleClientError(new FormattedError(error, locale))),
         onSuccess: (_created, credentials) => {
             trackEvent(ANALYTICS_EVENT.signUp, { method: "email" });
-            signIn.mutate(credentials, { onSuccess: requestVerificationEmail });
+            signIn.mutate({
+                email: credentials.email,
+                password: credentials.password,
+            });
         },
     });
 

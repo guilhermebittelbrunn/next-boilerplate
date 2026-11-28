@@ -4,32 +4,20 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
-    sendEmailVerificationMock,
     confirmEmailVerificationMock,
     confirmEmailChangeMock,
     reloadCurrentUserMock,
     logoutMock,
-    successAlertMock,
-    errorAlertMock,
-    handleClientErrorMock,
 } = vi.hoisted(() => ({
-    sendEmailVerificationMock: vi.fn(),
     confirmEmailVerificationMock: vi.fn(),
     confirmEmailChangeMock: vi.fn(),
     reloadCurrentUserMock: vi.fn(),
     logoutMock: vi.fn(),
-    successAlertMock: vi.fn(),
-    errorAlertMock: vi.fn(),
-    handleClientErrorMock: vi.fn(),
 }));
-
-const RESENT_COPY = "Enviamos um link novo para o seu e-mail.";
 
 vi.mock("@/shared/lib/client", () => ({
     apiClient: {
         authApi: {
-            sendEmailVerification: (...args: unknown[]) =>
-                sendEmailVerificationMock(...args),
             confirmEmailVerification: (...args: unknown[]) =>
                 confirmEmailVerificationMock(...args),
             confirmEmailChange: (...args: unknown[]) =>
@@ -41,45 +29,6 @@ vi.mock("@/shared/lib/client", () => ({
 vi.mock("@repo/auth/client", () => ({
     reloadCurrentUser: (...args: unknown[]) => reloadCurrentUserMock(...args),
     logout: (...args: unknown[]) => logoutMock(...args),
-}));
-
-vi.mock("@repo/design-system/hooks/useAlert", () => ({
-    default: () => ({
-        successAlert: successAlertMock,
-        errorAlert: errorAlertMock,
-    }),
-}));
-
-vi.mock("@repo/internationalization/client", () => ({
-    getDictionary: () => ({
-        locale: "es",
-        dictionary: {
-            apps: {
-                app: {
-                    pages: {
-                        emailVerification: {
-                            messages: { resent: RESENT_COPY },
-                        },
-                    },
-                },
-            },
-        },
-    }),
-}));
-
-vi.mock("@repo/shared/utils/helpers/formattedError", () => ({
-    default: class FormattedError {
-        error: unknown;
-        locale: unknown;
-        constructor(error: unknown, locale: unknown) {
-            this.error = error;
-            this.locale = locale;
-        }
-    },
-}));
-
-vi.mock("@repo/shared/utils/helpers/handleClientError", () => ({
-    handleClientError: (...args: unknown[]) => handleClientErrorMock(...args),
 }));
 
 const { useEmailVerification } = await import(
@@ -108,64 +57,10 @@ beforeEach(() => {
             mutations: { retry: false },
         },
     });
-    sendEmailVerificationMock.mockResolvedValue({ requested: true });
     confirmEmailVerificationMock.mockResolvedValue({ confirmed: true });
     reloadCurrentUserMock.mockResolvedValue({ emailVerified: true });
     confirmEmailChangeMock.mockResolvedValue({ confirmed: true });
     logoutMock.mockResolvedValue(undefined);
-    handleClientErrorMock.mockReturnValue("copy traduzida do error.code");
-});
-
-describe("useEmailVerification · resendVerificationMutation", () => {
-    it("asks for the resend in the language being browsed", async () => {
-        const { result } = renderUseEmailVerification();
-
-        result.current.resendVerificationMutation.mutate();
-
-        await waitFor(() =>
-            expect(result.current.resendVerificationMutation.isSuccess).toBe(
-                true
-            )
-        );
-        expect(sendEmailVerificationMock).toHaveBeenCalledWith({
-            locale: "es",
-        });
-    });
-
-    it("confirms the resend with copy read from the dictionary", async () => {
-        const { result } = renderUseEmailVerification();
-
-        result.current.resendVerificationMutation.mutate();
-
-        await waitFor(() => expect(successAlertMock).toHaveBeenCalled());
-        expect(successAlertMock).toHaveBeenCalledWith(RESENT_COPY);
-        expect(errorAlertMock).not.toHaveBeenCalled();
-    });
-
-    /**
-     * The refusals this route answers with are all error codes the user has to read
-     * to know what to do next — a throttled provider says "wait", a fork with no
-     * mailer says something else entirely — so the code has to reach the screen
-     * translated instead of dying in the console.
-     */
-    it("surfaces a refused resend as translated copy in an alert", async () => {
-        const refusal = { error: { code: "EMAIL_SEND_FAILED" } };
-        sendEmailVerificationMock.mockRejectedValue(refusal);
-        const { result } = renderUseEmailVerification();
-
-        result.current.resendVerificationMutation.mutate();
-
-        await waitFor(() => expect(errorAlertMock).toHaveBeenCalled());
-        expect(errorAlertMock).toHaveBeenCalledWith(
-            "copy traduzida do error.code"
-        );
-        expect(successAlertMock).not.toHaveBeenCalled();
-        const [formatted] = handleClientErrorMock.mock.calls[0] as [
-            { error: unknown; locale: unknown },
-        ];
-        expect(formatted.error).toBe(refusal);
-        expect(formatted.locale).toBe("es");
-    });
 });
 
 describe("useEmailVerification · confirmVerificationMutation", () => {
@@ -248,7 +143,6 @@ describe("useEmailVerification · confirmVerificationMutation", () => {
                 true
             )
         );
-        expect(errorAlertMock).not.toHaveBeenCalled();
     });
 });
 
@@ -298,6 +192,5 @@ describe("useEmailVerification · confirmEmailChangeMutation", () => {
             expect(result.current.confirmEmailChangeMutation.isError).toBe(true)
         );
         expect(logoutMock).not.toHaveBeenCalled();
-        expect(errorAlertMock).not.toHaveBeenCalled();
     });
 });
