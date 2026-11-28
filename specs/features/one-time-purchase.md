@@ -10,7 +10,7 @@ mode: subscription
 depends_on: []
 contends_on: [apps/api/(shared)/lib/billing.ts, apps/api/(shared)/lib/billing-state.ts, apps/api/(shared)/lib/plan-access.ts, apps/api/app/(routes)/webhooks/payments/route.ts, apps/api/(shared)/lib/account-export.ts, "apps/app/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountBillingPanel.tsx"]
 feature: -
-updated: 2026-11-27
+updated: 2026-11-28
 ---
 
 # Compra avulsa com acesso vitalício
@@ -23,7 +23,7 @@ updated: 2026-11-27
 
 > **`deferred` em 2026-10-16 — motivo.** A spec altera todo o núcleo de cobrança (catálogo, estado da assinatura,
 > gate por plano, webhook e exportação de dados) e nenhum fork pediu venda avulsa até agora. Volta para a fila
-> quando um fork precisar cobrar uma vez. A pergunta do estorno (D9) fica aberta até lá.
+> quando um fork precisar cobrar uma vez. A pergunta do estorno (E22 nas decisões estacionadas do `AUDIT.md`, antes D9) fica aberta até lá.
 
 ## Problema
 

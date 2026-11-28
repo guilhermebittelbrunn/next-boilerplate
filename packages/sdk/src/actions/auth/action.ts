@@ -13,15 +13,25 @@ export type AuthMePayload = {
     email: string | null;
     preferences: UserPreferences | null;
     onboarding: OnboardingStateDTO | null;
+    /** True while a common account must confirm its address by code before using the panel. */
+    emailVerificationRequired: boolean;
 };
 
 export type SignUpRequest = {
     email: string;
     password: string;
+    /** Language of the verification code email. */
+    locale?: string;
 };
 
-/** Carries no account data: the caller signs in right after with the same credentials. */
-export type AuthAccountCreated = { created: true };
+/**
+ * Carries no account data: the caller signs in right after with the same credentials.
+ * `emailVerificationRequired` reflects the deployment (email delivery configured), not the account.
+ */
+export type AuthAccountCreated = {
+    created: true;
+    emailVerificationRequired: boolean;
+};
 
 export type GoogleSignInRequest = {
     idToken: string;
@@ -64,6 +74,28 @@ export type EmailVerificationSendBody = {
 
 export type EmailVerificationConfirmBody = {
     oobCode: string;
+};
+
+export type EmailVerificationCodeStatus = {
+    required: boolean;
+    pending: boolean;
+    expiresAt: string | null;
+    resendAvailableAt: string | null;
+};
+
+export type EmailVerificationCodeSendBody = {
+    /** Language of the email. Absent falls back to the fork's default locale. */
+    locale?: string;
+};
+
+export type EmailVerificationCodeSent = {
+    sent: true;
+    expiresAt: string;
+    resendAvailableAt: string;
+};
+
+export type EmailVerificationCodeConfirmBody = {
+    code: string;
 };
 
 export type EmailChangeConfirmBody = {
@@ -204,6 +236,46 @@ export default class AuthActions {
             Response<AuthActionConfirmed>
         >({
             url: "/auth/email-verification/confirm",
+            method: "POST",
+            data: body,
+        });
+
+        return data.data;
+    }
+
+    async emailVerificationCodeStatus(): Promise<EmailVerificationCodeStatus> {
+        const { data } = await this.client.request<
+            Response<EmailVerificationCodeStatus>
+        >({
+            url: "/auth/email-verification/code",
+            method: "GET",
+        });
+
+        return data.data;
+    }
+
+    /** Answers `{ requested: true }` without sending when the account needs no code. */
+    async sendEmailVerificationCode(
+        body?: EmailVerificationCodeSendBody
+    ): Promise<EmailVerificationCodeSent | AuthActionRequested> {
+        const { data } = await this.client.request<
+            Response<EmailVerificationCodeSent | AuthActionRequested>
+        >({
+            url: "/auth/email-verification/code",
+            method: "POST",
+            data: body ?? {},
+        });
+
+        return data.data;
+    }
+
+    async confirmEmailVerificationCode(
+        body: EmailVerificationCodeConfirmBody
+    ): Promise<AuthActionConfirmed> {
+        const { data } = await this.client.request<
+            Response<AuthActionConfirmed>
+        >({
+            url: "/auth/email-verification/code/confirm",
             method: "POST",
             data: body,
         });

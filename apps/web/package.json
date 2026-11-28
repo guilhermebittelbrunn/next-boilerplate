@@ -16,7 +16,6 @@
     "@repo/analytics": "workspace:*",
     "@repo/sdk": "workspace:*",
     "@repo/design-system": "workspace:*",
-    "@repo/email": "workspace:*",
     "@repo/internationalization": "workspace:*",
     "@repo/next-config": "workspace:*",
     "@repo/security": "workspace:*",

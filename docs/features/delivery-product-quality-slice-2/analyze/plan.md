@@ -1,6 +1,6 @@
 # Plano: core aprovado na parte 3 da entrega, fatia 2 (medição no repositório)
 
-- **Spec**: [`specs/delivery-product-quality.md`](../../../../specs/delivery-product-quality.md) (`status: approved`).
+- **Spec**: [`specs/delivery-product-quality.md`](../../delivery-product-quality/spec.md) (`status: approved`).
   Problema, evidência e corte são decisão de produto já tomada. Este plano responde ao *como*.
 - **Escopo**: só a **fatia 2** da spec (linhas 139-145): projeto `mobile` no Playwright, Lighthouse por comando
   e teste do sitemap. A fatia 1 foi entregue pela PR #71 e tem o histórico em

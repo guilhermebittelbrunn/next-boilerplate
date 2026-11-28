@@ -3,11 +3,7 @@ export const emailVerificationTranslations = {
         notice: {
             title: "Confirme seu e-mail",
             description:
-                "Enviamos um link de confirmação para o e-mail da sua conta. Confirmar garante o acesso e o recebimento de avisos importantes.",
-            resend: "Reenviar e-mail de confirmação",
-        },
-        messages: {
-            resent: "E-mail de confirmação enviado.",
+                "O endereço de e-mail desta conta ainda não foi confirmado.",
         },
         meta: {
             title: "Confirmar e-mail",
@@ -21,12 +17,12 @@ export const emailVerificationTranslations = {
         error: {
             title: "Não foi possível confirmar",
             description:
-                "O link pode ter expirado ou já ter sido usado. Peça um novo pelo aviso no painel.",
+                "O link pode ter expirado ou já ter sido usado. Entre na sua conta para confirmar o e-mail.",
         },
         invalidLink: {
             title: "Link inválido",
             description:
-                "Este endereço não traz um código de confirmação válido. Peça um novo pelo aviso no painel.",
+                "Este endereço não traz um código de confirmação válido. Entre na sua conta para confirmar o e-mail.",
         },
         goToPanel: "Ir para o painel",
         changeEmail: {
@@ -43,16 +39,34 @@ export const emailVerificationTranslations = {
             },
             signIn: "Entrar",
         },
+        code: {
+            meta: {
+                title: "Confirme seu e-mail",
+                description: "Digite o código enviado para o seu e-mail",
+            },
+            title: "Confirme seu e-mail",
+            description: "Enviamos um código de 6 dígitos para {email}.",
+            noCodeDescription: "Peça um código para confirmar {email}.",
+            fieldLabel: "Código de confirmação",
+            expiryHint: "O código vale por {minutes} minutos.",
+            confirm: "Confirmar",
+            send: "Enviar código",
+            resend: "Reenviar código",
+            resendIn: "Reenviar em {seconds} s",
+            resendInMinutes: "Reenviar em {minutes} min",
+            sent: "Enviamos um código novo.",
+            signOut: "Sair e usar outro e-mail",
+            loadError: "Não foi possível carregar a confirmação.",
+            validation: {
+                length: "Digite os 6 dígitos.",
+            },
+        },
     },
     en: {
         notice: {
             title: "Confirm your email",
             description:
-                "We sent a confirmation link to your account email. Confirming keeps your access and important notices working.",
-            resend: "Resend confirmation email",
-        },
-        messages: {
-            resent: "Confirmation email sent.",
+                "The email address of this account is not confirmed yet.",
         },
         meta: {
             title: "Confirm email",
@@ -66,12 +80,12 @@ export const emailVerificationTranslations = {
         error: {
             title: "Could not confirm",
             description:
-                "The link may have expired or already been used. Request a new one from the notice in the panel.",
+                "The link may have expired or already been used. Sign in to your account to confirm the email.",
         },
         invalidLink: {
             title: "Invalid link",
             description:
-                "This address carries no valid confirmation code. Request a new one from the notice in the panel.",
+                "This address carries no valid confirmation code. Sign in to your account to confirm the email.",
         },
         goToPanel: "Go to the panel",
         changeEmail: {
@@ -88,16 +102,34 @@ export const emailVerificationTranslations = {
             },
             signIn: "Sign in",
         },
+        code: {
+            meta: {
+                title: "Confirm your email",
+                description: "Enter the code sent to your email",
+            },
+            title: "Confirm your email",
+            description: "We sent a 6-digit code to {email}.",
+            noCodeDescription: "Request a code to confirm {email}.",
+            fieldLabel: "Confirmation code",
+            expiryHint: "The code is valid for {minutes} minutes.",
+            confirm: "Confirm",
+            send: "Send code",
+            resend: "Resend code",
+            resendIn: "Resend in {seconds} s",
+            resendInMinutes: "Resend in {minutes} min",
+            sent: "We sent a new code.",
+            signOut: "Sign out and use another email",
+            loadError: "Could not load the confirmation.",
+            validation: {
+                length: "Enter the 6 digits.",
+            },
+        },
     },
     es: {
         notice: {
             title: "Confirma tu correo",
             description:
-                "Enviamos un enlace de confirmación al correo de tu cuenta. Confirmar mantiene tu acceso y los avisos importantes.",
-            resend: "Reenviar correo de confirmación",
-        },
-        messages: {
-            resent: "Correo de confirmación enviado.",
+                "La dirección de correo de esta cuenta todavía no está confirmada.",
         },
         meta: {
             title: "Confirmar correo",
@@ -111,12 +143,12 @@ export const emailVerificationTranslations = {
         error: {
             title: "No se pudo confirmar",
             description:
-                "El enlace pudo haber caducado o ya fue usado. Solicita uno nuevo desde el aviso del panel.",
+                "El enlace pudo haber caducado o ya fue usado. Entra en tu cuenta para confirmar el correo.",
         },
         invalidLink: {
             title: "Enlace no válido",
             description:
-                "Esta dirección no trae un código de confirmación válido. Solicita uno nuevo desde el aviso del panel.",
+                "Esta dirección no trae un código de confirmación válido. Entra en tu cuenta para confirmar el correo.",
         },
         goToPanel: "Ir al panel",
         changeEmail: {
@@ -132,6 +164,28 @@ export const emailVerificationTranslations = {
                     "El enlace pudo haber caducado, ya fue usado, o la dirección pasó a pertenecer a otra cuenta. Solicita el cambio de nuevo desde tu cuenta.",
             },
             signIn: "Entrar",
+        },
+        code: {
+            meta: {
+                title: "Confirma tu correo",
+                description: "Escribe el código enviado a tu correo",
+            },
+            title: "Confirma tu correo",
+            description: "Enviamos un código de 6 dígitos a {email}.",
+            noCodeDescription: "Solicita un código para confirmar {email}.",
+            fieldLabel: "Código de confirmación",
+            expiryHint: "El código es válido por {minutes} minutos.",
+            confirm: "Confirmar",
+            send: "Enviar código",
+            resend: "Reenviar código",
+            resendIn: "Reenviar en {seconds} s",
+            resendInMinutes: "Reenviar en {minutes} min",
+            sent: "Enviamos un código nuevo.",
+            signOut: "Salir y usar otro correo",
+            loadError: "No se pudo cargar la confirmación.",
+            validation: {
+                length: "Escribe los 6 dígitos.",
+            },
         },
     },
 };

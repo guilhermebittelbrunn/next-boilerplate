@@ -107,6 +107,28 @@ class SessionCookieRejectedError extends Error {
     }
 }
 
+function rejectedSessionEndReason(error: unknown): SessionEndReason | null {
+    return error instanceof SessionCookieRejectedError
+        ? sessionEndReasonFor(error.code)
+        : null;
+}
+
+async function postSessionCookie(idToken: string): Promise<void> {
+    const base = typeof window !== "undefined" ? window.location.origin : "";
+    const res = await fetch(`${base}/api/auth/session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken }),
+        credentials: "include",
+    });
+    if (!res.ok) {
+        throw new SessionCookieRejectedError(
+            await readErrorCode(res),
+            res.status
+        );
+    }
+}
+
 export type AuthProviderProps = {
     children: ReactNode;
     /** Called on sign in/up/sign out errors. If not provided, errors are logged to console. */
@@ -145,6 +167,13 @@ export function AuthProvider({
     const bootstrapAttemptedRef = useRef(false);
     // Concurrent ID-token callbacks would otherwise each alert and each push to sign-in.
     const sessionEndHandledRef = useRef(false);
+    // Each ID-token event supersedes the earlier ones: work an older event is still awaiting
+    // (the shared-session probe, the cookie refresh) must not undo what a newer event set.
+    const idTokenEventRef = useRef(0);
+    const sessionWriteRef = useRef<{
+        idToken: string;
+        written: Promise<void>;
+    } | null>(null);
     const { dictionary, locale } = useDictionary();
 
     const redirectPath = () => getRedirectPath?.() ?? `/${locale}`;
@@ -166,27 +195,31 @@ export function AuthProvider({
     };
 
     const syncSessionCookie = useCallback(async (idToken: string | null) => {
+        if (idToken) {
+            const current = sessionWriteRef.current;
+            if (current?.idToken === idToken) {
+                return current.written;
+            }
+            // Right after a sign-in, the ID-token observer and the sign-in mutation both ask
+            // for the cookie with the same token: one request answers both with one result.
+            const written = postSessionCookie(idToken).catch(
+                (error: unknown) => {
+                    if (sessionWriteRef.current?.written === written) {
+                        sessionWriteRef.current = null;
+                    }
+                    throw error;
+                }
+            );
+            sessionWriteRef.current = { idToken, written };
+            return written;
+        }
+        sessionWriteRef.current = null;
         const base =
             typeof window !== "undefined" ? window.location.origin : "";
-        if (idToken) {
-            const res = await fetch(`${base}/api/auth/session`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ idToken }),
-                credentials: "include",
-            });
-            if (!res.ok) {
-                throw new SessionCookieRejectedError(
-                    await readErrorCode(res),
-                    res.status
-                );
-            }
-        } else {
-            await fetch(`${base}/api/auth/session`, {
-                method: "DELETE",
-                credentials: "include",
-            });
-        }
+        await fetch(`${base}/api/auth/session`, {
+            method: "DELETE",
+            credentials: "include",
+        });
     }, []);
 
     /**
@@ -289,12 +322,18 @@ export function AuthProvider({
     }, [handleSessionEnded]);
 
     const applySignedInUser = useCallback(
-        async (firebaseUser: User) => {
+        async (firebaseUser: User, isSuperseded: () => boolean) => {
             bootstrapAttemptedRef.current = true;
             try {
                 const token = await firebaseUser.getIdToken();
+                if (isSuperseded()) {
+                    return;
+                }
                 setAccessToken(token);
                 const outcome = await refreshSessionCookie(token);
+                if (isSuperseded()) {
+                    return;
+                }
                 if (outcome === "no-session") {
                     await syncSessionCookie(token);
                 } else if (outcome === "expired" || outcome === "revoked") {
@@ -303,14 +342,13 @@ export function AuthProvider({
                     sessionEndHandledRef.current = false;
                 }
             } catch (error) {
-                setAccessToken(null);
+                if (!isSuperseded()) {
+                    setAccessToken(null);
+                }
                 // The cookie is gone and the server forbids minting a new one: without
                 // signing the Firebase user out here, every screen still sees a
                 // signed-in user and keeps bouncing off the proxy.
-                const ended =
-                    error instanceof SessionCookieRejectedError
-                        ? sessionEndReasonFor(error.code)
-                        : null;
+                const ended = rejectedSessionEndReason(error);
                 if (ended) {
                     await sessionEndedRef.current(ended);
                 }
@@ -320,31 +358,38 @@ export function AuthProvider({
     );
 
     /** Returns true when a shared session is being adopted (a re-fire is pending). */
-    const adoptSharedSession = useCallback(async (): Promise<boolean> => {
-        if (bootstrapAttemptedRef.current) {
-            setAccessToken(null);
-            return false;
-        }
-        bootstrapAttemptedRef.current = true;
-        const adopted = await bootstrapFromSessionCookie();
-        if (!adopted) {
-            setAccessToken(null);
-        }
-        // Never clear the shared cookie here — only on explicit sign-out.
-        return adopted;
-    }, [bootstrapFromSessionCookie]);
+    const adoptSharedSession = useCallback(
+        async (isSuperseded: () => boolean): Promise<boolean> => {
+            if (bootstrapAttemptedRef.current) {
+                setAccessToken(null);
+                return false;
+            }
+            bootstrapAttemptedRef.current = true;
+            const adopted = await bootstrapFromSessionCookie();
+            if (!(adopted || isSuperseded())) {
+                setAccessToken(null);
+            }
+            // Never clear the shared cookie here — only on explicit sign-out.
+            return adopted;
+        },
+        [bootstrapFromSessionCookie]
+    );
 
     useEffect(() => {
         const unsubscribe = subscribeToIdTokenState((u) => {
+            idTokenEventRef.current += 1;
+            const event = idTokenEventRef.current;
+            const isSuperseded = () => idTokenEventRef.current !== event;
             setUser(u);
             const run = async () => {
                 if (u) {
-                    await applySignedInUser(u);
+                    await applySignedInUser(u, isSuperseded);
                     setLoading(false);
                     return;
                 }
-                const adopting = await adoptSharedSession();
-                if (!adopting) {
+                sessionWriteRef.current = null;
+                const adopting = await adoptSharedSession(isSuperseded);
+                if (!(adopting || isSuperseded())) {
                     setLoading(false);
                 }
             };

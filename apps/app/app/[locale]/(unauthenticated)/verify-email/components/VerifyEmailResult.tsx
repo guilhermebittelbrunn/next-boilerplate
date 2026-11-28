@@ -2,11 +2,11 @@
 
 import { getDictionary } from "@repo/internationalization/client";
 import { CircleAlertIcon, CircleCheckIcon, Link2OffIcon } from "lucide-react";
-import { useEffect, useRef } from "react";
 import { useEmailVerification } from "@/shared/hooks/useEmailVerification";
 import { AuthActionLink } from "../../components/AuthActionLink";
 import { AuthCard } from "../../components/AuthCard";
 import { AuthPending } from "../../components/AuthPending";
+import { useActionCodeOutcome } from "../(hooks)/useActionCodeOutcome";
 
 type VerifyEmailResultProps = {
     readonly oobCode: string | null;
@@ -16,18 +16,10 @@ export function VerifyEmailResult({ oobCode }: VerifyEmailResultProps) {
     const { dictionary, locale } = getDictionary();
     const { confirmVerificationMutation } = useEmailVerification();
     const emailVerificationCopy = dictionary.apps.app.pages.emailVerification;
-    const submittedRef = useRef(false);
-    const { mutate } = confirmVerificationMutation;
-
-    // The action code is single use, so it is spent at most once per mount even
-    // though React runs effects twice in development.
-    useEffect(() => {
-        if (!oobCode || submittedRef.current) {
-            return;
-        }
-        submittedRef.current = true;
-        mutate(oobCode);
-    }, [oobCode, mutate]);
+    const outcome = useActionCodeOutcome(
+        oobCode,
+        confirmVerificationMutation.mutateAsync
+    );
 
     const panelLink = (
         <AuthActionLink href={`/${locale}`}>
@@ -48,7 +40,7 @@ export function VerifyEmailResult({ oobCode }: VerifyEmailResultProps) {
         );
     }
 
-    if (confirmVerificationMutation.isError) {
+    if (outcome.status === "error") {
         return (
             <AuthCard
                 description={emailVerificationCopy.error.description}
@@ -61,7 +53,7 @@ export function VerifyEmailResult({ oobCode }: VerifyEmailResultProps) {
         );
     }
 
-    if (confirmVerificationMutation.isSuccess) {
+    if (outcome.status === "success") {
         return (
             <AuthCard
                 description={emailVerificationCopy.success.description}

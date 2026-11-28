@@ -1,6 +1,6 @@
 # Plano: métodos de login vinculados à conta
 
-- **Spec:** [`specs/linked-sign-in-methods.md`](../../../../specs/linked-sign-in-methods.md), corte de MVP inteiro.
+- **Spec:** [`specs/linked-sign-in-methods.md`](../spec.md), corte de MVP inteiro.
 - **Decisão do usuário já tomada:** D5, definir a primeira senha encerra as sessões, como a troca de senha.
 - **Rodada:** autônoma (`/cycle`), 2026-10-16. Ninguém foi consultado. Cada decisão não trivial está em
   "Perguntas em aberto", com a opção adotada, a descartada e o motivo.

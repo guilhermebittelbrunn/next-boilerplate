@@ -3,6 +3,7 @@ import { type Locale, resolveLocale } from "@repo/internationalization/utils";
 import { getBrand } from "@repo/next-config/brand";
 import { Resend } from "resend";
 import { emailCopy } from "./copy";
+import { isEmailEnabled as isEmailDeliveryConfigured } from "./enabled";
 import { keys } from "./keys";
 import { withBrandSender } from "./sender";
 import type { EmailTemplate } from "./template";
@@ -75,10 +76,7 @@ const cleanRecipients = (
 };
 
 /** Whether email can actually leave: Resend requires both a sender and a token. */
-export const isEmailEnabled = (): boolean => {
-    const { RESEND_FROM, RESEND_TOKEN } = keys();
-    return Boolean(RESEND_FROM && RESEND_TOKEN);
-};
+export const isEmailEnabled = (): boolean => isEmailDeliveryConfigured();
 
 /** The fork's support address, where contact messages land. Null until the fork sets one. */
 export const supportInbox = (): string | null => getBrand().supportEmail;

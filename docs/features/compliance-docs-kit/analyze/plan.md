@@ -657,7 +657,7 @@ do `---` que abre "🧹 Higiene"):
 
 `docs/PRE-PRODUCTION.md`, "Passo manual que não é pendência, é rotina" (linha 881-884): uma frase no fim do
 parágrafo, dizendo que a restauração do backup é testada na frequência que o fork anotou em
-[`BACKUP.md`](BACKUP.md), porque backup nunca restaurado não conta como backup.
+[`BACKUP.md`](../../../BACKUP.md), porque backup nunca restaurado não conta como backup.
 
 `docs/FORKING.md:166-167`, §4 passo 1:
 

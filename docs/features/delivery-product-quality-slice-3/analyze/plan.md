@@ -1,6 +1,6 @@
 # Plano: core aprovado na parte 3 da entrega, fatia 3 (títulos e conversão)
 
-- **Spec**: [`specs/delivery-product-quality.md`](../../../../specs/delivery-product-quality.md) (`status: approved`).
+- **Spec**: [`specs/delivery-product-quality.md`](../../delivery-product-quality/spec.md) (`status: approved`).
   Problema, evidência e corte são decisão de produto já tomada. Este plano responde ao *como*.
 - **Escopo**: só a **fatia 3** da spec (linhas 190-194): título próprio por tela do painel, a partir do dicionário,
   com `title.template` nos layouts; eventos `sign_up` e `generate_lead` pelo `@repo/analytics`, só com

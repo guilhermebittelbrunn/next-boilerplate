@@ -32,6 +32,10 @@ vi.mock("@/(shared)/lib/audit-recorder", () => ({
         recordLifecycleMock(...args),
 }));
 
+vi.mock("@/(shared)/lib/email-verification-code-delivery", () => ({
+    issueAndSendVerificationCode: vi.fn(),
+}));
+
 vi.mock("@/(shared)/lib/notifications", () => ({
     emitNotificationQuietly: (...args: unknown[]) =>
         emitNotificationMock(...args),
@@ -89,7 +93,9 @@ describe("POST /auth/sign-up", () => {
         const response = await POST(signUpRequest());
 
         expect(response.status).toBe(HTTP_STATUS.CREATED);
-        expect(await response.json()).toEqual({ data: { created: true } });
+        expect(await response.json()).toEqual({
+            data: { created: true, emailVerificationRequired: false },
+        });
         expect(createUserMock).toHaveBeenCalledWith({
             email: EMAIL,
             password: ACCEPTED_PASSWORD,

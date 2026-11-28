@@ -255,15 +255,15 @@ describe("web sign-in form — sign_up event", () => {
         expect(trackEventMock).toHaveBeenCalledWith("sign_up", {
             method: "google",
         });
-        expect(setAuthorizationHeaderMock).toHaveBeenCalledWith(ID_TOKEN);
+        expect(setAuthorizationHeaderMock).not.toHaveBeenCalled();
     });
 
-    it("reports nothing for a returning Google account and still keeps the token", async () => {
+    it("reports nothing for a returning Google account and leaves the token to the session", async () => {
         const options = clickSignInWithGoogle();
 
         await options.onSuccess(GOOGLE_CREDENTIAL);
 
         expect(trackEventMock).not.toHaveBeenCalled();
-        expect(setAuthorizationHeaderMock).toHaveBeenCalledWith(ID_TOKEN);
+        expect(setAuthorizationHeaderMock).not.toHaveBeenCalled();
     });
 });

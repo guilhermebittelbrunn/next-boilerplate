@@ -116,6 +116,7 @@ export const sharedUtilsTranslations = {
                 "Esta ação não está disponível para o seu perfil.",
             ENTITY_NOT_FOUND: "Entidade não encontrada.",
             ROUTE_NOT_FOUND: "Este endereço não existe na API.",
+            METHOD_NOT_ALLOWED: "Este endereço da API não aceita esse método.",
             ENTITY_CREATE_FAILED:
                 "Não foi possível concluir o cadastro da entidade.",
             AUTH_RATE_LIMITED:
@@ -133,6 +134,20 @@ export const sharedUtilsTranslations = {
                 "Não foi possível redefinir a senha. Peça um novo link.",
             AUTH_EMAIL_VERIFICATION_FAILED:
                 "Não foi possível confirmar o e-mail. Peça um novo link.",
+            AUTH_EMAIL_VERIFICATION_REQUIRED:
+                "Confirme seu e-mail com o código enviado para continuar.",
+            EMAIL_VERIFICATION_CODE_INVALID:
+                "Código incorreto. Confira os 6 dígitos e tente de novo.",
+            EMAIL_VERIFICATION_CODE_EXPIRED:
+                "Este código não vale mais. Peça um código novo.",
+            EMAIL_VERIFICATION_CODE_LOCKED:
+                "Tentativas demais com este código. Peça um código novo.",
+            EMAIL_VERIFICATION_CODE_RECENTLY_SENT:
+                "Acabamos de enviar um código. Espere um minuto para pedir outro.",
+            EMAIL_VERIFICATION_CODE_SEND_LIMIT:
+                "Você pediu códigos demais na última hora. Tente de novo mais tarde.",
+            EMAIL_VERIFICATION_CODE_CONFIRM_FAILED:
+                "Não foi possível confirmar o e-mail agora. Digite o mesmo código de novo em instantes.",
             AUTH_EMAIL_CHANGE_FAILED:
                 "Não foi possível trocar o e-mail. Peça a troca de novo.",
             ACCOUNT_EMAIL_UNCHANGED: "O novo e-mail é igual ao atual.",
@@ -301,6 +316,7 @@ export const sharedUtilsTranslations = {
                 "This action is not available for your account.",
             ENTITY_NOT_FOUND: "Entity not found.",
             ROUTE_NOT_FOUND: "This API route does not exist.",
+            METHOD_NOT_ALLOWED: "This API route does not accept that method.",
             ENTITY_CREATE_FAILED: "Could not finish creating the entity.",
             AUTH_RATE_LIMITED:
                 "Too many attempts in a short time. Wait a moment and try again.",
@@ -317,6 +333,20 @@ export const sharedUtilsTranslations = {
                 "Could not reset the password. Request a new link.",
             AUTH_EMAIL_VERIFICATION_FAILED:
                 "Could not confirm the email. Request a new link.",
+            AUTH_EMAIL_VERIFICATION_REQUIRED:
+                "Confirm your email with the code we sent to continue.",
+            EMAIL_VERIFICATION_CODE_INVALID:
+                "Wrong code. Check the 6 digits and try again.",
+            EMAIL_VERIFICATION_CODE_EXPIRED:
+                "This code is no longer valid. Request a new code.",
+            EMAIL_VERIFICATION_CODE_LOCKED:
+                "Too many attempts with this code. Request a new code.",
+            EMAIL_VERIFICATION_CODE_RECENTLY_SENT:
+                "We just sent a code. Wait a minute before asking for another.",
+            EMAIL_VERIFICATION_CODE_SEND_LIMIT:
+                "You asked for too many codes in the last hour. Try again later.",
+            EMAIL_VERIFICATION_CODE_CONFIRM_FAILED:
+                "Could not confirm the email right now. Enter the same code again in a moment.",
             AUTH_EMAIL_CHANGE_FAILED:
                 "Could not change the email. Request the change again.",
             ACCOUNT_EMAIL_UNCHANGED:
@@ -492,6 +522,7 @@ export const sharedUtilsTranslations = {
                 "Esta acción no está disponible para tu cuenta.",
             ENTITY_NOT_FOUND: "Entidad no encontrada.",
             ROUTE_NOT_FOUND: "Esta ruta de la API no existe.",
+            METHOD_NOT_ALLOWED: "Esta ruta de la API no acepta ese método.",
             ENTITY_CREATE_FAILED:
                 "No se pudo completar el registro de la entidad.",
             AUTH_RATE_LIMITED:
@@ -512,6 +543,20 @@ export const sharedUtilsTranslations = {
                 "No se pudo restablecer la contraseña. Solicita un enlace nuevo.",
             AUTH_EMAIL_VERIFICATION_FAILED:
                 "No se pudo confirmar el correo. Solicita un enlace nuevo.",
+            AUTH_EMAIL_VERIFICATION_REQUIRED:
+                "Confirma tu correo con el código que enviamos para continuar.",
+            EMAIL_VERIFICATION_CODE_INVALID:
+                "Código incorrecto. Revisa los 6 dígitos e inténtalo de nuevo.",
+            EMAIL_VERIFICATION_CODE_EXPIRED:
+                "Este código ya no es válido. Solicita un código nuevo.",
+            EMAIL_VERIFICATION_CODE_LOCKED:
+                "Demasiados intentos con este código. Solicita un código nuevo.",
+            EMAIL_VERIFICATION_CODE_RECENTLY_SENT:
+                "Acabamos de enviar un código. Espera un minuto para pedir otro.",
+            EMAIL_VERIFICATION_CODE_SEND_LIMIT:
+                "Pediste demasiados códigos en la última hora. Inténtalo más tarde.",
+            EMAIL_VERIFICATION_CODE_CONFIRM_FAILED:
+                "No se pudo confirmar el correo ahora. Escribe el mismo código de nuevo en un momento.",
             AUTH_EMAIL_CHANGE_FAILED:
                 "No se pudo cambiar el correo. Solicita el cambio de nuevo.",
             ACCOUNT_EMAIL_UNCHANGED: "El nuevo correo es igual al actual.",

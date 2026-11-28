@@ -1,11 +1,11 @@
 ---
 name: write-tests
-description: Escreve testes Vitest neste monorepo (next-forge fork) seguindo o setup do repo — schemas Zod, mappers, handlers de rota da API, hooks de dados (React Query) e componentes RHF, com mocks de SDK/Firebase. Use quando o usuário pedir "escrever testes", "adicionar testes para X", "cobrir com testes", "testar essa rota/hook/componente". Roda com Vitest (jsdom) + @testing-library/react.
+description: Escreve testes Vitest neste monorepo (next-forge fork) seguindo o setup do repo — schemas Zod, mappers, handlers de rota da API, hooks de dados (React Query) e componentes RHF, com mocks de SDK/Firebase. Use quando o usuário pedir "escrever testes", "adicionar testes para X", "cobrir com testes", "testar essa rota/hook/componente". Roda com Vitest (`node` na maioria dos workspaces, `jsdom` nos de componente) + @testing-library/react.
 ---
 
 # Escrever testes (Vitest)
 
-Padrões de teste alinhados ao setup do repo. Cada app/pacote testável tem `vitest.config.mts` (environment `jsdom`, aliases `@` e `@repo`) e script `test: vitest run`. Testes ficam em `__tests__/` ou colocados ao lado (`*.test.ts(x)`). Rode: `pnpm --filter <workspace> test` ou `pnpm test` (todos).
+Padrões de teste alinhados ao setup do repo. Cada app/pacote testável tem `vitest.config.mts` e script `test` (`NODE_ENV=test vitest run`; só `packages/next-config` roda `vitest run` sem o `NODE_ENV`). O environment padrão é `node`; só `apps/app` e `packages/design-system` usam `jsdom`. Teste de componente num workspace `node` declara `// @vitest-environment jsdom` na primeira linha, como os de `apps/web/__tests__/`. Os aliases `@` e `@repo` existem em `apps/api`, `apps/app` e `apps/web`; `packages/design-system` e `packages/sdk` têm só `@repo`, e os demais workspaces, `apps/e2e` incluído, nenhum. Testes ficam em `__tests__/` ou colocados ao lado (`*.test.ts(x)`). Rode: `pnpm --filter <workspace> test` ou `pnpm test` (todos).
 
 ## Ordem de prioridade (maior ROI primeiro)
 1. **Funções puras** — mappers (`toDTO`/`toPersistence`), Zod (`parseCreateX`/`parseUpdateX`), utils de `@repo/shared`. Sem mocks, rápidas, alto valor.

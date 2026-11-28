@@ -151,6 +151,7 @@ export function Table<T extends Record<string, unknown>>({
   const [search, setSearch] = useState("");
   const [settledSearch, setSettledSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [pageAnnouncement, setPageAnnouncement] = useState("");
   const pageConfig = pagination === false ? null : (pagination ?? {});
   const configuredPageSize = pageConfig?.pageSize ?? DEFAULT_PAGE_SIZE;
   const [pageSize, setPageSize] = useState(configuredPageSize);
@@ -192,6 +193,7 @@ export function Table<T extends Record<string, unknown>>({
     setSearch(value);
     setSettledSearch("");
     setPage(1);
+    setPageAnnouncement("");
   };
 
   const clearSearch = () => {
@@ -203,6 +205,21 @@ export function Table<T extends Record<string, unknown>>({
     ? Math.max(1, Math.ceil(filteredRows.length / pageSize))
     : 1;
   const currentPage = Math.min(page, pageCount);
+  const formatPageStatus = (targetPage: number, total: number) =>
+    tableCopy.pageStatus
+      .replace("{page}", String(targetPage))
+      .replace("{total}", String(total));
+
+  const goToPage = (targetPage: number, total = pageCount) => {
+    setPage(targetPage);
+    setPageAnnouncement(formatPageStatus(targetPage, total));
+  };
+
+  const changePageSize = (nextSize: number) => {
+    setPageSize(nextSize);
+    goToPage(1, Math.max(1, Math.ceil(filteredRows.length / nextSize)));
+  };
+
   const visibleRows = pageConfig
     ? filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
     : filteredRows;
@@ -443,10 +460,9 @@ export function Table<T extends Record<string, unknown>>({
             <label className="flex items-center gap-2">
               <span>{tableCopy.rowsPerPage}</span>
               <NativeSelect
-                onChange={(event) => {
-                  setPageSize(Number(event.target.value));
-                  setPage(1);
-                }}
+                onChange={(event) =>
+                  changePageSize(Number(event.target.value))
+                }
                 size="sm"
                 value={pageSize}
               >
@@ -461,15 +477,16 @@ export function Table<T extends Record<string, unknown>>({
             <span />
           )}
           <div className="flex items-center gap-2">
-            <span aria-live="polite" className="tabular-nums">
-              {tableCopy.pageStatus
-                .replace("{page}", String(currentPage))
-                .replace("{total}", String(pageCount))}
+            <span className="tabular-nums" data-slot="table-page-status">
+              {formatPageStatus(currentPage, pageCount)}
+            </span>
+            <span aria-atomic="true" aria-live="polite" className="sr-only">
+              {pageAnnouncement}
             </span>
             <Button
               aria-label={tableCopy.previousPage}
               disabled={currentPage <= 1}
-              onClick={() => setPage(currentPage - 1)}
+              onClick={() => goToPage(currentPage - 1)}
               size="icon-sm"
               type="button"
               variant="outline"
@@ -479,7 +496,7 @@ export function Table<T extends Record<string, unknown>>({
             <Button
               aria-label={tableCopy.nextPage}
               disabled={currentPage >= pageCount}
-              onClick={() => setPage(currentPage + 1)}
+              onClick={() => goToPage(currentPage + 1)}
               size="icon-sm"
               type="button"
               variant="outline"

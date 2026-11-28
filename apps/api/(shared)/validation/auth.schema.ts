@@ -13,6 +13,7 @@ const OOB_CODE_MAX = 2048;
 const GOOGLE_ID_TOKEN_MAX = 4096;
 const REQUEST_URI_MAX = 2048;
 const HTTP_PROTOCOL = /^https?$/;
+const VERIFICATION_CODE = /^\d{6}$/;
 
 const localeSchema = z.enum(locales);
 const oobCodeSchema = z.string().trim().min(1).max(OOB_CODE_MAX);
@@ -35,6 +36,7 @@ export const passwordResetConfirmSchema = z.object({
 export const signUpSchema = z.object({
     email: z.string().trim().max(EMAIL_MAX).email(),
     password: newPasswordSchema,
+    locale: localeSchema.optional(),
 });
 
 export const signInSchema = z.object({
@@ -58,6 +60,14 @@ export const emailVerificationConfirmSchema = z.object({
     oobCode: oobCodeSchema,
 });
 
+export const emailVerificationCodeSendSchema = z.object({
+    locale: localeSchema.optional(),
+});
+
+export const emailVerificationCodeConfirmSchema = z.object({
+    code: z.string().trim().regex(VERIFICATION_CODE),
+});
+
 export type PasswordResetRequestInput = z.infer<
     typeof passwordResetRequestSchema
 >;
@@ -75,6 +85,12 @@ export type EmailVerificationSendInput = z.infer<
 >;
 export type EmailVerificationConfirmInput = z.infer<
     typeof emailVerificationConfirmSchema
+>;
+export type EmailVerificationCodeSendInput = z.infer<
+    typeof emailVerificationCodeSendSchema
+>;
+export type EmailVerificationCodeConfirmInput = z.infer<
+    typeof emailVerificationCodeConfirmSchema
 >;
 
 type ParseResult<T> =
@@ -134,6 +150,12 @@ export const parseEmailVerificationSend = (body: unknown) =>
 
 export const parseEmailVerificationConfirm = (body: unknown) =>
     parseWith(emailVerificationConfirmSchema, body);
+
+export const parseEmailVerificationCodeSend = (body: unknown) =>
+    parseWith(emailVerificationCodeSendSchema, body);
+
+export const parseEmailVerificationCodeConfirm = (body: unknown) =>
+    parseWith(emailVerificationCodeConfirmSchema, body);
 
 export const parseEmailChangeConfirm = (body: unknown) =>
     parseWith(emailVerificationConfirmSchema, body);

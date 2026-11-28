@@ -1,4 +1,4 @@
-import { getAuthInstance, getCurrentUser } from "@repo/auth/server";
+import { getAuthInstance } from "@repo/auth/server";
 import { AuditAction, type UserDTO, UserType } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import type { UserRecord } from "firebase-admin/auth";
@@ -29,24 +29,6 @@ export async function getMergedUserByUid(
     }
 
     return mergeAuthAndFirestore(userRecord, profile);
-}
-
-export async function getMergedUserFromIdToken(
-    idToken: string | null
-): Promise<Record<string, unknown> | null> {
-    if (!idToken) {
-        return null;
-    }
-    const authUser = await getCurrentUser(idToken);
-    if (!authUser) {
-        return null;
-    }
-    const profile = await findOrCreateProfile(authUser.uid);
-    if (!profile) {
-        return null;
-    }
-
-    return mergeAuthAndFirestore(authUser, profile);
 }
 
 /**

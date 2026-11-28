@@ -150,14 +150,18 @@ Uma spec `done` **sai de `specs/`** e passa a viver junto da feature que a imple
    comparações de esforço). Varra e corrija:
 
    ```bash
-   grep -rn "](<id>.md)\|features/<id>.md" specs/ docs/
+   grep -rn "](<id>.md)\|features/<id>.md\|specs/<id>.md" specs/ docs/
    ```
 
    O alvo novo é `](../../docs/features/<slug>/spec.md)` a partir de `specs/features/` e de `specs/reference/`, e
-   `](../docs/features/<slug>/spec.md)` a partir do `specs/BACKLOG.md`. Reescreva também os links de **saída** da
-   spec movida: `../reference/research/*.md` vira `../../../specs/reference/research/*.md`, spec viva vira
-   `../../../specs/features/<id>.md`, e `../../docs/...` vira `../../...`. Três specs ficaram com link
-   morto por uma rodada inteira porque este passo não existia.
+   `](../docs/features/<slug>/spec.md)` a partir do `specs/BACKLOG.md`. De dentro de `docs/features/<slug>/<etapa>/`
+   (o `analyze/plan.md` e o `review/review.md` citam a spec no cabeçalho), o alvo novo é `](../spec.md)`; de outra pasta
+   de `docs/features/`, como a de uma fatia sem `spec.md` próprio, é `](../../<slug>/spec.md)`. Os artefatos antigos
+   citam a spec como `specs/<id>.md`, sem `features/`, e é por isso que o `grep` acima procura os dois.
+   Reescreva também os links de **saída** da spec movida: `../reference/research/*.md` vira
+   `../../../specs/reference/research/*.md`, spec viva vira `../../../specs/features/<id>.md`, e
+   `../../docs/...` vira `../../...`. Três specs ficaram com link morto por uma rodada inteira porque este
+   passo não existia.
 
 **Nunca apague uma spec.** `done` é movida; `rejected` e `superseded` ficam em `specs/features/` como memória
 institucional — é o que impede o `/spec` de repropor a mesma coisa na rodada seguinte.

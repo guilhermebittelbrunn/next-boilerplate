@@ -9,17 +9,15 @@ type ClientLayoutProps = {
 };
 
 export default function ClientLayout({ children }: ClientLayoutProps) {
-    const { user } = useAuth();
+    const { accessToken } = useAuth();
 
     useEffect(() => {
-        (async () => {
-            const token = await user?.getIdToken();
-
-            if (token) {
-                apiClient.setAuthorizationHeader(token);
-            }
-        })();
-    }, [user]);
+        if (accessToken) {
+            apiClient.setAuthorizationHeader(accessToken);
+            return;
+        }
+        apiClient.removeHeader("Authorization");
+    }, [accessToken]);
 
     return <div>{children}</div>;
 }

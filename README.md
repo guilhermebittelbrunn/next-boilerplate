@@ -146,12 +146,12 @@ eles.
 | ✉️ Contato | `contact` |
 | ❤️ Saúde | `health`, `health/ready` |
 
-As rotas de negócio passam por guard de autorização (`requireCommonPanelApi`, `requireOrganizationApi`,
-`requirePlanApi`, `requireAdminApi`); as públicas, cada uma com o motivo, estão em
-[`docs/SECURITY.md`](docs/SECURITY.md). Toda rota que recebe JSON valida a entrada com Zod na borda e
-recusa corpo acima de 100 KiB (o upload tem teto próprio de 4 MiB), e toda rota responde erro por código
-(`{ error: { code } }`). Na borda HTTP: CSP e cabeçalhos de segurança, CORS por allowlist e limite de
-requisições com Arcjet 🔌.
+As rotas de negócio passam por guard de autorização (`requireCommonPanelApi`, `requireOwnAccountApi`,
+`requireOrganizationApi`, `requireAdminApi`; o `requirePlanApi` existe para o fork, e nenhuma rota do core o
+usa); as públicas, cada uma com o motivo, estão em [`docs/SECURITY.md`](docs/SECURITY.md). Toda rota que
+recebe JSON valida a entrada com Zod na borda e recusa corpo acima de 100 KiB (o upload tem teto próprio de
+4 MiB), e toda rota responde erro por código (`{ error: { code } }`). Na borda HTTP: CSP e cabeçalhos de
+segurança, CORS por allowlist e limite de requisições com Arcjet 🔌.
 
 ### ✉️ `apps/email` · e-mails transacionais
 

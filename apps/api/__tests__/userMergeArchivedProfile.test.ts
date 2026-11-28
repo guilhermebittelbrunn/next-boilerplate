@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
     getUserMock,
-    getCurrentUserMock,
     updateUserMock,
     revokeUserSessionsMock,
     findByReferenceIdMock,
@@ -14,7 +13,6 @@ const {
 } = vi.hoisted(() => ({
     recordLifecycleMock: vi.fn(),
     getUserMock: vi.fn(),
-    getCurrentUserMock: vi.fn(),
     updateUserMock: vi.fn(),
     revokeUserSessionsMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
@@ -43,7 +41,6 @@ vi.mock("@repo/auth/server", () => ({
         getUser: (...args: unknown[]) => getUserMock(...args),
         updateUser: (...args: unknown[]) => updateUserMock(...args),
     }),
-    getCurrentUser: (...args: unknown[]) => getCurrentUserMock(...args),
     revokeUserSessionsOrThrow: (...args: unknown[]) =>
         revokeUserSessionsMock(...args),
 }));
@@ -62,9 +59,7 @@ vi.mock("@repo/shared/utils/helpers/log", () => ({
     logEvent: (...args: unknown[]) => logEventMock(...args),
 }));
 
-const { getMergedUserByUid, getMergedUserFromIdToken } = await import(
-    "@/(shared)/lib/user-merge"
-);
+const { getMergedUserByUid } = await import("@/(shared)/lib/user-merge");
 
 const UID = "archived-uid";
 
@@ -97,7 +92,6 @@ function liveProfile() {
 beforeEach(() => {
     for (const mock of [
         getUserMock,
-        getCurrentUserMock,
         updateUserMock,
         revokeUserSessionsMock,
         findByReferenceIdMock,
@@ -110,7 +104,6 @@ beforeEach(() => {
     }
 
     getUserMock.mockResolvedValue(authRecord());
-    getCurrentUserMock.mockResolvedValue(authRecord());
     updateUserMock.mockResolvedValue({});
     revokeUserSessionsMock.mockResolvedValue(undefined);
     findByReferenceIdMock.mockResolvedValue(null);
@@ -211,17 +204,5 @@ describe("getMergedUserByUid never recreates an archived profile", () => {
         expect(merged).toBeNull();
         expect(findByReferenceIdMock).not.toHaveBeenCalled();
         expect(hasArchivedProfileMock).not.toHaveBeenCalled();
-    });
-});
-
-describe("getMergedUserFromIdToken never recreates an archived profile", () => {
-    it("returns null for a valid token whose only profile is archived", async () => {
-        hasArchivedProfileMock.mockResolvedValue(true);
-
-        const merged = await getMergedUserFromIdToken("id-token");
-
-        expect(merged).toBeNull();
-        expect(createMock).not.toHaveBeenCalled();
-        expect(updateUserMock).toHaveBeenCalledWith(UID, { disabled: true });
     });
 });

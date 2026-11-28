@@ -1,6 +1,6 @@
 # Plano — Entrar com link enviado por e-mail
 
-- **Spec:** [`specs/magic-link-sign-in.md`](../../../../specs/magic-link-sign-in.md) (status `proposed`, lida por inteiro)
+- **Spec:** [`specs/magic-link-sign-in.md`](../spec.md) (status `proposed`, lida por inteiro)
 - **Slug:** `magic-link-sign-in`
 - **Rodada:** autônoma (`/cycle`). Nenhuma pergunta foi feita; cada decisão aparece em "Decisões adotadas" e,
   quando havia ambiguidade real, também em "Perguntas em aberto", com a opção adotada e o motivo.

@@ -1,6 +1,6 @@
 # Plano: core aprovado na parte 3 da entrega, fatia 1 (o que um fork herda sem perceber)
 
-- **Spec**: [`specs/delivery-product-quality.md`](../../../../specs/delivery-product-quality.md) (`status: approved`).
+- **Spec**: [`specs/delivery-product-quality.md`](../spec.md) (`status: approved`).
   Problema, evidência e corte são decisão de produto já tomada. Este plano responde ao *como*.
 - **Escopo**: só a **fatia 1** da spec (linhas 99-107). As fatias 2 (Playwright mobile, Lighthouse, teste do
   sitemap) e 3 (título por tela, eventos de conversão) ficam fora, assim como tudo que a spec lista em "Fora do

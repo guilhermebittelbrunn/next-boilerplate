@@ -87,36 +87,99 @@ const initializeOnce = (config: FirebaseClientConfig) => {
     return firebaseApp;
 };
 
-const getFirebaseApp = () => {
-    if (firebaseApp) {
-        return firebaseApp;
+export const AUTH_CLIENT_NOT_CONFIGURED_CODE = "auth/client-not-configured";
+
+/** Carries a Firebase-style `code`, so `FormattedError` answers with the translated copy. */
+export class AuthClientNotConfiguredError extends Error {
+    readonly code = AUTH_CLIENT_NOT_CONFIGURED_CODE;
+
+    constructor() {
+        super(
+            "Missing Firebase client configuration. Please set NEXT_PUBLIC_FIREBASE_* environment variables."
+        );
+        this.name = "AuthClientNotConfiguredError";
     }
+}
 
+const resolveClientConfig = (): FirebaseClientConfig | null => {
     const config = readClientConfig();
-    const missing = listMissingEnvNames(config);
-    const isDevelopment = process.env.NODE_ENV === "development";
 
-    if (missing.length === 0) {
-        return initializeOnce(config);
+    if (listMissingEnvNames(config).length === 0) {
+        return config;
     }
 
     // Pointing at the emulator is a complete configuration on its own, so the absent
     // NEXT_PUBLIC_FIREBASE_* values are not an error here.
     if (authEmulatorOrigin()) {
-        return initializeOnce(EMULATOR_CONFIG);
+        return EMULATOR_CONFIG;
     }
 
-    if (isDevelopment) {
+    if (process.env.NODE_ENV === "development") {
+        return MOCK_CONFIG;
+    }
+
+    return null;
+};
+
+export const isAuthClientConfigured = (): boolean =>
+    resolveClientConfig() !== null;
+
+const getFirebaseApp = () => {
+    if (firebaseApp) {
+        return firebaseApp;
+    }
+
+    const config = resolveClientConfig();
+
+    if (!config) {
+        throw new AuthClientNotConfiguredError();
+    }
+
+    if (config === MOCK_CONFIG) {
         console.warn(
-            `⚠️  Firebase client not fully configured. Missing: ${missing.join(", ")}\n` +
+            `⚠️  Firebase client not fully configured. Missing: ${listMissingEnvNames(readClientConfig()).join(", ")}\n` +
                 "Please create a .env.local file with these variables."
         );
-        return initializeOnce(MOCK_CONFIG);
     }
 
-    throw new Error(
-        "Missing Firebase client configuration. Please set NEXT_PUBLIC_FIREBASE_* environment variables."
+    return initializeOnce(config);
+};
+
+let notConfiguredReported = false;
+
+const reportNotConfiguredOnce = () => {
+    if (notConfiguredReported) {
+        return;
+    }
+    notConfiguredReported = true;
+    const missing = listMissingEnvNames(readClientConfig());
+
+    // Leaving every variable empty is how a fork opts out of Firebase. Setting only some of
+    // them is a broken deploy, so it is reported as an error and not as a notice.
+    if (missing.length < Object.keys(ENV_NAME_BY_REQUIRED_CONFIG_KEY).length) {
+        console.error(
+            `Firebase client configuration is incomplete, sign-in is unavailable. Missing: ${missing.join(", ")}`
+        );
+        return;
+    }
+
+    console.warn(
+        `Firebase client not configured, sign-in is unavailable. Missing: ${missing.join(", ")}`
     );
+};
+
+// Firebase delivers the first auth state asynchronously; doing the same keeps subscribers
+// on a single code path whether or not the client is configured.
+const notifySignedOut = (callback: (user: User | null) => void) => {
+    let subscribed = true;
+    queueMicrotask(() => {
+        if (subscribed) {
+            callback(null);
+        }
+    });
+    return () => {
+        subscribed = false;
+    };
 };
 
 export const getAuthClient = () => {
@@ -227,6 +290,10 @@ export const loginWithCustomToken = (customToken: string) => {
  * Subscribe to auth state changes
  */
 export const subscribeToAuthState = (callback: (user: User | null) => void) => {
+    if (!isAuthClientConfigured()) {
+        reportNotConfiguredOnce();
+        return notifySignedOut(callback);
+    }
     const auth = getAuthClient();
     return onAuthStateChanged(auth, callback);
 };
@@ -238,6 +305,10 @@ export const subscribeToAuthState = (callback: (user: User | null) => void) => {
 export const subscribeToIdTokenState = (
     callback: (user: User | null) => void
 ) => {
+    if (!isAuthClientConfigured()) {
+        reportNotConfiguredOnce();
+        return notifySignedOut(callback);
+    }
     const auth = getAuthClient();
     return onIdTokenChanged(auth, callback);
 };

@@ -1,6 +1,6 @@
 # Plano: core aprovado na parte 1 da entrega (fatia 1, "o que expõe hoje")
 
-- **Spec**: [`specs/delivery-security-review.md`](../../../../specs/delivery-security-review.md) (`status: approved`).
+- **Spec**: [`specs/delivery-security-review.md`](../spec.md) (`status: approved`).
   Problema, evidência e corte são decisão de produto já tomada. Este plano responde ao *como*.
 - **Escopo**: só a fatia 1 da spec. As fatias 2 (defesa em profundidade) e 3 (arestas) ficam fora, como a
   própria spec recomenda ("só a fatia 1 é pré-requisito para começar forks novos").

@@ -1,6 +1,6 @@
 # Plano: core aprovado na parte 1 da entrega (fatia 2, "defesa em profundidade")
 
-- Spec: [`specs/delivery-security-review.md`](../../../../specs/delivery-security-review.md) (`status: approved`), só
+- Spec: [`specs/delivery-security-review.md`](../../delivery-security-review/spec.md) (`status: approved`), só
   a fatia 2. A fatia 1 saiu na PR #64 e tem o pipeline em `docs/features/delivery-security-review/`.
 - Modo: autônomo, dentro do `/cycle`. Nenhuma pergunta foi feita; as decisões estão em "Perguntas em aberto
   (decididas por padrão)", no fim.

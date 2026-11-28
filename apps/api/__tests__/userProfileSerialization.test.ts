@@ -1,6 +1,6 @@
 import type { UserRecord } from "firebase-admin/auth";
 import { Timestamp } from "firebase-admin/firestore";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     mergeAuthAndFirestore,
     serializeFirestoreData,
@@ -184,9 +184,20 @@ describe("mergeAuthAndFirestore", () => {
 });
 
 describe("toSessionUser", () => {
-    const SESSION_KEYS = ["email", "onboarding", "preferences", "type", "uid"];
+    const SESSION_KEYS = [
+        "email",
+        "emailVerificationRequired",
+        "onboarding",
+        "preferences",
+        "type",
+        "uid",
+    ];
 
-    it("keeps exactly the five session fields and drops the internal ones", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("keeps exactly the six session fields and drops the internal ones", () => {
         const merged = mergeAuthAndFirestore(
             authRecord({
                 customClaims: { role: "admin" },
@@ -216,6 +227,7 @@ describe("toSessionUser", () => {
             email: "qa-common@example.com",
             preferences: { theme: "dark", locale: "en" },
             onboarding: { step: "preferences", completedAt: null },
+            emailVerificationRequired: false,
         });
     });
 
@@ -230,6 +242,7 @@ describe("toSessionUser", () => {
             email: null,
             preferences: null,
             onboarding: null,
+            emailVerificationRequired: false,
         });
     });
 
@@ -248,6 +261,43 @@ describe("toSessionUser", () => {
             email: null,
             preferences: null,
             onboarding: null,
+            emailVerificationRequired: false,
         });
+    });
+
+    it("asks a common account with an unconfirmed address for the code while email is on", () => {
+        vi.stubEnv("RESEND_FROM", "qa@example.com");
+        vi.stubEnv("RESEND_TOKEN", "re_placeholder");
+
+        const unconfirmed = mergeAuthAndFirestore(
+            authRecord({ emailVerified: false }),
+            { reference_id: "auth-uid-1", type: "common" }
+        );
+        const confirmed = mergeAuthAndFirestore(
+            authRecord({ emailVerified: true }),
+            { reference_id: "auth-uid-1", type: "common" }
+        );
+        const admin = mergeAuthAndFirestore(
+            authRecord({ emailVerified: false }),
+            { reference_id: "auth-uid-1", type: "admin" }
+        );
+
+        expect(toSessionUser(unconfirmed).emailVerificationRequired).toBe(true);
+        expect(toSessionUser(confirmed).emailVerificationRequired).toBe(false);
+        expect(toSessionUser(admin).emailVerificationRequired).toBe(false);
+    });
+
+    it("never asks for the code when email delivery is off, blank values included", () => {
+        vi.stubEnv("RESEND_FROM", "");
+        vi.stubEnv("RESEND_TOKEN", "");
+
+        const unconfirmed = mergeAuthAndFirestore(
+            authRecord({ emailVerified: false }),
+            { reference_id: "auth-uid-1", type: "common" }
+        );
+
+        expect(toSessionUser(unconfirmed).emailVerificationRequired).toBe(
+            false
+        );
     });
 });

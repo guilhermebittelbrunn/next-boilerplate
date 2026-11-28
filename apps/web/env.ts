@@ -1,11 +1,10 @@
-import { keys as email } from "@repo/email/keys";
 import { keys as core } from "@repo/next-config/keys";
 import { keys as security } from "@repo/security/keys";
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 export const env = createEnv({
-    extends: [core(), email(), security()],
+    extends: [core(), security()],
     server: {},
     // Public settings the proxy needs to name the exact origins the browser may
     // reach.

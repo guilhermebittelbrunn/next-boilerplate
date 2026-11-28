@@ -8,6 +8,7 @@ import {
     actionLinkPreviewData,
     contactPreviewData,
     emailChangeNoticePreviewData,
+    verificationCodePreviewData,
     welcomePreviewData,
 } from "../preview-data";
 import ActionLinkEmail from "../templates/action-link";
@@ -19,8 +20,11 @@ import ContactEmailEn from "../templates/previews/contact.en";
 import ContactEmailEs from "../templates/previews/contact.es";
 import EmailChangeNoticeEmailEn from "../templates/previews/email-change-notice.en";
 import EmailChangeNoticeEmailEs from "../templates/previews/email-change-notice.es";
+import VerificationCodeEmailEn from "../templates/previews/verification-code.en";
+import VerificationCodeEmailEs from "../templates/previews/verification-code.es";
 import WelcomeEmailEn from "../templates/previews/welcome.en";
 import WelcomeEmailEs from "../templates/previews/welcome.es";
+import VerificationCodeEmail from "../templates/verification-code";
 import WelcomeEmail from "../templates/welcome";
 
 const distinctiveCopy = {
@@ -34,6 +38,8 @@ const distinctiveCopy = {
         }),
     "email-change-notice": (locale: Locale) =>
         emailCopy(locale).emailChangeNotice.advice,
+    "verification-code": (locale: Locale) =>
+        emailCopy(locale).verificationCode.body,
 };
 
 type PreviewEntry = {
@@ -114,6 +120,27 @@ const previews: PreviewEntry[] = [
         locale: "es",
         html: () => render(<EmailChangeNoticeEmailEs />),
     },
+    {
+        template: "verification-code",
+        locale: "pt-br",
+        html: () =>
+            render(
+                <VerificationCodeEmail
+                    data={verificationCodePreviewData}
+                    locale="pt-br"
+                />
+            ),
+    },
+    {
+        template: "verification-code",
+        locale: "en",
+        html: () => render(<VerificationCodeEmailEn />),
+    },
+    {
+        template: "verification-code",
+        locale: "es",
+        html: () => render(<VerificationCodeEmailEs />),
+    },
 ];
 
 const allLocales: Locale[] = ["pt-br", "en", "es"];
@@ -121,7 +148,7 @@ const allLocales: Locale[] = ["pt-br", "en", "es"];
 const otherLocales = (locale: Locale): Locale[] =>
     allLocales.filter((item) => item !== locale);
 
-const UNRESOLVED_PLACEHOLDER = /\{(brand|name|email|url|newEmail)\}/;
+const UNRESOLVED_PLACEHOLDER = /\{(brand|name|email|url|newEmail|minutes)\}/;
 
 describe("the preview entries the port 3003 lists", () => {
     it("offers every template in every language", () => {

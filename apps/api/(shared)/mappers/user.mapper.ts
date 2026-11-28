@@ -3,6 +3,7 @@ import { type UserDTO, UserType } from "@repo/sdk/src/types";
 import { type AllOptional, readFirestoreInstant } from "@repo/shared/utils";
 import type { UserRecord } from "firebase-admin/auth";
 import { type DocumentData, Timestamp } from "firebase-admin/firestore";
+import { requiresEmailCodeVerification } from "../lib/email-verification-code";
 import type { FirestoreDocumentRow } from "../repositories/base.repository";
 import Mapper from "./Mapper";
 
@@ -82,12 +83,19 @@ const userTypeOrNull = (value: unknown): UserType | null =>
 
 /** The session payload is an allow-list, so a field added to the profile stays private until it is listed. */
 export function toSessionUser(merged: Record<string, unknown>): AuthMePayload {
+    const type = userTypeOrNull(merged.type);
+    const email = typeof merged.email === "string" ? merged.email : null;
     return {
         uid: String(merged.uid),
-        type: userTypeOrNull(merged.type),
-        email: typeof merged.email === "string" ? merged.email : null,
+        type,
+        email,
         preferences: plainObjectOrNull(merged.preferences),
         onboarding: plainObjectOrNull(merged.onboarding),
+        emailVerificationRequired: requiresEmailCodeVerification({
+            email,
+            emailVerified: merged.emailVerified === true,
+            type,
+        }),
     };
 }
 

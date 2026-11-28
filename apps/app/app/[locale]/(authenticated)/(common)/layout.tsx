@@ -6,6 +6,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { env } from "@/env";
+import { resolveEmailVerificationRedirect } from "@/lib/server/emailVerification";
 import { resolveOnboardingRedirect } from "@/lib/server/onboarding";
 import { resolvePanelSnapshot } from "@/lib/server/panelSnapshot";
 import { resolveSidebarDefaultOpen } from "@/lib/server/sidebarState";
@@ -51,6 +52,14 @@ const AppLayout = async ({ children, params }: AppLayoutProperties) => {
         !isImpersonatingSnapshot(snapshot)
     ) {
         redirect(`/${locale}/admin`);
+    }
+
+    // Before the onboarding: its API runs behind the common panel guard, which refuses an
+    // account that has not confirmed its address yet.
+    const emailVerificationPath =
+        await resolveEmailVerificationRedirect(locale);
+    if (emailVerificationPath) {
+        redirect(emailVerificationPath);
     }
 
     const onboardingPath = await resolveOnboardingRedirect(locale);

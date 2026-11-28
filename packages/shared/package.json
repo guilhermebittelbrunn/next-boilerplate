@@ -8,10 +8,14 @@
     "./utils": "./utils/index.ts"
   },
   "scripts": {
-    "test": "NODE_ENV=test vitest run"
+    "test": "NODE_ENV=test vitest run",
+    "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
   "devDependencies": {
-    "@types/react": "^19.2.2"
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "^24.9.1",
+    "@types/react": "^19.2.2",
+    "typescript": "^5.9.3"
   },
   "peerDependencies": {
     "react": ">=18.0.0"

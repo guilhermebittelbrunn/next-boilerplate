@@ -1,6 +1,6 @@
 # Plano: telas de formulário do painel centralizadas e com altura do conteúdo
 
-- **Spec:** [`specs/features/app-form-layout-centered.md`](../../../../specs/features/app-form-layout-centered.md) (`approved`, valor médio, esforço P)
+- **Spec:** [`specs/features/app-form-layout-centered.md`](../spec.md) (`approved`, valor médio, esforço P)
 - **Modo:** rodada autônoma do `/cycle`. Nenhuma pergunta feita; as decisões estão em "Perguntas em aberto (decididas por padrão)".
 - **Apps impactados:** só `apps/app`, mais um ajuste de teste em `apps/e2e` (etapa D0, separada).
 

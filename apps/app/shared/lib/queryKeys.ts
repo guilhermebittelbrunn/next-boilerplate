@@ -19,6 +19,11 @@ export const queryKeys = {
         emailLinkAvailability: () =>
             [...queryKeys.auth.all, "emailLinkAvailability"] as const,
     },
+    emailVerification: {
+        all: ["emailVerification"] as const,
+        codeStatus: () =>
+            [...queryKeys.emailVerification.all, "codeStatus"] as const,
+    },
     auditEvents: {
         all: ["auditEvents"] as const,
         // The filters belong in the key because the API resolves each combination as a

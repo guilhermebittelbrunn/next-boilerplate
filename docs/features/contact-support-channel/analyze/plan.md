@@ -1,6 +1,6 @@
 # Plano: canal de contato e suporte que entrega a mensagem
 
-- **Spec:** [`specs/contact-support-channel.md`](../../../../specs/contact-support-channel.md), corte de MVP inteiro.
+- **Spec:** [`specs/contact-support-channel.md`](../spec.md), corte de MVP inteiro.
 - **Decisão do usuário já tomada:** D7, a mensagem vai para `NEXT_PUBLIC_APP_SUPPORT_EMAIL`, sem variável nova.
 - **Rodada:** autônoma (`/cycle`), 2026-10-19, HEAD `44b2b04`. Ninguém foi consultado. Cada decisão não
   trivial está em "Perguntas em aberto", com a opção adotada, a descartada e o motivo.
