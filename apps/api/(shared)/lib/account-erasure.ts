@@ -3,6 +3,7 @@ import { getStripe } from "@repo/payments";
 import type { UserDTO } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { auditEventRepository } from "../repositories/audit-event.repository";
+import { emailVerificationCodeRepository } from "../repositories/email-verification-code.repository";
 import { entityRepository } from "../repositories/entity.repository";
 import { notificationRepository } from "../repositories/notification.repository";
 import {
@@ -234,6 +235,7 @@ async function eraseData(
         ),
         await runStep("profile", () => userRepository.purgeProfile(profileId)),
         await runStep("authAccount", async () => {
+            await emailVerificationCodeRepository.purgeByUid(input.uid);
             await revokeUserSessions(input.uid);
             await getAuthInstance().deleteUser(input.uid);
         }),

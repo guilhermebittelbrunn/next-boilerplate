@@ -22,6 +22,7 @@ const {
     logEventMock,
     getStripeMock,
     cancelSubscriptionMock,
+    purgeVerificationCodeMock,
 } = vi.hoisted(() => ({
     isStorageConfiguredMock: vi.fn(),
     deleteObjectsByPrefixMock: vi.fn(),
@@ -43,6 +44,7 @@ const {
     logEventMock: vi.fn(),
     getStripeMock: vi.fn(),
     cancelSubscriptionMock: vi.fn(),
+    purgeVerificationCodeMock: vi.fn(),
 }));
 
 /** Records the order the orchestrator touched each collaborator in. */
@@ -123,6 +125,15 @@ vi.mock("@/(shared)/repositories/session.repository", () => ({
         purgeAllByUid: (...args: unknown[]) => {
             calls.push("sessions");
             return purgeSessionsMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/email-verification-code.repository", () => ({
+    emailVerificationCodeRepository: {
+        purgeByUid: (...args: unknown[]) => {
+            calls.push("verificationCode");
+            return purgeVerificationCodeMock(...args);
         },
     },
 }));
@@ -306,9 +317,17 @@ describe("runAccountErasure", () => {
             "sessions",
             "notifications",
             "profile",
+            "verificationCode",
             "revokeSessions",
             "authAccount",
         ]);
+    });
+
+    it("apaga o desafio do código de confirmação pelo uid, junto da conta de Auth", async () => {
+        const report = await runAccountErasure(INPUT);
+
+        expect(purgeVerificationCodeMock).toHaveBeenCalledWith("uid-1");
+        expect(statusOf(report, "authAccount")?.status).not.toBe("failed");
     });
 
     it("relata um passo por alvo, sempre na mesma ordem, com a cobrança primeiro", async () => {
