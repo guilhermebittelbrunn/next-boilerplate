@@ -66,7 +66,7 @@ O registro é também uma resposta pronta: a ANPD pode pedi-lo durante a apuraç
 | Medidas de segurança | Cookie de sessão `httpOnly` conferido com revogação; o titular vê as sessões ativas na área de conta e encerra uma, todas as outras ou todas. A API recusa a credencial de uma sessão encerrada. |
 | Período de armazenamento | Cookie de sessão: 5 dias por padrão (`SESSION_COOKIE_MAX_AGE_DAYS`, até 14), com teto absoluto de 30 dias desde o login (`SESSION_ABSOLUTE_MAX_AGE_DAYS`, até 90), em `packages/auth/session.ts:23-29`. Registros da coleção `session`: até a exclusão da conta, encerrados inclusive, que entram na exportação e são apagados num passo próprio da exclusão (`sessions`). Registro de acesso: 6 meses para provedor de aplicação constituído como pessoa jurídica com fins econômicos (Marco Civil, art. 15); o prazo real é o da retenção de log da plataforma ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §11). `[FORK]` confirmar a retenção configurada. |
 | Processo, finalidade e hipótese legal | Processo: manter a sessão e guardar o registro de acesso. Finalidade: autenticar as requisições e cumprir a guarda do registro de acesso. Hipóteses sugeridas: execução de contrato (art. 7º, V) para a sessão; cumprimento de obrigação legal (art. 7º, II) para o registro de acesso do Marco Civil. `[FORK]` confirmar. |
-| Observações | Onde está no código: `packages/auth/session.ts`, `packages/auth/server.ts:315-328`, `packages/sdk/src/types/user/user.ts:54-59`, `apps/api/(shared)/repositories/session.repository.ts`, `apps/api/(shared)/lib/user-agent.ts`. O log estruturado da API não grava IP (`apps/api/proxy.ts:122-134`); o IP que existe está no log de requisição da plataforma. |
+| Observações | Onde está no código: `packages/auth/session.ts`, `packages/auth/server.ts:315-328`, `packages/sdk/src/types/user/user.ts` (`lastAccessAt`), `apps/api/(shared)/repositories/session.repository.ts`, `apps/api/(shared)/lib/user-agent.ts`. O log estruturado da API não grava IP (`apps/api/proxy.ts:122-134`); o IP que existe está no log de requisição da plataforma. |
 
 ### 3. Cobrança de assinatura (opcional)
 
@@ -75,12 +75,12 @@ Existe só com `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` definidas.
 | Bloco | Conteúdo |
 |---|---|
 | Categorias de titulares | Titulares em geral (clientes pagantes). |
-| Dados pessoais | E-mail. Outros: id de cliente na Stripe, estado da assinatura, faturas pagas (ids da Stripe, valor, moeda e datas), eventos de pagamento. O cartão é digitado no Checkout hospedado pela Stripe e não passa pelo servidor do fork. |
-| Compartilhamento | Stripe. Google (Cloud Firestore) para `stripeCustomerId`, assinatura, `paidInvoice`, `paymentEvent` e `subscriptionActivation`. |
+| Dados pessoais | E-mail. Outros: id de cliente na Stripe, estado da assinatura, recursos liberados pelo plano (`entitlements`), faturas pagas (ids da Stripe, valor, moeda e datas), eventos de pagamento. O cartão é digitado no Checkout hospedado pela Stripe e não passa pelo servidor do fork. |
+| Compartilhamento | Stripe. Google (Cloud Firestore) para `stripeCustomerId`, assinatura, `entitlements`, `paidInvoice`, `paymentEvent` e `subscriptionActivation`. |
 | Medidas de segurança | Webhook com verificação de assinatura; cartão só no Checkout da Stripe. |
 | Período de armazenamento | `paymentEvent`: TTL opcional em `expiresAt` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 12, passo 5). `paidInvoice` e `subscriptionActivation` sobrevivem à exclusão da conta, sem perfil, nome ou e-mail. O cliente na Stripe continua lá depois da exclusão. `[FORK]` prazo de guarda fiscal e decisão sobre apagar o cliente na Stripe. |
 | Processo, finalidade e hipótese legal | Processo: cobrança recorrente. Finalidade: cobrar o plano contratado. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar, e avaliar obrigação legal (art. 7º, II) para a guarda fiscal. |
-| Observações | Onde está no código: `packages/payments/index.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`, `packages/sdk/src/types/user/user.ts:62-65`. Transferência: Stripe, LLC nos Estados Unidos; mecanismo em [`SUBPROCESSORS.md`](SUBPROCESSORS.md). |
+| Observações | Onde está no código: `packages/payments/index.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`, `packages/sdk/src/types/user/user.ts` (`stripeCustomerId`, `subscription`, `entitlements`). Transferência: Stripe, LLC nos Estados Unidos; mecanismo em [`SUBPROCESSORS.md`](SUBPROCESSORS.md). |
 
 ### 4. E-mail transacional (opcional)
 
@@ -89,12 +89,12 @@ Existe só com `RESEND_TOKEN` e `RESEND_FROM` definidas.
 | Bloco | Conteúdo |
 |---|---|
 | Categorias de titulares | Titulares em geral. |
-| Dados pessoais | E-mail. Outros: idioma do e-mail e link de ação (verificação, redefinição de senha, troca de e-mail). |
+| Dados pessoais | E-mail. Outros: idioma do e-mail e link de ação (verificação, redefinição de senha, troca de e-mail, link de acesso). |
 | Compartilhamento | Resend. |
-| Medidas de segurança | Os links de ação são códigos do Firebase conferidos pela API antes de aplicar; o aviso de troca de e-mail vai ao endereço antigo antes de o link ir ao novo. Com `ARCJET_KEY`, o pedido de redefinição e o reenvio de verificação têm limite de requisições (`apps/api/proxy.ts:74-96`). |
+| Medidas de segurança | Os links de ação são códigos do Firebase conferidos pela API antes de aplicar, salvo o link de acesso, que o navegador entrega direto ao Firebase para concluir o login; o aviso de troca de e-mail vai ao endereço antigo antes de o link ir ao novo. Com `ARCJET_KEY`, o pedido de redefinição, o reenvio de verificação e o pedido de link de acesso têm limite de requisições (`apps/api/proxy.ts:74-96`). |
 | Período de armazenamento | O core não guarda o e-mail enviado. Na Resend, não informado nas páginas lidas. `[FORK]` conferir no painel da Resend. |
-| Processo, finalidade e hipótese legal | Processo: e-mails de conta. Finalidade: verificar endereço, recuperar acesso, confirmar troca de e-mail. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar. |
-| Observações | Onde está no código: `packages/email/index.ts`, `apps/api/app/(routes)/auth/password/reset-request/route.ts`, `apps/api/app/(routes)/auth/email-verification/send/route.ts`, `apps/api/app/(routes)/account/email/route.ts`. Transferência: dados da conta Resend nos Estados Unidos. |
+| Processo, finalidade e hipótese legal | Processo: e-mails de conta. Finalidade: verificar endereço, recuperar acesso, confirmar troca de e-mail, entrar sem senha. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar. |
+| Observações | Onde está no código: `packages/email/index.ts`, `apps/api/app/(routes)/auth/password/reset-request/route.ts`, `apps/api/app/(routes)/auth/email-verification/send/route.ts`, `apps/api/app/(routes)/account/email/route.ts`, `apps/api/app/(routes)/auth/sign-in/email-link/request/route.ts`. Transferência: dados da conta Resend nos Estados Unidos. |
 
 ### 5. Formulário de contato da landing
 
