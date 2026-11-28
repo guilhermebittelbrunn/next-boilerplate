@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [packages/shared/utils/helpers/requestErrorReporter.ts]
 feature: observability-logging
-updated: 2026-11-27
+updated: 2026-11-28
 ---
 
 # Observabilidade: erros, tracing e logs estruturados
@@ -147,7 +147,7 @@ segue invisível até alguém conferir a fatura.
   correto e deliberado (ele carrega o endereço do destinatário), mas ninguém distingue "acabou a cota" de
   "revogaram a chave" sem abrir o painel do provedor.
 - **`import-in-the-middle` e `require-in-the-middle` seguem declarados e nunca importados**
-  (`apps/app/package.json:27,35`; a segunda subiu uma linha na branch `feat/design-system-refresh`, ainda não mergeada, que tirou o antd da lista, e era `:36`. As duas tinham descido uma posição na PR #16, que acrescentou
+  (`apps/app/package.json:27,35`; a segunda subiu uma linha na branch `feat/design-system-refresh`, que entrou em `main` pela PR #79, que tirou o antd da lista, e era `:36`. As duas tinham descido uma posição na PR #16, que acrescentou
   `@repo/analytics`). São as dependências típicas de OTel/Sentry e continuam sendo peso morto: a PR #15
   entregou observabilidade **sem** tocá-las.
 

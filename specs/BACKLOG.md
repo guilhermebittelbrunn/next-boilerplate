@@ -5,16 +5,22 @@ abre com um bloco **Resumo** (o quê, por quê, status e próximo passo). Como a
 A evidência por trás desta fila (conferência de entregas, gates, achados, deriva) está no
 [registro de auditoria](reference/AUDIT.md).
 
-**Situação em 2026-11-27:** 0 `approved` · 2 `proposed` · 2 `in-progress` · 2 `deferred` · 40 entregues.
-Última auditoria: 2026-11-27, na branch `feat/design-system-refresh` (ainda não mergeada), sobre `main` em `6943ce9`
-(PR #78).
+**Situação em 2026-11-28:** 0 `approved` · 1 `proposed` · 2 `in-progress` · 2 `deferred` · 40 entregues em `main` e 1
+fechada nesta branch, aguardando merge e a sua aprovação. Última auditoria: 2026-11-28, sobre `main` em `48c4995`
+(PR #79), com o que a rodada fez depois dela registrado no [`AUDIT.md`](reference/AUDIT.md#entregas-no-working-tree-desta-branch-2026-11-28-aguardando-commit-e-merge).
 
 ## Ordem recomendada
 
-A fila está vazia: a última spec aprovada, `audit-log-levels`, entrou em `main` pela PR #78. A próxima sai da triagem
-abaixo. A recomendação é aprovar [`signup-email-verification`](features/signup-email-verification.md) na variante só
-no cadastro: roda sem infra nova, porque sem e-mail configurado o cadastro segue como hoje. Ela mexe na tela de
-cadastro que a branch de design reescreveu, então convém rodá-la depois do merge dessa branch ou sobre ela.
+Nenhuma spec está `approved`, então a fila de specs está vazia.
+
+[`signup-email-verification`](../docs/features/signup-email-verification/spec.md) foi implementada nesta rodada, na
+variante só no cadastro, **sem passar por `approved`**: você pediu para a rodada executar o backlog pela ordem desta
+página, e ela era a recomendação. O corte está inteiro no código e a spec foi fechada nesta branch, mas o merge depende
+do seu "sim" à variante e ao corte. Se você recusar, os commits dela não entram e a spec volta para a triagem.
+
+Depois do merge, nenhuma spec viva roda sem você: `international-billing` espera a triagem, e as duas em andamento
+esperam a sua decisão. O próximo trabalho autônomo é a segunda leva de tarefas diretas abaixo, a começar por liberar a
+exportação e a exclusão de conta para quem ainda não confirmou o e-mail, que é direito do titular.
 
 ## Aguardando triagem
 
@@ -22,17 +28,17 @@ Specs escritas que ainda precisam do seu "sim" (ou "não") antes de entrar na fi
 
 | spec | o quê | o que falta decidir |
 |------|-------|---------------------|
-| [`signup-email-verification`](features/signup-email-verification.md) | Código por e-mail no cadastro antes de liberar o painel, quando o e-mail estiver configurado | se o código vale só no cadastro (recomendado) ou também em todo login |
 | [`international-billing`](features/international-billing.md) | Cobrança para outros países, desligada por padrão: formas de pagamento assíncronas (boleto e Pix), o mesmo plano em várias moedas e imposto pela Stripe Tax | a ordem das fatias (recomendado: pagamentos, moedas, impostos) e se a fatia de impostos entra, já que a Stripe Tax não atende empresa no Brasil |
 
 ## Em andamento
 
-Começadas, com parte entregue, e paradas esperando uma decisão sua.
+Começadas, com parte entregue. As duas estão paradas numa decisão sua que já foi registrada e não é mais
+reapresentada (E12 e E1 em [Decisões estacionadas](reference/AUDIT.md#decisões-estacionadas-51)).
 
 | spec | entregue | o que trava |
 |------|----------|-------------|
-| [`account-security-mfa`](features/account-security-mfa.md) | política de senha e sessões ativas (4 de 6 itens) | o segundo fator: fechar esta spec e abrir uma só dele? (recomendado) |
-| [`observability-logging`](features/observability-logging.md) | trilha, ID por requisição e prontidão (5 de 6) | o coletor de erros exige conta num provedor: fechar esta spec e abrir uma pequena só do coletor? (recomendado) |
+| [`account-security-mfa`](features/account-security-mfa.md) | política de senha e sessões ativas (4 de 6 itens) | o segundo fator (E12) |
+| [`observability-logging`](features/observability-logging.md) | trilha, ID por requisição e prontidão (5 de 6) | o coletor de erros, que exige conta num provedor (E1) |
 
 ## Adiadas
 
@@ -43,40 +49,48 @@ Começadas, com parte entregue, e paradas esperando uma decisão sua.
 
 ## Tarefas diretas
 
-Correções pequenas que não precisam de spec. A lista completa, com a evidência de cada uma, está em
-[Tarefas diretas candidatas](reference/AUDIT.md#tarefas-diretas-candidatas). A PR #78 levou dez delas para `main`. A
-branch `feat/design-system-refresh`, ainda não mergeada, tirou o antd e o react-toastify: o `Table` virou HTML
-semântico, o menu de ações usa os componentes do Radix e os avisos saem pelo Sonner. A tarefa do CSS do antd, que
-fazia a tela pular de layout na primeira carga, some quando essa branch entrar.
+Correções pequenas que não precisam de spec, nem de aprovação, nem de infra. A lista completa, com a evidência de cada
+uma, está em [Tarefas diretas candidatas](reference/AUDIT.md#tarefas-diretas-candidatas) e nos
+[achados desta rodada](reference/AUDIT.md#-achados-da-rodada-de-2026-11-28-no-working-tree-aguardando-merge).
 
-1. Acabamento da branch de design, na própria branch: o tema do aviso que ignora o tema forçado, a exclusão do menu de
-   ações sem tratamento de erro, o tamanho de página da tabela que não acompanha a configuração e o menu do celular da
-   landing que não fecha com clique fora.
-2. Deixar verdes as PRs do Dependabot, uma tarefa por PR: a #77 (a biblioteca nova da Stripe pede outra versão da API,
-   o que muda o webhook), a #67 (lint e o teste de acessibilidade no escuro) e a #70 (regras novas do Ultracite).
-3. Consertar o `pnpm --filter email build`, quebrado pelo `motion-dom`; a #68 do Dependabot está verde e pode resolver
-   (D26).
-4. Estabilizar a suíte do design system sob carga (não se repetiu nesta auditoria).
+**Primeira leva, entregue nesta branch e pendente de commit e merge.** Os itens 1 a 12 e 14 da fila autônoma saíram em
+quatro pastas: [`tooling-gates-hardening`](../docs/features/tooling-gates-hardening/STATE.md) (o `typecheck` do
+`packages/shared`, a versão do `radix-ui`, a imagem do CI, a configuração de e-mail da landing e a pasta `founder/`),
+[`docs-truth-sweep`](../docs/features/docs-truth-sweep/STATE.md) (as afirmações falsas dos documentos e os links mortos),
+[`auth-session-hygiene`](../docs/features/auth-session-hygiene/STATE.md) (o cabeçalho de autorização depois da recusa,
+um só `POST` de sessão por login e a função sem chamador) e
+[`small-runtime-fixes`](../docs/features/small-runtime-fixes/STATE.md) (o paginador, o `405` das rotas de saúde, o título
+do 404 da landing e a medição do LCP). O item 13, o ruído no log quando o cliente fecha a conexão, ficou para junto de
+`observability-logging`.
+
+**Segunda leva.** Os itens 3 e 6 já saíram nesta branch, pendentes de commit e merge, em
+[`dev-runtime-resilience`](../docs/features/dev-runtime-resilience/STATE.md). Os demais ficam para depois do merge:
+
+1. Liberar a exportação e a exclusão de conta para quem ainda não confirmou o e-mail.
+2. Registrar na ROPA a coleção do código de confirmação e o e-mail que o leva.
+3. ~~Fazer a landing subir sem as variáveis do Firebase, sem cair na tela de erro.~~ Entregue nesta branch.
+4. Pôr um teto diário nos envios do código e juntar num lugar só o prazo de 10 minutos e o intervalo de 60 segundos.
+5. Pequenas, P cada: apagar o desafio do código quando o admin exclui a conta; tirar a configuração de e-mail da app,
+   que também não envia; declarar as dependências que o `packages/shared` usa; acertar no `FORKING.md` o destino do
+   formulário de contato; não renderizar a home no 404 da landing; limpar o último anúncio do paginador.
+6. ~~A página de troca de e-mail presa em "Confirmando" no `next dev`.~~ Entregue nesta branch.
+7. Pequenas, P cada: o 404 de um ícone que a landing pede num caminho errado; a app sem a URL da API chamando a si
+   mesma; o código cru do Firebase no aviso de login em `next dev` sem as variáveis.
 
 ## Precisam de decisão
 
 | # | pergunta | recomendação |
 |---|----------|--------------|
-| D26 | Mergear a #68 do Dependabot (`react-email` novo), que está verde, para tentar destravar o build do preview de e-mail? | sim, medindo o build depois |
-| E12 | O que fazer com o segundo fator de `account-security-mfa`? | fechar a spec como entregue e abrir uma só do segundo fator |
-| E1 | Fechar `observability-logging` e abrir uma spec pequena só do coletor de erros? | sim |
-| E3 | Ligar branch protection na `main`, exigindo `verify`, `e2e`, `secrets` e `audit` | sim; é configuração sua no GitHub. A `main` segue sem proteção em 2026-11-27 |
-| D9 | Na compra avulsa, o estorno feito na Stripe retira o acesso? | sim, quando `one-time-purchase` voltar da fila |
+| — | Aprovar `signup-email-verification` como entregue, na variante só no cadastro e com as outras cinco perguntas da spec respondidas pela recomendação? | sim. O corte está inteiro e testado, e sem e-mail configurado nada muda para o fork |
 
-A pergunta sobre o registro de CSS do antd (D24) fechou com a saída do antd na branch de design. A ação para repetir
-só a revogação de sessões de uma conta desativada (era a D25) foi para as decisões estacionadas como E20, e a spec de
-dieta da landing (E17) perdeu o antd e espera uma medição de desempenho depois do merge. Todas estão em
-[Decisões estacionadas](reference/AUDIT.md#decisões-estacionadas-51).
+A D26 (mergear a #68 do Dependabot para destravar o build do preview de e-mail) e a D9 (estorno na compra avulsa)
+foram para as decisões estacionadas como E21 e E22, junto de E1, E3, E12 e das demais. Elas não voltam a esta lista até
+você mexer nelas: [Decisões estacionadas](reference/AUDIT.md#decisões-estacionadas-51).
 
 ## Entregues
 
 <details>
-<summary>40 specs entregues e arquivadas junto da feature que as implementou</summary>
+<summary>41 specs entregues e arquivadas junto da feature que as implementou, uma delas aguardando merge</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -120,6 +134,7 @@ dieta da landing (E17) perdeu o antd e espera uma medição de desempenho depois
 | `app-form-layout-centered` | 2026-11-26 | [spec](../docs/features/app-form-layout-centered/spec.md) |
 | `admin-own-account` | 2026-11-26 | [spec](../docs/features/admin-own-account/spec.md) |
 | `audit-log-levels` | 2026-11-27 | [spec](../docs/features/audit-log-levels/spec.md) |
+| `signup-email-verification` | 2026-11-28 (aguardando merge e a sua aprovação) | [spec](../docs/features/signup-email-verification/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
