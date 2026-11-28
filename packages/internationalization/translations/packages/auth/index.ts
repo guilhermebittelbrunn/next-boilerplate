@@ -36,6 +36,8 @@ export const authTranslations = {
                         "Escolha a mesma conta Google vinculada a esta conta.",
                     "auth/unauthorized-domain":
                         "Este endereço não está autorizado para login com Google.",
+                    "auth/client-not-configured":
+                        "O login não está disponível neste ambiente.",
                 },
             },
         },
@@ -77,6 +79,8 @@ export const authTranslations = {
                         "Choose the same Google account linked to this account.",
                     "auth/unauthorized-domain":
                         "This address is not authorized for Google sign-in.",
+                    "auth/client-not-configured":
+                        "Sign-in is not available in this environment.",
                 },
             },
         },
@@ -121,6 +125,8 @@ export const authTranslations = {
                         "Elige la misma cuenta de Google vinculada a esta cuenta.",
                     "auth/unauthorized-domain":
                         "Esta dirección no está autorizada para iniciar sesión con Google.",
+                    "auth/client-not-configured":
+                        "El inicio de sesión no está disponible en este entorno.",
                 },
             },
         },
