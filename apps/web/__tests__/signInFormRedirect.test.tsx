@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ANALYTICS_EVENT } from "@repo/analytics/events";
 import { globalTranslations } from "@repo/internationalization/translations/global";
 import {
     cleanup,
@@ -10,16 +11,34 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { authState, pushMock, signInMutateMock, googleSignInMutateMock } =
-    vi.hoisted(() => ({
-        authState: {
-            user: null as { id: string } | null,
-            loading: false,
-        },
-        pushMock: vi.fn(),
-        signInMutateMock: vi.fn(),
-        googleSignInMutateMock: vi.fn(),
-    }));
+const {
+    authState,
+    pushMock,
+    signInMutateMock,
+    googleSignInMutateMock,
+    isNewAccountMock,
+    setAuthorizationHeaderMock,
+    trackEventMock,
+} = vi.hoisted(() => ({
+    authState: {
+        user: null as { id: string } | null,
+        loading: false,
+    },
+    pushMock: vi.fn(),
+    signInMutateMock: vi.fn(),
+    googleSignInMutateMock: vi.fn(),
+    isNewAccountMock: vi.fn(),
+    setAuthorizationHeaderMock: vi.fn(),
+    trackEventMock: vi.fn(),
+}));
+
+vi.mock("@repo/analytics/events-context", () => ({
+    useAnalyticsEvent: () => trackEventMock,
+}));
+
+vi.mock("@repo/auth/client", () => ({
+    isNewAccount: (...args: unknown[]) => isNewAccountMock(...args),
+}));
 
 vi.mock("@repo/auth/provider", () => ({
     default: () => ({
@@ -31,7 +50,10 @@ vi.mock("@repo/auth/provider", () => ({
 }));
 
 vi.mock("@/shared/lib/client", () => ({
-    apiClient: { setAuthorizationHeader: vi.fn() },
+    apiClient: {
+        setAuthorizationHeader: (...args: unknown[]) =>
+            setAuthorizationHeaderMock(...args),
+    },
 }));
 
 vi.mock("next/navigation", () => ({
@@ -199,5 +221,39 @@ describe("web SignInFormClient redirect", () => {
             await screen.findByText(signInCopy.validation.emailInvalid)
         ).toBeTruthy();
         expect(signInMutateMock).not.toHaveBeenCalled();
+    });
+
+    it("hands the session and its Authorization header to the auth provider", async () => {
+        isNewAccountMock.mockReturnValue(true);
+        const { container } = render(tree());
+        fireEvent.change(inputNamed(container, "email"), {
+            target: { value: VALID_EMAIL },
+        });
+        fireEvent.change(inputNamed(container, "password"), {
+            target: { value: VALID_PASSWORD },
+        });
+        fireEvent.click(
+            screen.getByRole("button", { name: signInCopy.form.submit })
+        );
+        await waitFor(() => expect(signInMutateMock).toHaveBeenCalledTimes(1));
+        expect(signInMutateMock.mock.calls[0]).toEqual([
+            { email: VALID_EMAIL, password: VALID_PASSWORD },
+        ]);
+
+        fireEvent.click(
+            screen.getByRole("button", { name: signInCopy.googleSignIn })
+        );
+        const googleOptions = googleSignInMutateMock.mock.calls[0]?.[1] as {
+            onSuccess: (credential: unknown) => unknown;
+        };
+        const credential = {
+            user: { getIdToken: () => Promise.resolve("id-token") },
+        };
+        await googleOptions.onSuccess(credential);
+
+        expect(trackEventMock).toHaveBeenCalledWith(ANALYTICS_EVENT.signUp, {
+            method: "google",
+        });
+        expect(setAuthorizationHeaderMock).not.toHaveBeenCalled();
     });
 });

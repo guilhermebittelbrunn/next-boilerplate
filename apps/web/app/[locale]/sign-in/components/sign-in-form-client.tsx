@@ -12,14 +12,12 @@ import {
 import { Button } from "@repo/design-system/components/ui/button";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
-import type { UserCredential } from "firebase/auth";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { FcGoogle } from "react-icons/fc";
 import { env } from "@/env";
-import { apiClient } from "@/shared/lib/client";
 import {
     buildSignInSchema,
     type SignInFormValues,
@@ -48,14 +46,6 @@ export const SignInFormClient = () => {
             password: "",
         },
     });
-
-    const handleSuccessSignIn = async (credentials: UserCredential) => {
-        const accessToken = await credentials.user.getIdToken();
-
-        if (accessToken) {
-            apiClient.setAuthorizationHeader(accessToken);
-        }
-    };
 
     useEffect(() => {
         if (!user) {
@@ -93,10 +83,7 @@ export const SignInFormClient = () => {
                         noValidate
                         onSubmit={form.handleSubmit((data) => {
                             signInStartedHereRef.current = true;
-                            signIn.mutate(
-                                { ...data },
-                                { onSuccess: handleSuccessSignIn }
-                            );
+                            signIn.mutate({ ...data });
                         })}
                     >
                         <HookFormInput
@@ -154,7 +141,6 @@ export const SignInFormClient = () => {
                                         method: "google",
                                     });
                                 }
-                                return handleSuccessSignIn(credential);
                             },
                         });
                     }}
