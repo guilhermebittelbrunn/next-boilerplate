@@ -9,12 +9,12 @@ import {
     Link2OffIcon,
     TriangleAlertIcon,
 } from "lucide-react";
-import { useEffect, useRef } from "react";
 import { useEmailVerification } from "@/shared/hooks/useEmailVerification";
 import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { AuthActionLink } from "../../components/AuthActionLink";
 import { AuthCard } from "../../components/AuthCard";
 import { AuthPending } from "../../components/AuthPending";
+import { useActionCodeOutcome } from "../(hooks)/useActionCodeOutcome";
 
 type ConfirmEmailChangeResultProps = {
     readonly oobCode: string | null;
@@ -27,18 +27,10 @@ export function ConfirmEmailChangeResult({
     const { confirmEmailChangeMutation } = useEmailVerification();
     const emailVerificationCopy = dictionary.apps.app.pages.emailVerification;
     const changeEmailCopy = emailVerificationCopy.changeEmail;
-    const submittedRef = useRef(false);
-    const { mutate } = confirmEmailChangeMutation;
-
-    // The action code is single use, so it is spent at most once per mount even
-    // though React runs effects twice in development.
-    useEffect(() => {
-        if (!oobCode || submittedRef.current) {
-            return;
-        }
-        submittedRef.current = true;
-        mutate(oobCode);
-    }, [oobCode, mutate]);
+    const outcome = useActionCodeOutcome(
+        oobCode,
+        confirmEmailChangeMutation.mutateAsync
+    );
 
     const panelLink = (
         <AuthActionLink href={`/${locale}`}>
@@ -65,19 +57,13 @@ export function ConfirmEmailChangeResult({
         );
     }
 
-    if (confirmEmailChangeMutation.isError) {
+    if (outcome.status === "error") {
         // The address has already moved; only ending the older sessions failed.
-        if (
-            apiErrorCodeOf(confirmEmailChangeMutation.error) ===
-            "AUTH_SESSIONS_NOT_REVOKED"
-        ) {
+        if (apiErrorCodeOf(outcome.error) === "AUTH_SESSIONS_NOT_REVOKED") {
             return (
                 <AuthCard
                     description={handleClientError(
-                        new FormattedError(
-                            confirmEmailChangeMutation.error,
-                            locale
-                        )
+                        new FormattedError(outcome.error, locale)
                     )}
                     icon={TriangleAlertIcon}
                     title={changeEmailCopy.success.title}
@@ -100,7 +86,7 @@ export function ConfirmEmailChangeResult({
         );
     }
 
-    if (confirmEmailChangeMutation.isSuccess) {
+    if (outcome.status === "success") {
         return (
             <AuthCard
                 description={changeEmailCopy.success.description}
