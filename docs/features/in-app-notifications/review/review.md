@@ -3,7 +3,7 @@
 - **Escopo:** o diff inteiro do working tree (SDK, `packages/shared`, `apps/api`, `apps/app`, i18n, docs e a
   auditoria do backlog), lido contra o [`docs/review-checklist.md`](../../../review-checklist.md) e o
   [`develop/handoff.md`](../develop/handoff.md). Rodada autônoma do `/cycle`, 2026-10-20.
-- **Spec:** [`specs/in-app-notifications.md`](../../../../specs/in-app-notifications.md). O que foi implementado
+- **Spec:** [`specs/in-app-notifications.md`](../spec.md). O que foi implementado
   bate com os seis itens do corte de MVP. Nada de "Fora do corte" entrou (sem tempo real, sem preferências, sem
   broadcast, sem sino no painel admin).
 

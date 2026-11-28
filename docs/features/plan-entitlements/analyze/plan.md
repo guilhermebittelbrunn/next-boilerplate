@@ -1,6 +1,6 @@
 # Plano: acesso por plano espelhado na API
 
-- **Spec:** [`specs/plan-entitlements.md`](../../../../specs/plan-entitlements.md), corte de MVP inteiro.
+- **Spec:** [`specs/plan-entitlements.md`](../spec.md), corte de MVP inteiro.
 - **Rodada:** autônoma (`/cycle --no-audit`), 2026-09-30. Nenhuma pergunta foi feita ao usuário: cada
   decisão não trivial está em "Perguntas em aberto", com a opção adotada e a descartada.
 - **Branch:** nenhuma. Quem cria é o `/review`.

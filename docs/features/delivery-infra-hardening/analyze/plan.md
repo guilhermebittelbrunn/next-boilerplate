@@ -1,6 +1,6 @@
 # Plano: core aprovado na parte 2 da entrega (infra e hardening)
 
-- **Spec**: [`specs/delivery-infra-hardening.md`](../../../../specs/delivery-infra-hardening.md) (`status: approved`).
+- **Spec**: [`specs/delivery-infra-hardening.md`](../spec.md) (`status: approved`).
   Problema, evidência e corte são decisão de produto já tomada. Este plano responde ao *como*.
 - **Escopo**: o corte inteiro da spec, sete itens, mais o Shield do Arcjet na API em `DRY_RUN`, que a spec
   recomenda nas próprias perguntas em aberto (ver Q4).

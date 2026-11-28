@@ -17,7 +17,7 @@ updated: 2026-09-17
 
 > **Entregue em 2026-09-17** pela PR #20 (`cc93229`), com CI `success` no SHA de merge. Os seis itens do
 > corte foram reconferidos no código, um a um, na auditoria de fechamento — a tabela está em
-> [Entrega](#entrega-—-o-que-foi-conferido). O texto abaixo é o da spec original, preservado; as
+> [Entrega](#entrega--o-que-foi-conferido). O texto abaixo é o da spec original, preservado; as
 > divergências entre o que ela pedia e o que foi construído estão registradas ao final.
 
 ## Problema

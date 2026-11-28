@@ -1,6 +1,6 @@
 # Plano: área de conta para o admin (perfil, senha e preferências)
 
-- **Spec:** [`specs/features/admin-own-account.md`](../../../../specs/features/admin-own-account.md) (`approved`, valor médio, esforço M)
+- **Spec:** [`specs/features/admin-own-account.md`](../spec.md) (`approved`, valor médio, esforço M)
 - **Modo:** rodada autônoma do `/cycle`. Nenhuma pergunta feita; as decisões estão em "Perguntas em aberto (decididas por padrão)".
 - **Apps impactados:** `apps/api`, `apps/app`, `packages/internationalization`, mais `docs/AUTH-PANEL.md` e uma linha do `apps/api/CLAUDE.md`. `packages/sdk` não muda.
 - **Base:** o estado atual do disco, que já carrega a feature `app-form-layout-centered` sem commit. Os arquivos que as duas compartilham estão listados na §10.9.

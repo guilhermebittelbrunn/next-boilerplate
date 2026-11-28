@@ -1,6 +1,6 @@
 # Plano: organizações, membros e convites
 
-- **Spec:** [`specs/teams-organizations.md`](../../../../specs/teams-organizations.md), corte de MVP inteiro (os cinco itens),
+- **Spec:** [`specs/teams-organizations.md`](../spec.md), corte de MVP inteiro (os cinco itens),
   em duas fases que seguem o fatiamento da própria spec (`:146-162`).
 - **Status da spec:** segue `deferred`. Entrou no ciclo por instrução direta do usuário ("uma tarefa maior"), como a
   auditoria pós-PR #56 recomendou (`specs/BACKLOG.md:220-232`, E2 e E14 em `:400`, `:436`, `:448`). Tirar de `deferred`

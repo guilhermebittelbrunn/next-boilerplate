@@ -1,6 +1,6 @@
 # Plano: transferir a propriedade da organização
 
-- Spec: [`specs/organization-ownership-transfer.md`](../../../../specs/organization-ownership-transfer.md) (`proposed`,
+- Spec: [`specs/organization-ownership-transfer.md`](../spec.md) (`proposed`,
   levada ao ciclo por instrução de foco do usuário, como `teams-organizations`).
 - Rodada autônoma do `/cycle` em 2026-10-28. Nenhuma pergunta foi feita; as decisões seguem a escada spec → padrão do
   repo → menor raio de impacto, e as ambíguas estão na §17 com a opção adotada.

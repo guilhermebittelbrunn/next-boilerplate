@@ -1,6 +1,6 @@
 # Plano: core aprovado na parte 1 da entrega (fatia 3, "arestas")
 
-- Spec: [`specs/delivery-security-review.md`](../../../../specs/delivery-security-review.md) (`status: approved`), só
+- Spec: [`specs/delivery-security-review.md`](../../delivery-security-review/spec.md) (`status: approved`), só
   a fatia 3. A fatia 1 saiu na PR #64 (`docs/features/delivery-security-review/`). A fatia 2 foi implementada,
   revisada e testada neste mesmo working tree e ainda não tem commit (`docs/features/delivery-security-review-slice-2/`).
 - Modo: autônomo, dentro do `/cycle`. Nenhuma pergunta foi feita; as decisões estão em "Perguntas em aberto

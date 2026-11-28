@@ -1,6 +1,6 @@
 # Plano: página de preços a partir do catálogo da Stripe
 
-- **Spec:** [`specs/pricing-page-catalog.md`](../../../../specs/pricing-page-catalog.md), corte de MVP inteiro.
+- **Spec:** [`specs/pricing-page-catalog.md`](../spec.md), corte de MVP inteiro.
 - **Decisão do usuário já tomada:** D4, o CTA do visitante leva ao cadastro da **app**.
 - **Rodada:** autônoma (`/cycle`), 2026-10-16. Nenhuma pergunta foi feita ao usuário. Cada decisão não
   trivial está em "Perguntas em aberto", com a opção adotada, a descartada e o motivo.

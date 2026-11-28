@@ -1,6 +1,6 @@
 # Plano: central de notificações no app
 
-- **Spec:** [`specs/in-app-notifications.md`](../../../../specs/in-app-notifications.md), corte de MVP inteiro.
+- **Spec:** [`specs/in-app-notifications.md`](../spec.md), corte de MVP inteiro.
 - **Status da spec:** segue `proposed`. Entrou no ciclo por instrução direta do usuário (focar numa tarefa maior
   nesta rodada). A auditoria de 2026-10-19 já a recomendava como #1 do backlog (`specs/BACKLOG.md:261`) e a D6
   (2026-10-16) decidiu que o core terá o recurso com este corte. Aprovar a spec continua sendo decisão do usuário
