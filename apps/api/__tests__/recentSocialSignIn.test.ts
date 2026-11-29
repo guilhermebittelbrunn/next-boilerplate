@@ -9,9 +9,11 @@ vi.mock("@repo/auth/server", () => ({
         verifyIdTokenClaimsMock(...args),
 }));
 
-const { isRecentGoogleSignIn, RECENT_SIGN_IN_MAX_AGE_SECONDS } = await import(
-    "@/(shared)/lib/recent-google-sign-in"
+const { isRecentSocialSignIn, RECENT_SIGN_IN_MAX_AGE_SECONDS } = await import(
+    "@/(shared)/lib/recent-social-sign-in"
 );
+
+const GOOGLE_ONLY = ["google.com"];
 
 const UID = "user-1";
 const NOW_SECONDS = 1_800_000_000;
@@ -32,7 +34,7 @@ beforeEach(() => {
     verifyIdTokenClaimsMock.mockReset();
 });
 
-describe("isRecentGoogleSignIn", () => {
+describe("isRecentSocialSignIn", () => {
     it("aceita um login Google de 299 segundos atrás", async () => {
         verifyIdTokenClaimsMock.mockResolvedValue(
             claims({
@@ -41,7 +43,9 @@ describe("isRecentGoogleSignIn", () => {
             })
         );
 
-        expect(await isRecentGoogleSignIn("token", UID, NOW_MS)).toBe(true);
+        expect(
+            await isRecentSocialSignIn("token", UID, GOOGLE_ONLY, NOW_MS)
+        ).toBe(true);
         expect(verifyIdTokenClaimsMock).toHaveBeenCalledWith("token");
     });
 
@@ -50,7 +54,9 @@ describe("isRecentGoogleSignIn", () => {
             claims({ auth_time: NOW_SECONDS - RECENT_SIGN_IN_MAX_AGE_SECONDS })
         );
 
-        expect(await isRecentGoogleSignIn("token", UID, NOW_MS)).toBe(true);
+        expect(
+            await isRecentSocialSignIn("token", UID, GOOGLE_ONLY, NOW_MS)
+        ).toBe(true);
     });
 
     it("recusa um login Google de 301 segundos atrás", async () => {
@@ -61,7 +67,9 @@ describe("isRecentGoogleSignIn", () => {
             })
         );
 
-        expect(await isRecentGoogleSignIn("token", UID, NOW_MS)).toBe(false);
+        expect(
+            await isRecentSocialSignIn("token", UID, GOOGLE_ONLY, NOW_MS)
+        ).toBe(false);
     });
 
     it("recusa um token cunhado pelo bootstrap da sessão (provedor custom)", async () => {
@@ -69,7 +77,9 @@ describe("isRecentGoogleSignIn", () => {
             claims({ firebase: { sign_in_provider: "custom" } })
         );
 
-        expect(await isRecentGoogleSignIn("token", UID, NOW_MS)).toBe(false);
+        expect(
+            await isRecentSocialSignIn("token", UID, GOOGLE_ONLY, NOW_MS)
+        ).toBe(false);
     });
 
     it("recusa um token de login com senha", async () => {
@@ -77,7 +87,9 @@ describe("isRecentGoogleSignIn", () => {
             claims({ firebase: { sign_in_provider: "password" } })
         );
 
-        expect(await isRecentGoogleSignIn("token", UID, NOW_MS)).toBe(false);
+        expect(
+            await isRecentSocialSignIn("token", UID, GOOGLE_ONLY, NOW_MS)
+        ).toBe(false);
     });
 
     it("recusa um token de outra conta", async () => {
@@ -85,13 +97,17 @@ describe("isRecentGoogleSignIn", () => {
             claims({ uid: "someone-else" })
         );
 
-        expect(await isRecentGoogleSignIn("token", UID, NOW_MS)).toBe(false);
+        expect(
+            await isRecentSocialSignIn("token", UID, GOOGLE_ONLY, NOW_MS)
+        ).toBe(false);
     });
 
     it("recusa um token que não passa na verificação", async () => {
         verifyIdTokenClaimsMock.mockResolvedValue(null);
 
-        expect(await isRecentGoogleSignIn("token", UID, NOW_MS)).toBe(false);
+        expect(
+            await isRecentSocialSignIn("token", UID, GOOGLE_ONLY, NOW_MS)
+        ).toBe(false);
     });
 
     it("recusa um token sem auth_time", async () => {
@@ -99,7 +115,9 @@ describe("isRecentGoogleSignIn", () => {
             claims({ auth_time: undefined })
         );
 
-        expect(await isRecentGoogleSignIn("token", UID, NOW_MS)).toBe(false);
+        expect(
+            await isRecentSocialSignIn("token", UID, GOOGLE_ONLY, NOW_MS)
+        ).toBe(false);
     });
 
     it("recusa um auth_time no futuro", async () => {
@@ -107,6 +125,41 @@ describe("isRecentGoogleSignIn", () => {
             claims({ auth_time: NOW_SECONDS + 60 })
         );
 
-        expect(await isRecentGoogleSignIn("token", UID, NOW_MS)).toBe(false);
+        expect(
+            await isRecentSocialSignIn("token", UID, GOOGLE_ONLY, NOW_MS)
+        ).toBe(false);
+    });
+
+    it("aceita o provedor social que está na lista", async () => {
+        verifyIdTokenClaimsMock.mockResolvedValue(
+            claims({ firebase: { sign_in_provider: "github.com" } })
+        );
+
+        expect(
+            await isRecentSocialSignIn(
+                "token",
+                UID,
+                ["github.com", "microsoft.com"],
+                NOW_MS
+            )
+        ).toBe(true);
+    });
+
+    it("recusa um provedor social fora da lista", async () => {
+        verifyIdTokenClaimsMock.mockResolvedValue(
+            claims({ firebase: { sign_in_provider: "google.com" } })
+        );
+
+        expect(
+            await isRecentSocialSignIn("token", UID, ["github.com"], NOW_MS)
+        ).toBe(false);
+    });
+
+    it("recusa tudo com a lista vazia", async () => {
+        verifyIdTokenClaimsMock.mockResolvedValue(claims());
+
+        expect(await isRecentSocialSignIn("token", UID, [], NOW_MS)).toBe(
+            false
+        );
     });
 });

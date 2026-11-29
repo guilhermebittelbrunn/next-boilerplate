@@ -3,9 +3,12 @@ import { AuditAction, AuditTargetType } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
-import { hasPasswordProvider } from "@/(shared)/lib/auth-providers";
+import {
+    hasPasswordProvider,
+    socialProviderIdsOf,
+} from "@/(shared)/lib/auth-providers";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
-import { isRecentGoogleSignIn } from "@/(shared)/lib/recent-google-sign-in";
+import { isRecentSocialSignIn } from "@/(shared)/lib/recent-social-sign-in";
 import {
     revokeSessionsOrReport,
     sessionsNotRevokedResponse,
@@ -57,7 +60,11 @@ export const POST = requireOwnAccountApi(async (req, ctx) => {
     // 400 and not 401: the SDK ends the session on every 401, and a refused proof is no
     // reason to sign the caller out.
     if (
-        !(await isRecentGoogleSignIn(parsed.value.reauthIdToken, ctx.user.uid))
+        !(await isRecentSocialSignIn(
+            parsed.value.reauthIdToken,
+            ctx.user.uid,
+            socialProviderIdsOf(ctx.user)
+        ))
     ) {
         return errorResponse("ACCOUNT_REAUTH_INVALID", HTTP_STATUS.BAD_REQUEST);
     }
