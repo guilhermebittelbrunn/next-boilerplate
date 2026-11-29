@@ -226,11 +226,39 @@ describe("AccountPrivacyPanel — estados de exceção", () => {
         render(<AccountPrivacyPanel account={GOOGLE_ACCOUNT} />);
 
         expect(
-            screen.getByText(privacyCopy.delete.unsupportedDescription)
+            screen.getByText(
+                privacyCopy.delete.unsupportedDescription.replace(
+                    "{provider}",
+                    "Google"
+                )
+            )
         ).toBeTruthy();
         expect(
             screen.queryByRole("button", { name: privacyCopy.delete.action })
         ).toBeNull();
+    });
+
+    it("nomeia a Microsoft na conta que só entra por ela", () => {
+        render(
+            <AccountPrivacyPanel
+                account={
+                    {
+                        providerData: [
+                            { providerId: "microsoft.com", uid: "ms-1" },
+                        ],
+                    } as never
+                }
+            />
+        );
+
+        expect(
+            screen.getByText(
+                privacyCopy.delete.unsupportedDescription.replace(
+                    "{provider}",
+                    "Microsoft"
+                )
+            )
+        ).toBeTruthy();
     });
 
     it("bloqueia as duas ações durante uma personificação", () => {

@@ -310,10 +310,32 @@ describe("AccountProfileForm — troca de e-mail", () => {
     it("explica a conta só Google em vez de oferecer o botão", () => {
         renderForm(GOOGLE_ACCOUNT);
 
-        expect(screen.getByText(emailChangeCopy.unsupported)).toBeTruthy();
+        expect(
+            screen.getByText(
+                emailChangeCopy.unsupported.replace("{provider}", "Google")
+            )
+        ).toBeTruthy();
+        expect(
+            screen.getByText(
+                "Esta conta entra com Google e não tem senha. Defina uma senha na aba Segurança para trocar o e-mail."
+            )
+        ).toBeTruthy();
         expect(
             screen.queryByRole("button", { name: emailChangeCopy.action })
         ).toBeNull();
+    });
+
+    it("nomeia o GitHub na conta que só entra por ele", () => {
+        renderForm({
+            ...(GOOGLE_ACCOUNT as object),
+            providerData: [{ providerId: "github.com", uid: "gh-1" }],
+        });
+
+        expect(
+            screen.getByText(
+                emailChangeCopy.unsupported.replace("{provider}", "GitHub")
+            )
+        ).toBeTruthy();
     });
 
     it("desabilita o botão durante uma personificação", () => {

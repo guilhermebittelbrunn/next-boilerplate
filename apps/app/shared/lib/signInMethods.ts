@@ -1,7 +1,11 @@
+import {
+    GOOGLE_PROVIDER_ID,
+    SOCIAL_PROVIDER_IDS,
+    type SocialProviderId,
+} from "@repo/auth/providers";
 import type { AccountDTO } from "@repo/sdk/src/types";
 
 export const PASSWORD_PROVIDER_ID = "password";
-export const GOOGLE_PROVIDER_ID = "google.com";
 
 /** An account still loading answers `true`, so a missing answer never shows the wrong block. */
 export function hasSignInMethod(
@@ -21,6 +25,57 @@ export function hasSignInMethod(
  */
 export const lacksPasswordProvider = (account: AccountDTO | undefined) =>
     !hasSignInMethod(account, PASSWORD_PROVIDER_ID);
+
+/**
+ * The provider an account without a password proves its identity with. Google answers
+ * while the account loads or when no social provider is linked, which keeps the copy
+ * the same as before other providers existed.
+ */
+export function firstLinkedSocialProvider(
+    account: AccountDTO | undefined
+): SocialProviderId {
+    const linked = account?.providerData?.map(
+        (provider) => provider.providerId
+    );
+    return (
+        SOCIAL_PROVIDER_IDS.find((providerId) =>
+            linked?.includes(providerId)
+        ) ?? GOOGLE_PROVIDER_ID
+    );
+}
+
+type SocialProviderLabels = {
+    google: string;
+    github: string;
+    microsoft: string;
+};
+
+export function socialProviderLabel(
+    providerId: SocialProviderId,
+    labels: SocialProviderLabels
+): string {
+    if (providerId === "github.com") {
+        return labels.github;
+    }
+    if (providerId === "microsoft.com") {
+        return labels.microsoft;
+    }
+    return labels.google;
+}
+
+export const linkedSocialProviderLabel = (
+    account: AccountDTO | undefined,
+    labels: SocialProviderLabels
+) => socialProviderLabel(firstLinkedSocialProvider(account), labels);
+
+const ANALYTICS_METHOD_BY_PROVIDER: Record<SocialProviderId, string> = {
+    "google.com": "google",
+    "github.com": "github",
+    "microsoft.com": "microsoft",
+};
+
+export const analyticsMethodOf = (providerId: SocialProviderId) =>
+    ANALYTICS_METHOD_BY_PROVIDER[providerId];
 
 const DISMISSED_POPUP_CODES = new Set([
     "auth/popup-closed-by-user",

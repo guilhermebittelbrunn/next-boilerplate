@@ -48,7 +48,7 @@ vi.mock(
                 mutate: setPasswordMutateMock,
                 isPending: false,
             },
-            linkGoogleMutation: { mutate: vi.fn(), isPending: false },
+            linkProviderMutation: { mutate: vi.fn(), isPending: false },
             unlinkMutation: {
                 mutate: vi.fn(),
                 isPending: false,
@@ -58,9 +58,18 @@ vi.mock(
     })
 );
 
+vi.mock("@/shared/hooks/useSignInProviders", () => ({
+    useEnabledSocialProviders: () => ["google.com"],
+}));
+
 vi.mock(
     "@/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountSessionsPanel",
     () => ({ AccountSessionsPanel: () => <div>sessions-panel</div> })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountSecondFactorPanel",
+    () => ({ AccountSecondFactorPanel: () => <div>second-factor-panel</div> })
 );
 
 vi.mock("next/navigation", () => ({
@@ -77,6 +86,10 @@ const { globalTranslations } = await import(
 
 const accountSecurity =
     globalTranslations["pt-br"].apps.app.pages.common.account.security;
+const setPasswordSaveWithGoogle = accountSecurity.setPassword.save.replace(
+    "{provider}",
+    "Google"
+);
 
 function accountWith(...providerIds: string[]): AccountDTO {
     return {
@@ -279,7 +292,7 @@ describe("AccountSecurityForm — conta sem senha", () => {
 
         expect(
             screen.getByRole("button", {
-                name: accountSecurity.setPassword.save,
+                name: setPasswordSaveWithGoogle,
             })
         ).toBeTruthy();
         expect(
@@ -302,7 +315,7 @@ describe("AccountSecurityForm — conta sem senha", () => {
         ).toBeTruthy();
         expect(
             screen.queryByRole("button", {
-                name: accountSecurity.setPassword.save,
+                name: setPasswordSaveWithGoogle,
             })
         ).toBeNull();
     });
@@ -318,7 +331,7 @@ describe("AccountSecurityForm — conta sem senha", () => {
 
         fireEvent.click(
             screen.getByRole("button", {
-                name: accountSecurity.setPassword.save,
+                name: setPasswordSaveWithGoogle,
             })
         );
         await screen.findByText(accountSecurity.validation.newPasswordMin);
@@ -337,7 +350,7 @@ describe("AccountSecurityForm — conta sem senha", () => {
 
         fireEvent.click(
             screen.getByRole("button", {
-                name: accountSecurity.setPassword.save,
+                name: setPasswordSaveWithGoogle,
             })
         );
         await screen.findByText(accountSecurity.validation.mismatch);
@@ -356,18 +369,21 @@ describe("AccountSecurityForm — conta sem senha", () => {
 
         fireEvent.click(
             screen.getByRole("button", {
-                name: accountSecurity.setPassword.save,
+                name: setPasswordSaveWithGoogle,
             })
         );
         await vi.waitFor(() =>
             expect(setPasswordMutateMock).toHaveBeenCalledTimes(1)
         );
 
-        const [password, options] = setPasswordMutateMock.mock.calls[0] as [
-            string,
+        const [variables, options] = setPasswordMutateMock.mock.calls[0] as [
+            { password: string; providerId: string },
             { onSuccess: () => void },
         ];
-        expect(password).toBe("brand-new-secret");
+        expect(variables).toEqual({
+            password: "brand-new-secret",
+            providerId: "google.com",
+        });
         options.onSuccess();
         expect(signOutMutateMock).toHaveBeenCalledTimes(1);
     });
@@ -381,7 +397,7 @@ describe("AccountSecurityForm — conta sem senha", () => {
             confirmPassword: "brand-new-secret",
         });
         const save = screen.getByRole("button", {
-            name: accountSecurity.setPassword.save,
+            name: setPasswordSaveWithGoogle,
         });
 
         fireEvent.click(save);
@@ -394,12 +410,46 @@ describe("AccountSecurityForm — conta sem senha", () => {
         expect(setPasswordMutateMock).toHaveBeenCalledTimes(1);
     });
 
+    it("numa conta só GitHub, confirma pelo GitHub e nomeia o GitHub", async () => {
+        const { container } = render(
+            <AccountSecurityForm account={accountWith("github.com")} />
+        );
+        fillPasswords(container, {
+            password: "brand-new-secret",
+            confirmPassword: "brand-new-secret",
+        });
+
+        expect(
+            screen.getByText(
+                accountSecurity.setPassword.description.replaceAll(
+                    "{provider}",
+                    "GitHub"
+                )
+            )
+        ).toBeTruthy();
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: accountSecurity.setPassword.save.replace(
+                    "{provider}",
+                    "GitHub"
+                ),
+            })
+        );
+        await vi.waitFor(() =>
+            expect(setPasswordMutateMock).toHaveBeenCalledTimes(1)
+        );
+        expect(setPasswordMutateMock.mock.calls[0]?.[0]).toEqual({
+            password: "brand-new-secret",
+            providerId: "github.com",
+        });
+    });
+
     it("bloqueia a definição de senha durante uma personificação", () => {
         panelMock.mockReturnValue({ isImpersonating: true });
         render(<AccountSecurityForm account={GOOGLE_ONLY_ACCOUNT} />);
 
         const save = screen.getByRole("button", {
-            name: accountSecurity.setPassword.save,
+            name: setPasswordSaveWithGoogle,
         }) as HTMLButtonElement;
 
         expect(save.disabled).toBe(true);
@@ -414,6 +464,7 @@ describe("AccountSecurityForm — só a senha", () => {
 
         expect(screen.queryByText(signInMethodsTitle)).not.toBeNull();
         expect(screen.queryByText("sessions-panel")).not.toBeNull();
+        expect(screen.queryByText("second-factor-panel")).not.toBeNull();
         expect(
             screen.queryAllByText(accountSecurity.signOutEverywhere).length
         ).toBeGreaterThan(0);
@@ -426,6 +477,7 @@ describe("AccountSecurityForm — só a senha", () => {
 
         expect(screen.queryByText(signInMethodsTitle)).toBeNull();
         expect(screen.queryByText("sessions-panel")).toBeNull();
+        expect(screen.queryByText("second-factor-panel")).toBeNull();
         expect(
             screen.queryAllByText(accountSecurity.signOutEverywhere)
         ).toHaveLength(0);

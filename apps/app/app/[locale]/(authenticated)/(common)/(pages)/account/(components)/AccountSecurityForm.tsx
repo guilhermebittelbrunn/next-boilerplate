@@ -31,6 +31,7 @@ import {
     buildAccountPasswordSchema,
 } from "../(validations)/accountFormSchema";
 import { AccountPasswordSetForm } from "./AccountPasswordSetForm";
+import { AccountSecondFactorPanel } from "./AccountSecondFactorPanel";
 import { AccountSessionsPanel } from "./AccountSessionsPanel";
 import { AccountSignInMethodsPanel } from "./AccountSignInMethodsPanel";
 
@@ -83,7 +84,7 @@ export function AccountSecurityForm({
             )}
 
             {lacksPasswordProvider(account) ? (
-                <AccountPasswordSetForm />
+                <AccountPasswordSetForm account={account} />
             ) : (
                 <SettingsSection
                     description={accountSecurity.description}
@@ -131,6 +132,7 @@ export function AccountSecurityForm({
 
             {passwordOnly ? null : (
                 <>
+                    <AccountSecondFactorPanel />
                     <AccountSessionsPanel />
                     <SettingsSection
                         description={

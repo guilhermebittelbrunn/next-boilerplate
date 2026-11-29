@@ -20,7 +20,10 @@ import { useForm } from "react-hook-form";
 import { FormContainer } from "@/shared/components/ui/FormContainer";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { privacyPolicyUrl } from "@/shared/lib/privacyPolicyUrl";
-import { lacksPasswordProvider } from "@/shared/lib/signInMethods";
+import {
+    lacksPasswordProvider,
+    linkedSocialProviderLabel,
+} from "@/shared/lib/signInMethods";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { useAccountDataRights } from "../(hooks)/useAccountDataRights";
 import {
@@ -122,7 +125,14 @@ export function AccountPrivacyPanel({ account }: AccountPrivacyPanelProps) {
 
             {askPrivacyChannel ? (
                 <SettingsSection
-                    description={deleteCopy.unsupportedDescription}
+                    description={deleteCopy.unsupportedDescription.replace(
+                        "{provider}",
+                        linkedSocialProviderLabel(
+                            account,
+                            dictionary.apps.app.pages.common.account.security
+                                .signInMethods.methods
+                        )
+                    )}
                     title={deleteCopy.unsupportedTitle}
                 />
             ) : (

@@ -5,14 +5,14 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
-    reauthenticateWithGoogleMock,
+    reauthenticateWithProviderMock,
     reloadCurrentUserMock,
     setPasswordMock,
     unlinkSignInMethodMock,
     successAlertMock,
     errorAlertMock,
 } = vi.hoisted(() => ({
-    reauthenticateWithGoogleMock: vi.fn(),
+    reauthenticateWithProviderMock: vi.fn(),
     reloadCurrentUserMock: vi.fn(),
     setPasswordMock: vi.fn(),
     unlinkSignInMethodMock: vi.fn(),
@@ -21,9 +21,9 @@ const {
 }));
 
 vi.mock("@repo/auth/client", () => ({
-    linkGoogle: vi.fn(),
-    reauthenticateWithGoogle: (...args: unknown[]) =>
-        reauthenticateWithGoogleMock(...args),
+    linkProvider: vi.fn(),
+    reauthenticateWithProvider: (...args: unknown[]) =>
+        reauthenticateWithProviderMock(...args),
     reloadCurrentUser: (...args: unknown[]) => reloadCurrentUserMock(...args),
 }));
 
@@ -97,10 +97,15 @@ function renderMutations() {
     return renderHook(() => useSignInMethodMutations(), { wrapper });
 }
 
-async function setPassword() {
+async function setPassword(
+    providerId: "google.com" | "github.com" = "google.com"
+) {
     const { result } = renderMutations();
     act(() => {
-        result.current.setPasswordMutation.mutate(NEW_PASSWORD);
+        result.current.setPasswordMutation.mutate({
+            password: NEW_PASSWORD,
+            providerId,
+        });
     });
     await waitFor(() =>
         expect(result.current.setPasswordMutation.isPending).toBe(false)
@@ -110,7 +115,7 @@ async function setPassword() {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    reauthenticateWithGoogleMock.mockResolvedValue(REAUTH_ID_TOKEN);
+    reauthenticateWithProviderMock.mockResolvedValue(REAUTH_ID_TOKEN);
     setPasswordMock.mockResolvedValue({ confirmed: true });
     unlinkSignInMethodMock.mockResolvedValue(undefined);
 });
@@ -126,8 +131,11 @@ describe("useSignInMethodMutations — definir senha", () => {
             reauthIdToken: REAUTH_ID_TOKEN,
             password: NEW_PASSWORD,
         });
+        expect(reauthenticateWithProviderMock).toHaveBeenCalledWith(
+            "google.com"
+        );
         expect(
-            reauthenticateWithGoogleMock.mock.invocationCallOrder[0]
+            reauthenticateWithProviderMock.mock.invocationCallOrder[0]
         ).toBeLessThan(setPasswordMock.mock.invocationCallOrder[0] ?? 0);
         expect(successAlertMock).toHaveBeenCalledWith(
             accountMessages.passwordSet
@@ -135,10 +143,26 @@ describe("useSignInMethodMutations — definir senha", () => {
         expect(errorAlertMock).not.toHaveBeenCalled();
     });
 
+    it("reautentica pelo provedor vinculado que recebeu", async () => {
+        await setPassword("github.com");
+
+        expect(reauthenticateWithProviderMock).toHaveBeenCalledWith(
+            "github.com"
+        );
+        await waitFor(() =>
+            expect(setPasswordMock).toHaveBeenCalledWith({
+                reauthIdToken: REAUTH_ID_TOKEN,
+                password: NEW_PASSWORD,
+            })
+        );
+    });
+
     it.each(["auth/popup-closed-by-user", "auth/cancelled-popup-request"])(
         "fechar o popup (%s) não chama a API nem abre alerta",
         async (code) => {
-            reauthenticateWithGoogleMock.mockRejectedValue(firebaseError(code));
+            reauthenticateWithProviderMock.mockRejectedValue(
+                firebaseError(code)
+            );
 
             const result = await setPassword();
 
@@ -154,7 +178,9 @@ describe("useSignInMethodMutations — definir senha", () => {
     it.each(["auth/user-mismatch", "auth/popup-blocked"] as const)(
         "traduz %s e não chama a API",
         async (code) => {
-            reauthenticateWithGoogleMock.mockRejectedValue(firebaseError(code));
+            reauthenticateWithProviderMock.mockRejectedValue(
+                firebaseError(code)
+            );
 
             await setPassword();
 
