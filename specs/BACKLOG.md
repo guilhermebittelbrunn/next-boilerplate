@@ -5,34 +5,54 @@ abre com um bloco **Resumo** (o quê, por quê, status e próximo passo). Como a
 A evidência por trás desta fila (conferência de entregas, gates, achados, deriva) está no
 [registro de auditoria](reference/AUDIT.md).
 
-**Situação em 2026-11-29:** 0 `approved` · 0 `proposed` · 0 `in-progress` · 0 `deferred` · 41 entregues em
-`main` e 5 fechadas na branch, aguardando merge. Não sobra spec viva. Última auditoria: 2026-11-28, sobre `main` em `ebd8e54` (PR #81). Detalhe no
-[`AUDIT.md`](reference/AUDIT.md#rodada-de-todas-as-specs-2026-11-28).
+**Situação em 2026-11-29 (auditoria da noite):** 7 `approved` · 4 `proposed` · 0 `in-progress` · 1 `deferred` · 0
+`rejected` · 46 entregues. As cinco specs da PR #82 estão em `main` (`ce3f847`) e foram conferidas no código. O CI no SHA
+desse merge reprovou num teste instável, não numa asserção; a decisão está em "Precisam de decisão". A primeira
+descoberta do dia trouxe 10 specs; você triou as 10 e removeu quatro (cobrança por organização, várias organizações por
+pessoa, desafio anti-bot no cadastro e segundo fator obrigatório para admin, que não voltam sem pedido seu). A segunda,
+focada no que a pessoa usuária final sente, trouxe 6 specs `produto`, triadas no mesmo dia. O que as duas avaliaram e
+descartaram está no [`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
 
 ## Ordem recomendada
 
-Nenhuma spec na fila. Na noite de 2026-11-28 você pediu que a rodada levasse **todas as specs restantes** pelo
-pipeline, em sequência e sem parar. Isso decidiu, para a rodada, as duas estacionadas (E1 e E12: implementar o que
-faltava em vez de fechar a spec e abrir outra) e tirou `international-billing` da triagem e as duas adiadas do
-adiamento. O status de nenhuma delas foi mudado à mão; as cinco passaram pelo pipeline e fecharam pelo
-`/spec --close`, nesta ordem: o coletor de erros, o login com GitHub e Microsoft, o segundo fator, a cobrança
-internacional e a compra avulsa (ver "Entregues").
+Só specs `approved`, em ordem de valor contra esforço. A #1 é a que você escolheu para esta rodada. As duas de cobrança
+alteram `billing.ts` e a aba de cobrança e rodam em sequência, nunca em paralelo. `undo-delete` altera o repositório
+base que `list-column-sorting` (adiada) também altera. Quem pode rodar junto está nos
+[lotes paralelos](reference/AUDIT.md#lotes-paralelos).
 
-O próximo trabalho que roda sem aprovação nem infra é a segunda leva de tarefas diretas, abaixo.
+| # | spec | o quê | audiência | valor · esforço | para começar |
+|---|------|-------|-----------|-----------------|--------------|
+| 1 | [`checkout-return-sync`](features/checkout-return-sync.md) | a volta do checkout confirma a assinatura sem esperar o webhook | confianca | médio · P | `/analyze checkout-return-sync` |
+| 2 | [`checkout-trial-promotion-codes`](features/checkout-trial-promotion-codes.md) | dias de teste no metadado do preço e código promocional no checkout | produto | médio · P | `/analyze checkout-trial-promotion-codes` |
+| 3 | [`organization-event-notifications`](features/organization-event-notifications.md) | o sino avisa convite aceito, remoção, nova propriedade e saída de membro | produto | médio · P | `/analyze organization-event-notifications` |
+| 4 | [`undo-delete`](features/undo-delete.md) | "Desfazer" por 8 s no aviso de exclusão do recurso de referência | produto | médio · P | `/analyze undo-delete` |
+| 5 | [`unsaved-changes-guard`](features/unsaved-changes-guard.md) | aviso antes de sair de formulário com alterações | produto | médio · P | `/analyze unsaved-changes-guard` |
+| 6 | [`account-activity-history`](features/account-activity-history.md) | a pessoa vê o histórico da própria conta | produto | médio · P | `/analyze account-activity-history` |
+| 7 | [`core-versioning-fork-updates`](features/core-versioning-fork-updates.md) | versão `1.0.0`, changelog próprio e roteiro de atualização do fork | dx | alto · M | `/analyze core-versioning-fork-updates` |
 
 ## Aguardando triagem
 
-Nenhuma. [`international-billing`](../docs/features/international-billing/spec.md) saiu da triagem pelo seu pedido
-direto nesta rodada, sem passar por `approved`, e fechou na branch (ver "Entregues").
+| spec | o quê | audiência | valor · esforço |
+|------|-------|-----------|-----------------|
+| [`client-error-reporting`](features/client-error-reporting.md) | erros do navegador chegam ao coletor | dx | médio · P |
+| [`firebase-rules-deploy-ci`](features/firebase-rules-deploy-ci.md) | o CI publica regras e índices, com federação de identidade ou chave JSON | dx | médio · P |
+| [`firestore-data-migrations`](features/firestore-data-migrations.md) | migrações de dados versionadas, simuladas antes de aplicar | dx | médio · M |
+| [`last-used-sign-in-method`](features/last-used-sign-in-method.md) | selo "Usado da última vez" no método de login | produto | baixo · P |
 
 ## Em andamento
 
-Nenhuma spec em andamento. `account-security-mfa` fechou nesta rodada (ver "Entregues").
+Nenhuma.
 
 ## Adiadas
 
-Nenhuma. [`one-time-purchase`](../docs/features/one-time-purchase/spec.md) saiu do adiamento pelo seu pedido direto
-nesta rodada e fechou na branch (ver "Entregues").
+- [`list-column-sorting`](features/list-column-sorting.md): ordenar a listagem inteira pelo cabeçalho da coluna. Esforço
+  M (índice por campo e campo normalizado com preenchimento dos documentos), disputa o repositório base com
+  `undo-delete`, e o preenchimento combina com `firestore-data-migrations`.
+
+## Rejeitadas
+
+Nenhuma. Os quatro temas removidos em 2026-11-29 estão registrados no
+[`AUDIT.md`](reference/AUDIT.md#removidas-do-backlog-por-decisão-do-usuário-2026-11-29), para o `/spec` não repropor.
 
 ## Tarefas diretas
 
@@ -51,20 +71,26 @@ O que sobrou da segunda leva é o próximo trabalho, sem aprovação nem infra:
 5. Pequenas, P cada: o 404 de um ícone que a landing pede num caminho errado; a app sem a URL da API chamando a si
    mesma; o código cru do Firebase no aviso de login em `next dev` sem as variáveis.
 
-O item 1 é direito do titular e é o primeiro da fila. O ruído de log do cliente que fecha a conexão saiu junto com
-[`observability-logging`](../docs/features/observability-logging/spec.md), fechada na branch. A lista com a evidência de cada item está nos
-[achados da PR #81](reference/AUDIT.md#-achados-da-pr-81-2026-11-28).
+O item 1 é direito do titular e é o primeiro da fila. Os nove itens foram reconferidos em `main` (`ce3f847`) na
+auditoria da noite de 2026-11-29 e seguem abertos, inclusive os que caem em arquivos que a PR #82 mexeu. O ruído de log do cliente que
+fecha a conexão saiu com [`observability-logging`](../docs/features/observability-logging/spec.md). A lista com a
+evidência de cada item está nos [achados da PR #81](reference/AUDIT.md#-achados-da-pr-81-2026-11-28).
 
 ## Precisam de decisão
 
-Nenhuma pergunta nova. As decisões estacionadas seguem no
-[`AUDIT.md`](reference/AUDIT.md#decisões-estacionadas-51); E1, E12 e E22 ficaram resolvidas nesta rodada pela sua
-instrução de levar todas as specs, e a E21 ganhou um fato novo: a #68 do Dependabot está verde nos seis checks.
+1. **O CI de `main` está vermelho desde a PR #82.** A execução no SHA de merge reprovou no `verify` com 1614 de 1614
+   testes da `apps/app` passando: um temporizador do campo de código continua vivo depois do fim do arquivo
+   `secondFactorChallenge.test.tsx` e derruba a tarefa. A PR passou nos seis checks. **Recomendação:** rodar de novo o
+   `verify` do merge para ter `main` verde e abrir uma tarefa direta P para encerrar o temporizador no teste. Não
+   reabre a spec: a capacidade está em `main`.
+2. As quatro `proposed` seguem esperando a sua decisão quando a fila aprovada esvaziar.
+
+As decisões estacionadas seguem no [`AUDIT.md`](reference/AUDIT.md#decisões-estacionadas-51).
 
 ## Entregues
 
 <details>
-<summary>46 specs entregues e arquivadas junto da feature que as implementou (cinco aguardando merge)</summary>
+<summary>46 specs entregues e arquivadas junto da feature que as implementou</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -109,13 +135,18 @@ instrução de levar todas as specs, e a E21 ganhou um fato novo: a #68 do Depen
 | `admin-own-account` | 2026-11-26 | [spec](../docs/features/admin-own-account/spec.md) |
 | `audit-log-levels` | 2026-11-27 | [spec](../docs/features/audit-log-levels/spec.md) |
 | `signup-email-verification` | 2026-11-28 (PR #81) | [spec](../docs/features/signup-email-verification/spec.md) |
-| `observability-logging` | 2026-11-28 (aguardando merge) | [spec](../docs/features/observability-logging/spec.md) |
-| `social-sign-in-providers` | 2026-11-28 (aguardando merge; saiu do adiamento por pedido direto seu nesta rodada) | [spec](../docs/features/social-sign-in-providers/spec.md) |
-| `account-security-mfa` | 2026-11-29 (aguardando merge; a E12 foi resolvida por pedido direto seu nesta rodada: a fatia 3, segundo fator, foi implementada na própria spec) | [spec](../docs/features/account-security-mfa/spec.md) |
-| `international-billing` | 2026-11-29 (aguardando merge; a triagem foi resolvida por pedido direto seu nesta rodada, sem passar por `approved`; as três fatias entram desligadas, e o que só a sandbox da Stripe mostra está no `PRE-PRODUCTION.md`) | [spec](../docs/features/international-billing/spec.md) |
-| `one-time-purchase` | 2026-11-29 (aguardando merge; saiu do adiamento por pedido direto seu nesta rodada; a E22 foi resolvida pela recomendação: o estorno total retira o acesso; entra em modo degradado, sem efeito até haver preço avulso no Dashboard da Stripe) | [spec](../docs/features/one-time-purchase/spec.md) |
+| `observability-logging` | 2026-11-28 (PR #82) | [spec](../docs/features/observability-logging/spec.md) |
+| `social-sign-in-providers` | 2026-11-28 (PR #82; saiu do adiamento por pedido direto seu nesta rodada) | [spec](../docs/features/social-sign-in-providers/spec.md) |
+| `account-security-mfa` | 2026-11-29 (PR #82; a E12 foi resolvida por pedido direto seu nesta rodada: a fatia 3, segundo fator, foi implementada na própria spec) | [spec](../docs/features/account-security-mfa/spec.md) |
+| `international-billing` | 2026-11-29 (PR #82; a triagem foi resolvida por pedido direto seu nesta rodada, sem passar por `approved`; as três fatias entram desligadas, e o que só a sandbox da Stripe mostra está no `PRE-PRODUCTION.md`) | [spec](../docs/features/international-billing/spec.md) |
+| `one-time-purchase` | 2026-11-29 (PR #82; saiu do adiamento por pedido direto seu nesta rodada; a E22 foi resolvida pela recomendação: o estorno total retira o acesso; entra em modo degradado, sem efeito até haver preço avulso no Dashboard da Stripe) | [spec](../docs/features/one-time-purchase/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
 
 </details>
+
+---
+
+`approved` 7 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 46. Última
+auditoria: 2026-11-29 (noite), pós-PR #82, no [registro de auditoria](reference/AUDIT.md).
