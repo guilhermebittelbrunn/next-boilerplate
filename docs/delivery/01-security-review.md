@@ -258,7 +258,7 @@ mesmo caminho (`POST /files` ou o helper dele). Gravidade: 🔴.
 quem ataca.
 
 **O core já faz.** A API responde só `{ error: { code } }`; mensagens do Identity Toolkit são mapeadas para
-códigos próprios. `GET /auth/me`, `POST /auth/sign-in` e `POST /auth/sign-in/google` devolvem o usuário por
+códigos próprios. `GET /auth/me`, `POST /auth/sign-in` e `POST /auth/sign-in/provider` devolvem o usuário por
 allowlist de cinco campos (`uid`, `type`, `email`, `preferences`, `onboarding`, em `toSessionUser`,
 `apps/api/(shared)/mappers/user.mapper.ts`), então campo novo no perfil não sai por elas até alguém
 listá-lo. Nenhum dos três apps manda `X-Powered-By` (`poweredByHeader: false` em
