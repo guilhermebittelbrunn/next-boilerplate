@@ -1,14 +1,18 @@
 import type { Locale } from "@repo/internationalization/utils";
 import { isSubscriptionMode } from "@repo/next-config/product-mode";
 import { isPaymentsConfigured, type Stripe } from "@repo/payments";
-import type { PlanDTO, UserDTO } from "@repo/sdk/src/types";
+import type { OneTimeProductDTO, PlanDTO, UserDTO } from "@repo/sdk/src/types";
 import { env } from "@/env";
 import { userRepository } from "../repositories/user.repository";
-import { toPlanDTO } from "./billing-state";
+import { isRegionalCurrencyEnabled } from "./billing-currency";
+import { toOneTimeProductDTO, toPlanDTO } from "./billing-state";
 
 const CATALOG_PAGE_SIZE = 100;
 const ENTITLEMENTS_PAGE_SIZE = 100;
 const MAX_ACTIVE_ENTITLEMENTS = 1000;
+const PRODUCT_FEATURES_PAGE_SIZE = 100;
+const MAX_PRODUCT_FEATURES = 1000;
+const PURCHASE_PRODUCT_NAME_MAX = 200;
 const TRAILING_SLASHES = /\/+$/;
 
 const STRIPE_LOCALE: Record<Locale, "pt-BR" | "en" | "es"> = {
@@ -29,6 +33,21 @@ export function isBillingEnabled(): boolean {
     );
 }
 
+export function isAutomaticTaxEnabled(): boolean {
+    return env.BILLING_AUTOMATIC_TAX_ENABLED === "true";
+}
+
+/**
+ * Stripe demands `customer_update` when an existing customer is asked for an address and a
+ * tax ID; it is also what stores them on the customer, never on the profile.
+ */
+const AUTOMATIC_TAX_SESSION_PARAMS = {
+    automatic_tax: { enabled: true },
+    billing_address_collection: "required",
+    tax_id_collection: { enabled: true },
+    customer_update: { address: "auto", name: "auto" },
+} as const satisfies Partial<Stripe.Checkout.SessionCreateParams>;
+
 export function toStripeLocale(locale: Locale): "pt-BR" | "en" | "es" {
     return STRIPE_LOCALE[locale];
 }
@@ -45,6 +64,20 @@ export function billingReturnUrl(
     return outcome ? `${base}&checkout=${outcome}` : base;
 }
 
+/**
+ * `purchase=` and not `checkout=`: the billing tab treats `checkout=success` as waiting for a
+ * subscription, which would lock the plans for someone who only bought once.
+ */
+export function purchaseReturnUrl(
+    locale: Locale,
+    outcome: "success" | "canceled"
+): string {
+    const base = `${billingReturnUrl(locale)}&purchase=${outcome}`;
+    return outcome === "success"
+        ? `${base}&session_id={CHECKOUT_SESSION_ID}`
+        : base;
+}
+
 export function isStripeResourceMissing(error: unknown): boolean {
     return (error as { code?: unknown } | null)?.code === "resource_missing";
 }
@@ -53,7 +86,9 @@ export async function listPlans(stripe: Stripe): Promise<PlanDTO[]> {
     const prices = await stripe.prices.list({
         active: true,
         type: "recurring",
-        expand: ["data.product"],
+        expand: isRegionalCurrencyEnabled()
+            ? ["data.product", "data.currency_options"]
+            : ["data.product"],
         limit: CATALOG_PAGE_SIZE,
     });
 
@@ -67,14 +102,85 @@ export async function listPlans(stripe: Stripe): Promise<PlanDTO[]> {
         );
 }
 
+const byUnitAmount = (
+    a: { unitAmount: number | null },
+    b: { unitAmount: number | null }
+): number =>
+    (a.unitAmount ?? Number.POSITIVE_INFINITY) -
+    (b.unitAmount ?? Number.POSITIVE_INFINITY);
+
+export async function listOneTimeProducts(
+    stripe: Stripe
+): Promise<OneTimeProductDTO[]> {
+    const prices = await stripe.prices.list({
+        active: true,
+        type: "one_time",
+        expand: isRegionalCurrencyEnabled()
+            ? ["data.product", "data.currency_options"]
+            : ["data.product"],
+        limit: CATALOG_PAGE_SIZE,
+    });
+
+    return prices.data
+        .map(toOneTimeProductDTO)
+        .filter((product): product is OneTimeProductDTO => product !== null)
+        .sort(byUnitAmount);
+}
+
+/** Same as `findRecurringPrice`, for a one-off price of an active product. */
+export async function findOneTimePrice(
+    stripe: Stripe,
+    priceId: string,
+    options: { withCurrencyOptions?: boolean } = {}
+): Promise<{ price: Stripe.Price; product: OneTimeProductDTO } | null> {
+    try {
+        const price = await stripe.prices.retrieve(priceId, {
+            expand: options.withCurrencyOptions
+                ? ["product", "currency_options"]
+                : ["product"],
+        });
+        const product = toOneTimeProductDTO(price);
+        return product ? { price, product } : null;
+    } catch (error) {
+        if (isStripeResourceMissing(error)) {
+            return null;
+        }
+        throw error;
+    }
+}
+
+/**
+ * The features attached to the product in the Dashboard: the same lookup keys the
+ * Entitlements summary grants on a subscription.
+ */
+export async function listProductFeatureKeys(
+    stripe: Stripe,
+    productId: string
+): Promise<string[]> {
+    const attachments = await stripe.products
+        .listFeatures(productId, { limit: PRODUCT_FEATURES_PAGE_SIZE })
+        .autoPagingToArray({ limit: MAX_PRODUCT_FEATURES });
+
+    return [
+        ...new Set(
+            attachments.map(
+                (attachment) => attachment.entitlement_feature.lookup_key
+            )
+        ),
+    ].sort();
+}
+
 /** The body only names a price; whether it can be sold is asked of Stripe. */
 export async function findRecurringPrice(
     stripe: Stripe,
-    priceId: string
+    priceId: string,
+    options: { withCurrencyOptions?: boolean } = {}
 ): Promise<Stripe.Price | null> {
     try {
         const price = await stripe.prices.retrieve(priceId, {
-            expand: ["product"],
+            expand: options.withCurrencyOptions
+                ? ["product", "currency_options"]
+                : ["product"],
         });
         return toPlanDTO(price) ? price : null;
     } catch (error) {
@@ -125,6 +231,8 @@ export async function createCheckoutSession(
         priceId: string;
         profileId: string;
         locale: Locale;
+        /** Absent lets the price's default currency apply, as without regional currency. */
+        currency?: string;
     }
 ): Promise<string> {
     const session = await stripe.checkout.sessions.create({
@@ -137,6 +245,70 @@ export async function createCheckoutSession(
         success_url: billingReturnUrl(input.locale, "success"),
         cancel_url: billingReturnUrl(input.locale, "canceled"),
         locale: toStripeLocale(input.locale),
+        ...(input.currency ? { currency: input.currency } : {}),
+        ...(isAutomaticTaxEnabled() ? AUTOMATIC_TAX_SESSION_PARAMS : {}),
+    });
+
+    if (!session.url) {
+        throw new MissingRedirectUrlError();
+    }
+
+    return session.url;
+}
+
+/** Stripe refuses a metadata value longer than 500 characters. */
+export const STRIPE_METADATA_VALUE_MAX = 500;
+
+export class PurchaseFeaturesOverflowError extends Error {
+    constructor() {
+        super("Purchased features do not fit in the session metadata");
+        this.name = "PurchaseFeaturesOverflowError";
+    }
+}
+
+/**
+ * The webhook grants what the session metadata names, so the features are frozen here, on
+ * the server, and never read again from the provider when the payment lands.
+ */
+export async function createPurchaseCheckoutSession(
+    stripe: Stripe,
+    input: {
+        customerId: string;
+        priceId: string;
+        productId: string;
+        productName: string;
+        features: string[];
+        profileId: string;
+        locale: Locale;
+        currency?: string;
+    }
+): Promise<string> {
+    const purchaseFeatures = input.features.join(",");
+    if (purchaseFeatures.length > STRIPE_METADATA_VALUE_MAX) {
+        throw new PurchaseFeaturesOverflowError();
+    }
+
+    const session = await stripe.checkout.sessions.create({
+        mode: "payment",
+        customer: input.customerId,
+        line_items: [{ price: input.priceId, quantity: 1 }],
+        client_reference_id: input.profileId,
+        metadata: {
+            profileId: input.profileId,
+            purchasePriceId: input.priceId,
+            purchaseProductId: input.productId,
+            purchaseProductName: input.productName.slice(
+                0,
+                PURCHASE_PRODUCT_NAME_MAX
+            ),
+            purchaseFeatures,
+        },
+        payment_intent_data: { metadata: { profileId: input.profileId } },
+        success_url: purchaseReturnUrl(input.locale, "success"),
+        cancel_url: purchaseReturnUrl(input.locale, "canceled"),
+        locale: toStripeLocale(input.locale),
+        ...(input.currency ? { currency: input.currency } : {}),
+        ...(isAutomaticTaxEnabled() ? AUTOMATIC_TAX_SESSION_PARAMS : {}),
     });
 
     if (!session.url) {

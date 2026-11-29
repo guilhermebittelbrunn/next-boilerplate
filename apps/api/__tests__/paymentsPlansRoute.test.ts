@@ -20,6 +20,9 @@ const {
     pricesListMock: vi.fn(),
     envMock: {
         NEXT_PUBLIC_APP_URL: "http://localhost:3000" as string | undefined,
+        BILLING_CURRENCY_BY_COUNTRY: undefined as string | undefined,
+        BILLING_CURRENCY_BY_LOCALE: undefined as string | undefined,
+        BILLING_AUTOMATIC_TAX_ENABLED: undefined as string | undefined,
     },
 }));
 
@@ -117,6 +120,9 @@ beforeEach(() => {
         mock.mockReset();
     }
     envMock.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
+    envMock.BILLING_CURRENCY_BY_COUNTRY = undefined;
+    envMock.BILLING_CURRENCY_BY_LOCALE = undefined;
+    envMock.BILLING_AUTOMATIC_TAX_ENABLED = undefined;
     resolveApiActorMock.mockResolvedValue({ uid: OWNER_UID });
     findByReferenceIdMock.mockImplementation((uid: string) =>
         Promise.resolve(uid === ADMIN_UID ? ADMIN_PROFILE : OWNER_PROFILE)
@@ -265,5 +271,72 @@ describe("GET /payments/plans — acesso", () => {
         );
 
         expect(response.status).toBe(HTTP_STATUS.OK);
+    });
+});
+
+describe("GET /payments/plans — moeda por região", () => {
+    function multiCurrencyPrice() {
+        return {
+            ...recurringPrice("price_pro", PRO_AMOUNT),
+            currency_options: {
+                brl: { unit_amount: PRO_AMOUNT },
+                eur: { unit_amount: 800 },
+                usd: { unit_amount: 900 },
+            },
+        };
+    }
+
+    function requestWith(query: string, country?: string): NextRequest {
+        return new Request(`http://localhost:3002/payments/plans${query}`, {
+            method: "GET",
+            headers: {
+                [AUTH_REQUEST_HEADER.USER_ID]: OWNER_UID,
+                [AUTH_REQUEST_HEADER.USER_ROLE]: UserRoleLevel.COMMON,
+                [AUTH_REQUEST_HEADER.REQUEST_ROLE]: UserRoleLevel.COMMON,
+                [AUTH_REQUEST_HEADER.REQUEST_USER_ID]: OWNER_UID,
+                ...(country ? { "x-vercel-ip-country": country } : {}),
+            },
+        }) as unknown as NextRequest;
+    }
+
+    it("desligada: resposta igual à de hoje, sem currencyOptions", async () => {
+        pricesListMock.mockResolvedValue({
+            data: [recurringPrice("price_pro", PRO_AMOUNT)],
+        });
+
+        const data = await dataOf(await GET(requestWith("?locale=en", "US")));
+
+        expect(pricesListMock).toHaveBeenCalledWith(
+            expect.objectContaining({ expand: ["data.product"] })
+        );
+        expect(data.plans[0]).not.toHaveProperty("currencyOptions");
+        expect(data.plans[0]).toMatchObject({ currency: "brl" });
+    });
+
+    it("ligada: o país vem do header do navegador e vence o idioma", async () => {
+        envMock.BILLING_CURRENCY_BY_COUNTRY = "PT:eur";
+        envMock.BILLING_CURRENCY_BY_LOCALE = "en:usd";
+        pricesListMock.mockResolvedValue({ data: [multiCurrencyPrice()] });
+
+        const data = await dataOf(await GET(requestWith("?locale=en", "PT")));
+
+        expect(data.plans[0]).toMatchObject({
+            currency: "eur",
+            unitAmount: 800,
+        });
+    });
+
+    it("ligada: sem header, o idioma decide; idioma inválido cai na padrão", async () => {
+        envMock.BILLING_CURRENCY_BY_LOCALE = "en:usd";
+        pricesListMock.mockResolvedValue({ data: [multiCurrencyPrice()] });
+
+        const en = await dataOf(await GET(requestWith("?locale=en")));
+        const invalid = await GET(requestWith("?locale=fr"));
+
+        expect(en.plans[0]).toMatchObject({ currency: "usd", unitAmount: 900 });
+        expect(invalid.status).toBe(HTTP_STATUS.OK);
+        expect((await dataOf(invalid)).plans[0]).toMatchObject({
+            currency: "brl",
+        });
     });
 });

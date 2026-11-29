@@ -11,11 +11,36 @@ export const createCheckoutSchema = z.object({
     locale: localeSchema,
 });
 
+export const createPurchaseSchema = createCheckoutSchema;
+
 export const openPortalSchema = z.object({
     locale: localeSchema,
 });
 
+const COUNTRY_CODE = /^[A-Z]{2}$/;
+
+export const listPlansQuerySchema = z.object({
+    locale: z.enum(locales).optional().catch(undefined),
+    country: z.string().regex(COUNTRY_CODE).optional().catch(undefined),
+});
+
+export type ListPlansQueryInput = z.infer<typeof listPlansQuerySchema>;
+
+/**
+ * The hints only pick among currencies the fork configured, so a bad value is dropped
+ * instead of refused: the landing must never break over it.
+ */
+export function parseListPlansQuery(
+    searchParams: URLSearchParams
+): ListPlansQueryInput {
+    return listPlansQuerySchema.parse({
+        locale: searchParams.get("locale") ?? undefined,
+        country: searchParams.get("country") ?? undefined,
+    });
+}
+
 export type CreateCheckoutInput = z.infer<typeof createCheckoutSchema>;
+export type CreatePurchaseInput = z.infer<typeof createPurchaseSchema>;
 export type OpenPortalInput = z.infer<typeof openPortalSchema>;
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; response: Response };
@@ -39,6 +64,15 @@ export function parseCreateCheckout(
 
 export function parseOpenPortal(body: unknown): Parsed<OpenPortalInput> {
     const parsed = openPortalSchema.safeParse(body);
+    return parsed.success
+        ? { ok: true, value: parsed.data }
+        : validationFailed();
+}
+
+export function parseCreatePurchase(
+    body: unknown
+): Parsed<CreatePurchaseInput> {
+    const parsed = createPurchaseSchema.safeParse(body);
     return parsed.success
         ? { ok: true, value: parsed.data }
         : validationFailed();
