@@ -1,6 +1,8 @@
 /** biome-ignore-all lint/style/noEnum: enums for role */
+import type { CheckoutPaymentState } from "../payments/checkout-payment";
 import type { SubscriptionState } from "../payments/payments";
 import type { EntitlementsState } from "../payments/plan-access";
+import type { PurchaseAccessState } from "../payments/purchase";
 
 export enum UserType {
     ADMIN = "admin",
@@ -66,6 +68,10 @@ export type UserDTO = {
     subscription?: SubscriptionState | null;
     /** Written only by the payments webhook. Absent means no feature was ever granted. */
     entitlements?: EntitlementsState | null;
+    /** Written only by the payments webhook. Absent means no checkout ever paid asynchronously. */
+    checkoutPayment?: CheckoutPaymentState | null;
+    /** Written only by the payments webhook. Absent means no purchase was ever paid. */
+    purchaseAccess?: PurchaseAccessState | null;
 };
 
 export type AdminCreateUserRequest = {

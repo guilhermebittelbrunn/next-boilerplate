@@ -3,9 +3,13 @@ import type { Response } from "../../client/type";
 import type {
     BillingSummaryDTO,
     CreateCheckoutRequest,
+    CreatePurchaseRequest,
+    ListPlansQuery,
     OpenPortalRequest,
     PaymentPlansDTO,
+    PaymentProductsDTO,
     PaymentRedirectDTO,
+    PurchaseDTO,
 } from "../../types";
 
 /**
@@ -14,26 +18,31 @@ import type {
  */
 const CATALOG_TIMEOUT_MS = 5000;
 
+const queryParams = (query: ListPlansQuery) =>
+    Object.keys(query).length > 0 ? { params: query } : {};
+
 export default class PaymentsActions {
     // biome-ignore lint/style/noParameterProperties: SDK client pattern
     constructor(private readonly client: Client) {
         this.client = client;
     }
 
-    async listPlans(): Promise<PaymentPlansDTO> {
+    async listPlans(query: ListPlansQuery = {}): Promise<PaymentPlansDTO> {
         const { data } = await this.client.request<Response<PaymentPlansDTO>>({
             url: "/payments/plans",
             method: "GET",
+            ...queryParams(query),
         });
 
         return data.data;
     }
 
     /** Public: answers without a session, for visitors who have no account yet. */
-    async listCatalog(): Promise<PaymentPlansDTO> {
+    async listCatalog(query: ListPlansQuery = {}): Promise<PaymentPlansDTO> {
         const { data } = await this.client.request<Response<PaymentPlansDTO>>({
             url: "/payments/catalog",
             method: "GET",
+            ...queryParams(query),
             timeout: CATALOG_TIMEOUT_MS,
         });
 
@@ -61,6 +70,43 @@ export default class PaymentsActions {
             Response<PaymentRedirectDTO>
         >({
             url: "/payments/portal",
+            method: "POST",
+            data: body,
+        });
+
+        return data.data;
+    }
+
+    async listProducts(
+        query: ListPlansQuery = {}
+    ): Promise<PaymentProductsDTO> {
+        const { data } = await this.client.request<
+            Response<PaymentProductsDTO>
+        >({
+            url: "/payments/products",
+            method: "GET",
+            ...queryParams(query),
+        });
+
+        return data.data;
+    }
+
+    async listPurchases(): Promise<PurchaseDTO[]> {
+        const { data } = await this.client.request<Response<PurchaseDTO[]>>({
+            url: "/payments/purchases",
+            method: "GET",
+        });
+
+        return data.data;
+    }
+
+    async createPurchase(
+        body: CreatePurchaseRequest
+    ): Promise<PaymentRedirectDTO> {
+        const { data } = await this.client.request<
+            Response<PaymentRedirectDTO>
+        >({
+            url: "/payments/purchases",
             method: "POST",
             data: body,
         });

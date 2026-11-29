@@ -61,6 +61,26 @@ export type PlanDTO = {
     currency: string;
     interval: PlanInterval;
     intervalCount: number;
+    /**
+     * Every currency the price is sold in, its default currency first. Absent while
+     * regional currency is switched off. `unitAmount`/`currency` above already carry the
+     * one chosen for whoever asked.
+     */
+    currencyOptions?: PlanCurrencyOptionDTO[];
+};
+
+/** Lowercase ISO 4217 code, as the provider sends it. */
+export type PlanCurrencyOptionDTO = {
+    currency: string;
+    /** In the smallest unit of `currency`. */
+    unitAmount: number | null;
+};
+
+/** Both optional: the API picks the currency on its side, a missing hint keeps the default. */
+export type ListPlansQuery = {
+    locale?: UserPreferences["locale"];
+    /** ISO 3166-1 alpha-2, uppercase. An unknown value is ignored, never refused. */
+    country?: string;
 };
 
 /** `enabled: false` means billing is switched off in this environment, not that it failed. */
@@ -113,7 +133,7 @@ export type BillingActivationDTO = {
 export type BillingRevenueByCurrencyDTO = {
     /** Lowercase ISO 4217 code, as the provider sends it. */
     currency: string;
-    /** In the smallest unit of `currency`. */
+    /** In the smallest unit of `currency`, without tax the provider collected on top. */
     amountPaid: number;
     invoiceCount: number;
 };

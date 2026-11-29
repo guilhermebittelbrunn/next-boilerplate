@@ -3,6 +3,8 @@ export const NOTIFICATION_TYPES = [
     "subscriptionPaymentPending",
     "subscriptionCanceled",
     "subscriptionReactivated",
+    "checkoutPaymentConfirmed",
+    "checkoutPaymentFailed",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -18,6 +20,8 @@ export type NotificationParamsByType = {
     subscriptionPaymentPending: Record<string, never>;
     subscriptionCanceled: Record<string, never>;
     subscriptionReactivated: Record<string, never>;
+    checkoutPaymentConfirmed: Record<string, never>;
+    checkoutPaymentFailed: Record<string, never>;
 };
 
 /** The API counts unread notifications up to this number; the badge reads `99+` from here on. */
