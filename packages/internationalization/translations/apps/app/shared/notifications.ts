@@ -28,6 +28,14 @@ export const notificationsTranslations = {
                 title: "Assinatura ativa de novo",
                 body: "A sua assinatura voltou a ficar ativa.",
             },
+            checkoutPaymentConfirmed: {
+                title: "Pagamento confirmado",
+                body: "O seu pagamento foi compensado.",
+            },
+            checkoutPaymentFailed: {
+                title: "Pagamento não concluído",
+                body: "O pagamento não foi compensado e nada foi cobrado. Você pode tentar de novo.",
+            },
         },
         fallback: {
             title: "Nova notificação",
@@ -63,6 +71,14 @@ export const notificationsTranslations = {
                 title: "Subscription active again",
                 body: "Your subscription is active again.",
             },
+            checkoutPaymentConfirmed: {
+                title: "Payment confirmed",
+                body: "Your payment cleared.",
+            },
+            checkoutPaymentFailed: {
+                title: "Payment not completed",
+                body: "The payment did not clear and you were not charged. You can try again.",
+            },
         },
         fallback: {
             title: "New notification",
@@ -97,6 +113,14 @@ export const notificationsTranslations = {
             subscriptionReactivated: {
                 title: "Suscripción activa de nuevo",
                 body: "Tu suscripción volvió a estar activa.",
+            },
+            checkoutPaymentConfirmed: {
+                title: "Pago confirmado",
+                body: "Tu pago se acreditó.",
+            },
+            checkoutPaymentFailed: {
+                title: "Pago no completado",
+                body: "El pago no se acreditó y no se realizó ningún cobro. Puedes intentarlo de nuevo.",
             },
         },
         fallback: {

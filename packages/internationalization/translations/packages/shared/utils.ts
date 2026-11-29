@@ -59,6 +59,22 @@ export const sharedUtilsTranslations = {
                 "Não foi possível encerrar as sessões. Tente de novo.",
             AUTH_SESSIONS_NOT_REVOKED:
                 'A alteração foi salva, mas não conseguimos encerrar as outras sessões desta conta. Entre de novo e use "Sair de todos os dispositivos" em Segurança.',
+            AUTH_SECOND_FACTOR_REQUIRED:
+                "Confirme o código da verificação em duas etapas para continuar.",
+            AUTH_SECOND_FACTOR_INVALID_CODE:
+                "Código inválido ou já usado. Confira e tente de novo.",
+            AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS:
+                "Muitas tentativas erradas. Entre novamente para tentar outra vez.",
+            AUTH_SECOND_FACTOR_UNAVAILABLE:
+                "A verificação em duas etapas não está disponível.",
+            ACCOUNT_SECOND_FACTOR_ALREADY_ENABLED:
+                "A verificação em duas etapas já está ativada.",
+            ACCOUNT_SECOND_FACTOR_NOT_ENABLED:
+                "A verificação em duas etapas não está ativada.",
+            ACCOUNT_SECOND_FACTOR_SETUP_EXPIRED:
+                "A ativação expirou. Comece de novo para gerar outra chave.",
+            ACCOUNT_RECENT_SIGN_IN_REQUIRED:
+                "Por segurança, entre de novo na conta e repita a ação nos próximos 5 minutos.",
             AUTH_SESSION_REVOKED:
                 "Esta sessão foi encerrada. Entre novamente para continuar.",
             ACCOUNT_SESSION_NOT_FOUND:
@@ -87,6 +103,10 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PLAN_NOT_FOUND: "Este plano não está mais disponível.",
             PAYMENTS_SUBSCRIPTION_ALREADY_ACTIVE:
                 "Você já tem uma assinatura ativa. Use Gerenciar assinatura para trocar de plano.",
+            PAYMENTS_CHECKOUT_PAYMENT_PENDING:
+                "Há um pagamento aguardando compensação. Espere a confirmação antes de assinar ou comprar de novo.",
+            PAYMENTS_PRODUCT_NOT_FOUND: "Este produto não está mais à venda.",
+            PAYMENTS_PURCHASE_ALREADY_OWNED: "Você já comprou este produto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "Não há assinatura para gerenciar nesta conta.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
@@ -130,6 +150,8 @@ export const sharedUtilsTranslations = {
             AUTH_OOB_CODE_INVALID: "Este link não é válido. Peça um novo.",
             AUTH_OOB_CODE_EXPIRED: "Este link expirou. Peça um novo.",
             AUTH_EMAIL_LINK_DISABLED: "Entrar por link não está disponível.",
+            AUTH_SIGN_IN_PROVIDER_DISABLED:
+                "Entrar por este provedor não está disponível.",
             AUTH_PASSWORD_RESET_FAILED:
                 "Não foi possível redefinir a senha. Peça um novo link.",
             AUTH_EMAIL_VERIFICATION_FAILED:
@@ -260,6 +282,22 @@ export const sharedUtilsTranslations = {
                 "The sessions could not be ended. Try again.",
             AUTH_SESSIONS_NOT_REVOKED:
                 'Your change was saved, but we could not end the other sessions of this account. Sign in again and use "Sign out everywhere" under Security.',
+            AUTH_SECOND_FACTOR_REQUIRED:
+                "Enter your two-step verification code to continue.",
+            AUTH_SECOND_FACTOR_INVALID_CODE:
+                "Invalid or already used code. Check it and try again.",
+            AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS:
+                "Too many wrong attempts. Sign in again to try once more.",
+            AUTH_SECOND_FACTOR_UNAVAILABLE:
+                "Two-step verification is not available.",
+            ACCOUNT_SECOND_FACTOR_ALREADY_ENABLED:
+                "Two-step verification is already on.",
+            ACCOUNT_SECOND_FACTOR_NOT_ENABLED:
+                "Two-step verification is not on.",
+            ACCOUNT_SECOND_FACTOR_SETUP_EXPIRED:
+                "Setup expired. Start again to get a new key.",
+            ACCOUNT_RECENT_SIGN_IN_REQUIRED:
+                "For your security, sign in again and repeat this within the next 5 minutes.",
             AUTH_SESSION_REVOKED:
                 "This session was ended. Sign in again to continue.",
             ACCOUNT_SESSION_NOT_FOUND:
@@ -288,6 +326,10 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PLAN_NOT_FOUND: "This plan is no longer available.",
             PAYMENTS_SUBSCRIPTION_ALREADY_ACTIVE:
                 "You already have an active subscription. Use Manage subscription to change plans.",
+            PAYMENTS_CHECKOUT_PAYMENT_PENDING:
+                "A payment is still clearing. Wait for it to be confirmed before subscribing or buying again.",
+            PAYMENTS_PRODUCT_NOT_FOUND: "This product is no longer for sale.",
+            PAYMENTS_PURCHASE_ALREADY_OWNED: "You already bought this product.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "There is no subscription to manage on this account.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
@@ -329,6 +371,8 @@ export const sharedUtilsTranslations = {
             AUTH_OOB_CODE_INVALID: "This link is not valid. Request a new one.",
             AUTH_OOB_CODE_EXPIRED: "This link has expired. Request a new one.",
             AUTH_EMAIL_LINK_DISABLED: "Sign-in by email link is not available.",
+            AUTH_SIGN_IN_PROVIDER_DISABLED:
+                "Sign-in with this provider is not available.",
             AUTH_PASSWORD_RESET_FAILED:
                 "Could not reset the password. Request a new link.",
             AUTH_EMAIL_VERIFICATION_FAILED:
@@ -463,6 +507,22 @@ export const sharedUtilsTranslations = {
                 "No se pudieron cerrar las sesiones. Inténtalo de nuevo.",
             AUTH_SESSIONS_NOT_REVOKED:
                 'El cambio se guardó, pero no pudimos cerrar las otras sesiones de esta cuenta. Vuelve a entrar y usa "Cerrar sesión en todos los dispositivos" en Seguridad.',
+            AUTH_SECOND_FACTOR_REQUIRED:
+                "Confirma el código de verificación en dos pasos para continuar.",
+            AUTH_SECOND_FACTOR_INVALID_CODE:
+                "Código inválido o ya usado. Revísalo e inténtalo de nuevo.",
+            AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS:
+                "Demasiados intentos fallidos. Inicia sesión de nuevo para volver a intentarlo.",
+            AUTH_SECOND_FACTOR_UNAVAILABLE:
+                "La verificación en dos pasos no está disponible.",
+            ACCOUNT_SECOND_FACTOR_ALREADY_ENABLED:
+                "La verificación en dos pasos ya está activada.",
+            ACCOUNT_SECOND_FACTOR_NOT_ENABLED:
+                "La verificación en dos pasos no está activada.",
+            ACCOUNT_SECOND_FACTOR_SETUP_EXPIRED:
+                "La activación expiró. Empieza de nuevo para generar otra clave.",
+            ACCOUNT_RECENT_SIGN_IN_REQUIRED:
+                "Por seguridad, vuelve a iniciar sesión y repite la acción en los próximos 5 minutos.",
             AUTH_SESSION_REVOKED:
                 "Esta sesión fue cerrada. Inicia sesión de nuevo para continuar.",
             ACCOUNT_SESSION_NOT_FOUND:
@@ -492,6 +552,10 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PLAN_NOT_FOUND: "Este plan ya no está disponible.",
             PAYMENTS_SUBSCRIPTION_ALREADY_ACTIVE:
                 "Ya tienes una suscripción activa. Usa Gestionar suscripción para cambiar de plan.",
+            PAYMENTS_CHECKOUT_PAYMENT_PENDING:
+                "Hay un pago pendiente de acreditación. Espera la confirmación antes de suscribirte o comprar de nuevo.",
+            PAYMENTS_PRODUCT_NOT_FOUND: "Este producto ya no está a la venta.",
+            PAYMENTS_PURCHASE_ALREADY_OWNED: "Ya compraste este producto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "No hay ninguna suscripción que gestionar en esta cuenta.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
@@ -539,6 +603,8 @@ export const sharedUtilsTranslations = {
                 "Este enlace ha caducado. Solicita uno nuevo.",
             AUTH_EMAIL_LINK_DISABLED:
                 "El acceso por enlace no está disponible.",
+            AUTH_SIGN_IN_PROVIDER_DISABLED:
+                "Entrar con este proveedor no está disponible.",
             AUTH_PASSWORD_RESET_FAILED:
                 "No se pudo restablecer la contraseña. Solicita un enlace nuevo.",
             AUTH_EMAIL_VERIFICATION_FAILED:
