@@ -9,7 +9,14 @@ import {
     findRecurringPrice,
     isBillingEnabled,
 } from "@/(shared)/lib/billing";
+import {
+    checkoutCurrencyFor,
+    countryFromRequest,
+    isRegionalCurrencyEnabled,
+    resolveBillingCurrency,
+} from "@/(shared)/lib/billing-currency";
 import { isLiveSubscription } from "@/(shared)/lib/billing-state";
+import { refusePendingCheckout } from "@/(shared)/lib/checkout-payment-state";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { parseCreateCheckout } from "@/(shared)/validation/payments.schema";
 import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
@@ -45,13 +52,36 @@ export const POST = requireCommonPanelApi(async (req, ctx) => {
         );
     }
 
+    const pendingRefusal = refusePendingCheckout(
+        ctx.subjectProfile,
+        new Date()
+    );
+    if (pendingRefusal) {
+        return pendingRefusal;
+    }
+
     const locale = resolveLocale(parsed.value.locale);
 
     try {
-        const price = await findRecurringPrice(stripe, parsed.value.priceId);
+        const regionalCurrency = isRegionalCurrencyEnabled();
+        const price = await findRecurringPrice(stripe, parsed.value.priceId, {
+            withCurrencyOptions: regionalCurrency,
+        });
         if (!price) {
             return refuse("PAYMENTS_PLAN_NOT_FOUND", HTTP_STATUS.NOT_FOUND);
         }
+
+        // Always explicit while regional currency is on, so Stripe cannot pick a currency
+        // other than the one the billing tab showed.
+        const currency = regionalCurrency
+            ? checkoutCurrencyFor(
+                  price,
+                  resolveBillingCurrency({
+                      country: countryFromRequest(req),
+                      locale,
+                  })
+              )
+            : undefined;
 
         const customerId = await ensureStripeCustomer(
             stripe,
@@ -63,6 +93,7 @@ export const POST = requireCommonPanelApi(async (req, ctx) => {
             priceId: price.id,
             profileId: ctx.subjectProfile.id,
             locale,
+            currency,
         });
 
         return Response.json({ data: { url } });

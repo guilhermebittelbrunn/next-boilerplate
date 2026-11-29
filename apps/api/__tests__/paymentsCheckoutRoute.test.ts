@@ -34,6 +34,9 @@ const {
     checkoutCreateMock: vi.fn(),
     envMock: {
         NEXT_PUBLIC_APP_URL: "http://localhost:3000/" as string | undefined,
+        BILLING_CURRENCY_BY_COUNTRY: undefined as string | undefined,
+        BILLING_CURRENCY_BY_LOCALE: undefined as string | undefined,
+        BILLING_AUTOMATIC_TAX_ENABLED: undefined as string | undefined,
     },
 }));
 
@@ -78,6 +81,7 @@ const ADMIN_PROFILE = {
     reference_id: ADMIN_UID,
     type: UserType.ADMIN,
 };
+const ONE_DAY_MS = 86_400_000;
 const CHECKOUT_URL = "https://checkout.stripe.com/c/pay/cs_test_qa";
 const VALID_BODY = { priceId: "price_pro", locale: "en" };
 
@@ -95,7 +99,10 @@ const IMPERSONATION_HEADERS = {
     [AUTH_REQUEST_HEADER.REQUEST_USER_ID]: OWNER_UID,
 };
 
-function request(body: unknown = VALID_BODY, headers = OWNER_HEADERS) {
+function request(
+    body: unknown = VALID_BODY,
+    headers: Record<string, string> = OWNER_HEADERS
+) {
     return new Request("http://localhost:3002/payments/checkout", {
         method: "POST",
         headers,
@@ -146,6 +153,9 @@ beforeEach(() => {
         mock.mockReset();
     }
     envMock.NEXT_PUBLIC_APP_URL = "http://localhost:3000/";
+    envMock.BILLING_CURRENCY_BY_COUNTRY = undefined;
+    envMock.BILLING_CURRENCY_BY_LOCALE = undefined;
+    envMock.BILLING_AUTOMATIC_TAX_ENABLED = undefined;
     resolveApiActorMock.mockResolvedValue({
         uid: OWNER_UID,
         email: OWNER_EMAIL,
@@ -264,6 +274,68 @@ describe("POST /payments/checkout — validação", () => {
                 "PAYMENTS_SUBSCRIPTION_ALREADY_ACTIVE"
             );
             expect(pricesRetrieveMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it("responde 409 PAYMENTS_CHECKOUT_PAYMENT_PENDING com boleto ou Pix compensando, sem ir à Stripe", async () => {
+        withProfile({
+            stripeCustomerId: "cus_existing",
+            checkoutPayment: {
+                sessionId: "cs_qa",
+                mode: "subscription",
+                status: "pending",
+                subscriptionId: "sub_1",
+                expiresAt: new Date(Date.now() + ONE_DAY_MS),
+                lastEventAt: new Date(),
+            },
+        });
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.CONFLICT);
+        expect(await codeOf(response)).toBe(
+            "PAYMENTS_CHECKOUT_PAYMENT_PENDING"
+        );
+        expect(pricesRetrieveMock).not.toHaveBeenCalled();
+        expect(checkoutCreateMock).not.toHaveBeenCalled();
+    });
+
+    it("responde 409 PAYMENTS_CHECKOUT_PAYMENT_PENDING com assinatura incomplete", async () => {
+        withProfile({
+            stripeCustomerId: "cus_existing",
+            subscription: { subscriptionId: "sub_1", status: "incomplete" },
+        });
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.CONFLICT);
+        expect(await codeOf(response)).toBe(
+            "PAYMENTS_CHECKOUT_PAYMENT_PENDING"
+        );
+        expect(checkoutCreateMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["expirado", "pending", -ONE_DAY_MS],
+        ["que falhou", "failed", ONE_DAY_MS],
+        ["já pago", "paid", ONE_DAY_MS],
+    ])(
+        "deixa assinar com pagamento assíncrono %s",
+        async (_label, status, offsetMs) => {
+            withProfile({
+                checkoutPayment: {
+                    sessionId: "cs_qa",
+                    mode: "subscription",
+                    status,
+                    subscriptionId: "sub_1",
+                    expiresAt: new Date(Date.now() + offsetMs),
+                    lastEventAt: new Date(),
+                },
+            });
+
+            const response = await POST(request());
+
+            expect(response.status).toBe(HTTP_STATUS.OK);
         }
     );
 
@@ -433,5 +505,112 @@ describe("POST /payments/checkout — acesso", () => {
         );
 
         expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+    });
+});
+
+describe("POST /payments/checkout — moeda por região e imposto", () => {
+    const TODAY_SESSION = {
+        mode: "subscription",
+        customer: "cus_new",
+        line_items: [{ price: "price_pro", quantity: 1 }],
+        client_reference_id: "profile-1",
+        metadata: { profileId: "profile-1" },
+        subscription_data: { metadata: { profileId: "profile-1" } },
+        success_url:
+            "http://localhost:3000/en/account?tab=billing&checkout=success",
+        cancel_url:
+            "http://localhost:3000/en/account?tab=billing&checkout=canceled",
+        locale: "en",
+    };
+
+    const multiCurrency = () =>
+        sellablePrice({
+            currency_options: {
+                brl: { unit_amount: 2900 },
+                usd: { unit_amount: 900 },
+            },
+        });
+
+    it("desligadas: a sessão é exatamente a de hoje, sem currency nem imposto", async () => {
+        envMock.BILLING_CURRENCY_BY_COUNTRY = "";
+        envMock.BILLING_CURRENCY_BY_LOCALE = "";
+        envMock.BILLING_AUTOMATIC_TAX_ENABLED = "";
+
+        await POST(
+            request(VALID_BODY, {
+                ...OWNER_HEADERS,
+                "x-vercel-ip-country": "US",
+            })
+        );
+
+        expect(pricesRetrieveMock).toHaveBeenCalledWith("price_pro", {
+            expand: ["product"],
+        });
+        expect(checkoutCreateMock).toHaveBeenCalledWith(TODAY_SESSION);
+    });
+
+    it('imposto com qualquer valor além de "true" continua desligado', async () => {
+        envMock.BILLING_AUTOMATIC_TAX_ENABLED = "yes";
+
+        await POST(request());
+
+        expect(checkoutCreateMock).toHaveBeenCalledWith(TODAY_SESSION);
+    });
+
+    it("moeda ligada: cobra a moeda do país do navegador quando o preço a tem", async () => {
+        envMock.BILLING_CURRENCY_BY_COUNTRY = "US:usd";
+        pricesRetrieveMock.mockResolvedValue(multiCurrency());
+
+        await POST(
+            request(VALID_BODY, {
+                ...OWNER_HEADERS,
+                "x-vercel-ip-country": "US",
+            })
+        );
+
+        expect(pricesRetrieveMock).toHaveBeenCalledWith("price_pro", {
+            expand: ["product", "currency_options"],
+        });
+        expect(checkoutCreateMock).toHaveBeenCalledWith({
+            ...TODAY_SESSION,
+            currency: "usd",
+        });
+    });
+
+    it("moeda ligada: preço sem a moeda escolhida cobra a padrão, explícita", async () => {
+        envMock.BILLING_CURRENCY_BY_LOCALE = "en:eur";
+        pricesRetrieveMock.mockResolvedValue(multiCurrency());
+
+        await POST(request());
+
+        expect(checkoutCreateMock).toHaveBeenCalledWith({
+            ...TODAY_SESSION,
+            currency: "brl",
+        });
+    });
+
+    it("moeda ligada: moeda enviada no corpo é ignorada, a do servidor vale", async () => {
+        envMock.BILLING_CURRENCY_BY_LOCALE = "en:usd";
+        pricesRetrieveMock.mockResolvedValue(multiCurrency());
+
+        await POST(request({ ...VALID_BODY, currency: "eur" }));
+
+        expect(checkoutCreateMock).toHaveBeenCalledWith(
+            expect.objectContaining({ currency: "usd" })
+        );
+    });
+
+    it("imposto ligado: os quatro campos do Stripe Tax entram na sessão", async () => {
+        envMock.BILLING_AUTOMATIC_TAX_ENABLED = "true";
+
+        await POST(request());
+
+        expect(checkoutCreateMock).toHaveBeenCalledWith({
+            ...TODAY_SESSION,
+            automatic_tax: { enabled: true },
+            billing_address_collection: "required",
+            tax_id_collection: { enabled: true },
+            customer_update: { address: "auto", name: "auto" },
+        });
     });
 });
