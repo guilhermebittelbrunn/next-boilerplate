@@ -19,7 +19,9 @@ vi.mock("@/env", () => ({ env: envMock }));
 
 vi.mock("@/shared/lib/client", () => ({
     apiClient: {
-        payments: { listCatalog: () => listCatalogMock() },
+        payments: {
+            listCatalog: (...args: unknown[]) => listCatalogMock(...args),
+        },
     },
 }));
 
@@ -109,5 +111,37 @@ describe("loadPlanCatalog", () => {
         expect(warn).toHaveBeenCalledWith(
             "[payments] catalog-unavailable reason=ECONNREFUSED"
         );
+    });
+});
+
+describe("loadPlanCatalog — moeda do visitante", () => {
+    it("repassa idioma e país ao catálogo", async () => {
+        listCatalogMock.mockResolvedValue({ enabled: true, plans: [PRO_PLAN] });
+
+        await loadPlanCatalog({ locale: "en", country: "us" });
+
+        expect(listCatalogMock).toHaveBeenCalledWith({
+            locale: "en",
+            country: "US",
+        });
+    });
+
+    it.each([[null], [""], ["USA"], ["1A"]])(
+        "não manda país quando o header é %s",
+        async (country) => {
+            listCatalogMock.mockResolvedValue({ enabled: true, plans: [] });
+
+            await loadPlanCatalog({ locale: "pt-br", country });
+
+            expect(listCatalogMock).toHaveBeenCalledWith({ locale: "pt-br" });
+        }
+    );
+
+    it("sem dica, chama o catálogo como antes", async () => {
+        listCatalogMock.mockResolvedValue({ enabled: true, plans: [] });
+
+        await loadPlanCatalog();
+
+        expect(listCatalogMock).toHaveBeenCalledWith({});
     });
 });

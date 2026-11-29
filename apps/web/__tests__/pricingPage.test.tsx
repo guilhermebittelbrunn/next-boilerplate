@@ -1,13 +1,15 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getDictionaryMock, loadPlanCatalogMock, envMock } = vi.hoisted(() => ({
-    getDictionaryMock: vi.fn(),
-    loadPlanCatalogMock: vi.fn(),
-    envMock: {
-        NEXT_PUBLIC_APP_URL: "http://localhost:3000" as string | undefined,
-    },
-}));
+const { getDictionaryMock, loadPlanCatalogMock, headersMock, envMock } =
+    vi.hoisted(() => ({
+        getDictionaryMock: vi.fn(),
+        loadPlanCatalogMock: vi.fn(),
+        headersMock: vi.fn(),
+        envMock: {
+            NEXT_PUBLIC_APP_URL: "http://localhost:3000" as string | undefined,
+        },
+    }));
 
 vi.mock("@repo/internationalization/server", () => ({
     getDictionary: () => getDictionaryMock(),
@@ -16,8 +18,18 @@ vi.mock("@repo/internationalization/server", () => ({
 vi.mock("@/env", () => ({ env: envMock }));
 
 vi.mock("@/shared/lib/planCatalog", () => ({
-    loadPlanCatalog: () => loadPlanCatalogMock(),
+    loadPlanCatalog: (...args: unknown[]) => loadPlanCatalogMock(...args),
 }));
+
+vi.mock("next/headers", () => ({
+    headers: () => headersMock(),
+}));
+
+function givenCountryHeader(country: string | null) {
+    headersMock.mockResolvedValue(
+        new Headers(country ? { "x-vercel-ip-country": country } : {})
+    );
+}
 
 vi.mock("next/link", () => ({
     default: ({ href, children }: { href: string; children: unknown }) => (
@@ -92,7 +104,30 @@ beforeEach(() => {
     vi.unstubAllEnvs();
     envMock.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
     loadPlanCatalogMock.mockResolvedValue([PRO_PLAN, BUSINESS_PLAN]);
+    givenCountryHeader(null);
     givenDictionary("en");
+});
+
+describe("Pricing — moeda do visitante", () => {
+    it("repassa o idioma da rota e o país da borda ao catálogo", async () => {
+        givenCountryHeader("US");
+
+        await renderPricing("es");
+
+        expect(loadPlanCatalogMock).toHaveBeenCalledWith({
+            locale: "es",
+            country: "US",
+        });
+    });
+
+    it("sem o header, pede o catálogo sem país", async () => {
+        await renderPricing("pt-br");
+
+        expect(loadPlanCatalogMock).toHaveBeenCalledWith({
+            locale: "pt-br",
+            country: null,
+        });
+    });
 });
 
 describe("Pricing — planos do catálogo", () => {
