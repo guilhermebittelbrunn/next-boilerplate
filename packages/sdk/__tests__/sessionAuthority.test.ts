@@ -77,6 +77,19 @@ describe("createSessionAuthority().check", () => {
         expect(standing).toBe("revoked");
     });
 
+    it("answers second-factor-required only for 401 AUTH_SECOND_FACTOR_REQUIRED", async () => {
+        requestMock.mockRejectedValue(
+            apiError(STATUS_UNAUTHORIZED, "AUTH_SECOND_FACTOR_REQUIRED")
+        );
+
+        const standing = await createSessionAuthority(API_URL, "app").check(
+            CREDENTIAL,
+            BROWSER_UA
+        );
+
+        expect(standing).toBe("second-factor-required");
+    });
+
     it("answers unknown for any other refusal or failure", async () => {
         for (const failure of [
             apiError(STATUS_UNAUTHORIZED, "AUTH_INVALID_TOKEN"),

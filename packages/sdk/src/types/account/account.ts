@@ -1,16 +1,18 @@
 import type { EntityDTO } from "../entity/entity";
 import type { NotificationDTO } from "../notification/notification";
 import type { OrganizationMembershipDTO } from "../organization/organization";
+import type { CheckoutPaymentStateDTO } from "../payments/checkout-payment";
 import type { SubscriptionStateDTO } from "../payments/payments";
 import type {
     EntitlementsStateDTO,
     PlanAccessDTO,
 } from "../payments/plan-access";
+import type { PurchaseAccessStateDTO, PurchaseDTO } from "../payments/purchase";
 import type { UserPreferences, UserWithAuthDTO } from "../user/user";
 
 export type AccountDTO = Omit<
     UserWithAuthDTO,
-    "subscription" | "entitlements"
+    "subscription" | "entitlements" | "checkoutPayment" | "purchaseAccess"
 > & {
     phone: string | null;
     avatar: string | null;
@@ -18,6 +20,8 @@ export type AccountDTO = Omit<
     preferences: UserPreferences;
     subscription?: SubscriptionStateDTO | null;
     entitlements?: EntitlementsStateDTO | null;
+    checkoutPayment?: CheckoutPaymentStateDTO | null;
+    purchaseAccess?: PurchaseAccessStateDTO | null;
     /** Computed on every request from the profile and the environment; never stored. */
     planAccess: PlanAccessDTO;
 };
@@ -78,6 +82,31 @@ export type AccountSessionDTO = {
 
 export type AccountOtherSessionsRevoked = { revoked: number };
 
+/** `available` is false while the deployment has no second factor key: the panel stays hidden. */
+export type AccountSecondFactorStatusDTO = {
+    available: boolean;
+    enabled: boolean;
+    enabledAt: string | null;
+    recoveryCodesRemaining: number;
+    recoveryCodesGeneratedAt: string | null;
+};
+
+/** The secret is shown once, while the setup waits for a code that proves the app has it. */
+export type AccountSecondFactorSetupDTO = {
+    /** Base32, grouped by the front-end for typing into an authenticator app. */
+    secret: string;
+    otpauthUri: string;
+    expiresAt: string;
+};
+
+/** A 6-digit authenticator code or, where the route accepts it, a recovery code. */
+export type AccountSecondFactorCodeRequest = { code: string };
+
+/** Shown once: the API keeps only a keyed hash of each code. */
+export type AccountRecoveryCodesDTO = { recoveryCodes: string[] };
+
+export type AccountSecondFactorDisabled = { disabled: true };
+
 export type AccountDataExportSession = Omit<AccountSessionDTO, "current"> & {
     revokedAt: string | null;
 };
@@ -106,6 +135,8 @@ export type AccountDataExportDTO = {
     storageObjects: { path: string }[];
     sessions: { items: AccountDataExportSession[]; truncated: boolean };
     notifications: { items: NotificationDTO[]; truncated: boolean };
+    /** Present only for someone who ever checked out a one-off purchase. */
+    purchases?: { items: PurchaseDTO[]; truncated: boolean };
     /** The organization the subject belongs to now, and their role in it. */
     membership: OrganizationMembershipDTO | null;
 };
