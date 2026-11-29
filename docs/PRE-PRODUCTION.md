@@ -658,6 +658,10 @@ para quem vende assinatura; quem não vende pula inteiro.
 - [ ] 🔒 Medir na sandbox o roteiro de pagamento assíncrono (passo 10) antes de anunciar Boleto ou Pix
 - [ ] Opcional, compra avulsa: preço **One-off** e Features ligadas ao produto, `charge.refunded` no endpoint
       e preços avulsos que não são para venda arquivados (passo 11); 🔒 roteiro de sandbox do passo 11
+- [ ] 🔒 Medir na sandbox o roteiro F1–F3 da confirmação na volta do checkout
+      ([`checkout-return-sync/test/criterios-aceite.md`](features/checkout-return-sync/test/criterios-aceite.md)):
+      plano ativo na volta sem `stripe listen`, uma só `subscription.activate` na trilha com o webhook ligado e
+      compra avulsa `paid` sem listener. No network, o `POST /payments/checkout/confirm` sai com `Authorization`
 
 **Por que existe.** O código de assinatura está pronto, mas catálogo, portal e endpoint de webhook vivem na
 conta Stripe de cada fork, e nenhum teste alcança essa conta.
@@ -825,8 +829,9 @@ Com a Stripe CLI logada na conta de teste, `stripe trigger customer.subscription
 uma assinatura de teste; em Developers → Webhooks → endpoint, a entrega aparece com resposta 200 (nenhum
 perfil tem aquele cliente, então a API registra `webhook-profile-not-found`). A resposta de sucesso é só
 `{"ok":true}`; o webhook não devolve o evento recebido. Depois, com um usuário de
-teste, assine um plano com o cartão `4242 4242 4242 4242`: de volta ao app, a aba mostra "Confirmando o
-pagamento" e troca para o card "Plano atual" quando o webhook chega. Aberta depois disso, a home do admin
+teste, assine um plano com o cartão `4242 4242 4242 4242`: de volta ao app, a aba chama `POST /payments/checkout/confirm`
+e troca para o card "Plano atual" sem esperar o webhook; se a confirmação falhar, ela mostra "Confirmando o
+pagamento" até o webhook chegar. Aberta depois disso, a home do admin
 mostra o valor em "Recebido em <mês>" e a contratação na lista. Se `GET /payments/summary` responder 503
 `SUMMARY_INDEX_MISSING` num projeto real, alguma consulta precisou de índice; nenhuma foi desenhada para
 precisar, então isso é defeito a reportar, não índice a publicar.
