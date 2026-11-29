@@ -18,8 +18,8 @@ updated: 2026-11-28
 > **Resumo**
 > - **O quê:** login com GitHub e Microsoft, cada um ligado por configuração, ao lado do Google.
 > - **Por quê:** MVP para desenvolvedores espera GitHub; MVP vendido a empresas espera conta Microsoft.
-> - **Status:** `done` em 2026-11-28, fechada na branch `feat/cycle-remaining-specs` e aguardando merge. Estava `deferred` desde 2026-10-16 e saiu do adiamento por pedido direto do usuário na rodada de 2026-11-28 · valor médio · esforço M · produto
-> - **Próximo passo:** o `/spec --sync` depois do merge confirma a entrega. Antes de ligar GitHub ou Microsoft num fork, siga o item 20 do [`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md) e confira em projeto real o caso do e-mail já usado por outro método. A conferência está no fim deste arquivo
+> - **Status:** `done` em 2026-11-28, fechada na branch `feat/cycle-remaining-specs` e mergeada em `main` pela PR #82 (`ce3f847`, 2026-11-29). Estava `deferred` desde 2026-10-16 e saiu do adiamento por pedido direto do usuário na rodada de 2026-11-28 · valor médio · esforço M · produto
+> - **Próximo passo:** nenhum na spec. Antes de ligar GitHub ou Microsoft num fork, siga o item 20 do [`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md) e confira em projeto real o caso do e-mail já usado por outro método. A conferência está no fim deste arquivo
 
 > **`deferred` em 2026-10-16 — motivo.** Depende de [`linked-sign-in-methods`](../../features/linked-sign-in-methods/spec.md), aprovada
 > no mesmo dia e ainda não entregue, e nenhum fork pediu GitHub ou Microsoft. Volta para a fila quando a dependência
@@ -152,8 +152,7 @@ mesma pessoa chegando por dois provedores com o mesmo e-mail.
 
 ## Conferência da entrega
 
-Conferida em 2026-11-28 no working tree da branch `feat/cycle-remaining-specs`, depois do `/test`. PR: pendente de
-merge. Artefatos da feature: [`analyze/plan.md`](analyze/plan.md), [`develop/handoff.md`](develop/handoff.md),
+Conferida em 2026-11-28 no working tree da branch `feat/cycle-remaining-specs`, depois do `/test`. PR: #82, mergeada em `main` em 2026-11-29 (`ce3f847`), conferida pelo `/spec --sync` do mesmo dia. Os seis checks da PR passaram; a execução de CI no SHA de merge reprovou no `verify` por um erro não tratado do Vitest atribuído a `apps/app/__tests__/secondFactorChallenge.test.tsx` (1614 de 1614 testes passaram), registrado como achado no `specs/reference/AUDIT.md`. Artefatos da feature: [`analyze/plan.md`](analyze/plan.md), [`develop/handoff.md`](develop/handoff.md),
 [`review/review.md`](review/review.md), [`test/criterios-aceite.md`](test/criterios-aceite.md) e
 [`test/report.md`](test/report.md).
 

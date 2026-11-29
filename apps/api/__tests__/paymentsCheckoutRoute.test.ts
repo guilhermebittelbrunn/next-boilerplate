@@ -396,7 +396,7 @@ describe("POST /payments/checkout — sessão", () => {
             metadata: { profileId: "profile-1" },
             subscription_data: { metadata: { profileId: "profile-1" } },
             success_url:
-                "http://localhost:3000/en/account?tab=billing&checkout=success",
+                "http://localhost:3000/en/account?tab=billing&checkout=success&session_id={CHECKOUT_SESSION_ID}",
             cancel_url:
                 "http://localhost:3000/en/account?tab=billing&checkout=canceled",
             locale: "en",
@@ -410,7 +410,7 @@ describe("POST /payments/checkout — sessão", () => {
             expect.objectContaining({
                 locale: "pt-BR",
                 success_url:
-                    "http://localhost:3000/pt-br/account?tab=billing&checkout=success",
+                    "http://localhost:3000/pt-br/account?tab=billing&checkout=success&session_id={CHECKOUT_SESSION_ID}",
             })
         );
     });
@@ -517,7 +517,7 @@ describe("POST /payments/checkout — moeda por região e imposto", () => {
         metadata: { profileId: "profile-1" },
         subscription_data: { metadata: { profileId: "profile-1" } },
         success_url:
-            "http://localhost:3000/en/account?tab=billing&checkout=success",
+            "http://localhost:3000/en/account?tab=billing&checkout=success&session_id={CHECKOUT_SESSION_ID}",
         cancel_url:
             "http://localhost:3000/en/account?tab=billing&checkout=canceled",
         locale: "en",

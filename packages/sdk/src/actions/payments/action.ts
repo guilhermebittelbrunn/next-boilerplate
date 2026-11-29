@@ -2,6 +2,8 @@ import type { Client } from "../../client/index";
 import type { Response } from "../../client/type";
 import type {
     BillingSummaryDTO,
+    CheckoutConfirmationDTO,
+    ConfirmCheckoutRequest,
     CreateCheckoutRequest,
     CreatePurchaseRequest,
     ListPlansQuery,
@@ -56,6 +58,20 @@ export default class PaymentsActions {
             Response<PaymentRedirectDTO>
         >({
             url: "/payments/checkout",
+            method: "POST",
+            data: body,
+        });
+
+        return data.data;
+    }
+
+    async confirmCheckout(
+        body: ConfirmCheckoutRequest
+    ): Promise<CheckoutConfirmationDTO> {
+        const { data } = await this.client.request<
+            Response<CheckoutConfirmationDTO>
+        >({
+            url: "/payments/checkout/confirm",
             method: "POST",
             data: body,
         });

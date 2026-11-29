@@ -21,7 +21,7 @@ updated: 2026-11-29
 >   correto de Boleto, Pix e outros pagamentos que só confirmam depois.
 > - **Por quê:** hoje o fork cobra numa moeda só, sem imposto, e quem paga com boleto fica sem estado na tela e
 >   livre para abrir uma segunda assinatura enquanto o primeiro boleto não compensa.
-> - **Status:** `done` (17 de 17 itens, as três fatias desligadas por padrão). Fechada em 2026-11-29 na branch `feat/cycle-remaining-specs`, aguardando merge. Saiu de `proposed` direto para a entrega, sem passar por `approved`, porque você pediu que a rodada levasse todas as specs restantes pelo pipeline · valor médio · esforço G · produto
+> - **Status:** `done` (17 de 17 itens, as três fatias desligadas por padrão). Fechada em 2026-11-29 na branch `feat/cycle-remaining-specs` e mergeada em `main` pela PR #82 (`ce3f847`, 2026-11-29). Saiu de `proposed` direto para a entrega, sem passar por `approved`, porque você pediu que a rodada levasse todas as specs restantes pelo pipeline · valor médio · esforço G · produto
 > - **Próximo passo:** nenhum nesta spec. O que só a sandbox da Stripe mostra (catálogo em várias moedas, imposto calculado, Boleto/Pix/SEPA/ACH reais contra o prazo de 7 dias) está no passo 10 do item 12 do `docs/PRE-PRODUCTION.md` (ver "Conferência da entrega")
 
 ## Problema
@@ -262,7 +262,7 @@ México e outros da tabela da Stripe). Para fork com empresa no Brasil, esta fat
 
 ## Conferência da entrega
 
-Fechamento pelo `/spec --close` em 2026-11-29, na branch `feat/cycle-remaining-specs`. **PR: pendente de merge.**
+Fechamento pelo `/spec --close` em 2026-11-29, na branch `feat/cycle-remaining-specs`. PR: #82, mergeada em `main` em 2026-11-29 (`ce3f847`), conferida pelo `/spec --sync` do mesmo dia. Os seis checks da PR passaram; a execução de CI no SHA de merge reprovou no `verify` por um erro não tratado do Vitest atribuído a `apps/app/__tests__/secondFactorChallenge.test.tsx` (1614 de 1614 testes passaram), registrado como achado no `specs/reference/AUDIT.md`.
 As âncoras abaixo foram lidas no working tree dessa branch. A spec estava `proposed` e entrou na rodada sem passar
 por `approved`: a triagem foi resolvida pelo seu pedido direto, na noite de 2026-11-28, de levar todas as specs
 restantes pelo pipeline, com a recomendação da própria spec (fatias na ordem 3, 2, 1, a de impostos mantida).

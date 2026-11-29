@@ -64,6 +64,11 @@ export function billingReturnUrl(
     return outcome ? `${base}&checkout=${outcome}` : base;
 }
 
+/** Stripe replaces `{CHECKOUT_SESSION_ID}` with the session id on the way back. */
+export function subscriptionSuccessUrl(locale: Locale): string {
+    return `${billingReturnUrl(locale, "success")}&session_id={CHECKOUT_SESSION_ID}`;
+}
+
 /**
  * `purchase=` and not `checkout=`: the billing tab treats `checkout=success` as waiting for a
  * subscription, which would lock the plans for someone who only bought once.
@@ -80,6 +85,23 @@ export function purchaseReturnUrl(
 
 export function isStripeResourceMissing(error: unknown): boolean {
     return (error as { code?: unknown } | null)?.code === "resource_missing";
+}
+
+/** `null` when Stripe has no session with that id. */
+export async function retrieveCheckoutSession(
+    stripe: Stripe,
+    sessionId: string
+): Promise<Stripe.Checkout.Session | null> {
+    try {
+        return await stripe.checkout.sessions.retrieve(sessionId, {
+            expand: ["subscription"],
+        });
+    } catch (error) {
+        if (isStripeResourceMissing(error)) {
+            return null;
+        }
+        throw error;
+    }
 }
 
 export async function listPlans(stripe: Stripe): Promise<PlanDTO[]> {
@@ -242,7 +264,7 @@ export async function createCheckoutSession(
         client_reference_id: input.profileId,
         metadata: { profileId: input.profileId },
         subscription_data: { metadata: { profileId: input.profileId } },
-        success_url: billingReturnUrl(input.locale, "success"),
+        success_url: subscriptionSuccessUrl(input.locale),
         cancel_url: billingReturnUrl(input.locale, "canceled"),
         locale: toStripeLocale(input.locale),
         ...(input.currency ? { currency: input.currency } : {}),

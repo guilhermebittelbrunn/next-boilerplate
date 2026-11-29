@@ -102,6 +102,16 @@ export type PaymentRedirectDTO = {
     url: string;
 };
 
+export type ConfirmCheckoutRequest = {
+    sessionId: string;
+};
+
+export type CheckoutConfirmationDTO = {
+    mode: "subscription" | "payment";
+    sessionStatus: "open" | "complete" | "expired";
+    paymentStatus: "paid" | "unpaid" | "no_payment_required";
+};
+
 /** `name` is null until the payments webhook resolved it from the provider. */
 export type BillingPlanCountDTO = {
     priceId: string | null;

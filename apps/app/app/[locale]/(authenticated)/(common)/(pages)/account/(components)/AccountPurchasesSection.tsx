@@ -16,6 +16,7 @@ import {
     formatPlanPrice,
 } from "@repo/shared/utils/helpers/formatPlanPrice";
 import { useSearchParams } from "next/navigation";
+import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
 import { useListOneTimeProducts } from "../(hooks)/useListOneTimeProducts";
 import { useListPurchases } from "../(hooks)/useListPurchases";
 import { usePaymentsMutations } from "../(hooks)/usePaymentsMutations";
@@ -140,6 +141,8 @@ type AccountPurchasesSectionProps = {
     /** Products already bought and not refunded; buying them again is refused. */
     ownedProductIds: string[];
     disabled: boolean;
+    /** False while an admin impersonates: the return is not confirmed on their behalf. */
+    canConfirm: boolean;
 };
 
 /**
@@ -149,6 +152,7 @@ type AccountPurchasesSectionProps = {
 export function AccountPurchasesSection({
     ownedProductIds,
     disabled,
+    canConfirm,
 }: AccountPurchasesSectionProps) {
     const { dictionary, locale } = getDictionary();
     const billingCopy = dictionary.apps.app.pages.common.account.billing;
@@ -168,6 +172,10 @@ export function AccountPurchasesSection({
         !purchaseList.some((purchase) => purchase.id === returnedSessionId);
 
     usePurchaseConfirmation(awaitingPurchase);
+    useConfirmCheckoutSession(
+        returnedSessionId,
+        awaitingPurchase && canConfirm && !purchases.isLoading
+    );
 
     const productList = products.data?.enabled ? products.data.products : [];
     const loading = products.isLoading || purchases.isLoading;

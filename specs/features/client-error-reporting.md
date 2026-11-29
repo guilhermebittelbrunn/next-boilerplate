@@ -1,0 +1,93 @@
+---
+id: client-error-reporting
+title: Erros do navegador no mesmo coletor dos erros do servidor
+status: proposed
+value: médio
+effort: P
+audience: dx
+area: [apps/app, apps/web, apps/api, packages/shared]
+mode: ambos
+depends_on: []
+contends_on: [apps/app/app/global-error.tsx, apps/web/app/global-error.tsx, packages/shared/utils/helpers/errorCollector.ts]
+feature: -
+updated: 2026-11-29
+---
+
+# Erros do navegador no mesmo coletor dos erros do servidor
+
+> **Resumo**
+> - **O quê:** quando uma tela quebra no navegador, o erro chega ao coletor que já recebe os erros do servidor, com o
+>   app e a página de origem.
+> - **Por quê:** hoje só falha de servidor é registrada; a tela branca que a pessoa vê no navegador não deixa rastro.
+> - **Status:** `proposed` · valor médio · esforço P · dx
+> - **Próximo passo:** aguardando triagem
+
+## Problema
+
+`observability-logging` ligou o coletor de erros nos três apps pelo `onRequestError`, que só vê o que falha no servidor.
+Um erro de renderização no navegador cai no `global-error.tsx`, que mostra a tela de erro e descarta o erro sem
+registrar. O time do fork fica sabendo pelo cliente, que é justamente o que a spec de observabilidade queria evitar. A
+documentação do Next.js manda registrar o erro num serviço dentro do error boundary, e o guia do Sentry, que o coletor
+do core imita, faz isso no `global-error`.
+
+## O que já existe no repo
+
+- `apps/app/instrumentation.ts:4-5` e `apps/web/instrumentation.ts:4-5`: `onRequestError` ligado ao coletor.
+- `packages/shared/utils/helpers/errorCollector.ts:196`, `:290`: monta o envelope compatível com Sentry e envia erro de
+  requisição.
+- `packages/shared/utils/helpers/requestErrorReporter.ts:18-27`: limpa a query string do caminho antes de enviar.
+- `apps/app/app/global-error.tsx:20`: recebe só `reset`; o erro não é lido nem enviado. O mesmo arquivo existe na
+  landing (`apps/web/app/global-error.tsx`).
+- `apps/app/.env.example:29-32`: `SENTRY_DSN` opcional.
+- **Lacuna:** nenhum caminho do navegador até o coletor.
+
+## Evidência de mercado
+
+- Nota: [`reference/research/client-errors-and-billing-sync.md`](../reference/research/client-errors-and-billing-sync.md)
+- Fonte primária: Next.js manda registrar o erro no `error.tsx` dentro de `useEffect`; o Sentry chama
+  `captureException` no `global-error.tsx`. Tracing e replay seguem fora, como em `observability-logging`.
+- Fontes: <https://nextjs.org/docs/app/getting-started/error-handling> ·
+  <https://docs.sentry.io/platforms/javascript/guides/nextjs/manual-setup/>
+
+## Proposta — corte de MVP
+
+- [ ] Um erro de renderização que chega à tela de erro global da app ou da landing é enviado ao coletor, identificado
+      pelo app e pela página, sem query string.
+- [ ] Sem coletor configurado, nada é enviado e a tela de erro se comporta como hoje.
+- [ ] O envio não expõe o DSN no bundle do navegador e não vira canal aberto de ruído: tem limite de taxa e tamanho.
+- [ ] Erros iguais em sequência não geram um envio por renderização.
+
+### Fora do corte
+
+- Erros em manipulador de evento e promessa rejeitada sem tratamento: o error boundary não pega, e capturar tudo pede
+  decidir o volume aceitável.
+- Replay de sessão, desempenho no navegador e widget de feedback.
+- Error boundary por segmento (`error.tsx`) na landing: depende do achado da PR #54 sobre o layout raiz.
+
+## Impacto por camada
+
+| Camada | Impacto |
+|--------|---------|
+| `packages/sdk` | uma ação nova, se o envio passar pela API |
+| `apps/api` | rota pública com limite de taxa que repassa ao coletor, se essa for a escolha |
+| `apps/app` | tela de erro global envia o erro |
+| `apps/web` | idem |
+| `packages/*` | `shared` monta o envelope de erro do navegador |
+| Infra/env | nenhuma variável nova; usa o `SENTRY_DSN` opcional |
+
+## Riscos e trade-offs
+
+- A mensagem de erro pode carregar dado que a pessoa digitou; o envio precisa da mesma limpeza que o servidor faz no
+  caminho, e o `ROPA.md` pode precisar de uma linha.
+- Rota pública de ingestão atrai abuso; o limite de taxa do Arcjet só vale com `ARCJET_KEY`.
+
+## Sinais de pronto
+
+- Com o coletor configurado, forçar um erro de renderização na app gera um evento com `app` e página.
+- Sem o coletor, a tela de erro aparece e nenhuma requisição de envio sai.
+- Recarregar a página quebrada várias vezes não gera um evento por recarga além do limite.
+
+## Perguntas em aberto
+
+- Enviar pelo navegador direto ao DSN (como o SDK do Sentry faz) ou por uma rota da API? — **recomendação:** pela API;
+  o DSN fica no servidor e a rota reaproveita o limite de taxa existente.

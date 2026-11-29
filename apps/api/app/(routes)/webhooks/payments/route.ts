@@ -1,202 +1,31 @@
 import type { Stripe } from "@repo/payments";
 import { getStripe, getWebhookSecret } from "@repo/payments";
-import type {
-    CheckoutPaymentStatus,
-    NotificationType,
-    PurchaseStatus,
-    UserDTO,
-} from "@repo/sdk/src/types";
 import { alertEvent } from "@repo/shared/utils/helpers/errorCollector";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
-import { recordAccountLifecycleEvent } from "@/(shared)/lib/audit-recorder";
 import { listActiveEntitlementKeys } from "@/(shared)/lib/billing";
+import { toPaidInvoiceRecord } from "@/(shared)/lib/billing-state";
 import {
-    toEntitlementsState,
-    toPaidInvoiceRecord,
-    toSubscriptionState,
-} from "@/(shared)/lib/billing-state";
-import {
-    isFinalCheckoutPaymentStatus,
-    toCheckoutPaymentState,
-} from "@/(shared)/lib/checkout-payment-state";
-import { emitNotificationQuietly } from "@/(shared)/lib/notifications";
+    idOf,
+    linkCheckoutCustomer,
+    logProfileNotFound,
+    reconcileCheckoutPayment,
+    reconcileEntitlements,
+    reconcilePurchase,
+    reconcileSubscription,
+    webhookOrigin,
+} from "@/(shared)/lib/billing-sync";
 import { ensurePlanLabel } from "@/(shared)/lib/plan-label";
-import {
-    purchaseStatusOf,
-    readPurchaseMetadata,
-    toPurchaseRecord,
-} from "@/(shared)/lib/purchase-state";
-import { subscriptionAuditActionsFor } from "@/(shared)/lib/subscription-audit";
-import { subscriptionNotificationFor } from "@/(shared)/lib/subscription-notifications";
+import { purchaseStatusOf } from "@/(shared)/lib/purchase-state";
 import { paidInvoiceRepository } from "@/(shared)/repositories/paid-invoice.repository";
 import { paymentEventRepository } from "@/(shared)/repositories/payment-event.repository";
 import { purchaseRepository } from "@/(shared)/repositories/purchase.repository";
 import { subscriptionActivationRepository } from "@/(shared)/repositories/subscription-activation.repository";
-import { userRepository } from "@/(shared)/repositories/user.repository";
-
-const idOf = (
-    value: string | { id: string } | null | undefined
-): string | null => {
-    if (!value) {
-        return null;
-    }
-    return typeof value === "string" ? value : value.id;
-};
-
-const logProfileNotFound = (eventType: string, requestId: string | null) =>
-    logEvent("payments", "webhook-profile-not-found", {
-        eventType,
-        requestId,
-    });
-
-async function linkCheckoutCustomer(
-    session: Stripe.Checkout.Session,
-    requestId: string | null
-): Promise<void> {
-    const customerId = idOf(session.customer);
-    const profileId =
-        session.client_reference_id ?? session.metadata?.profileId ?? null;
-
-    if (!(customerId && profileId)) {
-        return;
-    }
-
-    const profile = await userRepository.findById(profileId);
-    if (!profile) {
-        logProfileNotFound("checkout.session.completed", requestId);
-        return;
-    }
-
-    if (!profile.stripeCustomerId) {
-        await userRepository.linkStripeCustomer(profile.id, customerId);
-    }
-}
-
-/** The session names its profile when checkout created it; the customer is the fallback. */
-async function findCheckoutOwner(
-    session: Stripe.Checkout.Session
-): Promise<UserDTO | null> {
-    const profileId =
-        session.client_reference_id ?? session.metadata?.profileId ?? null;
-    const byProfileId = profileId
-        ? await userRepository.findById(profileId)
-        : null;
-    if (byProfileId) {
-        return byProfileId;
-    }
-
-    const customerId = idOf(session.customer);
-    return customerId
-        ? await userRepository.findByStripeCustomerId(customerId)
-        : null;
-}
-
-const CHECKOUT_PAYMENT_NOTIFICATIONS: Partial<
-    Record<CheckoutPaymentStatus, NotificationType>
-> = {
-    paid: "checkoutPaymentConfirmed",
-    failed: "checkoutPaymentFailed",
-};
-
-/**
- * A payment method that confirms later (Boleto, Pix, bank debit) completes the session
- * unpaid and settles it in a later event. Only a transition that was actually stored gives
- * a notice, so a redelivery or a late `completed` stays silent.
- */
-async function reconcileCheckoutPayment(
-    event: Stripe.Event,
-    session: Stripe.Checkout.Session,
-    status: CheckoutPaymentStatus,
-    requestId: string | null
-): Promise<void> {
-    const profile = await findCheckoutOwner(session);
-    if (!profile) {
-        logProfileNotFound(event.type, requestId);
-        return;
-    }
-
-    const state = toCheckoutPaymentState(session, status, event.created);
-    const result = await userRepository.applyCheckoutPaymentState(
-        profile.id,
-        state
-    );
-    logEvent("payments", "webhook-checkout-payment-reconciled", {
-        eventType: event.type,
-        status,
-        result,
-        requestId,
-    });
-
-    const notificationType = CHECKOUT_PAYMENT_NOTIFICATIONS[status];
-    if (
-        result === "applied" &&
-        isFinalCheckoutPaymentStatus(status) &&
-        notificationType
-    ) {
-        await emitNotificationQuietly({
-            userId: profile.id,
-            type: notificationType,
-            params: {},
-            dedupeKey: event.id,
-        });
-    }
-}
 
 const MS_PER_SECOND = 1000;
-
-/**
- * Access comes only from here, from the metadata the purchase route froze on the session.
- * Product name and features stay out of the log: they say what a person bought.
- */
-async function reconcilePurchase(
-    event: Stripe.Event,
-    session: Stripe.Checkout.Session,
-    status: PurchaseStatus,
-    requestId: string | null
-): Promise<void> {
-    if (session.mode !== "payment") {
-        return;
-    }
-
-    const metadata = readPurchaseMetadata(session);
-    if (!metadata) {
-        logEvent("payments", "webhook-purchase-unrecognized", {
-            eventType: event.type,
-            requestId,
-        });
-        return;
-    }
-
-    const profile = await findCheckoutOwner(session);
-    if (!profile) {
-        logProfileNotFound(event.type, requestId);
-        return;
-    }
-
-    const result = await purchaseRepository.applyTransition(
-        toPurchaseRecord({
-            session,
-            metadata,
-            userId: profile.id,
-            status,
-            eventCreatedSeconds: event.created,
-        })
-    );
-    if (result === "missing") {
-        logProfileNotFound(event.type, requestId);
-        return;
-    }
-    logEvent("payments", "webhook-purchase-reconciled", {
-        eventType: event.type,
-        status,
-        result,
-        requestId,
-    });
-}
 
 /**
  * Only a full refund takes the access back; a partial one is a discount handed back, not a
@@ -235,90 +64,6 @@ async function revokeRefundedPurchase(
         result,
         requestId,
     });
-}
-
-async function findSubscriptionOwner(
-    subscription: Stripe.Subscription
-): Promise<UserDTO | null> {
-    const customerId = idOf(subscription.customer);
-    const byCustomer = customerId
-        ? await userRepository.findByStripeCustomerId(customerId)
-        : null;
-    if (byCustomer) {
-        return byCustomer;
-    }
-
-    const profileId = subscription.metadata?.profileId;
-    if (!profileId) {
-        return null;
-    }
-
-    const byMetadata = await userRepository.findById(profileId);
-    if (byMetadata && customerId && !byMetadata.stripeCustomerId) {
-        await userRepository.linkStripeCustomer(byMetadata.id, customerId);
-    }
-    return byMetadata;
-}
-
-/** The plan name belongs to the price, so it is resolved even when no profile matches. */
-async function reconcileSubscription(
-    stripe: Stripe,
-    event: Stripe.Event,
-    subscription: Stripe.Subscription,
-    requestId: string | null
-): Promise<void> {
-    const state = toSubscriptionState(subscription, event.created);
-    const profile = await findSubscriptionOwner(subscription);
-
-    if (profile) {
-        const result = await userRepository.applySubscriptionState(
-            profile.id,
-            state,
-            event.type
-        );
-        logEvent("payments", "webhook-subscription-reconciled", {
-            eventType: event.type,
-            result,
-            requestId,
-        });
-
-        // Quiet: a 500 here would not bring the notice back, because the redelivery finds
-        // the new state already stored and no transition left to report.
-        const notificationType =
-            result === "applied"
-                ? subscriptionNotificationFor(profile.subscription, state)
-                : null;
-        if (notificationType) {
-            await emitNotificationQuietly({
-                userId: profile.id,
-                type: notificationType,
-                params: {},
-                dedupeKey: event.id,
-            });
-        }
-
-        // Keyed by the event: a concurrent redelivery that also reads "applied" still
-        // leaves one document per fact.
-        const auditActions =
-            result === "applied"
-                ? subscriptionAuditActionsFor(profile.subscription, state)
-                : [];
-        for (const action of auditActions) {
-            await recordAccountLifecycleEvent({
-                action,
-                profileId: profile.id,
-                uid: profile.reference_id,
-                requestId,
-                onceKey: `stripe_${event.id}_${action}`,
-            });
-        }
-    } else {
-        logProfileNotFound(event.type, requestId);
-    }
-
-    if (state.priceId) {
-        await ensurePlanLabel(stripe, state.priceId, requestId);
-    }
 }
 
 /**
@@ -360,62 +105,25 @@ async function recordPaidInvoice(
     });
 }
 
-/**
- * The summary carries no metadata, so the profile is only found through the linked
- * customer, which checkout links before the session exists. The lookup keys stay out of
- * the log: they name what a person pays for.
- */
-async function reconcileEntitlements(
-    stripe: Stripe,
-    event: Stripe.Event,
-    summary: Stripe.Entitlements.ActiveEntitlementSummary,
-    requestId: string | null
-): Promise<void> {
-    const profile = await userRepository.findByStripeCustomerId(
-        summary.customer
-    );
-    if (!profile) {
-        logProfileNotFound(event.type, requestId);
-        return;
-    }
-
-    const lookupKeys = summary.entitlements.has_more
-        ? await listActiveEntitlementKeys(stripe, summary.customer)
-        : summary.entitlements.data.map(
-              (entitlement) => entitlement.lookup_key
-          );
-    const state = toEntitlementsState(lookupKeys, event.created);
-    const result = await userRepository.applyEntitlementsState(
-        profile.id,
-        state
-    );
-
-    logEvent("payments", "webhook-entitlements-reconciled", {
-        eventType: event.type,
-        result,
-        featureCount: state.features.length,
-        requestId,
-    });
-}
-
 async function dispatch(
     stripe: Stripe,
     event: Stripe.Event,
     requestId: string | null
 ): Promise<void> {
+    const origin = webhookOrigin(event);
     switch (event.type) {
         case "checkout.session.completed": {
             await linkCheckoutCustomer(event.data.object, requestId);
             if (event.data.object.payment_status === "unpaid") {
                 await reconcileCheckoutPayment(
-                    event,
+                    origin,
                     event.data.object,
                     "pending",
                     requestId
                 );
             }
             await reconcilePurchase(
-                event,
+                origin,
                 event.data.object,
                 purchaseStatusOf(event.data.object),
                 requestId
@@ -424,13 +132,13 @@ async function dispatch(
         }
         case "checkout.session.async_payment_succeeded": {
             await reconcileCheckoutPayment(
-                event,
+                origin,
                 event.data.object,
                 "paid",
                 requestId
             );
             await reconcilePurchase(
-                event,
+                origin,
                 event.data.object,
                 "paid",
                 requestId
@@ -439,13 +147,13 @@ async function dispatch(
         }
         case "checkout.session.async_payment_failed": {
             await reconcileCheckoutPayment(
-                event,
+                origin,
                 event.data.object,
                 "failed",
                 requestId
             );
             await reconcilePurchase(
-                event,
+                origin,
                 event.data.object,
                 "failed",
                 requestId
@@ -478,7 +186,7 @@ async function dispatch(
         case "customer.subscription.deleted": {
             await reconcileSubscription(
                 stripe,
-                event,
+                origin,
                 event.data.object,
                 requestId
             );
@@ -494,10 +202,19 @@ async function dispatch(
             break;
         }
         case "entitlements.active_entitlement_summary.updated": {
+            const summary = event.data.object;
             await reconcileEntitlements(
-                stripe,
-                event,
-                event.data.object,
+                origin,
+                summary.customer,
+                async () =>
+                    summary.entitlements.has_more
+                        ? await listActiveEntitlementKeys(
+                              stripe,
+                              summary.customer
+                          )
+                        : summary.entitlements.data.map(
+                              (entitlement) => entitlement.lookup_key
+                          ),
                 requestId
             );
             break;

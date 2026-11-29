@@ -18,8 +18,9 @@ tudo lido de coleções que o webhook alimenta.
 |--------|------|-----------|
 | Config | `packages/payments/keys.ts` | `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET`, string vazia lida como ausência. Chave com prefixo errado (`pk_` no lugar de `sk_`) falha a validação: o `next build` da API sai com erro e, em runtime, toda requisição responde 500 com `Invalid environment variables` no log. |
 | Cliente | `packages/payments/index.ts` | `getStripe()` (devolve `null` sem chave), `getWebhookSecret()` e `isPaymentsConfigured()` (as duas chaves ou nada). |
-| Contrato | `packages/sdk/src/types/payments/`, `actions/payments/action.ts` | `PlanDTO`, `SubscriptionState`, `LIVE_SUBSCRIPTION_STATUSES`, `BillingSummaryDTO`, `PlanAccessDTO`, `planAccessDenial`; `apiClient.payments.listPlans()`, `.listCatalog()`, `.createCheckout()`, `.openPortal()`, `.summary()`. |
-| Rotas | `apps/api/app/(routes)/payments/{plans,checkout,portal}` | Catálogo, sessão de checkout e sessão de portal, todas com `requireCommonPanelApi`. |
+| Contrato | `packages/sdk/src/types/payments/`, `actions/payments/action.ts` | `PlanDTO`, `SubscriptionState`, `LIVE_SUBSCRIPTION_STATUSES`, `BillingSummaryDTO`, `PlanAccessDTO`, `planAccessDenial`; `apiClient.payments.listPlans()`, `.listCatalog()`, `.createCheckout()`, `.confirmCheckout()`, `.openPortal()`, `.summary()`. |
+| Rotas | `apps/api/app/(routes)/payments/{plans,checkout,checkout/confirm,portal}` | Catálogo, sessão de checkout, confirmação da volta do checkout e sessão de portal, todas com `requireCommonPanelApi`. |
+| Sincronização | `apps/api/(shared)/lib/billing-sync.ts` | Grava assinatura, recursos, pagamento pendente e compra avulsa no perfil. Usada pelo webhook e pela confirmação da volta. Ver "Confirmação na volta do checkout". |
 | Catálogo público | `apps/api/app/(routes)/payments/catalog`, `(shared)/lib/plan-catalog-cache.ts` | `GET /payments/catalog` sem guard, com o contrato de `GET /payments/plans` e cache de uma hora na memória do processo. Ver "Página de preços da landing". |
 | Resumo do admin | `apps/api/app/(routes)/payments/summary`, `(shared)/lib/billing-summary.ts` | `GET /payments/summary` com `requireAdminApi`: receita do mês por moeda, planos vigentes e contratações recentes. Nunca chama a Stripe. |
 | Lógica | `apps/api/(shared)/lib/billing.ts`, `billing-state.ts`, `plan-label.ts` | Fala com a Stripe; converte assinatura, fatura e preço em snapshot/DTO/registro; decide se um evento pode sobrescrever o estado gravado; mantém o cache de nomes de plano. |
@@ -38,7 +39,7 @@ as duas chaves Stripe e `NEXT_PUBLIC_APP_URL` na API (é a base das URLs de reto
 |------------|----------|
 | `GET /payments/plans`, `GET /payments/catalog` | 200 `{ "enabled": false, "plans": [] }`, sem chamar a Stripe |
 | `GET /payments/summary` | 200 `{ "data": { "enabled": false } }`, sem ler as coleções de cobrança (o guard ainda lê o perfil do admin); a home do admin não mostra a seção |
-| `POST /payments/checkout`, `POST /payments/portal` | 503 `PAYMENTS_NOT_CONFIGURED` |
+| `POST /payments/checkout`, `POST /payments/checkout/confirm`, `POST /payments/portal` | 503 `PAYMENTS_NOT_CONFIGURED` |
 | Aba billing | O mesmo placeholder "Cobrança em breve" que existia antes da feature |
 | `/pricing` da landing | Estado vazio "Planos em breve", sem preço, e o card fixo de contato |
 | Modo `simple` | Aba billing e item da sidebar somem; `?tab=billing` abre o perfil; a home do admin nem faz a requisição do resumo |
@@ -63,7 +64,9 @@ chaves, a API avisa no boot: `[payments] billing is DISABLED (no STRIPE_WEBHOOK_
                                                                   checkout.sessions.create
         ◄──────── { url } ───────────────────────────────────────┘
   redirect p/ Checkout ─────────────────────────────────────────► pagamento
-  volta com ?checkout=success                                        │ webhook
+  volta com ?checkout=success&session_id=cs_…                       │ webhook
+  [na volta]  ──── SDK ─────────► POST /payments/checkout/confirm ─► checkout.sessions.retrieve
+                                    grava user.subscription          │
   relê GET /account a cada 3 s ◄── user.subscription ◄── POST /webhooks/payments ◄┘
   [Gerenciar] ──── SDK ─────────► POST /payments/portal ────────► billingPortal.sessions.create
 ```
@@ -104,26 +107,26 @@ Coleção `user`, dois campos opcionais:
 
 - `stripeCustomerId`: gravado no primeiro checkout, antes de a sessão existir, para que todo evento ache o
   perfil pelo `customer`.
-- `subscription`: último estado conhecido, escrito só pelo webhook. Guarda `subscriptionId`, `status`,
+- `subscription`: último estado conhecido, escrito pelo webhook e pela confirmação da volta do checkout. Guarda `subscriptionId`, `status`,
   `priceId`, `productId`, `unitAmount`, `currency`, `interval`, `intervalCount`, `currentPeriodEnd`,
   `cancelAtPeriodEnd` e `lastEventAt`. O preço fica no snapshot para o card "Plano atual" funcionar mesmo
   com o preço arquivado ou com a listagem de planos fora do ar.
 
-- `entitlements`: os recursos ativos do cliente, escritos só pelo webhook. Guarda `features` (os
+- `entitlements`: os recursos ativos do cliente, escritos pelo webhook e pela confirmação da volta. Guarda `features` (os
   `lookup_key` dos recursos, sem repetição e em ordem alfabética) e `lastEventAt`.
 - `checkoutPayment`: a última sessão de Checkout paga por um método que confirma depois (Boleto, Pix,
-  débito em conta), escrita só pelo webhook. Guarda `sessionId`, `mode` (`subscription` ou `payment`,
+  débito em conta), escrita pelo webhook e, só como `pending`, pela confirmação da volta. Guarda `sessionId`, `mode` (`subscription` ou `payment`,
   este da compra avulsa), `status` (`pending`, `paid` ou `failed`), `subscriptionId`, `expiresAt` e
   `lastEventAt`. Ver "Pagamento assíncrono".
-- `purchaseAccess`: o que as compras avulsas pagas liberam, recalculado pelo webhook na mesma transação que
-  grava a compra. Guarda `features` (lookup keys, ordenadas e sem repetição), `productIds` (produtos com
+- `purchaseAccess`: o que as compras avulsas pagas liberam, recalculado na mesma transação que grava a
+  compra (pelo webhook ou pela confirmação da volta). Guarda `features` (lookup keys, ordenadas e sem repetição), `productIds` (produtos com
   compra `paid`, base da recusa de recompra) e `updatedAt`. Ver "Compra avulsa".
 
 Perfil sem os campos lê como "sem assinatura" e "nenhum recurso". Não há backfill: quem já assinava antes do
 evento de recursos estar cadastrado no endpoint passa a ter a lista no próximo evento daquele cliente.
 
 Coleção `purchase`: uma compra avulsa por documento, com id igual ao da sessão de Checkout (`cs_…`), escrita
-só pelo webhook. Guarda `userId`, `paymentIntentId`, `priceId`, `productId`, `productName`, `features`,
+pelo webhook e pela confirmação da volta. Guarda `userId`, `paymentIntentId`, `priceId`, `productId`, `productName`, `features`,
 `amountTotal`, `currency`, `status` (`pending`, `paid`, `failed`, `refunded`), `createdAt`, `paidAt`,
 `refundedAt` e `lastEventAt`. As consultas são por `userId` e por `paymentIntentId`, campo único, sem índice
 composto. A coleção `purchaseRefund` guarda só `refundedAt`, com id igual ao `payment_intent`, quando um
@@ -252,8 +255,8 @@ data.
 - O checkout também recusa, com 409 `PAYMENTS_CHECKOUT_PAYMENT_PENDING`, quem tem um pagamento assíncrono
   pendente e não expirado (`isCheckoutPaymentPending`) ou uma assinatura `incomplete`. Pagamento `failed`,
   `paid` ou expirado não bloqueia. A recusa é de `refusePendingCheckout`, que a compra avulsa pode chamar.
-- Na volta com `?checkout=success`, enquanto o webhook não grava a assinatura, os botões "Assinar" ficam
-  desabilitados. A recusa acima só enxerga o que já está no perfil, então é a UI que cobre essa janela. A
+- Na volta com `?checkout=success`, enquanto a assinatura não está no perfil, os botões "Assinar" ficam
+  desabilitados. Com a confirmação da volta, essa espera costuma durar uma requisição. A recusa acima só enxerga o que já está no perfil, então é a UI que cobre essa janela. A
   espera acaba quando o pagamento aparece como pendente: a aba troca a lista de planos pelo card "Pagamento
   pendente", com o botão "Ver faturas" que abre o Customer Portal (o mesmo botão some sem
   `stripeCustomerId`). A Stripe também manda o boleto ou o código Pix por e-mail.
@@ -273,6 +276,42 @@ data.
   botões ficam desabilitados.
 
 Os códigos novos têm tradução nos 3 idiomas em `apiErrors`.
+
+## Confirmação na volta do checkout
+
+O `success_url` da assinatura termina em `&session_id={CHECKOUT_SESSION_ID}`, que a Stripe troca pelo id da
+sessão. A volta da compra avulsa já trazia o id. Ao voltar, a aba de cobrança (ou a seção de compras) chama
+`POST /payments/checkout/confirm` com `{ sessionId }` uma vez por id, e a API grava o que a sessão prova sem
+esperar o webhook. Em desenvolvimento sem `stripe listen`, é isso que libera o plano.
+
+- **Entrada:** `sessionId` com prefixo `cs_` e até 255 caracteres; fora disso, 400 `VALIDATION_FAILED` sem
+  chamar a Stripe. O id só diz qual sessão pedir. Tudo que é gravado vem de
+  `checkout.sessions.retrieve(id, { expand: ["subscription"] })`.
+- **Dono:** o `customer` da sessão tem de ser o `stripeCustomerId` de quem chama. Sessão inexistente, de
+  outro customer, perfil sem customer ou sessão em modo `setup` recebem o mesmo 404
+  `PAYMENTS_CHECKOUT_SESSION_NOT_FOUND`, para a resposta não dizer se um id existe.
+- **Sessão aberta ou expirada:** 200 com `{ mode, sessionStatus, paymentStatus }` e nada gravado.
+- **Sessão completa:** as mesmas funções do webhook (`billing-sync.ts`) gravam a assinatura, os recursos (só
+  quando a Stripe devolve ao menos um; o resumo de recursos é calculado de forma assíncrona e pode vir vazio
+  logo após o pagamento), o `checkoutPayment` pendente de quem pagou com Boleto, Pix ou débito, e a compra
+  avulsa.
+- **Carimbo de tempo:** assinatura e recursos usam `subscription.created`, no relógio da Stripe. Qualquer
+  evento já gravado daquela assinatura é pelo menos tão novo e vence; um `customer.subscription.created`
+  que chegue depois é ignorado, e um `updated` aplica por cima. Pagamento pendente e compra usam o instante
+  da confirmação, porque ordenam por estado.
+- **Corrida com o webhook:** `applySubscriptionState` devolve o valor anterior lido dentro da transação, e é
+  dele que saem aviso e trilha de auditoria. Webhook e confirmação aplicando juntos deixam uma
+  `subscription.activate` só. A chave da trilha na confirmação é `stripe_checkout-return_<sessionId>_<ação>`;
+  a do webhook continua `stripe_<eventId>_<ação>`. As linhas de log são as mesmas do webhook
+  (`webhook-subscription-reconciled` etc.), com `eventType=checkout.return`.
+- **Fica só no webhook:** a transição final do pagamento assíncrono (`paid`/`failed`) e o aviso
+  `checkoutPaymentConfirmed`, as faturas pagas e os contadores do resumo do admin (`paidInvoice`,
+  `subscriptionActivation`). Em desenvolvimento sem `stripe listen`, esses contadores continuam vazios.
+- **Falha:** erro da Stripe ou do Firestore responde 503 `PAYMENTS_PROVIDER_UNAVAILABLE` e registra
+  `checkout-confirm-failed`. O app não mostra toast: a releitura da conta a cada 3 s (dez vezes) segue como
+  rede, e o webhook grava o mesmo estado quando chegar.
+- **Personificação:** o app não chama a confirmação, e uma chamada direta recebe 403
+  `AUTH_REQUEST_IMPERSONATION_READ_ONLY` do guard.
 
 ## Métodos de pagamento no Checkout de assinatura
 
@@ -462,7 +501,8 @@ Portal.
 - Sem conta Stripe, a suíte cobre o fluxo com cliente mockado, e o teste do webhook assina payloads com
   `stripe.webhooks.generateTestHeaderString`, que calcula o HMAC localmente.
 - Com conta de teste: preencha as duas chaves no `.env` da API e rode `pnpm --filter api dev:with-stripe`
-  (API + `stripe listen`). Dispare eventos com `stripe trigger customer.subscription.created` e pague com o
+  (API + `stripe listen`). Sem o listener (`pnpm --filter api dev`), a confirmação da volta ainda grava a
+  assinatura e a compra; faturas e contadores do admin ficam vazios. Dispare eventos com `stripe trigger customer.subscription.created` e pague com o
   cartão `4242 4242 4242 4242`.
 - O segredo que o `stripe listen` imprime (`whsec_…`) é o que vai em `STRIPE_WEBHOOK_SECRET` localmente;
   ele é diferente do segredo do endpoint registrado no Dashboard.

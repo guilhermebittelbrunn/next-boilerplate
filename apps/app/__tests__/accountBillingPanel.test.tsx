@@ -9,9 +9,11 @@ const {
     portalMutateMock,
     mutationsState,
     confirmationMock,
+    confirmSessionMock,
     searchParamsMock,
     purchasesSectionMock,
 } = vi.hoisted(() => ({
+    confirmSessionMock: vi.fn(),
     purchasesSectionMock: vi.fn(),
     panelMock: vi.fn(),
     listPlansMock: vi.fn(),
@@ -49,6 +51,16 @@ vi.mock(
     () => ({
         useCheckoutConfirmation: (waiting: boolean) =>
             confirmationMock(waiting),
+    })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/useConfirmCheckoutSession",
+    () => ({
+        useConfirmCheckoutSession: (
+            sessionId: string | null,
+            enabled: boolean
+        ) => confirmSessionMock(sessionId, enabled),
     })
 );
 
@@ -532,6 +544,62 @@ describe("AccountBillingPanel — volta do checkout", () => {
         }
     );
 
+    it("com success e o id da sessão, pede a confirmação dessa sessão", () => {
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&checkout=success&session_id=cs_9")
+        );
+
+        render(<AccountBillingPanel account={accountWith()} />);
+
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_9", true);
+        expect(confirmationMock).toHaveBeenLastCalledWith(true);
+    });
+
+    it("personificando, não pede a confirmação da sessão", () => {
+        panelMock.mockReturnValue({ isImpersonating: true });
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&checkout=success&session_id=cs_9")
+        );
+
+        render(<AccountBillingPanel account={accountWith()} />);
+
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_9", false);
+    });
+
+    it("com a assinatura já viva, não pede a confirmação da sessão", () => {
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&checkout=success&session_id=cs_9")
+        );
+
+        render(
+            <AccountBillingPanel
+                account={accountWith({ subscription: subscription() })}
+            />
+        );
+
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_9", false);
+    });
+
+    it("com a conta ainda carregando, espera para pedir a confirmação", () => {
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&checkout=success&session_id=cs_9")
+        );
+
+        render(<AccountBillingPanel account={undefined} />);
+
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_9", false);
+    });
+
+    it("voltando de uma compra, o painel não confirma pela assinatura", () => {
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&purchase=success&session_id=cs_1")
+        );
+
+        render(<AccountBillingPanel account={accountWith()} />);
+
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_1", false);
+    });
+
     it("sem o parâmetro, não mostra aviso nem revalida", () => {
         render(<AccountBillingPanel account={accountWith()} />);
 
@@ -857,6 +925,7 @@ describe("AccountBillingPanel — compras avulsas", () => {
         render(<AccountBillingPanel account={accountWith()} />);
 
         expect(purchasesSectionMock).toHaveBeenLastCalledWith({
+            canConfirm: true,
             disabled: false,
             ownedProductIds: [],
         });
@@ -898,6 +967,7 @@ describe("AccountBillingPanel — compras avulsas", () => {
         );
 
         expect(purchasesSectionMock).toHaveBeenLastCalledWith({
+            canConfirm: true,
             disabled: true,
             ownedProductIds: ["prod_life"],
         });
@@ -909,7 +979,7 @@ describe("AccountBillingPanel — compras avulsas", () => {
         render(<AccountBillingPanel account={accountWith()} />);
 
         expect(purchasesSectionMock).toHaveBeenLastCalledWith(
-            expect.objectContaining({ disabled: true })
+            expect.objectContaining({ canConfirm: false, disabled: true })
         );
     });
 

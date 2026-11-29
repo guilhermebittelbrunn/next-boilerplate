@@ -104,36 +104,39 @@ class UserRepository extends BaseRepository<UserDTO> {
     }
 
     /**
-     * Read and write inside one transaction, so two deliveries racing on the same profile
-     * cannot both pass the ordering check against the same stored snapshot.
+     * Read and write inside one transaction, so two writers racing on the same profile
+     * cannot both pass the ordering check against the same stored snapshot. `previous` is
+     * the value read inside that transaction: only the first of two racing writers sees the
+     * profile without the subscription, so notices and audit facts derived from it are not
+     * counted twice.
      */
     applySubscriptionState(
         id: string,
         next: SubscriptionState,
         eventType: string
-    ): Promise<"applied" | "skipped" | "missing"> {
+    ): Promise<{
+        result: "applied" | "skipped" | "missing";
+        previous: unknown;
+    }> {
         const ref = this.db.collection(this.table).doc(id);
 
         return this.db.runTransaction(async (transaction) => {
             const snapshot = await transaction.get(ref);
             if (!snapshot.exists) {
-                return "missing";
+                return { result: "missing", previous: null };
             }
 
-            const decision = decideSubscriptionWrite(
-                snapshot.data()?.subscription,
-                next,
-                eventType
-            );
+            const previous: unknown = snapshot.data()?.subscription ?? null;
+            const decision = decideSubscriptionWrite(previous, next, eventType);
             if (decision.kind === "skip") {
-                return "skipped";
+                return { result: "skipped", previous };
             }
 
             transaction.update(ref, {
                 subscription: next,
                 updatedAt: new Date(),
             });
-            return "applied";
+            return { result: "applied", previous };
         });
     }
 

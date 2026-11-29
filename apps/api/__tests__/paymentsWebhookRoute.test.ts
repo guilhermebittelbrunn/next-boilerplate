@@ -269,7 +269,10 @@ beforeEach(() => {
     findByIdMock.mockResolvedValue({ id: "profile-1" });
     findByStripeCustomerIdMock.mockResolvedValue(PROFILE);
     linkStripeCustomerMock.mockResolvedValue(undefined);
-    applySubscriptionStateMock.mockResolvedValue("applied");
+    applySubscriptionStateMock.mockResolvedValue({
+        result: "applied",
+        previous: null,
+    });
     recordPaidInvoiceMock.mockResolvedValue("created");
     recordActivationMock.mockResolvedValue("created");
     ensurePlanLabelMock.mockResolvedValue(undefined);
@@ -787,7 +790,10 @@ describe("POST /webhooks/payments — customer.subscription.*", () => {
     });
 
     it("registra o resultado da reconciliação sem dado pessoal", async () => {
-        applySubscriptionStateMock.mockResolvedValue("skipped");
+        applySubscriptionStateMock.mockResolvedValue({
+            result: "skipped",
+            previous: null,
+        });
         constructEventMock.mockReturnValue(
             subscriptionEvent("customer.subscription.updated")
         );
@@ -812,6 +818,10 @@ describe("POST /webhooks/payments — notificação da mudança de assinatura", 
         findByStripeCustomerIdMock.mockResolvedValue({
             ...PROFILE,
             subscription,
+        });
+        applySubscriptionStateMock.mockResolvedValue({
+            result: "applied",
+            previous: subscription ?? null,
         });
     }
 
@@ -858,7 +868,10 @@ describe("POST /webhooks/payments — notificação da mudança de assinatura", 
 
     it("não avisa nada quando o evento foi ignorado", async () => {
         ownerWith(storedSubscription());
-        applySubscriptionStateMock.mockResolvedValue("skipped");
+        applySubscriptionStateMock.mockResolvedValue({
+            result: "skipped",
+            previous: storedSubscription(),
+        });
         constructEventMock.mockReturnValue(
             subscriptionEvent("customer.subscription.updated", {
                 status: "past_due",
@@ -914,6 +927,10 @@ describe("POST /webhooks/payments — trilha de auditoria da assinatura", () => 
             ...PROFILE,
             subscription,
         });
+        applySubscriptionStateMock.mockResolvedValue({
+            result: "applied",
+            previous: subscription ?? null,
+        });
     }
 
     function auditedKeys(): string[] {
@@ -945,6 +962,25 @@ describe("POST /webhooks/payments — trilha de auditoria da assinatura", () => 
         expect(calls.indexOf("auditAppendOnce")).toBeGreaterThan(
             calls.indexOf("applySubscriptionState")
         );
+    });
+
+    it("compara com o valor lido na transação, não com o perfil lido antes dela", async () => {
+        findByStripeCustomerIdMock.mockResolvedValue({
+            ...PROFILE,
+            subscription: undefined,
+        });
+        applySubscriptionStateMock.mockResolvedValue({
+            result: "applied",
+            previous: storedSubscription(),
+        });
+        constructEventMock.mockReturnValue(
+            subscriptionEvent("customer.subscription.updated")
+        );
+
+        await POST(request());
+
+        expect(auditAppendOnceMock).not.toHaveBeenCalled();
+        expect(emitOnceMock).not.toHaveBeenCalled();
     });
 
     it("grava a troca de plano quando o preço muda", async () => {
@@ -1001,7 +1037,10 @@ describe("POST /webhooks/payments — trilha de auditoria da assinatura", () => 
 
     it("não grava nada quando o evento foi ignorado", async () => {
         ownerWith(undefined);
-        applySubscriptionStateMock.mockResolvedValue("skipped");
+        applySubscriptionStateMock.mockResolvedValue({
+            result: "skipped",
+            previous: null,
+        });
         constructEventMock.mockReturnValue(
             subscriptionEvent("customer.subscription.created")
         );

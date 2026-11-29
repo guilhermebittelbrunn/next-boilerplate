@@ -3,6 +3,7 @@ import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { z } from "zod";
 
 const PRICE_ID_MAX = 255;
+const CHECKOUT_SESSION_ID_MAX = 255;
 
 const localeSchema = z.enum(locales).optional();
 
@@ -12,6 +13,10 @@ export const createCheckoutSchema = z.object({
 });
 
 export const createPurchaseSchema = createCheckoutSchema;
+
+export const confirmCheckoutSchema = z.object({
+    sessionId: z.string().trim().startsWith("cs_").max(CHECKOUT_SESSION_ID_MAX),
+});
 
 export const openPortalSchema = z.object({
     locale: localeSchema,
@@ -42,6 +47,7 @@ export function parseListPlansQuery(
 export type CreateCheckoutInput = z.infer<typeof createCheckoutSchema>;
 export type CreatePurchaseInput = z.infer<typeof createPurchaseSchema>;
 export type OpenPortalInput = z.infer<typeof openPortalSchema>;
+export type ConfirmCheckoutInput = z.infer<typeof confirmCheckoutSchema>;
 
 type Parsed<T> = { ok: true; value: T } | { ok: false; response: Response };
 
@@ -73,6 +79,15 @@ export function parseCreatePurchase(
     body: unknown
 ): Parsed<CreatePurchaseInput> {
     const parsed = createPurchaseSchema.safeParse(body);
+    return parsed.success
+        ? { ok: true, value: parsed.data }
+        : validationFailed();
+}
+
+export function parseConfirmCheckout(
+    body: unknown
+): Parsed<ConfirmCheckoutInput> {
+    const parsed = confirmCheckoutSchema.safeParse(body);
     return parsed.success
         ? { ok: true, value: parsed.data }
         : validationFailed();

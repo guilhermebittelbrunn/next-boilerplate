@@ -323,7 +323,7 @@ describe("userRepository.applySubscriptionState", () => {
             "customer.subscription.created"
         );
 
-        expect(result).toBe("applied");
+        expect(result).toEqual({ result: "applied", previous: null });
         expect(runTransactionMock).toHaveBeenCalledTimes(1);
         expect(transactionUpdates[0]?.data.subscription).toEqual(snapshot());
         expect(updates).toHaveLength(0);
@@ -338,7 +338,7 @@ describe("userRepository.applySubscriptionState", () => {
             "customer.subscription.updated"
         );
 
-        expect(result).toBe("skipped");
+        expect(result).toEqual({ result: "skipped", previous: snapshot() });
         expect(transactionUpdates).toHaveLength(0);
     });
 
@@ -353,7 +353,24 @@ describe("userRepository.applySubscriptionState", () => {
             "customer.subscription.updated"
         );
 
-        expect(result).toBe("skipped");
+        expect(result).toEqual({
+            result: "skipped",
+            previous: snapshot({ status: "canceled" }),
+        });
+    });
+
+    it("devolve o valor que leu dentro da transação quando aplica por cima", async () => {
+        const stored = snapshot({ status: "incomplete" });
+        docs.set("profile-1", { subscription: stored });
+
+        const result = await userRepository.applySubscriptionState(
+            "profile-1",
+            snapshot({ lastEventAt: new Date(EVENT_MS + ONE_SECOND_MS) }),
+            "customer.subscription.updated"
+        );
+
+        expect(result).toEqual({ result: "applied", previous: stored });
+        expect(transactionUpdates).toHaveLength(1);
     });
 
     it("responde missing quando o perfil sumiu", async () => {
@@ -363,7 +380,7 @@ describe("userRepository.applySubscriptionState", () => {
             "customer.subscription.updated"
         );
 
-        expect(result).toBe("missing");
+        expect(result).toEqual({ result: "missing", previous: null });
         expect(transactionUpdates).toHaveLength(0);
     });
 });
