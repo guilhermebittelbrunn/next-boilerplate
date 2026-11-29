@@ -1,7 +1,7 @@
 ---
 id: international-billing
 title: Cobrança internacional opcional (imposto, moeda por região e formas de pagamento)
-status: proposed
+status: done
 value: médio
 effort: G
 audience: produto
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, apps/web, packages/sdk, packages/shared, packages/int
 mode: subscription
 depends_on: []
 contends_on: [apps/api/(shared)/lib/billing.ts, apps/api/(shared)/lib/billing-state.ts, apps/api/app/(routes)/webhooks/payments/route.ts, apps/api/env.ts]
-feature: -
-updated: 2026-11-27
+feature: international-billing
+updated: 2026-11-29
 ---
 
 # Cobrança internacional opcional (imposto, moeda por região e formas de pagamento)
@@ -21,8 +21,8 @@ updated: 2026-11-27
 >   correto de Boleto, Pix e outros pagamentos que só confirmam depois.
 > - **Por quê:** hoje o fork cobra numa moeda só, sem imposto, e quem paga com boleto fica sem estado na tela e
 >   livre para abrir uma segunda assinatura enquanto o primeiro boleto não compensa.
-> - **Status:** `proposed` · valor médio · esforço G · produto
-> - **Próximo passo:** aguardando triagem; se aprovada, `/analyze international-billing` começando pela fatia 3
+> - **Status:** `done` (17 de 17 itens, as três fatias desligadas por padrão). Fechada em 2026-11-29 na branch `feat/cycle-remaining-specs`, aguardando merge. Saiu de `proposed` direto para a entrega, sem passar por `approved`, porque você pediu que a rodada levasse todas as specs restantes pelo pipeline · valor médio · esforço G · produto
+> - **Próximo passo:** nenhum nesta spec. O que só a sandbox da Stripe mostra (catálogo em várias moedas, imposto calculado, Boleto/Pix/SEPA/ACH reais contra o prazo de 7 dias) está no passo 10 do item 12 do `docs/PRE-PRODUCTION.md` (ver "Conferência da entrega")
 
 ## Problema
 
@@ -78,21 +78,21 @@ no ponto mais sensível da cobrança.
   e ID fiscal não existem no perfil hoje.
 - `apps/api/env.ts:30` e `:46` — o padrão de recurso opcional ligado por variável já existe
   (`EMAIL_LINK_SIGN_IN_ENABLED`, `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED`).
-- `docs/PRE-PRODUCTION.md:666-683` (era `:586-603` até a PR #78) — o risco aceito de assinatura duplicada assume uma janela de segundos (duas
+- `docs/PRE-PRODUCTION.md:680-697` (era `:666-683` até a PR #81 e `:586-603` até a PR #78) — o risco aceito de assinatura duplicada assume uma janela de segundos (duas
   abas antes do webhook). Com boleto, a janela passa a ser de dias.
 - **Lacuna:** não há imposto, ID fiscal nem endereço no checkout; não há preço em outra moeda; e o fluxo não
   conhece pagamento pendente.
 
-**Relação com outras specs.** Estende o que [`billing-subscription`](../../docs/features/billing-subscription/spec.md)
+**Relação com outras specs.** Estende o que [`billing-subscription`](../../features/billing-subscription/spec.md)
 entregou (checkout, webhook, portal) e o risco "Moeda e idioma" que
-[`pricing-page-catalog`](../../docs/features/pricing-page-catalog/spec.md) deixou escrito (`:126`). Não muda a regra
-de [`plan-entitlements`](../../docs/features/plan-entitlements/spec.md): o gate continua olhando o status. Disputa
-os mesmos arquivos de [`one-time-purchase`](one-time-purchase.md) (deferred), sem dependência de ordem; se as duas
+[`pricing-page-catalog`](../../features/pricing-page-catalog/spec.md) deixou escrito (`:126`). Não muda a regra
+de [`plan-entitlements`](../../features/plan-entitlements/spec.md): o gate continua olhando o status. Disputa
+os mesmos arquivos de [`one-time-purchase`](../one-time-purchase/spec.md) (deferred), sem dependência de ordem; se as duas
 andarem juntas, uma espera a outra.
 
 ## Evidência de mercado
 
-- Nota: [`reference/research/international-billing.md`](../reference/research/international-billing.md)
+- Nota: [`reference/research/international-billing.md`](../../../specs/reference/research/international-billing.md)
 - Prevalência: **0 de 5** starters (next-forge, Supastarter, Makerkit, ShipFast, Open SaaS) ligam Stripe Tax, preço
   em várias moedas ou método de pagamento local por padrão. **4 de 5** resolvem imposto internacional oferecendo um
   provedor merchant of record ao lado da Stripe. É uma aposta, não um padrão, e por isso o valor é médio.
@@ -191,7 +191,7 @@ México e outros da tabela da Stripe). Para fork com empresa no Brasil, esta fat
 - **Novo mandato do Pix na troca de plano para valor acima do teto.** A troca de plano é feita pelo portal; o
   core documenta o limite e o fork decide o teto do mandato.
 - **Absorver o IOF do Pix** para empresa fora do Brasil: escolha comercial do fork, documentada na tabela de métodos.
-- **Compra avulsa com Boleto ou Pix**: pertence a [`one-time-purchase`](one-time-purchase.md).
+- **Compra avulsa com Boleto ou Pix**: pertence a [`one-time-purchase`](../one-time-purchase/spec.md).
 
 ## Impacto por camada
 
@@ -259,3 +259,88 @@ México e outros da tabela da Stripe). Para fork com empresa no Brasil, esta fat
 - **Quais métodos documentar como suportados.** — **recomendação:** cartão, Link, Apple Pay, Google Pay, SEPA, ACH,
   Boleto e Pix Automático, com o Pix marcado "confirme a elegibilidade da conta no Dashboard" por causa do conflito
   entre as páginas da Stripe. Os métodos que só funcionam com `send_invoice` ficam listados como não suportados.
+
+## Conferência da entrega
+
+Fechamento pelo `/spec --close` em 2026-11-29, na branch `feat/cycle-remaining-specs`. **PR: pendente de merge.**
+As âncoras abaixo foram lidas no working tree dessa branch. A spec estava `proposed` e entrou na rodada sem passar
+por `approved`: a triagem foi resolvida pelo seu pedido direto, na noite de 2026-11-28, de levar todas as specs
+restantes pelo pipeline, com a recomendação da própria spec (fatias na ordem 3, 2, 1, a de impostos mantida).
+
+A entrega é em modo degradado: as três fatias existem no código e ficam desligadas até o fork configurar a conta
+Stripe. Com `BILLING_CURRENCY_BY_COUNTRY`, `BILLING_CURRENCY_BY_LOCALE` e `BILLING_AUTOMATIC_TAX_ENABLED` ausentes, a
+sessão de Checkout é a mesma de antes (teste com `toEqual` em `apps/api/__tests__/paymentsCheckoutRoute.test.ts`). A
+fatia 3 não tem chave: só reage quando o fork liga um método assíncrono no Dashboard.
+
+### Fatia 3: formas de pagamento e pagamento assíncrono
+
+| item | situação | evidência |
+|------|----------|-----------|
+| Tabela de métodos no Checkout de assinatura | ✅ | `docs/PAYMENTS.md:264`; o core continua sem `payment_method_types` |
+| Assinatura esperando pagamento aparece como "pagamento pendente" | ✅ | estado em `apps/api/(shared)/lib/checkout-payment-state.ts:19`, `:38-52`; aba em `apps/app/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountBillingPanel.tsx:217`, `:346`, `:446`; regra no SDK em `packages/sdk/src/types/payments/checkout-payment.ts:42`, `:54` |
+| Checkout recusa segunda assinatura com pendente não expirado | ✅ | `apps/api/(shared)/lib/checkout-payment-state.ts:121`; `apps/api/app/(routes)/payments/checkout/route.ts:55-61` (409 `PAYMENTS_CHECKOUT_PAYMENT_PENDING`, nos 3 idiomas em `packages/internationalization/translations/packages/shared/utils.ts:106`, `:327`, `:551`) |
+| Webhook reconhece os eventos assíncronos e avisa no sino | ✅ com deriva | `apps/api/app/(routes)/webhooks/payments/route.ts:103`, `:309-337`; avisos `checkoutPaymentConfirmed`/`checkoutPaymentFailed` em `:94-95` e `apps/app/shared/lib/notifications.ts:29-30`; ordem e reentrega em `checkout-payment-state.ts:88`. `invoice.payment_failed` e `mandate.updated` só geram log (`route.ts:340-355`), ver "Deriva" |
+| Quem não volta pelo `success_url` encontra o pendente | ✅ | `GET /account` devolve `checkoutPayment` (`apps/api/__tests__/accountCheckoutPayment.test.ts`); a espera de `?checkout=success` termina quando há pendente (`AccountBillingPanel.tsx:395`) |
+| Eventos novos e roteiro de sandbox no `PRE-PRODUCTION.md` §12 | ✅ | `docs/PRE-PRODUCTION.md:726-727` (eventos), `:761` (passo 7), `:776` (passo 10, roteiro 🔒) |
+
+### Fatia 2: moeda por região
+
+| item | situação | evidência |
+|------|----------|-----------|
+| Catálogo devolve moedas e valores por plano | ✅ | `apps/api/(shared)/lib/billing.ts:73`, `:92-97`; `apps/api/(shared)/lib/billing-state.ts:117`; `PlanDTO.currencyOptions` em `packages/sdk/src/types/payments/payments.ts:69`, `:73` |
+| Moeda escolhida por país, com o idioma como reserva | ✅ com deriva | `apps/api/(shared)/lib/billing-currency.ts:10`, `:48`, `:57`, `:74`; env em `apps/api/env.ts:40-41`, `:76-79`. A regra mora só na API, ver "Deriva" |
+| `/pricing` mostra a moeda que o Checkout cobra | ✅ código, 🔒 valor real | `apps/web/app/[locale]/pricing/page.tsx:37-40`; `apps/web/shared/lib/planCatalog.ts:18-24`; Checkout com `currency` explícito em `apps/api/app/(routes)/payments/checkout/route.ts:74-96` e `billing.ts:163` |
+| Aba lista planos na moeda e o card mostra a moeda cobrada | ✅ | `billing-state.ts:72` (moeda da assinatura, não do preço); `AccountBillingPanel.tsx:108`, `:150`, `:383`; `apps/app/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/useListPlans.tsx:8-14` |
+| Catálogo em cache, sem multiplicar chamadas à Stripe | ✅ | `apps/api/app/(routes)/payments/catalog/route.ts:36-42` e `plans/route.ts:34-41` localizam sobre o cache; `prices.list` uma vez para duas moedas em `apps/api/__tests__/paymentsCatalogRoute.test.ts` |
+| Adaptive Pricing documentado como alternativa de Dashboard | ✅ | `docs/PAYMENTS.md:272`, `:298` |
+
+### Fatia 1: impostos (Stripe Tax)
+
+| item | situação | evidência |
+|------|----------|-----------|
+| Imposto pelo endereço, endereço obrigatório e gravado no cliente | ✅ código, 🔒 cálculo real | `apps/api/(shared)/lib/billing.ts:33`, `:41-45`, `:164`; env em `apps/api/env.ts:43`, `:80-81` |
+| ID fiscal e nome da empresa | ✅ código, 🔒 cálculo real | `tax_id_collection` e `customer_update.name` em `billing.ts:44-45` |
+| Fatura paga guarda o imposto; receita do admin sem imposto | ✅ | `billing-state.ts:148`, `:174`; `apps/api/(shared)/repositories/paid-invoice.repository.ts:31`, `:51`, `:74` |
+| Endereço e ID fiscal só na Stripe; docs de dados atualizados | ✅ | exportação sem campo novo de endereço (`apps/api/(shared)/lib/account-export.ts:70-83` só acrescenta `checkoutPayment`); `docs/ROPA.md:78`; `docs/SUBPROCESSORS.md:35`; `docs/PAYMENTS.md:303` |
+| Passos do fork no `PRE-PRODUCTION.md` §12 | ✅ | `docs/PRE-PRODUCTION.md:656-657` (checklist), `:771` (passo 9, com o aviso de que empresa no Brasil não é atendida) |
+
+### Resultado do `/test`
+
+22 critérios: **19 ✅, 0 ❌, 3 🔒**. Os três 🔒 dependem de conta Stripe em modo de teste: o catálogo real em várias
+moedas (critério 17), o cálculo real de imposto (19) e Boleto, Pix, SEPA e ACH reais contra o prazo de 7 dias do
+pendente (22). O roteiro de cada um está no passo 10 do item 12 do `docs/PRE-PRODUCTION.md`. O e2e rodou no emulador
+com webhook assinado de verdade, nos 3 idiomas, em claro, escuro e 390 px. Dois testes novos:
+`apps/api/__tests__/accountCheckoutPayment.test.ts` e `apps/app/__tests__/useListPlans.test.tsx`. `pnpm test` da
+raiz: 15/15 tarefas na segunda rodada; a primeira caiu no timeout de carga do pool do Vitest já conhecido, com os
+arquivos passando. Detalhe em `test/report.md` desta pasta.
+
+### Deriva
+
+Cinco decisões divergem do texto da spec. Nenhuma corta item do corte; todas ficaram registradas no plano, no handoff
+ou na revisão desta pasta.
+
+1. **A regra de moeda mora só na `apps/api`.** A tabela de camadas previa a escolha da moeda em `@repo/shared`,
+   reaproveitada pela landing e pela app. O plano a deixou no servidor (`billing-currency.ts`): a landing e a app só
+   repassam idioma e país, e a moeda nunca vem do cliente. O `packages/shared` não mudou.
+2. **`mandate.updated` e `invoice.payment_failed` só geram log.** A spec pedia que o mandato do Pix revogado
+   atualizasse o estado gravado. O mandato não traz o cliente, e achar o dono exigiria consultar a Stripe de dentro
+   do webhook; a falha de fatura já move a assinatura para `past_due`, que tem evento e aviso próprios. Quem precisar
+   reagir ao mandato faz isso no fork.
+3. **Assinatura `incomplete` é cancelada no expurgo e no arquivamento.** A spec não tratava disso. Uma assinatura
+   esperando boleto ativa sozinha quando o boleto compensa, então a exclusão de conta e o arquivamento pelo admin
+   passaram a cancelá-la (`billing-state.ts:30-34`, `account-erasure.ts:183`, `apps/api/app/(routes)/users/[id]/route.ts:79`).
+4. **Copy do pendente neutra quanto ao método.** A spec falava em boleto e prazo de compensação. A revisão trocou o
+   "3 dias úteis" por "o prazo depende do método escolhido", porque o mesmo card serve a Pix, SEPA e ACH, com prazos
+   diferentes.
+5. **O alerta de pagamento falho some 7 dias depois do evento.** A spec não dizia por quanto tempo. Sem limite, uma
+   falha de meses atrás apareceria em toda visita à aba. Se o produto preferir que fique até a próxima assinatura,
+   basta trocar `isCheckoutPaymentRecentlyFailed` por um teste só de `status`.
+
+### Pendências
+
+- **Infra (🔒):** os três pontos de sandbox acima, no passo 10 do item 12 do `docs/PRE-PRODUCTION.md`.
+- **Follow-up não bloqueante:** depois do toast do 409, a aba continua mostrando os planos até a página ser
+  recarregada, porque a resposta de erro não invalida `GET /account`. O servidor recusa de novo a cada clique, então
+  não há cobrança dupla, só uma tela desatualizada.
+
+Branch: `feat/cycle-remaining-specs`. Feature: `docs/features/international-billing/`.
