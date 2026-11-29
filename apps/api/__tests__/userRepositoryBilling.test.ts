@@ -1,4 +1,7 @@
-import type { SubscriptionState } from "@repo/sdk/src/types";
+import type {
+    CheckoutPaymentState,
+    SubscriptionState,
+} from "@repo/sdk/src/types";
 import { Timestamp } from "firebase-admin/firestore";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -110,6 +113,9 @@ const { userRepository } = await import(
 
 const EVENT_MS = 1_780_000_000_000;
 const ONE_SECOND_MS = 1000;
+const PENDING_TTL_DAYS = 7;
+const MS_PER_DAY = 86_400_000;
+const PENDING_TTL_MS = PENDING_TTL_DAYS * MS_PER_DAY;
 
 function snapshot(
     overrides: Partial<SubscriptionState> = {}
@@ -355,6 +361,80 @@ describe("userRepository.applySubscriptionState", () => {
             "gone",
             snapshot(),
             "customer.subscription.updated"
+        );
+
+        expect(result).toBe("missing");
+        expect(transactionUpdates).toHaveLength(0);
+    });
+});
+
+describe("userRepository.applyCheckoutPaymentState", () => {
+    const checkoutPayment = (
+        overrides: Partial<CheckoutPaymentState> = {}
+    ): CheckoutPaymentState => ({
+        sessionId: "cs_qa",
+        mode: "subscription",
+        status: "pending",
+        subscriptionId: "sub_qa",
+        expiresAt: new Date(EVENT_MS + PENDING_TTL_MS),
+        lastEventAt: new Date(EVENT_MS),
+        ...overrides,
+    });
+
+    it("grava o pendente dentro da transação quando não há nada gravado", async () => {
+        docs.set("profile-1", {});
+
+        const result = await userRepository.applyCheckoutPaymentState(
+            "profile-1",
+            checkoutPayment()
+        );
+
+        expect(result).toBe("applied");
+        expect(runTransactionMock).toHaveBeenCalledTimes(1);
+        expect(transactionUpdates[0]?.data.checkoutPayment).toEqual(
+            checkoutPayment()
+        );
+        expect(updates).toHaveLength(0);
+    });
+
+    it("não volta a pendente uma sessão já paga, mesmo com Timestamp gravado", async () => {
+        docs.set("profile-1", {
+            checkoutPayment: {
+                ...checkoutPayment({ status: "paid" }),
+                lastEventAt: Timestamp.fromMillis(EVENT_MS + ONE_SECOND_MS),
+            },
+        });
+
+        const result = await userRepository.applyCheckoutPaymentState(
+            "profile-1",
+            checkoutPayment()
+        );
+
+        expect(result).toBe("skipped");
+        expect(transactionUpdates).toHaveLength(0);
+    });
+
+    it("passa o pendente para pago", async () => {
+        docs.set("profile-1", { checkoutPayment: checkoutPayment() });
+
+        const result = await userRepository.applyCheckoutPaymentState(
+            "profile-1",
+            checkoutPayment({
+                status: "paid",
+                lastEventAt: new Date(EVENT_MS + ONE_SECOND_MS),
+            })
+        );
+
+        expect(result).toBe("applied");
+        expect(transactionUpdates[0]?.data.checkoutPayment).toMatchObject({
+            status: "paid",
+        });
+    });
+
+    it("responde missing quando o perfil sumiu", async () => {
+        const result = await userRepository.applyCheckoutPaymentState(
+            "gone",
+            checkoutPayment()
         );
 
         expect(result).toBe("missing");

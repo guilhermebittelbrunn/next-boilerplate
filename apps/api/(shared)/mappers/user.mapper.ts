@@ -131,6 +131,8 @@ const NESTED_INSTANTS = {
     onboarding: ["completedAt"],
     subscription: ["currentPeriodEnd", "lastEventAt"],
     entitlements: ["lastEventAt"],
+    checkoutPayment: ["expiresAt", "lastEventAt"],
+    purchaseAccess: ["updatedAt"],
 } as const;
 
 /**
