@@ -1,0 +1,380 @@
+import type { OneTimeProductDTO, PurchaseDTO } from "@repo/sdk/src/types";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const {
+    listProductsMock,
+    listPurchasesMock,
+    purchaseMutateMock,
+    purchaseState,
+    confirmationMock,
+    searchParamsMock,
+} = vi.hoisted(() => ({
+    listProductsMock: vi.fn(),
+    listPurchasesMock: vi.fn(),
+    purchaseMutateMock: vi.fn(),
+    purchaseState: {
+        isPending: false,
+        isSuccess: false,
+        variables: undefined as { priceId: string } | undefined,
+    },
+    confirmationMock: vi.fn(),
+    searchParamsMock: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+    useSearchParams: () => searchParamsMock(),
+}));
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/useListOneTimeProducts",
+    () => ({
+        useListOneTimeProducts: () => listProductsMock(),
+    })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/useListPurchases",
+    () => ({
+        useListPurchases: () => listPurchasesMock(),
+    })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/usePurchaseConfirmation",
+    () => ({
+        usePurchaseConfirmation: (waiting: boolean) =>
+            confirmationMock(waiting),
+    })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/usePaymentsMutations",
+    () => ({
+        usePaymentsMutations: () => ({
+            purchaseMutation: { mutate: purchaseMutateMock, ...purchaseState },
+        }),
+    })
+);
+
+const { AccountPurchasesSection } = await import(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountPurchasesSection"
+);
+const { globalTranslations } = await import(
+    "@repo/internationalization/translations/global"
+);
+
+const billingCopy =
+    globalTranslations["pt-br"].apps.app.pages.common.account.billing;
+const purchasesCopy = billingCopy.purchases;
+const PRICE_TEXT = /299,00/;
+
+const PRODUCT: OneTimeProductDTO = {
+    priceId: "price_life",
+    productId: "prod_life",
+    name: "Acesso vitalício",
+    description: null,
+    features: ["Relatórios"],
+    unitAmount: 29_900,
+    currency: "brl",
+};
+
+function purchase(overrides: Partial<PurchaseDTO> = {}): PurchaseDTO {
+    return {
+        id: "cs_1",
+        priceId: "price_life",
+        productId: "prod_life",
+        productName: "Acesso vitalício",
+        amountTotal: 29_900,
+        currency: "brl",
+        status: "paid",
+        createdAt: "2026-11-29T10:00:00.000Z",
+        paidAt: "2026-11-29T10:00:00.000Z",
+        refundedAt: null,
+        ...overrides,
+    };
+}
+
+function withData(
+    products: OneTimeProductDTO[],
+    purchases: PurchaseDTO[],
+    options: { productsError?: boolean } = {}
+) {
+    listProductsMock.mockReturnValue({
+        data: options.productsError ? undefined : { enabled: true, products },
+        isLoading: false,
+        isError: Boolean(options.productsError),
+    });
+    listPurchasesMock.mockReturnValue({
+        data: purchases,
+        isLoading: false,
+        isError: false,
+    });
+}
+
+const buyButton = () =>
+    screen.getByRole("button", {
+        name: new RegExp(`${purchasesCopy.buy}|${purchasesCopy.owned}`),
+    }) as HTMLButtonElement;
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    purchaseState.isPending = false;
+    purchaseState.isSuccess = false;
+    purchaseState.variables = undefined;
+    searchParamsMock.mockReturnValue(new URLSearchParams("tab=billing"));
+    withData([PRODUCT], []);
+});
+
+afterEach(cleanup);
+
+describe("AccountPurchasesSection — modo degradado", () => {
+    it("sem produto avulso e sem compra, não renderiza nada", () => {
+        withData([], []);
+
+        const { container } = render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(container.innerHTML).toBe("");
+    });
+
+    it("cobrança desligada no catálogo avulso, sem compra: nada", () => {
+        listProductsMock.mockReturnValue({
+            data: { enabled: false, products: [] },
+            isLoading: false,
+            isError: false,
+        });
+        listPurchasesMock.mockReturnValue({
+            data: [],
+            isLoading: false,
+            isError: false,
+        });
+
+        const { container } = render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(container.innerHTML).toBe("");
+    });
+
+    it("enquanto carrega, não pisca nada", () => {
+        listProductsMock.mockReturnValue({
+            data: undefined,
+            isLoading: true,
+            isError: false,
+        });
+
+        const { container } = render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(container.innerHTML).toBe("");
+    });
+
+    it("falha do catálogo avulso sem compra: nada", () => {
+        withData([], [], { productsError: true });
+
+        const { container } = render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(container.innerHTML).toBe("");
+    });
+});
+
+describe("AccountPurchasesSection — produtos", () => {
+    it("mostra o card com preço e pagamento único, e compra pelo id do preço", () => {
+        render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(screen.getByText(purchasesCopy.title)).toBeTruthy();
+        expect(screen.getByText(purchasesCopy.oneTimeLabel)).toBeTruthy();
+        expect(screen.getByText(PRICE_TEXT)).toBeTruthy();
+
+        fireEvent.click(buyButton());
+
+        expect(purchaseMutateMock).toHaveBeenCalledWith({
+            priceId: "price_life",
+        });
+    });
+
+    it("produto já comprado: botão desabilitado com o selo", () => {
+        render(
+            <AccountPurchasesSection
+                disabled={false}
+                ownedProductIds={["prod_life"]}
+            />
+        );
+
+        expect(buyButton().disabled).toBe(true);
+        expect(screen.getAllByText(purchasesCopy.owned).length).toBe(2);
+    });
+
+    it("desabilitado (pendente ou personificação) trava a compra", () => {
+        render(<AccountPurchasesSection disabled ownedProductIds={[]} />);
+
+        expect(buyButton().disabled).toBe(true);
+    });
+
+    it("redirecionando para a Stripe trava a compra", () => {
+        purchaseState.isSuccess = true;
+        purchaseState.variables = { priceId: "price_life" };
+
+        render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(buyButton().disabled).toBe(true);
+    });
+});
+
+describe("AccountPurchasesSection — histórico", () => {
+    it("lista as quatro situações", () => {
+        withData(
+            [],
+            [
+                purchase({ id: "a", status: "pending" }),
+                purchase({ id: "b", status: "paid" }),
+                purchase({ id: "c", status: "failed" }),
+                purchase({ id: "d", status: "refunded" }),
+            ]
+        );
+
+        render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(screen.getByText(purchasesCopy.historyTitle)).toBeTruthy();
+        for (const status of [
+            "pending",
+            "paid",
+            "failed",
+            "refunded",
+        ] as const) {
+            expect(screen.getByText(purchasesCopy.status[status])).toBeTruthy();
+        }
+        expect(screen.queryByText(purchasesCopy.buy)).toBeNull();
+    });
+
+    it("sem compra, a tabela não aparece", () => {
+        render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(screen.queryByText(purchasesCopy.historyTitle)).toBeNull();
+    });
+
+    it("catálogo avulso falhou mas há compras: diz que não carregou e mostra o histórico", () => {
+        withData([], [purchase()], { productsError: true });
+
+        render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(screen.getByText(purchasesCopy.catalogLoadError)).toBeTruthy();
+        expect(screen.queryByText(billingCopy.loadError)).toBeNull();
+        expect(screen.getByText(purchasesCopy.historyTitle)).toBeTruthy();
+    });
+});
+
+describe("AccountPurchasesSection — atualizar e falha do histórico", () => {
+    const refreshLabel = globalTranslations["pt-br"].components.table.refresh;
+
+    it("o botão de atualizar do histórico chama o refresh do hook", () => {
+        const refresh = vi.fn();
+        withData([PRODUCT], [purchase()]);
+        listPurchasesMock.mockReturnValue({
+            data: [purchase()],
+            isLoading: false,
+            isFetching: false,
+            isError: false,
+            refresh,
+        });
+
+        render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+        fireEvent.click(screen.getByRole("button", { name: refreshLabel }));
+
+        expect(refresh).toHaveBeenCalledTimes(1);
+    });
+
+    it("lista de compras falhou com produto à venda: a tabela diz que não carregou", () => {
+        listPurchasesMock.mockReturnValue({
+            data: undefined,
+            isLoading: false,
+            isFetching: false,
+            isError: true,
+            refresh: vi.fn(),
+        });
+
+        render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(screen.getByText(purchasesCopy.historyTitle)).toBeTruthy();
+        expect(screen.getByText(purchasesCopy.historyLoadError)).toBeTruthy();
+        expect(screen.queryByText(billingCopy.loadError)).toBeNull();
+        expect(buyButton().disabled).toBe(false);
+    });
+
+    it("lista de compras falhou sem produto à venda: nada aparece", () => {
+        withData([], []);
+        listPurchasesMock.mockReturnValue({
+            data: undefined,
+            isLoading: false,
+            isFetching: false,
+            isError: true,
+            refresh: vi.fn(),
+        });
+
+        const { container } = render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(container.innerHTML).toBe("");
+    });
+});
+
+describe("AccountPurchasesSection — retorno do Checkout", () => {
+    it("purchase=success espera a sessão aparecer", () => {
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&purchase=success&session_id=cs_9")
+        );
+
+        render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(screen.getByText(purchasesCopy.notice.success)).toBeTruthy();
+        expect(confirmationMock).toHaveBeenLastCalledWith(true);
+    });
+
+    it("para de esperar quando a sessão chega", () => {
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&purchase=success&session_id=cs_1")
+        );
+        withData([PRODUCT], [purchase()]);
+
+        render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(confirmationMock).toHaveBeenLastCalledWith(false);
+    });
+
+    it("purchase=canceled avisa sem esperar", () => {
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&purchase=canceled")
+        );
+
+        render(
+            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+        );
+
+        expect(screen.getByText(purchasesCopy.notice.canceled)).toBeTruthy();
+        expect(confirmationMock).toHaveBeenLastCalledWith(false);
+    });
+});
