@@ -1,5 +1,6 @@
 import { arcjetKeyState } from "@repo/security/keys";
-import { reportRequestError } from "@repo/shared/utils/helpers/requestErrorReporter";
+import { collectorDsnState } from "@repo/shared/utils/helpers/errorCollector";
+import { createRequestErrorReporter } from "@repo/shared/utils/helpers/requestErrorReporter";
 import type { Instrumentation } from "next";
 import { parseAllowedOrigins } from "@/(shared)/lib/cors";
 
@@ -21,6 +22,24 @@ function warnOnHalfConfiguredPayments(): void {
     console.warn(
         `[payments] billing is DISABLED (no ${missing}). Set both Stripe keys or neither.`
     );
+}
+
+/**
+ * A malformed key switches the second factor off for every account, pending sign-ins
+ * included, so a value broken by a deploy must not pass in silence. The value is never
+ * echoed: it seals the stored authenticator secrets.
+ */
+async function warnOnMalformedSecondFactorKey(): Promise<void> {
+    const { secondFactorKeyState } = await import(
+        "@/(shared)/lib/second-factor-key-format"
+    );
+    if (
+        secondFactorKeyState(process.env.AUTH_SECOND_FACTOR_KEY) === "malformed"
+    ) {
+        console.error(
+            "[auth] second factor is DISABLED (AUTH_SECOND_FACTOR_KEY is set but is not 32 bytes of base64). Accounts that turned it on sign in with the password alone."
+        );
+    }
 }
 
 /**
@@ -46,6 +65,19 @@ function warnOnDisabledRateLimit(): void {
 }
 
 /**
+ * Error reporting is opt-in, so an absent DSN is a choice and stays quiet. A DSN that is
+ * set but unreadable is a mistake that silently drops every report. The value is never
+ * echoed: a DSN carries the project key.
+ */
+function warnOnMalformedCollectorDsn(): void {
+    if (collectorDsnState(process.env.SENTRY_DSN) === "malformed") {
+        console.error(
+            "[request] error reporting is DISABLED (SENTRY_DSN is set but is not a valid DSN)."
+        );
+    }
+}
+
+/**
  * Firestore is this API's database and it is reached with a service account, so a missing
  * credential is a configuration error, not a runtime state to degrade into. `env.ts` cannot
  * cover this: it skips validation in development and is only evaluated by the modules that
@@ -66,8 +98,10 @@ async function prepareServer(): Promise<void> {
         );
     }
 
+    await warnOnMalformedSecondFactorKey();
     warnOnDisabledRateLimit();
     warnOnHalfConfiguredPayments();
+    warnOnMalformedCollectorDsn();
 
     const { getFirestoreAdmin } = await import("@repo/auth/server");
     getFirestoreAdmin();
@@ -81,4 +115,4 @@ export const register = async () => {
 };
 
 export const onRequestError: Instrumentation.onRequestError =
-    reportRequestError;
+    createRequestErrorReporter("api");
