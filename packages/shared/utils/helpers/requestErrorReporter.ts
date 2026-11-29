@@ -1,3 +1,4 @@
+import { captureRequestError, type ErrorApp } from "./errorCollector";
 import { logEvent } from "./log";
 import { REQUEST_ID_HEADER } from "./request-id";
 
@@ -31,23 +32,76 @@ function headerValue(
 }
 
 /**
- * Unlike a deliberate log, an unhandled error is printed by the runtime anyway, so
- * passing the object through adds correlation rather than exposure. The structured
- * line in front of it is what makes the failure findable by route and matchable
- * against the identifier the caller was shown.
+ * A client that closes the connection mid-render surfaces as a plain `Error` raised by
+ * React's stream writer, without a dedicated name, so the message is the only marker.
+ * The names cover the same event when it comes from Next's own response adapter.
  */
-export function reportRequestError(
-    error: unknown,
-    request: ErrorRequest,
-    context: ErrorContext
-): void {
-    logEvent("request", "failed", {
-        method: request?.method,
-        path: pathWithoutQuery(request?.path),
-        routeType: context?.routeType,
-        digest: (error as { digest?: string } | null)?.digest,
-        requestId: headerValue(request?.headers, REQUEST_ID_HEADER),
-    });
+const CLIENT_DISCONNECT_MESSAGES = new Set([
+    "The destination stream errored while writing data.",
+    "The destination stream closed early.",
+]);
+const CLIENT_DISCONNECT_NAMES = new Set(["AbortError", "ResponseAborted"]);
 
-    console.error(error);
+function isClientDisconnect(error: unknown): boolean {
+    if (!(error instanceof Error)) {
+        return false;
+    }
+    return (
+        CLIENT_DISCONNECT_NAMES.has(error.name) ||
+        CLIENT_DISCONNECT_MESSAGES.has(error.message)
+    );
+}
+
+/**
+ * Unlike a deliberate log, an unhandled error is printed by the runtime anyway, so
+ * passing the object to stdout adds correlation rather than exposure. The collector
+ * gets less: the type and the frames, never the message, which can carry personal
+ * data. The request id on the structured line joins the two.
+ *
+ * A client disconnect is not a server failure: it gets a short line, kept so that a
+ * spike stays countable, with no stack and nothing sent to the collector.
+ */
+export function createRequestErrorReporter(app: ErrorApp) {
+    return async function reportRequestError(
+        error: unknown,
+        request: ErrorRequest,
+        context: ErrorContext
+    ): Promise<void> {
+        const method = request?.method;
+        const path = pathWithoutQuery(request?.path);
+        const routeType = context?.routeType;
+        const requestId = headerValue(request?.headers, REQUEST_ID_HEADER);
+
+        if (isClientDisconnect(error)) {
+            logEvent("request", "aborted", {
+                app,
+                method,
+                path,
+                routeType,
+                requestId,
+            });
+            return;
+        }
+
+        const digest = (error as { digest?: string } | null)?.digest;
+        logEvent("request", "failed", {
+            app,
+            method,
+            path,
+            routeType,
+            digest,
+            requestId,
+        });
+        console.error(error);
+
+        await captureRequestError({
+            error,
+            app,
+            method,
+            path,
+            routeType,
+            digest,
+            requestId,
+        });
+    };
 }
