@@ -1,242 +1,173 @@
-# Relatório de QA — observabilidade, request id e readiness
+# Relatório de QA: observabilidade, fatia 2
 
-Rodada autônoma do `/cycle`, sem ninguém acompanhando. Branch `feat/observability-logging`, working tree
-com 53 arquivos e nada commitado.
+Rodada autônoma do `/cycle`, 2026-11-28. Branch `feat/cycle-remaining-specs` (não protegida). Nada
+commitado, nenhuma branch criada. Escopo: coletor de erro opt-in (`SENTRY_DSN`), linha
+`[request] aborted` para cliente desconectado e alerta no webhook de pagamento.
 
-Placar: **16 critérios aprovados, 0 reprovados, 4 não verificados.** Os 4 exigem infra que esta máquina
-não provisiona; nenhum deles é defeito da entrega.
+Resultado: 12 critérios aprovados, nenhum reprovado, 1 não verificado por depender de conta num coletor.
+Nenhum defeito de produção. Quatro achados menores, nenhum bloqueante (seção "Achados").
 
-Nenhum defeito de produção encontrado.
+## Por que não abri browser
 
-## Gates
+O diff não muda tela, copy nem i18n. As mudanças estão no `instrumentation.ts` dos três apps, num helper
+de `@repo/shared` e numa linha do webhook. Por isso não houve passada de `agent-browser`, screenshot,
+tema, responsivo nem idiomas. A pasta `test/e2e/` não foi criada.
 
-Todos rodados com `--force`, sem cache.
+## Verificar no `/test` (lista do `review.md`)
 
-| comando | resultado |
-|---|---|
-| `pnpm check` | **532 arquivos**, 0 correções |
-| `pnpm turbo run lint typecheck test --force` | **23 de 23 tasks**, 0 em cache, **29,7 s** |
-| `pnpm test` (raiz, o que gateia o `turbo build`) | 9 de 9 tasks |
-| `pnpm --filter api test` | 35 arquivos, **371 testes** (eram 367) |
-| `pnpm --filter app test` | **38 arquivos**, **274 testes** (eram 36 e 265) |
-| `pnpm --filter web test` | **5 arquivos**, **31 testes** (eram 4 e 27) |
-| `pnpm --filter @repo/shared test` | **4 arquivos**, **40 testes** (eram 3 e 34) |
-| `pnpm --filter @repo/internationalization test` | 3 arquivos, 27 testes, `parity.test.ts` incluído |
-| `pnpm --filter api build` | sucesso; `/health` e `/health/ready` listados como `ƒ (Dynamic)` |
-
-Nenhuma falha, nenhum `skip`, nenhum `todo`. Os 23 testes novos são o delta.
-
-Checei dois gates por mutação, porque teste que nunca reprova não é gate:
-
-- Comentar `forwardedHeaders.set(REQUEST_ID_HEADER, requestId)` no `proxy.ts` reprova 2 dos testes novos
-  de `requestId.test.ts`. Restaurei o arquivo e conferi com `diff` contra a cópia.
-- Remover a chave `HEALTH_DEPENDENCY_UNAVAILABLE` do espanhol reprova as 2 asserções de
-  `parity.test.ts`. Restaurei o arquivo e conferi com `diff`.
+| # | item | veredito | o que medi |
+|---|---|---|---|
+| 1 | Envelope aceito por algo que lê o formato | **confirmado** | Servidor de captura em `127.0.0.1:9999`, `SENTRY_DSN=http://qa-public-key@127.0.0.1:9999/1`, rota-sonda na `api` que lança `TypeError` com e-mail e uid na mensagem, chamada com `?token=…`. Chegou `POST /api/1/envelope/`, `content-type: application/x-sentry-envelope`, `x-sentry-auth: Sentry sentry_version=7, sentry_client=repo-shared/1.0, sentry_key=qa-public-key`. Corpo com 3 linhas JSON e quebra final; `length` do item 9642 igual aos 9642 bytes da terceira linha; `event_id` do cabeçalho igual ao do evento. `transaction` = `GET /qa-probe-throw`, tags `app=api`, `routeType=route`, `method=GET` e `requestId` igual ao da linha de log. A mensagem, o e-mail e a query não aparecem no corpo. Mesmo resultado em `next start` (build de produção), com `environment: "production"` |
+| 2 | A resposta ao cliente não espera o coletor | **derrubado** | A resposta espera. Coletor com 1,9 s de atraso: a sonda da `api` respondeu em 1,92 s, 1,94 s e 2,10 s em dev e em 1,91 s a 1,92 s em `next start`, contra 0,014 s a 0,027 s com o coletor respondendo na hora. É o comportamento que o plano escolheu (D7), com teto de 2 s; virou o achado 1 |
+| 3 | Coletor fora do ar | **confirmado** | Porta 9999 fechada: sonda respondeu `500` com corpo vazio em 0,008 s a 0,026 s, igual à resposta sem coletor, e o log ganhou `[request] collector-failed reason=network`. Nenhum `Error in instrumentation.onRequestError` |
+| 4 | Webhook espera até 2 s com coletor lento | **confirmado** | Sonda que chama `alertEvent("payments", "webhook-handler-failed", …)` e responde `500 PAYMENTS_WEBHOOK_HANDLER_FAILED`. Coletor com 5 s de atraso: 2,020 s e 2,023 s; erro de rota no mesmo cenário, 2,017 s e 2,044 s. O log mostra `[request] collector-failed reason=timeout`. O teto é o `AbortSignal.timeout(2000)` |
+| 5 | DSN com `%` inválido | **confirmado** | Unitário criado (ver "Testes criados"). No runtime: `api` em dev com `SENTRY_DSN=https://a%zz@127.0.0.1:9999/1` subiu, escreveu uma vez `[request] error reporting is DISABLED (SENTRY_DSN is set but is not a valid DSN).`, não ecoou o valor, registrou o erro da sonda e respondeu `500 PAYMENTS_WEBHOOK_HANDLER_FAILED` na sonda de alerta. O servidor de captura recebeu 0 requisições |
+| 6 | Desconexão real na `app` | **não reproduzido** | `pnpm e2e` completo: 45 testes passaram em 8,0 min, com 0 linhas `[request] failed`, 0 `[request] aborted` e 0 `destination stream`. Também tentei `curl --max-time` em `/pt-br/sign-in` (10 vezes) e numa página-sonda com `Suspense` de 3 s, fechando com FIN e com RST no meio do stream: o Next não chamou o `onRequestError` em nenhum caso. O ruído que a auditoria viu no CI não aparece nesta máquina. A classificação fica provada no unitário com as mensagens exatas do log do CI |
+| 7 | Gancho no runtime edge | **confirmado** | Rota `runtime = "edge"` que lança, na `app` (3020) e na `web` (3021), com DSN: linha `[request] failed app=app method=GET path=/api/qa-probe-edge routeType=route` (e `app=web`), 4 envelopes recebidos, `length` correto, 10 frames, sem mensagem e sem query. Nenhum `Error in instrumentation.onRequestError` |
+| 8 | Build e start da `api` sem `SENTRY_DSN` | **confirmado** | `next build` da `api` com o `.env.example` (emulador) e `SENTRY_DSN` ausente terminou com exit 0. Precisou de valores fictícios para `FIREBASE_ADMIN_*` (ver "Ambiente"). `next start` sem DSN: boot sem nenhuma linha de coletor, e a sonda gerou `[request] failed app=api method=GET path=/qa-probe-throw routeType=route requestId=…` seguido do stack no stdout |
+| 9 | Coletor real (Sentry ou GlitchTip) | 🔒 | Depende de conta. Não reprova |
 
 ## Critérios de aceite, item a item
 
-Checklist completo em [`criterios-aceite.md`](criterios-aceite.md).
+Texto completo em [`criterios-aceite.md`](criterios-aceite.md).
 
 | # | critério | status | meio |
 |---|---|---|---|
-| 1 | Toda resposta da API carrega `x-request-id` | ✅ | prod (`curl`) + rota unitária |
-| 2 | O identificador enviado pelo cliente é ignorado | ✅ | prod + unitário do proxy |
-| 3 | O browser lê o identificador cross-origin | ✅ | e2e (`headers.get` na página) |
-| 4 | A mensagem do painel mostra o identificador | ✅ | e2e nos 3 idiomas + hook novo |
-| 5 | Sem identificador, a mensagem sai como antes | ✅ | e2e (texto lido do DOM) + unitário |
-| 6 | `throw` nos 3 apps produz linha estruturada | ✅ | runtime nos 3 + unitário em cada um |
-| 7 | O log deliberado não carrega erro nem PII | ✅ | unitário + runtime em prod |
-| 8 | Os 11 pontos de `console` passam pelo helper | ✅ | auditoria por `grep` |
-| 9 | `/health` responde e não é pré-renderizado | ✅ | build de produção + prod com banco fora |
-| 10 | `/health/ready` distingue processo de dependência | ✅ | prod nos dois estados + rota unitária |
-| 11 | A prontidão não pendura a requisição | ✅ | prod (2,01 s) + unitário com timer falso |
-| 12 | Nenhuma variável de ambiente nova | ✅ | diff dos `.env.example` + 3 apps de pé |
-| 13 | Paridade de i18n nas chaves novas | ✅ | `parity.test.ts` + mutação |
-| 14 | Tema e responsivo | ✅ | e2e light/dark/mobile + medida do retângulo |
-| 15 | O identificador do toast acha a linha do servidor | ✅ | prod, `[request] failed` e `[security] blocked` |
-| 16 | A query string não entra no log | ✅ | prod (`?search=alguem@example.com`) |
-| 17 | `ready:true` contra o emulador do Firestore | 🔒 | emulador não sobe: Java 17, exige 21 |
-| 18 | Alguém é avisado quando um erro acontece | 🔒 | nenhum coletor plugado (decisão D1) |
-| 19 | O health check da plataforma consulta `/health/ready` | 🔒 | console de provedor |
-| 20 | A retenção de log cobre um post-mortem | 🔒 | console de provedor |
-
-Os quatro 🔒 estão em `docs/PRE-PRODUCTION.md`, seção 10, com os quatro passos que faltam. Conferi a lista
-contra a §11 do plano: não falta nenhum.
-
-### Onde a verificação ficou mais rasa que o critério
-
-Três aprovações merecem a ressalva, porque o critério pede mais do que foi medido:
-
-- **Critério 10.** Medi o `ready:true` contra o projeto Firebase real dos `.env`, com leitura de um documento que não
-  existe e nenhuma escrita. O que o emulador provaria a mais está no 🔒 nº 17.
-- **Critério 12.** O que verifiquei foi que nenhum `.env.example` aparece no diff e que os três apps
-  sobem com o `.env` de hoje. Não fiz um clone limpo do repositório.
-- **Critério 6.** Em `apps/api` observei a linha em build de produção; em `apps/app` e `apps/web`, em `next dev`. O que está em jogo ali é o Next carregar o `instrumentation.ts` e chamar o export, que não
-  muda entre os dois modos, mas a medida é de dev.
+| 1 | Sem DSN, os três apps sobem, compilam e não chamam a rede | ✅ | `next build` sem `SENTRY_DSN`: `api`, `app` e `web` com exit 0. `api` em dev e em `next start` sem DSN: 0 requisições no servidor de captura. `pnpm e2e` com `SENTRY_DSN=""` (vem do `.env.example`): 45/45. Unitário: sem `fetch` para ausente, `""` e malformado |
+| 2 | `[request] failed` só ganha `app=` | ✅ | runtime (linhas citadas nos itens 3, 7 e 8 acima) e testes de `instrumentation` dos três apps |
+| 3 | Com DSN, cada app envia o envelope | ✅ | servidor de captura: `api` (Node, dev e produção), `app` e `web` (edge); `digest` só em erro de render, coberto no unitário |
+| 4 | Corpo sem mensagem, query, cookie ou cabeçalho | ✅ | servidor de captura: `qa-secret-message`, o e-mail da mensagem, `token=`, `email=x` e `q=qa-query` ausentes dos corpos; o evento só tem as chaves `event_id`, `timestamp`, `platform`, `level`, `environment`, `transaction`, `tags`, `exception` |
+| 5 | Coletor fora do ar, lento ou recusando não muda a resposta | ✅ | runtime para `network` e `timeout`; unitário para `status`. Status e corpo iguais; o atraso de até 2 s é o achado 1 |
+| 6 | DSN malformado avisa uma vez e desliga | ✅ | runtime (`%zz`) e unitário de boot da `api` |
+| 7 | Falha do webhook vira alerta | ✅ | teste de rota (`paymentsWebhookRoute.test.ts`, 4 casos de alerta, com Stripe e repositório mockados) e sonda no runtime: envelope com `logentry.formatted = "[payments] webhook-handler-failed"`, tags `scope=payments` e `event=webhook-handler-failed`, `extra` com `eventType` e `requestId`, `fingerprint` `["payments","webhook-handler-failed"]`. Não dirigi o webhook real com assinatura da Stripe |
+| 8 | Cliente desconectado gera só `aborted` | ✅ | unitário (`requestErrorReporter.test.ts`). No runtime o caso não se reproduziu (item 6 acima) |
+| 9 | Nenhuma dependência nova | ✅ | `git diff --stat -- '**/package.json' pnpm-lock.yaml` sem saída |
+| 10 | Variável documentada | ✅ | leitura: `SENTRY_DSN=""` com comentário nos três `.env.example`; menções em `PRE-PRODUCTION.md` (3), `SETUP.md`, `SUBPROCESSORS.md` e `ROPA.md` |
+| 11 | DSN com `%` inválido não derruba nada | ✅ | unitário novo e runtime (item 5 acima) |
+| 12 | Gancho no edge | ✅ | runtime (item 7 acima) |
+| 13 | Coletor real aceita o evento | 🔒 | depende de conta |
 
 ## Testes criados
 
-23 testes novos, todos na faixa barata: rodam em milissegundos, sem processo externo. Não criei nenhum teste da faixa
-cara: nada nesta entrega tem a infra como objeto do teste. As consultas do Firestore
-não mudaram, as `firestore.rules` não mudaram, o `BaseRepository` não mudou, e a sonda de prontidão é uma
-leitura que o mock cobre igual.
+`packages/shared/__tests__/errorCollector.test.ts`, 8 casos novos (31 → 39):
 
-| arquivo | nível | quantos | que lacuna fecha |
-|---|---|---|---|
-| `apps/api/__tests__/requestId.test.ts` (estendido) | unit, proxy direto | 2 | O repasse do header do proxy até o handler não tinha gate. `NextResponse.next({ request: { headers } })` codifica o override em `x-middleware-override-headers` + `x-middleware-request-x-request-id`, e é isso que as asserções leem |
-| `apps/api/__tests__/paymentsWebhookRoute.test.ts` (estendido) | unit, rota com `vi.mock` | 2 | Nenhum dos 5 call sites que chamam `requestIdFrom(req)` tinha teste do campo `requestId` na linha de log. Cobre o campo presente e o campo ausente |
-| `packages/shared/__tests__/requestIdHelpers.test.ts` | unit | 6 | `requestIdFrom`, `generateRequestId` e o nome do header não tinham teste próprio. O nome é o contrato entre quem escreve (API) e quem lê (`FormattedError`) |
-| `apps/app/__tests__/instrumentationRequestError.test.ts` | unit | 5 | `apps/app` não tinha teste do `onRequestError`. Nada garantia que o arquivo continuasse exportando o gancho |
-| `apps/web/__tests__/instrumentationRequestError.test.ts` | unit | 4 | Mesma lacuna em `apps/web` |
-| `apps/app/__tests__/panelErrorRequestId.test.tsx` | unit, hook com `QueryClientProvider` | 4 | O sufixo do identificador não tinha sido exercido num fluxo autenticado. Usa `FormattedError` e `handleClientError` reais (o teste vizinho os mocka), com `pt-br` e `es`, e cobre os dois caminhos degradados |
+- três DSNs com codificação percentual inválida (`https://a%zz@host/1`, `https://key:b%zz@host/1`,
+  `https://%@host/1`) devolvem `malformed` sem lançar, e `parseCollectorDsn` devolve `undefined`;
+- chave com codificação válida é decodificada (`a%2Bb` → `a+b`, `c%40d` → `c@d`);
+- `captureRequestError` com o DSN `%zz` resolve sem chamar `fetch`;
+- `alertEvent` com o DSN `%zz` escreve a linha de log e não chama `fetch`;
+- frames sem posição de arquivo (`at Array.map (<anonymous>)`, `at new Promise (native)`) são descartados
+  e os outros ficam;
+- stack só com frames sem posição sai sem `stacktrace`.
 
-### Por que não criei teste onde não criei
+`apps/api/__tests__/instrumentation.test.ts`, 1 caso novo (18 → 19): DSN com `%zz` no boot gera uma linha
+de aviso sem o valor e o `register` termina, chegando ao `getFirestoreAdmin`.
 
-- **Rotas de `apps/api` já cobertas.** `health.test.ts`, `healthReady.test.ts`, `corsOrigin.test.ts` e
-  `instrumentation.test.ts` já exercitam status, corpo, `error.code`, timeout e a linha de log. O contrato
-  de infra não mudou, então acrescentar cenário ali seria custo sem cobertura.
-- **Os outros 4 call sites de `requestIdFrom`.** São a mesma linha única (`requestId: requestIdFrom(req)`)
-  em rotas com mocks pesados. O comportamento está coberto pelo helper e por um call site real.
-- **Emulador do Firestore.** A entrega não mexe em consulta composta, índice, regra de segurança nem no
-  contrato do `BaseRepository`. Subir emulador aqui seria caro e não provaria nada que o mock não prova.
+Conferi que os testes de `%` pegam a regressão: tirei o `try` em volta do `decodeURIComponent` numa cópia
+temporária de `errorCollector.ts` e 5 casos de `@repo/shared` falharam. O arquivo foi restaurado e
+comparado byte a byte com a cópia de segurança.
 
-## Evidências de e2e
+## Gates
 
-Screenshots em [`e2e/`](e2e/), com a API em **build de produção** na 3002 (`next build` + `next start`) e
-`apps/app` em `next dev` na 3000.
-
-| arquivo | o que mostra | tema / viewport |
-|---|---|---|
-| `01-toast-request-id-light-ptbr.png` | Sufixo `(Código do erro: fe590375-…)` no toast | light, 1280×800 |
-| `02-toast-request-id-dark-ptbr.png` | O mesmo toast acompanhando o tema | dark, 1280×577 |
-| `03-toast-request-id-mobile-dark-ptbr.png` | UUID quebrando em linhas sem estourar | dark, 390×844 |
-| `04-toast-request-id-light-en.png` | Rótulo `Error code` | light, 1280×800 |
-| `05-toast-request-id-light-es.png` | Rótulo `Código del error` | light, 1280×800 |
-| `06-degradado-api-fora-do-ar.png` | `Um erro inesperado aconteceu`, sem sufixo | light, 1280×800 |
-
-O que foi lido do DOM, não só olhado na captura:
-
-- O valor no toast (`9fa878c6-9bb8-43b2-b33e-f3396a0fd980`) é byte a byte o que o JavaScript da página em
-  `localhost:3000` leu de `response.headers.get("x-request-id")` de `localhost:3002`. Sem
-  `Access-Control-Expose-Headers` esse `get` devolveria `null`, então a mesma medida cobre os critérios 3
-  e 4.
-- No modo degradado o texto tem **28 bytes** e é exatamente `Um erro inesperado aconteceu`: sem
-  parênteses, sem `null`, sem `undefined`, sem rótulo órfão.
-- No mobile, o retângulo do toast é `x=20 w=351` num viewport de `390`, `scrollWidth === clientWidth` e o
-  texto contém o UUID inteiro. Sem estouro e sem truncagem.
-
-Uma folha de estilo temporária desligou a animação de entrada e saída do toast, porque o tempo de vida
-dele é menor que o intervalo entre dois comandos do `agent-browser`. Ela vive só na página, não toca
-arquivo, e some quando o browser fecha. É por isso que a captura mobile mostra dois toasts empilhados.
-
-### Medições em build de produção
-
-Tudo abaixo com `next build` + `next start`, não `next dev`.
-
-| caminho | resultado |
+| comando | resultado |
 |---|---|
-| `GET /health` | `200`, `x-request-id` presente; duas chamadas seguidas trazem UUIDs diferentes |
-| `x-request-id: FORJADO-PELO-CLIENTE` na entrada | volta `6107f194-…`, gerado pelo servidor |
-| `Origin: http://localhost:3000` | `access-control-expose-headers: Retry-After, x-request-id` |
-| `OPTIONS` (preflight) | `204`, mesmos cabeçalhos |
-| `Origin: https://evil.example` | `403 AUTH_FORBIDDEN_ORIGIN`, sem `Access-Control-Allow-Origin`, com `x-request-id` |
-| sem `Origin` (servidor a servidor) | `200`, inalterado |
-| `/health/ready`, Firestore alcançável | `200 {"data":{"ready":true}}` em 1,30 s |
-| `/health/ready`, `FIRESTORE_EMULATOR_HOST=127.0.0.1:9` | `503 {"error":{"code":"HEALTH_DEPENDENCY_UNAVAILABLE"}}` em 2,01 s |
-| `/health`, mesmo estado | `200 {"message":"OK"}` em 0,20 s |
-| corpo do `503` | não casa `firestore`, `firebase`, `google`, `127.0.0.1`, `stack` nem `at ` |
-| log da falha | `[request] readiness-failed reason=timeout`, sem mensagem do driver |
+| `pnpm turbo run typecheck test --filter=api --filter=app --filter=web --filter=@repo/shared` | 17/17 tarefas. `@repo/shared` 125 testes, `api` 2076, `app` 1502, `web` 347, todos passando |
+| `pnpm test` (raiz, com JDK 21) | 15/15 tarefas, 11 do cache. `api:test:emulator` 304 testes, 13 arquivos. `@repo/internationalization` 67 |
+| `pnpm check` | `Checked 1227 files`, `No fixes applied` (depois de formatar um `it.each` do teste novo com `biome check --write`) |
+| `pnpm e2e` | 45 passaram em 8,0 min |
+| `next build` sem `SENTRY_DSN` | `api`, `app` e `web` com exit 0 |
+| paridade de i18n | o diff não toca `@repo/internationalization`; a suíte do pacote passou dentro do `pnpm test` |
 
-### O laço de correlação
+Sem `--force`. Nenhum `Timeout starting forks runner` nesta rodada.
 
-Uma rota temporária que faz `throw`, chamada em build de produção:
+## Decisões de custo de teste
 
-```
-cliente:  x-request-id: 6803a8c2-5ebd-45de-8192-0d39cd04b534
-servidor: [request] failed method=GET path=/qa-throw routeType=route requestId=6803a8c2-5ebd-45de-8192-0d39cd04b534
-```
+- **Servidor de captura local e rotas-sonda (faixa cara).** Aqui o objeto do teste é o envio HTTP: o
+  unitário confere o JSON montado, com `fetch` espionado, mas não prova que o Next chama o gancho, que o
+  envio sai do processo com aquele formato, nem quanto a resposta espera. A latência (item 2), o teto de
+  2 s (item 4) e o edge (item 7) só existem com um Next rodando e um socket do outro lado.
+- **`pnpm e2e`.** Rodado só para contar as linhas de desconexão que a auditoria viu no CI. Não reproduziu.
+- **DSN com `%` inválido.** Unitário basta para a regra; a medição em runtime confirmou o boot.
+- **Webhook.** O teste de rota com Stripe e repositório mockados já cobre o `await alertEvent` dentro do
+  `catch`. No runtime chamei só o `alertEvent`, sem assinar um evento da Stripe.
+- **`requestErrorReporter`.** Os 8 casos do `/develop` cobrem a classificação de desconexão e o envio; não
+  acrescentei caso.
 
-O mesmo laço fecha pela recusa de origem, que não precisa de rota temporária nenhuma:
+## Achados
 
-```
-cliente:  x-request-id: 1dfcd35b-790e-4128-9d19-fc5b80f2eade
-servidor: [security] blocked reason=origin path=/entities method=GET requestId=1dfcd35b-790e-4128-9d19-fc5b80f2eade
-```
+Nenhum é defeito de produção nem bloqueia a fatia.
 
-Chamando a mesma rota com `?search=alguem@example.com&token=segredo123`, a linha gravada foi
-`[request] failed method=GET path=/qa-throw routeType=route requestId=…`. Nenhuma linha `[request] failed`
-do log contém `@` nem `segredo123`.
+1. 🟡 **A resposta de erro espera o coletor, até 2 s.** Medido: +1,9 s com coletor a 1,9 s, e resposta em
+   2,02 s a 2,04 s com coletor a 5 s. Vale para o `onRequestError` dos três apps e para o `500` do webhook.
+   O plano aceitou isso (D7) porque, em serverless, uma promessa solta morre quando a resposta sai. Se um
+   fork achar o custo alto, o caminho é `after()`/`waitUntil` do Next, que mantém a função viva depois da
+   resposta. Fica como decisão de produto, não de QA.
+2. 🟢 **Frames `node:internal/…` saem com `in_app: true`.** Num erro de rota da `api` em dev, 4 dos 5
+   frames marcados como do app eram `node:internal/async_local_storage/async_hooks`. O critério de
+   `in_app` só olha `node_modules`. Isso pode atrapalhar o agrupamento no coletor. Sugestão: tratar
+   filename que começa com `node:` como fora do app.
+3. 🟢 **O frame de `eval` não é descartado.** O handoff dizia que frames com `eval`, `<anonymous>` ou
+   `native` caem fora da regex. `<anonymous>` sem posição e `native` caem; a linha
+   `at eval (eval at run (/srv/app/a.js:3:7), <anonymous>:1:1)` casa e sai com `function: "eval"` e
+   filename `eval at run (/srv/app/a.js:3:7), <anonymous>`. Não carrega dado pessoal, só um nome de
+   arquivo estranho. O teste novo fixa que o envelope continua bem formado e os outros frames ficam.
+4. 🟢 **`platform: "node"` também no edge, e filename absoluto do servidor.** No edge o evento sai com
+   `platform: "node"` e filename `file:///…/.next/dev/server/edge/chunks/…`. O caminho absoluto do
+   servidor vai no frame (na Vercel, o diretório da função). Nada disso identifica quem fez a requisição.
 
-### `onRequestError` nos três apps
+## Lacunas herdadas
 
-| app | modo | linha observada |
+| lacuna | de onde | veredito |
 |---|---|---|
-| `apps/api` | build de produção | `[request] failed method=GET path=/qa-throw routeType=route requestId=…` |
-| `apps/app` | `next dev` | `[request] failed method=GET path=/pt-br/forgot-password/qa-throw routeType=route` |
-| `apps/web` | `next dev` | `[request] failed method=GET path=/pt-br/qa-throw routeType=route` |
-
-Em `apps/app` e `apps/web` não há `requestId`: só a API carimba o header, e é isso que o desenho pede.
-
-Chegar à rota do `apps/app` exigiu colocá-la sob um prefixo de `PUBLIC_PATHS`
-(`/forgot-password/qa-throw`): o proxy é default-deny e manda qualquer outro caminho para `/sign-in`.
-Quem for repetir o teste perde tempo com isso se não souber.
+| Nenhum teste prova que o Next aguarda a promessa do gancho | handoff | **fechada por medição**: o atraso de 1,9 s na resposta (item 2) só existe porque o Next aguarda |
+| Frames com `eval`, `<anonymous>` ou `native` sem teste | handoff | **fechada**: teste criado; a afirmação sobre `eval` caiu (achado 3) |
+| DSN com codificação percentual inválida | review | **fechada**: 8 casos unitários entre `@repo/shared` e `api`, mais o runtime |
+| `AbortError` de código do servidor tratado como desconexão | review | **continua aberta**: depende da decisão 2 do `review.md`. O item 6 não trouxe o dado que ela pedia, porque nenhuma desconexão chegou ao gancho localmente |
+| Build da `api` não medido por falta de service account | handoff | **fechada**: build passou com valores fictícios para `FIREBASE_ADMIN_*`, e o start sem DSN foi medido |
+| `import-in-the-middle`, `logEmail` duplicado, `console` cru no boot da API | plano §12 | **fora de escopo**, seguem abertas |
 
 ## Ambiente do e2e
 
-As sete portas (3000, 3001, 3002, 3003, 9099, 8080, 4001) estavam **livres** antes de eu começar, então
-subi tudo e derrubei tudo. Nada foi reutilizado do usuário.
+Portas 3000, 3001, 3002, 3020, 3021, 3022, 8080, 9099, 9199, 4001, 4400, 4500 e 9999 estavam livres no
+início; nada do usuário estava de pé, então nada foi reutilizado.
 
-| serviço | porta | como subiu | estado no fim |
-|---|---|---|---|
-| `apps/api` | 3002 | `next build` + `next start`, `CORS_ORIGIN` e `PORT` na linha de comando | derrubado |
-| `apps/app` | 3000 | `pnpm --filter app dev` | derrubado |
-| `apps/web` | 3001 | `pnpm --filter web dev` | derrubado |
-| browser do `agent-browser` | — | `agent-browser open` | `agent-browser close --all` |
+- Subi e derrubei por PID: servidor de captura (`node`, porta 9999, com 0, 1,9 s e 5 s de atraso), `api`
+  em `next dev -p 3022` (três vezes: DSN válido, DSN com `%zz`, sem DSN) e em `next start -p 3022` (sem
+  DSN e com DSN), `app` em `next dev -p 3020` e `web` em `next dev -p 3021`.
+- `pnpm e2e` subiu emuladores, `api`, `app` e `web` nas portas padrão; o Playwright derrubou tudo no fim
+  (o log mostra o desligamento limpo dos emuladores).
+- Os servidores leram o `.env.example` de cada app, que aponta para o emulador e o projeto
+  `demo-next-boilerplate`. Para o build e o start de produção da `api` usei valores fictícios em
+  `FIREBASE_ADMIN_*` (e-mail `qa-placeholder@…` e uma chave que não é chave), só no ambiente do processo.
+  Não são credenciais e não foram gravados em arquivo. A API não falou com nenhum projeto Firebase real.
+- No fim, todas as portas acima responderam vazio a `lsof -ti tcp:<porta>`.
 
-Conferi no fim: `lsof -ti tcp:<porta> -sTCP:LISTEN` devolve vazio nas sete. Não usei `pkill`.
+Harness removido: as rotas `apps/api/app/(routes)/qa-probe-throw`, `apps/api/app/(routes)/qa-probe-alert`,
+`apps/app/app/[locale]/(unauthenticated)/sign-in/qa-probe-stream`, `apps/app/app/api/qa-probe-edge` e
+`apps/web/app/api/qa-probe-edge`. Os scripts do servidor de captura ficaram fora do repositório. Apaguei
+também os artefatos gerados que ainda citavam as sondas (`apps/api/.next`, `apps/app/.next/dev`,
+`apps/web/.next/dev`, todos no `.gitignore`); o Next os recria no próximo `dev` ou `build`. O
+`git status` no fim é o do começo da etapa, mais os dois testes editados e estes dois artefatos.
 
-Dois tropeços que valem para a próxima rodada:
+## Estado de dev alterado
 
-- `lsof -ti tcp:3002` **sem** `-sTCP:LISTEN` lista também quem está conectado à porta. Matei um processo
-  auxiliar do Chrome por causa disso; o browser se recuperou sozinho, mas podia ter sido o editor.
-- `pnpm start` na `apps/api` ignora `-p 3002` e sobe na 3000. A porta vai por `PORT=3002`, e sem
-  `CORS_ORIGIN` o boot aborta de propósito.
+Nenhuma conta em projeto Firebase real. O `pnpm e2e` criou contas e dados no emulador, que morreram com
+o processo. Nada foi acrescentado ao `PRE-PRODUCTION.md`.
 
-## Higiene
+## Roteiro manual (para quando houver conta num coletor)
 
-- **Criei e apaguei três rotas-sonda**: `apps/api/app/(routes)/qa-throw/`,
-  `apps/app/app/[locale]/(unauthenticated)/forgot-password/qa-throw/` e
-  `apps/web/app/[locale]/qa-throw/`. `git status` não mostra nenhuma delas.
-- **Reconstruí a `apps/api` depois** de apagar a sonda. Sem isso o `.next` de produção continuaria
-  servindo `/qa-throw` para quem rodasse `pnpm --filter api start`. A listagem de rotas do build novo não
-  tem a sonda.
-- Sobra a saída de build antiga da sonda da revisão em
-  `apps/api/.next/dev/server/app/(routes)/probe-request-id/`, dentro do `.next`, que é ignorado pelo git e
-  regenerado no próximo `dev`. O arquivo-fonte não existe.
-- **Nenhuma conta ou dado de QA a limpar.** Digitei `qa-observability@example.com` nos formulários de
-  `/forgot-password`, que param em `EMAIL_NOT_CONFIGURED` antes de qualquer consulta. Nenhum login,
-  nenhuma escrita no Firestore, nenhuma credencial em arquivo.
-- Auditoria de `console.*`: em `apps/api` sobram `instrumentation.ts:27` (aviso de boot) e
-  `app/global-error.tsx:15` (componente React), as duas exceções declaradas no critério. Em
-  `packages/shared` restam os dois do próprio helper (`log.ts:55`, `requestErrorReporter.ts:52`).
+1. Criar um projeto no Sentry ou no GlitchTip e copiar o DSN.
+2. Pôr `SENTRY_DSN=<dsn>` no `.env.local` da `api` e subir com `pnpm --filter api dev`.
+3. Provocar um erro não tratado numa rota (por exemplo, uma sonda temporária que lança) e chamar com
+   `curl`. Esperado: o evento aparece no painel com o tipo do erro, os frames, `transaction` sem query e as
+   tags `app`, `routeType`, `method` e `requestId`, sem a mensagem.
+4. Pôr `SENTRY_DSN=https://a%zz@host/1` e reiniciar. Esperado: uma linha
+   `[request] error reporting is DISABLED (…)` no boot, e nada chega ao painel.
+5. Em produção, configurar a regra de alerta do coletor para o evento `[payments] webhook-handler-failed`
+   (passos em `PRE-PRODUCTION.md` §11).
 
-## Lacunas que ficaram
+## Cross-check
 
-1. **`packages/shared` não tem `typecheck`.** É o único pacote com `test` e sem ele, e não tem
-   `tsconfig.json`. A imunidade a `Error` na assinatura do `logEvent` é cobrada em todo call site de
-   `apps/api`, `apps/app` e `apps/web`, que typecheckam; o buraco são os arquivos de `__tests__/` do
-   próprio pacote. Corrigir mexe no `pnpm-lock.yaml` e é tarefa própria — não toquei.
-2. **O laço de correlação não tem gate automático.** Ele depende de o Next repassar o header codificado no
-   `x-middleware-override-headers`, e o teste novo cobre o lado do proxy. Que o runtime honra a instrução
-   continua sendo prova manual, repetida acima em build de produção.
-3. **O caminho de rate limit do proxy nunca foi exercido em runtime**, porque sem `ARCJET_KEY` o limitador
-   fica desligado. O `429` com `x-request-id` sai de teste unitário com o `checkRateLimit` mockado.
-4. **`ready:true` nunca foi medido contra o emulador** (🔒 nº 17). Uma tarefa que resolva o Java 21 fecha
-   essa lacuna e destrava o fluxo autenticado de ponta a ponta nas próximas rodadas.
-
-## Achado pré-existente, fora do escopo
-
-O badge `1 Issue` do overlay do Next aparece em `/en/forgot-password` e `/es/forgot-password`, e não em
-`/pt-br/forgot-password`. É o erro de hidratação que a revisão localizou em
-`apps/app/app/[locale]/(unauthenticated)/components/AuthCard.tsx:14` e confirmou na baseline com
-`git stash`. Não repeti a confirmação na baseline; aceito o veredito da revisão. Nada neste corte toca renderização.
+`api` × `app` × `web`: os três mandam envelope e escrevem `app=` (medido). Node × edge: medido nos dois.
+Dev × produção: medido na `api`. Comum, admin, personificação, `subscription` × `simple`, light × dark,
+mobile × desktop e os 3 idiomas não se aplicam: o diff não tem tela nem regra de acesso.

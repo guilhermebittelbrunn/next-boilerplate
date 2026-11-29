@@ -1,826 +1,522 @@
-# Observabilidade: log estruturado, request id e readiness
+# Observabilidade, fatia 2: coletor de erro opt-in e o ruído do cliente que desconecta
 
-Plano da spec [`observability-logging`](../../../../specs/features/observability-logging.md). Cobre a Etapa 1
-(análise) e a Etapa 2 (blueprint) do [`feature-analysis-guide.md`](../../../feature-analysis-guide.md).
-
-Números do repo remedidos em **2026-09-16** contra este checkout, antes de planejar. Onde a medição diverge
-da spec, o valor aqui prevalece e a divergência está anotada.
-
----
+> Spec de origem: [`spec.md`](../spec.md)
+> (5 de 6 itens entregues pela PR #15). A fatia 1 (log estruturado, request id, readiness) tem os
+> artefatos preservados em [`../fatia-1/`](../fatia-1/STATE.md). Este plano cobre só o item que falta
+> e o item 13 da fila autônoma antiga (`request-aborted-log-noise`), que a auditoria juntou a esta spec
+> ([`AUDIT.md`, Rodada de todas as specs](../../../../specs/reference/AUDIT.md#rodada-de-todas-as-specs-2026-11-28)).
+>
+> Plano feito em rodada autônoma do `/cycle`. Nenhuma pergunta foi feita; as decisões estão na §13 e as
+> perguntas com a opção adotada na §14.
 
 ## 1. Contexto
 
 ### 1.1 Resumo
 
-Dar ao boilerplate uma trilha de investigação: um helper de log compartilhado que torna a convenção já
-emergida obrigatória, um identificador por requisição que cola o erro que o usuário vê ao que o servidor
-registrou, um gancho de erro não tratado nos três apps, e um endpoint de prontidão que checa o Firestore.
+Quando um erro não tratado acontece em qualquer um dos três apps, ele passa a ser enviado a um coletor
+compatível com o protocolo do Sentry, por `fetch`, sem SDK e sem dependência nova, se `SENTRY_DSN`
+estiver definida. Sem a variável (ou com `SENTRY_DSN=""`), o comportamento é o de hoje, byte a byte. A
+falha do webhook de pagamento, que hoje é tratada e só vira log, também vai ao coletor. E o erro que o
+React lança quando o cliente fecha a conexão no meio da renderização deixa de ser registrado como
+`[request] failed` com stack: vira uma linha `[request] aborted` e nunca chega ao coletor.
 
-### 1.2 O que a medição confirmou e o que corrigiu
+### 1.2 O que a medição confirmou
 
-| Afirmação da spec | Medido aqui | Veredito |
-|---|---|---|
-| 26 chamadas `console.*` em 20 arquivos de produção | **24 chamadas em 19 arquivos** (`.ts`/`.tsx`, fora de `__tests__` e `scripts/`) | Corrigido para baixo. A contagem da spec provavelmente incluiu arquivos de teste. |
-| `account-avatar.ts:44` é clone textual de `entity-photo.ts:61` | Confirmado. Ambos `console.warn("[storage] could not sign a read url for a…")`, dentro de `catch {}` sem binding, mensagem estática, zero par `chave=valor` | Confirmado |
-| `packages/auth/server.ts` concentra 5 chamadas com o objeto de erro | Confirmado: `:191`, `:204`, `:220`, `:263`, `:276`, todas `console.error("<frase>:", error)` | Confirmado |
-| Nenhuma dependência de observabilidade | Confirmado: `sentry`, `opentelemetry`, `otel`, `pino`, `winston` não aparecem em nenhum `package.json` | Confirmado |
-| `health/route.ts` tem 2 linhas e não checa dependência | Confirmado, literal, e o handler nem é `async` | Confirmado |
-| `apps/api/instrumentation.ts` é o único gancho do repo | Confirmado. `apps/app` e `apps/web` não têm arquivo de instrumentação | Confirmado |
-
-Três achados novos, que a spec não tinha:
-
-1. **Não existe ponto único de captura de erro na API.** Os guards (`apps/api/app/(guards)/admin.ts:79`,
-   `common-panel.ts:91`) terminam em `return handler(req, enrichedContext)` sem `try/catch`. Um `throw`
-   dentro de um handler escapa para o Next, vira 500 no formato do framework e chega ao front **sem
-   `error.code`**, caindo no fallback `error.unexpected` do `FormattedError`. O tratamento de erro hoje é
-   local, rota a rota, em 18 blocos `try/catch` espalhados.
-2. **`apps/api/vercel.json:4-9` agenda um cron para `/cron/keep-alive`, e essa rota não existe.** O cron
-   bate num 404 todo dia à 01:00. Fica fora do corte (dívida adjacente), registrado na seção 12.
-3. **A rota de webhook usa outro envelope.** `webhooks/payments/route.ts:30-32,63,74` responde
-   `{ message, ok }`, não `{ error: { code } }`, e o caminho de sucesso ecoa o evento Stripe inteiro de
-   volta (`:63`). Também fora do corte, registrado na seção 12.
+| afirmação | evidência |
+|-----------|-----------|
+| O gancho existe nos três apps e aponta para um só corpo | `apps/api/instrumentation.ts:83-84`, `apps/app/instrumentation.ts:4-5`, `apps/web/instrumentation.ts:4-5` → `packages/shared/utils/helpers/requestErrorReporter.ts:39-53` |
+| Nenhum SDK de coletor no repo | `git grep` por `sentry`, `SENTRY`, `@vercel/otel`, `registerOTel` em `apps/` e `packages/` devolve 0. Sem `@vercel/otel`, a armadilha de conflito de OpenTelemetry da prática 6 não se aplica a um envio por HTTP |
+| O Next **aguarda** o `onRequestError` | `next@16.4.6/dist/server/base-server.js:439` (`await this.instrumentation.onRequestError(...)`); uma exceção dentro dele vira `console.error('Error in instrumentation.onRequestError:')` (`:447`). Então o envio pode ser `await` com teto de tempo, e precisa engolir a própria falha |
+| A mensagem do ruído vem do React, como `Error` comum | `next/dist/compiled/next-server/app-page-turbo.runtime.prod.js`: `e.on("error", a1(n, "The destination stream errored while writing data."))` e `e.on("close", a1(n, "The destination stream closed early."))`. Não há `name` próprio: a detecção tem de ser pela mensagem |
+| O próprio Next trata abort por nome em outro caminho | `next/dist/server/pipe-readable.js:31-32` (`name === 'AbortError'` ou `'ResponseAborted'`, constante em `dist/server/web/spec-extension/adapters/next-request.js:39`) |
+| O ruído é real e recorrente | `AUDIT.md`, Achados da PR #72: 7 linhas no job `e2e` da PR #72 e 12 no da PR #73, todas `routeType=render` em `/pt-br`, `/pt-br/admin`, `/pt-br/onboarding` |
+| Falha do webhook é engolida pelo `catch` e só loga | `apps/api/app/(routes)/webhooks/payments/route.ts:318-331`; o teste atual confere a linha em `apps/api/__tests__/paymentsWebhookRoute.test.ts:494-496` |
+| Padrão opt-in de referência | `packages/security/keys.ts:11-27` (`arcjetKeyState`, `readArcjetKey`: vazio é ausente, malformado é ausente e nunca lança) e `packages/security/index.ts:101-104` (sem chave, retorna sem fazer nada); aviso de boot em `apps/api/instrumentation.ts:31-46` |
 
 ### 1.3 Corte de MVP
 
-A spec já fez o corte; este plano executa o que ela listou, com uma subtração forçada pela política e uma
-adição justificada.
-
 Entra:
 
-- Helper de log em `@repo/shared`, com o formato que `proxy.ts:52-60` e `packages/email/index.ts:39-47` já
-  praticam, mais um teste de privacidade no molde de `packages/email/__tests__/logPrivacy.test.ts`.
-- Identificador por requisição gerado em `apps/api/proxy.ts`, devolvido no header `x-request-id` de toda
-  resposta, injetado no header da requisição que chega ao handler, e exposto ao browser via CORS.
-- `onRequestError` nos três apps, registrando rota, método, tipo de rota e o digest do erro.
-- `/health` declarado dinâmico (liveness) e `/health/ready` novo, que verifica o Firestore e responde só um
-  booleano.
-- Migração dos `console.*` de `apps/api` para o helper: 11 pontos.
-- `FormattedError.requestId` lido do header, e o identificador anexado à mensagem de erro que o usuário vê.
+1. `SENTRY_DSN` opcional nos três apps. Com valor válido, todo erro que chega ao `onRequestError` vira
+   um evento no coletor com tipo do erro, frames do stack, método, caminho sem query, `routeType`,
+   `digest`, `requestId` e o nome do app.
+2. A falha de processamento do webhook de pagamento (`webhook-handler-failed`) gera um evento no
+   coletor além da linha de log. É o sinal de pronto que a spec marca como ❌.
+3. Erro de cliente desconectado (as duas mensagens do React e os nomes `AbortError`/`ResponseAborted`)
+   vira `[request] aborted` sem stack, e não vai ao coletor.
+4. Modo degradado: sem a variável, nenhuma chamada de rede, nenhum aviso, mesmo stdout de hoje (exceto
+   o item 3, que vale sempre).
+5. DSN presente e malformado: a API avisa uma vez no boot, como faz com `ARCJET_KEY` malformada, e
+   trata como ausente.
 
-Não entra (subtração):
+Fica de fora (e por quê):
 
-- **Serviço gerenciado de coleta de erro (Sentry ou equivalente).** Decisão D1 na seção 13. O que o corte
-  entrega é a costura onde um fork pluga o coletor, não o coletor.
-
-Fica fora, conforme a spec: tracing distribuído, alertas, painéis, retenção, métricas de negócio, session
-replay, monitoramento sintético.
-
-Também fora, por decisão deste plano: os 5 `console.error` de `packages/auth/server.ts`, os logs de cliente
-(`SignUpFormClient.tsx:107`, `handleClientError.ts:7`), os `global-error.tsx` e o aviso de boot
-`instrumentation.ts:24`. Critério em D3.
+- **Erro no navegador** (`global-error.tsx`, exceção de cliente). Exige DSN público, `connect-src` na CSP
+  e consentimento; ganho pequeno num MVP. Pergunta Q6.
+- **Upload de source map.** Exige `sentry-cli` no build. Sem ele os frames apontam para o chunk
+  compilado; o agrupamento funciona, a leitura fica pior. Pré-requisito declarado na §11.
+- **Tracing, amostragem, painéis, regra de alerta.** "Fora do corte" da spec.
+- **Promover outros `logEvent` a alerta** (`session-revoke-failed`, `invitation-delivery-failed`,
+  `emit-failed` e afins). Pergunta Q4; o helper fica pronto para isso.
+- **Remover `import-in-the-middle` e `require-in-the-middle`** de `apps/app/package.json`. Achado
+  antigo da spec, sem relação com o envio por HTTP; mexe no lockfile. §12.
 
 ### 1.4 Apps impactados
 
-| Alvo | O que muda |
-|---|---|
-| `packages/shared` | Helper de log novo; `FormattedError` ganha `requestId`; `handleClientError` compõe o sufixo |
-| `apps/api` | `proxy.ts`, `instrumentation.ts`, `cors.ts`, rota `/health`, rota `/health/ready` nova, 11 call sites de log |
-| `apps/app` | `instrumentation.ts` novo (só `onRequestError`) |
-| `apps/web` | `instrumentation.ts` novo (só `onRequestError`) |
-| `packages/internationalization` | 2 chaves novas nos 3 idiomas |
-| `packages/sdk` | Nenhuma mudança. Ver D8. |
+| área | impacto |
+|------|---------|
+| `packages/shared` | helper novo `errorCollector.ts`; `requestErrorReporter.ts` ganha fábrica por app, detecção de desconexão e envio |
+| `apps/api` | `instrumentation.ts` (fábrica + aviso de DSN malformado), webhook de pagamento (`alertEvent`), `.env.example` |
+| `apps/app`, `apps/web` | `instrumentation.ts` (fábrica, 1 linha cada), `.env.example` |
+| `packages/sdk`, `packages/internationalization` | N/A: nada muda no contrato nem na UI |
+| docs | `docs/PRE-PRODUCTION.md` §11, `docs/SUBPROCESSORS.md` (linha nova, opcional), `docs/SETUP.md` (variável) |
 
-Área do painel: nenhuma, a mudança de UI é transversal ao alerta de erro. Modo de produto (`subscription`
-× `simple`): sem diferença de comportamento. Não depende de assinatura nem de plano. Nenhuma dependência
-externa nova, nenhuma variável de ambiente nova.
+Área do painel, modo de produto e dependência de plano: N/A. O comportamento é igual em `subscription` e
+`simple`.
 
 ### 1.5 Genérico ou específico
 
-O helper de log é utilitário transversal, e `@repo/shared` é exatamente onde vivem `HTTP_STATUS`,
-`handleClientError` e `normalizeFirestoreInstant`. A política do ciclo manda manter escopo em `apps/*`
-para não inchar `packages/*` com domínio de produto; log não é domínio de produto, e duplicar o helper nos
-três apps recria o defeito que a spec documenta (a degradação se copia junto com o código). Ver D2.
+Genérico. O helper fica em `packages/shared` porque o único consumidor do envio é o
+`requestErrorReporter`, que já mora lá e serve aos três apps. Duplicar nos três apps recriaria o defeito
+que a fatia 1 corrigiu (desvio registrado em `fatia-1/STATE.md`, Notas). A `cycle-policy` prefere
+`apps/*`; o desvio é deliberado e se apoia no mesmo precedente.
 
 ### 1.6 Fontes
 
-A spec aponta para [`specs/research/engineering-baseline.md`](../../../../specs/reference/research/engineering-baseline.md),
-que foi lido. As três práticas aplicáveis, com a armadilha de cada uma:
-
-- Prática 6 (`:97-99`): Sentry conflita com `@vercel/otel` porque configura OTel sozinho; `tracesSampleRate:
-  1.0` queima cota.
-- Prática 7 (`:101-103`): `pino` não roda no Edge Runtime; `headers()` é assíncrono no Next 15+; nunca logar
-  token ou PII.
-- Prática 15 (`:109-111`): sem `dynamic = "force-dynamic"` o Next pré-renderiza e o health mente para
-  sempre; readiness público que enumera dependências e versões é vazamento.
-
-Nenhuma referência não lida. Não há card do ClickUp nem Figma associados.
-
----
+- Spec, seções "O que segue aberto", "Estado da entrega", "Sinais de pronto" e "Riscos".
+- `specs/reference/research/engineering-baseline.md:98-99` (prática 6) e `:138` (Sentry requer conta).
+- `AUDIT.md`: "Rodada de todas as specs (2026-11-28)", linha 13 da fila (`:483`), "Achados da PR #72"
+  (`:2053`).
+- Protocolo de envelope do Sentry (DSN, endpoint `/api/<projeto>/envelope/`, cabeçalho `X-Sentry-Auth`).
+  Referência não lida nesta rodada: `https://develop.sentry.dev/sdk/envelopes/` e
+  `https://develop.sentry.dev/sdk/overview/#parsing-the-dsn`. O formato descrito na §10 é o conhecido do
+  protocolo; o `/develop` confere contra a página antes de fechar o builder, e o `/test` confere contra
+  um coletor local (§8).
 
 ## 2. Dados (Firestore)
 
-Nenhum documento novo, nenhum campo novo, nenhum backfill, nenhum índice, nenhuma mudança em
-`firestore.rules`.
+N/A. Nenhuma coleção, campo ou consulta.
 
-A única leitura nova é a sonda de prontidão. Ver D6 para a forma dela e por que não usa o
-`BaseRepository`.
+## 3. Contrato `@repo/sdk`
 
----
-
-## 3. Contrato — `@repo/sdk`
-
-**Nenhuma mudança no `packages/sdk`.** A spec previa "propagar/expor o identificador de requisição nas
-respostas de erro", e a medição mostrou que o SDK não é o lugar: `packages/sdk/src/client/base.ts:72-79`
-propaga o erro do axios intocado de propósito, e quem lê a resposta de erro é
-`packages/shared/utils/helpers/formattedError.ts:56-84`. O identificador entra lá, no mesmo ponto onde
-`retryAfterSeconds` já é lido do header `Retry-After` (`:90-102`). Isso mantém o SDK como fachada pura e
-evita um interceptor global.
-
-Consequência para consumidores: nenhuma quebra. `FormattedError` ganha um campo, não perde nenhum.
-
----
+N/A. O formato `{ error: { code } }` e o header `x-request-id` não mudam.
 
 ## 4. API (`apps/api`)
 
-### 4.1 Identificador de requisição
+### 4.1 Rota e guard
 
-Gerado em `apps/api/proxy.ts`, que já roda em toda requisição (matcher `"/:path*"`, `:128-130`).
+Nenhuma rota nova. O webhook (`webhooks/payments/route.ts`) segue sem guard de sessão (assinatura da
+Stripe) e com as mesmas respostas.
 
-- `crypto.randomUUID()`, disponível em Edge e Node sem dependência.
-- **Não honra `x-request-id` de entrada.** Ver D5: aceitar o valor do cliente abre injeção de linha no log,
-  e correlacionar entre apps é tracing distribuído, que a spec deixou fora do corte.
-- Vai em três lugares: no header da requisição repassada ao handler
-  (`NextResponse.next({ request: { headers } })`), no header de toda resposta que o proxy devolve
-  (inclusive as recusas de origem e de rate limit), e nos campos dos logs emitidos dentro daquela
-  requisição.
-- `apps/api/(shared)/lib/cors.ts:59` hoje é `const EXPOSED_HEADERS = "Retry-After"`. Precisa virar
-  `"Retry-After, x-request-id"`. **Sem isso o browser não consegue ler o header**, pelo mesmo motivo já
-  documentado no comentário `:55-58` daquele arquivo.
-- `allowHeaders` do CORS não muda, justamente porque o header não é aceito na entrada.
+### 4.2 Validação
 
-### 4.2 Rota e guard
+A única entrada nova é `SENTRY_DSN`, lida de `process.env` em tempo de execução, no padrão de
+`readArcjetKey`. Não entra no `createEnv` de nenhum app: um DSN malformado não pode derrubar o build nem
+o boot, só desligar o envio. Regras de `parseCollectorDsn`:
 
-Nenhum guard novo, nenhum guard alterado. O único ponto por onde toda requisição passa é o proxy, e é lá
-que o identificador nasce.
+- não string, vazia ou só espaço → `absent`;
+- `new URL()` falha, protocolo fora de `http:`/`https:`, sem usuário (chave pública) ou último segmento do
+  caminho não numérico → `malformed`;
+- caso contrário → `valid`, com `endpoint = <protocolo>//<host><prefixo>/api/<projeto>/envelope/` e
+  `publicKey = username`.
 
-`/health/ready` é rota nova, sem guard (precisa ser chamável por load balancer e por uptime check), método
-`GET`. É a única rota nova do corte.
+### 4.3 Persistência
 
-### 4.3 Validação
-
-Nada a validar: a rota de prontidão não tem body nem query. Nenhum schema Zod novo.
+N/A.
 
 ### 4.4 Erros
 
-| `error.code` | Status | Quando |
-|---|---|---|
-| `HEALTH_DEPENDENCY_UNAVAILABLE` | 503 `SERVICE_UNAVAILABLE` | A sonda do Firestore falha ou estoura o timeout |
-
-Único código novo, e exige entrada em `apiErrors` nos 3 idiomas
-(`packages/internationalization/translations/packages/shared/utils.ts`, blocos que começam em `:2`, `:76`
-e `:146`), senão `packages/internationalization/__tests__/parity.test.ts` reprova e derruba o build
-(`turbo.json:16-17` faz `build` depender de `test`).
-
----
+Nenhum `error.code` novo, nenhuma entrada em `apiErrors`. A resposta do webhook em falha continua
+`500 PAYMENTS_WEBHOOK_HANDLER_FAILED`. Falha do coletor (rede, timeout, status ≥ 400) nunca muda a
+resposta: vira `[request] collector-failed reason=<timeout|network|status> status=<n>`.
 
 ## 5. Front-end
 
-### 5.1 `apps/app` e `apps/web`
-
-Cada app ganha um `instrumentation.ts` na raiz (ao lado de `next.config.ts`, como já é em `apps/api`), com
-uma exportação só: `onRequestError`. Next 16 carrega o arquivo sem flag. Nenhuma rota nova, nenhum
-componente novo, nenhum `loading.tsx`, nenhuma entrada em `paths.ts`/`sidebar.tsx`.
-
-### 5.2 Dados
-
-Nenhuma `queryKey`, nenhum hook, nenhuma mutation. Nenhum formulário.
-
-### 5.3 O que o usuário passa a ver
-
-Quando a API responde erro e o header chega, a mensagem do alerta ganha o identificador no fim:
-
-```
-Sessão inválida ou expirada. (Código do erro: 3f2a1b8c-...)
-```
-
-A composição acontece em `packages/shared/utils/helpers/handleClientError.ts`, que já é o ponto único por
-onde todo erro de UI passa antes do `errorAlert` (`packages/design-system/hooks/useAlert.ts:38`, chamado em
-`packages/design-system/index.tsx:29` e em cada `useXCrud`). Uma linha lá cobre todos os pontos de erro do
-painel.
-
-Sem o header, a mensagem sai exatamente como sai hoje. É o modo degradado, e é o padrão.
-
-### 5.4 i18n
-
-Duas chaves novas, nos 3 idiomas. Árvore na seção 10.5.
-
----
+N/A para UI. `apps/app` e `apps/web` só trocam a linha do `onRequestError`. Nenhuma string visível,
+nenhuma chave de i18n.
 
 ## 6. Autorização e segurança
 
-- Nenhuma regra de autorização muda. Nenhum guard novo.
-- `/health/ready` é público e **não enumera dependência nem versão** (prática 15). O corpo de sucesso é
-  `{ "data": { "ready": true } }` e o de falha é `{ "error": { "code": "HEALTH_DEPENDENCY_UNAVAILABLE" } }`.
-  Nada indica qual dependência falhou.
-- O identificador de requisição é um UUID v4 sem conteúdo derivado do usuário. Não é segredo e não
-  identifica ninguém.
-- Regra de privacidade do log, escrita e testada (D7): **log deliberado nunca recebe objeto de erro**; só
-  pares `chave=valor` de vocabulário fechado. O `onRequestError` é a exceção declarada, com justificativa
-  em D7.
-- Impersonação: sem efeito. Nada no corte lê `subjectProfile` nem depende de `isImpersonating()`.
-
----
+| risco | decisão |
+|-------|---------|
+| Mensagem do erro carrega dado pessoal (caminho de documento com uid, e-mail ecoado por provedor) | **não enviar `error.message`** ao coletor. Vai o `name`, os frames e o `digest`. A mensagem completa continua no stdout (`console.error(error)`, `requestErrorReporter.ts:52`), que já é da plataforma; o `requestId` liga um ao outro. Mesmo critério do expurgo de conta (`account-erasure.ts:50-53`, só o nome do erro). Pergunta Q2 |
+| Primeira linha do `stack` repete a mensagem | os frames são extraídos só das linhas `    at …`; a linha de cabeçalho do stack é descartada |
+| Query string | descartada com o `pathWithoutQuery` existente (`requestErrorReporter.ts:21-23`) antes de montar o evento |
+| Contexto do usuário (uid, e-mail) | não enviado. O `onRequestError` não recebe sessão, e decodificar cookie ali é raio grande. Pergunta Q3 |
+| Headers e corpo da requisição | não enviados. Só método, caminho e `x-request-id` |
+| Campos do `alertEvent` | só `LogFields` (primitivos; `log.ts:23`), então um `Error` não compila ali também |
+| Chave do DSN em log | nunca: o aviso de boot diz "malformado", sem ecoar o valor, igual ao `ARCJET_KEY` (`instrumentation.ts:26-30`) |
+| Coletor fora do ar ou lento | `AbortSignal.timeout(2000)` e `catch` total; o `onRequestError` nunca lança |
+| Recursão | `collector-failed` usa `logEvent`, que só escreve no stdout, nunca chama o coletor |
+| Impersonação | N/A: nada no evento identifica ator ou titular |
+| Novo subprocessador | Sentry (ou compatível) entra em `docs/SUBPROCESSORS.md` como opcional, com o dado que sai |
 
 ## 7. Testes
 
-Todos no nível mais barato que prova o comportamento. **Nenhum exige emulador nem app de pé.**
+Todos no nível unitário, sem emulador e sem app de pé.
 
-| Arquivo | Nível | O que prova |
-|---|---|---|
-| `packages/shared/__tests__/log.test.ts` | unit | A linha casa a regex ancorada; passar um segundo argumento é impossível pela assinatura; `console.error`/`log`/`info`/`debug` ficam mudos; nenhum `@` e nenhum valor de PII aparece na saída |
-| `packages/shared/__tests__/formattedErrorRequestId.test.ts` | unit | `requestId` é lido de `x-request-id`; é `null` quando o header falta; `handleClientError` anexa o sufixo só quando existe, e devolve a mensagem intacta quando não |
-| `apps/api/__tests__/requestId.test.ts` | unit (proxy direto) | Toda resposta do proxy carrega `x-request-id`; formato UUID; muda entre duas chamadas; a recusa de origem e a de rate limit também carregam |
-| `apps/api/__tests__/healthReady.test.ts` | unit (rota com `vi.mock` da sonda) | 200 `{ data: { ready: true } }` quando a sonda resolve; 503 `HEALTH_DEPENDENCY_UNAVAILABLE` quando ela lança; 503 quando estoura o timeout; o corpo de falha não contém nome de dependência |
-| `apps/api/__tests__/health.test.ts` | unit (existente, estender) | `/health` segue respondendo `{"message":"OK"}` e exporta `dynamic === "force-dynamic"` |
-| `apps/api/__tests__/corsOrigin.test.ts` | unit (existente, estender) | `Access-Control-Expose-Headers` inclui `x-request-id` |
-| `apps/api/__tests__/instrumentation.test.ts` | unit (existente, estender) | `onRequestError` emite a linha estruturada e não lança quando `request`/`context` vêm incompletos |
-| `packages/internationalization/__tests__/parity.test.ts` | unit (existente) | As 2 chaves novas existem nos 3 idiomas. Cobre sozinho, sem edição |
+| arquivo | nível | o que prova |
+|---------|-------|-------------|
+| `packages/shared/__tests__/errorCollector.test.ts` (novo) | unidade pura | `parseCollectorDsn`/`collectorDsnState`: `undefined`, `""`, `"  "` → absent; `"nope"`, `ftp://k@h/1`, `https://h/1` (sem chave), `https://k@h/abc` → malformed; `https://k@o1.ingest.sentry.io/123` e `https://k@host/prefix/42` → endpoint certo. Builder: envelope com 3 linhas JSON, `event_id` com 32 hex, frames em ordem do mais antigo ao mais recente, **sem a mensagem do erro em lugar nenhum do corpo** (assertiva por `not.toContain` da mensagem), path sem query, tags `app`/`routeType`/`method`/`requestId`. Envio: sem DSN, `fetch` não é chamado; com DSN, `fetch` chamado uma vez com o endpoint, `content-type` e `X-Sentry-Auth`; `fetch` rejeitado, timeout e `status 500` → resolve sem lançar e emite `[request] collector-failed` |
+| `packages/shared/__tests__/requestErrorReporter.test.ts` (novo) | unidade com `fetch` e `console` espionados | as duas mensagens do React, `AbortError` e `ResponseAborted` → uma linha `[request] aborted …`, sem `console.error`, sem `fetch` mesmo com DSN; erro comum → `[request] failed app=<app> …` + `console.error(error)` + `fetch` só com DSN; `"just a string"` e `null` não lançam |
+| `apps/api/__tests__/instrumentation.test.ts` (estender) | unidade | `SENTRY_DSN` malformado → um `console.error` de boot que não contém o valor; ausente e `""` → nenhum aviso de coletor. Os casos atuais do `onRequestError` (`:166-270`) continuam passando: a parte síncrona (log + `console.error`) roda antes do primeiro `await` |
+| `apps/api/__tests__/paymentsWebhookRoute.test.ts` (estender) | rota com mocks já existentes | com `vi.stubEnv("SENTRY_DSN", …)` e `fetch` espionado, a falha do handler continua `500 PAYMENTS_WEBHOOK_HANDLER_FAILED`, a linha de log continua igual (`:494-496`) e há um envio cujo corpo traz `webhook-handler-failed` e `eventType`; sem DSN, nenhum envio. A falha de assinatura (`webhook-failed`) **não** envia |
+| `apps/app/__tests__/instrumentationRequestError.test.ts`, `apps/web/__tests__/instrumentationRequestError.test.ts` (ajustar se a asserção de linha mudar) | unidade | a linha passa a ter `app=app`/`app=web`; o resto igual |
 
-Cobertura por caminho de erro: sonda que lança, sonda que pendura, header ausente, header presente,
-proxy recusando origem, proxy recusando por rate limit.
+Nenhum teste exige processo externo. O envio real a um coletor fica no `/test`, contra um servidor HTTP
+local (§8), porque prova a forma do envelope contra algo que o lê, o que o unitário não prova.
 
----
+## 8. O que o `/test` vai percorrer
 
-## 8. Validação visual
+Diff sem superfície visual: **não há passada de browser**, temas, viewports nem idiomas (cycle-policy §3.1).
 
-A única superfície visível é o sufixo na mensagem de erro. Fluxo, com `agent-browser` e comandos em
-sequência:
-
-1. `pnpm --filter api dev` e `pnpm --filter app dev`.
-2. Entrar no painel, abrir o formulário de entidade e submeter um payload que a API recusa (por exemplo,
-   nome vazio via manipulação do campo depois do `zodResolver`, ou uma requisição a `/entities/<id>`
-   inexistente pela URL).
-3. Screenshot do toast de erro com o identificador, em **light**, **dark** e **mobile**.
-4. Conferir na aba de rede que a resposta traz `x-request-id` e que o valor no toast é o mesmo.
-5. Conferir o terminal da API: a linha `[request] failed` daquela requisição carrega o mesmo
-   `requestId`. Esse é o critério que fecha o laço entre o que o usuário vê e o que o servidor registrou.
-6. Screenshot do toast **sem** a API rodando (erro de rede): a mensagem sai sem sufixo, igual a hoje.
-
----
+1. **Gates**: suíte dos workspaces `@repo/shared`, `api`, `app`, `web` e o `pnpm test` da raiz.
+2. **Modo degradado em build de produção**: `pnpm --filter api build && start` (e `app`, `web`) com
+   `SENTRY_DSN` ausente e com `SENTRY_DSN=""`. Esperado: boot sem aviso de coletor; um erro provocado
+   produz exatamente `[request] failed app=… method=… path=… routeType=… digest=… requestId=…` seguido do
+   objeto, sem `collector-failed`.
+3. **Envio real**: um servidor HTTP local de captura (ex.: `node -e` com `http.createServer` em
+   `127.0.0.1:9999` que imprime método, caminho, cabeçalhos e corpo) e
+   `SENTRY_DSN=http://qa-public-key@127.0.0.1:9999/1`. Provocar erro com uma rota-sonda temporária (como na
+   fatia 1, apagada e com rebuild no fim). Conferir: `POST /api/1/envelope/`, `X-Sentry-Auth` com
+   `sentry_key=qa-public-key`, envelope com o tipo do erro e frames, **sem a mensagem e sem a query**.
+   Repetir com o servidor desligado: resposta da sonda idêntica, `[request] collector-failed reason=network`.
+4. **Webhook**: o teste de rota cobre; com a Stripe CLI disponível, `stripe trigger` contra o handler com
+   uma falha forçada é opcional. Sem a CLI, critério 🔒 só para o caminho real da Stripe.
+5. **Desconexão**: reproduzir com `pnpm e2e` (que já produzia 7 a 12 linhas) e contar no log da `app`:
+   zero `[request] failed` com `destination stream`, e linhas `[request] aborted`. Se o ambiente não subir
+   o E2E (JDK 21), tentar `curl --max-time 0.05` numa rota de render; se nenhum dos dois reproduzir, 🔒
+   com o teste unitário como prova.
+6. **Coletor real (Sentry/GlitchTip)**: 🔒 sem conta; não reprova (§11).
 
 ## 9. Critérios de aceite
 
-Formato §9.1 do guia. O `/test` cobra estes.
-
-- [ ] **Toda resposta da API carrega `x-request-id`**
-  Qualquer requisição a `apps/api`, com qualquer método e em qualquer rota, recebe um header
-  `x-request-id` com um UUID v4. Vale para o caminho feliz, para o `204` do preflight `OPTIONS`, para a
-  recusa de origem (`AUTH_FORBIDDEN_ORIGIN`, 403) e para a recusa por rate limit (`AUTH_RATE_LIMITED`,
-  429). Duas requisições seguidas recebem valores diferentes.
-
-- [ ] **O identificador enviado pelo cliente é ignorado**
-  Uma requisição com `x-request-id: qualquer-coisa` no header de entrada recebe de volta um UUID gerado
-  pelo servidor, não o valor enviado. Um valor com quebra de linha ou caracteres de controle não aparece
-  em nenhum log. Isso é deliberado: honrar o valor do cliente permitiria injetar linhas falsas na trilha.
-
-- [ ] **O browser consegue ler o identificador em requisição cross-origin**
-  `Access-Control-Expose-Headers` inclui `x-request-id` junto de `Retry-After`. Sem isso o header chega na
-  aba de rede mas fica invisível para o código, que é o comportamento documentado em
-  `apps/api/(shared)/lib/cors.ts:55-58` para o `Retry-After`.
-
-- [ ] **A mensagem de erro do painel mostra o identificador quando ele existe**
-  Um erro vindo da API produz um alerta com a mensagem traduzida seguida do identificador, no formato
-  `<mensagem> (<rótulo>: <uuid>)`, com o rótulo vindo do dicionário nos 3 idiomas. O valor mostrado é
-  idêntico ao do header `x-request-id` daquela resposta.
-
-- [ ] **Sem o identificador, a mensagem sai exatamente como antes**
-  Erro de rede (API fora do ar), erro sem resposta HTTP, ou resposta sem o header: a mensagem é a mesma
-  string de hoje, sem parênteses vazios, sem rótulo órfão e sem `null` ou `undefined` no texto. Este é o
-  caminho degradado padrão e vale em `pnpm dev` sem nenhuma configuração.
-
-- [ ] **Um erro não tratado nos três apps produz uma linha estruturada**
-  Provocar um `throw` num route handler da `apps/api`, num Server Component da `apps/app` e numa página da
-  `apps/web` produz, em cada um, uma linha `[request] failed …` no stdout com `method`, `path`,
-  `routeType` e `digest`. O processo não morre e a resposta ao usuário continua sendo a página de erro
-  normal.
-
-- [ ] **O log deliberado nunca carrega objeto de erro nem PII**
-  O helper de log aceita apenas pares `chave=valor` de tipo fechado; não há assinatura que permita passar
-  um `Error`. O teste em `packages/shared/__tests__/log.test.ts` reprova se a saída tiver mais de um
-  argumento, se contiver `@`, ou se não casar a regex ancorada. Um fluxo completo de cadastro e de
-  redefinição de senha não deixa e-mail, token nem senha no stdout.
-
-- [ ] **Os 11 pontos de `console` da `apps/api` passam pelo helper**
-  Nenhum `console.*` direto sobra em `apps/api`, exceto `instrumentation.ts:24` (aviso de boot) e
-  `app/global-error.tsx:15` (componente React). Os dois clones de mensagem estática
-  (`entity-photo.ts:61`, `account-avatar.ts:44`) passam a emitir par `chave=valor` e ficam distinguíveis
-  um do outro e por recurso.
-
-- [ ] **`/health` continua respondendo e deixa de ser pré-renderizado**
-  `GET /health` responde `200` com `{"message":"OK"}`, sem tocar o Firestore, mesmo com o banco fora do
-  ar. O módulo exporta `dynamic = "force-dynamic"`, o que impede o Next de congelar a resposta no build.
-  O contrato de corpo não muda, então o teste existente segue valendo.
-
-- [ ] **`/health/ready` distingue processo de pé de dependência viva**
-  Com o Firestore respondendo, `GET /health/ready` devolve `200` com `{ "data": { "ready": true } }`. Com
-  o Firestore inacessível ou lento além do timeout, devolve `503` com
-  `{ "error": { "code": "HEALTH_DEPENDENCY_UNAVAILABLE" } }`. A resposta de falha não diz qual dependência
-  falhou, não traz versão, não traz mensagem do driver e não traz stack.
-
-- [ ] **A prontidão não pendura a requisição**
-  Uma sonda que nunca resolve faz `/health/ready` responder `503` dentro do timeout configurado, em vez de
-  ficar aberta até o limite da plataforma. O timeout é uma constante nomeada, não um número solto no
-  handler.
-
-- [ ] **Nenhuma variável de ambiente nova é exigida**
-  Um clone limpo do repositório, com os `.env.example` copiados sem edição, sobe os três apps, passa
-  `pnpm turbo run lint typecheck test` e responde em `/health` e `/health/ready`. A feature não acrescenta
-  linha nenhuma a nenhum `.env.example`.
-
-- [ ] **Paridade de i18n nas chaves novas**
-  `HEALTH_DEPENDENCY_UNAVAILABLE` em `apiErrors` e o rótulo do identificador existem em `pt-br`, `en` e
-  `es` com a mesma estrutura. `pnpm --filter @repo/internationalization test` passa.
-
-- [ ] **Tema e responsivo**
-  O alerta de erro com o identificador é legível em light e dark, e o identificador não estoura a largura
-  do toast em viewport mobile (não quebra o layout nem é truncado sem reticências).
-
----
+1. Sem `SENTRY_DSN` (ausente ou `""`), os três apps sobem e compilam, e nenhum `fetch` sai do
+   `onRequestError` nem do webhook.
+2. Sem `SENTRY_DSN`, a linha `[request] failed` só difere da atual pelo campo `app=<api|app|web>`.
+3. Com DSN válido, um erro não tratado em cada app gera um `POST` ao endpoint de envelope com tipo, frames,
+   método, caminho sem query, `routeType`, `digest`, `requestId` e `app`.
+4. O corpo enviado nunca contém `error.message`, query string, cookie nem header além do `x-request-id`.
+5. Coletor fora do ar, lento (> 2 s) ou respondendo ≥ 400 não muda a resposta ao cliente e gera
+   `[request] collector-failed`.
+6. DSN malformado: a API avisa uma vez no boot sem ecoar o valor; nenhum envio acontece.
+7. Falha de processamento do webhook gera um evento no coletor com `scope=payments`,
+   `event=webhook-handler-failed`, `eventType` e `requestId`, e a resposta segue
+   `500 PAYMENTS_WEBHOOK_HANDLER_FAILED`. Falha de assinatura não gera evento.
+8. Erro de cliente desconectado gera só `[request] aborted …`, sem stack e sem envio.
+9. Nenhuma dependência nova em `package.json` nem no `pnpm-lock.yaml`.
+10. `.env.example` dos três apps declara `SENTRY_DSN=""` com comentário; `PRE-PRODUCTION.md` §11,
+    `SUBPROCESSORS.md` e `SETUP.md` descrevem a variável.
 
 ## 10. Blueprint técnico
 
-### 10.1 Helper de log — `packages/shared/utils/helpers/log.ts`
+### 10.1 `packages/shared/utils/helpers/errorCollector.ts` (novo)
 
-Formato herdado de `apps/api/proxy.ts:52-60` e `packages/email/index.ts:39-47`, sem inventar nada:
-`[<escopo>] <evento> chave=valor chave=valor`, uma linha, `console.warn`.
-
-```ts
-type LogScope =
-    | "security"
-    | "email"
-    | "storage"
-    | "auth-action-link"
-    | "auth"
-    | "account"
-    | "payments"
-    | "request";
-
-type LogFieldValue = string | number | boolean | null | undefined;
-
-type LogFields = Record<string, LogFieldValue>;
-
-export function logEvent(
-    scope: LogScope,
-    event: string,
-    fields?: LogFields
-): void;
-```
-
-Três propriedades que a assinatura garante, e que o teste trava:
-
-1. `LogFieldValue` não inclui `object`, então **não há como passar um `Error`**. É a diferença entre o
-   helper e a convenção por imitação, que é o argumento central da spec.
-2. Campo `undefined` ou `null` é omitido da linha, não vira `chave=undefined`. Isso permite que
-   `entity-photo.ts` e `account-avatar.ts` chamem sem `requestId` sem sujar a saída.
-3. Valor recebe sanitização para linha única: quebra de linha, retorno de carro e espaço viram `_`. Sem
-   isso, um `path` com `\n` quebra a trilha em duas linhas falsas.
-
-Roda no Edge. É `console.warn` e concatenação de string, sem `pino` e sem `AsyncLocalStorage` (D4).
-
-Exportado em `packages/shared/utils/helpers/index.ts`, em ordem alfabética entre `httpStatus` e
-`normalizeFirestoreInstant`. Importado como `@repo/shared/utils/helpers/log`, que é o especificador
-dominante no repo (34 usos do irmão `httpStatus`). Nenhuma mudança em `packages/shared/package.json`: o
-`tsconfig` resolve `@repo/*` por path.
-
-Saída de exemplo:
-
-```
-[storage] sign-url-failed resource=entity-photo requestId=3f2a1b8c-0f4a-4d0a-9e77-9f5f0a3a1c22
-[request] failed method=POST path=/entities routeType=route digest=1837465920
-```
-
-### 10.2 Request id
-
-`apps/api/(shared)/lib/request-id.ts`, novo:
+Não exportar pelo barrel `utils/helpers/index.ts`: quem usa importa pelo caminho, como já se faz com
+`requestErrorReporter` em `instrumentation.ts`. Assim o código que lê `process.env` não entra no bundle
+de cliente por acidente.
 
 ```ts
-export const REQUEST_ID_HEADER = "x-request-id";
+import { type LogFields, type LogScope, logEvent } from "./log";
 
-export const generateRequestId = (): string => crypto.randomUUID();
+export type CollectorDsnState = "absent" | "malformed" | "valid";
+type CollectorTarget = Readonly<{ endpoint: string; publicKey: string }>;
+type ErrorApp = "api" | "app" | "web";
 
-export const requestIdFrom = (req: Request): string | null =>
-    req.headers.get(REQUEST_ID_HEADER);
-```
+const COLLECTOR_TIMEOUT_MS = 2000;
+const MAX_FRAMES = 50;
+const STACK_FRAME = /^\s*at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?$/;
 
-Pseudo-diff em `apps/api/proxy.ts`:
+export function parseCollectorDsn(value: unknown): CollectorTarget | undefined;
+export function collectorDsnState(value: unknown): CollectorDsnState;
 
-```diff
-+const withRequestId = <T extends Response>(response: T, requestId: string): T => {
-+    response.headers.set(REQUEST_ID_HEADER, requestId);
-+    return response;
-+};
-+
- export default async function proxy(request: NextRequest) {
-+    const requestId = generateRequestId();
-     const origin = request.headers.get("origin");
+// pura, testável sem rede
+export function buildExceptionEnvelope(input: {
+    error: unknown;
+    app: ErrorApp;
+    method?: string;
+    path?: string;          // já sem query
+    routeType?: string;
+    digest?: string;
+    requestId?: string;
+}): string;
 
-     if (!isOriginAllowed(origin, allowedOrigins)) {
--        logBlocked("origin", request);
--        return withSecurityHeaders(withCors(refuseOrigin(request), null));
-+        logBlocked("origin", request, requestId);
-+        return withRequestId(
-+            withSecurityHeaders(withCors(refuseOrigin(request), null)),
-+            requestId
-+        );
-     }
-     …
--    return withSecurityHeaders(withCors(NextResponse.next(), origin));
-+    const forwardedHeaders = new Headers(request.headers);
-+    forwardedHeaders.set(REQUEST_ID_HEADER, requestId);
-+
-+    return withRequestId(
-+        withSecurityHeaders(
-+            withCors(
-+                NextResponse.next({ request: { headers: forwardedHeaders } }),
-+                origin
-+            )
-+        ),
-+        requestId
-+    );
- }
-```
+export function buildMessageEnvelope(input: {
+    scope: LogScope;
+    event: string;
+    fields?: LogFields;
+}): string;
 
-`forwardedHeaders.set` sobrescreve o que o cliente mandou, que é o ponto de D5.
-
-`logBlocked` passa a chamar o helper, produzindo a mesma linha de hoje mais um campo:
-
-```diff
--    console.warn(
--        `[security] blocked reason=${reason} path=${request.nextUrl.pathname} method=${request.method}`
--    );
-+    logEvent("security", "blocked", {
-+        reason,
-+        path: request.nextUrl.pathname,
-+        method: request.method,
-+        requestId,
-+    });
-```
-
-Pseudo-diff em `apps/api/(shared)/lib/cors.ts:59`:
-
-```diff
--const EXPOSED_HEADERS = "Retry-After";
-+const EXPOSED_HEADERS = "Retry-After, x-request-id";
-```
-
-### 10.3 `onRequestError`
-
-Assinatura do Next 16. Em `apps/api/instrumentation.ts`, acrescentada ao `register()` que já existe:
-
-```ts
-export const onRequestError = (
-    error: unknown,
-    request: { path: string; method: string },
-    context: { routerKind: string; routePath: string; routeType: string }
-): void => {
-    logEvent("request", "failed", {
-        method: request.method,
-        path: request.path,
-        routeType: context.routeType,
-        digest: (error as { digest?: string })?.digest,
-    });
-
-    console.error(error);
-};
-```
-
-`apps/app/instrumentation.ts` e `apps/web/instrumentation.ts` são arquivos novos com a mesma exportação e
-sem `register()`.
-
-O `console.error(error)` bruto é a exceção declarada à regra de privacidade. Justificativa em D7.
-
-### 10.4 Health e readiness
-
-`apps/api/app/(routes)/health/route.ts`:
-
-```diff
-+export const dynamic = "force-dynamic";
-+
- export const GET = () =>
-     new Response(JSON.stringify({ message: "OK" }), { status: 200 });
-```
-
-`apps/api/app/(routes)/health/ready/route.ts`, novo:
-
-```ts
-export const dynamic = "force-dynamic";
-
-const PROBE_TIMEOUT_MS = 2000;
-
-export const GET = async (): Promise<Response> => {
-    const ready = await probeDatabase(PROBE_TIMEOUT_MS);
-
-    if (!ready) {
-        return Response.json(
-            { error: { code: "HEALTH_DEPENDENCY_UNAVAILABLE" } },
-            { status: HTTP_STATUS.SERVICE_UNAVAILABLE }
-        );
+async function sendEnvelope(body: string): Promise<void> {
+    const target = parseCollectorDsn(process.env.SENTRY_DSN);
+    if (!target) return;
+    try {
+        const response = await fetch(target.endpoint, {
+            method: "POST",
+            headers: {
+                "content-type": "application/x-sentry-envelope",
+                "x-sentry-auth": `Sentry sentry_version=7, sentry_key=${target.publicKey}, sentry_client=repo-shared/1.0`,
+            },
+            body,
+            signal: AbortSignal.timeout(COLLECTOR_TIMEOUT_MS),
+        });
+        if (!response.ok) logEvent("request", "collector-failed", { reason: "status", status: response.status });
+    } catch (error) {
+        const reason = (error as { name?: string } | null)?.name === "TimeoutError" ? "timeout" : "network";
+        logEvent("request", "collector-failed", { reason });
     }
+}
 
-    return Response.json({ data: { ready: true } }, { status: HTTP_STATUS.OK });
-};
+export async function captureRequestError(input: Parameters<typeof buildExceptionEnvelope>[0]): Promise<void>;
+// = if (!parseCollectorDsn(...)) return; await sendEnvelope(buildExceptionEnvelope(input))
+
+export async function alertEvent(scope: LogScope, event: string, fields?: LogFields): Promise<void>;
+// = logEvent(scope, event, fields); then same guard + sendEnvelope(buildMessageEnvelope(...))
 ```
 
-`probeDatabase` vive em `apps/api/(shared)/lib/readiness.ts`, faz `Promise.race` entre uma leitura barata
-do Firestore e um timer, engole o erro (`catch` sem binding, no idioma de `packages/email/index.ts:126`) e
-devolve `boolean`. Emite `logEvent("request", "readiness-failed", { reason })` com `reason` de vocabulário
-fechado (`"timeout"` ou `"probe-error"`), nunca a mensagem do driver.
+O guard de DSN vem **antes** de montar o envelope, para que o modo degradado não gaste nem o parse do stack.
 
-Payloads:
+Forma do envelope (três linhas separadas por `\n`):
 
-```jsonc
-// GET /health           → 200
-{ "message": "OK" }
-
-// GET /health/ready     → 200
-{ "data": { "ready": true } }
-
-// GET /health/ready     → 503
-{ "error": { "code": "HEALTH_DEPENDENCY_UNAVAILABLE" } }
+```text
+{"event_id":"<32 hex>","sent_at":"<ISO>"}
+{"type":"event"}
+{"event_id":"<32 hex>","timestamp":<segundos>,"platform":"node","level":"error",
+ "environment":"<VERCEL_ENV || NODE_ENV>","release":"<VERCEL_GIT_COMMIT_SHA, se houver>",
+ "transaction":"GET /pt-br/admin",
+ "tags":{"app":"app","routeType":"render","method":"GET","requestId":"…","digest":"…"},
+ "exception":{"values":[{"type":"TypeError","stacktrace":{"frames":[
+   {"function":"…","filename":"…","lineno":1,"colno":2,"in_app":true}]}}]}}
 ```
 
-### 10.5 i18n
+- `event_id`: `crypto.randomUUID().replaceAll("-", "")`.
+- `type`: `error.name` quando for `Error`; `"NonError"` para string, `null` e afins.
+- `frames`: só linhas `at …` do stack, invertidas (o protocolo espera a mais antiga primeiro), no máximo
+  `MAX_FRAMES`; `in_app = !filename.includes("node_modules")`.
+- Sem `value` na exceção (é onde a mensagem iria). Sem `request.headers`, sem `user`.
+- `buildMessageEnvelope`: `level:"error"`, `message:{"formatted":"[payments] webhook-handler-failed"}`,
+  `tags:{"scope":"payments","event":"webhook-handler-failed"}`, `extra:<fields sem undefined/null>`,
+  `fingerprint:["payments","webhook-handler-failed"]` (um alerta por tipo de falha, não por `requestId`).
+- `release` e `environment` ausentes quando a variável não existe, em vez de string vazia (use `||`).
 
-Mesma estrutura nos 3 blocos de
-`packages/internationalization/translations/packages/shared/utils.ts` (`pt-br` em `:2`, `en` em `:76`,
-`es` em `:146`):
-
-```
-packages.utils
-├── error
-│   └── requestIdLabel     ← nova
-└── apiErrors
-    └── HEALTH_DEPENDENCY_UNAVAILABLE   ← nova
-```
-
-| Chave | pt-br | en | es |
-|---|---|---|---|
-| `error.requestIdLabel` | `Código do erro` | `Error code` | `Código del error` |
-| `apiErrors.HEALTH_DEPENDENCY_UNAVAILABLE` | `O serviço está indisponível no momento.` | `The service is unavailable right now.` | `El servicio no está disponible en este momento.` |
-
-O rótulo é um substantivo, não uma frase com placeholder, porque o dicionário do repo não tem motor de
-interpolação. A composição fica no código.
-
-### 10.6 `FormattedError` e `handleClientError`
-
-Pseudo-diff em `packages/shared/utils/helpers/formattedError.ts`, espelhando `formatRetryAfter`
-(`:90-102`):
+### 10.2 `packages/shared/utils/helpers/requestErrorReporter.ts`
 
 ```diff
-     retryAfterSeconds: number | null;
-+    requestId: string | null;
++import { captureRequestError } from "./errorCollector";
+ import { logEvent } from "./log";
+ import { REQUEST_ID_HEADER } from "./request-id";
  …
-         this.retryAfterSeconds = this.formatRetryAfter(error);
-+        this.requestId = this.formatRequestId(error);
-+    }
++const CLIENT_DISCONNECT_MESSAGES = new Set([
++    "The destination stream errored while writing data.",
++    "The destination stream closed early.",
++]);
++const CLIENT_DISCONNECT_NAMES = new Set(["AbortError", "ResponseAborted"]);
 +
-+    private formatRequestId(error: unknown): string | null {
-+        if (!axios.isAxiosError(error)) {
-+            return null;
++function isClientDisconnect(error: unknown): boolean {
++    if (!(error instanceof Error)) return false;
++    return CLIENT_DISCONNECT_NAMES.has(error.name) || CLIENT_DISCONNECT_MESSAGES.has(error.message);
++}
++
+-export function reportRequestError(error, request, context): void {
+-    logEvent("request", "failed", { … });
+-    console.error(error);
+-}
++export function createRequestErrorReporter(app: "api" | "app" | "web") {
++    return async function reportRequestError(error: unknown, request: ErrorRequest, context: ErrorContext): Promise<void> {
++        const fields = {
++            app,
++            method: request?.method,
++            path: pathWithoutQuery(request?.path),
++            routeType: context?.routeType,
++            requestId: headerValue(request?.headers, REQUEST_ID_HEADER),
++        };
++        if (isClientDisconnect(error)) {
++            logEvent("request", "aborted", fields);
++            return;
 +        }
-+        const value = error.response?.headers?.["x-request-id"];
-+        return typeof value === "string" && value.length > 0 ? value : null;
-     }
++        const digest = (error as { digest?: string } | null)?.digest;
++        logEvent("request", "failed", { ...fields, digest });
++        console.error(error);
++        await captureRequestError({ error, digest, ...fields });
++    };
++}
 ```
 
-Pseudo-diff em `packages/shared/utils/helpers/handleClientError.ts`:
+A ordem dos campos da linha `failed` muda só pela inclusão de `app` no começo; `digest` continua antes do
+`requestId` se o `/develop` mantiver a ordem atual (`method, path, routeType, digest, requestId`), que é o
+preferível para não quebrar grep de quem já opera. O comentário de topo (`:33-38`) é ajustado para dizer
+por que o objeto vai ao stdout e não ao coletor (a mensagem pode carregar dado pessoal), sem citar o fluxo.
+
+Por que mensagem e não `instanceof` de classe: o React cria um `Error` comum com essas mensagens (§1.2).
+Por que a linha `aborted` e não silêncio: mantém a contagem visível sem stack nem alerta (Q5).
+
+### 10.3 Os três `instrumentation.ts`
 
 ```diff
- export function handleClientError(error: unknown): string {
-     if (error instanceof FormattedError) {
--        return error.message;
-+        if (!error.requestId) {
-+            return error.message;
-+        }
-+        const label = error.translations?.packages.utils.error.requestIdLabel;
-+        return `${error.message} (${label}: ${error.requestId})`;
+-import { reportRequestError } from "@repo/shared/utils/helpers/requestErrorReporter";
++import { createRequestErrorReporter } from "@repo/shared/utils/helpers/requestErrorReporter";
+ …
+-export const onRequestError: Instrumentation.onRequestError = reportRequestError;
++export const onRequestError: Instrumentation.onRequestError = createRequestErrorReporter("api"); // "app" | "web"
+```
+
+Só em `apps/api/instrumentation.ts`, dentro de `prepareServer` (`:59-74`), ao lado de
+`warnOnDisabledRateLimit()`:
+
+```ts
+import { collectorDsnState } from "@repo/shared/utils/helpers/errorCollector";
+
+function warnOnMalformedCollectorDsn(): void {
+    if (collectorDsnState(process.env.SENTRY_DSN) === "malformed") {
+        console.error("[request] error reporting is DISABLED (SENTRY_DSN is set but is not a valid DSN).");
+    }
+}
+```
+
+Ausência não avisa: coletor é opt-in e não protege nada, diferente do rate limit. `apps/app` e `apps/web`
+não ganham `register` só para isso (mudança mínima).
+
+### 10.4 Webhook de pagamento
+
+`apps/api/app/(routes)/webhooks/payments/route.ts`:
+
+```diff
+-import { logEvent } from "@repo/shared/utils/helpers/log";
++import { alertEvent } from "@repo/shared/utils/helpers/errorCollector";
++import { logEvent } from "@repo/shared/utils/helpers/log";
+ …
+     } catch {
+-        logEvent("payments", "webhook-handler-failed", {
++        await alertEvent("payments", "webhook-handler-failed", {
+             eventType: event.type,
+             requestId,
+         });
+         return handlerFailed();
      }
--    console.error("Error", error);
-+    logEvent("request", "client-error");
-     return "Um erro inesperado aconteceu";
- }
 ```
 
-A troca do `console.error("Error", error)` da linha 7 vem de brinde: é o único `console` de
-`packages/shared` e ele hoje despeja o objeto de erro, exatamente o que `logPrivacy.test.ts` reprova uma
-camada abaixo. Sem `error` na saída, o caso vira contagem, não investigação, o que é aceitável porque este
-ramo só é alcançado por erro que não é `FormattedError`.
+`logEvent` continua importado (outros sete usos no arquivo). A falha de assinatura (`:314`) fica como
+log: é tentativa de terceiro ou configuração, não falha do produto, e alertar ali convida ruído.
 
-### 10.7 Os 11 call sites da `apps/api`
+### 10.5 Env e configuração
 
-| Arquivo:linha | Hoje | Vira |
-|---|---|---|
-| `proxy.ts:57` | conforme | `logEvent("security", "blocked", { reason, path, method, requestId })` |
-| `(shared)/lib/auth-action-links.ts:25` | conforme | `logEvent("auth-action-link", "refused", { kind, code })` |
-| `(shared)/lib/storage.ts:81` | conforme | `logEvent("storage", "delete-failed", { path })` |
-| `(shared)/lib/entity-photo.ts:61` | semiconforme | `logEvent("storage", "sign-url-failed", { resource: "entity-photo" })` |
-| `(shared)/lib/account-avatar.ts:44` | semiconforme | `logEvent("storage", "sign-url-failed", { resource: "avatar" })` |
-| `app/(routes)/auth/password/reset-request/route.ts:41` | semiconforme, passa `error` | `logEvent("auth", "reset-request-delivery-failed", { requestId })` |
-| `app/(routes)/auth/password/reset/route.ts:51` | não conforme, passa `error` | `logEvent("auth", "session-revoke-failed", { requestId })` |
-| `app/(routes)/auth/sign-up/route.ts:38` | não conforme, `console.error(profileErr)` | `logEvent("auth", "profile-create-failed", { requestId })` |
-| `app/(routes)/users/route.ts:71` | não conforme, `console.error(profileErr)` | `logEvent("account", "profile-create-failed", { requestId })` |
-| `app/(routes)/webhooks/payments/route.ts:59` | não conforme | `logEvent("payments", "webhook-unhandled-event", { eventType: event.type })` |
-| `app/(routes)/webhooks/payments/route.ts:65` | não conforme, passa `error` | `logEvent("payments", "webhook-failed", { requestId })` |
+`.env.example` dos três apps, junto do `ARCJET_KEY`:
 
-Os três primeiros são troca mecânica: a linha de saída fica byte a byte igual à de hoje, fora o campo
-`requestId` no `proxy.ts`. Entram porque o objetivo do helper é fechar a porta, e deixar três chamadas
-cruas ao lado dele reabre a imitação como caminho aceitável.
-
-`entity-photo.ts` e `account-avatar.ts` deixam de ser indistinguíveis por causa do campo `resource`, que é
-o defeito nomeado pela spec (`account-avatar.ts:44` é clone de `entity-photo.ts:61`).
-
-Nos handlers de rota, `requestId` vem de `requestIdFrom(req)`. Nos módulos de `(shared)/lib/` que não
-recebem a requisição, o campo é omitido.
-
-### 10.8 Árvore de arquivos
-
-```
-packages/shared/
-  utils/helpers/log.ts                      ← novo
-  utils/helpers/index.ts                    ← + export
-  utils/helpers/formattedError.ts           ← + requestId
-  utils/helpers/handleClientError.ts        ← + sufixo
-  __tests__/log.test.ts                     ← novo
-  __tests__/formattedErrorRequestId.test.ts ← novo
-
-apps/api/
-  (shared)/lib/request-id.ts                ← novo
-  (shared)/lib/readiness.ts                 ← novo
-  (shared)/lib/cors.ts                      ← EXPOSED_HEADERS
-  (shared)/lib/storage.ts                   ← logEvent
-  (shared)/lib/entity-photo.ts              ← logEvent
-  (shared)/lib/account-avatar.ts            ← logEvent
-  (shared)/lib/auth-action-links.ts         ← logEvent
-  proxy.ts                                  ← request id + logEvent
-  instrumentation.ts                        ← + onRequestError
-  app/(routes)/health/route.ts              ← force-dynamic
-  app/(routes)/health/ready/route.ts        ← novo
-  app/(routes)/auth/sign-up/route.ts        ← logEvent
-  app/(routes)/auth/password/reset/route.ts ← logEvent
-  app/(routes)/auth/password/reset-request/route.ts ← logEvent
-  app/(routes)/users/route.ts               ← logEvent
-  app/(routes)/webhooks/payments/route.ts   ← logEvent
-  __tests__/requestId.test.ts               ← novo
-  __tests__/healthReady.test.ts             ← novo
-  __tests__/health.test.ts                  ← estender
-  __tests__/corsOrigin.test.ts              ← estender
-  __tests__/instrumentation.test.ts         ← estender
-
-apps/app/instrumentation.ts                 ← novo
-apps/web/instrumentation.ts                 ← novo
-
-packages/internationalization/
-  translations/packages/shared/utils.ts     ← 2 chaves × 3 idiomas
+```dotenv
+# Optional. A Sentry-compatible DSN (Sentry, GlitchTip). Without it, unhandled server
+# errors stay in stdout only, as before. Sent: error type, stack frames, method, path
+# without query, request id. Never the error message, headers, body or user.
+SENTRY_DSN=""
 ```
 
-### 10.9 Ordem de implementação e de commit
+Nenhuma variável obrigatória nova. Nada no `turbo.json` (env é lida em runtime; `envMode: "loose"`).
 
-1. `feat(shared): structured log helper with a privacy test`
-2. `feat(shared): expose the request id on FormattedError`
-3. `feat(api): generate and return a request id on every response`
-4. `feat(api): report unhandled errors through the structured logger`
-5. `feat(api): add a readiness probe and pin health to dynamic rendering`
-6. `refactor(api): route every deliberate log through the shared helper`
-7. `feat(app): report unhandled errors through the structured logger`
-8. `feat(web): report unhandled errors through the structured logger`
-9. `feat(internationalization): add the readiness error code and the request id label`
-10. `docs(features): observability-logging`
+### 10.6 Documentação
 
-Testes acompanham o commit da funcionalidade que cobrem. A branch é do `revisor-codigo`; este plano não
-nomeia nem cria nenhuma.
+- `docs/PRE-PRODUCTION.md` §11, segundo item: trocar "Plugar um coletor de erro…" por "Definir
+  `SENTRY_DSN` nos três projetos" com os passos da §11 deste plano; manter os demais itens intactos.
+- `docs/SUBPROCESSORS.md`: linha 10 na lista (Sentry ou compatível; finalidade: alertar erro de servidor;
+  dado que sai: tipo do erro, frames, método, caminho sem query, request id, nome do app; opcional
+  (`SENTRY_DSN`); onde: `errorCollector.ts`) e linha 10 na tabela de região/DPA com `[FORK]` para região
+  e DPA (não pesquisados nesta rodada; nada de número sem fonte).
+- `docs/SETUP.md`, junto da seção do Arcjet (`:124-125`): uma entrada para `SENTRY_DSN`.
 
-### 10.10 Env e configuração
+### 10.7 Árvore de arquivos
 
-**Nenhuma variável de ambiente nova.** Nenhuma linha nova em nenhum `.env.example`. Um fork que clona o
-repo e copia os `.env.example` sem editar nada recebe a feature inteira funcionando: identificador de
-requisição, logs estruturados, gancho de erro e readiness. A parte que exige conta de provedor foi cortada
-(D1), e é exatamente por isso que não sobrou env para configurar.
+```text
+packages/shared/utils/helpers/errorCollector.ts          novo
+packages/shared/utils/helpers/requestErrorReporter.ts    alterado
+packages/shared/__tests__/errorCollector.test.ts         novo
+packages/shared/__tests__/requestErrorReporter.test.ts   novo
+apps/api/instrumentation.ts                              alterado
+apps/api/app/(routes)/webhooks/payments/route.ts         alterado
+apps/api/__tests__/instrumentation.test.ts               alterado
+apps/api/__tests__/paymentsWebhookRoute.test.ts          alterado
+apps/api/.env.example                                    alterado
+apps/app/instrumentation.ts                              alterado
+apps/app/.env.example                                    alterado
+apps/app/__tests__/instrumentationRequestError.test.ts   alterado se a asserção da linha quebrar
+apps/web/instrumentation.ts                              alterado
+apps/web/.env.example                                    alterado
+apps/web/__tests__/instrumentationRequestError.test.ts   alterado se a asserção da linha quebrar
+docs/PRE-PRODUCTION.md · docs/SUBPROCESSORS.md · docs/SETUP.md
+```
 
----
+### 10.8 Ordem de implementação e de commit
+
+1. `feat(shared): send unhandled errors to an optional Sentry-compatible collector`:
+   `errorCollector.ts` + teste.
+2. `fix(shared): log client disconnects as aborted instead of failed`: detecção no
+   `requestErrorReporter.ts` + teste. (Pode ir junto do 1 se separar exigir `git add -p`; registrar.)
+3. `feat(api): report collector misconfiguration and alert on webhook handler failures`:
+   `instrumentation.ts`, webhook, testes, `.env.example`.
+4. `feat(app): tag request errors with the app name`: `instrumentation.ts`, `.env.example`, teste.
+5. `feat(web): tag request errors with the app name`: idem.
+6. `docs: document SENTRY_DSN`: `PRE-PRODUCTION.md`, `SUBPROCESSORS.md`, `SETUP.md`.
+7. `docs(features): observability-logging`: artefatos, por último (inclui o `fatia-1/` movido).
+
+Sem SDK e sem i18n nesta fatia.
 
 ## 11. Pré-requisitos manuais de infra
 
-Nada aqui bloqueia o `/develop` nem reprova o `/test`. São passos de console de provedor, e entram em
-[`docs/PRE-PRODUCTION.md`](../../../PRE-PRODUCTION.md) como pendência.
+Nenhum deles bloqueia a entrega, e o `/test` não reprova por eles: marca 🔒.
 
-1. **Apontar o health check da plataforma para `/health/ready`.** Vercel, Cloud Run ou o uptime check
-   escolhido. Hoje nada consulta essas rotas: criá-las não faz ninguém ser avisado.
-2. **Plugar um coletor de erro no `onRequestError` dos três apps.** O gancho existe e emite a linha
-   estruturada; quem quiser notificação (Sentry, Better Stack, Axiom) acrescenta a chamada dentro dele e
-   traz a env do provedor. É decisão de fork, com custo de conta, e está fora deste corte por D1.
-3. **Conferir a retenção de log da plataforma de deploy.** No free tier da Vercel os logs de runtime
-   duram cerca de uma hora, o que basta para investigar um incidente em andamento e não basta para um
-   post-mortem do dia seguinte. Este número precisa ser verificado no painel antes de virar afirmação:
-   nenhuma fonte com data foi consultada para ele neste plano.
-4. **Decidir o destino do cron órfão.** `apps/api/vercel.json:4-9` agenda `/cron/keep-alive`, rota que não
-   existe. Fica fora do corte (seção 12), mas quem for para produção precisa ou criar a rota, ou apontar o
-   cron para `/health`, ou remover a entrada.
+1. **Conta num coletor compatível** (Sentry com free tier, ou GlitchTip hospedado ou próprio) e um projeto.
+   Um DSN para os três apps basta, porque o evento leva a tag `app`; um projeto por app também funciona.
+2. **`SENTRY_DSN` em produção** nos três projetos da plataforma (Vercel: `api`, `app`, `web`). Variável de
+   servidor, sem `NEXT_PUBLIC_`. Redeploy depois de definir.
+3. **Regra de alerta** no coletor (e-mail ou Slack em issue nova). Sem ela o evento é registrado e ninguém
+   é avisado, que é o problema que a spec descreve.
+4. **DPA e região** do coletor registrados em `docs/SUBPROCESSORS.md` (`[FORK]`).
+5. **Opcional:** upload de source map, se o fork quiser frames legíveis (exige `sentry-cli` no build;
+   fora do corte).
 
----
+Vão para `docs/PRE-PRODUCTION.md` §11 pelo `/develop` (§10.6).
 
 ## 12. Achados fora do corte
 
-Dívida adjacente encontrada no caminho. Nenhuma entra em commit desta tarefa.
-
-| Achado | Onde | Por que fica fora |
-|---|---|---|
-| Não há ponto único de captura de erro na API; um `throw` num handler vira 500 sem `error.code` | `app/(guards)/admin.ts:79`, `common-panel.ts:91` | Envolver os guards em `try/catch` muda o contrato de erro de toda rota autenticada. Raio grande demais para esta tarefa, e a spec não pede |
-| `packages/auth/server.ts:191,204,220,263,276` logam o objeto de erro sem prefixo | `packages/auth` | D3. Pacote de integração no caminho de sessão dos três apps |
-| Cron agendado para rota inexistente | `apps/api/vercel.json:4-9` | Mudança mínima. Registrado em §11.4 |
-| Webhook de pagamento usa envelope `{ message, ok }` e ecoa o evento Stripe inteiro na resposta de sucesso | `app/(routes)/webhooks/payments/route.ts:30,63,74` | Mudar o contrato de resposta de um webhook é assunto de `payments`, não de observabilidade |
-| Guards respondem `401`/`403` com número literal em vez de `HTTP_STATUS` | `admin.ts:34-50`, `common-panel.ts:36-50` | Cosmético, fora da tarefa |
-
----
+- `import-in-the-middle` e `require-in-the-middle` seguem declarados e nunca importados
+  (`apps/app/package.json`, ver spec). Continuam peso morto; removê-los mexe no lockfile. **Continua aberto.**
+- `packages/email` mantém `logEmail` duplicado do `logEvent` e `provider-error` colapsa três falhas
+  (spec, "O que segue aberto"). **Continua aberto**, sem relação com o envio.
+- Os `console` crus de boot em `apps/api/instrumentation.ts:21,35,42` e o `global-error.tsx` da API
+  (spec, Histórico). **Continua aberto.**
 
 ## 13. Decisões tomadas sem perguntar
 
-A rodada é autônoma. Cada decisão traz a alternativa descartada e o critério.
-
-**D1. Sem serviço gerenciado de coleta de erro.**
-A spec recomenda "serviço gerenciado, opt-in por env", e `.claude/cycle-policy.md:40-43` diz para não
-adotar serviço pago nem dependência nova sem passar pelo relatório, implementando com o que já existe e
-registrando a alternativa paga como pergunta. A política vence a escada de decisão. Adotado: gancho nativo
-`onRequestError` do Next 16 (zero dependência) escrevendo no stdout, que Vercel e Cloud Run já coletam e
-indexam. Descartado: `@sentry/nextjs` mais conta Sentry. O custo honesto da escolha é que **ninguém é
-notificado**: a trilha passa a existir e a ser consultável, mas alguém ainda precisa ir olhar. Vira
-pergunta em aberto.
-
-**D2. Helper em `packages/shared`, não em cada app.**
-A política manda manter escopo em `apps/*`. Log não é domínio de produto, é utilitário transversal, e
-`@repo/shared` já hospeda `HTTP_STATUS`, `handleClientError` e `FormattedError`. Descartado: uma cópia por
-app, que recria o defeito que a spec documenta.
-
-**D3. Migrar 11 call sites, não 24.**
-Critério declarado: **migra todo `console.*` de `apps/api` que não seja aviso de boot nem componente
-React.** Dá 11 de 13. Fica de fora `instrumentation.ts:24` (roda antes de tudo e a mensagem é instrução
-para humano, não evento) e `app/global-error.tsx:15` (componente React, já gateado por `NODE_ENV`).
-Descartado: migrar os 24, incluindo `packages/auth/server.ts` (5 chamadas no caminho de sessão dos três
-apps) e os logs de cliente. O corte de MVP da spec nomeia "webhook de pagamento, criação de perfil"; este
-plano entrega isso mais os dois clones de storage e os dois logs de senha que passam o objeto de erro,
-porque são o argumento de privacidade que a própria spec levanta. Um app inteiro é uma fronteira que dá
-para verificar por grep; "os pontos críticos" não é.
-
-**D4. Sem `pino`, sem `AsyncLocalStorage`.**
-A prática 7 da nota de pesquisa recomenda os dois. `pino` é dependência nova e não roda no Edge, e
-`apps/api/proxy.ts` roda no Edge. `AsyncLocalStorage` também não roda no Edge, e passar o identificador
-explícito custa um parâmetro por call site. Descartado: contexto implícito, que é o caso geral e cobra
-complexidade antes do segundo caso de uso.
-
-**D5. O identificador de entrada não é honrado.**
-Adotado: o proxy sempre gera e sempre sobrescreve. Descartado: aceitar `x-request-id` do cliente para
-correlacionar app e API. Dois motivos. Correlacionar entre apps é tracing distribuído, que a spec pôs
-fora do corte; e um valor vindo do browser precisa de validação estrita contra injeção de linha no log,
-que é superfície nova para um ganho fora do corte.
-
-**D6. A sonda de prontidão não usa o `BaseRepository`.**
-Adotado: `apps/api/(shared)/lib/readiness.ts` com uma leitura barata direta e `Promise.race` contra um
-timeout nomeado. Descartado: `userRepository.list()` ou equivalente, que carrega documentos reais e faz o
-readiness custar proporcional ao tamanho da coleção (o `BaseRepository` não tem `limit`, conforme o guia
-§2.2).
-
-**D7. `onRequestError` emite o objeto de erro; log deliberado não.**
-A fronteira, escrita para quem for editar depois: **log deliberado de caminho conhecido só carrega campos
-de vocabulário fechado; erro não tratado carrega o erro.** O motivo é que o objeto de erro de um caminho
-conhecido tem PII conhecida (`packages/email/index.ts:126-127` descarta a mensagem do provedor justamente
-porque ela traz o endereço do destinatário), enquanto um erro não tratado já é impresso no stdout pelo
-Next de qualquer forma. O gancho não acrescenta exposição, acrescenta correlação. Descartado: suprimir o
-erro também no `onRequestError`, que deixaria o corte sem nada para investigar e contrariaria o primeiro
-item do corte de MVP da spec.
-
-**D8. O identificador entra em `@repo/shared`, não no `packages/sdk`.**
-A spec previa o SDK. A medição mostrou que `packages/sdk/src/client/base.ts:72-79` propaga o erro do axios
-intocado de propósito, e que quem lê a resposta de erro é `FormattedError`. Descartado: interceptor de
-resposta no SDK, que é global por instância e fixaria comportamento para todos os consumidores.
-
-**D9. O sufixo do identificador entra em `handleClientError`.**
-Uma linha cobre todo erro do painel, porque `handleClientError` é o ponto por onde todo erro passa antes
-do `errorAlert`. Descartado: renderizar num componente novo de erro, que exigiria tocar cada `useXCrud`.
-Descartado também: embutir o sufixo dentro de `FormattedError.message`, que mudaria a string que os testes
-existentes comparam.
-
----
+| # | decisão | degrau | alternativa descartada |
+|---|---------|--------|------------------------|
+| D1 | Envio por `fetch` no protocolo de envelope do Sentry, sem SDK | política (sem dependência nova) + spec ("Sentry ou similar") | `@sentry/nextjs`: dependência nova, `withSentryConfig` nos três `next.config`, setup próprio de OpenTelemetry (prática 6) e cota de trace |
+| D2 | Variável `SENTRY_DSN` | padrão de mercado; GlitchTip aceita o mesmo nome | `ERROR_COLLECTOR_DSN`: neutro, mas obriga quem segue a doc do provedor a traduzir |
+| D3 | Helper em `packages/shared`, fora do barrel | precedente da fatia 1 (o `requestErrorReporter` já mora lá) | um helper por app: triplica o código e a chance de divergir |
+| D4 | DSN lido de `process.env` em runtime, fora do `createEnv` | padrão `readArcjetKey` | validar no `env.ts`: DSN errado derrubaria build e boot de uma feature opcional |
+| D5 | Malformado avisa no boot da API; ausente não avisa | padrão `ARCJET_KEY` adaptado | avisar ausência como o rate limit: ruído em todo dev local, e coletor não é proteção |
+| D6 | Fábrica `createRequestErrorReporter(app)` com tag `app` | menor raio que ainda deixa um DSN servir os três apps | manter a assinatura e exigir um DSN por app |
+| D7 | Envio aguardado com teto de 2 s e falha engolida | o Next aguarda o gancho (`base-server.js:439`); serverless pode congelar promessa solta | fire-and-forget: evento perdido em função serverless |
+| D8 | Só `webhook-handler-failed` vira alerta | sinal de pronto da spec; menor raio | promover todos os `logEvent` de falha: muda o volume sem decisão de produto (Q4) |
+| D9 | Desconexão detectada por mensagem e nome, e registrada como `[request] aborted` | o React não dá nome próprio ao erro (§1.2) | filtrar no `proxy.ts` da API, como a fila antiga sugeria: o ruído vem do render da `app`, não do proxy da API |
+| D10 | Artefatos da fatia 1 movidos para `fatia-1/` (sem `git mv`, para não preparar nada no índice) | pedido do orquestrador de preservar histórico; `/develop` lê `analyze/plan.md` | pasta nova `observability-logging-slice-2`: a spec aponta `feature: observability-logging` e o `/spec --close` arquiva em `docs/features/<slug>/spec.md` |
 
 ## 14. Perguntas em aberto
 
-Todas foram decididas para a rodada seguir. Cada uma traz o que foi adotado.
+Todas com opção adotada; nenhuma bloqueia o `/develop`.
 
-1. **Adotar Sentry (ou equivalente gerenciado) agora?**
-   Opções: (a) adotar, opt-in por `SENTRY_DSN` ausente, no padrão do `ARCJET_KEY`; (b) só a costura, sem
-   serviço. **Adotado: (b)**, por `.claude/cycle-policy.md:40-43`. O que se perde é a notificação: a
-   trilha existe, mas ninguém é avisado. Se a resposta for (a), o trabalho incremental é pequeno, porque
-   o `onRequestError` já é o lugar onde o SDK do Sentry entra, e a armadilha de conflito com
-   `@vercel/otel` (prática 6) só aparece aí.
-
-2. **Migrar os 5 `console.error` de `packages/auth/server.ts`?**
-   É o ponto com maior chance de PII no repo (objeto de erro num pacote de autenticação), e ficou fora por
-   raio de impacto (D3). **Adotado: fora do corte**, registrado como achado na seção 12. Se a resposta for
-   migrar, é um commit isolado de 5 linhas em um arquivo só.
-
-3. **Mostrar o identificador ao usuário final?**
-   A spec recomenda que sim. **Adotado: sim**, sufixado à mensagem do alerta, nunca junto de detalhe
-   interno da falha (D9). O identificador é um UUID sem informação derivada do usuário.
-
-4. **O que fazer com o cron órfão `/cron/keep-alive`?**
-   **Adotado: nada nesta tarefa**, por mudanças mínimas. Registrado em §11.4 e na seção 12. A correção
-   natural é apontar o cron para `/health`, que passa a existir de forma dinâmica e serve de keep-alive
-   sem rota extra.
+- **Q1. SDK oficial ou `fetch`?** Opções: (a) `fetch` no protocolo de envelope; (b) `@sentry/nextjs`.
+  **Adotada: (a)**, pela política de dependência e para não entrar no conflito de OpenTelemetry. Custo:
+  sem breadcrumbs, sem source map automático, sem erro de navegador. Reavaliar se o fork quiser essas três.
+- **Q2. Enviar `error.message` ao coletor?** Opções: (a) não, só tipo e frames, com o `requestId` levando
+  à mensagem no log da plataforma; (b) sim, aceitando o coletor como destino de dado pessoal.
+  **Adotada: (a)**, pelo precedente do expurgo de conta e pelo risco da spec. Custo: o operador abre o log
+  para ler a mensagem.
+- **Q3. "Contexto do usuário" do item 1 do corte.** Opções: (a) nenhum identificador de pessoa, só
+  `requestId`; (b) uid decodificado do cookie de sessão no gancho. **Adotada: (a)**: o gancho não recebe
+  sessão e o uid é dado pessoal pseudônimo. O `/spec --close` deve registrar o item como entregue com essa
+  leitura.
+- **Q4. Quais falhas tratadas viram alerta?** Opções: (a) só `webhook-handler-failed`; (b) também
+  `session-revoke-failed`, `invitation-delivery-failed`, `emit-failed`, `password-unlink-email-restore-failed`
+  e afins. **Adotada: (a)**. Promover outro é trocar `logEvent` por `alertEvent` no call site.
+- **Q5. Desconexão: linha curta ou silêncio?** Opções: (a) `[request] aborted` sem stack; (b) não logar.
+  **Adotada: (a)**: mantém a contagem visível para quem investiga cancelamento real.
+- **Q6. Erro de navegador.** Opções: (a) fora desta fatia; (b) DSN público + envio do `global-error` +
+  `connect-src` na CSP + consentimento. **Adotada: (a)**.
+- **Q7. Nome da variável.** Opções: `SENTRY_DSN` ou `ERROR_COLLECTOR_DSN`. **Adotada: `SENTRY_DSN`** (D2).
