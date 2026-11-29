@@ -18,7 +18,7 @@ updated: 2026-11-29
 > **Resumo**
 > - **O quê:** política de senha, sessões ativas com encerramento seletivo e segundo fator (TOTP) opcional com códigos de recuperação.
 > - **Por quê:** a conta valia só o que valia a senha, e o usuário não via nem controlava onde estava conectado.
-> - **Status:** `done` (6 de 6 itens). Fatias 1 e 2 em `main` pelas PRs #29 e #39; a fatia 3 fechou em 2026-11-29 na branch `feat/cycle-remaining-specs`, aguardando merge · valor médio · esforço M · confianca
+> - **Status:** `done` (6 de 6 itens). Fatias 1 e 2 em `main` pelas PRs #29 e #39; a fatia 3 fechou em 2026-11-29 na branch `feat/cycle-remaining-specs`, mergeada em `main` pela PR #82 (`ce3f847`, 2026-11-29) · valor médio · esforço M · confianca
 > - **Próximo passo:** nenhum nesta spec. O segundo fator só vale no fork que define `AUTH_SECOND_FACTOR_KEY`, e fica um risco residual registrado no `docs/PRE-PRODUCTION.md`, item 21 (ver "Conferência da entrega")
 
 ## Problema
@@ -267,7 +267,7 @@ eficácia.
       (P4).
 - [x] **Segundo fator opcional**, ativável pelo usuário, exigido no login quando ativo — **e entregue
       junto com códigos de recuperação**, porque sem eles o recurso vira fila de suporte.
-      ✅ **Entregue pela fatia 3 (branch `feat/cycle-remaining-specs`, 2026-11-29), aguardando merge.** TOTP
+      ✅ **Entregue pela fatia 3 (branch `feat/cycle-remaining-specs`, 2026-11-29), mergeada em `main` pela PR #82 (`ce3f847`, 2026-11-29).** TOTP
       próprio na API, não o do Identity Platform. Evidência na seção "Conferência da entrega".
 - [x] Tudo **opt-in**: um fork que não ativa segundo fator continua subindo, buildando e funcionando como
       hoje.
@@ -318,7 +318,7 @@ e **não** é arquivada.
 |-------|----------------|----------|
 | 1 — política de senha | item 4 | ✅ **entregue** pela PR #29 (`597f641`), mergeada em 2026-09-26 com CI verde no SHA de merge. Evidência no item 4 acima |
 | 2 — sessões | item 2 e o resíduo do item 3 (logout local, encerramento seletivo) | ✅ **entregue** pela PR #39 (`d92d21b`), mergeada em 2026-10-04 com CI verde no SHA de merge (`gh run 37239437558`). Feature em `docs/features/account-active-sessions/`. Evidência nos itens 2 e 3 acima |
-| 3 — segundo fator | item 5, com códigos de recuperação, e o item 6 (opt-in) | ✅ **entregue** na branch `feat/cycle-remaining-specs` em 2026-11-29, aguardando merge. A E12 do `reference/AUDIT.md` foi resolvida pelo pedido direto do usuário na rodada de 2026-11-28 (noite): implementar a fatia aqui, em vez de abrir outra spec. Feature em `docs/features/account-security-mfa/`. Evidência em "Conferência da entrega" |
+| 3 — segundo fator | item 5, com códigos de recuperação, e o item 6 (opt-in) | ✅ **entregue** na branch `feat/cycle-remaining-specs` em 2026-11-29, mergeada em `main` pela PR #82 (`ce3f847`, 2026-11-29). A E12 do `reference/AUDIT.md` foi resolvida pelo pedido direto do usuário na rodada de 2026-11-28 (noite): implementar a fatia aqui, em vez de abrir outra spec. Feature em `docs/features/account-security-mfa/`. Evidência em "Conferência da entrega" |
 
 **Nota para a fatia 3 (2026-10-22, pós-PR #56):** o login agora tem três entradas, senha, Google e link por e-mail
 ([`magic-link-sign-in`](../../features/magic-link-sign-in/spec.md), entregue pela PR #56). As três terminam no
@@ -437,7 +437,7 @@ no nosso código.
 
 ## Conferência da entrega
 
-Fechamento pelo `/spec --close` em 2026-11-29, na branch `feat/cycle-remaining-specs`. **PR: pendente de merge.**
+Fechamento pelo `/spec --close` em 2026-11-29, na branch `feat/cycle-remaining-specs`. PR: #82, mergeada em `main` em 2026-11-29 (`ce3f847`), conferida pelo `/spec --sync` do mesmo dia. Os seis checks da PR passaram; a execução de CI no SHA de merge reprovou no `verify` por um erro não tratado do Vitest atribuído a `apps/app/__tests__/secondFactorChallenge.test.tsx` (1614 de 1614 testes passaram), registrado como achado no `specs/reference/AUDIT.md`.
 As âncoras abaixo foram lidas no working tree dessa branch. Os itens 1 a 4 estão em `main` desde as PRs #12, #29 e
 #39, com a evidência nos próprios itens do corte acima; aqui entra a fatia 3 (itens 5 e 6).
 

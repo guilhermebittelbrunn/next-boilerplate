@@ -18,7 +18,7 @@ updated: 2026-11-29
 > **Resumo**
 > - **O quê:** vender por pagamento único (acesso vitalício, módulo extra, pacote), além da assinatura.
 > - **Por quê:** muitos MVPs validam se alguém paga cobrando uma vez, e hoje a API recusa preço avulso.
-> - **Status:** `done` em 2026-11-29 (aguardando merge) · valor médio · esforço M · produto. Estava `deferred` desde 2026-10-16
+> - **Status:** `done` em 2026-11-29, mergeada em `main` pela PR #82 (`ce3f847`, 2026-11-29) · valor médio · esforço M · produto. Estava `deferred` desde 2026-10-16
 > - **Próximo passo:** nenhum na spec. Entregue em modo degradado: sem preço avulso ativo no Dashboard da Stripe, nada muda para o fork. A sandbox da Stripe fica no passo 11 do item 12 do `docs/PRE-PRODUCTION.md`. Detalhe em "Conferência da entrega", no fim deste arquivo
 
 > **`deferred` em 2026-10-16 — motivo.** A spec altera todo o núcleo de cobrança (catálogo, estado da assinatura,
@@ -136,7 +136,7 @@ e só então liberar o acesso no servidor.
 
 ## Conferência da entrega
 
-Fechamento pelo `/spec --close` em 2026-11-29, na branch `feat/cycle-remaining-specs`. **PR: pendente de merge.**
+Fechamento pelo `/spec --close` em 2026-11-29, na branch `feat/cycle-remaining-specs`. PR: #82, mergeada em `main` em 2026-11-29 (`ce3f847`), conferida pelo `/spec --sync` do mesmo dia. Os seis checks da PR passaram; a execução de CI no SHA de merge reprovou no `verify` por um erro não tratado do Vitest atribuído a `apps/app/__tests__/secondFactorChallenge.test.tsx` (1614 de 1614 testes passaram), registrado como achado no `specs/reference/AUDIT.md`.
 As âncoras abaixo foram lidas no working tree dessa branch.
 
 A spec estava `deferred` desde 2026-10-16 e saiu do adiamento pelo seu pedido direto, na noite de 2026-11-28, de

@@ -323,7 +323,7 @@ Marcados com o resultado do `/test` da feature (16 critérios aprovados, 0 repro
 ## Conferência da entrega
 
 Conferida em 2026-11-28 no working tree da branch `feat/cycle-remaining-specs`, depois do `/test` da fatia 2.
-PR: pendente de merge.
+PR: #82, mergeada em `main` em 2026-11-29 (`ce3f847`), conferida pelo `/spec --sync` do mesmo dia. Os seis checks da PR passaram; a execução de CI no SHA de merge reprovou no `verify` por um erro não tratado do Vitest atribuído a `apps/app/__tests__/secondFactorChallenge.test.tsx` (1614 de 1614 testes passaram), registrado como achado no `specs/reference/AUDIT.md`.
 
 A spec foi entregue em duas passadas pela mesma pasta: a fatia 1 (PR #15, artefatos em `fatia-1/`) cobriu os
 itens 2 a 6, e a fatia 2 (artefatos em `analyze/`, `develop/`, `review/` e `test/`) cobriu o item 1, que estava
