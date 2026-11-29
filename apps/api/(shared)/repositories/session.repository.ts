@@ -1,4 +1,4 @@
-import type { DocumentData } from "firebase-admin/firestore";
+import type { DocumentData, Transaction } from "firebase-admin/firestore";
 import db from "../infra/database";
 import { sessionDocId } from "../lib/session-key";
 import type { DeviceDescription } from "../lib/user-agent";
@@ -20,6 +20,8 @@ export type SessionSeenInput = {
     device: DeviceDescription | null;
     /** Set when an earlier "end the other sessions" already covers this one. */
     revokedAt: Date | null;
+    /** The account had the second factor on when this session was first seen. */
+    secondFactorRequired?: boolean;
 };
 
 function signedInAtOf(sessionKey: string): Date {
@@ -37,6 +39,20 @@ function deviceFields(device: DeviceDescription | null): DocumentData {
 /** Identity fields, written with every merge so a partial document still lists by owner. */
 function identityFields(uid: string, sessionKey: string): DocumentData {
     return { uid, sessionKey, signedInAt: signedInAtOf(sessionKey) };
+}
+
+function secondFactorVerifiedFields(
+    uid: string,
+    sessionKey: string,
+    at: Date
+): DocumentData {
+    return {
+        ...identityFields(uid, sessionKey),
+        secondFactorRequired: true,
+        secondFactorVerifiedAt: at,
+        secondFactorFailures: 0,
+        updatedAt: at,
+    };
 }
 
 /**
@@ -119,6 +135,70 @@ class SessionRepository extends BaseRepository<SessionRecord> {
                 deletedAt: null,
                 ...(input.revokedAt
                     ? { revokedAt: input.revokedAt, revokedReason: "others" }
+                    : {}),
+                // Never written as false: a late first contact must not undo a pending
+                // challenge, and the release lives in its own field for the same reason.
+                ...(input.secondFactorRequired
+                    ? { secondFactorRequired: true }
+                    : {}),
+            },
+            { merge: true }
+        );
+    }
+
+    async findInTransaction(
+        tx: Transaction,
+        uid: string,
+        sessionKey: string
+    ): Promise<SessionRecord | null> {
+        const snapshot = await tx.get(this.ref(uid, sessionKey));
+        const data = snapshot.data();
+        return snapshot.exists && data
+            ? this.toDTO(snapshot.id, data as Record<string, unknown>)
+            : null;
+    }
+
+    /** Merged with the identity fields, so it also lands on a session whose first write failed. */
+    markSecondFactorVerifiedIn(
+        tx: Transaction,
+        uid: string,
+        sessionKey: string,
+        at: Date
+    ): void {
+        tx.set(
+            this.ref(uid, sessionKey),
+            secondFactorVerifiedFields(uid, sessionKey, at),
+            { merge: true }
+        );
+    }
+
+    async markSecondFactorVerified(
+        uid: string,
+        sessionKey: string,
+        at: Date
+    ): Promise<void> {
+        await this.ref(uid, sessionKey).set(
+            secondFactorVerifiedFields(uid, sessionKey, at),
+            { merge: true }
+        );
+    }
+
+    /** The last allowed failure also ends the session. */
+    recordSecondFactorFailureIn(
+        tx: Transaction,
+        uid: string,
+        sessionKey: string,
+        input: { failures: number; revoke: boolean; at: Date }
+    ): void {
+        tx.set(
+            this.ref(uid, sessionKey),
+            {
+                ...identityFields(uid, sessionKey),
+                secondFactorRequired: true,
+                secondFactorFailures: input.failures,
+                updatedAt: input.at,
+                ...(input.revoke
+                    ? { revokedAt: input.at, revokedReason: "second-factor" }
                     : {}),
             },
             { merge: true }

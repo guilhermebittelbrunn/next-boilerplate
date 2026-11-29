@@ -21,6 +21,12 @@ vi.mock("@repo/auth/server", () => ({
     createSessionCookie: vi.fn(),
     verifyIdTokenClaims: vi.fn(),
 }));
+vi.mock("@/(shared)/lib/second-factor-key", () => ({
+    isSecondFactorAvailable: () => false,
+}));
+vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
+    userSecondFactorRepository: { isEnabledFor: vi.fn() },
+}));
 vi.mock("@/(shared)/repositories/session.repository", () => ({
     sessionRepository: {
         findByUidAndKey: (...args: unknown[]) => findByUidAndKeyMock(...args),
@@ -57,6 +63,9 @@ function session(overrides: Partial<SessionRecord> = {}): SessionRecord {
         revokedAt: null,
         revokedReason: null,
         othersRevokedBefore: null,
+        secondFactorRequired: false,
+        secondFactorVerifiedAt: null,
+        secondFactorFailures: 0,
         createdAt: new Date(KEY_MS).toISOString(),
         updatedAt: new Date(KEY_MS).toISOString(),
         deletedAt: null,
@@ -94,6 +103,7 @@ describe("trackSession", () => {
             at: NOW,
             device: { browser: "Safari", os: "iOS", deviceType: "mobile" },
             revokedAt: null,
+            secondFactorRequired: false,
         });
     });
 

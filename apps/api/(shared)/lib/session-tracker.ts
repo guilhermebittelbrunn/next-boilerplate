@@ -3,12 +3,19 @@ import type { AccountSessionDTO } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import type { SessionRecord } from "../mappers/session.mapper";
 import { sessionRepository } from "../repositories/session.repository";
+import { userSecondFactorRepository } from "../repositories/user-second-factor.repository";
 import { ACTIVITY_WINDOW_MINUTES } from "./activity-windows";
+import { isSecondFactorAvailable } from "./second-factor-key";
 import { type DeviceDescription, describeUserAgent } from "./user-agent";
 
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60_000;
 const LAST_SEEN_WINDOW_MS = ACTIVITY_WINDOW_MINUTES * MS_PER_MINUTE;
+
+export type SessionStandingResult =
+    | "active"
+    | "revoked"
+    | "second-factor-required";
 
 export type SessionTrackInput = {
     uid: string;
@@ -69,12 +76,45 @@ async function touchKnownSession(
     }
 }
 
-/** Covered by an earlier "end the other sessions", the answer is a refusal even if the write fails. */
+/**
+ * Whether a session the API has no pending record for still owes the second factor. Only
+ * asked with the key configured, so a deployment without the feature gains no read. A
+ * failed read answers yes: letting the session through would turn an outage into a way
+ * around the second factor.
+ */
+export async function accountOwesSecondFactor(uid: string): Promise<boolean> {
+    if (!isSecondFactorAvailable()) {
+        return false;
+    }
+    try {
+        return await userSecondFactorRepository.isEnabledFor(uid);
+    } catch (error) {
+        logEvent("auth", "second-factor-check-failed", {
+            reason: reasonOf(error),
+        });
+        return true;
+    }
+}
+
+function owesSecondFactor(record: SessionRecord): boolean {
+    return (
+        record.secondFactorRequired &&
+        record.secondFactorVerifiedAt === null &&
+        isSecondFactorAvailable()
+    );
+}
+
+/**
+ * Covered by an earlier "end the other sessions", the answer is a refusal even if the
+ * write fails; the same holds for the second factor, which is read before anything is
+ * written.
+ */
 async function recordNewSession(
     input: SessionTrackInput,
     device: DeviceDescription | null,
     now: Date
-): Promise<"active" | "revoked"> {
+): Promise<SessionStandingResult> {
+    const secondFactorRequired = await accountOwesSecondFactor(input.uid);
     let covered = false;
     try {
         covered = await isCoveredByOthersRevocation(
@@ -87,11 +127,15 @@ async function recordNewSession(
             at: now,
             device,
             revokedAt: covered ? now : null,
+            secondFactorRequired,
         });
     } catch (error) {
         logEvent("auth", "session-touch-failed", { reason: reasonOf(error) });
     }
-    return covered ? "revoked" : "active";
+    if (covered) {
+        return "revoked";
+    }
+    return secondFactorRequired ? "second-factor-required" : "active";
 }
 
 /**
@@ -101,11 +145,12 @@ async function recordNewSession(
  *
  * A failed read lets the request through. The guard reads the profile from the same
  * Firestore right after, so an outage fails the request anyway; refusing here would turn
- * a blip into every user being signed out.
+ * a blip into every user being signed out. The second factor is the exception: an account
+ * that has it on, or whose factor cannot be read, is held at the challenge.
  */
 export async function trackSession(
     input: SessionTrackInput
-): Promise<"active" | "revoked"> {
+): Promise<SessionStandingResult> {
     const now = input.now ?? new Date();
     let record: SessionRecord | null;
     try {
@@ -115,11 +160,16 @@ export async function trackSession(
         );
     } catch (error) {
         logEvent("auth", "session-check-failed", { reason: reasonOf(error) });
-        return "active";
+        return (await accountOwesSecondFactor(input.uid))
+            ? "second-factor-required"
+            : "active";
     }
 
     if (record?.revokedAt) {
         return "revoked";
+    }
+    if (record && owesSecondFactor(record)) {
+        return "second-factor-required";
     }
 
     const device = describeUserAgent(input.userAgent);

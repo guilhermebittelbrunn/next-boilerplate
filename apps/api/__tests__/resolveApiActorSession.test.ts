@@ -50,6 +50,12 @@ vi.mock("firebase-admin/auth", () => ({
 }));
 vi.mock("firebase-admin/firestore", () => ({ getFirestore: vi.fn() }));
 vi.mock("firebase-admin/storage", () => ({ getStorage: vi.fn() }));
+vi.mock("@/(shared)/lib/second-factor-key", () => ({
+    isSecondFactorAvailable: () => false,
+}));
+vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
+    userSecondFactorRepository: { isEnabledFor: vi.fn() },
+}));
 vi.mock("@/(shared)/repositories/session.repository", () => ({
     sessionRepository: {
         findByUidAndKey: (...args: unknown[]) => findByUidAndKeyMock(...args),

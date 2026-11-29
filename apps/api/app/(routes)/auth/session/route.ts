@@ -24,15 +24,28 @@ export async function GET(req: NextRequest) {
             { status: HTTP_STATUS.UNAUTHORIZED }
         );
     }
+    if (credential.status === "second-factor-required") {
+        return Response.json(
+            { error: { code: "AUTH_SECOND_FACTOR_REQUIRED" } },
+            { status: HTTP_STATUS.UNAUTHORIZED }
+        );
+    }
 
     return Response.json({ data: { active: true } });
 }
 
-/** Signing out is idempotent: an ended or missing session answers the same. */
+/**
+ * Signing out is idempotent: an ended or missing session answers the same. A sign-in that
+ * gave up at the second factor challenge is ended too.
+ */
 export async function DELETE(req: NextRequest) {
     const credential = await resolveApiCredential(req);
 
-    if (credential.status === "active" && credential.sessionKey) {
+    if (
+        (credential.status === "active" ||
+            credential.status === "second-factor-required") &&
+        credential.sessionKey
+    ) {
         await sessionRepository.revoke(
             credential.user.uid,
             credential.sessionKey,

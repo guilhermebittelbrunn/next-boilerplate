@@ -3,12 +3,17 @@ import { SESSION_COOKIE_NAME } from "@repo/auth/session";
 import type { DecodedIdToken, UserRecord } from "firebase-admin/auth";
 import type { NextRequest } from "next/server";
 import { bearerFrom, sessionKeyFromClaims } from "./session-key";
-import { trackSession } from "./session-tracker";
+import { accountOwesSecondFactor, trackSession } from "./session-tracker";
 
 type FirebaseCredential = { user: UserRecord; claims: DecodedIdToken };
 
 export type ApiCredential =
     | { status: "active"; user: UserRecord; sessionKey: string | null }
+    | {
+          status: "second-factor-required";
+          user: UserRecord;
+          sessionKey: string | null;
+      }
     | { status: "revoked" }
     | { status: "anonymous" };
 
@@ -64,7 +69,15 @@ export async function resolveApiCredential(
 
     const sessionKey = sessionKeyFromClaims(credential.claims);
     if (sessionKey === null) {
-        return { status: "active", user: credential.user, sessionKey };
+        // Without a sign-in instant there is no session record to hold the challenge's
+        // answer, so an account with the second factor on is never let through this way.
+        return (await accountOwesSecondFactor(credential.user.uid))
+            ? {
+                  status: "second-factor-required",
+                  user: credential.user,
+                  sessionKey,
+              }
+            : { status: "active", user: credential.user, sessionKey };
     }
 
     const standing = await trackSession({
@@ -73,12 +86,16 @@ export async function resolveApiCredential(
         userAgent: req.headers.get("user-agent"),
     });
 
-    return standing === "revoked"
-        ? { status: "revoked" }
-        : { status: "active", user: credential.user, sessionKey };
+    if (standing === "revoked") {
+        return { status: "revoked" };
+    }
+    return { status: standing, user: credential.user, sessionKey };
 }
 
-/** The authenticated Firebase user for an API request, or null — an ended session included. */
+/**
+ * The authenticated Firebase user for an API request, or null — an ended session and one
+ * still owing the second factor included, which is how every guard refuses both.
+ */
 export async function resolveApiActor(
     req: NextRequest
 ): Promise<UserRecord | null> {
