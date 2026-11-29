@@ -39,7 +39,7 @@ vi.stubEnv("NEXT_PUBLIC_FIREBASE_APP_ID", "app-id");
 vi.stubEnv("FIREBASE_AUTH_EMULATOR_HOST", "");
 vi.stubEnv("NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST", "");
 
-const { linkGoogle, reauthenticateWithGoogle } = await import("../client");
+const { linkProvider, reauthenticateWithProvider } = await import("../client");
 
 const SIGNED_IN_USER = { uid: "user-1" };
 
@@ -53,11 +53,11 @@ beforeEach(() => {
     authState.currentUser = SIGNED_IN_USER;
 });
 
-describe("linkGoogle", () => {
+describe("linkProvider(google.com)", () => {
     it("vincula o Google ao usuário conectado pelo popup", async () => {
         linkWithPopupMock.mockResolvedValue({ user: SIGNED_IN_USER });
 
-        await linkGoogle();
+        await linkProvider("google.com");
 
         expect(linkWithPopupMock).toHaveBeenCalledWith(
             SIGNED_IN_USER,
@@ -68,19 +68,19 @@ describe("linkGoogle", () => {
     it("lança sem usuário conectado e não abre o popup", () => {
         authState.currentUser = null;
 
-        expect(() => linkGoogle()).toThrow("No signed-in user");
+        expect(() => linkProvider("google.com")).toThrow("No signed-in user");
         expect(linkWithPopupMock).not.toHaveBeenCalled();
     });
 });
 
-describe("reauthenticateWithGoogle", () => {
+describe("reauthenticateWithProvider(google.com)", () => {
     it("devolve o ID token emitido pela reautenticação", async () => {
         const getIdToken = vi.fn().mockResolvedValue("fresh-google-token");
         reauthenticateWithPopupMock.mockResolvedValue({
             user: { getIdToken },
         });
 
-        const token = await reauthenticateWithGoogle();
+        const token = await reauthenticateWithProvider("google.com");
 
         expect(reauthenticateWithPopupMock).toHaveBeenCalledWith(
             SIGNED_IN_USER,
@@ -92,7 +92,7 @@ describe("reauthenticateWithGoogle", () => {
     it("rejeita sem usuário conectado e não abre o popup", async () => {
         authState.currentUser = null;
 
-        await expect(reauthenticateWithGoogle()).rejects.toThrow(
+        await expect(reauthenticateWithProvider("google.com")).rejects.toThrow(
             "No signed-in user"
         );
         expect(reauthenticateWithPopupMock).not.toHaveBeenCalled();
@@ -105,7 +105,9 @@ describe("reauthenticateWithGoogle", () => {
             })
         );
 
-        await expect(reauthenticateWithGoogle()).rejects.toMatchObject({
+        await expect(
+            reauthenticateWithProvider("google.com")
+        ).rejects.toMatchObject({
             code: "auth/popup-closed-by-user",
         });
     });
