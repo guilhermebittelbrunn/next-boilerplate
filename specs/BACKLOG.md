@@ -5,8 +5,8 @@ abre com um bloco **Resumo** (o quê, por quê, status e próximo passo). Como a
 A evidência por trás desta fila (conferência de entregas, gates, achados, deriva) está no
 [registro de auditoria](reference/AUDIT.md).
 
-**Situação em 2026-11-29 (auditoria da noite):** 7 `approved` · 4 `proposed` · 0 `in-progress` · 1 `deferred` · 0
-`rejected` · 46 entregues. As cinco specs da PR #82 estão em `main` (`ce3f847`) e foram conferidas no código. O CI no SHA
+**Situação em 2026-11-29 (auditoria da noite):** 6 `approved` · 4 `proposed` · 0 `in-progress` · 1 `deferred` · 0
+`rejected` · 47 entregues (`checkout-return-sync` fechada na branch da feature, aguardando merge). As cinco specs da PR #82 estão em `main` (`ce3f847`) e foram conferidas no código. O CI no SHA
 desse merge reprovou num teste instável, não numa asserção; a decisão está em "Precisam de decisão". A primeira
 descoberta do dia trouxe 10 specs; você triou as 10 e removeu quatro (cobrança por organização, várias organizações por
 pessoa, desafio anti-bot no cadastro e segundo fator obrigatório para admin, que não voltam sem pedido seu). A segunda,
@@ -15,20 +15,20 @@ descartaram está no [`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
 
 ## Ordem recomendada
 
-Só specs `approved`, em ordem de valor contra esforço. A #1 é a que você escolheu para esta rodada. As duas de cobrança
-alteram `billing.ts` e a aba de cobrança e rodam em sequência, nunca em paralelo. `undo-delete` altera o repositório
+Só specs `approved`, em ordem de valor contra esforço. A cobrança que veio antes, `checkout-return-sync`, foi
+entregue; `checkout-trial-promotion-codes` mexe no mesmo `billing.ts` e na mesma aba, então começa da branch dela depois
+do merge. `undo-delete` altera o repositório
 base que `list-column-sorting` (adiada) também altera. Quem pode rodar junto está nos
 [lotes paralelos](reference/AUDIT.md#lotes-paralelos).
 
 | # | spec | o quê | audiência | valor · esforço | para começar |
 |---|------|-------|-----------|-----------------|--------------|
-| 1 | [`checkout-return-sync`](features/checkout-return-sync.md) | a volta do checkout confirma a assinatura sem esperar o webhook | confianca | médio · P | `/analyze checkout-return-sync` |
-| 2 | [`checkout-trial-promotion-codes`](features/checkout-trial-promotion-codes.md) | dias de teste no metadado do preço e código promocional no checkout | produto | médio · P | `/analyze checkout-trial-promotion-codes` |
-| 3 | [`organization-event-notifications`](features/organization-event-notifications.md) | o sino avisa convite aceito, remoção, nova propriedade e saída de membro | produto | médio · P | `/analyze organization-event-notifications` |
-| 4 | [`undo-delete`](features/undo-delete.md) | "Desfazer" por 8 s no aviso de exclusão do recurso de referência | produto | médio · P | `/analyze undo-delete` |
-| 5 | [`unsaved-changes-guard`](features/unsaved-changes-guard.md) | aviso antes de sair de formulário com alterações | produto | médio · P | `/analyze unsaved-changes-guard` |
-| 6 | [`account-activity-history`](features/account-activity-history.md) | a pessoa vê o histórico da própria conta | produto | médio · P | `/analyze account-activity-history` |
-| 7 | [`core-versioning-fork-updates`](features/core-versioning-fork-updates.md) | versão `1.0.0`, changelog próprio e roteiro de atualização do fork | dx | alto · M | `/analyze core-versioning-fork-updates` |
+| 1 | [`checkout-trial-promotion-codes`](features/checkout-trial-promotion-codes.md) | dias de teste no metadado do preço e código promocional no checkout | produto | médio · P | `/analyze checkout-trial-promotion-codes` |
+| 2 | [`organization-event-notifications`](features/organization-event-notifications.md) | o sino avisa convite aceito, remoção, nova propriedade e saída de membro | produto | médio · P | `/analyze organization-event-notifications` |
+| 3 | [`undo-delete`](features/undo-delete.md) | "Desfazer" por 8 s no aviso de exclusão do recurso de referência | produto | médio · P | `/analyze undo-delete` |
+| 4 | [`unsaved-changes-guard`](features/unsaved-changes-guard.md) | aviso antes de sair de formulário com alterações | produto | médio · P | `/analyze unsaved-changes-guard` |
+| 5 | [`account-activity-history`](features/account-activity-history.md) | a pessoa vê o histórico da própria conta | produto | médio · P | `/analyze account-activity-history` |
+| 6 | [`core-versioning-fork-updates`](features/core-versioning-fork-updates.md) | versão `1.0.0`, changelog próprio e roteiro de atualização do fork | dx | alto · M | `/analyze core-versioning-fork-updates` |
 
 ## Aguardando triagem
 
@@ -90,7 +90,7 @@ As decisões estacionadas seguem no [`AUDIT.md`](reference/AUDIT.md#decisões-es
 ## Entregues
 
 <details>
-<summary>46 specs entregues e arquivadas junto da feature que as implementou</summary>
+<summary>47 specs entregues e arquivadas junto da feature que as implementou</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -140,6 +140,7 @@ As decisões estacionadas seguem no [`AUDIT.md`](reference/AUDIT.md#decisões-es
 | `account-security-mfa` | 2026-11-29 (PR #82; a E12 foi resolvida por pedido direto seu nesta rodada: a fatia 3, segundo fator, foi implementada na própria spec) | [spec](../docs/features/account-security-mfa/spec.md) |
 | `international-billing` | 2026-11-29 (PR #82; a triagem foi resolvida por pedido direto seu nesta rodada, sem passar por `approved`; as três fatias entram desligadas, e o que só a sandbox da Stripe mostra está no `PRE-PRODUCTION.md`) | [spec](../docs/features/international-billing/spec.md) |
 | `one-time-purchase` | 2026-11-29 (PR #82; saiu do adiamento por pedido direto seu nesta rodada; a E22 foi resolvida pela recomendação: o estorno total retira o acesso; entra em modo degradado, sem efeito até haver preço avulso no Dashboard da Stripe) | [spec](../docs/features/one-time-purchase/spec.md) |
+| `checkout-return-sync` | 2026-11-29 (aguardando merge) | [spec](../docs/features/checkout-return-sync/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
@@ -148,5 +149,5 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 
 ---
 
-`approved` 7 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 46. Última
+`approved` 6 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 47. Última
 auditoria: 2026-11-29 (noite), pós-PR #82, no [registro de auditoria](reference/AUDIT.md).

@@ -96,7 +96,7 @@ A pesquisa que sustentava os três segue em
 | O `global-error.tsx` descarta o erro | `apps/app/app/global-error.tsx:20` (só `reset`); coletor só no `onRequestError` (`apps/*/instrumentation.ts`) | [`client-error-reporting`](../features/client-error-reporting.md) |
 | Admin sem exigência de segundo fator | `apps/api/app/(guards)/admin.ts:45-47`; `session-tracker.ts:85-97` exige só de quem ativou | `admin-mfa-enforcement` (removida) |
 | Cadastro sem desafio anti-bot | limite estrito por IP em `apps/api/proxy.ts:83-110`, inerte sem `ARCJET_KEY` (`packages/security/index.ts:101-103`) | `signup-bot-challenge` (removida) |
-| Assinatura gravada só pelo webhook; a volta relê 10 vezes a cada 3 s | `useCheckoutConfirmation.tsx:5-6`; `billing.ts:63-64` sem `session_id`; `subscriptions.retrieve` e `checkout.sessions.retrieve` dão 0 em `apps/api` | [`checkout-return-sync`](../features/checkout-return-sync.md) |
+| Assinatura gravada só pelo webhook; a volta relê 10 vezes a cada 3 s | `useCheckoutConfirmation.tsx:5-6`; `billing.ts:63-64` sem `session_id`; `subscriptions.retrieve` e `checkout.sessions.retrieve` dão 0 em `apps/api` | [`checkout-return-sync`](../../docs/features/checkout-return-sync/spec.md) |
 
 ### Descarte reaberto com argumento novo
 
@@ -126,7 +126,7 @@ o bloqueio em `past_due`, o reembolso e as faturas seguem descartados pelo motiv
 Segunda rodada de descoberta do dia, no mesmo `HEAD` (`ce3f847`), a pedido do usuário, com foco no que a pessoa
 usuária final de um fork sente. Saldo: **6 specs novas, todas `proposed` e `produto`**, e uma nota de pesquisa nova,
 [`research/end-user-experience-gaps.md`](research/end-user-experience-gaps.md). Na mesma passada, o `contends_on` de
-[`checkout-return-sync`](../features/checkout-return-sync.md) ganhou aspas no caminho com `[locale]`, que quebrava a
+[`checkout-return-sync`](../../docs/features/checkout-return-sync/spec.md) ganhou aspas no caminho com `[locale]`, que quebrava a
 leitura do frontmatter.
 
 **Contadores depois da triagem:** `approved` 8 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 ·
@@ -621,7 +621,7 @@ Respeita `depends_on` (lido do frontmatter em 2026-11-29, noite; as 12 vivas tê
 
 | # | id | valor · esforço | por que nesta posição |
 |---|----|-----------------|-----------------------|
-| 1 | [`checkout-return-sync`](../features/checkout-return-sync.md) | médio · P | **escolhida por você para a rodada de 2026-11-29.** Corte reconferido: nada existe, o item 4 (pendente segue pendente) já é o comportamento de hoje pelo `checkout-payment-state.ts` |
+| 1 | [`checkout-return-sync`](../../docs/features/checkout-return-sync/spec.md) | médio · P | **escolhida por você para a rodada de 2026-11-29.** Corte reconferido: nada existe, o item 4 (pendente segue pendente) já é o comportamento de hoje pelo `checkout-payment-state.ts` |
 | 2 | [`checkout-trial-promotion-codes`](../features/checkout-trial-promotion-codes.md) | médio · P | disputa `billing.ts` e a aba de cobrança com a #1, então vem depois dela |
 | 3 | [`organization-event-notifications`](../features/organization-event-notifications.md) | médio · P | P, sem infra, toca só o tipo de notificação e a apresentação no sino |
 | 4 | [`undo-delete`](../features/undo-delete.md) | médio · P | P, sem infra; disputa `base.repository.ts` com `list-column-sorting`, adiada |
@@ -908,7 +908,7 @@ Títulos resumidos; o título completo está no frontmatter de cada arquivo.
 
 | id | título | audiência | valor | esforço | status | depende de |
 |----|--------|-----------|-------|---------|--------|------------|
-| [`checkout-return-sync`](../features/checkout-return-sync.md) | Confirmar a assinatura na volta do checkout | confianca | médio | P | `approved` | — |
+| [`checkout-return-sync`](../../docs/features/checkout-return-sync/spec.md) | Confirmar a assinatura na volta do checkout | confianca | médio | P | `approved` | — |
 | [`checkout-trial-promotion-codes`](../features/checkout-trial-promotion-codes.md) | Teste grátis e código promocional no checkout | produto | médio | P | `approved` | — |
 | [`organization-event-notifications`](../features/organization-event-notifications.md) | Avisos de organização no sino | produto | médio | P | `approved` | — |
 | [`undo-delete`](../features/undo-delete.md) | Desfazer exclusão no aviso | produto | médio | P | `approved` | — |
@@ -1109,7 +1109,7 @@ de cada uma foi relido e cai no símbolo que a spec descreve. **Deriva de refer�
 
 O que esta rodada corrigiu foi o que a spec deixou de dizer, não âncora deslocada:
 
-- [`checkout-return-sync`](../features/checkout-return-sync.md): "O que já existe" ganhou a gravação da assinatura em
+- [`checkout-return-sync`](../../docs/features/checkout-return-sync/spec.md): "O que já existe" ganhou a gravação da assinatura em
   funções locais da rota de webhook (`route.ts:264`, `:368`), o estado pendente de `international-billing`
   (`checkout-payment-state.ts:38-56`), o consumidor do hook na aba (`AccountBillingPanel.tsx:405-419`) e a volta da
   compra avulsa, que recebe `session_id` e também só relê (`AccountPurchasesSection.tsx:158-170`). O `contends_on`
