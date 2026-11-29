@@ -40,8 +40,18 @@ export type UserProfile = {
 
 export type UserDTO = User;
 
-/** `unknown` means the API could not answer, which is never read as a refusal. */
-export type SessionStanding = "active" | "revoked" | "unknown";
+/** What the API and the session routes answer for a sign-in that still owes the second factor. */
+export const SECOND_FACTOR_REQUIRED_CODE = "AUTH_SECOND_FACTOR_REQUIRED";
+
+/**
+ * `unknown` means the API could not answer, which is never read as a refusal.
+ * `second-factor-required` is a live sign-in that still owes the account's second factor.
+ */
+export type SessionStanding =
+    | "active"
+    | "revoked"
+    | "second-factor-required"
+    | "unknown";
 
 /**
  * What the front-ends ask the API before writing the shared session cookie and when they

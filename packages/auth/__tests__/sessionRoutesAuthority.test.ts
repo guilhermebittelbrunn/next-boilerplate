@@ -139,6 +139,14 @@ async function outcomeOf(res: Response) {
     };
 }
 
+const SECOND_FACTOR_OUTCOME = {
+    status: STATUS_UNAUTHORIZED,
+    body: { error: { code: "AUTH_SECOND_FACTOR_REQUIRED" } },
+    minted: false,
+    cleared: false,
+    written: false,
+};
+
 const REVOKED_OUTCOME = {
     status: STATUS_UNAUTHORIZED,
     body: { error: { code: "AUTH_SESSION_REVOKED" } },
@@ -181,6 +189,14 @@ describe("sessionPOST com a autoridade da API", () => {
             await outcomeOf(await sessionPOST(request(), authority))
         ).toEqual(REVOKED_OUTCOME);
         expect(authority.check).toHaveBeenCalledWith(ID_TOKEN, BROWSER_UA);
+    });
+
+    it("não grava o cookie de um login que ainda deve o segundo fator, sem apagar o atual", async () => {
+        const authority = authorityAnswering("second-factor-required");
+
+        expect(
+            await outcomeOf(await sessionPOST(request(), authority))
+        ).toEqual(SECOND_FACTOR_OUTCOME);
     });
 
     it("grava o cookie de uma sessão ativa", async () => {
@@ -247,6 +263,20 @@ describe("sessionRefreshPOST com a autoridade da API", () => {
 });
 
 describe("customTokenPOST com a autoridade da API", () => {
+    it("não emite custom token para uma sessão que ainda deve o segundo fator", async () => {
+        givenStaleCookie();
+
+        expect(
+            await outcomeOf(
+                await customTokenPOST(
+                    request(),
+                    authorityAnswering("second-factor-required")
+                )
+            )
+        ).toEqual(SECOND_FACTOR_OUTCOME);
+        expect(createCustomTokenMock).not.toHaveBeenCalled();
+    });
+
     it("não emite custom token para uma sessão encerrada", async () => {
         givenStaleCookie();
         const authority = authorityAnswering("revoked");

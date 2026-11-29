@@ -17,7 +17,7 @@ import {
     SESSION_ORIGIN_CLAIM,
     shouldRefreshSession,
 } from "./session";
-import type { SessionAuthority } from "./types";
+import { SECOND_FACTOR_REQUIRED_CODE, type SessionAuthority } from "./types";
 
 const SESSION_REVOKED_CODE = "AUTH_SESSION_REVOKED";
 const ID_TOKEN_MAX_LENGTH = 4096;
@@ -58,8 +58,11 @@ function refuseForeignOrigin(request: Request): Response | null {
  * Only an explicit refusal stops the write. An API that does not answer leaves the
  * decision to Firebase, which still verifies the credential while minting, and the API
  * refuses the credential itself once it is back.
+ *
+ * A sign-in that still owes the second factor keeps whatever cookie the browser has: it
+ * is not an ended session, and the front-end sends the person to the challenge.
  */
-async function refuseRevokedSession(
+async function refuseUnusableSession(
     authority: SessionAuthority | undefined,
     credential: string,
     request: Request | undefined
@@ -71,6 +74,9 @@ async function refuseRevokedSession(
         credential,
         request?.headers.get("user-agent") ?? null
     );
+    if (standing === "second-factor-required") {
+        return jsonError(SECOND_FACTOR_REQUIRED_CODE, HTTP_STATUS.UNAUTHORIZED);
+    }
     if (standing !== "revoked") {
         return null;
     }
@@ -103,7 +109,7 @@ export async function sessionPOST(
         return jsonError("AUTH_MISSING_TOKEN", HTTP_STATUS.BAD_REQUEST);
     }
 
-    const revoked = await refuseRevokedSession(authority, idToken, request);
+    const revoked = await refuseUnusableSession(authority, idToken, request);
     if (revoked) {
         return revoked;
     }
@@ -156,7 +162,7 @@ export async function sessionRefreshPOST(
         return jsonError("AUTH_NO_SESSION", HTTP_STATUS.UNAUTHORIZED);
     }
 
-    const revoked = await refuseRevokedSession(authority, current, request);
+    const revoked = await refuseUnusableSession(authority, current, request);
     if (revoked) {
         return revoked;
     }
@@ -215,7 +221,7 @@ export async function customTokenPOST(
         return jsonError("AUTH_SESSION_EXPIRED", HTTP_STATUS.UNAUTHORIZED);
     }
 
-    const revoked = await refuseRevokedSession(
+    const revoked = await refuseUnusableSession(
         authority,
         sessionCookie,
         request

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+    getIdToken,
     loginWithCustomToken,
     logout,
     signIn,
@@ -30,7 +31,12 @@ import {
     useState,
 } from "react";
 import { postAuthRedirectTarget } from "./redirect";
-import type { EmailLinkSignInDTO, SignInDTO, UserDTO } from "./types";
+import {
+    type EmailLinkSignInDTO,
+    SECOND_FACTOR_REQUIRED_CODE,
+    type SignInDTO,
+    type UserDTO,
+} from "./types";
 
 type AuthContextType = {
     user: UserDTO | null;
@@ -45,6 +51,11 @@ type AuthContextType = {
         EmailLinkSignInDTO
     >;
     signOut: UseMutationResult<void, Error, void, unknown>;
+    /**
+     * Writes the session cookie once the API has accepted the second factor, then lands
+     * where a sign-in would. Throws when the cookie is still refused.
+     */
+    completeSecondFactor: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
@@ -107,6 +118,19 @@ class SessionCookieRejectedError extends Error {
     }
 }
 
+function isSecondFactorRefusal(error: unknown): boolean {
+    return (
+        error instanceof SessionCookieRejectedError &&
+        error.code === SECOND_FACTOR_REQUIRED_CODE
+    );
+}
+
+type EstablishedSession =
+    | { status: "established"; token: string }
+    | { status: "second-factor" }
+    | { status: "second-factor-elsewhere" }
+    | { status: "failed" };
+
 function rejectedSessionEndReason(error: unknown): SessionEndReason | null {
     return error instanceof SessionCookieRejectedError
         ? sessionEndReasonFor(error.code)
@@ -149,6 +173,12 @@ export type AuthProviderProps = {
      * keep it across client-side navigation. Defaults to `client` (`router.push`).
      */
     postLoginNavigation?: "client" | "full-page";
+    /**
+     * Where a sign-in that still owes the account's second factor goes to answer it (e.g.
+     * `/${locale}/sign-in/second-factor`). Without it the sign-in is undone and the person
+     * is told to use the front-end that has the challenge.
+     */
+    secondFactorPath?: (locale: string) => string;
 };
 
 export function AuthProvider({
@@ -156,6 +186,7 @@ export function AuthProvider({
     getRedirectPath,
     resolveDefaultPostLoginPath,
     postLoginNavigation = "client",
+    secondFactorPath,
 }: AuthProviderProps): ReactElement {
     const { errorAlert, successAlert } = useAlert();
     const router = useRouter();
@@ -401,32 +432,46 @@ export function AuthProvider({
     /**
      * Session cookie must exist before navigating to locale home / admin — otherwise
      * the proxy sees no `access-token` and redirects back to sign-in.
+     *
+     * A sign-in that owes the second factor keeps its Firebase user when this front-end
+     * has the challenge: the challenge calls the API with that user's ID token.
      */
     const establishSession = async (
         credential: UserCredential
-    ): Promise<string | null> => {
+    ): Promise<EstablishedSession> => {
         try {
             const token = await credential.user.getIdToken();
             setAccessToken(token);
             await syncSessionCookie(token);
-            return token;
-        } catch {
+            return { status: "established", token };
+        } catch (error) {
+            const secondFactor = isSecondFactorRefusal(error);
+            if (secondFactor && secondFactorPath) {
+                return { status: "second-factor" };
+            }
             setAccessToken(null);
             // A Firebase user left signed in without the cookie makes the auth screens
             // navigate, get bounced back to sign-in by the proxy, and navigate again.
             await logout().catch(() => null);
-            return null;
+            return {
+                status: secondFactor ? "second-factor-elsewhere" : "failed",
+            };
         }
     };
 
-    const onAuthSuccess = async (credential: UserCredential) => {
-        const token = await establishSession(credential);
-        if (!token) {
-            errorAlert(
-                dictionary.packages.auth.provider.session.notEstablished
-            );
-            return;
-        }
+    const goToSecondFactor = (challengePath: string) => {
+        const carried =
+            typeof window === "undefined"
+                ? null
+                : new URLSearchParams(window.location.search).get("redirect");
+        router.replace(
+            carried
+                ? `${challengePath}?redirect=${encodeURIComponent(carried)}`
+                : challengePath
+        );
+    };
+
+    const completeSignIn = async (token: string) => {
         successAlert(dictionary.packages.auth.provider.onSuccess);
         const destination =
             await resolvePostLoginPath(token).catch(redirectPath);
@@ -435,6 +480,34 @@ export function AuthProvider({
             return;
         }
         router.push(destination);
+    };
+
+    const onAuthSuccess = async (credential: UserCredential) => {
+        const session = await establishSession(credential);
+        if (session.status === "established") {
+            await completeSignIn(session.token);
+            return;
+        }
+        if (session.status === "second-factor" && secondFactorPath) {
+            goToSecondFactor(secondFactorPath(locale));
+            return;
+        }
+        errorAlert(
+            session.status === "second-factor-elsewhere"
+                ? dictionary.packages.auth.provider.session
+                      .secondFactorElsewhere
+                : dictionary.packages.auth.provider.session.notEstablished
+        );
+    };
+
+    const completeSecondFactor = async () => {
+        const token = await getIdToken();
+        if (!token) {
+            throw new SessionCookieRejectedError(null, UNAUTHORIZED_STATUS);
+        }
+        setAccessToken(token);
+        await syncSessionCookie(token);
+        await completeSignIn(token);
     };
 
     const signInMutation = useMutation({
@@ -479,6 +552,7 @@ export function AuthProvider({
                 signInWithGoogle: signInWithGoogleMutation,
                 signInWithEmailLink: signInWithEmailLinkMutation,
                 signOut: signOutMutation,
+                completeSecondFactor,
             }}
         >
             {children}
