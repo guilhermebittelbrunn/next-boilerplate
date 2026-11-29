@@ -635,8 +635,9 @@ para quem vende assinatura; quem não vende pula inteiro.
 
 - [ ] Produtos e preços **recorrentes** criados no Dashboard da Stripe
 - [ ] Customer Portal configurado (cancelamento, troca de plano, cartão; reembolso conforme a lei)
-- [ ] Endpoint `https://<api>/webhooks/payments` registrado na versão `2025-09-30.clover`, com os seis eventos
-      (inclui `invoice.paid` e `entitlements.active_entitlement_summary.updated`)
+- [ ] Endpoint `https://<api>/webhooks/payments` registrado na versão `2025-09-30.clover`, com os dez eventos
+      (inclui `invoice.paid`, `entitlements.active_entitlement_summary.updated`, os dois
+      `checkout.session.async_payment_*`, `invoice.payment_failed` e `mandate.updated`)
 - [ ] Recursos (Product catalog → Features) cadastrados com o `lookup_key` que o código do fork pede e ligados
       aos produtos que os incluem, se o fork usa gate por recurso
 - [ ] Conferir na conta Stripe se o Entitlements tem custo: a documentação lida em 2026-09-30 não fala em preço
@@ -647,6 +648,16 @@ para quem vende assinatura; quem não vende pula inteiro.
 - [ ] Opcional: TTL do Firestore em `paymentEvent.expiresAt`, e em nenhuma outra coleção de cobrança
 - [ ] Antes do release, decidir se o checkout passa a consultar a Stripe contra assinatura duplicada (ver
       "Risco aceito" abaixo)
+- [ ] Opcional, Boleto/Pix: métodos ligados em Settings → Payment methods, elegibilidade do Pix conferida,
+      e-mail do voucher e prazo do boleto configurados, histórico de faturas habilitado no Customer Portal
+      (passo 7)
+- [ ] Opcional, moeda por região: moedas acrescentadas em cada preço e `BILLING_CURRENCY_BY_COUNTRY` /
+      `BILLING_CURRENCY_BY_LOCALE` na `apps/api` (passo 8)
+- [ ] Opcional, Stripe Tax (só empresa em país atendido; o Brasil não é): registro fiscal, código fiscal do
+      produto e `BILLING_AUTOMATIC_TAX_ENABLED="true"` na `apps/api` (passo 9)
+- [ ] 🔒 Medir na sandbox o roteiro de pagamento assíncrono (passo 10) antes de anunciar Boleto ou Pix
+- [ ] Opcional, compra avulsa: preço **One-off** e Features ligadas ao produto, `charge.refunded` no endpoint
+      e preços avulsos que não são para venda arquivados (passo 11); 🔒 roteiro de sandbox do passo 11
 
 **Por que existe.** O código de assinatura está pronto, mas catálogo, portal e endpoint de webhook vivem na
 conta Stripe de cada fork, e nenhum teste alcança essa conta.
@@ -678,11 +689,11 @@ nenhum perfil recebe a lista de recursos. O gate por status (requisito `{}` no `
 vem `false`. Com `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` vazia, a criação de `entity` não tem gate nenhum.
 
 **Risco aceito: assinatura duplicada.** O checkout só recusa com 409 `PAYMENTS_SUBSCRIPTION_ALREADY_ACTIVE`
-quando o perfil já tem uma assinatura viva gravada (`apps/api/app/(routes)/payments/checkout/route.ts:41`).
+quando o perfil já tem uma assinatura viva gravada (`apps/api/app/(routes)/payments/checkout/route.ts:48`).
 Se a pessoa abrir o checkout em duas abas e pagar nas duas antes de o primeiro webhook chegar, a Stripe cria
 duas assinaturas. O perfil fica com a mais recente (`decideSubscriptionWrite`,
-`apps/api/(shared)/lib/billing-state.ts:207-214`) e tanto a exclusão de conta quanto o arquivamento pelo admin cancelam só essa
-(`apps/api/(shared)/lib/account-erasure.ts:199`, `apps/api/app/(routes)/users/[id]/route.ts`). A outra segue cobrando sem vínculo com o perfil. Para o MVP
+`apps/api/(shared)/lib/billing-state.ts:262-268`) e tanto a exclusão de conta quanto o arquivamento pelo admin cancelam só essa
+(`apps/api/(shared)/lib/account-erasure.ts:201`, `apps/api/app/(routes)/users/[id]/route.ts`). A outra segue cobrando sem vínculo com o perfil. Para o MVP
 a sobrescrita foi aceita. Quem precisar fechar o caso antes do release:
 
 1. Em `POST /payments/checkout`, quando o perfil já tem `stripeCustomerId`, chamar
@@ -696,12 +707,16 @@ a sobrescrita foi aceita. Quem precisar fechar o caso antes do release:
 O custo é uma chamada a mais à Stripe por checkout. Para saber se já aconteceu numa conta em produção,
 `stripe subscriptions list --status active --limit 100` na Stripe CLI e procurar `customer` repetido.
 
+A janela do boleto está coberta: enquanto um pagamento assíncrono está pendente e não expirado, ou a
+assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYMENT_PENDING` (ver
+`docs/PAYMENTS.md`, "Pagamento assíncrono"). O risco acima continua valendo para duas abas pagas com cartão.
+
 **Passo a passo:**
 
 1. **Catálogo.** Dashboard → Product catalog → *Add product*, com preço **recorrente** (mensal, anual…). A
    aba lista os preços recorrentes ativos cujo produto está ativo, do mais barato ao mais caro; nome,
    descrição e *marketing features* do produto aparecem no card, no idioma em que foram escritos. Preço
-   avulso não aparece.
+   avulso (**One-off**) ativo aparece na seção "Compras avulsas", abaixo dos planos (passo 11).
 2. **Customer Portal.** Dashboard → Settings → Billing → Customer portal. Habilite cancelamento, atualização
    de forma de pagamento e troca de plano (adicione os produtos à lista). Se o produto está sujeito ao CDC,
    configure o reembolso da janela de arrependimento. Habilite também a edição do e-mail em *Customer
@@ -710,9 +725,11 @@ O custo é uma chamada a mais à Stripe por checkout. Para saber se já acontece
 3. **Endpoint do webhook.** Dashboard → Developers → Webhooks → *Add endpoint*:
    - URL: `https://<host-da-api>/webhooks/payments`
    - Versão de API: **`2025-09-30.clover`** (a mesma de `packages/payments/index.ts`)
-   - Eventos: `checkout.session.completed`, `customer.subscription.created`,
+   - Eventos: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+     `checkout.session.async_payment_failed`, `customer.subscription.created`,
      `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`,
-     `entitlements.active_entitlement_summary.updated`
+     `invoice.payment_failed`, `mandate.updated`, `entitlements.active_entitlement_summary.updated` e,
+     só se o fork vende compra avulsa, `charge.refunded`
 
    Num endpoint que já existe, edite-o e acrescente o que faltar. `invoice.paid` alimenta a receita e as
    contratações recentes da home do admin; `entitlements.active_entitlement_summary.updated` grava no perfil
@@ -744,6 +761,51 @@ O custo é uma chamada a mais à Stripe por checkout. Para saber se já acontece
    Não aplique TTL em `paidInvoice` nem em `subscriptionActivation`. São o livro de faturas pagas e a data
    da primeira cobrança de cada assinatura; a home do admin soma a receita a partir deles, e um documento
    expirado some do número sem aviso.
+7. **Boleto e Pix (opcional).** Settings → Payment methods: ligue os métodos. A Stripe lista o Pix como
+   "invite only" para empresa no Brasil, então confira a elegibilidade da conta. Configure o e-mail do
+   voucher do boleto e o prazo de vencimento. No Customer Portal, habilite o histórico de faturas: é o
+   destino do botão "Ver faturas" do card "Pagamento pendente". Sem os eventos `async_payment_*` no
+   endpoint, um boleto pago não sai do estado pendente até o prazo de sete dias vencer.
+8. **Moeda por região (opcional).** Em cada preço recorrente, *Add currency* com as moedas vendidas
+   (`currency_options`). Na `apps/api`, `BILLING_CURRENCY_BY_COUNTRY="BR:brl,US:usd"` e/ou
+   `BILLING_CURRENCY_BY_LOCALE="pt-br:brl,en:usd,es:eur"`. O país vem do header `x-vercel-ip-country`; fora
+   da Vercel a escolha cai no idioma. Decida se o Adaptive Pricing fica desligado: com ele ligado, landing e
+   Checkout podem mostrar moedas diferentes. Vazias, todo preço segue na moeda padrão, como antes.
+9. **Stripe Tax (opcional).** Só para empresa sediada em país que a Stripe Tax atende. Em Settings → Tax:
+   registro fiscal onde o fork recolhe, código fiscal do produto e o comportamento de imposto do preço
+   (incluso ou por fora; não muda depois de definido). Custo de 0,5% por transação, segundo a spec. Na
+   `apps/api`, `BILLING_AUTOMATIC_TAX_ENABLED="true"`. O Checkout passa a pedir endereço de cobrança e ID
+   fiscal, gravados só no cliente da Stripe (ver `docs/ROPA.md`).
+10. **🔒 Roteiro de sandbox para pagamento assíncrono.** Nada disto foi medido no desenvolvimento; os testes
+    da suíte usam payloads montados. Com a conta em modo de teste e `pnpm --filter api dev:with-stripe`:
+    - Boleto pago na hora, pago com atraso e vencido, usando os e-mails de teste que a documentação de
+      Boleto da Stripe indica para cada desfecho. Anote, para cada um, o status com que a assinatura nasce
+      (`incomplete` ou `active`), o `payment_status` do `checkout.session.completed` e qual
+      `async_payment_*` chega.
+    - Confira se o payload de `customer.subscription.*` traz `price.currency_options` e se o Checkout sem
+      `currency` localiza sozinho um preço com `currency_options`.
+    - Com o Stripe Tax ligado, confira a linha de imposto no Checkout e o `total_taxes` da fatura paga.
+    - Se o fork ligar SEPA Debit ou ACH Direct Debit, meça quanto tempo passa entre o
+      `checkout.session.completed` e o `async_payment_*` e com que status a assinatura nasce. O pendente
+      expira em sete dias (`PENDING_CHECKOUT_PAYMENT_TTL_DAYS`); se o débito demorar mais, o checkout volta a
+      aceitar antes da confirmação e a pessoa pode abrir uma segunda assinatura. Nesse caso, aumente o prazo.
+    Se a assinatura nascer `active` com Boleto ou Pix, o acesso é liberado antes da compensação; registre a
+    decisão do fork.
+11. **Compra avulsa (opcional).** Product catalog → produto com preço **One-off**, produto e preço ativos.
+    Em *Features* do produto, ligue as features que a compra libera, com as mesmas lookup keys que o fork
+    pede no `requirePlanApi` ou em `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE`. Sem feature ligada, a compra é
+    registrada mas não libera nada. A lista vai nos metadados da sessão e não passa de 500 caracteres; acima
+    disso o checkout responde 503. Acrescente `charge.refunded` ao endpoint (passo 3). Arquive todo preço
+    avulso ativo que não seja para venda (taxa antiga, teste): ele passa a aparecer na aba. Não há variável
+    de ambiente.
+    - **Risco aceito:** um Boleto de compra que compense depois do expurgo da conta não acha o perfil
+      (`webhook-profile-not-found`). O dinheiro entra sem acesso e o reembolso é manual, pelo painel.
+    - **🔒 Roteiro de sandbox.** Nada disto foi medido no desenvolvimento. (a) Cartão `4242 4242 4242 4242`
+      em `mode: "payment"`: o `checkout.session.completed` chega com `payment_status: "paid"` e a compra
+      aparece `paid`. (b) Boleto de teste: `unpaid` no `completed`, `paid` no `async_payment_succeeded`.
+      (c) Estorno total e parcial pelo painel: só o total chega com `refunded: true` e retira o acesso.
+      (d) `products.listFeatures` devolve as features ligadas ao produto. Confira também se o Entitlements
+      cria entitlement para a compra avulsa; o código não depende disso.
 
 **Como verificar**, com a API publicada:
 
@@ -848,6 +910,76 @@ pessoas, e um registro criado por uma aparece para a outra. Depois, no menu da l
 dono" e confirme: a linha dele passa a "Dono", a sua a "Membro", e o botão "Sair da equipe" aparece para você.
 ⛔ Esse ciclo com e-mail real ainda não rodou em nenhum ambiente: a validação feita até aqui usou o emulador, sem
 caixa de entrada.
+
+### 20. Login com GitHub e Microsoft — só se o fork liga
+
+Numerado depois dos demais pelo mesmo motivo do item 12. Só é bloqueador para o fork que define
+`GITHUB_SIGN_IN_ENABLED="true"` ou `MICROSOFT_SIGN_IN_ENABLED="true"` na `apps/api`; com as duas vazias, o login
+e o cadastro mostram só o Google, como sempre. O emulador simula os dois provedores sem app OAuth, então nada
+aqui é necessário para desenvolver.
+
+- [ ] **GitHub:** GitHub › Settings › Developer settings › OAuth Apps › New OAuth App, com a callback
+      `https://<authDomain>/__/auth/handler` (o `authDomain` é o de `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`). Anote o
+      Client ID e gere um Client secret.
+- [ ] **Microsoft:** portal do Azure › Microsoft Entra ID › App registrations › New registration, com "Accounts
+      in any organizational directory and personal Microsoft accounts" e a mesma URI de redirecionamento. Crie um
+      client secret e anote a validade: ele expira, e o login pela Microsoft para de funcionar no dia em que
+      expirar, até alguém gerar outro e colar no Firebase.
+- [ ] Firebase console › Authentication › Sign-in method: ligue GitHub e/ou Microsoft, colando o ID e o segredo
+      de cada um. Nunca ponha esses valores em variável de ambiente do repositório.
+- [ ] Firebase console › Authentication › Settings › Domínios autorizados: o host do painel (o mesmo passo do
+      Google, `docs/FORKING.md` §4, passo 4).
+- [ ] Firebase console › Authentication › Settings › User account linking: mantenha "uma conta por e-mail" (o
+      padrão). Com a outra opção, o mesmo e-mail no Google e no GitHub vira duas contas.
+- [ ] `GITHUB_SIGN_IN_ENABLED="true"` e/ou `MICROSOFT_SIGN_IN_ENABLED="true"` na `apps/api` de cada ambiente.
+      Só `"true"` liga (maiúsculas e espaços não importam).
+
+**Ligue os dois lados juntos.** A variável vazia esconde o botão e faz a API recusar o login com
+`AUTH_SIGN_IN_PROVIDER_DISABLED` (404), mas a recusa chega depois do popup, que já criou a conta no Firebase
+Auth. Com o provedor ligado no console e a variável vazia, quem conclui o popup por fora das telas tem um ID
+token válido: a rota de sessão da app (`POST /api/auth/session`) não confere o provedor, e o primeiro
+`GET /auth/me` cria o perfil. A variável controla as telas, não o acesso. Para desligar de verdade, desligue
+no console.
+
+**E-mail já usado por outro método.** Com "uma conta por e-mail", o popup do GitHub ou da Microsoft com o
+e-mail de uma conta que já existe falha no navegador com `auth/account-exists-with-different-credential`, e a
+tela orienta a entrar pelo método de sempre e vincular o provedor na aba Segurança. O Google é tratado de outro
+jeito pelo Firebase, como provedor confiável (`docs/FORKING.md` §4, passo 3).
+
+### 21. Verificação em duas etapas (TOTP) — só se o fork liga
+
+Só vale para o fork que define `AUTH_SECOND_FACTOR_KEY` na `apps/api`. Vazia, ausente ou malformada, a aba
+Segurança fica sem o painel, nenhum login pede código e as rotas `/account/second-factor/*` e
+`/auth/second-factor/verify` respondem `404 AUTH_SECOND_FACTOR_UNAVAILABLE` (o `GET /account/second-factor`
+responde `200` com `available: false`). Nada aqui depende do Identity Platform: o segredo e os códigos de
+recuperação ficam na coleção `userSecondFactor`, e o emulador roda tudo.
+
+- [ ] Gere uma chave por ambiente com `openssl rand -base64 32` e guarde num cofre. Nunca no repositório.
+- [ ] Defina `AUTH_SECOND_FACTOR_KEY` na `apps/api` de cada ambiente. Uma chave malformada conta como ausente
+      e desliga o fator para todo mundo: a API registra no boot `[auth] second factor is DISABLED
+      (AUTH_SECOND_FACTOR_KEY is set but is not 32 bytes of base64)` e, na primeira leitura,
+      `[auth] second-factor-key-invalid`. Procure as duas linhas depois do deploy.
+- [ ] Confira que o `ARCJET_KEY` de produção está definido (item 8): `POST /auth/second-factor/verify` e as
+      rotas de ativar, desativar e regenerar estão na lista estrita de rate limit da API. Sem a chave da
+      Arcjet ainda valem o limite de 5 tentativas por sessão e o da conta: depois de 10 falhas somadas, cada
+      tentativa com o código do app espera 15 minutos, dobrando até 24 horas. O código de recuperação passa
+      mesmo durante a espera, e trocar ou redefinir a senha zera o contador.
+
+**A chave não se troca como as outras.** Ela cifra o segredo TOTP de cada conta (AES-256-GCM) e assina o
+hash de cada código de recuperação (HMAC). Trocar ou perder a chave tranca do lado de fora todo usuário que
+tinha o fator ligado: nem o código do app nem os códigos de recuperação passam. Para destrancar uma conta,
+o operador apaga o documento `userSecondFactor/<uid codificado>` no console, e a pessoa entra só com o
+primeiro fator e liga de novo. Remover a chave desliga a exigência para todo mundo; sessões que estavam
+esperando o código também passam a ser aceitas.
+
+**Perda do celular e dos códigos.** Não há reset pelo admin nesta versão. O caminho é o mesmo: confirmar a
+identidade da pessoa por fora e apagar o documento dela em `userSecondFactor`.
+
+**Risco que fica.** O primeiro fator já rende um ID token do Firebase. Com ele, quem tem só a senha não lê
+nenhum dado (Firestore e Storage negam cliente, a API recusa a sessão pendente), mas consegue chamar a REST do
+Identity Toolkit direto (`accounts:update`, `accounts:delete`) e trocar a senha ou apagar o registro de login.
+Fechar isso exige o TOTP nativo do Identity Platform ou blocking functions; avalie se o fork guarda algo que
+justifique o upgrade.
 
 ---
 
@@ -985,17 +1117,33 @@ então virar a chave é barato.
 ### 11. Fechar o circuito de observabilidade
 
 A API passou a carimbar `x-request-id` em toda resposta, a emitir log estruturado de uma linha e a expor
-`/health/ready`. Isso cria a trilha; não cria quem a vigia. Os três passos abertos abaixo são de console de
-provedor e nenhum deles é código — o quarto, já resolvido, era.
+`/health/ready`, e envia erro de servidor a um coletor quando `SENTRY_DSN` existe. Isso cria a trilha; não
+cria quem a vigia. Os três passos abertos abaixo são de console de provedor e nenhum deles é código — o
+quarto, já resolvido, era.
 
 - [ ] **Apontar o health check da plataforma para `/health/ready`.** `/health` responde enquanto o processo
       estiver de pé, mesmo com o Firestore fora do ar — serve como liveness e nada mais. Quem decide tirar
       uma instância de rotação precisa consultar `/health/ready`, que responde `503` quando o banco não
       atende em 2 segundos.
-- [ ] **Plugar um coletor de erro no `onRequestError` dos três apps.** O gancho existe e escreve no stdout,
-      que a Vercel e o Cloud Run indexam. Nenhum alerta é disparado: alguém ainda precisa ir olhar. Quem
-      quiser notificação acrescenta a chamada do provedor (Sentry, Better Stack, Axiom) dentro de
-      `reportRequestError` e traz a env correspondente.
+- [ ] **Definir `SENTRY_DSN` nos três projetos (`api`, `app`, `web`).** O envio já está no código: com a
+      variável, todo erro que chega ao `onRequestError` e toda falha de processamento do webhook de pagamento
+      viram evento num coletor compatível com o Sentry. Sem ela, nada sai do processo e o erro fica só no
+      stdout. Passos:
+      1. Criar conta num coletor compatível (Sentry com plano gratuito, ou GlitchTip hospedado ou próprio)
+         e um projeto. Um DSN serve aos três apps, porque o evento leva a tag `app`; um projeto por app
+         também funciona.
+      2. Definir `SENTRY_DSN` como variável de servidor (sem `NEXT_PUBLIC_`) nos três projetos da
+         plataforma e fazer redeploy. Um valor preenchido que não é DSN desliga o envio, e a API avisa no
+         boot.
+      3. Criar a regra de alerta no coletor (e-mail ou Slack em issue nova). Sem ela o evento fica
+         registrado e ninguém é avisado.
+      4. Registrar região e DPA do coletor em [`SUBPROCESSORS.md`](SUBPROCESSORS.md), linha 10.
+      5. Opcional: enviar os source maps no build (exige `sentry-cli`) para os frames apontarem para o
+         código-fonte em vez do chunk compilado.
+
+      O evento leva tipo do erro, frames, método, caminho sem query, `x-request-id`, `digest` e nome do
+      app. A mensagem do erro não vai, porque pode carregar dado pessoal: ela fica no log da plataforma, e
+      o `x-request-id` liga um ao outro.
 - [ ] **Conferir a retenção de log da plataforma de deploy.** No free tier a janela costuma ser curta o
       bastante para servir a um incidente em andamento e não a um post-mortem do dia seguinte. O número
       exato precisa ser lido no painel do provedor.
@@ -1163,7 +1311,7 @@ infra do fork:
 
 | Passo | Estado no boilerplate | O que destrava |
 |---|---|---|
-| `billing` | Roda **primeiro**. `skipped: no-subscription` para quem não tem assinatura viva; com assinatura viva, cancela na Stripe (imediato, sem reembolso proporcional) e reporta `done`. | Configurar a Stripe (item 12). Se o cancelamento falhar, ou se a Stripe estiver desligada e o perfil tiver assinatura viva gravada, o expurgo **para antes de apagar qualquer coisa**: os outros passos saem como `skipped: billing-failed` e a rota responde 503 `ACCOUNT_DELETION_BILLING_FAILED`. Apagar o perfil com a assinatura ativa deixaria a pessoa sendo cobrada sem vínculo para descobrir de quem é a assinatura. O cliente Stripe (e-mail e histórico de faturas) **continua** na Stripe: apagá-lo é decisão fiscal e jurídica de cada fork. As coleções `paidInvoice` e `subscriptionActivation` também ficam: guardam só ids da Stripe, valor, moeda e datas, sem perfil, nome ou e-mail. Depois do expurgo, a contratação aparece na home do admin como "Usuário removido" e o valor pago continua na receita. |
+| `billing` | Roda **primeiro**. `skipped: no-subscription` para quem não tem assinatura viva nem `incomplete`; com assinatura viva ou `incomplete` (um boleto compensado depois a ativaria), cancela na Stripe (imediato, sem reembolso proporcional) e reporta `done`. | Configurar a Stripe (item 12). Se o cancelamento falhar, ou se a Stripe estiver desligada e o perfil tiver assinatura viva gravada, o expurgo **para antes de apagar qualquer coisa**: os outros passos saem como `skipped: billing-failed` e a rota responde 503 `ACCOUNT_DELETION_BILLING_FAILED`. Apagar o perfil com a assinatura ativa deixaria a pessoa sendo cobrada sem vínculo para descobrir de quem é a assinatura. O cliente Stripe (e-mail e histórico de faturas) **continua** na Stripe: apagá-lo é decisão fiscal e jurídica de cada fork. As coleções `paidInvoice` e `subscriptionActivation` também ficam: guardam só ids da Stripe, valor, moeda e datas, sem perfil, nome ou e-mail. Depois do expurgo, a contratação aparece na home do admin como "Usuário removido" e o valor pago continua na receita. |
 | `storage` | `skipped: storage-not-configured` | Ativar o Cloud Storage (item 6). Sem bucket não existe objeto para apagar. Com bucket, varre o prefixo pessoal (`uploads/<profileId>/`) e o da organização de casa (`uploads/org-<organizationId>/`). |
 
 **O que fica com a organização.** Os registros que o titular criou como membro da organização de outra pessoa
@@ -1328,10 +1476,11 @@ recusada em vez de criar a conta.
 
 Não é pendência que bloqueie deploy: é o limite do que a aba Segurança garante sem custo.
 
-Na tela, definir a primeira senha passa pela API, que exige um login com Google dos últimos 5 minutos,
-aplica a política de senha, encerra as sessões e grava `account.password.set` na trilha. Desvincular também
-passa pela API, que recusa o último método. Vincular o Google acontece no navegador, e a API só grava o
-evento depois que o Firebase lista o provedor na conta.
+Na tela, definir a primeira senha passa pela API, que exige um login dos últimos 5 minutos por um provedor
+social já vinculado à conta (Google, GitHub ou Microsoft), aplica a política de senha, encerra as sessões e
+grava `account.password.set` na trilha. Desvincular também passa pela API, que recusa o último método.
+Vincular um provedor social acontece no navegador, e a API só grava o evento depois que o Firebase lista o
+provedor na conta.
 
 **O caminho que fica aberto.** O SDK do Firebase no cliente oferece `linkWithCredential`, `linkWithPopup` e
 `updatePassword` a quem tem um ID token da conta (para operações sensíveis o Firebase pode pedir um login

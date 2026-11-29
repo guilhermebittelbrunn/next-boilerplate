@@ -82,6 +82,17 @@ A sessão é identificada pelo segundo do login, e o "encerrar as outras" guarda
 milissegundos. Um login no mesmo segundo do clique é recusado mesmo que tenha vindo depois dele, porque
 a API não distingue os dois casos: a pessoa entra de novo, e nenhuma sessão aberta antes do clique escapa.
 
+## Sessão pendente do segundo fator
+
+Com `AUTH_SECOND_FACTOR_KEY` na API e o fator ligado na conta, o primeiro fator produz um usuário Firebase no
+navegador, mas a API grava a sessão como pendente e responde `401 AUTH_SECOND_FACTOR_REQUIRED` no
+`GET /auth/session`. `sessionPOST` repassa esse código sem gravar e sem apagar cookie. A `apps/app` passa
+`secondFactorPath` ao `AuthProvider` e leva a pessoa a `/<locale>/sign-in/second-factor`, que chama
+`POST /auth/second-factor/verify` com o ID token e só então grava o cookie (`completeSecondFactor`). A
+`apps/web` não passa a prop: o provider desfaz o login e avisa para entrar pelo painel. O custom token do SSO
+só sai de um cookie, e o cookie só existe depois do segundo fator, então a outra front-end herda a sessão já
+liberada.
+
 ## Modo de produto
 
 `NEXT_PUBLIC_PRODUCT_MODE` (`subscription` | `simple`, default `subscription`) +
