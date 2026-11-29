@@ -41,7 +41,7 @@ describe("instrumentation onRequestError", () => {
         );
 
         expect(warn).toHaveBeenCalledWith(
-            "[request] failed method=GET path=/pt-br/entities routeType=render digest=1837465920"
+            "[request] failed app=app method=GET path=/pt-br/entities routeType=render digest=1837465920"
         );
     });
 
@@ -58,7 +58,7 @@ describe("instrumentation onRequestError", () => {
         );
 
         expect(warn).toHaveBeenCalledWith(
-            "[request] failed method=GET path=/pt-br/entities routeType=render requestId=3f2a1b8c-0f4a-4d0a-9e77-9f5f0a3a1c22"
+            "[request] failed app=app method=GET path=/pt-br/entities routeType=render requestId=3f2a1b8c-0f4a-4d0a-9e77-9f5f0a3a1c22"
         );
     });
 
@@ -77,7 +77,7 @@ describe("instrumentation onRequestError", () => {
         );
 
         expect(warn).toHaveBeenCalledWith(
-            "[request] failed method=GET path=/pt-br/users routeType=render"
+            "[request] failed app=app method=GET path=/pt-br/users routeType=render"
         );
     });
 
