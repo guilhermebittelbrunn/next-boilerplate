@@ -2,6 +2,8 @@ import type { Stripe } from "@repo/payments";
 import {
     type EntitlementsState,
     LIVE_SUBSCRIPTION_STATUSES,
+    type OneTimeProductDTO,
+    type PlanCurrencyOptionDTO,
     type PlanDTO,
     type PlanInterval,
     type SubscriptionState,
@@ -22,6 +24,16 @@ export function isLiveSubscription(
     );
 }
 
+/**
+ * Live, or still waiting on a payment that confirms later: an `incomplete` subscription
+ * activates by itself when its Boleto or Pix clears, so it has to be cancelled too.
+ */
+export function isCancellableSubscription(
+    state: { status?: unknown } | null | undefined
+): boolean {
+    return isLiveSubscription(state) || state?.status === "incomplete";
+}
+
 const idOf = (
     value: string | { id: string } | null | undefined
 ): string | null => {
@@ -30,6 +42,23 @@ const idOf = (
     }
     return typeof value === "string" ? value : value.id;
 };
+
+/**
+ * A price sold in several currencies keeps the others under `currency_options`; `null` when
+ * the payload did not carry the one the subscription is charged in.
+ */
+function amountIn(
+    price: Stripe.Price | undefined,
+    currency: string | null
+): number | null {
+    if (!(price && currency)) {
+        return null;
+    }
+    if (currency === price.currency) {
+        return price.unit_amount ?? null;
+    }
+    return price.currency_options?.[currency]?.unit_amount ?? null;
+}
 
 /**
  * The period end is read from the first item: from API version 2025-03-31 on it lives on
@@ -41,14 +70,15 @@ export function toSubscriptionState(
 ): SubscriptionState {
     const item = subscription.items?.data?.[0];
     const price = item?.price;
+    const currency = subscription.currency ?? price?.currency ?? null;
 
     return {
         subscriptionId: subscription.id,
         status: subscription.status,
         priceId: price?.id ?? null,
         productId: idOf(price?.product),
-        unitAmount: price?.unit_amount ?? null,
-        currency: price?.currency ?? null,
+        unitAmount: amountIn(price, currency),
+        currency,
         interval: price?.recurring?.interval ?? null,
         intervalCount: price?.recurring?.interval_count ?? null,
         currentPeriodEnd: item?.current_period_end
@@ -84,7 +114,62 @@ export function toPlanDTO(price: Stripe.Price): PlanDTO | null {
         currency: price.currency,
         interval: price.recurring.interval,
         intervalCount: price.recurring.interval_count,
+        ...(price.currency_options
+            ? { currencyOptions: toCurrencyOptions(price) }
+            : {}),
     };
+}
+
+/**
+ * `null` for a recurring price, for a product that is archived or deleted, and for a
+ * pay-what-you-want price: there the buyer sets the amount paid for lifetime access.
+ */
+export function toOneTimeProductDTO(
+    price: Stripe.Price
+): OneTimeProductDTO | null {
+    const product = price.product;
+
+    if (
+        !price.active ||
+        price.type !== "one_time" ||
+        price.custom_unit_amount ||
+        typeof product === "string" ||
+        product.deleted ||
+        !product.active
+    ) {
+        return null;
+    }
+
+    return {
+        priceId: price.id,
+        productId: product.id,
+        name: product.name,
+        description: product.description ?? null,
+        features: (product.marketing_features ?? [])
+            .map((feature) => feature.name)
+            .filter((name): name is string => Boolean(name)),
+        unitAmount: price.unit_amount ?? null,
+        currency: price.currency,
+        ...(price.currency_options
+            ? { currencyOptions: toCurrencyOptions(price) }
+            : {}),
+    };
+}
+
+/** The default currency first, then the others in alphabetical order. */
+function toCurrencyOptions(price: Stripe.Price): PlanCurrencyOptionDTO[] {
+    const others = Object.entries(price.currency_options ?? {})
+        .filter(([currency]) => currency !== price.currency)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([currency, option]) => ({
+            currency,
+            unitAmount: option.unit_amount ?? null,
+        }));
+
+    return [
+        { currency: price.currency, unitAmount: price.unit_amount ?? null },
+        ...others,
+    ];
 }
 
 export type PaidInvoiceRecord = {
@@ -94,8 +179,10 @@ export type PaidInvoiceRecord = {
     subscriptionId: string | null;
     priceId: string | null;
     billingReason: string | null;
-    /** In the smallest unit of `currency`. */
+    /** In the smallest unit of `currency`. Includes tax collected on top of the price. */
     amountPaid: number;
+    /** Tax on the invoice, inclusive or on top; `0` when none was calculated. */
+    taxAmount: number;
     currency: string;
     paidAt: Date;
 };
@@ -121,6 +208,10 @@ export function toPaidInvoiceRecord(
         priceId: firstLine?.pricing?.price_details?.price ?? null,
         billingReason: invoice.billing_reason ?? null,
         amountPaid: invoice.amount_paid ?? 0,
+        taxAmount: (invoice.total_taxes ?? []).reduce(
+            (sum, tax) => sum + (tax.amount ?? 0),
+            0
+        ),
         currency: invoice.currency,
         paidAt: new Date(paidAtSeconds * MS_PER_SECOND),
     };

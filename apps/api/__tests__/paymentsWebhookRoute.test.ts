@@ -20,6 +20,7 @@ const {
     findByStripeCustomerIdMock,
     linkStripeCustomerMock,
     applySubscriptionStateMock,
+    applyCheckoutPaymentStateMock,
     recordPaidInvoiceMock,
     recordActivationMock,
     ensurePlanLabelMock,
@@ -27,7 +28,11 @@ const {
     listActiveEntitlementKeysMock,
     emitOnceMock,
     auditAppendOnceMock,
+    applyPurchaseTransitionMock,
+    markRefundedMock,
 } = vi.hoisted(() => ({
+    applyPurchaseTransitionMock: vi.fn(),
+    markRefundedMock: vi.fn(),
     emitOnceMock: vi.fn(),
     auditAppendOnceMock: vi.fn(),
     applyEntitlementsStateMock: vi.fn(),
@@ -45,6 +50,7 @@ const {
     findByStripeCustomerIdMock: vi.fn(),
     linkStripeCustomerMock: vi.fn(),
     applySubscriptionStateMock: vi.fn(),
+    applyCheckoutPaymentStateMock: vi.fn(),
 }));
 
 /** Records the order the route touched each collaborator in. */
@@ -87,6 +93,23 @@ vi.mock("@/(shared)/repositories/user.repository", () => ({
         applyEntitlementsState: (...args: unknown[]) => {
             calls.push("applyEntitlementsState");
             return applyEntitlementsStateMock(...args);
+        },
+        applyCheckoutPaymentState: (...args: unknown[]) => {
+            calls.push("applyCheckoutPaymentState");
+            return applyCheckoutPaymentStateMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/purchase.repository", () => ({
+    purchaseRepository: {
+        applyTransition: (...args: unknown[]) => {
+            calls.push("applyPurchaseTransition");
+            return applyPurchaseTransitionMock(...args);
+        },
+        markRefunded: (...args: unknown[]) => {
+            calls.push("markRefunded");
+            return markRefundedMock(...args);
         },
     },
 }));
@@ -150,12 +173,24 @@ vi.mock("@/(shared)/lib/audit-label", () => ({
 }));
 
 const { POST } = await import("@/app/(routes)/webhooks/payments/route");
+const { decideCheckoutPaymentWrite } = await import(
+    "@/(shared)/lib/checkout-payment-state"
+);
+const { decidePurchaseWrite, toPurchaseAccess } = await import(
+    "@/(shared)/lib/purchase-state"
+);
 
 const SIGNED_BODY = '{"id":"evt_qa"}';
 const EVENT_CREATED = 1_780_000_000;
 const PERIOD_END = 1_790_000_000;
 const MS = 1000;
 const ONE_HOUR_IN_SECONDS = 3600;
+const ONE_MINUTE = 60;
+const TWO_MINUTES = 120;
+const TEN_MINUTES = 600;
+const PENDING_TTL_DAYS = 7;
+const MS_PER_DAY = 86_400_000;
+const PENDING_TTL_MS = PENDING_TTL_DAYS * MS_PER_DAY;
 
 function request(body = SIGNED_BODY) {
     return new Request("http://localhost:3002/webhooks/payments", {
@@ -510,6 +545,97 @@ describe("POST /webhooks/payments — idempotência", () => {
         });
         expect(applySubscriptionStateMock).not.toHaveBeenCalled();
         expect(markProcessedMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("POST /webhooks/payments — alerta no coletor de erro", () => {
+    const COLLECTOR_DSN = "https://public-key@o1.ingest.sentry.io/123";
+    let fetchSpy: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+        fetchSpy = vi.fn(async () => new Response(null, { status: 200 }));
+        vi.stubGlobal("fetch", fetchSpy);
+    });
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    const failHandler = () => {
+        constructEventMock.mockReturnValue(
+            subscriptionEvent("customer.subscription.updated")
+        );
+        applySubscriptionStateMock.mockRejectedValue(
+            new Error("firestore down")
+        );
+    };
+
+    it("envia a falha do handler ao coletor, com a mesma resposta e a mesma linha de log", async () => {
+        vi.stubEnv("SENTRY_DSN", COLLECTOR_DSN);
+        failHandler();
+        const requestId = "3f2a1b8c-0f4a-4d0a-9e77-9f5f0a3a1c22";
+
+        const response = await POST(
+            new Request("http://localhost:3002/webhooks/payments", {
+                method: "POST",
+                body: SIGNED_BODY,
+                headers: { "x-request-id": requestId },
+            })
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+        await expect(response.json()).resolves.toEqual({
+            error: { code: "PAYMENTS_WEBHOOK_HANDLER_FAILED" },
+        });
+        expect(warn).toHaveBeenCalledWith(
+            `[payments] webhook-handler-failed eventType=customer.subscription.updated requestId=${requestId}`
+        );
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+        const [url, init] = fetchSpy.mock.calls[0] as [string, RequestInit];
+        expect(url).toBe("https://o1.ingest.sentry.io/api/123/envelope/");
+        const body = String(init.body);
+        expect(body).toContain("webhook-handler-failed");
+        expect(body).toContain("customer.subscription.updated");
+        expect(body).toContain(requestId);
+        expect(body).not.toContain("firestore down");
+    });
+
+    it("não envia nada sem DSN", async () => {
+        vi.stubEnv("SENTRY_DSN", "");
+        failHandler();
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+        expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it("mantém a resposta quando o coletor está fora do ar", async () => {
+        vi.stubEnv("SENTRY_DSN", COLLECTOR_DSN);
+        fetchSpy.mockRejectedValue(new TypeError("fetch failed"));
+        failHandler();
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+        await expect(response.json()).resolves.toEqual({
+            error: { code: "PAYMENTS_WEBHOOK_HANDLER_FAILED" },
+        });
+        expect(warn).toHaveBeenCalledWith(
+            "[request] collector-failed reason=network"
+        );
+    });
+
+    it("não alerta a falha de assinatura", async () => {
+        vi.stubEnv("SENTRY_DSN", COLLECTOR_DSN);
+        constructEventMock.mockImplementation(() => {
+            throw new Error("No signatures found matching the expected");
+        });
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(fetchSpy).not.toHaveBeenCalled();
     });
 });
 
@@ -988,6 +1114,7 @@ describe("POST /webhooks/payments — invoice.paid", () => {
             priceId: "price_pro",
             billingReason: "subscription_create",
             amountPaid: 2900,
+            taxAmount: 0,
             currency: "brl",
             paidAt: new Date(PAID_AT * MS),
         });
@@ -1477,5 +1604,613 @@ describe("POST /webhooks/payments — assinatura real da Stripe", () => {
         expect(applySubscriptionStateMock).not.toHaveBeenCalled();
         expect(markProcessedMock).not.toHaveBeenCalled();
         expect(warn).toHaveBeenCalledWith("[payments] webhook-failed");
+    });
+});
+
+describe("POST /webhooks/payments — pagamento assíncrono do checkout", () => {
+    /** Stands in for the Firestore transaction with the real ordering rule. */
+    let storedCheckoutPayment: unknown;
+
+    function sessionEvent(
+        type: string,
+        id: string,
+        created: number,
+        overrides: Record<string, unknown> = {}
+    ) {
+        return {
+            id,
+            type,
+            created,
+            data: {
+                object: {
+                    id: "cs_test_boleto",
+                    object: "checkout.session",
+                    mode: "subscription",
+                    customer: "cus_qa",
+                    client_reference_id: "profile-1",
+                    subscription: "sub_qa",
+                    payment_status: "unpaid",
+                    ...overrides,
+                },
+            },
+        };
+    }
+
+    async function deliver(event: unknown) {
+        constructEventMock.mockReturnValue(event);
+        return await POST(request());
+    }
+
+    beforeEach(() => {
+        storedCheckoutPayment = undefined;
+        findByIdMock.mockResolvedValue(PROFILE);
+        applyCheckoutPaymentStateMock.mockImplementation(
+            (_id: string, next: { status: string }) => {
+                const decision = decideCheckoutPaymentWrite(
+                    storedCheckoutPayment,
+                    next as never
+                );
+                if (decision.kind === "skip") {
+                    return Promise.resolve("skipped");
+                }
+                storedCheckoutPayment = next;
+                return Promise.resolve("applied");
+            }
+        );
+    });
+
+    it("completed com payment_status unpaid grava o pagamento pendente por 7 dias", async () => {
+        const response = await deliver(
+            sessionEvent("checkout.session.completed", "evt_c", EVENT_CREATED)
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(applyCheckoutPaymentStateMock).toHaveBeenCalledWith(
+            "profile-1",
+            {
+                sessionId: "cs_test_boleto",
+                mode: "subscription",
+                status: "pending",
+                subscriptionId: "sub_qa",
+                lastEventAt: new Date(EVENT_CREATED * MS),
+                expiresAt: new Date(EVENT_CREATED * MS + PENDING_TTL_MS),
+            }
+        );
+        expect(emitOnceMock).not.toHaveBeenCalled();
+    });
+
+    it.each(["paid", "no_payment_required"])(
+        "completed com payment_status %s não grava estado assíncrono",
+        async (paymentStatus) => {
+            await deliver(
+                sessionEvent(
+                    "checkout.session.completed",
+                    "evt_c",
+                    EVENT_CREATED,
+                    {
+                        payment_status: paymentStatus,
+                    }
+                )
+            );
+
+            expect(applyCheckoutPaymentStateMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it.each([
+        [
+            "checkout.session.async_payment_succeeded",
+            "paid",
+            "checkoutPaymentConfirmed",
+        ],
+        [
+            "checkout.session.async_payment_failed",
+            "failed",
+            "checkoutPaymentFailed",
+        ],
+    ])("%s grava %s e avisa uma vez", async (type, status, notification) => {
+        await deliver(
+            sessionEvent("checkout.session.completed", "evt_c", EVENT_CREATED)
+        );
+        const response = await deliver(
+            sessionEvent(type, "evt_final", EVENT_CREATED + ONE_MINUTE)
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(storedCheckoutPayment).toMatchObject({ status });
+        expect(emitOnceMock).toHaveBeenCalledTimes(1);
+        expect(emitOnceMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: "profile-1",
+                type: notification,
+                params: {},
+            }),
+            `${notification}_evt_final`
+        );
+    });
+
+    it("compensação que chega antes do completed não volta a pendente", async () => {
+        await deliver(
+            sessionEvent(
+                "checkout.session.async_payment_succeeded",
+                "evt_paid",
+                EVENT_CREATED + ONE_MINUTE
+            )
+        );
+        await deliver(
+            sessionEvent("checkout.session.completed", "evt_c", EVENT_CREATED)
+        );
+
+        expect(storedCheckoutPayment).toMatchObject({ status: "paid" });
+        expect(emitOnceMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("sessão terminal não muda com outro evento final da mesma sessão", async () => {
+        await deliver(
+            sessionEvent(
+                "checkout.session.async_payment_failed",
+                "evt_fail",
+                EVENT_CREATED + ONE_MINUTE
+            )
+        );
+        await deliver(
+            sessionEvent(
+                "checkout.session.async_payment_succeeded",
+                "evt_paid",
+                EVENT_CREATED + TWO_MINUTES
+            )
+        );
+
+        expect(storedCheckoutPayment).toMatchObject({ status: "failed" });
+        expect(emitOnceMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("reentrega do mesmo evento final não avisa de novo", async () => {
+        const event = sessionEvent(
+            "checkout.session.async_payment_succeeded",
+            "evt_paid",
+            EVENT_CREATED + ONE_MINUTE
+        );
+        await deliver(event);
+        await deliver(event);
+
+        expect(emitOnceMock).toHaveBeenCalledTimes(1);
+        expect(warn).toHaveBeenCalledWith(
+            expect.stringContaining(
+                "webhook-checkout-payment-reconciled eventType=checkout.session.async_payment_succeeded status=paid result=skipped"
+            )
+        );
+    });
+
+    it("evento mais antigo de outra sessão não sobrescreve o estado mais novo", async () => {
+        await deliver(
+            sessionEvent(
+                "checkout.session.completed",
+                "evt_new",
+                EVENT_CREATED + TEN_MINUTES,
+                {
+                    id: "cs_new",
+                }
+            )
+        );
+        await deliver(
+            sessionEvent(
+                "checkout.session.async_payment_failed",
+                "evt_old",
+                EVENT_CREATED,
+                {
+                    id: "cs_old",
+                }
+            )
+        );
+
+        expect(storedCheckoutPayment).toMatchObject({
+            sessionId: "cs_new",
+            status: "pending",
+        });
+        expect(emitOnceMock).not.toHaveBeenCalled();
+    });
+
+    it("acha o dono pelo cliente quando a sessão não nomeia o perfil", async () => {
+        findByIdMock.mockResolvedValue(null);
+        await deliver(
+            sessionEvent(
+                "checkout.session.async_payment_succeeded",
+                "evt_paid",
+                EVENT_CREATED,
+                {
+                    client_reference_id: null,
+                    metadata: {},
+                }
+            )
+        );
+
+        expect(findByStripeCustomerIdMock).toHaveBeenCalledWith("cus_qa");
+        expect(applyCheckoutPaymentStateMock).toHaveBeenCalledWith(
+            "profile-1",
+            expect.objectContaining({ status: "paid" })
+        );
+    });
+
+    it("perfil não achado responde 200, registra e marca o evento", async () => {
+        findByIdMock.mockResolvedValue(null);
+        findByStripeCustomerIdMock.mockResolvedValue(null);
+
+        const response = await deliver(
+            sessionEvent(
+                "checkout.session.async_payment_failed",
+                "evt_fail",
+                EVENT_CREATED
+            )
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(applyCheckoutPaymentStateMock).not.toHaveBeenCalled();
+        expect(warn).toHaveBeenCalledWith(
+            "[payments] webhook-profile-not-found eventType=checkout.session.async_payment_failed"
+        );
+        expect(markProcessedMock).toHaveBeenCalled();
+    });
+
+    it.each([
+        [
+            "invoice.payment_failed",
+            {
+                billing_reason: "subscription_create",
+                customer_email: "a@example.com",
+            },
+            "[payments] webhook-invoice-payment-failed billingReason=subscription_create",
+        ],
+        [
+            "mandate.updated",
+            { status: "inactive" },
+            "[payments] webhook-mandate-updated status=inactive",
+        ],
+    ])(
+        "%s responde 200 e registra só o necessário",
+        async (type, object, line) => {
+            const response = await deliver({
+                id: "evt_x",
+                type,
+                created: EVENT_CREATED,
+                data: { object },
+            });
+
+            expect(response.status).toBe(HTTP_STATUS.OK);
+            expect(warn).toHaveBeenCalledWith(line);
+            expect(warn).not.toHaveBeenCalledWith(
+                expect.stringContaining("webhook-unhandled-event")
+            );
+            expect(warn).not.toHaveBeenCalledWith(
+                expect.stringContaining("example.com")
+            );
+            expect(applyCheckoutPaymentStateMock).not.toHaveBeenCalled();
+            expect(applySubscriptionStateMock).not.toHaveBeenCalled();
+        }
+    );
+});
+
+describe("POST /webhooks/payments — compra avulsa", () => {
+    type StoredPurchase = {
+        status: string;
+        productId: string;
+        features: string[];
+        paymentIntentId: string | null;
+    };
+    /** Stands in for the Firestore transaction with the real transition rule. */
+    let purchases: Map<string, StoredPurchase>;
+    let access: { features: string[]; productIds: string[] };
+
+    const PURCHASE_METADATA = {
+        profileId: "profile-1",
+        purchasePriceId: "price_life",
+        purchaseProductId: "prod_life",
+        purchaseProductName: "Lifetime",
+        purchaseFeatures: "reports",
+    };
+
+    function purchaseEvent(
+        type: string,
+        id: string,
+        created: number,
+        overrides: Record<string, unknown> = {}
+    ) {
+        return {
+            id,
+            type,
+            created,
+            data: {
+                object: {
+                    id: "cs_life",
+                    object: "checkout.session",
+                    mode: "payment",
+                    customer: "cus_qa",
+                    client_reference_id: "profile-1",
+                    subscription: null,
+                    payment_intent: "pi_life",
+                    amount_total: 29_900,
+                    currency: "brl",
+                    payment_status: "paid",
+                    metadata: PURCHASE_METADATA,
+                    ...overrides,
+                },
+            },
+        };
+    }
+
+    function refundEvent(id: string, overrides: Record<string, unknown> = {}) {
+        return {
+            id,
+            type: "charge.refunded",
+            created: EVENT_CREATED + TEN_MINUTES,
+            data: {
+                object: {
+                    id: "ch_1",
+                    object: "charge",
+                    payment_intent: "pi_life",
+                    refunded: true,
+                    amount: 29_900,
+                    amount_refunded: 29_900,
+                    ...overrides,
+                },
+            },
+        };
+    }
+
+    async function deliver(event: unknown) {
+        constructEventMock.mockReturnValue(event);
+        return await POST(request());
+    }
+
+    function recompute() {
+        access = toPurchaseAccess([...purchases.values()]);
+    }
+
+    beforeEach(() => {
+        purchases = new Map();
+        access = { features: [], productIds: [] };
+        findByIdMock.mockResolvedValue(PROFILE);
+        applyCheckoutPaymentStateMock.mockResolvedValue("applied");
+        applyPurchaseTransitionMock.mockImplementation(
+            (record: {
+                id: string;
+                status: string;
+                productId: string;
+                features: string[];
+                paymentIntentId: string | null;
+            }) => {
+                const stored = purchases.get(record.id);
+                const decision = decidePurchaseWrite(
+                    stored?.status,
+                    record.status as never
+                );
+                if (decision.kind === "skip") {
+                    return Promise.resolve("skipped");
+                }
+                purchases.set(record.id, {
+                    status: record.status,
+                    productId: record.productId,
+                    features: record.features,
+                    paymentIntentId:
+                        record.paymentIntentId ??
+                        stored?.paymentIntentId ??
+                        null,
+                });
+                recompute();
+                return Promise.resolve("applied");
+            }
+        );
+        markRefundedMock.mockImplementation((paymentIntentId: string) => {
+            const entry = [...purchases.entries()].find(
+                ([, purchase]) => purchase.paymentIntentId === paymentIntentId
+            );
+            if (!entry) {
+                return Promise.resolve("unmatched");
+            }
+            const [id, matched] = entry;
+            if (
+                decidePurchaseWrite(matched.status, "refunded").kind === "skip"
+            ) {
+                return Promise.resolve("skipped");
+            }
+            purchases.set(id, { ...matched, status: "refunded" });
+            recompute();
+            return Promise.resolve("applied");
+        });
+    });
+
+    it("completed no cartão grava a compra paga e libera o acesso", async () => {
+        const response = await deliver(
+            purchaseEvent("checkout.session.completed", "evt_c", EVENT_CREATED)
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(applyPurchaseTransitionMock).toHaveBeenCalledWith({
+            id: "cs_life",
+            userId: "profile-1",
+            paymentIntentId: "pi_life",
+            priceId: "price_life",
+            productId: "prod_life",
+            productName: "Lifetime",
+            features: ["reports"],
+            amountTotal: 29_900,
+            currency: "brl",
+            status: "paid",
+            eventAt: new Date(EVENT_CREATED * MS),
+        });
+        expect(access).toEqual({
+            features: ["reports"],
+            productIds: ["prod_life"],
+        });
+        expect(applyCheckoutPaymentStateMock).not.toHaveBeenCalled();
+    });
+
+    it("completed no Boleto fica pendente, sem acesso, e trava o slot de pagamento", async () => {
+        await deliver(
+            purchaseEvent(
+                "checkout.session.completed",
+                "evt_c",
+                EVENT_CREATED,
+                {
+                    payment_status: "unpaid",
+                }
+            )
+        );
+
+        expect(purchases.get("cs_life")?.status).toBe("pending");
+        expect(access.productIds).toEqual([]);
+        expect(applyCheckoutPaymentStateMock).toHaveBeenCalledWith(
+            "profile-1",
+            expect.objectContaining({ mode: "payment", status: "pending" })
+        );
+    });
+
+    it("async_payment_succeeded libera; reentrega não duplica e completed atrasado não regride", async () => {
+        await deliver(
+            purchaseEvent(
+                "checkout.session.async_payment_succeeded",
+                "evt_s",
+                EVENT_CREATED + ONE_MINUTE
+            )
+        );
+        expect(access.productIds).toEqual(["prod_life"]);
+
+        wasProcessedMock.mockResolvedValueOnce(false);
+        await deliver(
+            purchaseEvent(
+                "checkout.session.async_payment_succeeded",
+                "evt_s_retry",
+                EVENT_CREATED + TWO_MINUTES
+            )
+        );
+        await deliver(
+            purchaseEvent(
+                "checkout.session.completed",
+                "evt_c",
+                EVENT_CREATED,
+                {
+                    payment_status: "unpaid",
+                }
+            )
+        );
+
+        expect(purchases.size).toBe(1);
+        expect(purchases.get("cs_life")?.status).toBe("paid");
+        expect(access.productIds).toEqual(["prod_life"]);
+        const results = applyPurchaseTransitionMock.mock.results.map(
+            (result) => result.value
+        );
+        expect(await Promise.all(results)).toEqual([
+            "applied",
+            "skipped",
+            "skipped",
+        ]);
+    });
+
+    it("async_payment_failed é terminal: um sucesso depois não libera", async () => {
+        await deliver(
+            purchaseEvent(
+                "checkout.session.async_payment_failed",
+                "evt_f",
+                EVENT_CREATED
+            )
+        );
+        await deliver(
+            purchaseEvent(
+                "checkout.session.async_payment_succeeded",
+                "evt_s",
+                EVENT_CREATED + ONE_MINUTE
+            )
+        );
+
+        expect(purchases.get("cs_life")?.status).toBe("failed");
+        expect(access.productIds).toEqual([]);
+    });
+
+    it("sessão sem os metadados da compra é ignorada", async () => {
+        const response = await deliver(
+            purchaseEvent(
+                "checkout.session.completed",
+                "evt_c",
+                EVENT_CREATED,
+                {
+                    metadata: { profileId: "profile-1" },
+                }
+            )
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(applyPurchaseTransitionMock).not.toHaveBeenCalled();
+        expect(warn.mock.calls.flat().join(" ")).not.toContain("Lifetime");
+    });
+
+    it("checkout de assinatura não toca em compra", async () => {
+        await deliver(
+            purchaseEvent(
+                "checkout.session.completed",
+                "evt_c",
+                EVENT_CREATED,
+                {
+                    mode: "subscription",
+                    subscription: "sub_qa",
+                }
+            )
+        );
+
+        expect(applyPurchaseTransitionMock).not.toHaveBeenCalled();
+        expect(calls).toEqual(["markProcessed"]);
+    });
+
+    it("estorno total retira o acesso e é terminal", async () => {
+        await deliver(
+            purchaseEvent("checkout.session.completed", "evt_c", EVENT_CREATED)
+        );
+
+        const response = await deliver(refundEvent("evt_r"));
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(markRefundedMock).toHaveBeenCalledWith(
+            "pi_life",
+            new Date((EVENT_CREATED + TEN_MINUTES) * MS)
+        );
+        expect(purchases.get("cs_life")?.status).toBe("refunded");
+        expect(access).toEqual({ features: [], productIds: [] });
+
+        await deliver(
+            purchaseEvent(
+                "checkout.session.async_payment_succeeded",
+                "evt_late",
+                EVENT_CREATED + ONE_HOUR_IN_SECONDS
+            )
+        );
+        expect(purchases.get("cs_life")?.status).toBe("refunded");
+        expect(access.productIds).toEqual([]);
+    });
+
+    it("estorno parcial só registra, sem mexer na compra", async () => {
+        await deliver(
+            purchaseEvent("checkout.session.completed", "evt_c", EVENT_CREATED)
+        );
+
+        const response = await deliver(
+            refundEvent("evt_r", { refunded: false, amount_refunded: 1000 })
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(markRefundedMock).not.toHaveBeenCalled();
+        expect(access.productIds).toEqual(["prod_life"]);
+    });
+
+    it("estorno de cobrança sem compra (fatura de assinatura) responde 200", async () => {
+        const response = await deliver(
+            refundEvent("evt_r", { payment_intent: "pi_invoice" })
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(markRefundedMock).toHaveBeenCalledWith(
+            "pi_invoice",
+            expect.any(Date)
+        );
+        expect(markProcessedMock).toHaveBeenCalled();
     });
 });
