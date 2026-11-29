@@ -105,6 +105,8 @@ export const sharedUtilsTranslations = {
                 "Você já tem uma assinatura ativa. Use Gerenciar assinatura para trocar de plano.",
             PAYMENTS_CHECKOUT_PAYMENT_PENDING:
                 "Há um pagamento aguardando compensação. Espere a confirmação antes de assinar ou comprar de novo.",
+            PAYMENTS_CHECKOUT_SESSION_NOT_FOUND:
+                "Não encontramos esta sessão de pagamento na sua conta.",
             PAYMENTS_PRODUCT_NOT_FOUND: "Este produto não está mais à venda.",
             PAYMENTS_PURCHASE_ALREADY_OWNED: "Você já comprou este produto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
@@ -328,6 +330,8 @@ export const sharedUtilsTranslations = {
                 "You already have an active subscription. Use Manage subscription to change plans.",
             PAYMENTS_CHECKOUT_PAYMENT_PENDING:
                 "A payment is still clearing. Wait for it to be confirmed before subscribing or buying again.",
+            PAYMENTS_CHECKOUT_SESSION_NOT_FOUND:
+                "We couldn't find this checkout session in your account.",
             PAYMENTS_PRODUCT_NOT_FOUND: "This product is no longer for sale.",
             PAYMENTS_PURCHASE_ALREADY_OWNED: "You already bought this product.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
@@ -554,6 +558,8 @@ export const sharedUtilsTranslations = {
                 "Ya tienes una suscripción activa. Usa Gestionar suscripción para cambiar de plan.",
             PAYMENTS_CHECKOUT_PAYMENT_PENDING:
                 "Hay un pago pendiente de acreditación. Espera la confirmación antes de suscribirte o comprar de nuevo.",
+            PAYMENTS_CHECKOUT_SESSION_NOT_FOUND:
+                "No encontramos esta sesión de pago en tu cuenta.",
             PAYMENTS_PRODUCT_NOT_FOUND: "Este producto ya no está a la venta.",
             PAYMENTS_PURCHASE_ALREADY_OWNED: "Ya compraste este producto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
