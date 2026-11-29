@@ -33,6 +33,7 @@ import {
 import { useSearchParams } from "next/navigation";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { useCheckoutConfirmation } from "../(hooks)/useCheckoutConfirmation";
+import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
 import { useListPlans } from "../(hooks)/useListPlans";
 import { usePaymentsMutations } from "../(hooks)/usePaymentsMutations";
 import { AccountBillingPlaceholder } from "./AccountBillingPlaceholder";
@@ -366,16 +367,36 @@ function billingStateOf(
     };
 }
 
+function useCheckoutReturn({
+    awaiting,
+    accountLoaded,
+    canConfirm,
+    sessionId,
+}: {
+    awaiting: boolean;
+    accountLoaded: boolean;
+    canConfirm: boolean;
+    sessionId: string | null;
+}) {
+    useCheckoutConfirmation(awaiting);
+    useConfirmCheckoutSession(
+        sessionId,
+        awaiting && accountLoaded && canConfirm
+    );
+}
+
 /** A pending payment holds the account's only slot, so buying waits for it like subscribing. */
 function PurchasesSlot({
     account,
     billingEnabled,
     actionsDisabled,
+    canConfirm,
     paymentPending,
 }: {
     account: AccountDTO | undefined;
     billingEnabled: boolean;
     actionsDisabled: boolean;
+    canConfirm: boolean;
     paymentPending: boolean;
 }) {
     if (!billingEnabled) {
@@ -383,6 +404,7 @@ function PurchasesSlot({
     }
     return (
         <AccountPurchasesSection
+            canConfirm={canConfirm}
             disabled={actionsDisabled || paymentPending}
             ownedProductIds={account?.purchaseAccess?.productIds ?? []}
         />
@@ -416,7 +438,12 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
         awaitingConfirmation,
     } = billingStateOf(account, checkoutOutcome);
 
-    useCheckoutConfirmation(awaitingConfirmation);
+    useCheckoutReturn({
+        awaiting: awaitingConfirmation,
+        accountLoaded: account !== undefined,
+        canConfirm: !isImpersonating,
+        sessionId: searchParams.get("session_id"),
+    });
 
     if (!(catalog || isError)) {
         return <BillingSkeleton />;
@@ -494,6 +521,7 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
                 account={account}
                 actionsDisabled={actionsDisabled}
                 billingEnabled={catalog?.enabled === true}
+                canConfirm={!isImpersonating}
                 paymentPending={paymentPending}
             />
         </div>

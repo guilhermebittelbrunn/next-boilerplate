@@ -8,8 +8,10 @@ const {
     purchaseMutateMock,
     purchaseState,
     confirmationMock,
+    confirmSessionMock,
     searchParamsMock,
 } = vi.hoisted(() => ({
+    confirmSessionMock: vi.fn(),
     listProductsMock: vi.fn(),
     listPurchasesMock: vi.fn(),
     purchaseMutateMock: vi.fn(),
@@ -45,6 +47,16 @@ vi.mock(
     () => ({
         usePurchaseConfirmation: (waiting: boolean) =>
             confirmationMock(waiting),
+    })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/useConfirmCheckoutSession",
+    () => ({
+        useConfirmCheckoutSession: (
+            sessionId: string | null,
+            enabled: boolean
+        ) => confirmSessionMock(sessionId, enabled),
     })
 );
 
@@ -133,7 +145,11 @@ describe("AccountPurchasesSection — modo degradado", () => {
         withData([], []);
 
         const { container } = render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(container.innerHTML).toBe("");
@@ -152,7 +168,11 @@ describe("AccountPurchasesSection — modo degradado", () => {
         });
 
         const { container } = render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(container.innerHTML).toBe("");
@@ -166,7 +186,11 @@ describe("AccountPurchasesSection — modo degradado", () => {
         });
 
         const { container } = render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(container.innerHTML).toBe("");
@@ -176,7 +200,11 @@ describe("AccountPurchasesSection — modo degradado", () => {
         withData([], [], { productsError: true });
 
         const { container } = render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(container.innerHTML).toBe("");
@@ -186,7 +214,11 @@ describe("AccountPurchasesSection — modo degradado", () => {
 describe("AccountPurchasesSection — produtos", () => {
     it("mostra o card com preço e pagamento único, e compra pelo id do preço", () => {
         render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(screen.getByText(purchasesCopy.title)).toBeTruthy();
@@ -203,6 +235,7 @@ describe("AccountPurchasesSection — produtos", () => {
     it("produto já comprado: botão desabilitado com o selo", () => {
         render(
             <AccountPurchasesSection
+                canConfirm
                 disabled={false}
                 ownedProductIds={["prod_life"]}
             />
@@ -213,7 +246,9 @@ describe("AccountPurchasesSection — produtos", () => {
     });
 
     it("desabilitado (pendente ou personificação) trava a compra", () => {
-        render(<AccountPurchasesSection disabled ownedProductIds={[]} />);
+        render(
+            <AccountPurchasesSection canConfirm disabled ownedProductIds={[]} />
+        );
 
         expect(buyButton().disabled).toBe(true);
     });
@@ -223,7 +258,11 @@ describe("AccountPurchasesSection — produtos", () => {
         purchaseState.variables = { priceId: "price_life" };
 
         render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(buyButton().disabled).toBe(true);
@@ -243,7 +282,11 @@ describe("AccountPurchasesSection — histórico", () => {
         );
 
         render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(screen.getByText(purchasesCopy.historyTitle)).toBeTruthy();
@@ -260,7 +303,11 @@ describe("AccountPurchasesSection — histórico", () => {
 
     it("sem compra, a tabela não aparece", () => {
         render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(screen.queryByText(purchasesCopy.historyTitle)).toBeNull();
@@ -270,7 +317,11 @@ describe("AccountPurchasesSection — histórico", () => {
         withData([], [purchase()], { productsError: true });
 
         render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(screen.getByText(purchasesCopy.catalogLoadError)).toBeTruthy();
@@ -294,7 +345,11 @@ describe("AccountPurchasesSection — atualizar e falha do histórico", () => {
         });
 
         render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
         fireEvent.click(screen.getByRole("button", { name: refreshLabel }));
 
@@ -311,7 +366,11 @@ describe("AccountPurchasesSection — atualizar e falha do histórico", () => {
         });
 
         render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(screen.getByText(purchasesCopy.historyTitle)).toBeTruthy();
@@ -331,7 +390,11 @@ describe("AccountPurchasesSection — atualizar e falha do histórico", () => {
         });
 
         const { container } = render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(container.innerHTML).toBe("");
@@ -345,11 +408,53 @@ describe("AccountPurchasesSection — retorno do Checkout", () => {
         );
 
         render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(screen.getByText(purchasesCopy.notice.success)).toBeTruthy();
         expect(confirmationMock).toHaveBeenLastCalledWith(true);
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_9", true);
+    });
+
+    it("personificando, não pede a confirmação da sessão", () => {
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&purchase=success&session_id=cs_9")
+        );
+
+        render(
+            <AccountPurchasesSection
+                canConfirm={false}
+                disabled
+                ownedProductIds={[]}
+            />
+        );
+
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_9", false);
+    });
+
+    it("enquanto a lista de compras carrega, ainda não pede a confirmação", () => {
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&purchase=success&session_id=cs_9")
+        );
+        listPurchasesMock.mockReturnValue({
+            data: undefined,
+            isLoading: true,
+            isError: false,
+        });
+
+        render(
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
+        );
+
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_9", false);
     });
 
     it("para de esperar quando a sessão chega", () => {
@@ -359,10 +464,15 @@ describe("AccountPurchasesSection — retorno do Checkout", () => {
         withData([PRODUCT], [purchase()]);
 
         render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(confirmationMock).toHaveBeenLastCalledWith(false);
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_1", false);
     });
 
     it("purchase=canceled avisa sem esperar", () => {
@@ -371,10 +481,15 @@ describe("AccountPurchasesSection — retorno do Checkout", () => {
         );
 
         render(
-            <AccountPurchasesSection disabled={false} ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
         );
 
         expect(screen.getByText(purchasesCopy.notice.canceled)).toBeTruthy();
         expect(confirmationMock).toHaveBeenLastCalledWith(false);
+        expect(confirmSessionMock).toHaveBeenLastCalledWith(null, false);
     });
 });
