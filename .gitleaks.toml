@@ -1,0 +1,7 @@
+[extend]
+useDefault = true
+
+# "1234567890" in base32: the fake TOTP secret the second factor tests use.
+[[allowlists]]
+description = "Fake TOTP secret in test fixtures"
+regexes = ['''^(GEZDGNBVGY3TQOJQ)+$''']

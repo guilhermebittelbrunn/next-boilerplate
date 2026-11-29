@@ -33,7 +33,7 @@ de aparelho, que é onde o link costuma se perder.
 Vale separar os termos: código por e-mail no cadastro **confirma a posse do endereço**, não é segundo fator
 de autenticação. O NIST proíbe e-mail como fator de autenticação e exclui dessa proibição justamente o código
 de confirmação de endereço. O segundo fator no login é TOTP, coberto pela spec
-[`account-security-mfa`](../../../specs/features/account-security-mfa.md).
+[`account-security-mfa`](../account-security-mfa/spec.md).
 
 ## O que já existe no repo
 
@@ -228,7 +228,10 @@ testes, emulador 13 arquivos / 304 testes.
 `RESEND_*` em produção, porque com o recurso ligado o envio que falha trava o cadastro; e a publicação das regras do
 Firestore que o §1 já cobra. Nenhuma variável nova.
 
-**Branch:** o trabalho está no working tree de `guilhermebittelbrunn/claude-feat-cycle-backlog`, junto com outras
-quatro tarefas diretas da mesma rodada. O `/review` propôs `feat/signup-email-verification`, ainda não criada.
+**Branch:** o trabalho foi commitado em `feat/cycle-backlog-2026-11-28`, junto com as cinco tarefas diretas da
+mesma rodada. A `feat/signup-email-verification` que o `/review` propôs não chegou a ser criada.
 
-**PR:** pendente de merge e da sua aprovação da spec.
+**PR:** #81, mergeada em 2026-11-28 (23:42 UTC) como `ebd8e54`. A execução de merge (`gh run 46202851809`) passou
+nos seis jobs (`changes`, `audit`, `secrets`, `verify`, `coverage`, `e2e`), e a da PR (`gh run 46201474266`) também.
+O merge, feito por você, encerra a pendência de aprovação registrada no início desta seção. Conferido pelo
+`/spec --sync` de 2026-11-28.

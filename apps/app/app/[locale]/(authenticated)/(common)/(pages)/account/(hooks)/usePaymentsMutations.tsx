@@ -5,7 +5,7 @@ import { handleClientError } from "@repo/shared/utils/helpers/handleClientError"
 import { useMutation } from "@tanstack/react-query";
 import { apiClient } from "@/shared/lib/client";
 
-/** Both actions end on a Stripe-hosted page, so success is a full navigation, not a toast. */
+/** Every action ends on a Stripe-hosted page, so success is a full navigation, not a toast. */
 export const usePaymentsMutations = () => {
     const { errorAlert } = useAlert();
     const { locale } = getDictionary();
@@ -29,5 +29,15 @@ export const usePaymentsMutations = () => {
         onError: (error) => errorAlert(formatClientError(error)),
     });
 
-    return { checkoutMutation, portalMutation };
+    const purchaseMutation = useMutation({
+        mutationFn: (input: { priceId: string }) =>
+            apiClient.payments.createPurchase({
+                priceId: input.priceId,
+                locale,
+            }),
+        onSuccess: ({ url }) => window.location.assign(url),
+        onError: (error) => errorAlert(formatClientError(error)),
+    });
+
+    return { checkoutMutation, portalMutation, purchaseMutation };
 };

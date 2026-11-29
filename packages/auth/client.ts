@@ -3,11 +3,14 @@
 import { type FirebaseApp, getApps, initializeApp } from "firebase/app";
 import {
     type Auth,
+    type AuthProvider,
     connectAuthEmulator,
+    GithubAuthProvider,
     GoogleAuthProvider,
     getAdditionalUserInfo,
     getAuth,
     linkWithPopup,
+    OAuthProvider,
     onAuthStateChanged,
     onIdTokenChanged,
     reauthenticateWithPopup,
@@ -25,6 +28,12 @@ import {
     DEMO_PROJECT_ID,
     DEMO_WEB_API_KEY,
 } from "./emulator";
+import {
+    GITHUB_PROVIDER_ID,
+    GOOGLE_PROVIDER_ID,
+    MICROSOFT_PROVIDER_ID,
+    type SocialProviderId,
+} from "./providers";
 import type { EmailLinkSignInDTO, SignInDTO } from "./types";
 
 let firebaseApp: FirebaseApp | undefined;
@@ -228,14 +237,22 @@ export const signInWithEmailLinkCode = ({
     return signInWithEmailLink(auth, email, actionUrl.toString());
 };
 
-/**
- * Sign in with Google using popup
- */
-export const signInWithGoogle = () => {
-    const auth = getAuthClient();
-    const provider = new GoogleAuthProvider();
-    return signInWithPopup(auth, provider);
+const createFederatedProvider = (
+    providerId: SocialProviderId
+): AuthProvider => {
+    if (providerId === GITHUB_PROVIDER_ID) {
+        return new GithubAuthProvider();
+    }
+    if (providerId === MICROSOFT_PROVIDER_ID) {
+        return new OAuthProvider(MICROSOFT_PROVIDER_ID);
+    }
+    return new GoogleAuthProvider();
 };
+
+export const signInWithProvider = (providerId: SocialProviderId) =>
+    signInWithPopup(getAuthClient(), createFederatedProvider(providerId));
+
+export const signInWithGoogle = () => signInWithProvider(GOOGLE_PROVIDER_ID);
 
 export const isNewAccount = (credential: UserCredential): boolean =>
     getAdditionalUserInfo(credential)?.isNewUser === true;
@@ -249,21 +266,23 @@ const requireCurrentUser = (): User => {
 };
 
 /**
- * Links a Google account to the signed-in user. Firebase checks ownership in the popup and
- * refuses a Google account already linked elsewhere (`auth/credential-already-in-use`).
+ * Links a federated account to the signed-in user. Firebase checks ownership in the popup
+ * and refuses an account already linked elsewhere (`auth/credential-already-in-use`).
  */
-export const linkGoogle = () =>
-    linkWithPopup(requireCurrentUser(), new GoogleAuthProvider());
+export const linkProvider = (providerId: SocialProviderId) =>
+    linkWithPopup(requireCurrentUser(), createFederatedProvider(providerId));
 
 /**
- * A fresh ID token whose sign-in provider is Google, for operations that need a recent
- * proof of who is at the keyboard. Only the Google account already linked passes
- * (`auth/user-mismatch` otherwise).
+ * A fresh ID token whose sign-in provider is `providerId`, for operations that need a
+ * recent proof of who is at the keyboard. Only the account already linked for that
+ * provider passes (`auth/user-mismatch` otherwise).
  */
-export const reauthenticateWithGoogle = async (): Promise<string> => {
+export const reauthenticateWithProvider = async (
+    providerId: SocialProviderId
+): Promise<string> => {
     const result = await reauthenticateWithPopup(
         requireCurrentUser(),
-        new GoogleAuthProvider()
+        createFederatedProvider(providerId)
     );
     return result.user.getIdToken();
 };

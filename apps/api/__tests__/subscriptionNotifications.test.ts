@@ -116,6 +116,15 @@ describe("subscriptionNotificationFor", () => {
         ).toBeNull();
     });
 
+    it.each(["active", "incomplete_expired"] as const)(
+        "não avisa a saída de incomplete para %s: o aviso vem do evento da sessão",
+        (status) => {
+            expect(
+                subscriptionNotificationFor(stored("incomplete"), next(status))
+            ).toBeNull();
+        }
+    );
+
     it("não avisa a primeira assinatura ativa", () => {
         expect(
             subscriptionNotificationFor(undefined, next("active"))

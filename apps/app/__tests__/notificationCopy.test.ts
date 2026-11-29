@@ -95,6 +95,8 @@ describe("notificationHref", () => {
             "subscriptionPaymentPending",
             "subscriptionCanceled",
             "subscriptionReactivated",
+            "checkoutPaymentConfirmed",
+            "checkoutPaymentFailed",
         ]) {
             expect(notificationHref("es", { type, params: {} })).toBe(
                 "/es/account?tab=billing"
@@ -116,6 +118,8 @@ describe("notificationLevel", () => {
     it("deriva o nível do tipo e trata o desconhecido como informativo", () => {
         expect(notificationLevel("subscriptionPaymentPending")).toBe("warning");
         expect(notificationLevel("subscriptionCanceled")).toBe("error");
+        expect(notificationLevel("checkoutPaymentConfirmed")).toBe("info");
+        expect(notificationLevel("checkoutPaymentFailed")).toBe("error");
         expect(notificationLevel("legacyTypeRemoved")).toBe("info");
     });
 

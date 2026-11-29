@@ -3,7 +3,11 @@ import type { AllOptional } from "@repo/shared/utils";
 import { normalizeFirestoreInstant, stringIfExists } from "@repo/shared/utils";
 import Mapper from "./Mapper";
 
-export type SessionRevokedReason = "signed-out" | "revoked" | "others";
+export type SessionRevokedReason =
+    | "signed-out"
+    | "revoked"
+    | "others"
+    | "second-factor";
 
 /**
  * Internal to the API: the public DTO adds `current`, which depends on the request, and
@@ -23,6 +27,11 @@ export type SessionRecord = {
     revokedReason: SessionRevokedReason | null;
     /** Set on the session that ended all the others: they started before this instant. */
     othersRevokedBefore: string | null;
+    /** Written on first contact when the account had the second factor on. */
+    secondFactorRequired: boolean;
+    secondFactorVerifiedAt: string | null;
+    /** Wrong answers to the challenge given by this session. */
+    secondFactorFailures: number;
     createdAt: string;
     updatedAt: string;
     deletedAt: string | null;
@@ -39,11 +48,18 @@ const REVOKED_REASONS = new Set<SessionRevokedReason>([
     "signed-out",
     "revoked",
     "others",
+    "second-factor",
 ]);
 const MS_PER_SECOND = 1000;
 
 function instantOrNull(value: unknown): string | null {
     return value == null ? null : normalizeFirestoreInstant(value);
+}
+
+function countOf(value: unknown): number {
+    return typeof value === "number" && Number.isFinite(value) && value > 0
+        ? Math.floor(value)
+        : 0;
 }
 
 function memberOrNull<T extends string>(set: Set<T>, value: unknown): T | null {
@@ -81,6 +97,11 @@ class BaseSessionMapper extends Mapper<SessionFirestoreRow, SessionRecord> {
             revokedAt: instantOrNull(record.revokedAt),
             revokedReason: memberOrNull(REVOKED_REASONS, record.revokedReason),
             othersRevokedBefore: instantOrNull(record.othersRevokedBefore),
+            secondFactorRequired: record.secondFactorRequired === true,
+            secondFactorVerifiedAt: instantOrNull(
+                record.secondFactorVerifiedAt
+            ),
+            secondFactorFailures: countOf(record.secondFactorFailures),
             createdAt: normalizeFirestoreInstant(record.createdAt),
             updatedAt: normalizeFirestoreInstant(record.updatedAt),
             deletedAt: instantOrNull(record.deletedAt),
@@ -102,6 +123,9 @@ class BaseSessionMapper extends Mapper<SessionFirestoreRow, SessionRecord> {
             "revokedAt",
             "revokedReason",
             "othersRevokedBefore",
+            "secondFactorRequired",
+            "secondFactorVerifiedAt",
+            "secondFactorFailures",
         ];
         for (const key of keys) {
             if (input[key] !== undefined) {

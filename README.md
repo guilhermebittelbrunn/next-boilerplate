@@ -135,7 +135,7 @@ eles.
 
 | Grupo | Rotas |
 |-------|-------|
-| 🔑 Autenticação | `auth/sign-up`, `auth/sign-in`, `auth/sign-in/google`, `auth/sign-in/email-link/*` 🔌, `auth/me`, `auth/session`, `auth/password/*`, `auth/email-verification/*`, `auth/email-change/confirm` |
+| 🔑 Autenticação | `auth/sign-up`, `auth/sign-in`, `auth/sign-in/provider` (Google sempre; GitHub e Microsoft 🔌), `auth/sign-in/email-link/*` 🔌, `auth/me`, `auth/session`, `auth/password/*`, `auth/email-verification/*`, `auth/email-change/confirm` |
 | 👤 Conta | `account` (perfil), `account/password`, `account/password/set`, `account/email`, `account/sessions/*`, `account/sign-in-methods/*`, `account/onboarding`, `account/export`, `account/deletion` |
 | 📦 Recurso de exemplo | `entities` (CRUD com paginação por cursor), `entities/summary` |
 | 🔔 Notificações | `notifications`, `notifications/unread-count`, `notifications/read-all`, `notifications/:id/read` |

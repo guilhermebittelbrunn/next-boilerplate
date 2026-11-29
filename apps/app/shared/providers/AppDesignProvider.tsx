@@ -4,6 +4,7 @@ import { DesignSystemProvider } from "@repo/design-system";
 import { useTheme } from "next-themes";
 import { type ReactNode, useEffect } from "react";
 import { resolveDefaultPostLoginForApp } from "@/shared/lib/postLoginNavigation";
+import { secondFactorPathFor } from "@/shared/lib/secondFactorNavigation";
 import { syncThemeCookieWithChoice } from "@/shared/lib/themePreference";
 
 /**
@@ -35,6 +36,7 @@ export function AppDesignProvider({
             resolveDefaultPostLoginPath={({ idToken, locale }) =>
                 resolveDefaultPostLoginForApp({ idToken, locale })
             }
+            secondFactorPath={secondFactorPathFor}
         >
             <ThemeCookieSync />
             {children}

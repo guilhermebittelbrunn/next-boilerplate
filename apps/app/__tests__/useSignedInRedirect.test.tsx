@@ -156,6 +156,36 @@ describe("useSignedInRedirect", () => {
         }
     );
 
+    it("leva ao desafio, sem deslogar, quando o login ainda deve o segundo fator", async () => {
+        authState.user = signedInUser();
+        Object.defineProperty(window, "location", {
+            configurable: true,
+            value: {
+                pathname: "/en/sign-in",
+                replace: replaceMock,
+                search: `?redirect=${encodeURIComponent(DESTINATION)}`,
+            },
+        });
+        fetchMock.mockResolvedValue({
+            ok: false,
+            status: STATUS_UNAUTHORIZED,
+            json: () =>
+                Promise.resolve({
+                    error: { code: "AUTH_SECOND_FACTOR_REQUIRED" },
+                }),
+        } as Response);
+
+        renderRedirect();
+
+        await waitFor(() => {
+            expect(replaceMock).toHaveBeenCalledWith(
+                `/en/sign-in/second-factor?redirect=${encodeURIComponent(DESTINATION)}`
+            );
+        });
+        expect(logoutMock).not.toHaveBeenCalled();
+        expect(postLoginPathMock).not.toHaveBeenCalled();
+    });
+
     it("desloga e fica na tela quando a requisição nem chega", async () => {
         authState.user = signedInUser();
         fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));

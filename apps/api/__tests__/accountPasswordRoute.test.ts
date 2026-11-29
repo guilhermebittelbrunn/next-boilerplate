@@ -15,12 +15,19 @@ const {
     signInWithPasswordMock,
     updateUserMock,
     revokeUserSessionsMock,
+    clearSecondFactorFailuresMock,
 } = vi.hoisted(() => ({
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     signInWithPasswordMock: vi.fn(),
     updateUserMock: vi.fn(),
     revokeUserSessionsMock: vi.fn(),
+    clearSecondFactorFailuresMock: vi.fn(),
+}));
+
+vi.mock("@/(shared)/lib/second-factor-failures", () => ({
+    clearSecondFactorFailures: (...args: unknown[]) =>
+        clearSecondFactorFailuresMock(...args),
 }));
 
 class FakeIdentityToolkitError extends Error {
@@ -137,6 +144,10 @@ describe("POST /account/password", () => {
             password: VALID_BODY.password,
         });
         expect(revokeUserSessionsMock).toHaveBeenCalledWith(OWNER_UID);
+        expect(clearSecondFactorFailuresMock).toHaveBeenCalledWith(
+            OWNER_UID,
+            expect.anything()
+        );
     });
 
     it("responde 500 AUTH_SESSIONS_NOT_REVOKED quando a revogação falha depois da troca", async () => {

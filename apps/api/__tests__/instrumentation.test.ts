@@ -154,6 +154,127 @@ describe("instrumentation register", () => {
         });
     });
 
+    describe("error collector DSN", () => {
+        const MALFORMED_DSN = "https://no-key-here.example.com/1";
+        let error: MockInstance<typeof console.error>;
+
+        beforeEach(() => {
+            process.env.NEXT_RUNTIME = "nodejs";
+            vi.stubEnv("ARCJET_KEY", "ajkey_qa");
+            vi.spyOn(console, "warn").mockImplementation(() => {
+                // other boot notices are not under test here
+            });
+            error = vi.spyOn(console, "error").mockImplementation(() => {
+                // asserted below, kept out of the test output
+            });
+        });
+
+        afterEach(() => {
+            vi.unstubAllEnvs();
+            vi.restoreAllMocks();
+        });
+
+        const collectorErrors = () =>
+            error.mock.calls.filter(([line]) =>
+                String(line).includes("SENTRY_DSN")
+            );
+
+        it("says once that a malformed DSN switches reporting off, without echoing it", async () => {
+            vi.stubEnv("SENTRY_DSN", MALFORMED_DSN);
+
+            await register();
+
+            expect(collectorErrors()).toEqual([
+                [
+                    "[request] error reporting is DISABLED (SENTRY_DSN is set but is not a valid DSN).",
+                ],
+            ]);
+            expect(String(error.mock.calls)).not.toContain(MALFORMED_DSN);
+        });
+
+        it("treats a key with an invalid percent-encoding as malformed and still boots", async () => {
+            const undecodableDsn = "https://a%zz@host.example.com/1";
+            vi.stubEnv("SENTRY_DSN", undecodableDsn);
+
+            await expect(register()).resolves.toBeUndefined();
+
+            expect(collectorErrors()).toEqual([
+                [
+                    "[request] error reporting is DISABLED (SENTRY_DSN is set but is not a valid DSN).",
+                ],
+            ]);
+            expect(String(error.mock.calls)).not.toContain(undecodableDsn);
+            expect(getFirestoreAdminMock).toHaveBeenCalled();
+        });
+
+        it.each([
+            ["absent", undefined],
+            ["empty", ""],
+            ["valid", "https://public@o1.ingest.sentry.io/1"],
+        ])("stays silent when the DSN is %s", async (_, dsn) => {
+            vi.stubEnv("SENTRY_DSN", dsn as string);
+
+            await register();
+
+            expect(collectorErrors()).toEqual([]);
+        });
+    });
+
+    describe("second factor key", () => {
+        const MALFORMED_KEY = "not-thirty-two-bytes";
+        const KEY_BYTES = 32;
+        const KEY_FILL_BYTE = 7;
+        const KEY_MESSAGE =
+            "[auth] second factor is DISABLED (AUTH_SECOND_FACTOR_KEY is set but is not 32 bytes of base64). Accounts that turned it on sign in with the password alone.";
+        let error: MockInstance<typeof console.error>;
+
+        beforeEach(() => {
+            process.env.NEXT_RUNTIME = "nodejs";
+            vi.stubEnv("ARCJET_KEY", "ajkey_qa");
+            vi.spyOn(console, "warn").mockImplementation(() => {
+                // other boot notices are not under test here
+            });
+            error = vi.spyOn(console, "error").mockImplementation(() => {
+                // asserted below, kept out of the test output
+            });
+        });
+
+        afterEach(() => {
+            vi.unstubAllEnvs();
+            vi.restoreAllMocks();
+        });
+
+        const keyErrors = () =>
+            error.mock.calls.filter(([line]) =>
+                String(line).includes("AUTH_SECOND_FACTOR_KEY")
+            );
+
+        it("says that a malformed key switches the factor off, without echoing it", async () => {
+            vi.stubEnv("AUTH_SECOND_FACTOR_KEY", MALFORMED_KEY);
+
+            await register();
+
+            expect(keyErrors()).toEqual([[KEY_MESSAGE]]);
+            expect(String(error.mock.calls)).not.toContain(MALFORMED_KEY);
+            expect(getFirestoreAdminMock).toHaveBeenCalled();
+        });
+
+        it.each([
+            ["absent", undefined],
+            ["empty", ""],
+            [
+                "valid",
+                Buffer.alloc(KEY_BYTES, KEY_FILL_BYTE).toString("base64"),
+            ],
+        ])("stays silent when the key is %s", async (_, key) => {
+            vi.stubEnv("AUTH_SECOND_FACTOR_KEY", key as string);
+
+            await register();
+
+            expect(keyErrors()).toEqual([]);
+        });
+    });
+
     it("stays out of the way on the edge runtime", async () => {
         process.env.NEXT_RUNTIME = "edge";
 
@@ -198,7 +319,7 @@ describe("instrumentation onRequestError", () => {
         );
 
         expect(warn).toHaveBeenCalledWith(
-            "[request] failed method=POST path=/entities routeType=route digest=1837465920"
+            "[request] failed app=api method=POST path=/entities routeType=route digest=1837465920"
         );
     });
 
@@ -206,7 +327,7 @@ describe("instrumentation onRequestError", () => {
         onRequestError?.(new Error("boom"), errorRequest, errorContext);
 
         expect(warn).toHaveBeenCalledWith(
-            "[request] failed method=POST path=/entities routeType=route"
+            "[request] failed app=api method=POST path=/entities routeType=route"
         );
     });
 
@@ -248,7 +369,7 @@ describe("instrumentation onRequestError", () => {
         );
 
         expect(warn).toHaveBeenCalledWith(
-            "[request] failed method=POST path=/entities routeType=route requestId=3f2a1b8c-0f4a-4d0a-9e77-9f5f0a3a1c22"
+            "[request] failed app=api method=POST path=/entities routeType=route requestId=3f2a1b8c-0f4a-4d0a-9e77-9f5f0a3a1c22"
         );
     });
 
@@ -267,7 +388,7 @@ describe("instrumentation onRequestError", () => {
         );
 
         expect(warn).toHaveBeenCalledWith(
-            "[request] failed method=POST path=/users routeType=route"
+            "[request] failed app=api method=POST path=/users routeType=route"
         );
     });
 });

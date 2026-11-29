@@ -1,6 +1,7 @@
 "use client";
 
 import useAuth from "@repo/auth/provider";
+import { GOOGLE_PROVIDER_ID, isSocialProviderId } from "@repo/auth/providers";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -17,14 +18,13 @@ import { Button } from "@repo/design-system/components/ui/button";
 import { getDictionary } from "@repo/internationalization/client";
 import type { AccountDTO } from "@repo/sdk/src/types";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
+import { useEnabledSocialProviders } from "@/shared/hooks/useSignInProviders";
 import {
-    GOOGLE_PROVIDER_ID,
     PASSWORD_PROVIDER_ID,
+    socialProviderLabel,
 } from "@/shared/lib/signInMethods";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { useSignInMethodMutations } from "../(hooks)/useSignInMethodMutations";
-
-const KNOWN_PROVIDER_IDS = [PASSWORD_PROVIDER_ID, GOOGLE_PROVIDER_ID];
 
 type AccountSignInMethodsPanelProps = {
     account: AccountDTO | undefined;
@@ -43,21 +43,27 @@ export function AccountSignInMethodsPanel({
     const { dictionary } = getDictionary();
     const { isImpersonating } = useAuthRequestPanel();
     const { signOut } = useAuth();
-    const { linkGoogleMutation, unlinkMutation } = useSignInMethodMutations();
+    const { linkProviderMutation, unlinkMutation } = useSignInMethodMutations();
+    const enabledSocialProviders = useEnabledSocialProviders();
     const methodsCopy =
         dictionary.apps.app.pages.common.account.security.signInMethods;
 
     const providers = account?.providerData ?? [];
     const linkedCount = providers.length;
-    const isMutating = linkGoogleMutation.isPending || unlinkMutation.isPending;
+    const isMutating =
+        linkProviderMutation.isPending || unlinkMutation.isPending;
+    const knownProviderIds: string[] = [
+        PASSWORD_PROVIDER_ID,
+        ...enabledSocialProviders,
+    ];
     const actionsDisabled = isImpersonating || isMutating;
 
     const labelOf = (providerId: string) => {
         if (providerId === PASSWORD_PROVIDER_ID) {
             return methodsCopy.methods.password;
         }
-        if (providerId === GOOGLE_PROVIDER_ID) {
-            return methodsCopy.methods.google;
+        if (isSocialProviderId(providerId)) {
+            return socialProviderLabel(providerId, methodsCopy.methods);
         }
         return providerId;
     };
@@ -83,10 +89,10 @@ export function AccountSignInMethodsPanel({
 
     const rows: SignInMethodRow[] = account?.providerData
         ? [
-              ...KNOWN_PROVIDER_IDS,
+              ...knownProviderIds,
               ...providers
                   .map((provider) => provider.providerId)
-                  .filter((id) => !KNOWN_PROVIDER_IDS.includes(id)),
+                  .filter((id) => !knownProviderIds.includes(id)),
           ].map((providerId) => {
               const provider = providers.find(
                   (candidate) => candidate.providerId === providerId
@@ -115,35 +121,22 @@ export function AccountSignInMethodsPanel({
                         "{method}",
                         row.label
                     );
+                    const linkableProviderId =
+                        !row.linked && isSocialProviderId(row.providerId)
+                            ? row.providerId
+                            : null;
                     return (
                         <li
                             className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
                             key={row.providerId}
                         >
-                            <div className="flex min-w-0 flex-col gap-1">
-                                <span className="flex flex-wrap items-center gap-2 font-medium text-sm">
-                                    {row.label}
-                                    {row.linked ? (
-                                        <Badge variant="success">
-                                            {methodsCopy.linked}
-                                        </Badge>
-                                    ) : (
-                                        <span className="font-normal text-muted-foreground text-xs">
-                                            {methodsCopy.notLinked}
-                                        </span>
-                                    )}
-                                </span>
-                                {row.email ? (
-                                    <span className="break-all text-muted-foreground text-xs">
-                                        {row.email}
-                                    </span>
-                                ) : null}
-                                {isLastMethod ? (
-                                    <span className="text-muted-foreground text-xs">
-                                        {methodsCopy.lastMethodHint}
-                                    </span>
-                                ) : null}
-                            </div>
+                            <SignInMethodSummary
+                                isLastMethod={isLastMethod}
+                                lastMethodHint={methodsCopy.lastMethodHint}
+                                linkedLabel={methodsCopy.linked}
+                                notLinkedLabel={methodsCopy.notLinked}
+                                row={row}
+                            />
                             {row.linked ? (
                                 <AlertDialog>
                                     <AlertDialogTrigger asChild>
@@ -199,24 +192,98 @@ export function AccountSignInMethodsPanel({
                                     </AlertDialogContent>
                                 </AlertDialog>
                             ) : null}
-                            {!row.linked &&
-                            row.providerId === GOOGLE_PROVIDER_ID ? (
-                                <Button
-                                    className="self-start sm:self-center"
+                            {linkableProviderId ? (
+                                <LinkProviderButton
                                     disabled={actionsDisabled}
-                                    loading={linkGoogleMutation.isPending}
-                                    onClick={() => linkGoogleMutation.mutate()}
-                                    size="sm"
-                                    type="button"
-                                    variant="outline"
-                                >
-                                    {methodsCopy.linkGoogle}
-                                </Button>
+                                    label={methodsCopy.linkProvider.replace(
+                                        "{provider}",
+                                        row.label
+                                    )}
+                                    loading={
+                                        linkProviderMutation.isPending &&
+                                        linkProviderMutation.variables ===
+                                            linkableProviderId
+                                    }
+                                    onLink={() =>
+                                        linkProviderMutation.mutate(
+                                            linkableProviderId
+                                        )
+                                    }
+                                />
                             ) : null}
                         </li>
                     );
                 })}
             </ul>
         </SettingsSection>
+    );
+}
+
+type LinkProviderButtonProps = {
+    disabled: boolean;
+    label: string;
+    loading: boolean;
+    onLink: () => void;
+};
+
+function LinkProviderButton({
+    disabled,
+    label,
+    loading,
+    onLink,
+}: LinkProviderButtonProps) {
+    return (
+        <Button
+            className="self-start sm:self-center"
+            disabled={disabled}
+            loading={loading}
+            onClick={onLink}
+            size="sm"
+            type="button"
+            variant="outline"
+        >
+            {label}
+        </Button>
+    );
+}
+
+type SignInMethodSummaryProps = {
+    row: SignInMethodRow;
+    isLastMethod: boolean;
+    linkedLabel: string;
+    notLinkedLabel: string;
+    lastMethodHint: string;
+};
+
+function SignInMethodSummary({
+    row,
+    isLastMethod,
+    linkedLabel,
+    notLinkedLabel,
+    lastMethodHint,
+}: SignInMethodSummaryProps) {
+    return (
+        <div className="flex min-w-0 flex-col gap-1">
+            <span className="flex flex-wrap items-center gap-2 font-medium text-sm">
+                {row.label}
+                {row.linked ? (
+                    <Badge variant="success">{linkedLabel}</Badge>
+                ) : (
+                    <span className="font-normal text-muted-foreground text-xs">
+                        {notLinkedLabel}
+                    </span>
+                )}
+            </span>
+            {row.email ? (
+                <span className="break-all text-muted-foreground text-xs">
+                    {row.email}
+                </span>
+            ) : null}
+            {isLastMethod ? (
+                <span className="text-muted-foreground text-xs">
+                    {lastMethodHint}
+                </span>
+            ) : null}
+        </div>
     );
 }

@@ -50,7 +50,7 @@ O registro é também uma resposta pronta: a ANPD pode pedi-lo durante a apuraç
 |---|---|
 | Categorias de titulares | Titulares em geral. `[FORK]` marcar crianças e adolescentes ou idosos se o produto os atende. |
 | Dados pessoais | Nome, e-mail, telefone. Outros: senha (o Firebase guarda só o hash), foto de perfil, preferência de tema e idioma, estado do onboarding, uid do Firebase, IP e user agent vistos pelo Firebase no login. |
-| Compartilhamento | Google (Firebase Authentication e Cloud Firestore). Com Storage ligado, Google (Cloud Storage) para a foto. |
+| Compartilhamento | Google (Firebase Authentication e Cloud Firestore). Com Storage ligado, Google (Cloud Storage) para a foto. Com o login por GitHub ou Microsoft ligado, o provedor escolhido pela pessoa autentica a conta e entrega e-mail, nome e id ao Firebase ([`SUBPROCESSORS.md`](SUBPROCESSORS.md), linhas 11 e 12). |
 | Medidas de segurança | `firestore.rules` nega todo acesso direto de cliente, e só a API lê a base, com service account. Senha nova com no mínimo 8 caracteres. Limite de requisições no login, no cadastro e na redefinição de senha, se `ARCJET_KEY` estiver definida (`apps/api/proxy.ts:74-96`). `[FORK]` acrescentar as medidas próprias. |
 | Período de armazenamento | Até a exclusão da conta, que é imediata e sem janela de arrependimento ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), "Declaração: até onde a exclusão de conta alcança"). O Google remove a conta do Authentication dos backups dele em até 180 dias e guarda o IP de login por algumas semanas ([privacidade do Firebase](https://firebase.google.com/support/privacy)). Com o backup do Firestore ligado, o perfil apagado continua nos backups até o fim da retenção deles, de até 14 semanas ([`BACKUP.md`](BACKUP.md)). `[FORK]` prazo para conta inativa, se houver. |
 | Processo, finalidade e hipótese legal | Processo: cadastro de usuários. Finalidade: dar acesso ao produto. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar. |
@@ -75,12 +75,12 @@ Existe só com `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` definidas.
 | Bloco | Conteúdo |
 |---|---|
 | Categorias de titulares | Titulares em geral (clientes pagantes). |
-| Dados pessoais | E-mail. Outros: id de cliente na Stripe, estado da assinatura, recursos liberados pelo plano (`entitlements`), faturas pagas (ids da Stripe, valor, moeda e datas), eventos de pagamento. O cartão é digitado no Checkout hospedado pela Stripe e não passa pelo servidor do fork. |
-| Compartilhamento | Stripe. Google (Cloud Firestore) para `stripeCustomerId`, assinatura, `entitlements`, `paidInvoice`, `paymentEvent` e `subscriptionActivation`. |
+| Dados pessoais | E-mail. Outros: id de cliente na Stripe, estado da assinatura, recursos liberados pelo plano (`entitlements`), estado do último pagamento que confirma depois, como Boleto ou Pix (`checkoutPayment`: id da sessão, status e datas), compras avulsas (`purchase`: produto, valor, moeda, situação e datas; `purchaseAccess`: recursos e produtos comprados), faturas pagas (ids da Stripe, valor, imposto, moeda e datas), eventos de pagamento. Com o Stripe Tax ligado (`BILLING_AUTOMATIC_TAX_ENABLED="true"`), endereço de cobrança, nome da empresa e ID fiscal, coletados no Checkout e guardados só no cliente da Stripe; o titular os corrige no Customer Portal. O cartão é digitado no Checkout hospedado pela Stripe e não passa pelo servidor do fork. |
+| Compartilhamento | Stripe. Google (Cloud Firestore) para `stripeCustomerId`, assinatura, `entitlements`, `checkoutPayment`, `purchase`, `purchaseAccess`, `paidInvoice`, `paymentEvent` e `subscriptionActivation`. |
 | Medidas de segurança | Webhook com verificação de assinatura; cartão só no Checkout da Stripe. |
 | Período de armazenamento | `paymentEvent`: TTL opcional em `expiresAt` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 12, passo 5). `paidInvoice` e `subscriptionActivation` sobrevivem à exclusão da conta, sem perfil, nome ou e-mail. O cliente na Stripe continua lá depois da exclusão. `[FORK]` prazo de guarda fiscal e decisão sobre apagar o cliente na Stripe. |
-| Processo, finalidade e hipótese legal | Processo: cobrança recorrente. Finalidade: cobrar o plano contratado. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar, e avaliar obrigação legal (art. 7º, II) para a guarda fiscal. |
-| Observações | Onde está no código: `packages/payments/index.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`, `packages/sdk/src/types/user/user.ts` (`stripeCustomerId`, `subscription`, `entitlements`). Transferência: Stripe, LLC nos Estados Unidos; mecanismo em [`SUBPROCESSORS.md`](SUBPROCESSORS.md). |
+| Processo, finalidade e hipótese legal | Processo: cobrança recorrente e compra avulsa. Finalidade: cobrar o plano contratado e o produto comprado. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar, e avaliar obrigação legal (art. 7º, II) para a guarda fiscal. |
+| Observações | Onde está no código: `packages/payments/index.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`, `packages/sdk/src/types/user/user.ts` (`stripeCustomerId`, `subscription`, `entitlements`, `checkoutPayment`, `purchaseAccess`), `apps/api/(shared)/repositories/purchase.repository.ts`. Transferência: Stripe, LLC nos Estados Unidos; mecanismo em [`SUBPROCESSORS.md`](SUBPROCESSORS.md). |
 
 ### 4. E-mail transacional (opcional)
 
@@ -194,7 +194,21 @@ interface.
 | Processo, finalidade e hipótese legal | Processo: agrupar os dados de negócio por organização. Finalidade: permitir que mais de uma pessoa trabalhe nos mesmos registros. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar. |
 | Observações | Onde está no código: `apps/api/(shared)/lib/organization-membership.ts`, `apps/api/(shared)/repositories/organization.repository.ts`, `apps/api/(shared)/repositories/organization-member.repository.ts`, `apps/api/app/(guards)/organization.ts`. Atendimento ao titular: a exportação de `/account/export` traz o vínculo atual (`membership`) e os registros de `entity` que o titular criou, em qualquer organização; registros de outros autores não entram, porque são dados da organização. |
 
-### 12. `[FORK]` Dados do domínio do produto
+### 12. Coletor de erro de servidor (opcional)
+
+Existe só com `SENTRY_DSN` definida e válida. Sem ela, o erro fica só no log da plataforma (registro 2).
+
+| Bloco | Conteúdo |
+|---|---|
+| Categorias de titulares | Titulares em geral (quem fez a requisição que falhou). |
+| Dados pessoais | Outros: método e caminho da requisição sem query string, que pode levar o id do registro pedido, inclusive de um perfil; `x-request-id`; tipo do erro e frames do stack; nome do app. Na falha do webhook de pagamento, o tipo do evento da Stripe. A mensagem do erro, cabeçalhos, corpo, cookie e a identidade de quem fez a requisição não saem. |
+| Compartilhamento | O coletor escolhido pelo fork (Sentry ou compatível, como o GlitchTip). |
+| Medidas de segurança | Envio por HTTP com tempo limite de 2 segundos, sem SDK do provedor. Um DSN inválido desliga o envio e a API avisa no boot sem repetir o valor. |
+| Período de armazenamento | O da conta no coletor. `[FORK]` conferir no painel do provedor. |
+| Processo, finalidade e hipótese legal | Processo: monitoramento de erro. Finalidade: avisar quem opera o produto de falha no servidor. Hipótese sugerida: legítimo interesse (art. 7º, IX). `[FORK]` confirmar. |
+| Observações | Onde está no código: `packages/shared/utils/helpers/errorCollector.ts`, `packages/shared/utils/helpers/requestErrorReporter.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`. Transferência: depende da região do projeto no coletor ([`SUBPROCESSORS.md`](SUBPROCESSORS.md), linha 10). |
+
+### 13. `[FORK]` Dados do domínio do produto
 
 O recurso `entity` do boilerplate é exemplo e sai quando o fork o substitui pelo domínio real. Ele pertence à
 organização (`organizationId`) e guarda quem o criou (`userId`); o registro 11 descreve o que a exclusão faz com ele.
@@ -218,4 +232,4 @@ Preencha uma vez e cite nos registros:
   data da decisão. As duas saídas e o que cada uma implica estão em [`BACKUP.md`](BACKUP.md).
 - Frequência do teste de restauração: `[FORK]` (ver [`BACKUP.md`](BACKUP.md)).
 - Retenção do log de acesso na plataforma: `[FORK]`.
-- Quem tem acesso ao console do Firebase, da Vercel, da Stripe, da Resend e da Arcjet: `[FORK]`.
+- Quem tem acesso ao console do Firebase, da Vercel, da Stripe, da Resend, da Arcjet e do coletor de erro: `[FORK]`.

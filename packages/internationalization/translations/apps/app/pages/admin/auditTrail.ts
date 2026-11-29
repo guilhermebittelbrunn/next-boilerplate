@@ -27,6 +27,14 @@ export const adminAuditTrailPageTranslations = {
                 "account.password.set": "Senha definida",
                 "account.signInMethod.link": "Método de login vinculado",
                 "account.signInMethod.unlink": "Método de login removido",
+                "account.secondFactor.enable":
+                    "Verificação em duas etapas ativada",
+                "account.secondFactor.disable":
+                    "Verificação em duas etapas desativada",
+                "account.secondFactor.recoveryRegenerate":
+                    "Códigos de recuperação gerados",
+                "account.secondFactor.recoveryUsed":
+                    "Código de recuperação usado",
                 "account.email.change": "E-mail alterado pelo titular",
                 "account.data.export": "Dados exportados",
                 "account.delete": "Conta excluída pelo titular",
@@ -91,6 +99,13 @@ export const adminAuditTrailPageTranslations = {
                 "account.password.set": "Password set",
                 "account.signInMethod.link": "Sign-in method linked",
                 "account.signInMethod.unlink": "Sign-in method removed",
+                "account.secondFactor.enable":
+                    "Two-step verification turned on",
+                "account.secondFactor.disable":
+                    "Two-step verification turned off",
+                "account.secondFactor.recoveryRegenerate":
+                    "Recovery codes generated",
+                "account.secondFactor.recoveryUsed": "Recovery code used",
                 "account.email.change": "Email changed by the account holder",
                 "account.data.export": "Data exported",
                 "account.delete": "Account deleted by its owner",
@@ -155,6 +170,14 @@ export const adminAuditTrailPageTranslations = {
                     "Método de inicio de sesión vinculado",
                 "account.signInMethod.unlink":
                     "Método de inicio de sesión quitado",
+                "account.secondFactor.enable":
+                    "Verificación en dos pasos activada",
+                "account.secondFactor.disable":
+                    "Verificación en dos pasos desactivada",
+                "account.secondFactor.recoveryRegenerate":
+                    "Códigos de recuperación generados",
+                "account.secondFactor.recoveryUsed":
+                    "Código de recuperación usado",
                 "account.email.change": "Correo cambiado por el titular",
                 "account.data.export": "Datos exportados",
                 "account.delete": "Cuenta eliminada por su titular",

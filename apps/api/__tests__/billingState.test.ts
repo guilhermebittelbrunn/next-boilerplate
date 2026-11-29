@@ -17,6 +17,9 @@ const PERIOD_END_SECONDS = 1_790_000_000;
 const EVENT_SECONDS = 1_780_000_000;
 const MS = 1000;
 const LATER_SECONDS = 1_780_000_005;
+const AMOUNT_WITH_TAX = 3090;
+const EXCLUSIVE_TAX = 150;
+const INCLUSIVE_TAX = 40;
 
 function subscription(
     overrides: Partial<Stripe.Subscription> = {}
@@ -175,6 +178,39 @@ describe("toSubscriptionState", () => {
         );
     });
 
+    it("guarda a moeda cobrada pela assinatura e o valor nessa moeda", () => {
+        const charged = subscription({ currency: "usd" } as never);
+        (
+            charged.items.data[0].price as unknown as Record<string, unknown>
+        ).currency_options = {
+            brl: { unit_amount: 2900 },
+            usd: { unit_amount: 900 },
+        };
+
+        expect(toSubscriptionState(charged, EVENT_SECONDS)).toMatchObject({
+            currency: "usd",
+            unitAmount: 900,
+        });
+    });
+
+    it("valor null quando o payload não traz a opção da moeda cobrada", () => {
+        expect(
+            toSubscriptionState(
+                subscription({ currency: "usd" } as never),
+                EVENT_SECONDS
+            )
+        ).toMatchObject({ currency: "usd", unitAmount: null });
+    });
+
+    it("com uma moeda só, mesma moeda e valor do preço", () => {
+        expect(
+            toSubscriptionState(
+                subscription({ currency: "brl" } as never),
+                EVENT_SECONDS
+            )
+        ).toMatchObject({ currency: "brl", unitAmount: 2900 });
+    });
+
     it("carrega o cancelamento agendado", () => {
         const result = toSubscriptionState(
             subscription({ cancel_at_period_end: true }),
@@ -198,6 +234,29 @@ describe("toPlanDTO", () => {
             interval: "month",
             intervalCount: 1,
         });
+    });
+
+    it("lista as moedas do preço, a padrão primeiro e as outras em ordem alfabética", () => {
+        const plan = toPlanDTO(
+            price({
+                currency_options: {
+                    usd: { unit_amount: 900 },
+                    brl: { unit_amount: 2900 },
+                    eur: { unit_amount: 800 },
+                },
+            })
+        );
+
+        expect(plan).toMatchObject({ unitAmount: 2900, currency: "brl" });
+        expect(plan?.currencyOptions).toEqual([
+            { currency: "brl", unitAmount: 2900 },
+            { currency: "eur", unitAmount: 800 },
+            { currency: "usd", unitAmount: 900 },
+        ]);
+    });
+
+    it("sem currency_options no preço, o plano não ganha currencyOptions", () => {
+        expect(toPlanDTO(price())).not.toHaveProperty("currencyOptions");
     });
 
     it("descarta produto arquivado", () => {
@@ -408,9 +467,33 @@ describe("toPaidInvoiceRecord", () => {
             priceId: "price_pro",
             billingReason: "subscription_create",
             amountPaid: 2900,
+            taxAmount: 0,
             currency: "brl",
             paidAt: new Date(PAID_AT_SECONDS * MS),
         });
+    });
+
+    it("soma o imposto de total_taxes, incluso ou por fora", () => {
+        const record = toPaidInvoiceRecord(
+            invoice({
+                amount_paid: AMOUNT_WITH_TAX,
+                total_taxes: [
+                    { amount: EXCLUSIVE_TAX, tax_behavior: "exclusive" },
+                    { amount: INCLUSIVE_TAX, tax_behavior: "inclusive" },
+                ],
+            }),
+            EVENT_SECONDS
+        );
+
+        expect(record.amountPaid).toBe(AMOUNT_WITH_TAX);
+        expect(record.taxAmount).toBe(EXCLUSIVE_TAX + INCLUSIVE_TAX);
+    });
+
+    it("imposto 0 quando a fatura não traz total_taxes", () => {
+        expect(
+            toPaidInvoiceRecord(invoice({ total_taxes: null }), EVENT_SECONDS)
+                .taxAmount
+        ).toBe(0);
     });
 
     it("cai no instante do evento quando a fatura não traz paid_at", () => {

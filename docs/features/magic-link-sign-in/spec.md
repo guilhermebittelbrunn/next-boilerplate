@@ -146,7 +146,7 @@ o `AuthProvider` ganhou a mutation. Os passos manuais estão no item 15 do `docs
 
 - **Segurança equivalente à recuperação de senha.** Quem controla a caixa de e-mail já consegue redefinir a senha
   hoje, então o link não baixa o piso de uma conta sem segundo fator. Com o segundo fator de
-  [`account-security-mfa`](../../../specs/features/account-security-mfa.md) ligado, o link não pode dispensá-lo.
+  [`account-security-mfa`](../account-security-mfa/spec.md) ligado, o link não pode dispensá-lo.
 - **Depende do e-mail do fork.** Sem Resend, o pedido responde `EMAIL_NOT_CONFIGURED`, como a recuperação. Com o
   recurso ligado e o e-mail desligado, a opção não deve aparecer.
 - **Leitores de link em e-mail corporativo** abrem o link antes da pessoa. Como a conclusão exige o e-mail guardado

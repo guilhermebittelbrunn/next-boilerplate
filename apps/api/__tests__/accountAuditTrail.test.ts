@@ -52,6 +52,10 @@ vi.mock("@/(shared)/lib/firebase-identity-toolkit", () => ({
         signInWithPasswordMock(...args),
 }));
 
+vi.mock("@/(shared)/lib/second-factor-failures", () => ({
+    clearSecondFactorFailures: vi.fn(),
+}));
+
 vi.mock("@repo/auth/server", () => ({
     getAuthInstance: () => ({ updateUser: updateUserMock }),
     revokeUserSessions: (...args: unknown[]) => revokeUserSessionsMock(...args),

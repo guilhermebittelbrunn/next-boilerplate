@@ -12,10 +12,12 @@ import {
 } from "../repositories/organization.repository";
 import { organizationInvitationRepository } from "../repositories/organization-invitation.repository";
 import { organizationMemberRepository } from "../repositories/organization-member.repository";
+import { purchaseRepository } from "../repositories/purchase.repository";
 import { sessionRepository } from "../repositories/session.repository";
 import { userRepository } from "../repositories/user.repository";
+import { userSecondFactorRepository } from "../repositories/user-second-factor.repository";
 import { cancelSubscriptionForErasure } from "./billing";
-import { isLiveSubscription } from "./billing-state";
+import { isCancellableSubscription } from "./billing-state";
 import {
     deleteObjectsByPrefix,
     isStorageConfigured,
@@ -31,6 +33,7 @@ export type ErasureStepName =
     | "auditTrail"
     | "sessions"
     | "notifications"
+    | "purchases"
     | "profile"
     | "authAccount";
 
@@ -179,7 +182,7 @@ async function eraseOrganization(
 function cancelBilling(profile: UserDTO): Promise<ErasureStepResult> {
     const subscription = profile.subscription;
 
-    if (!(subscription && isLiveSubscription(subscription))) {
+    if (!(subscription && isCancellableSubscription(subscription))) {
         return Promise.resolve({
             step: "billing",
             status: "skipped",
@@ -208,6 +211,7 @@ const STEPS_AFTER_BILLING: ErasureStepName[] = [
     "auditTrail",
     "sessions",
     "notifications",
+    "purchases",
     "profile",
     "authAccount",
 ];
@@ -233,9 +237,13 @@ async function eraseData(
         await runStep("notifications", () =>
             notificationRepository.purgeAllByUserId(profileId)
         ),
+        await runStep("purchases", () =>
+            purchaseRepository.purgeAllByUserId(profileId)
+        ),
         await runStep("profile", () => userRepository.purgeProfile(profileId)),
         await runStep("authAccount", async () => {
             await emailVerificationCodeRepository.purgeByUid(input.uid);
+            await userSecondFactorRepository.purgeByUid(input.uid);
             await revokeUserSessions(input.uid);
             await getAuthInstance().deleteUser(input.uid);
         }),

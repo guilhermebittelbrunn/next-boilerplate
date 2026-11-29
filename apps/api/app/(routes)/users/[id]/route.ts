@@ -13,7 +13,7 @@ import { revokeAccountAccess } from "@/(shared)/lib/account-access";
 import { resolveUserAuditLabel } from "@/(shared)/lib/audit-label";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
 import { cancelSubscriptionForErasure } from "@/(shared)/lib/billing";
-import { isLiveSubscription } from "@/(shared)/lib/billing-state";
+import { isCancellableSubscription } from "@/(shared)/lib/billing-state";
 import { ownsOrganizationWithMembers } from "@/(shared)/lib/organization-membership";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import {
@@ -76,7 +76,7 @@ async function cancelLiveSubscription(
     profile: UserDTO
 ): Promise<BillingCancellation> {
     const subscription = profile.subscription;
-    if (!(subscription && isLiveSubscription(subscription))) {
+    if (!(subscription && isCancellableSubscription(subscription))) {
         return { ok: true };
     }
 

@@ -436,7 +436,7 @@ describe("api proxy rate limit", () => {
         const publicAuthPaths = [
             "/auth/sign-in",
             "/auth/sign-up",
-            "/auth/sign-in/google",
+            "/auth/sign-in/provider",
         ];
 
         for (const path of publicAuthPaths) {
@@ -613,6 +613,20 @@ describe("api proxy rate limit", () => {
                 origin: APP_ORIGIN,
                 method: "GET",
                 path: "/auth/email-verification/code",
+            })
+        );
+
+        expect(checkRateLimitMock).not.toHaveBeenCalled();
+    });
+
+    it("leaves the sign-in providers read off both budgets", async () => {
+        const proxy = await loadProxy(APP_ORIGIN);
+
+        await proxy(
+            makeRequest({
+                origin: APP_ORIGIN,
+                method: "GET",
+                path: "/auth/sign-in/provider",
             })
         );
 
@@ -820,7 +834,7 @@ describe("api proxy rate limit", () => {
     /**
      * The strict budget is spent on an exact pathname, so a sibling route under the same
      * prefix falls back to the standard one. That is the price of never charging
-     * `/auth/sign-in/google` twice for a single request.
+     * `/auth/sign-in/provider` twice for a single request.
      */
     it("counts the neighbours of a strict path in the standard budget", async () => {
         const proxy = await loadProxy(APP_ORIGIN);

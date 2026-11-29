@@ -1,3 +1,4 @@
+import type { PlanDTO } from "@repo/sdk/src/types";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -9,7 +10,9 @@ const {
     mutationsState,
     confirmationMock,
     searchParamsMock,
+    purchasesSectionMock,
 } = vi.hoisted(() => ({
+    purchasesSectionMock: vi.fn(),
     panelMock: vi.fn(),
     listPlansMock: vi.fn(),
     checkoutMutateMock: vi.fn(),
@@ -65,6 +68,16 @@ vi.mock(
     })
 );
 
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountPurchasesSection",
+    () => ({
+        AccountPurchasesSection: (props: unknown) => {
+            purchasesSectionMock(props);
+            return null;
+        },
+    })
+);
+
 const { AccountBillingPanel } = await import(
     "@/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountBillingPanel"
 );
@@ -72,10 +85,12 @@ const { globalTranslations } = await import(
     "@repo/internationalization/translations/global"
 );
 
+const SUBSCRIPTION_WORDING = /assinatura|subscription|suscripci/i;
+
 const billingCopy =
     globalTranslations["pt-br"].apps.app.pages.common.account.billing;
 
-const PRO_PLAN = {
+const PRO_PLAN: PlanDTO = {
     priceId: "price_pro",
     productId: "prod_pro",
     name: "Pro",
@@ -83,7 +98,7 @@ const PRO_PLAN = {
     features: ["5 membros"],
     unitAmount: 2900,
     currency: "brl",
-    interval: "month" as const,
+    interval: "month",
     intervalCount: 1,
 };
 const BUSINESS_PLAN = {
@@ -594,5 +609,322 @@ describe("AccountBillingPanel — plano escolhido na página de preços", () => 
             screen.queryByRole("button", { name: billingCopy.subscribe })
         ).toBeNull();
         expect(screen.getByText(billingCopy.currentPlan)).toBeTruthy();
+    });
+});
+
+describe("AccountBillingPanel — pagamento assíncrono", () => {
+    const DAY_MS = 86_400_000;
+    const PENDING_DAYS_LEFT = 3;
+    const checkoutPayment = (overrides: Record<string, unknown> = {}) => ({
+        sessionId: "cs_qa",
+        mode: "subscription",
+        status: "pending",
+        subscriptionId: "sub_qa",
+        expiresAt: new Date(
+            Date.now() + PENDING_DAYS_LEFT * DAY_MS
+        ).toISOString(),
+        lastEventAt: new Date().toISOString(),
+        ...overrides,
+    });
+
+    it("pendente sem assinatura: mostra o card com o portal e esconde os planos", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    stripeCustomerId: "cus_qa",
+                    checkoutPayment: checkoutPayment(),
+                })}
+            />
+        );
+
+        expect(screen.getByText(billingCopy.pendingPaymentTitle)).toBeTruthy();
+        expect(
+            screen.getByText(billingCopy.pendingPaymentDescription)
+        ).toBeTruthy();
+        expect(
+            screen.queryAllByRole("button", { name: billingCopy.subscribe })
+        ).toHaveLength(0);
+
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: billingCopy.pendingPaymentAction,
+            })
+        );
+        expect(portalMutateMock).toHaveBeenCalledTimes(1);
+    });
+
+    it.each(["pt-br", "en", "es"] as const)(
+        "texto do card pendente não promete assinatura (%s), porque o slot também guarda compra avulsa",
+        (locale) => {
+            const pendingDescription =
+                globalTranslations[locale].apps.app.pages.common.account.billing
+                    .pendingPaymentDescription;
+
+            expect(pendingDescription).not.toMatch(SUBSCRIPTION_WORDING);
+        }
+    );
+
+    it("pendente de compra avulsa (mode payment): mesmo card, sem falar em assinatura", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    stripeCustomerId: "cus_qa",
+                    checkoutPayment: checkoutPayment({
+                        mode: "payment",
+                        subscriptionId: null,
+                    }),
+                })}
+            />
+        );
+
+        expect(screen.getByText(billingCopy.pendingPaymentTitle)).toBeTruthy();
+        expect(
+            screen.getByText(billingCopy.pendingPaymentDescription)
+        ).toBeTruthy();
+        expect(screen.queryByText(SUBSCRIPTION_WORDING)).toBeNull();
+    });
+
+    it("pendente sem cliente na Stripe: card sem o botão do portal", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({ checkoutPayment: checkoutPayment() })}
+            />
+        );
+
+        expect(screen.getByText(billingCopy.pendingPaymentTitle)).toBeTruthy();
+        expect(
+            screen.queryByRole("button", {
+                name: billingCopy.pendingPaymentAction,
+            })
+        ).toBeNull();
+    });
+
+    it("assinatura incomplete sem evento da sessão: mesmo card", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    stripeCustomerId: "cus_qa",
+                    subscription: subscription({ status: "incomplete" }),
+                })}
+            />
+        );
+
+        expect(screen.getByText(billingCopy.pendingPaymentTitle)).toBeTruthy();
+        expect(
+            screen.queryAllByRole("button", { name: billingCopy.subscribe })
+        ).toHaveLength(0);
+    });
+
+    it("pendente expirado: volta a listar os planos, sem card", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    checkoutPayment: checkoutPayment({
+                        expiresAt: new Date(Date.now() - DAY_MS).toISOString(),
+                    }),
+                })}
+            />
+        );
+
+        expect(screen.queryByText(billingCopy.pendingPaymentTitle)).toBeNull();
+        expect(
+            screen.getAllByRole("button", { name: billingCopy.subscribe })
+        ).toHaveLength(2);
+    });
+
+    it("falhou: alerta acima dos planos, que voltam a ser assináveis", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    checkoutPayment: checkoutPayment({ status: "failed" }),
+                })}
+            />
+        );
+
+        expect(screen.getByText(billingCopy.paymentFailed)).toBeTruthy();
+        const buttons = screen.getAllByRole("button", {
+            name: billingCopy.subscribe,
+        }) as HTMLButtonElement[];
+        expect(buttons).toHaveLength(2);
+        expect(buttons.every((button) => !button.disabled)).toBe(true);
+    });
+
+    it("falha antiga não aparece mais", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    checkoutPayment: checkoutPayment({
+                        status: "failed",
+                        expiresAt: new Date(Date.now() - DAY_MS).toISOString(),
+                    }),
+                })}
+            />
+        );
+
+        expect(screen.queryByText(billingCopy.paymentFailed)).toBeNull();
+    });
+
+    it("personificando: o card aparece com o botão desabilitado", () => {
+        panelMock.mockReturnValue({ isImpersonating: true });
+
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    stripeCustomerId: "cus_qa",
+                    checkoutPayment: checkoutPayment(),
+                })}
+            />
+        );
+
+        const action = screen.getByRole("button", {
+            name: billingCopy.pendingPaymentAction,
+        }) as HTMLButtonElement;
+        expect(action.disabled).toBe(true);
+    });
+
+    it("volta com success e pendente: encerra a espera e diz que aguarda a compensação", () => {
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&checkout=success")
+        );
+
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    stripeCustomerId: "cus_qa",
+                    checkoutPayment: checkoutPayment(),
+                })}
+            />
+        );
+
+        expect(
+            screen.getByText(billingCopy.checkoutPaymentPending)
+        ).toBeTruthy();
+        expect(confirmationMock).toHaveBeenLastCalledWith(false);
+        const action = screen.getByRole("button", {
+            name: billingCopy.pendingPaymentAction,
+        }) as HTMLButtonElement;
+        expect(action.disabled).toBe(false);
+    });
+
+    it("assinatura viva e pagamento pendente: o card atual ganha a linha de compensação", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    subscription: subscription(),
+                    checkoutPayment: checkoutPayment(),
+                })}
+            />
+        );
+
+        expect(screen.getByText(billingCopy.paymentPendingHint)).toBeTruthy();
+        expect(screen.queryByText(billingCopy.pendingPaymentTitle)).toBeNull();
+    });
+});
+
+describe("AccountBillingPanel — moeda da assinatura", () => {
+    it("sem valor na assinatura, completa pela opção da moeda no catálogo", () => {
+        catalog([
+            {
+                ...PRO_PLAN,
+                currencyOptions: [
+                    { currency: "brl", unitAmount: 2900 },
+                    { currency: "usd", unitAmount: 900 },
+                ],
+            },
+        ]);
+
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    subscription: subscription({
+                        currency: "usd",
+                        unitAmount: null,
+                    }),
+                })}
+            />
+        );
+
+        expect(
+            screen.getByText((text) => plain(text) === "US$ 9,00 / mês")
+        ).toBeTruthy();
+    });
+});
+
+const ONE_DAY_MS = 86_400_000;
+
+describe("AccountBillingPanel — compras avulsas", () => {
+    it("monta a seção de compras só com a cobrança ligada", () => {
+        render(<AccountBillingPanel account={accountWith()} />);
+
+        expect(purchasesSectionMock).toHaveBeenLastCalledWith({
+            disabled: false,
+            ownedProductIds: [],
+        });
+    });
+
+    it("com a cobrança desligada, a seção não é montada", () => {
+        listPlansMock.mockReturnValue({
+            data: { enabled: false, plans: [] },
+            isLoading: false,
+            isError: false,
+        });
+
+        render(<AccountBillingPanel account={accountWith()} />);
+
+        expect(purchasesSectionMock).not.toHaveBeenCalled();
+    });
+
+    it("repassa os produtos comprados e trava a compra com pagamento pendente", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    purchaseAccess: {
+                        features: ["reports"],
+                        productIds: ["prod_life"],
+                        updatedAt: "2026-11-29T10:00:00.000Z",
+                    },
+                    checkoutPayment: {
+                        sessionId: "cs_qa",
+                        mode: "payment",
+                        status: "pending",
+                        subscriptionId: null,
+                        expiresAt: new Date(
+                            Date.now() + ONE_DAY_MS
+                        ).toISOString(),
+                        lastEventAt: new Date().toISOString(),
+                    },
+                })}
+            />
+        );
+
+        expect(purchasesSectionMock).toHaveBeenLastCalledWith({
+            disabled: true,
+            ownedProductIds: ["prod_life"],
+        });
+    });
+
+    it("personificando, a compra fica travada", () => {
+        panelMock.mockReturnValue({ isImpersonating: true });
+
+        render(<AccountBillingPanel account={accountWith()} />);
+
+        expect(purchasesSectionMock).toHaveBeenLastCalledWith(
+            expect.objectContaining({ disabled: true })
+        );
+    });
+
+    it("voltar de uma compra não liga a espera pela assinatura nem trava os planos", () => {
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&purchase=success&session_id=cs_1")
+        );
+
+        render(<AccountBillingPanel account={accountWith()} />);
+
+        expect(confirmationMock).toHaveBeenLastCalledWith(false);
+        for (const button of screen.getAllByRole("button", {
+            name: billingCopy.subscribe,
+        })) {
+            expect((button as HTMLButtonElement).disabled).toBe(false);
+        }
     });
 });

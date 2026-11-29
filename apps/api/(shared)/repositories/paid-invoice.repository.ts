@@ -16,9 +16,20 @@ export type PaidInvoiceRow = {
 
 export type PaidAmount = { amountPaid: number; currency: string };
 
+const numberOrZero = (value: unknown): number =>
+    typeof value === "number" ? value : 0;
+
+/**
+ * Revenue is what the business keeps: tax collected for the authorities is left out. An
+ * invoice settled from the customer's credit balance pays 0 while still listing its tax,
+ * and that must not count as negative revenue.
+ */
 function toPaidAmount(raw: Record<string, unknown>): PaidAmount {
     return {
-        amountPaid: typeof raw.amountPaid === "number" ? raw.amountPaid : 0,
+        amountPaid: Math.max(
+            0,
+            numberOrZero(raw.amountPaid) - numberOrZero(raw.taxAmount)
+        ),
         currency: typeof raw.currency === "string" ? raw.currency : "",
     };
 }
@@ -37,6 +48,7 @@ class PaidInvoiceRepository extends BaseRepository<PaidInvoiceRow> {
         try {
             await this.db.collection(this.table).doc(record.invoiceId).create({
                 amountPaid: record.amountPaid,
+                taxAmount: record.taxAmount,
                 currency: record.currency,
                 paidAt: record.paidAt,
                 billingReason: record.billingReason,
@@ -59,7 +71,7 @@ class PaidInvoiceRepository extends BaseRepository<PaidInvoiceRow> {
             .collection(this.table)
             .where("paidAt", ">=", start)
             .where("paidAt", "<", end)
-            .select("amountPaid", "currency")
+            .select("amountPaid", "taxAmount", "currency")
             .get();
 
         return snapshot.docs.map((docSnap) =>

@@ -45,7 +45,7 @@ vi.mock(
     () => ({
         useSignInMethodMutations: () => ({
             setPasswordMutation: { mutate: vi.fn(), isPending: false },
-            linkGoogleMutation: { mutate: vi.fn(), isPending: false },
+            linkProviderMutation: { mutate: vi.fn(), isPending: false },
             unlinkMutation: {
                 mutate: vi.fn(),
                 isPending: false,

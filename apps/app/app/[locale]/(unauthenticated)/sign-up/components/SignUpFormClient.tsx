@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ANALYTICS_EVENT } from "@repo/analytics/events";
 import { useAnalyticsEvent } from "@repo/analytics/events-context";
 import useAuth from "@repo/auth/provider";
+import type { SocialProviderId } from "@repo/auth/providers";
 import {
     HookFormInput,
     HookFormInputPassword,
@@ -20,16 +21,21 @@ import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
-import { FcGoogle } from "react-icons/fc";
 import { FullScreenLoader } from "@/shared/components/ui/FullScreenLoader";
 import { useSignedInRedirect } from "@/shared/hooks/useSignedInRedirect";
 import { withRedirectQuery } from "@/shared/lib/authRedirectLink";
 import { apiClient } from "@/shared/lib/client";
-import { signInWithGoogleViaApi } from "@/shared/lib/googleSignInApi";
 import { resolveAppPostLoginPath } from "@/shared/lib/postLoginNavigation";
+import { goToSecondFactor } from "@/shared/lib/secondFactorNavigation";
+import { analyticsMethodOf } from "@/shared/lib/signInMethods";
+import {
+    SecondFactorRequiredError,
+    signInWithProviderViaApi,
+} from "@/shared/lib/socialSignInApi";
 import { AuthCard } from "../../components/AuthCard";
 import { AuthDivider } from "../../components/AuthDivider";
 import { authTextLinkClassName } from "../../components/authLink";
+import { SocialSignInButtons } from "../../components/SocialSignInButtons";
 import {
     buildSignUpSchema,
     type SignUpFormValues,
@@ -49,18 +55,25 @@ export default function SignUpFormClient({
 
     const trackEvent = useAnalyticsEvent();
 
-    const googleSignIn = useMutation({
-        mutationFn: () =>
-            signInWithGoogleViaApi({
+    const socialSignIn = useMutation({
+        mutationFn: (providerId: SocialProviderId) =>
+            signInWithProviderViaApi(providerId, {
                 onAccountCreated: () =>
-                    trackEvent(ANALYTICS_EVENT.signUp, { method: "google" }),
+                    trackEvent(ANALYTICS_EVENT.signUp, {
+                        method: analyticsMethodOf(providerId),
+                    }),
             }),
-        onError: (error) =>
-            errorAlert(handleClientError(new FormattedError(error, locale))),
+        onError: (error) => {
+            if (error instanceof SecondFactorRequiredError) {
+                goToSecondFactor(locale);
+                return;
+            }
+            errorAlert(handleClientError(new FormattedError(error, locale)));
+        },
         onSuccess: async (result) => {
             successAlert(dictionary.packages.auth.provider.onSuccess);
             const path = await resolveAppPostLoginPath({
-                idToken: result.session.idToken,
+                idToken: result.idToken,
                 locale,
                 fallbackPath: `/${locale}`,
             });
@@ -96,7 +109,7 @@ export default function SignUpFormClient({
     });
 
     const isSubmitting =
-        createAccount.isPending || signIn.isPending || googleSignIn.isPending;
+        createAccount.isPending || signIn.isPending || socialSignIn.isPending;
 
     const onSubmit = (data: SignUpFormValues) => {
         createAccount.mutate({ email: data.email, password: data.password });
@@ -169,18 +182,22 @@ export default function SignUpFormClient({
 
             <AuthDivider label={signUpCopy.orContinueWith} />
 
-            <Button
-                className="w-full"
-                disabled={isSubmitting}
-                loading={googleSignIn.isPending}
-                onClick={() => googleSignIn.mutate()}
-                size="lg"
-                type="button"
-                variant="outline"
-            >
-                <FcGoogle aria-hidden className="size-5" />
-                {signUpCopy.googleSignIn}
-            </Button>
+            <div className="flex flex-col gap-2">
+                <SocialSignInButtons
+                    disabled={isSubmitting}
+                    labels={{
+                        "google.com": signUpCopy.googleSignIn,
+                        "github.com": signUpCopy.githubSignIn,
+                        "microsoft.com": signUpCopy.microsoftSignIn,
+                    }}
+                    onSelect={(providerId) => socialSignIn.mutate(providerId)}
+                    pendingProvider={
+                        socialSignIn.isPending
+                            ? (socialSignIn.variables ?? null)
+                            : null
+                    }
+                />
+            </div>
         </AuthCard>
     );
 }

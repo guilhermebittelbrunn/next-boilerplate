@@ -7,6 +7,12 @@ vi.mock("@repo/auth/server", () => ({
     createSessionCookie: vi.fn(),
     verifyIdTokenClaims: vi.fn(),
 }));
+vi.mock("@/(shared)/lib/second-factor-key", () => ({
+    isSecondFactorAvailable: () => false,
+}));
+vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
+    userSecondFactorRepository: { isEnabledFor: vi.fn() },
+}));
 vi.mock("@/(shared)/repositories/session.repository", () => ({
     sessionRepository: {},
 }));
@@ -50,6 +56,9 @@ function session(
         revokedAt: null,
         revokedReason: null,
         othersRevokedBefore: null,
+        secondFactorRequired: false,
+        secondFactorVerifiedAt: null,
+        secondFactorFailures: 0,
         createdAt: signedInAt,
         updatedAt: signedInAt,
         deletedAt: null,

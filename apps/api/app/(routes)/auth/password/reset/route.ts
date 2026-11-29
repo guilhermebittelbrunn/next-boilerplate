@@ -6,6 +6,7 @@ import {
     identityResetPassword,
 } from "@/(shared)/lib/firebase-identity-toolkit";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
+import { clearSecondFactorFailures } from "@/(shared)/lib/second-factor-failures";
 import { sessionsNotRevokedResponse } from "@/(shared)/lib/session-revocation";
 import {
     mapOobActionMessageToCode,
@@ -49,6 +50,7 @@ export async function POST(req: Request) {
     // in every app at the next navigation.
     try {
         const user = await getAuthInstance().getUserByEmail(email);
+        await clearSecondFactorFailures(user.uid, req);
         await revokeUserSessionsOrThrow(user.uid);
     } catch {
         logEvent("auth", "session-revoke-failed", {

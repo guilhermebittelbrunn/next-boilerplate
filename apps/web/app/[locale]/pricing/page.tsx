@@ -3,6 +3,7 @@ import { getDictionary } from "@repo/internationalization/server";
 import { resolveLocale } from "@repo/internationalization/utils";
 import { isSubscriptionMode } from "@repo/next-config/product-mode";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { env } from "@/env";
 import { pageContainer } from "@/shared/lib/layout";
 import { loadPlanCatalog } from "@/shared/lib/planCatalog";
@@ -31,9 +32,12 @@ type PricingProps = {
 const Pricing = async ({ params }: PricingProps) => {
     const { locale: routeLocale } = await params;
     const locale = resolveLocale(routeLocale);
+    // Set by Vercel at the edge; the API turns it into a currency only when the fork
+    // configured one for that country.
+    const country = (await headers()).get("x-vercel-ip-country");
     const [{ dictionary }, plans] = await Promise.all([
         getDictionary(),
-        loadPlanCatalog(),
+        loadPlanCatalog({ locale, country }),
     ]);
     const pricingCopy = dictionary.apps.web.pages.pricing;
     const subscriptionMode = isSubscriptionMode();

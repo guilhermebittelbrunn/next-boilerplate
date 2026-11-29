@@ -33,21 +33,18 @@ export type AuthAccountCreated = {
     emailVerificationRequired: boolean;
 };
 
-export type GoogleSignInRequest = {
+/** `idToken` is the Firebase ID token the provider popup produced, not the provider's own token. */
+export type SocialSignInRequest = {
     idToken: string;
-    requestUri: string;
 };
 
-export type GoogleSignInSession = {
-    idToken: string;
-    refreshToken: string;
-    expiresIn: string;
-};
-
-export type GoogleSignInResponse = {
-    session: GoogleSignInSession;
+/** The session stays the client's own Firebase session; the API only resolves the profile. */
+export type SocialSignInResponse = {
     user: AuthMePayload | null;
 };
+
+/** Federated provider ids (`google.com`, `github.com`, `microsoft.com`) the deployment accepts. */
+export type SignInProvidersAvailability = { providers: string[] };
 
 export type PasswordResetRequestBody = {
     email: string;
@@ -112,6 +109,13 @@ export type AuthActionConfirmed = { confirmed: true };
 
 export type AuthSessionStanding = { active: true };
 
+/** Exactly one of the two: the authenticator code, or a single-use recovery code. */
+export type AuthSecondFactorVerifyRequest =
+    | { code: string; recoveryCode?: never }
+    | { recoveryCode: string; code?: never };
+
+export type AuthSecondFactorVerified = { verified: true };
+
 /**
  * The front-ends ask on the way to writing the session cookie and from their proxy, so a
  * slow API has to give up before it holds a page load hostage.
@@ -146,20 +150,27 @@ export default class AuthActions {
         return data.data;
     }
 
-    /**
-     * Google popup (Firebase client) → Google ID token → API `/auth/sign-in/google`,
-     * returning the same `session` + merged `user` shape as e-mail/password sign-in.
-     */
-    async signInWithGoogle(
-        body: GoogleSignInRequest
-    ): Promise<GoogleSignInResponse> {
-        const { data } = await this.client.request<GoogleSignInResponse>({
-            url: "/auth/sign-in/google",
+    async signInWithProvider(
+        body: SocialSignInRequest
+    ): Promise<SocialSignInResponse> {
+        const { data } = await this.client.request<SocialSignInResponse>({
+            url: "/auth/sign-in/provider",
             method: "POST",
             data: body,
         });
 
         return data;
+    }
+
+    async signInProviders(): Promise<SignInProvidersAvailability> {
+        const { data } = await this.client.request<
+            Response<SignInProvidersAvailability>
+        >({
+            url: "/auth/sign-in/provider",
+            method: "GET",
+        });
+
+        return data.data;
     }
 
     async requestPasswordReset(
@@ -305,6 +316,21 @@ export default class AuthActions {
             url: "/auth/session",
             method: "GET",
             timeout: SESSION_STANDING_TIMEOUT_MS,
+        });
+
+        return data.data;
+    }
+
+    /** Clears the pending second factor of the session that makes the call. */
+    async verifySecondFactor(
+        body: AuthSecondFactorVerifyRequest
+    ): Promise<AuthSecondFactorVerified> {
+        const { data } = await this.client.request<
+            Response<AuthSecondFactorVerified>
+        >({
+            url: "/auth/second-factor/verify",
+            method: "POST",
+            data: body,
         });
 
         return data.data;

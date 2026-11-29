@@ -8,6 +8,8 @@ export const authTranslations = {
                     "Esta sessão foi encerrada. Entre novamente para continuar.",
                 notEstablished:
                     "Não foi possível iniciar sua sessão. Tente entrar novamente.",
+                secondFactorElsewhere:
+                    "Esta conta usa verificação em duas etapas. Entre pelo painel.",
             },
             firebase: {
                 error: {
@@ -27,15 +29,17 @@ export const authTranslations = {
                     "auth/popup-closed-by-user": "Login cancelado.",
                     "auth/cancelled-popup-request": "Login cancelado.",
                     "auth/credential-already-in-use":
-                        "Esta conta Google já está vinculada a outra conta.",
+                        "Esta conta do provedor já está vinculada a outro usuário.",
                     "auth/provider-already-linked":
                         "Este método de login já está vinculado.",
+                    "auth/account-exists-with-different-credential":
+                        "Este e-mail já tem uma conta com outro método de login. Entre pelo método que você já usa e vincule este na aba Segurança da conta.",
                     "auth/popup-blocked":
                         "O navegador bloqueou a janela de login. Permita pop-ups e tente de novo.",
                     "auth/user-mismatch":
-                        "Escolha a mesma conta Google vinculada a esta conta.",
+                        "Escolha a mesma conta do provedor vinculada a esta conta.",
                     "auth/unauthorized-domain":
-                        "Este endereço não está autorizado para login com Google.",
+                        "Este endereço não está autorizado para este login.",
                     "auth/client-not-configured":
                         "O login não está disponível neste ambiente.",
                 },
@@ -50,6 +54,8 @@ export const authTranslations = {
                 revoked: "This session was ended. Sign in again to continue.",
                 notEstablished:
                     "Your session could not be started. Try signing in again.",
+                secondFactorElsewhere:
+                    "This account uses two-step verification. Sign in through the dashboard.",
             },
             firebase: {
                 error: {
@@ -70,15 +76,17 @@ export const authTranslations = {
                     "auth/popup-closed-by-user": "Login canceled.",
                     "auth/cancelled-popup-request": "Login canceled.",
                     "auth/credential-already-in-use":
-                        "This Google account is already linked to another account.",
+                        "This provider account is already linked to another user.",
                     "auth/provider-already-linked":
                         "This sign-in method is already linked.",
+                    "auth/account-exists-with-different-credential":
+                        "This email already has an account with another sign-in method. Sign in the way you usually do and link this one in the account's Security tab.",
                     "auth/popup-blocked":
                         "The browser blocked the sign-in window. Allow pop-ups and try again.",
                     "auth/user-mismatch":
-                        "Choose the same Google account linked to this account.",
+                        "Choose the same provider account linked to this account.",
                     "auth/unauthorized-domain":
-                        "This address is not authorized for Google sign-in.",
+                        "This address is not authorized for this sign-in.",
                     "auth/client-not-configured":
                         "Sign-in is not available in this environment.",
                 },
@@ -95,6 +103,8 @@ export const authTranslations = {
                     "Esta sesión fue cerrada. Inicia sesión de nuevo para continuar.",
                 notEstablished:
                     "No se pudo iniciar tu sesión. Intenta iniciar sesión de nuevo.",
+                secondFactorElsewhere:
+                    "Esta cuenta usa verificación en dos pasos. Inicia sesión desde el panel.",
             },
             firebase: {
                 error: {
@@ -116,15 +126,17 @@ export const authTranslations = {
                     "auth/cancelled-popup-request":
                         "Inicio de sesión cancelado.",
                     "auth/credential-already-in-use":
-                        "Esta cuenta de Google ya está vinculada a otra cuenta.",
+                        "Esta cuenta del proveedor ya está vinculada a otro usuario.",
                     "auth/provider-already-linked":
                         "Este método de inicio de sesión ya está vinculado.",
+                    "auth/account-exists-with-different-credential":
+                        "Este correo ya tiene una cuenta con otro método de acceso. Entra con el método que ya usas y vincula este en la pestaña Seguridad de la cuenta.",
                     "auth/popup-blocked":
                         "El navegador bloqueó la ventana de inicio de sesión. Permite las ventanas emergentes e inténtalo de nuevo.",
                     "auth/user-mismatch":
-                        "Elige la misma cuenta de Google vinculada a esta cuenta.",
+                        "Elige la misma cuenta del proveedor vinculada a esta cuenta.",
                     "auth/unauthorized-domain":
-                        "Esta dirección no está autorizada para iniciar sesión con Google.",
+                        "Esta dirección no está autorizada para este inicio de sesión.",
                     "auth/client-not-configured":
                         "El inicio de sesión no está disponible en este entorno.",
                 },

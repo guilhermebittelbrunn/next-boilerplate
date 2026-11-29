@@ -12,6 +12,7 @@ const {
     identityResetPasswordMock,
     getUserByEmailMock,
     revokeUserSessionsMock,
+    clearSecondFactorFailuresMock,
 } = vi.hoisted(() => ({
     canSendAuthActionLinkMock: vi.fn(),
     buildAuthActionLinkMock: vi.fn(),
@@ -19,6 +20,12 @@ const {
     identityResetPasswordMock: vi.fn(),
     getUserByEmailMock: vi.fn(),
     revokeUserSessionsMock: vi.fn(),
+    clearSecondFactorFailuresMock: vi.fn(),
+}));
+
+vi.mock("@/(shared)/lib/second-factor-failures", () => ({
+    clearSecondFactorFailures: (...args: unknown[]) =>
+        clearSecondFactorFailuresMock(...args),
 }));
 
 class FakeToolkitError extends Error {}
@@ -264,6 +271,10 @@ describe("POST /auth/password/reset", () => {
         expect(await response.json()).toEqual({ data: { confirmed: true } });
         expect(getUserByEmailMock).toHaveBeenCalledWith(KNOWN_EMAIL);
         expect(revokeUserSessionsMock).toHaveBeenCalledWith("uid-1");
+        expect(clearSecondFactorFailuresMock).toHaveBeenCalledWith(
+            "uid-1",
+            expect.anything()
+        );
     });
 
     it("answers AUTH_SESSIONS_NOT_REVOKED when the account lookup fails after the reset", async () => {

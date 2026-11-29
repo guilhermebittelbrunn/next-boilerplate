@@ -23,9 +23,11 @@ tudo lido de coleções que o webhook alimenta.
 | Catálogo público | `apps/api/app/(routes)/payments/catalog`, `(shared)/lib/plan-catalog-cache.ts` | `GET /payments/catalog` sem guard, com o contrato de `GET /payments/plans` e cache de uma hora na memória do processo. Ver "Página de preços da landing". |
 | Resumo do admin | `apps/api/app/(routes)/payments/summary`, `(shared)/lib/billing-summary.ts` | `GET /payments/summary` com `requireAdminApi`: receita do mês por moeda, planos vigentes e contratações recentes. Nunca chama a Stripe. |
 | Lógica | `apps/api/(shared)/lib/billing.ts`, `billing-state.ts`, `plan-label.ts` | Fala com a Stripe; converte assinatura, fatura e preço em snapshot/DTO/registro; decide se um evento pode sobrescrever o estado gravado; mantém o cache de nomes de plano. |
+| Pagamento assíncrono | `apps/api/(shared)/lib/checkout-payment-state.ts` | Estado da sessão paga com Boleto/Pix, regra de ordem e recusa de checkout enquanto está pendente. Ver "Pagamento assíncrono". |
+| Moeda e imposto | `apps/api/(shared)/lib/billing-currency.ts`, `isAutomaticTaxEnabled` em `billing.ts` | Opt-in por env. Ver "Moeda por região" e "Impostos (Stripe Tax)". |
 | Webhook | `apps/api/app/(routes)/webhooks/payments/route.ts` | Verifica a assinatura, deduplica por `event.id`, reconcilia o perfil (assinatura e recursos do plano) e registra faturas pagas. |
 | Acesso por plano | `apps/api/app/(guards)/plan.ts`, `(shared)/lib/plan-access.ts`, `apps/app/shared/components/ui/PlanGate.tsx` | `requirePlanApi` recusa na API quem não tem assinatura viva ou o recurso pedido; `PlanGate` antecipa a mesma decisão na tela. Ver "Acesso por plano". |
-| UI | `apps/app/.../account/(components)/AccountBillingPanel.tsx` | Planos, plano atual, badge de status, avisos de retorno do checkout. |
+| UI | `apps/app/.../account/(components)/AccountBillingPanel.tsx` | Planos, plano atual, badge de status, avisos de retorno do checkout, card de pagamento pendente e alerta de pagamento que falhou. |
 | UI admin | `apps/app/.../admin/(pages)/(components)/BillingInsightsSection.tsx` | Seção de cobrança da home do admin: recebido no mês, planos mais vendidos, contratações recentes. |
 | Web | `apps/web/app/[locale]/pricing/`, `apps/web/shared/lib/planCatalog.ts`, `pricingCta.ts` | `/pricing` monta um card por plano do catálogo público; o botão de cada um leva ao cadastro da app com o plano no `redirect`. |
 
@@ -41,6 +43,9 @@ as duas chaves Stripe e `NEXT_PUBLIC_APP_URL` na API (é a base das URLs de reto
 | `/pricing` da landing | Estado vazio "Planos em breve", sem preço, e o card fixo de contato |
 | Modo `simple` | Aba billing e item da sidebar somem; `?tab=billing` abre o perfil; a home do admin nem faz a requisição do resumo |
 | Rotas com `requirePlanApi`, `PlanGate` | Nada é bloqueado: `planAccess.enforced` vem `false` |
+
+Sem `BILLING_CURRENCY_BY_*` e sem `BILLING_AUTOMATIC_TAX_ENABLED`, a sessão de Checkout, o catálogo e a aba
+são os mesmos de antes dessas opções: nenhum `currency`, nenhum campo de imposto, nenhum `currencyOptions`.
 
 O webhook depende só das duas chaves, porque um evento que chega precisa ser reconciliado em qualquer modo.
 Sem elas responde 503 `PAYMENTS_NOT_CONFIGURED`, e a Stripe reentrega por até 3 dias. Com só uma das duas
@@ -106,9 +111,24 @@ Coleção `user`, dois campos opcionais:
 
 - `entitlements`: os recursos ativos do cliente, escritos só pelo webhook. Guarda `features` (os
   `lookup_key` dos recursos, sem repetição e em ordem alfabética) e `lastEventAt`.
+- `checkoutPayment`: a última sessão de Checkout paga por um método que confirma depois (Boleto, Pix,
+  débito em conta), escrita só pelo webhook. Guarda `sessionId`, `mode` (`subscription` ou `payment`,
+  este da compra avulsa), `status` (`pending`, `paid` ou `failed`), `subscriptionId`, `expiresAt` e
+  `lastEventAt`. Ver "Pagamento assíncrono".
+- `purchaseAccess`: o que as compras avulsas pagas liberam, recalculado pelo webhook na mesma transação que
+  grava a compra. Guarda `features` (lookup keys, ordenadas e sem repetição), `productIds` (produtos com
+  compra `paid`, base da recusa de recompra) e `updatedAt`. Ver "Compra avulsa".
 
 Perfil sem os campos lê como "sem assinatura" e "nenhum recurso". Não há backfill: quem já assinava antes do
 evento de recursos estar cadastrado no endpoint passa a ter a lista no próximo evento daquele cliente.
+
+Coleção `purchase`: uma compra avulsa por documento, com id igual ao da sessão de Checkout (`cs_…`), escrita
+só pelo webhook. Guarda `userId`, `paymentIntentId`, `priceId`, `productId`, `productName`, `features`,
+`amountTotal`, `currency`, `status` (`pending`, `paid`, `failed`, `refunded`), `createdAt`, `paidAt`,
+`refundedAt` e `lastEventAt`. As consultas são por `userId` e por `paymentIntentId`, campo único, sem índice
+composto. A coleção `purchaseRefund` guarda só `refundedAt`, com id igual ao `payment_intent`, quando um
+estorno total chega antes de a compra existir (ver "Compra avulsa"). As duas caem na negação padrão do
+`firestore.rules`.
 
 Coleção `paymentEvent`: um documento por evento processado, com id igual ao `event.id`, `type`,
 `createdAt` e `expiresAt` (30 dias depois, para uma política de TTL opcional).
@@ -117,7 +137,7 @@ Três coleções alimentam o resumo do admin, todas escritas só pelo webhook e 
 
 | Coleção | Id | Campos | Escrita |
 |---------|----|--------|---------|
-| `paidInvoice` | `invoice.id` | `amountPaid` (menor unidade da moeda), `currency`, `paidAt`, `billingReason`, `subscriptionId`, `priceId`, `recordedAt` | toda `invoice.paid`, com `create()`: a mesma fatura nunca entra duas vezes |
+| `paidInvoice` | `invoice.id` | `amountPaid` (menor unidade da moeda), `taxAmount` (soma de `invoice.total_taxes`, `0` sem imposto), `currency`, `paidAt`, `billingReason`, `subscriptionId`, `priceId`, `recordedAt` | toda `invoice.paid`, com `create()`: a mesma fatura nunca entra duas vezes |
 | `subscriptionActivation` | `subscription.id` | `customerId`, `priceId`, `activatedAt`, `recordedAt` | só a fatura com `billing_reason = subscription_create`, a primeira de cada assinatura |
 | `planLabel` | `price.id` | `name`, `productId`, `interval`, `intervalCount`, `resolvedAt` | `prices.retrieve` best-effort, renovado a cada 7 dias |
 
@@ -141,7 +161,12 @@ no log.
 
 | Evento | Ação |
 |--------|------|
-| `checkout.session.completed` | Liga o `customer` ao perfil de `client_reference_id` (ou `metadata.profileId`) se o vínculo faltar |
+| `checkout.session.completed` | Liga o `customer` ao perfil de `client_reference_id` (ou `metadata.profileId`) se o vínculo faltar. Com `payment_status: "unpaid"`, grava `checkoutPayment` como `pending`. Com `mode: "payment"`, grava a compra avulsa como `paid` ou `pending` |
+| `checkout.session.async_payment_succeeded` | Grava `checkoutPayment` como `paid` e, se a transição foi aplicada, avisa no sino (`checkoutPaymentConfirmed`). Com `mode: "payment"`, a compra vira `paid` |
+| `checkout.session.async_payment_failed` | Grava `checkoutPayment` como `failed` e, se a transição foi aplicada, avisa no sino (`checkoutPaymentFailed`). Com `mode: "payment"`, a compra vira `failed` |
+| `charge.refunded` | Estorno total (`refunded: true`) marca a compra do `payment_intent` como `refunded` e recalcula `purchaseAccess`. Estorno parcial só registra `webhook-charge-partially-refunded`; cobrança sem compra (fatura de assinatura) registra `webhook-charge-refunded-unmatched` |
+| `invoice.payment_failed` | Só registra `webhook-invoice-payment-failed` com o `billingReason`. A mudança de estado chega por `customer.subscription.updated` (`past_due`), que já avisa |
+| `mandate.updated` | Só registra `webhook-mandate-updated` com o `status`. O mandato não traz o cliente, e achar o dono pediria reler a Stripe dentro do webhook |
 | `customer.subscription.created` / `updated` / `deleted` | Acha o perfil pelo `customer` (fallback `metadata.profileId`) e grava o snapshot numa transação; garante o nome do plano no cache |
 | `invoice.paid` | Grava a fatura em `paidInvoice`; se for a primeira da assinatura (`subscription_create`), grava a contratação em `subscriptionActivation`; garante o nome do plano no cache |
 | `entitlements.active_entitlement_summary.updated` | Acha o perfil pelo `customer` (não há fallback: o resumo não traz metadata) e grava `entitlements` numa transação. O evento traz no máximo 10 recursos; com `has_more`, a lista completa é buscada em `entitlements.activeEntitlements.list` |
@@ -190,6 +215,31 @@ falha vira `plan-label-unresolved` no log sem mudar a resposta do webhook. A res
 `{ "ok": true }`, sem o evento: a fatura traz e-mail e endereço do cliente, que não devem ir para o log de
 entregas da Stripe.
 
+**Pagamento assíncrono.** Boleto, Pix e débito em conta concluem a sessão de Checkout sem pagamento e
+confirmam dias depois. O dono da sessão é achado por `client_reference_id`, depois `metadata.profileId`,
+depois o `customer`. A escrita de `checkoutPayment` segue `decideCheckoutPaymentWrite`
+(`apps/api/(shared)/lib/checkout-payment-state.ts`), numa transação:
+
+1. Nada gravado: aplica.
+2. Outra sessão gravada: aplica se o evento não for mais antigo que o `lastEventAt` gravado.
+3. Mesma sessão já `paid` ou `failed`: ignora. Uma sessão encerrada não volta a pendente, nem com um
+   `completed` atrasado.
+4. Mesma sessão `pending` e evento `pending`: ignora.
+5. Caso contrário, aplica.
+
+Um `async_payment_succeeded` que chega antes do `completed` grava `paid` direto, e o `completed` atrasado cai
+na regra 3. O aviso no sino sai só quando a transição foi aplicada, com o `event.id` no id do documento.
+
+O pendente vale até `expiresAt`, sete dias depois do último evento da sessão: o boleto vence em três dias por
+padrão e a compensação leva até dois dias úteis. Passado o prazo sem evento final, a conta volta a poder
+assinar. As transições `incomplete → active` e `incomplete → incomplete_expired` da assinatura não geram
+aviso de assinatura, porque o aviso dessa confirmação vem do evento da sessão.
+
+O gate de plano não muda. Uma assinatura `incomplete` não é viva e nega acesso. Se a medição na sandbox
+mostrar que Boleto ou Pix fazem a assinatura nascer `active`, o acesso é liberado antes da compensação; a
+aba mostra então o plano atual com a linha "O último pagamento ainda está sendo compensado", e decidir se
+isso basta fica com o fork.
+
 **Versão de API do endpoint.** O fim do período é lido de `items.data[0].current_period_end`, que é onde a
 versão `2025-09-30.clover` (fixada em `getStripe()`) o entrega. Um endpoint registrado numa versão anterior a
 2025-03-31 manda o campo em outro lugar, e o snapshot grava `currentPeriodEnd: null`; a UI então omite a
@@ -199,13 +249,22 @@ data.
 
 - O checkout recusa quem já tem assinatura viva (`active`, `trialing`, `past_due`, `unpaid`, `paused`) com
   409 `PAYMENTS_SUBSCRIPTION_ALREADY_ACTIVE`: trocar de plano é pelo portal.
+- O checkout também recusa, com 409 `PAYMENTS_CHECKOUT_PAYMENT_PENDING`, quem tem um pagamento assíncrono
+  pendente e não expirado (`isCheckoutPaymentPending`) ou uma assinatura `incomplete`. Pagamento `failed`,
+  `paid` ou expirado não bloqueia. A recusa é de `refusePendingCheckout`, que a compra avulsa pode chamar.
 - Na volta com `?checkout=success`, enquanto o webhook não grava a assinatura, os botões "Assinar" ficam
-  desabilitados. A recusa acima só enxerga o que já está no perfil, então é a UI que cobre essa janela.
+  desabilitados. A recusa acima só enxerga o que já está no perfil, então é a UI que cobre essa janela. A
+  espera acaba quando o pagamento aparece como pendente: a aba troca a lista de planos pelo card "Pagamento
+  pendente", com o botão "Ver faturas" que abre o Customer Portal (o mesmo botão some sem
+  `stripeCustomerId`). A Stripe também manda o boleto ou o código Pix por e-mail.
+- Um pagamento `failed` com `expiresAt` no futuro mostra um alerta acima dos planos, que voltam a ser
+  assináveis.
 - Duas abas pagas antes de qualquer webhook ainda geram duas assinaturas na Stripe. O perfil guarda a mais
   recente e o expurgo cancela só essa. É um risco aceito para o MVP; a correção, para quem precisar dela
   antes do release, está no item 12 do [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md#12-stripe--só-se-o-fork-cobra-assinatura).
 - O `priceId` do corpo só nomeia o preço. A API consulta a Stripe e recusa preço inexistente, inativo,
-  avulso ou de produto arquivado com 404 `PAYMENTS_PLAN_NOT_FOUND`.
+  avulso ou de produto arquivado com 404 `PAYMENTS_PLAN_NOT_FOUND`. Preço avulso se compra por
+  `POST /payments/purchases` (ver "Compra avulsa").
 - O cliente Stripe é criado com a chave de idempotência `customer-<profileId>`, então clique duplo não gera
   dois clientes.
 - O portal exige `stripeCustomerId`: sem ele, 409 `PAYMENTS_CUSTOMER_NOT_FOUND`.
@@ -214,6 +273,97 @@ data.
   botões ficam desabilitados.
 
 Os códigos novos têm tradução nos 3 idiomas em `apiErrors`.
+
+## Métodos de pagamento no Checkout de assinatura
+
+O core não fixa `payment_method_types`: quem decide os métodos é o Dashboard (Settings → Payment methods).
+No modo `subscription` do Checkout, os métodos que a Stripe aceita incluem cartão, Link, Apple Pay, Google
+Pay, SEPA Debit, ACH Direct Debit, Boleto e Pix Automático. Confira a elegibilidade de cada um na conta antes
+de anunciar; o Pix aparece como "invite only" para empresa no Brasil. Métodos que só funcionam com
+`collection_method: send_invoice` não são suportados por este fluxo.
+
+## Moeda por região
+
+Desligada por padrão. `BILLING_CURRENCY_BY_COUNTRY` (`"BR:brl,US:usd"`) e `BILLING_CURRENCY_BY_LOCALE`
+(`"pt-br:brl,en:usd,es:eur"`), na `apps/api`, ligam a escolha quando ao menos um par é válido. Par malformado
+é ignorado: país com duas letras maiúsculas, idioma entre os do produto, moeda com três letras minúsculas. A
+regra mora só na API (`apps/api/(shared)/lib/billing-currency.ts`), e o país vence o idioma.
+
+- `GET /payments/catalog?locale=&country=`: a landing passa o país do header `x-vercel-ip-country` que a
+  Vercel põe na requisição do visitante, porque o header da chamada servidor-a-servidor seria o do
+  datacenter. Parâmetro inválido é ignorado, nunca recusado.
+- `GET /payments/plans?locale=`: chamada do navegador, então o país vem do header da própria requisição.
+- `POST /payments/checkout`: a moeda sai do header e do `locale` do corpo, nunca de um campo enviado pelo
+  cliente. Com a moeda ligada, a sessão sempre recebe `currency` explícito: a escolhida, se o preço é vendido
+  nela, ou a padrão do preço. Assim o Checkout cobra a moeda que a aba mostrou.
+
+Cada preço precisa da moeda em *Add currency* no Dashboard (`currency_options`). Preço sem a moeda escolhida
+aparece e é cobrado na moeda padrão. Com a moeda ligada, o catálogo pede `currency_options` à Stripe, guarda
+todas as opções no cache de uma hora e escolhe a moeda por requisição, sem chamada nova. `PlanDTO` ganha
+`currencyOptions` (padrão primeiro, depois em ordem alfabética), ausente com a moeda desligada.
+
+O snapshot da assinatura grava a moeda cobrada (`subscription.currency`) e o valor nessa moeda. Se o
+payload não trouxer `currency_options`, o valor fica `null` e a aba completa pelo catálogo.
+
+Fora da Vercel o header não existe e a escolha cai no idioma. Fora da Vercel o header também pode vir do
+cliente, o que só muda qual das moedas cadastradas pelo fork aparece.
+
+Alternativa sem código: o Adaptive Pricing do Dashboard converte o preço no Checkout, com custo de 2% a 4%
+para o cliente segundo a spec. Com ele ligado, landing e Checkout podem mostrar moedas diferentes. Um
+cliente que já pagou numa moeda e tenta assinar em outra recebe erro da Stripe, que vira 503
+`PAYMENTS_PROVIDER_UNAVAILABLE`.
+
+## Impostos (Stripe Tax)
+
+Desligado por padrão. `BILLING_AUTOMATIC_TAX_ENABLED="true"` na `apps/api` acrescenta à sessão de Checkout
+`automatic_tax: { enabled: true }`, `billing_address_collection: "required"`,
+`tax_id_collection: { enabled: true }` e `customer_update: { address: "auto", name: "auto" }`. O último é
+exigido pela Stripe quando a sessão usa um cliente existente e coleta endereço e ID fiscal, e é o que grava
+esses dados no cliente da Stripe. Nada disso vai para o perfil. Qualquer outro valor, vazio incluído,
+desliga.
+
+A Stripe Tax não atende empresa sediada no Brasil; NF-e e NFS-e ficam fora do core. Quem precisa que outro
+responda pelo imposto precisa de um merchant of record, fora deste fluxo.
+
+A receita do admin soma `amountPaid - taxAmount` por fatura. Fatura gravada antes do campo lê `taxAmount`
+como `0`. `total_taxes` informa o imposto tanto no preço com imposto incluso quanto no imposto por fora.
+Uma fatura quitada pelo saldo do cliente na Stripe paga `0` e ainda lista o imposto; ela conta `0`, nunca
+receita negativa. A soma é por moeda: o admin não converte nem soma moedas diferentes.
+
+## Compra avulsa
+
+Um preço **One-off** ativo, de produto ativo, aparece na aba de cobrança como compra única, abaixo dos planos.
+Fork sem preço avulso e conta sem compra veem a aba exatamente como antes: a seção não é montada.
+
+- **Catálogo:** `GET /payments/products` (`requireCommonPanelApi`) lista os preços `type: "one_time"` ativos,
+  na mesma forma de `PlanDTO` sem o intervalo. Cobrança desligada responde `200 { enabled: false, products:
+  [] }`; falha da Stripe, 503 `PAYMENTS_PROVIDER_UNAVAILABLE`. A moeda por região vale como nos planos.
+  `/payments/plans` e `/payments/catalog` não mudam, e a landing não mostra produto avulso.
+  Preço de valor livre ("o cliente escolhe o preço", `custom_unit_amount`) fica de fora da lista e a compra
+  dele responde 404: nele quem paga decidiria quanto vale o acesso vitalício.
+- **Checkout:** `POST /payments/purchases` com `{ priceId, locale? }`. Assinatura viva não impede. Recusa
+  pagamento assíncrono pendente (409 `PAYMENTS_CHECKOUT_PAYMENT_PENDING`, o mesmo slot da assinatura), preço
+  inexistente, recorrente, inativo, de valor livre ou de produto arquivado (404 `PAYMENTS_PRODUCT_NOT_FOUND`) e produto já
+  comprado e não estornado (409 `PAYMENTS_PURCHASE_ALREADY_OWNED`). Os recursos que a compra libera são as
+  Features ligadas ao produto no Dashboard (`products.listFeatures`), lidas aqui e congeladas nos metadados
+  da sessão (`purchasePriceId`, `purchaseProductId`, `purchaseProductName`, `purchaseFeatures`). Se a lista
+  passar de 500 caracteres, o limite da Stripe por valor de metadado, a rota responde 503
+  `PAYMENTS_PROVIDER_UNAVAILABLE` e registra `purchase-features-overflow`. A volta usa
+  `?purchase=success&session_id=…` ou `?purchase=canceled`, nunca `checkout=`, para não travar os planos.
+- **Webhook:** o acesso só nasce aqui, dos metadados assinados. Sessão sem os metadados da compra (Payment
+  Link, sessão criada à mão) é ignorada com `webhook-purchase-unrecognized`. A compra só avança: sem
+  registro, qualquer estado entra; `pending` vai para `paid`, `failed` ou `refunded`; `paid` só vai para
+  `refunded`; `failed` e `refunded` são terminais. Reentrega e `completed` atrasado são ignorados. A
+  transação lê a compra, o perfil e as outras compras do dono antes de escrever, e regrava
+  `purchaseAccess` a partir delas, então duas compras simultâneas não se apagam.
+- **Estorno:** só o total retira o acesso. Se o `charge.refunded` chegar antes de qualquer evento da sessão,
+  fica um marcador em `purchaseRefund/<payment_intent>` e o `paid` que chegar depois entra como `refunded`.
+- **Lista:** `GET /payments/purchases` devolve as compras do dono, da mais nova para a mais antiga, sem tocar
+  a Stripe (responde com a cobrança desligada também). Personificando, o admin lê a lista e não compra.
+- **Acesso:** ver a tabela abaixo. Compra não conta como assinatura.
+
+Compra em `mode: "payment"` não gera fatura, então a receita do mês na home do admin não soma compras
+avulsas.
 
 ## Acesso por plano
 
@@ -227,6 +377,8 @@ negação vence:
 | sim | sim | nenhum | qualquer | passa |
 | sim | sim | `X` | não | 403 `PLAN_FEATURE_REQUIRED` |
 | sim | sim | `X` | sim | passa |
+| sim | qualquer | `X` | comprado (`purchaseAccess`) | passa |
+| sim | não | nenhum | comprado | 403 `PLAN_SUBSCRIPTION_REQUIRED` |
 
 "Assinatura viva" é `LIVE_SUBSCRIPTION_STATUSES` (`active`, `trialing`, `past_due`, `unpaid`, `paused`): o
 gate não bloqueia inadimplência, que fica a critério de cada fork. Status e recursos chegam em eventos
@@ -241,7 +393,8 @@ segundos, até o evento de recursos chegar.
   do handler, `refusePlanAccess(profile, requirement)` devolve a `Response` 403 ou `null`. Rota de dado da
   organização passa o mesmo requisito pelo guard dela, `requireOrganizationApi(handler, { plan })`, que faz a
   checagem na mesma ordem; é assim que o `POST /entities` usa.
-- **Conta:** `GET /account` e `PUT /account` devolvem `planAccess` (`enforced`, `subscribed`, `features`),
+- **Conta:** `GET /account` e `PUT /account` devolvem `planAccess` (`enforced`, `subscribed`, `features` e,
+  só para quem comprou algum recurso, `purchasedFeatures`),
   calculado a cada requisição sem chamar a Stripe. `enforced` é `isBillingEnabled()`.
 - **App:** `<PlanGate requirement={...} loadingFallback={...}>` em `apps/app/shared/components/ui/PlanGate.tsx`
   lê a conta com `useMyAccount` e, negado, troca o conteúdo por um convite traduzido com link para
@@ -257,7 +410,7 @@ segundos, até o evento de recursos chegar.
 
 ## Exclusão e exportação de conta
 
-- O passo `billing` do expurgo roda **primeiro**. Com assinatura viva, cancela na Stripe
+- O passo `billing` do expurgo roda **primeiro**. Com assinatura viva ou `incomplete`, cancela na Stripe
   (`subscriptions.cancel`, imediato, sem reembolso proporcional); assinatura que a Stripe já não tem conta
   como feita. Se o cancelamento falhar, ou se a Stripe estiver desligada com assinatura viva gravada, nada
   é apagado e `POST /account/deletion` responde 503 `ACCOUNT_DELETION_BILLING_FAILED`.
@@ -265,13 +418,21 @@ segundos, até o evento de recursos chegar.
   assinatura viva, cancela na hora; assinatura que a Stripe já não tem conta como cancelada. Se o
   cancelamento falhar, ou se a Stripe estiver desligada com assinatura viva gravada, o usuário não é
   arquivado e a rota responde 503 `USERS_DELETE_BILLING_FAILED`. Sem assinatura viva, a Stripe não é
-  chamada.
+  chamada. Nos dois casos, assinatura `incomplete` também é cancelada: um boleto pago depois ativaria uma
+  assinatura sem perfil para gerenciar.
 - Depois do cancelamento, o arquivamento desativa a conta no Firebase Auth e revoga as sessões dela. Se a
   desativação falhar, o usuário não é arquivado e a rota responde 503 `USERS_DELETE_AUTH_FAILED`, com a
   assinatura já cancelada. Na nova tentativa a Stripe só é chamada de novo se o webhook ainda não tiver
   gravado o cancelamento no perfil.
-- A exportação leva `account.subscription`, `account.entitlements` e `account.stripeCustomerId`, com `null`
-  quando não existem. `planAccess` fica fora: descreve o ambiente, não um dado do titular.
+- A exportação leva `account.subscription`, `account.entitlements`, `account.checkoutPayment` e
+  `account.stripeCustomerId`, com `null`
+  quando não existem. `planAccess` fica fora: descreve o ambiente, não um dado do titular. Quem tem compra
+  avulsa recebe também `account.purchaseAccess` e a seção `purchases` (`items`, `truncated`); sem compra, o
+  arquivo é o mesmo de antes.
+- O expurgo ganha o passo `purchases`, depois de `notifications` e antes de `profile`, que apaga as compras
+  do titular sem chamar a Stripe: compra paga não tem nada a cancelar e o comprovante fica na Stripe. Um
+  Boleto de compra que compense depois do expurgo não acha perfil (`webhook-profile-not-found`): o dinheiro
+  entra sem acesso e o reembolso é manual, pelo painel.
 
 ## Troca de e-mail do titular
 
@@ -288,7 +449,9 @@ Trial, cupom, downgrade proporcional, reembolso e faturas em UI própria; MRR, c
 reembolso no resumo do admin; importar faturas anteriores ao cadastro de `invoice.paid`; bloquear acesso em
 `past_due`, `unpaid` ou `paused`; cotas, metering e créditos; assento por membro; tela de administração de
 recursos por plano; cobrança por organização; nome e descrição de plano traduzidos (vêm da
-Stripe num idioma só).
+Stripe num idioma só). Na compra avulsa: créditos, carrinho com vários itens, compra sem conta, cupom,
+reembolso pela UI, receita avulsa na home do admin, estorno parcial e disputa (só registram), Payment Links
+criados no Dashboard e produto avulso na landing.
 
 Reembolso programático, se um fork precisar: `stripe.refunds.create({ payment_intent })` numa rota com
 `requireAdminApi`. Política de reembolso (ex.: arrependimento de 7 dias do CDC) se configura no Customer

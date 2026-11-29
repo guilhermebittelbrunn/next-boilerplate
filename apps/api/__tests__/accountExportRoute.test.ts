@@ -18,7 +18,9 @@ const {
     findAllSessionsByUidMock,
     findAllNotificationsMock,
     findMembershipMock,
+    listPurchasesMock,
 } = vi.hoisted(() => ({
+    listPurchasesMock: vi.fn(),
     findMembershipMock: vi.fn(),
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
@@ -72,6 +74,12 @@ vi.mock("@/(shared)/repositories/notification.repository", () => ({
     notificationRepository: {
         findAllByUserId: (...args: unknown[]) =>
             findAllNotificationsMock(...args),
+    },
+}));
+
+vi.mock("@/(shared)/repositories/purchase.repository", () => ({
+    purchaseRepository: {
+        listByUserId: (...args: unknown[]) => listPurchasesMock(...args),
     },
 }));
 
@@ -197,9 +205,11 @@ beforeEach(() => {
         findAllSessionsByUidMock,
         findAllNotificationsMock,
         findMembershipMock,
+        listPurchasesMock,
     ]) {
         mock.mockReset();
     }
+    listPurchasesMock.mockResolvedValue({ items: [], truncated: false });
     findMembershipMock.mockResolvedValue(null);
     resolveApiActorMock.mockResolvedValue({
         uid: OWNER_UID,
@@ -288,6 +298,29 @@ describe("GET /account/export", () => {
         expect(payload.account.entitlements).toBeNull();
         expect("entitlements" in payload.account).toBe(true);
         expect("planAccess" in payload.account).toBe(false);
+    });
+
+    it("leva o pagamento assíncrono gravado no perfil", async () => {
+        const checkoutPayment = {
+            sessionId: "cs_qa",
+            mode: "subscription",
+            status: "pending",
+            subscriptionId: "sub_qa",
+            expiresAt: "2026-10-01T12:00:00.000Z",
+            lastEventAt: "2026-09-24T12:00:00.000Z",
+        };
+        mergedUserMock.mockResolvedValue(mergedAccount({ checkoutPayment }));
+
+        const payload = await payloadOf(await exportData(request()));
+
+        expect(payload.account.checkoutPayment).toEqual(checkoutPayment);
+    });
+
+    it("escreve null no pagamento assíncrono de quem nunca teve um", async () => {
+        const payload = await payloadOf(await exportData(request()));
+
+        expect(payload.account.checkoutPayment).toBeNull();
+        expect("checkoutPayment" in payload.account).toBe(true);
     });
 
     it("deixa a URL assinada do avatar fora do arquivo", async () => {
@@ -576,5 +609,65 @@ describe("GET /account/export — admin sem personificação", () => {
         expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
         expect(await codeOf(response)).toBe("COMMON_PANEL_FORBIDDEN");
         expect(mergedUserMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("GET /account/export — compras avulsas", () => {
+    const purchase = {
+        id: "cs_1",
+        priceId: "price_life",
+        productId: "prod_life",
+        productName: "Lifetime",
+        amountTotal: 29_900,
+        currency: "brl",
+        status: "paid",
+        createdAt: "2026-11-29T10:00:00.000Z",
+        paidAt: "2026-11-29T10:00:00.000Z",
+        refundedAt: null,
+    };
+
+    it("sem compra, o arquivo tem exatamente as seções de antes", async () => {
+        const payload = await payloadOf(await exportData(request()));
+
+        expect(Object.keys(payload).sort()).toEqual(
+            [
+                "account",
+                "auditEvents",
+                "format",
+                "generatedAt",
+                "membership",
+                "notifications",
+                "records",
+                "sessions",
+                "storageObjects",
+                "subject",
+            ].sort()
+        );
+        expect(payload.account).not.toHaveProperty("purchaseAccess");
+    });
+
+    it("leva as compras do titular e o resumo do acesso comprado", async () => {
+        const purchaseAccess = {
+            features: ["reports"],
+            productIds: ["prod_life"],
+            updatedAt: "2026-11-29T10:00:00.000Z",
+        };
+        mergedUserMock.mockResolvedValue(mergedAccount({ purchaseAccess }));
+        listPurchasesMock.mockResolvedValue({
+            items: [purchase],
+            truncated: false,
+        });
+
+        const payload = await payloadOf(await exportData(request()));
+
+        expect(listPurchasesMock).toHaveBeenCalledWith(
+            "profile-1",
+            EXPORT_MAX_RECORDS
+        );
+        expect(payload.purchases).toEqual({
+            items: [purchase],
+            truncated: false,
+        });
+        expect(payload.account.purchaseAccess).toEqual(purchaseAccess);
     });
 });

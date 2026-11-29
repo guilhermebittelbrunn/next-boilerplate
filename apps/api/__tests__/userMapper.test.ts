@@ -59,6 +59,39 @@ describe("userMapper.toDTO", () => {
         expect(dto.subscription?.currentPeriodEnd).toEqual(EVENT_AT);
     });
 
+    it("turns the async checkout payment instants into Date, so the pending check reads them", () => {
+        const dto = userMapper.toDTO({
+            id: "p1",
+            checkoutPayment: {
+                sessionId: "cs_1",
+                status: "pending",
+                expiresAt: stamp(ACCESSED_AT),
+                lastEventAt: stamp(EVENT_AT),
+            },
+        });
+
+        expect(dto.checkoutPayment?.expiresAt).toEqual(ACCESSED_AT);
+        expect(dto.checkoutPayment?.lastEventAt).toEqual(EVENT_AT);
+        expect(dto.checkoutPayment?.status).toBe("pending");
+    });
+
+    it("turns the purchase access instant into Date and keeps the lists", () => {
+        const dto = userMapper.toDTO({
+            id: "p1",
+            purchaseAccess: {
+                features: ["reports"],
+                productIds: ["prod_life"],
+                updatedAt: stamp(EVENT_AT),
+            },
+        });
+
+        expect(dto.purchaseAccess).toEqual({
+            features: ["reports"],
+            productIds: ["prod_life"],
+            updatedAt: EVENT_AT,
+        });
+    });
+
     it("leaves absent fields absent instead of filling them", () => {
         const dto = userMapper.toDTO({ id: "p1", reference_id: "uid-1" });
 
@@ -66,6 +99,8 @@ describe("userMapper.toDTO", () => {
         expect("lastAccessAt" in dto).toBe(false);
         expect("subscription" in dto).toBe(false);
         expect("entitlements" in dto).toBe(false);
+        expect("checkoutPayment" in dto).toBe(false);
+        expect("purchaseAccess" in dto).toBe(false);
         expect("createdAt" in dto).toBe(false);
     });
 

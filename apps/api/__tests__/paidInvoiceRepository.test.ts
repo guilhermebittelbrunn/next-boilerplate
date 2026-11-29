@@ -80,6 +80,7 @@ function record(overrides: Record<string, unknown> = {}) {
         priceId: "price_pro",
         billingReason: "subscription_create",
         amountPaid: AMOUNT_PAID,
+        taxAmount: 0,
         currency: "brl",
         paidAt: PAID_AT,
         ...overrides,
@@ -109,6 +110,7 @@ describe("paidInvoiceRepository.recordOnce", () => {
                 "priceId",
                 "recordedAt",
                 "subscriptionId",
+                "taxAmount",
             ].sort()
         );
         expect(row.amountPaid).toBe(AMOUNT_PAID);
@@ -142,7 +144,7 @@ describe("paidInvoiceRepository.recordOnce", () => {
 });
 
 describe("paidInvoiceRepository.listPaidBetween", () => {
-    it("filtra paidAt em [início, fim) e lê só valor e moeda", async () => {
+    it("filtra paidAt em [início, fim) e lê só valor, imposto e moeda", async () => {
         const start = new Date("2026-09-01T00:00:00.000Z");
         const end = new Date("2026-10-01T00:00:00.000Z");
         queryResult.docs = [
@@ -166,12 +168,74 @@ describe("paidInvoiceRepository.listPaidBetween", () => {
         });
         expect(queryLog).toContainEqual({
             op: "select",
-            args: ["amountPaid", "currency"],
+            args: ["amountPaid", "taxAmount", "currency"],
         });
         expect(result).toEqual([
             { amountPaid: 2900, currency: "brl" },
             { amountPaid: 0, currency: "usd" },
         ]);
+    });
+});
+
+const TAXED_AMOUNT = 1190;
+const TAX_AMOUNT = 190;
+
+describe("paidInvoiceRepository.listPaidBetween — imposto", () => {
+    it("tira do valor pago o imposto da fatura; documento antigo sem o campo conta inteiro", async () => {
+        queryResult.docs = [
+            {
+                id: "in_tax",
+                data: () => ({
+                    amountPaid: TAXED_AMOUNT,
+                    taxAmount: TAX_AMOUNT,
+                    currency: "eur",
+                }),
+            },
+            {
+                id: "in_old",
+                data: () => ({ amountPaid: 2900, currency: "brl" }),
+            },
+        ];
+
+        const result = await paidInvoiceRepository.listPaidBetween(
+            new Date("2026-09-01T00:00:00.000Z"),
+            new Date("2026-10-01T00:00:00.000Z")
+        );
+
+        expect(result).toEqual([
+            { amountPaid: TAXED_AMOUNT - TAX_AMOUNT, currency: "eur" },
+            { amountPaid: 2900, currency: "brl" },
+        ]);
+    });
+
+    it("fatura paga pelo saldo do cliente (amountPaid 0 com imposto) não vira receita negativa", async () => {
+        queryResult.docs = [
+            {
+                id: "in_balance",
+                data: () => ({
+                    amountPaid: 0,
+                    taxAmount: TAX_AMOUNT,
+                    currency: "eur",
+                }),
+            },
+        ];
+
+        const result = await paidInvoiceRepository.listPaidBetween(
+            new Date("2026-09-01T00:00:00.000Z"),
+            new Date("2026-10-01T00:00:00.000Z")
+        );
+
+        expect(result).toEqual([{ amountPaid: 0, currency: "eur" }]);
+    });
+
+    it("grava o imposto da fatura junto do valor pago", async () => {
+        await paidInvoiceRepository.recordOnce(
+            record({ invoiceId: "in_t", taxAmount: TAX_AMOUNT })
+        );
+
+        expect((rows.get("in_t") as { taxAmount: number }).taxAmount).toBe(
+            TAX_AMOUNT
+        );
     });
 });
 

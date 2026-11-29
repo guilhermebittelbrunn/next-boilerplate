@@ -17,7 +17,10 @@ import { Footer } from "@/shared/components/ui/Footer";
 import { FormContainer } from "@/shared/components/ui/FormContainer";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { useFileUpload } from "@/shared/hooks/useFileUpload";
-import { lacksPasswordProvider } from "@/shared/lib/signInMethods";
+import {
+    lacksPasswordProvider,
+    linkedSocialProviderLabel,
+} from "@/shared/lib/signInMethods";
 import { isStorageEnabled } from "@/shared/lib/storageEnabled";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { useAccountMutations } from "../(hooks)/useAccountMutations";
@@ -183,7 +186,14 @@ export function AccountProfileForm({
                     </div>
                     {allowEmailChange && !canChangeEmail ? (
                         <p className="text-pretty text-muted-foreground text-xs">
-                            {accountProfile.emailChange.unsupported}
+                            {accountProfile.emailChange.unsupported.replace(
+                                "{provider}",
+                                linkedSocialProviderLabel(
+                                    account,
+                                    dictionary.apps.app.pages.common.account
+                                        .security.signInMethods.methods
+                                )
+                            )}
                         </p>
                     ) : null}
                 </div>

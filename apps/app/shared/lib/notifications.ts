@@ -26,6 +26,8 @@ export const notificationPresentation: Record<
     },
     subscriptionCanceled: { level: "error", href: () => BILLING_TAB_PATH },
     subscriptionReactivated: { level: "info", href: () => BILLING_TAB_PATH },
+    checkoutPaymentConfirmed: { level: "info", href: () => BILLING_TAB_PATH },
+    checkoutPaymentFailed: { level: "error", href: () => BILLING_TAB_PATH },
 };
 
 function presentationOf(type: string): NotificationPresentation | null {

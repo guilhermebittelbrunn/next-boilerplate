@@ -19,6 +19,8 @@ import { Skeleton } from "@repo/design-system/components/ui/skeleton";
 import { getDictionary } from "@repo/internationalization/client";
 import {
     type AccountDTO,
+    isCheckoutPaymentPending,
+    isCheckoutPaymentRecentlyFailed,
     LIVE_SUBSCRIPTION_STATUSES,
     type PlanDTO,
     type SubscriptionStateDTO,
@@ -34,6 +36,7 @@ import { useCheckoutConfirmation } from "../(hooks)/useCheckoutConfirmation";
 import { useListPlans } from "../(hooks)/useListPlans";
 import { usePaymentsMutations } from "../(hooks)/usePaymentsMutations";
 import { AccountBillingPlaceholder } from "./AccountBillingPlaceholder";
+import { AccountPurchasesSection } from "./AccountPurchasesSection";
 import { BillingPlanCard, type PlanEmphasis } from "./BillingPlanCard";
 
 const PAYMENT_ISSUE_STATUSES: readonly SubscriptionStatus[] = [
@@ -63,10 +66,12 @@ type BillingCopy = ReturnType<
 function CheckoutNotice({
     outcome,
     confirmed,
+    paymentPending,
     billingCopy,
 }: {
     outcome: string | null;
     confirmed: boolean;
+    paymentPending: boolean;
     billingCopy: BillingCopy;
 }) {
     if (outcome === "canceled") {
@@ -83,20 +88,45 @@ function CheckoutNotice({
         return null;
     }
 
+    let message = billingCopy.checkoutPending;
+    if (confirmed) {
+        message = billingCopy.checkoutConfirmed;
+    } else if (paymentPending) {
+        message = billingCopy.checkoutPaymentPending;
+    }
+
     return (
         <Alert>
-            <AlertDescription>
-                {confirmed
-                    ? billingCopy.checkoutConfirmed
-                    : billingCopy.checkoutPending}
-            </AlertDescription>
+            <AlertDescription>{message}</AlertDescription>
         </Alert>
     );
+}
+
+/**
+ * A subscription charged in another currency may arrive without its amount; the catalog
+ * carries every currency the plan is sold in.
+ */
+function priceOfSubscription(
+    subscription: SubscriptionStateDTO,
+    plans: PlanDTO[]
+): SubscriptionStateDTO {
+    if (subscription.unitAmount !== null) {
+        return subscription;
+    }
+    const option = plans
+        .find((plan) => plan.priceId === subscription.priceId)
+        ?.currencyOptions?.find(
+            (entry) => entry.currency === subscription.currency
+        );
+    return option
+        ? { ...subscription, unitAmount: option.unitAmount }
+        : subscription;
 }
 
 type CurrentPlanCardProps = {
     subscription: SubscriptionStateDTO;
     plans: PlanDTO[];
+    paymentPending: boolean;
     disabled: boolean;
     loading: boolean;
     onManage: () => void;
@@ -105,6 +135,7 @@ type CurrentPlanCardProps = {
 function CurrentPlanCard({
     subscription,
     plans,
+    paymentPending,
     disabled,
     loading,
     onManage,
@@ -115,7 +146,11 @@ function CurrentPlanCard({
     const planName =
         plans.find((plan) => plan.priceId === subscription.priceId)?.name ??
         billingCopy.unknownPlan;
-    const priceLabel = describePlanPrice(billingCopy, subscription, locale);
+    const priceLabel = describePlanPrice(
+        billingCopy,
+        priceOfSubscription(subscription, plans),
+        locale
+    );
     const periodEnd = subscription.currentPeriodEnd
         ? formatPeriodEnd(subscription.currentPeriodEnd, locale)
         : null;
@@ -152,6 +187,11 @@ function CurrentPlanCard({
                         {billingCopy.pastDueHint}
                     </p>
                 ) : null}
+                {paymentPending ? (
+                    <p className="text-muted-foreground">
+                        {billingCopy.paymentPendingHint}
+                    </p>
+                ) : null}
             </CardContent>
             <CardFooter className="border-border border-t pt-6">
                 <Button
@@ -164,6 +204,56 @@ function CurrentPlanCard({
                     {billingCopy.manage}
                 </Button>
             </CardFooter>
+        </Card>
+    );
+}
+
+type PendingPaymentCardProps = {
+    canOpenPortal: boolean;
+    disabled: boolean;
+    loading: boolean;
+    onOpenPortal: () => void;
+};
+
+function PendingPaymentCard({
+    canOpenPortal,
+    disabled,
+    loading,
+    onOpenPortal,
+}: PendingPaymentCardProps) {
+    const { dictionary } = getDictionary();
+    const billingCopy = dictionary.apps.app.pages.common.account.billing;
+
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>
+                    <h3>{billingCopy.pendingPaymentTitle}</h3>
+                </CardTitle>
+                <CardAction>
+                    <Badge variant="secondary">
+                        {billingCopy.pendingPaymentBadge}
+                    </Badge>
+                </CardAction>
+            </CardHeader>
+            <CardContent className="text-sm">
+                <p className="max-w-prose text-pretty">
+                    {billingCopy.pendingPaymentDescription}
+                </p>
+            </CardContent>
+            {canOpenPortal ? (
+                <CardFooter className="border-border border-t pt-6">
+                    <Button
+                        disabled={disabled}
+                        loading={loading}
+                        onClick={onOpenPortal}
+                        type="button"
+                        variant="outline"
+                    >
+                        {billingCopy.pendingPaymentAction}
+                    </Button>
+                </CardFooter>
+            ) : null}
         </Card>
     );
 }
@@ -242,6 +332,63 @@ function BillingSkeleton() {
     );
 }
 
+/**
+ * A Boleto or Pix that is still clearing counts as pending whether the session event or
+ * only the `incomplete` subscription arrived first.
+ */
+function billingStateOf(
+    account: AccountDTO | undefined,
+    checkoutOutcome: string | null
+) {
+    const subscription = account?.subscription ?? null;
+    const liveSubscription = isLive(subscription) ? subscription : null;
+    const now = new Date();
+    const paymentPending =
+        isCheckoutPaymentPending(account?.checkoutPayment, now) ||
+        subscription?.status === "incomplete";
+
+    return {
+        liveSubscription,
+        paymentPending,
+        showPendingCard: liveSubscription === null && paymentPending,
+        showPlans: liveSubscription === null && !paymentPending,
+        paymentFailed:
+            liveSubscription === null &&
+            !paymentPending &&
+            isCheckoutPaymentRecentlyFailed(account?.checkoutPayment, now),
+        // Back from a paid checkout, the subscription is only known once the webhook
+        // lands. Until then a second checkout would open a second subscription and bill
+        // twice. A payment that clears later ends the wait once it is known to be pending.
+        awaitingConfirmation:
+            checkoutOutcome === "success" &&
+            liveSubscription === null &&
+            !paymentPending,
+    };
+}
+
+/** A pending payment holds the account's only slot, so buying waits for it like subscribing. */
+function PurchasesSlot({
+    account,
+    billingEnabled,
+    actionsDisabled,
+    paymentPending,
+}: {
+    account: AccountDTO | undefined;
+    billingEnabled: boolean;
+    actionsDisabled: boolean;
+    paymentPending: boolean;
+}) {
+    if (!billingEnabled) {
+        return null;
+    }
+    return (
+        <AccountPurchasesSection
+            disabled={actionsDisabled || paymentPending}
+            ownedProductIds={account?.purchaseAccess?.productIds ?? []}
+        />
+    );
+}
+
 type AccountBillingPanelProps = {
     account: AccountDTO | undefined;
 };
@@ -251,22 +398,23 @@ type AccountBillingPanelProps = {
  * shows when the catalog fails to load.
  */
 export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
-    const { dictionary } = getDictionary();
+    const { dictionary, locale } = getDictionary();
     const billingCopy = dictionary.apps.app.pages.common.account.billing;
     const { isImpersonating } = useAuthRequestPanel();
     const searchParams = useSearchParams();
     const checkoutOutcome = searchParams.get("checkout");
     const chosenPriceId = searchParams.get("plan");
-    const { data: catalog, isError } = useListPlans();
+    const { data: catalog, isError } = useListPlans(locale);
     const { checkoutMutation, portalMutation } = usePaymentsMutations();
 
-    const subscription = account?.subscription ?? null;
-    const liveSubscription = isLive(subscription) ? subscription : null;
-
-    // Back from a paid checkout, the subscription is only known once the webhook lands.
-    // Until then a second checkout would open a second subscription and bill twice.
-    const awaitingConfirmation =
-        checkoutOutcome === "success" && liveSubscription === null;
+    const {
+        liveSubscription,
+        paymentPending,
+        showPendingCard,
+        showPlans,
+        paymentFailed,
+        awaitingConfirmation,
+    } = billingStateOf(account, checkoutOutcome);
 
     useCheckoutConfirmation(awaitingConfirmation);
 
@@ -297,17 +445,36 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
                 billingCopy={billingCopy}
                 confirmed={liveSubscription !== null}
                 outcome={checkoutOutcome}
+                paymentPending={paymentPending}
             />
+
+            {paymentFailed ? (
+                <Alert variant="destructive">
+                    <AlertDescription>
+                        {billingCopy.paymentFailed}
+                    </AlertDescription>
+                </Alert>
+            ) : null}
 
             {liveSubscription ? (
                 <CurrentPlanCard
                     disabled={actionsDisabled}
                     loading={portalRedirecting}
                     onManage={() => portalMutation.mutate()}
+                    paymentPending={paymentPending}
                     plans={plans}
                     subscription={liveSubscription}
                 />
-            ) : (
+            ) : null}
+            {showPendingCard ? (
+                <PendingPaymentCard
+                    canOpenPortal={Boolean(account?.stripeCustomerId)}
+                    disabled={actionsDisabled}
+                    loading={portalRedirecting}
+                    onOpenPortal={() => portalMutation.mutate()}
+                />
+            ) : null}
+            {showPlans ? (
                 <PlanList
                     disabled={actionsDisabled}
                     highlightedPriceId={chosenPriceId}
@@ -322,7 +489,13 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
                             : null
                     }
                 />
-            )}
+            ) : null}
+            <PurchasesSlot
+                account={account}
+                actionsDisabled={actionsDisabled}
+                billingEnabled={catalog?.enabled === true}
+                paymentPending={paymentPending}
+            />
         </div>
     );
 }

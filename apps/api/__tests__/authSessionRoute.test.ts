@@ -65,6 +65,19 @@ describe("GET /auth/session", () => {
         expect(await codeOf(response)).toBe("AUTH_SESSION_REVOKED");
     });
 
+    it("responde AUTH_SECOND_FACTOR_REQUIRED para o login que ainda deve o segundo fator", async () => {
+        resolveApiCredentialMock.mockResolvedValue({
+            status: "second-factor-required",
+            user: USER,
+            sessionKey: KEY,
+        });
+
+        const response = await GET(request());
+
+        expect(response.status).toBe(HTTP_STATUS.UNAUTHORIZED);
+        expect(await codeOf(response)).toBe("AUTH_SECOND_FACTOR_REQUIRED");
+    });
+
     it("responde AUTH_INVALID_TOKEN sem credencial válida", async () => {
         resolveApiCredentialMock.mockResolvedValue({ status: "anonymous" });
 
@@ -79,6 +92,24 @@ describe("DELETE /auth/session", () => {
     it("marca a sessão atual como encerrada por logout", async () => {
         resolveApiCredentialMock.mockResolvedValue({
             status: "active",
+            user: USER,
+            sessionKey: KEY,
+        });
+
+        const response = await DELETE(request());
+
+        expect(response.status).toBe(NO_CONTENT);
+        expect(revokeMock).toHaveBeenCalledWith(
+            UID,
+            KEY,
+            "signed-out",
+            expect.any(Date)
+        );
+    });
+
+    it("encerra também o login que desistiu no desafio do segundo fator", async () => {
+        resolveApiCredentialMock.mockResolvedValue({
+            status: "second-factor-required",
             user: USER,
             sessionKey: KEY,
         });

@@ -35,7 +35,7 @@ export const commonAccountPageTranslations = {
             emailChange: {
                 action: "Trocar e-mail",
                 unsupported:
-                    "Esta conta entra pelo Google e não tem senha. Defina uma senha na aba Segurança para trocar o e-mail.",
+                    "Esta conta entra com {provider} e não tem senha. Defina uma senha na aba Segurança para trocar o e-mail.",
                 dialogTitle: "Trocar o e-mail da conta",
                 dialogDescription:
                     "Enviamos um link para o novo endereço. O e-mail só muda quando você abrir esse link; até lá, você continua entrando com o atual. O endereço atual recebe um aviso.",
@@ -99,10 +99,15 @@ export const commonAccountPageTranslations = {
                 title: "Métodos de login",
                 description:
                     "Formas de entrar nesta conta. Mantenha pelo menos uma.",
-                methods: { password: "E-mail e senha", google: "Google" },
+                methods: {
+                    password: "E-mail e senha",
+                    google: "Google",
+                    github: "GitHub",
+                    microsoft: "Microsoft",
+                },
                 linked: "Vinculado",
                 notLinked: "Não vinculado",
-                linkGoogle: "Vincular conta Google",
+                linkProvider: "Vincular conta {provider}",
                 unlink: "Desvincular",
                 unlinkAriaLabel: "Desvincular {method}",
                 lastMethodHint:
@@ -122,10 +127,10 @@ export const commonAccountPageTranslations = {
             setPassword: {
                 title: "Definir senha",
                 description:
-                    "Esta conta entra só pelo Google. Defina uma senha para entrar também com e-mail e senha. O Google vai pedir confirmação, e todas as sessões serão encerradas.",
+                    "Esta conta entra só com {provider}. Defina uma senha para entrar também com e-mail e senha. {provider} vai pedir confirmação, e todas as sessões serão encerradas.",
                 newPassword: "Nova senha",
                 confirmPassword: "Confirmar nova senha",
-                save: "Confirmar com o Google e definir senha",
+                save: "Confirmar com {provider} e definir senha",
             },
             sessions: {
                 title: "Sessões ativas",
@@ -153,6 +158,81 @@ export const commonAccountPageTranslations = {
                     "Tem certeza que deseja encerrar todas as outras sessões?",
                 revokeOthersAction: "Encerrar outras",
                 empty: "Nenhuma sessão ativa.",
+            },
+            secondFactor: {
+                title: "Verificação em duas etapas",
+                description:
+                    "Além da senha, peça um código do app autenticador do seu celular sempre que alguém entrar na conta.",
+                enabledAt: "Ativada em {date}",
+                recentSignIn: {
+                    description:
+                        "Para ligar, desligar ou trocar os códigos, entre de novo na conta. Depois você volta para esta aba e tem 5 minutos para concluir.",
+                    action: "Entrar de novo",
+                },
+                recoveryRemaining: "Códigos de recuperação restantes: {count}",
+                recoveryLow:
+                    "Restam poucos códigos de recuperação. Gere novos antes que acabem.",
+                enable: "Ativar",
+                disable: "Desativar",
+                regenerate: "Gerar novos códigos",
+                loadError:
+                    "Não foi possível carregar a verificação em duas etapas.",
+                retry: "Tentar de novo",
+                cancel: "Cancelar",
+                setup: {
+                    title: "Ativar a verificação em duas etapas",
+                    stepSecret: {
+                        description:
+                            "Adicione uma conta no seu app autenticador (Google Authenticator, 1Password, Authy…) com a chave abaixo, ou abra o link no celular.",
+                        keyLabel: "Chave de configuração",
+                        copy: "Copiar chave",
+                        copied: "Chave copiada.",
+                        openApp: "Abrir no app autenticador",
+                        next: "Continuar",
+                    },
+                    stepCode: {
+                        description:
+                            "Digite o código de 6 dígitos que o app mostra agora. Ao confirmar, as outras sessões desta conta são encerradas.",
+                        codeLabel: "Código do app",
+                        confirm: "Confirmar",
+                    },
+                    stepRecovery: {
+                        title: "Guarde seus códigos de recuperação",
+                        description:
+                            "Se perder o celular, cada código abaixo permite entrar uma vez. Eles não aparecem de novo.",
+                        listLabel: "Códigos de recuperação",
+                        copy: "Copiar códigos",
+                        copied: "Códigos copiados.",
+                        download: "Baixar .txt",
+                        acknowledge: "Guardei os códigos em lugar seguro",
+                        done: "Concluir",
+                    },
+                    expired:
+                        "A ativação expirou. Comece de novo para gerar outra chave.",
+                },
+                disableDialog: {
+                    title: "Desativar a verificação em duas etapas?",
+                    description:
+                        "A conta volta a pedir só o primeiro método de login. Confirme com um código do app ou um código de recuperação.",
+                    codeLabel: "Código do app ou de recuperação",
+                    confirm: "Desativar",
+                },
+                regenerateDialog: {
+                    title: "Gerar novos códigos de recuperação?",
+                    description:
+                        "Os códigos atuais deixam de funcionar. Confirme com um código do app.",
+                    codeLabel: "Código do app",
+                    confirm: "Gerar",
+                },
+                toasts: {
+                    enabled: "Verificação em duas etapas ativada.",
+                    disabled: "Verificação em duas etapas desativada.",
+                    regenerated: "Novos códigos de recuperação gerados.",
+                },
+                validation: {
+                    codeLength: "Digite os 6 dígitos do código.",
+                    codeRequired: "Digite um código.",
+                },
             },
             cancel: "Cancelar",
             validation: {
@@ -214,6 +294,44 @@ export const commonAccountPageTranslations = {
             checkoutConfirmed: "Assinatura ativa.",
             checkoutCanceled:
                 "Pagamento cancelado. Nenhuma cobrança foi feita.",
+            checkoutPaymentPending:
+                "Pedido recebido. A assinatura começa quando o pagamento for compensado.",
+            pendingPaymentTitle: "Pagamento pendente",
+            pendingPaymentBadge: "Aguardando",
+            pendingPaymentDescription:
+                "A cobrança foi enviada para o seu e-mail e o pagamento ainda está sendo confirmado. O prazo depende do método escolhido; o acesso é liberado assim que o pagamento for confirmado.",
+            pendingPaymentAction: "Ver faturas",
+            paymentPendingHint:
+                "O último pagamento ainda está sendo compensado.",
+            paymentFailed:
+                "O pagamento não foi concluído e nada foi cobrado. Escolha um plano para tentar de novo.",
+            purchases: {
+                title: "Compras avulsas",
+                oneTimeLabel: "Pagamento único",
+                buy: "Comprar",
+                owned: "Comprado",
+                historyTitle: "Suas compras",
+                catalogLoadError:
+                    "Não foi possível carregar os produtos à venda.",
+                historyLoadError: "Não foi possível carregar as suas compras.",
+                columns: {
+                    product: "Produto",
+                    amount: "Valor",
+                    date: "Data",
+                    status: "Situação",
+                },
+                status: {
+                    pending: "Aguardando",
+                    paid: "Paga",
+                    failed: "Não concluída",
+                    refunded: "Estornada",
+                },
+                notice: {
+                    success:
+                        "Recebemos a sua compra. O acesso é liberado assim que o pagamento for confirmado.",
+                    canceled: "A compra foi cancelada e nada foi cobrado.",
+                },
+            },
         },
         privacy: {
             deadline:
@@ -240,7 +358,7 @@ export const commonAccountPageTranslations = {
                 cancel: "Cancelar",
                 unsupportedTitle: "Exclusão pelo canal de privacidade",
                 unsupportedDescription:
-                    "A sua conta entra pelo Google e não tem senha para confirmar a exclusão. Defina uma senha na aba Segurança ou peça a exclusão pelo canal de privacidade da política.",
+                    "A sua conta entra com {provider} e não tem senha para confirmar a exclusão. Defina uma senha na aba Segurança ou peça a exclusão pelo canal de privacidade da política.",
                 validation: {
                     required: "Informe a senha.",
                     min: "A senha deve ter ao menos 6 caracteres.",
@@ -260,7 +378,7 @@ export const commonAccountPageTranslations = {
             accountDeleted: "A sua conta foi excluída.",
             loadError: "Não foi possível carregar a sua conta.",
             passwordSet: "Senha definida. Entre de novo para continuar.",
-            signInMethodLinked: "Conta Google vinculada.",
+            signInMethodLinked: "Conta {provider} vinculada.",
             signInMethodUnlinked: "Método de login removido.",
             passwordUnlinked: "Senha removida. Entre de novo para continuar.",
             passwordUnlinkedSessionsNotRevoked:
@@ -304,7 +422,7 @@ export const commonAccountPageTranslations = {
             emailChange: {
                 action: "Change email",
                 unsupported:
-                    "This account signs in with Google and has no password. Set a password in the Security tab to change the email.",
+                    "This account signs in with {provider} and has no password. Set a password in the Security tab to change the email.",
                 dialogTitle: "Change the account email",
                 dialogDescription:
                     "We send a link to the new address. The email only changes when you open that link; until then, you keep signing in with the current one. The current address gets a notice.",
@@ -370,10 +488,15 @@ export const commonAccountPageTranslations = {
                 title: "Sign-in methods",
                 description:
                     "Ways to sign in to this account. Keep at least one.",
-                methods: { password: "Email and password", google: "Google" },
+                methods: {
+                    password: "Email and password",
+                    google: "Google",
+                    github: "GitHub",
+                    microsoft: "Microsoft",
+                },
                 linked: "Linked",
                 notLinked: "Not linked",
-                linkGoogle: "Link Google account",
+                linkProvider: "Link {provider} account",
                 unlink: "Unlink",
                 unlinkAriaLabel: "Unlink {method}",
                 lastMethodHint:
@@ -393,10 +516,10 @@ export const commonAccountPageTranslations = {
             setPassword: {
                 title: "Set a password",
                 description:
-                    "This account signs in only with Google. Set a password to also sign in with email and password. Google will ask you to confirm, and every session will be ended.",
+                    "This account signs in only with {provider}. Set a password to also sign in with email and password. {provider} will ask you to confirm, and every session will be ended.",
                 newPassword: "New password",
                 confirmPassword: "Confirm new password",
-                save: "Confirm with Google and set password",
+                save: "Confirm with {provider} and set password",
             },
             sessions: {
                 title: "Active sessions",
@@ -424,6 +547,79 @@ export const commonAccountPageTranslations = {
                     "Are you sure you want to end every other session?",
                 revokeOthersAction: "End others",
                 empty: "No active sessions.",
+            },
+            secondFactor: {
+                title: "Two-step verification",
+                description:
+                    "On top of the password, ask for a code from the authenticator app on your phone every time someone signs in.",
+                enabledAt: "Turned on {date}",
+                recentSignIn: {
+                    description:
+                        "To turn this on or off, or to replace the codes, sign in again. You come back to this tab and have 5 minutes to finish.",
+                    action: "Sign in again",
+                },
+                recoveryRemaining: "Recovery codes left: {count}",
+                recoveryLow:
+                    "Only a few recovery codes are left. Generate new ones before they run out.",
+                enable: "Turn on",
+                disable: "Turn off",
+                regenerate: "Generate new codes",
+                loadError: "Two-step verification could not be loaded.",
+                retry: "Try again",
+                cancel: "Cancel",
+                setup: {
+                    title: "Turn on two-step verification",
+                    stepSecret: {
+                        description:
+                            "Add an account in your authenticator app (Google Authenticator, 1Password, Authy…) with the key below, or open the link on your phone.",
+                        keyLabel: "Setup key",
+                        copy: "Copy key",
+                        copied: "Key copied.",
+                        openApp: "Open in authenticator app",
+                        next: "Continue",
+                    },
+                    stepCode: {
+                        description:
+                            "Enter the 6-digit code the app shows now. Confirming ends this account's other sessions.",
+                        codeLabel: "App code",
+                        confirm: "Confirm",
+                    },
+                    stepRecovery: {
+                        title: "Save your recovery codes",
+                        description:
+                            "If you lose your phone, each code below signs you in once. They will not be shown again.",
+                        listLabel: "Recovery codes",
+                        copy: "Copy codes",
+                        copied: "Codes copied.",
+                        download: "Download .txt",
+                        acknowledge: "I saved the codes somewhere safe",
+                        done: "Done",
+                    },
+                    expired: "Setup expired. Start again to get a new key.",
+                },
+                disableDialog: {
+                    title: "Turn off two-step verification?",
+                    description:
+                        "The account goes back to asking only for the first sign-in method. Confirm with an app code or a recovery code.",
+                    codeLabel: "App or recovery code",
+                    confirm: "Turn off",
+                },
+                regenerateDialog: {
+                    title: "Generate new recovery codes?",
+                    description:
+                        "The current codes stop working. Confirm with an app code.",
+                    codeLabel: "App code",
+                    confirm: "Generate",
+                },
+                toasts: {
+                    enabled: "Two-step verification turned on.",
+                    disabled: "Two-step verification turned off.",
+                    regenerated: "New recovery codes generated.",
+                },
+                validation: {
+                    codeLength: "Enter all 6 digits of the code.",
+                    codeRequired: "Enter a code.",
+                },
             },
             cancel: "Cancel",
             validation: {
@@ -485,6 +681,43 @@ export const commonAccountPageTranslations = {
                 "Confirming your payment. Your subscription will show up here in a moment.",
             checkoutConfirmed: "Subscription active.",
             checkoutCanceled: "Payment canceled. You were not charged.",
+            checkoutPaymentPending:
+                "Order received. Your subscription starts once the payment clears.",
+            pendingPaymentTitle: "Payment pending",
+            pendingPaymentBadge: "Waiting",
+            pendingPaymentDescription:
+                "The payment details were sent to your email and the payment is still being confirmed. How long it takes depends on the method you chose; access starts as soon as the payment is confirmed.",
+            pendingPaymentAction: "View invoices",
+            paymentPendingHint: "Your last payment is still clearing.",
+            paymentFailed:
+                "The payment did not go through and you were not charged. Choose a plan to try again.",
+            purchases: {
+                title: "One-time purchases",
+                oneTimeLabel: "One-time payment",
+                buy: "Buy",
+                owned: "Purchased",
+                historyTitle: "Your purchases",
+                catalogLoadError: "We couldn't load the products on sale.",
+                historyLoadError: "We couldn't load your purchases.",
+                columns: {
+                    product: "Product",
+                    amount: "Amount",
+                    date: "Date",
+                    status: "Status",
+                },
+                status: {
+                    pending: "Pending",
+                    paid: "Paid",
+                    failed: "Not completed",
+                    refunded: "Refunded",
+                },
+                notice: {
+                    success:
+                        "We received your purchase. Access is granted as soon as the payment is confirmed.",
+                    canceled:
+                        "The purchase was canceled and you were not charged.",
+                },
+            },
         },
         privacy: {
             deadline:
@@ -511,7 +744,7 @@ export const commonAccountPageTranslations = {
                 cancel: "Cancel",
                 unsupportedTitle: "Deletion through the privacy channel",
                 unsupportedDescription:
-                    "Your account signs in with Google and has no password to confirm the deletion. Set a password in the Security tab, or ask for the deletion through the privacy channel in the policy.",
+                    "Your account signs in with {provider} and has no password to confirm the deletion. Set a password in the Security tab, or ask for the deletion through the privacy channel in the policy.",
                 validation: {
                     required: "Enter the password.",
                     min: "The password must have at least 6 characters.",
@@ -531,7 +764,7 @@ export const commonAccountPageTranslations = {
             accountDeleted: "Your account has been deleted.",
             loadError: "Your account could not be loaded.",
             passwordSet: "Password set. Sign in again to continue.",
-            signInMethodLinked: "Google account linked.",
+            signInMethodLinked: "{provider} account linked.",
             signInMethodUnlinked: "Sign-in method removed.",
             passwordUnlinked: "Password removed. Sign in again to continue.",
             passwordUnlinkedSessionsNotRevoked:
@@ -576,7 +809,7 @@ export const commonAccountPageTranslations = {
             emailChange: {
                 action: "Cambiar correo",
                 unsupported:
-                    "Esta cuenta entra con Google y no tiene contraseña. Define una contraseña en la pestaña Seguridad para cambiar el correo.",
+                    "Esta cuenta entra con {provider} y no tiene contraseña. Define una contraseña en la pestaña Seguridad para cambiar el correo.",
                 dialogTitle: "Cambiar el correo de la cuenta",
                 dialogDescription:
                     "Enviamos un enlace a la nueva dirección. El correo solo cambia cuando abras ese enlace; hasta entonces, sigues entrando con el actual. La dirección actual recibe un aviso.",
@@ -646,10 +879,12 @@ export const commonAccountPageTranslations = {
                 methods: {
                     password: "Correo y contraseña",
                     google: "Google",
+                    github: "GitHub",
+                    microsoft: "Microsoft",
                 },
                 linked: "Vinculado",
                 notLinked: "No vinculado",
-                linkGoogle: "Vincular cuenta de Google",
+                linkProvider: "Vincular cuenta de {provider}",
                 unlink: "Desvincular",
                 unlinkAriaLabel: "Desvincular {method}",
                 lastMethodHint:
@@ -669,10 +904,10 @@ export const commonAccountPageTranslations = {
             setPassword: {
                 title: "Definir contraseña",
                 description:
-                    "Esta cuenta entra solo con Google. Define una contraseña para entrar también con correo y contraseña. Google pedirá confirmación y se cerrarán todas las sesiones.",
+                    "Esta cuenta entra solo con {provider}. Define una contraseña para entrar también con correo y contraseña. {provider} pedirá confirmación y se cerrarán todas las sesiones.",
                 newPassword: "Nueva contraseña",
                 confirmPassword: "Confirmar nueva contraseña",
-                save: "Confirmar con Google y definir contraseña",
+                save: "Confirmar con {provider} y definir contraseña",
             },
             sessions: {
                 title: "Sesiones activas",
@@ -700,6 +935,80 @@ export const commonAccountPageTranslations = {
                     "¿Seguro que quieres cerrar todas las otras sesiones?",
                 revokeOthersAction: "Cerrar otras",
                 empty: "No hay sesiones activas.",
+            },
+            secondFactor: {
+                title: "Verificación en dos pasos",
+                description:
+                    "Además de la contraseña, pide un código de la app de autenticación de tu teléfono cada vez que alguien inicie sesión.",
+                enabledAt: "Activada el {date}",
+                recentSignIn: {
+                    description:
+                        "Para activar, desactivar o cambiar los códigos, vuelve a iniciar sesión. Regresarás a esta pestaña y tendrás 5 minutos para terminar.",
+                    action: "Iniciar sesión de nuevo",
+                },
+                recoveryRemaining: "Códigos de recuperación restantes: {count}",
+                recoveryLow:
+                    "Quedan pocos códigos de recuperación. Genera nuevos antes de que se acaben.",
+                enable: "Activar",
+                disable: "Desactivar",
+                regenerate: "Generar códigos nuevos",
+                loadError: "No se pudo cargar la verificación en dos pasos.",
+                retry: "Intentar de nuevo",
+                cancel: "Cancelar",
+                setup: {
+                    title: "Activar la verificación en dos pasos",
+                    stepSecret: {
+                        description:
+                            "Agrega una cuenta en tu app de autenticación (Google Authenticator, 1Password, Authy…) con la clave de abajo, o abre el enlace en el teléfono.",
+                        keyLabel: "Clave de configuración",
+                        copy: "Copiar clave",
+                        copied: "Clave copiada.",
+                        openApp: "Abrir en la app de autenticación",
+                        next: "Continuar",
+                    },
+                    stepCode: {
+                        description:
+                            "Escribe el código de 6 dígitos que muestra la app ahora. Al confirmar, se cierran las otras sesiones de esta cuenta.",
+                        codeLabel: "Código de la app",
+                        confirm: "Confirmar",
+                    },
+                    stepRecovery: {
+                        title: "Guarda tus códigos de recuperación",
+                        description:
+                            "Si pierdes el teléfono, cada código de abajo te deja entrar una vez. No se vuelven a mostrar.",
+                        listLabel: "Códigos de recuperación",
+                        copy: "Copiar códigos",
+                        copied: "Códigos copiados.",
+                        download: "Descargar .txt",
+                        acknowledge: "Guardé los códigos en un lugar seguro",
+                        done: "Terminar",
+                    },
+                    expired:
+                        "La activación expiró. Empieza de nuevo para generar otra clave.",
+                },
+                disableDialog: {
+                    title: "¿Desactivar la verificación en dos pasos?",
+                    description:
+                        "La cuenta vuelve a pedir solo el primer método de inicio de sesión. Confirma con un código de la app o un código de recuperación.",
+                    codeLabel: "Código de la app o de recuperación",
+                    confirm: "Desactivar",
+                },
+                regenerateDialog: {
+                    title: "¿Generar códigos de recuperación nuevos?",
+                    description:
+                        "Los códigos actuales dejan de funcionar. Confirma con un código de la app.",
+                    codeLabel: "Código de la app",
+                    confirm: "Generar",
+                },
+                toasts: {
+                    enabled: "Verificación en dos pasos activada.",
+                    disabled: "Verificación en dos pasos desactivada.",
+                    regenerated: "Códigos de recuperación nuevos generados.",
+                },
+                validation: {
+                    codeLength: "Escribe los 6 dígitos del código.",
+                    codeRequired: "Escribe un código.",
+                },
             },
             cancel: "Cancelar",
             validation: {
@@ -761,6 +1070,43 @@ export const commonAccountPageTranslations = {
                 "Confirmando el pago. La suscripción aparecerá aquí en unos instantes.",
             checkoutConfirmed: "Suscripción activa.",
             checkoutCanceled: "Pago cancelado. No se realizó ningún cobro.",
+            checkoutPaymentPending:
+                "Pedido recibido. La suscripción empieza cuando se acredite el pago.",
+            pendingPaymentTitle: "Pago pendiente",
+            pendingPaymentBadge: "En espera",
+            pendingPaymentDescription:
+                "Los datos del cobro se enviaron a tu correo y el pago todavía se está confirmando. El plazo depende del método elegido; el acceso se habilita en cuanto se confirme el pago.",
+            pendingPaymentAction: "Ver facturas",
+            paymentPendingHint: "Tu último pago todavía se está acreditando.",
+            paymentFailed:
+                "El pago no se completó y no se realizó ningún cobro. Elige un plan para intentarlo de nuevo.",
+            purchases: {
+                title: "Compras únicas",
+                oneTimeLabel: "Pago único",
+                buy: "Comprar",
+                owned: "Comprado",
+                historyTitle: "Tus compras",
+                catalogLoadError: "No pudimos cargar los productos a la venta.",
+                historyLoadError: "No pudimos cargar tus compras.",
+                columns: {
+                    product: "Producto",
+                    amount: "Importe",
+                    date: "Fecha",
+                    status: "Estado",
+                },
+                status: {
+                    pending: "Pendiente",
+                    paid: "Pagada",
+                    failed: "No completada",
+                    refunded: "Reembolsada",
+                },
+                notice: {
+                    success:
+                        "Recibimos tu compra. El acceso se habilita en cuanto se confirme el pago.",
+                    canceled:
+                        "La compra se canceló y no se realizó ningún cobro.",
+                },
+            },
         },
         privacy: {
             deadline:
@@ -787,7 +1133,7 @@ export const commonAccountPageTranslations = {
                 cancel: "Cancelar",
                 unsupportedTitle: "Eliminación por el canal de privacidad",
                 unsupportedDescription:
-                    "Tu cuenta entra con Google y no tiene contraseña para confirmar la eliminación. Define una contraseña en la pestaña Seguridad o solicítala por el canal de privacidad de la política.",
+                    "Tu cuenta entra con {provider} y no tiene contraseña para confirmar la eliminación. Define una contraseña en la pestaña Seguridad o solicítala por el canal de privacidad de la política.",
                 validation: {
                     required: "Indica la contraseña.",
                     min: "La contraseña debe tener al menos 6 caracteres.",
@@ -808,7 +1154,7 @@ export const commonAccountPageTranslations = {
             accountDeleted: "Tu cuenta se ha eliminado.",
             loadError: "No se pudo cargar tu cuenta.",
             passwordSet: "Contraseña definida. Vuelve a entrar para continuar.",
-            signInMethodLinked: "Cuenta de Google vinculada.",
+            signInMethodLinked: "Cuenta de {provider} vinculada.",
             signInMethodUnlinked: "Método de inicio de sesión quitado.",
             passwordUnlinked:
                 "Contraseña quitada. Vuelve a entrar para continuar.",

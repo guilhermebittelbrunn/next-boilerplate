@@ -9,6 +9,9 @@ const { getStripeMock, isPaymentsConfiguredMock, pricesListMock, envMock } =
         pricesListMock: vi.fn(),
         envMock: {
             NEXT_PUBLIC_APP_URL: "http://localhost:3000" as string | undefined,
+            BILLING_CURRENCY_BY_COUNTRY: undefined as string | undefined,
+            BILLING_CURRENCY_BY_LOCALE: undefined as string | undefined,
+            BILLING_AUTOMATIC_TAX_ENABLED: undefined as string | undefined,
         },
     }));
 
@@ -89,6 +92,9 @@ beforeEach(() => {
     }
     resetPlanCatalogCache();
     envMock.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
+    envMock.BILLING_CURRENCY_BY_COUNTRY = undefined;
+    envMock.BILLING_CURRENCY_BY_LOCALE = undefined;
+    envMock.BILLING_AUTOMATIC_TAX_ENABLED = undefined;
     getStripeMock.mockReturnValue({ prices: { list: pricesListMock } });
     isPaymentsConfiguredMock.mockReturnValue(true);
     pricesListMock.mockResolvedValue({ data: [] });
@@ -208,5 +214,101 @@ describe("GET /payments/catalog — cobrança ligada", () => {
         expect(warn).toHaveBeenCalledWith(
             `[payments] catalog-failed requestId=${REQUEST_ID}`
         );
+    });
+});
+
+describe("GET /payments/catalog — moeda por região", () => {
+    function multiCurrencyPrice() {
+        return {
+            ...recurringPrice("price_pro", PRO_AMOUNT),
+            currency_options: {
+                brl: { unit_amount: PRO_AMOUNT },
+                usd: { unit_amount: 900 },
+            },
+        };
+    }
+
+    function catalogRequest(query: string): Request {
+        return new Request(`http://localhost:3002/payments/catalog${query}`, {
+            method: "GET",
+            headers: { "x-vercel-ip-country": "BR" },
+        });
+    }
+
+    it("desligada: pede à Stripe como hoje e responde igual, mesmo com parâmetros", async () => {
+        pricesListMock.mockResolvedValue({
+            data: [recurringPrice("price_pro", PRO_AMOUNT)],
+        });
+
+        const data = await dataOf(
+            await GET(catalogRequest("?locale=en&country=US"))
+        );
+
+        expect(pricesListMock).toHaveBeenCalledWith({
+            active: true,
+            type: "recurring",
+            expand: ["data.product"],
+            limit: 100,
+        });
+        expect(Object.keys(data.plans[0]).sort()).toEqual(PLAN_DTO_KEYS);
+        expect(data.plans[0]).toMatchObject({
+            unitAmount: PRO_AMOUNT,
+            currency: "brl",
+        });
+    });
+
+    it("ligada: expande as moedas e escolhe pelo país do parâmetro, não pelo header", async () => {
+        envMock.BILLING_CURRENCY_BY_COUNTRY = "US:usd,BR:brl";
+        pricesListMock.mockResolvedValue({ data: [multiCurrencyPrice()] });
+
+        const data = await dataOf(
+            await GET(catalogRequest("?locale=pt-br&country=US"))
+        );
+
+        expect(pricesListMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                expand: ["data.product", "data.currency_options"],
+            })
+        );
+        expect(data.plans[0]).toMatchObject({
+            unitAmount: 900,
+            currency: "usd",
+            currencyOptions: [
+                { currency: "brl", unitAmount: PRO_AMOUNT },
+                { currency: "usd", unitAmount: 900 },
+            ],
+        });
+    });
+
+    it("ligada: país inválido é ignorado e o idioma decide", async () => {
+        envMock.BILLING_CURRENCY_BY_COUNTRY = "US:usd";
+        envMock.BILLING_CURRENCY_BY_LOCALE = "en:usd";
+        pricesListMock.mockResolvedValue({ data: [multiCurrencyPrice()] });
+
+        const invalid = await GET(catalogRequest("?country=us&locale=fr"));
+        expect(invalid.status).toBe(HTTP_STATUS.OK);
+        expect((await dataOf(invalid)).plans[0]).toMatchObject({
+            currency: "brl",
+        });
+
+        const byLocale = await dataOf(
+            await GET(catalogRequest("?country=xx1&locale=en"))
+        );
+        expect(byLocale.plans[0]).toMatchObject({
+            currency: "usd",
+            unitAmount: 900,
+        });
+    });
+
+    it("ligada: duas moedas sobre o mesmo cache pedem o catálogo à Stripe uma vez", async () => {
+        envMock.BILLING_CURRENCY_BY_COUNTRY = "US:usd";
+        pricesListMock.mockResolvedValue({ data: [multiCurrencyPrice()] });
+
+        const usd = await dataOf(await GET(catalogRequest("?country=US")));
+        const brl = await dataOf(await GET(catalogRequest("?country=BR")));
+
+        expect(pricesListMock).toHaveBeenCalledTimes(1);
+        expect(usd.plans[0]).toMatchObject({ currency: "usd" });
+        expect(brl.plans[0]).toMatchObject({ currency: "brl" });
     });
 });

@@ -1,28 +1,27 @@
 ---
 slug: account-security-mfa
-title: Política de senha (fatia 1 de MFA, sessões e política de senha)
+title: Segundo fator (TOTP) com códigos de recuperação (fatia 3 de MFA, sessões e política de senha)
 task: -
 spec: account-security-mfa
-branch: -
+branch: feat/cycle-remaining-specs
 epic: -
-updated: 2026-09-26 12:56
+updated: 2026-11-29 00:56
 ---
 
-# Pipeline — Política de senha (fatia 1 de `account-security-mfa`)
+# Pipeline: segundo fator com códigos de recuperação (fatia 3 de `account-security-mfa`)
 
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
-| analyze | done    | 2026-09-26 12:01 | analyze/plan.md | Mínimo de 8 caracteres sem regra de composição para toda senha definida (cadastro app e web, redefinição, troca, criação pelo admin), com `PASSWORD_MIN_LENGTH`/`EXISTING_PASSWORD_MIN_LENGTH` em `@repo/shared` substituindo as 11 cópias; login e senha atual seguem aceitando 6; cadastro passa pela rota `POST /auth/sign-up` (Zod + Admin SDK `createUser`) e o caminho direto ao Firebase sai do código; código novo `AUTH_PASSWORD_TOO_SHORT` |
-| develop | done    | 2026-09-26 12:18 | develop/handoff.md | Constantes em `@repo/shared`, `AUTH_PASSWORD_TOO_SHORT` nas 4 rotas que definem senha, cadastro das duas front-ends por `POST /auth/sign-up` (Admin SDK) seguido de `signIn`, `signUp` fora de `packages/auth`; `pnpm turbo run lint typecheck test` 26/26; 5 desvios pequenos no handoff |
-| review  | in-progress | 2026-09-26 12:32 | review/review.md | Nenhum bloqueante; 4 atenções corrigidas (motivo no log de falha do Admin SDK na rota de cadastro, com teste, e três afirmações erradas em `SECURITY.md`/`PRE-PRODUCTION.md`); `pnpm turbo run lint typecheck` 15/15, paridade 59/59; branch atual inválida, proposta `feat/account-security-password-policy`; plano de 13 commits aguardando aprovação |
-| test    | done    | 2026-09-26 12:56 | test/report.md  | 16 ✅ · 1 ❌ · 3 🔒 em 20 critérios; o único ❌ é o contraste 1,97:1 do erro no dark, anterior à fatia e já em `specs/BACKLOG.md:396`; cadastro medido contra o emulador (app e web, 3 idiomas, light/dark/375 px), `signUp.spec.ts` verde, `pnpm test` 2097 testes; 5 testes novos fecham a lacuna do botão desabilitado; `review` segue `in-progress` porque os commits aguardam aprovação |
+| analyze | done    | 2026-11-28 23:14 | analyze/plan.md | TOTP próprio na API (`node:crypto`, sem dependência nova), ligado por `AUTH_SECOND_FACTOR_KEY`; a sessão fica pendente no registro da fatia 2 até o desafio, então a API recusa tudo e `sessionPOST` não grava o cookie; tela de desafio na app cobre senha, social e link por e-mail; 10 códigos de recuperação com HMAC e uso único; painel na aba Segurança; Identity Platform descartado (provisionamento, sem TOTP no emulador, sem códigos de recuperação) |
+| develop | done    | 2026-11-28 23:55 | develop/handoff.md | TOTP RFC 6238 na API com segredo em AES-256-GCM e 10 códigos de recuperação em HMAC, sessão pendente recusada por todo guard, desafio na app, painel na aba Segurança; desvios: chave trocada também tranca os códigos de recuperação, falha fechada na leitura da sessão, "Cancelar" avisa a API pelo bearer; teste de emulador escrito e não rodado (JDK 17) |
+| review  | done    | 2026-11-29 02:10 | review/review.md | Sem bypass achado; corrigidos limite por conta, login recente, entrega dos códigos no `enable`, aviso de chave malformada, corrida do verify e contagens do `SECURITY.md`. Retorno do `/test` (rodada 1): A1 corrigido (código de recuperação isento da espera da conta, que também zera na troca e na redefinição de senha) e D1 corrigido (foco no título do diálogo de ativação) |
+| test    | done    | 2026-11-29 00:56 | test/report.md  | Reteste aprovou as correções de A1 (recuperação passa durante a espera e zera o contador; trocar e redefinir a senha zeram a espera) e D1 (foco no título do diálogo, Tab preso dentro); corrigido `accountAuditTrail.test.ts`, que quebrou com o A1; `pnpm test` da raiz 15/15; 26 critérios: 24 ✅, 2 🔒 (download fora do Chrome, Arcjet real) |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
 
-- Plano feito em rodada autônoma do `/cycle`, aplicando o reescopo que a auditoria gravou na spec: só o item 4 (política de senha). Sessões, logout local, encerramento seletivo e segundo fator ficam para as próximas fatias, e a spec não é arquivada depois desta.
-- As cinco perguntas em aberto já vêm com a opção adotada (seção 12 do plano), e as 13 decisões tomadas sem perguntar estão na seção 13, cada uma com a alternativa descartada.
-- O risco do cadastro direto ao Firebase foi resolvido pela API: a rota de cadastro já existia, sem uso e sem validação, e passa a ser o único caminho das duas front-ends. O REST direto com a chave pública ainda aceita 6 ou 7 caracteres; fechar isso exige Identity Platform (teto de 3.000 DAU no Spark ou cartão no Blaze) e fica como pergunta P1 e declaração no `docs/PRE-PRODUCTION.md`.
-- A rota cria a conta pelo Admin SDK para não concentrar todo cadastro no limite do Firebase de 100 contas por hora por IP do servidor. Com isso o Arcjet vira a única trava de `/auth/sign-up`, o que entra no item 8 do `docs/PRE-PRODUCTION.md`.
-- Pré-requisitos manuais de infra (seção 14 do plano): nenhum bloqueia a entrega. `ARCJET_KEY` segue recomendada e Identity Platform é opcional. O `/test` não reprova por eles.
-- Testes planejados todos em Vitest, sem emulador; o E2E de cadastro existente usa `demo1234` (8 caracteres) e segue valendo.
+- Plano feito em rodada autônoma do `/cycle`, que levou todas as specs restantes pelo pipeline e com isso resolveu a decisão estacionada E12 a favor de implementar a fatia 3 aqui.
+- O histórico da fatia 1 (política de senha), que ocupava esta pasta, foi movido para `password-policy/` com `mv`. O `STATE.md` de lá segue com `review: in-progress`, defasagem já registrada pela auditoria; a fatia 2 está em `docs/features/account-active-sessions/`.
+- As oito perguntas em aberto já vêm com a opção adotada. A principal é a P1: a abordagem escolhida deixa um risco residual (a REST do Identity Toolkit aceita o ID token do primeiro fator para trocar a senha ou apagar a conta), registrado na seção 6.3 do plano.
+- Pré-requisitos manuais de infra estão na seção 12 do plano; nenhum bloqueia a entrega.
+- Um teste exige o emulador (transação do desafio sob concorrência); os demais são Vitest com mock.

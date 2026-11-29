@@ -1,4 +1,8 @@
-import type { SessionAuthority, SessionStanding } from "@repo/auth/types";
+import {
+    SECOND_FACTOR_REQUIRED_CODE,
+    type SessionAuthority,
+    type SessionStanding,
+} from "@repo/auth/types";
 import { HTTP_STATUS } from "@repo/shared/utils";
 import axios from "axios";
 import type { Project } from "./base";
@@ -6,7 +10,7 @@ import { Client } from "./index";
 
 export const SESSION_REVOKED_CODE = "AUTH_SESSION_REVOKED";
 
-export function isSessionRevokedError(error: unknown): boolean {
+function isUnauthorizedWith(error: unknown, code: string): boolean {
     if (!axios.isAxiosError(error)) {
         return false;
     }
@@ -15,8 +19,25 @@ export function isSessionRevokedError(error: unknown): boolean {
         | undefined;
     return (
         error.response?.status === HTTP_STATUS.UNAUTHORIZED &&
-        body?.error?.code === SESSION_REVOKED_CODE
+        body?.error?.code === code
     );
+}
+
+export function isSessionRevokedError(error: unknown): boolean {
+    return isUnauthorizedWith(error, SESSION_REVOKED_CODE);
+}
+
+export function isSecondFactorRequiredError(error: unknown): boolean {
+    return isUnauthorizedWith(error, SECOND_FACTOR_REQUIRED_CODE);
+}
+
+function standingOfRefusal(error: unknown): SessionStanding {
+    if (isSessionRevokedError(error)) {
+        return "revoked";
+    }
+    return isSecondFactorRequiredError(error)
+        ? "second-factor-required"
+        : "unknown";
 }
 
 /**
@@ -54,7 +75,7 @@ export function createSessionAuthority(
                 ).authApi.sessionStanding();
                 return "active";
             } catch (error) {
-                return isSessionRevokedError(error) ? "revoked" : "unknown";
+                return standingOfRefusal(error);
             }
         },
         async end(credential): Promise<void> {

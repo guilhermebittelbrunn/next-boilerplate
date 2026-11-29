@@ -13,6 +13,7 @@ import { auditEventRepository } from "../repositories/audit-event.repository";
 import { entityRepository } from "../repositories/entity.repository";
 import { notificationRepository } from "../repositories/notification.repository";
 import { organizationMemberRepository } from "../repositories/organization-member.repository";
+import { purchaseRepository } from "../repositories/purchase.repository";
 import { sessionRepository } from "../repositories/session.repository";
 import { resolvePreferences } from "./account-avatar";
 import { isStorageConfigured, listObjectPaths, ownerPrefix } from "./storage";
@@ -67,6 +68,17 @@ function toExportAccount(merged: Record<string, unknown>): ExportAccount {
         merged.entitlements && typeof merged.entitlements === "object"
             ? (merged.entitlements as AccountDTO["entitlements"])
             : null;
+    const checkoutPayment =
+        merged.checkoutPayment && typeof merged.checkoutPayment === "object"
+            ? (merged.checkoutPayment as AccountDTO["checkoutPayment"])
+            : null;
+    const purchaseAccess =
+        merged.purchaseAccess && typeof merged.purchaseAccess === "object"
+            ? {
+                  purchaseAccess:
+                      merged.purchaseAccess as AccountDTO["purchaseAccess"],
+              }
+            : {};
 
     return {
         ...(withoutSignedUrl as unknown as ExportAccount),
@@ -76,6 +88,8 @@ function toExportAccount(merged: Record<string, unknown>): ExportAccount {
         stripeCustomerId,
         subscription,
         entitlements,
+        checkoutPayment,
+        ...purchaseAccess,
     };
 }
 
@@ -140,6 +154,7 @@ export async function buildAccountDataExport(
         sessions,
         notifications,
         membership,
+        purchases,
     ] = await Promise.all([
         entityRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
         auditEventRepository.findAllByInvolvedUserId(
@@ -153,6 +168,7 @@ export async function buildAccountDataExport(
         ),
         notificationRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
         organizationMemberRepository.findByUserId(profile.id),
+        purchaseRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
     ]);
 
     return {
@@ -180,5 +196,6 @@ export async function buildAccountDataExport(
             truncated: notifications.truncated,
         },
         membership: membership ? toOrganizationMembershipDTO(membership) : null,
+        ...(purchases.items.length > 0 ? { purchases } : {}),
     };
 }

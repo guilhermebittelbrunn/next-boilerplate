@@ -48,6 +48,12 @@ vi.mock("@/(shared)/lib/session-key", () => ({
         resolveRequestSessionKeyMock(...args),
 }));
 
+vi.mock("@/(shared)/lib/second-factor-key", () => ({
+    isSecondFactorAvailable: () => false,
+}));
+vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
+    userSecondFactorRepository: { isEnabledFor: vi.fn() },
+}));
 vi.mock("@/(shared)/repositories/session.repository", () => ({
     sessionRepository: {
         listByUid: (...args: unknown[]) => listByUidMock(...args),
@@ -129,6 +135,9 @@ function session(
         revokedAt: null,
         revokedReason: null,
         othersRevokedBefore: null,
+        secondFactorRequired: false,
+        secondFactorVerifiedAt: null,
+        secondFactorFailures: 0,
         createdAt: signedInAt,
         updatedAt: signedInAt,
         deletedAt: null,

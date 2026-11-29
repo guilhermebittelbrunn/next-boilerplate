@@ -28,6 +28,19 @@ export const env = createEnv({
         FIREBASE_STORAGE_BUCKET: z.string().optional(),
         // "true" turns on sign-in by email link. Anything else, empty included, keeps it off.
         EMAIL_LINK_SIGN_IN_ENABLED: z.string().optional(),
+        // "true" turns on sign-in with GitHub or Microsoft. Anything else, empty included,
+        // keeps the button hidden and the API refusing that provider's tokens.
+        GITHUB_SIGN_IN_ENABLED: z.string().optional(),
+        MICROSOFT_SIGN_IN_ENABLED: z.string().optional(),
+        // 32 random bytes in base64 turn on the optional second factor and seal the stored
+        // authenticator secrets. Empty, absent or malformed keeps it off.
+        AUTH_SECOND_FACTOR_KEY: z.string().optional(),
+        // Comma-separated "<COUNTRY>:<currency>" and "<locale>:<currency>" pairs. Empty or
+        // without one valid pair keeps every price in its default currency.
+        BILLING_CURRENCY_BY_COUNTRY: z.string().optional(),
+        BILLING_CURRENCY_BY_LOCALE: z.string().optional(),
+        // "true" turns on Stripe Tax in checkout. Anything else, empty included, keeps it off.
+        BILLING_AUTOMATIC_TAX_ENABLED: z.string().optional(),
     },
     // Base of the links the account action emails carry. Redeclared here even though
     // `core()` already provides it: `skipValidation` makes createEnv answer with this
@@ -56,6 +69,16 @@ export const env = createEnv({
             undefined,
         EMAIL_LINK_SIGN_IN_ENABLED:
             process.env.EMAIL_LINK_SIGN_IN_ENABLED || undefined,
+        GITHUB_SIGN_IN_ENABLED: process.env.GITHUB_SIGN_IN_ENABLED || undefined,
+        MICROSOFT_SIGN_IN_ENABLED:
+            process.env.MICROSOFT_SIGN_IN_ENABLED || undefined,
+        AUTH_SECOND_FACTOR_KEY: process.env.AUTH_SECOND_FACTOR_KEY || undefined,
+        BILLING_CURRENCY_BY_COUNTRY:
+            process.env.BILLING_CURRENCY_BY_COUNTRY || undefined,
+        BILLING_CURRENCY_BY_LOCALE:
+            process.env.BILLING_CURRENCY_BY_LOCALE || undefined,
+        BILLING_AUTOMATIC_TAX_ENABLED:
+            process.env.BILLING_AUTOMATIC_TAX_ENABLED || undefined,
         NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
         NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE:
             process.env.NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE || undefined,

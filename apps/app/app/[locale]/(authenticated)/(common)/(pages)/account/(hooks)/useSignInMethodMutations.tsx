@@ -1,4 +1,5 @@
-import { linkGoogle, reauthenticateWithGoogle } from "@repo/auth/client";
+import { linkProvider, reauthenticateWithProvider } from "@repo/auth/client";
+import type { SocialProviderId } from "@repo/auth/providers";
 import useAlert from "@repo/design-system/hooks/useAlert";
 import { getDictionary } from "@repo/internationalization/client";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
@@ -8,16 +9,22 @@ import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { apiClient } from "@/shared/lib/client";
 import { queryKeys } from "@/shared/lib/queryKeys";
 import {
-    GOOGLE_PROVIDER_ID,
     isPopupDismissed,
     PASSWORD_PROVIDER_ID,
+    socialProviderLabel,
 } from "@/shared/lib/signInMethods";
+
+type SetPasswordVariables = {
+    password: string;
+    providerId: SocialProviderId;
+};
 
 export const useSignInMethodMutations = () => {
     const { successAlert, errorAlert } = useAlert();
     const { dictionary, locale } = getDictionary();
     const queryClient = useQueryClient();
-    const accountMessages = dictionary.apps.app.pages.common.account.messages;
+    const accountCopy = dictionary.apps.app.pages.common.account;
+    const accountMessages = accountCopy.messages;
 
     const alertUnlessDismissed = (error: unknown) => {
         if (isPopupDismissed(error)) {
@@ -31,8 +38,8 @@ export const useSignInMethodMutations = () => {
 
     // Every session ends on success, so the caller signs out instead of refetching.
     const setPasswordMutation = useMutation({
-        mutationFn: async (password: string) => {
-            const reauthIdToken = await reauthenticateWithGoogle();
+        mutationFn: async ({ password, providerId }: SetPasswordVariables) => {
+            const reauthIdToken = await reauthenticateWithProvider(providerId);
             return apiClient.account.setPassword({ reauthIdToken, password });
         },
         onSuccess: () => successAlert(accountMessages.passwordSet),
@@ -40,16 +47,22 @@ export const useSignInMethodMutations = () => {
     });
 
     // The link may already exist when recording it fails, so the list is refreshed either way.
-    const linkGoogleMutation = useMutation({
-        mutationFn: async () => {
-            await linkGoogle();
-            return apiClient.account.confirmSignInMethodLinked({
-                providerId: GOOGLE_PROVIDER_ID,
-            });
+    const linkProviderMutation = useMutation({
+        mutationFn: async (providerId: SocialProviderId) => {
+            await linkProvider(providerId);
+            return apiClient.account.confirmSignInMethodLinked({ providerId });
         },
-        onSuccess: async () => {
+        onSuccess: async (_data, providerId) => {
             await refreshAccount();
-            successAlert(accountMessages.signInMethodLinked);
+            successAlert(
+                accountMessages.signInMethodLinked.replace(
+                    "{provider}",
+                    socialProviderLabel(
+                        providerId,
+                        accountCopy.security.signInMethods.methods
+                    )
+                )
+            );
         },
         onError: async (error) => {
             await refreshAccount();
@@ -82,5 +95,5 @@ export const useSignInMethodMutations = () => {
         },
     });
 
-    return { setPasswordMutation, linkGoogleMutation, unlinkMutation };
+    return { setPasswordMutation, linkProviderMutation, unlinkMutation };
 };

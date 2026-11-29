@@ -227,6 +227,36 @@ describe("POST /account/password/set", () => {
         }
     );
 
+    it("aceita o token recente do GitHub numa conta que só tem GitHub", async () => {
+        resolveApiActorMock.mockResolvedValue({
+            ...GOOGLE_ONLY_USER,
+            providerData: [{ providerId: "github.com", email: OWNER_EMAIL }],
+        });
+        verifyIdTokenClaimsMock.mockResolvedValue({
+            uid: OWNER_UID,
+            auth_time: nowSeconds() - FRESH_SIGN_IN_AGE_SECONDS,
+            firebase: { sign_in_provider: "github.com" },
+        });
+
+        const response = await setPassword(request(VALID_BODY));
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(updateUserMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("recusa o token recente do Google numa conta que só tem GitHub", async () => {
+        resolveApiActorMock.mockResolvedValue({
+            ...GOOGLE_ONLY_USER,
+            providerData: [{ providerId: "github.com", email: OWNER_EMAIL }],
+        });
+
+        const response = await setPassword(request(VALID_BODY));
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(await codeOf(response)).toBe("ACCOUNT_REAUTH_INVALID");
+        expect(nothingWritten()).toBe(true);
+    });
+
     it("responde 400 ACCOUNT_REAUTH_INVALID para um token que não verifica", async () => {
         verifyIdTokenClaimsMock.mockResolvedValue(null);
 

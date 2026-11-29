@@ -177,8 +177,8 @@ describe("DELETE /users/[id] cancels the live subscription first", () => {
         });
     });
 
-    it.each(["trialing", "past_due", "unpaid", "paused"])(
-        "treats %s as live",
+    it.each(["trialing", "past_due", "unpaid", "paused", "incomplete"])(
+        "treats %s as cancellable",
         async (status) => {
             findByIdMock.mockResolvedValue(targetWith(status));
 

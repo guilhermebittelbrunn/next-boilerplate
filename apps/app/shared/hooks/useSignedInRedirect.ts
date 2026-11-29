@@ -6,31 +6,53 @@ import { getDictionary } from "@repo/internationalization/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { resolveAppPostLoginPath } from "@/shared/lib/postLoginNavigation";
+import {
+    goToSecondFactor,
+    isSecondFactorRequiredCode,
+} from "@/shared/lib/secondFactorNavigation";
 
-async function writeSessionCookie(idToken: string): Promise<boolean> {
-    const response = await fetch("/api/auth/session", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken }),
-    }).catch(() => null);
-    return response?.ok === true;
+type SessionWrite =
+    | { status: "written"; token: string }
+    | { status: "second-factor" }
+    | { status: "failed" };
+
+async function refusalCodeOf(response: Response): Promise<unknown> {
+    try {
+        const body = (await response.json()) as { error?: { code?: unknown } };
+        return body.error?.code;
+    } catch {
+        return null;
+    }
 }
 
 async function establishSession(user: {
     getIdToken: () => Promise<string>;
-}): Promise<string | null> {
+}): Promise<SessionWrite> {
     const token = await user.getIdToken().catch(() => null);
     if (!token) {
-        return null;
+        return { status: "failed" };
     }
-    return (await writeSessionCookie(token)) ? token : null;
+    const response = await fetch("/api/auth/session", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: token }),
+    }).catch(() => null);
+    if (response?.ok) {
+        return { status: "written", token };
+    }
+    if (response && isSecondFactorRequiredCode(await refusalCodeOf(response))) {
+        return { status: "second-factor" };
+    }
+    return { status: "failed" };
 }
 
 /**
  * Sends a visitor who is already signed in on the client to the panel, but only once the
  * session cookie is written: the proxy bounces any destination that arrives without it
- * back to this screen. Without the cookie the client is signed out so the form shows.
+ * back to this screen. Without the cookie the client is signed out so the form shows,
+ * unless the sign-in only owes the second factor: then it goes to the challenge, keeping
+ * the first factor already given.
  */
 export function useSignedInRedirect(): void {
     const { user, loading } = useAuth();
@@ -46,16 +68,20 @@ export function useSignedInRedirect(): void {
         }
         let cancelled = false;
         (async () => {
-            const token = await establishSession(user);
+            const session = await establishSession(user);
             if (cancelled) {
                 return;
             }
-            if (!token) {
+            if (session.status === "second-factor") {
+                goToSecondFactor(locale);
+                return;
+            }
+            if (session.status === "failed") {
                 await logout().catch(() => null);
                 return;
             }
             const path = await resolveAppPostLoginPath({
-                idToken: token,
+                idToken: session.token,
                 locale,
                 fallbackPath: `/${locale}`,
             });

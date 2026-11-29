@@ -345,7 +345,7 @@ cobrado no destino.
 
 **O core já faz.** As páginas legais existem nos três idiomas, como modelo. O checkout da Stripe abre no
 idioma da pessoa. O core **não** calcula imposto, não coleta documento fiscal e não oferece o mesmo plano em
-várias moedas: isso é a spec [`international-billing`](../../specs/features/international-billing.md).
+várias moedas: isso é a spec [`international-billing`](../features/international-billing/spec.md).
 
 **Como medir.** Escreva no relatório a lista de países ou regiões onde o produto vende ou capta usuário, e
 para cada um:

@@ -76,7 +76,7 @@ lista, mais o `@stripe/agent-toolkit`, que a própria lista exclui por não ter 
 
 **Achado que a entrega produziu:** a medição do `/test` confirmou que conta desativada pelo admin segue com o
 ID token aceito pela API por até 1 hora. Está no `BACKLOG.md` como achado de segurança e na spec
-[`account-security-mfa`](../../../specs/features/account-security-mfa.md).
+[`account-security-mfa`](../account-security-mfa/spec.md).
 
 ## Evidência de mercado
 

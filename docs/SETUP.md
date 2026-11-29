@@ -115,14 +115,33 @@ no boot. Uma chave com prefixo errado (`pk_` como secret, por exemplo) falha a v
 ### Resend — e-mail · pacote `@repo/email` (`packages/email/keys.ts`)
 `RESEND_TOKEN` (API key `re_...`) e `RESEND_FROM` (remetente verificado).
 
+Entrar com GitHub e com Microsoft é opcional e nasce desligado: `GITHUB_SIGN_IN_ENABLED="true"` e
+`MICROSOFT_SIGN_IN_ENABLED="true"` na `apps/api` ligam cada um. Ligado, o botão aparece no login e no cadastro
+da `apps/app` e a API aceita o provedor; desligado (vazio ou ausente), só o Google aparece, como sempre. Em
+projeto real o provedor também precisa estar ligado no Firebase, com o app OAuth de cada um
+([`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), "Login com GitHub e Microsoft"). Com o emulador, o popup simula
+qualquer provedor sem app OAuth.
+
 Entrar com link por e-mail é opcional e nasce desligado: `EMAIL_LINK_SIGN_IN_ENABLED="true"` na `apps/api` liga.
 Exige as duas variáveis acima e `NEXT_PUBLIC_APP_URL` na API; sem elas a opção não aparece no login. Em projeto
 real também exige o "Link de e-mail" ativo no Firebase e o domínio da app autorizado
 ([`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 15). Com o emulador, o código do link aparece em
 `GET http://127.0.0.1:9099/emulator/v1/projects/demo-next-boilerplate/oobCodes`.
 
+A verificação em duas etapas (código de app autenticador + 10 códigos de recuperação) é opcional e nasce
+desligada: `AUTH_SECOND_FACTOR_KEY` na `apps/api`, com 32 bytes em base64 (`openssl rand -base64 32`), liga.
+Vazia, ausente ou malformada, a aba Segurança não mostra o painel e o login é o de sempre. A mesma chave cifra
+os segredos guardados, então trocá-la invalida o fator de quem já tinha ligado
+([`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 21). Em desenvolvimento, gere uma chave só para o
+`.env.local` da API; o emulador basta, nada precisa ser ligado no Firebase.
+
 ### Arcjet — segurança · pacote `@repo/security` (`packages/security/keys.ts`)
 `ARCJET_KEY` (opcional para dev; recomendado em produção).
+
+### Coletor de erro (opcional) · `@repo/shared` (`packages/shared/utils/helpers/errorCollector.ts`)
+`SENTRY_DSN` nos três apps: DSN de um coletor compatível com o Sentry (Sentry, GlitchTip). Vazia ou ausente,
+o erro de servidor fica só no stdout, como antes. Preenchida com algo que não é DSN, o envio fica desligado e
+a API avisa no boot. Passos de produção em [`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 11.
 
 ### Analytics (opcional) · `@repo/analytics`
 `NEXT_PUBLIC_GA_MEASUREMENT_ID` (Google Analytics). Opcional; deixe vazio para desligar.

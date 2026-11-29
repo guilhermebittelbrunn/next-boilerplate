@@ -58,8 +58,8 @@ vi.mock("@/shared/lib/client", () => ({
     },
 }));
 
-vi.mock("@/shared/lib/googleSignInApi", () => ({
-    signInWithGoogleViaApi: vi.fn(),
+vi.mock("@/shared/lib/socialSignInApi", () => ({
+    signInWithProviderViaApi: vi.fn(),
 }));
 
 vi.mock("@/shared/lib/postLoginNavigation", () => ({

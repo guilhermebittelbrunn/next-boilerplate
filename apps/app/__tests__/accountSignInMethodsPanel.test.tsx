@@ -11,16 +11,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
     panelMock,
-    linkGoogleMock,
+    linkProviderMock,
     reloadCurrentUserMock,
     confirmLinkedMock,
     unlinkMock,
     successAlertMock,
     errorAlertMock,
     signOutMutateMock,
+    signInProvidersMock,
 } = vi.hoisted(() => ({
+    signInProvidersMock: vi.fn(),
     panelMock: vi.fn(),
-    linkGoogleMock: vi.fn(),
+    linkProviderMock: vi.fn(),
     reloadCurrentUserMock: vi.fn(),
     confirmLinkedMock: vi.fn(),
     unlinkMock: vi.fn(),
@@ -38,13 +40,17 @@ vi.mock("@repo/auth/provider", () => ({
 }));
 
 vi.mock("@repo/auth/client", () => ({
-    linkGoogle: (...args: unknown[]) => linkGoogleMock(...args),
-    reauthenticateWithGoogle: vi.fn(),
+    linkProvider: (...args: unknown[]) => linkProviderMock(...args),
+    reauthenticateWithProvider: vi.fn(),
     reloadCurrentUser: (...args: unknown[]) => reloadCurrentUserMock(...args),
 }));
 
 vi.mock("@/shared/lib/client", () => ({
     apiClient: {
+        authApi: {
+            signInProviders: (...args: unknown[]) =>
+                signInProvidersMock(...args),
+        },
         account: {
             confirmSignInMethodLinked: (...args: unknown[]) =>
                 confirmLinkedMock(...args),
@@ -79,6 +85,7 @@ const firebaseErrors =
     globalTranslations["pt-br"].packages.auth.provider.firebase.error;
 const GOOGLE_EMAIL = "owner.google@example.com";
 const SETTLE_DELAY_MS = 20;
+const NOT_LINKED_ROWS_WITH_EVERY_PROVIDER = 3;
 
 function accountWith(...providerIds: string[]): AccountDTO {
     return {
@@ -112,26 +119,33 @@ const unlinkButton = (methodLabel: string) =>
         name: methodsCopy.unlinkAriaLabel.replace("{method}", methodLabel),
     }) as HTMLButtonElement;
 
-const linkGoogleButton = () =>
+const linkButtonName = (providerLabel: string) =>
+    methodsCopy.linkProvider.replace("{provider}", providerLabel);
+
+const linkProviderButton = (providerLabel: string) =>
     screen.getByRole("button", {
-        name: methodsCopy.linkGoogle,
+        name: linkButtonName(providerLabel),
     }) as HTMLButtonElement;
+
+const linkGoogleButton = () => linkProviderButton("Google");
 
 beforeEach(() => {
     for (const mock of [
         panelMock,
-        linkGoogleMock,
+        linkProviderMock,
         reloadCurrentUserMock,
         confirmLinkedMock,
         unlinkMock,
         successAlertMock,
         errorAlertMock,
         signOutMutateMock,
+        signInProvidersMock,
     ]) {
         mock.mockReset();
     }
+    signInProvidersMock.mockResolvedValue({ providers: ["google.com"] });
     panelMock.mockReturnValue({ isImpersonating: false });
-    linkGoogleMock.mockResolvedValue({});
+    linkProviderMock.mockResolvedValue({});
     confirmLinkedMock.mockResolvedValue({ confirmed: true });
     unlinkMock.mockResolvedValue(undefined);
     reloadCurrentUserMock.mockResolvedValue(undefined);
@@ -160,10 +174,58 @@ describe("AccountSignInMethodsPanel — lista", () => {
     });
 
     it("mostra um provedor desconhecido pelo id cru", () => {
+        renderPanel(accountWith("password", "apple.com"));
+
+        expect(screen.getByText("apple.com")).toBeTruthy();
+        expect(unlinkButton("apple.com").disabled).toBe(false);
+    });
+
+    it("sem GitHub e Microsoft ligados, não oferece vincular nenhum dos dois", async () => {
+        renderPanel(accountWith("password"));
+
+        await waitFor(() => expect(signInProvidersMock).toHaveBeenCalled());
+        await new Promise((resolve) => setTimeout(resolve, SETTLE_DELAY_MS));
+        expect(screen.queryByText(methodsCopy.methods.github)).toBeNull();
+        expect(screen.queryByText(methodsCopy.methods.microsoft)).toBeNull();
+        expect(linkGoogleButton()).toBeTruthy();
+    });
+
+    it("só oferece o Google quando a disponibilidade falha", async () => {
+        signInProvidersMock.mockRejectedValue(new Error("network"));
+        renderPanel(accountWith("password"));
+
+        await waitFor(() => expect(signInProvidersMock).toHaveBeenCalled());
+        await new Promise((resolve) => setTimeout(resolve, SETTLE_DELAY_MS));
+        expect(screen.queryByText(methodsCopy.methods.github)).toBeNull();
+        expect(linkGoogleButton()).toBeTruthy();
+    });
+
+    it("com GitHub e Microsoft ligados, lista os dois com o botão de vincular", async () => {
+        signInProvidersMock.mockResolvedValue({
+            providers: ["google.com", "github.com", "microsoft.com"],
+        });
+        renderPanel(accountWith("password"));
+
+        await waitFor(() =>
+            expect(linkProviderButton(methodsCopy.methods.github)).toBeTruthy()
+        );
+        expect(linkProviderButton(methodsCopy.methods.microsoft)).toBeTruthy();
+        expect(screen.getAllByText(methodsCopy.notLinked)).toHaveLength(
+            NOT_LINKED_ROWS_WITH_EVERY_PROVIDER
+        );
+    });
+
+    it("mantém o GitHub vinculado e desvinculável mesmo desligado", async () => {
         renderPanel(accountWith("password", "github.com"));
 
-        expect(screen.getByText("github.com")).toBeTruthy();
-        expect(unlinkButton("github.com").disabled).toBe(false);
+        await waitFor(() => expect(signInProvidersMock).toHaveBeenCalled());
+        expect(screen.getByText(methodsCopy.methods.github)).toBeTruthy();
+        expect(unlinkButton(methodsCopy.methods.github).disabled).toBe(false);
+        expect(
+            screen.queryByRole("button", {
+                name: linkButtonName(methodsCopy.methods.github),
+            })
+        ).toBeNull();
     });
 
     it("não lista nada enquanto a conta carrega", () => {
@@ -190,14 +252,18 @@ describe("AccountSignInMethodsPanel — vincular o Google", () => {
 
         await waitFor(() =>
             expect(successAlertMock).toHaveBeenCalledWith(
-                accountCopy.messages.signInMethodLinked
+                accountCopy.messages.signInMethodLinked.replace(
+                    "{provider}",
+                    "Google"
+                )
             )
         );
-        expect(linkGoogleMock).toHaveBeenCalledTimes(1);
+        expect(linkProviderMock).toHaveBeenCalledTimes(1);
+        expect(linkProviderMock).toHaveBeenCalledWith("google.com");
         expect(confirmLinkedMock).toHaveBeenCalledWith({
             providerId: "google.com",
         });
-        expect(linkGoogleMock.mock.invocationCallOrder[0]).toBeLessThan(
+        expect(linkProviderMock.mock.invocationCallOrder[0]).toBeLessThan(
             confirmLinkedMock.mock.invocationCallOrder[0] ?? 0
         );
         expect(errorAlertMock).not.toHaveBeenCalled();
@@ -206,19 +272,19 @@ describe("AccountSignInMethodsPanel — vincular o Google", () => {
     it.each(["auth/popup-closed-by-user", "auth/cancelled-popup-request"])(
         "fechar o popup (%s) não abre alerta nem chama a API",
         async (code) => {
-            linkGoogleMock.mockRejectedValue(firebaseError(code));
+            linkProviderMock.mockRejectedValue(firebaseError(code));
             renderPanel(accountWith("password"));
 
             fireEvent.click(linkGoogleButton());
 
-            await waitFor(() => expect(linkGoogleMock).toHaveBeenCalled());
+            await waitFor(() => expect(linkProviderMock).toHaveBeenCalled());
             await waitFor(() =>
                 expect(linkGoogleButton().disabled).toBe(false)
             );
             await new Promise((resolve) =>
                 setTimeout(resolve, SETTLE_DELAY_MS)
             );
-            expect(linkGoogleMock).toHaveBeenCalledTimes(1);
+            expect(linkProviderMock).toHaveBeenCalledTimes(1);
             expect(confirmLinkedMock).not.toHaveBeenCalled();
             expect(errorAlertMock).not.toHaveBeenCalled();
             expect(successAlertMock).not.toHaveBeenCalled();
@@ -231,7 +297,7 @@ describe("AccountSignInMethodsPanel — vincular o Google", () => {
         "auth/unauthorized-domain",
         "auth/operation-not-allowed",
     ] as const)("traduz %s e não registra vínculo", async (code) => {
-        linkGoogleMock.mockRejectedValue(firebaseError(code));
+        linkProviderMock.mockRejectedValue(firebaseError(code));
         renderPanel(accountWith("password"));
 
         fireEvent.click(linkGoogleButton());
@@ -240,6 +306,46 @@ describe("AccountSignInMethodsPanel — vincular o Google", () => {
             expect(errorAlertMock).toHaveBeenCalledWith(firebaseErrors[code])
         );
         expect(confirmLinkedMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("AccountSignInMethodsPanel — vincular GitHub e Microsoft", () => {
+    it.each([
+        ["github.com", "github"],
+        ["microsoft.com", "microsoft"],
+    ] as const)(
+        "vincula %s pelo popup e registra o id certo na API",
+        async (providerId, labelKey) => {
+            signInProvidersMock.mockResolvedValue({
+                providers: ["google.com", providerId],
+            });
+            const label = methodsCopy.methods[labelKey];
+            renderPanel(accountWith("password"));
+
+            await waitFor(() => expect(linkProviderButton(label)).toBeTruthy());
+            fireEvent.click(linkProviderButton(label));
+
+            await waitFor(() =>
+                expect(successAlertMock).toHaveBeenCalledWith(
+                    accountCopy.messages.signInMethodLinked.replace(
+                        "{provider}",
+                        label
+                    )
+                )
+            );
+            expect(linkProviderMock).toHaveBeenCalledWith(providerId);
+            expect(confirmLinkedMock).toHaveBeenCalledWith({ providerId });
+        }
+    );
+
+    it("o diálogo de desvincular o GitHub usa o aviso genérico", () => {
+        renderPanel(accountWith("password", "github.com"));
+
+        fireEvent.click(unlinkButton(methodsCopy.methods.github));
+
+        expect(
+            screen.getByText(methodsCopy.unlinkDialog.otherWarning)
+        ).toBeTruthy();
     });
 });
 

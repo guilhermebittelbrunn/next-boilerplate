@@ -1,6 +1,7 @@
 import { getAuthInstance } from "@repo/auth/server";
 import type {
     BillingSubscriberDTO,
+    CheckoutPaymentState,
     EntitlementsState,
     PlanInterval,
     SubscriptionState,
@@ -21,6 +22,7 @@ import {
     decideEntitlementsWrite,
     decideSubscriptionWrite,
 } from "../lib/billing-state";
+import { decideCheckoutPaymentWrite } from "../lib/checkout-payment-state";
 import type { OnboardingTransition } from "../lib/onboarding";
 import {
     mergeAuthAndFirestore,
@@ -187,6 +189,35 @@ class UserRepository extends BaseRepository<UserDTO> {
 
             transaction.update(ref, {
                 entitlements: next,
+                updatedAt: new Date(),
+            });
+            return "applied";
+        });
+    }
+
+    /** Same transaction shape as `applySubscriptionState`, for the same race. */
+    applyCheckoutPaymentState(
+        id: string,
+        next: CheckoutPaymentState
+    ): Promise<"applied" | "skipped" | "missing"> {
+        const ref = this.db.collection(this.table).doc(id);
+
+        return this.db.runTransaction(async (transaction) => {
+            const snapshot = await transaction.get(ref);
+            if (!snapshot.exists) {
+                return "missing";
+            }
+
+            const decision = decideCheckoutPaymentWrite(
+                snapshot.data()?.checkoutPayment,
+                next
+            );
+            if (decision.kind === "skip") {
+                return "skipped";
+            }
+
+            transaction.update(ref, {
+                checkoutPayment: next,
                 updatedAt: new Date(),
             });
             return "applied";

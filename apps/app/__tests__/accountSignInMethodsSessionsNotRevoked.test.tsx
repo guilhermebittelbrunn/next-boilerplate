@@ -32,8 +32,8 @@ vi.mock("@repo/auth/provider", () => ({
 }));
 
 vi.mock("@repo/auth/client", () => ({
-    linkGoogle: vi.fn(),
-    reauthenticateWithGoogle: vi.fn(),
+    linkProvider: vi.fn(),
+    reauthenticateWithProvider: vi.fn(),
     reloadCurrentUser: vi.fn(),
 }));
 

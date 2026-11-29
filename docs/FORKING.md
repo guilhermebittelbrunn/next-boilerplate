@@ -227,6 +227,18 @@ prefixo. Defina o mesmo valor em `app` e `web`.
 3. **Ligue os métodos de login** (Authentication → Sign-in method): **E-mail/senha** e **Google**. O painel
    oferece login com Google.
 
+   **GitHub** e **Microsoft** são opcionais. Para cada um: crie o app OAuth no provedor, com a callback
+   `https://<authDomain>/__/auth/handler`; ligue o provedor aqui, colando o Client ID e o segredo; e ponha
+   `GITHUB_SIGN_IN_ENABLED="true"` ou `MICROSOFT_SIGN_IN_ENABLED="true"` na `apps/api`. Roteiro completo em
+   [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), "Login com GitHub e Microsoft". Ligue os dois lados juntos: a
+   variável desligada esconde o botão e faz `POST /auth/sign-in/provider` recusar o login, mas não é barreira:
+   com o provedor ligado no console, quem conclui o popup por fora das telas recebe um ID token válido, abre a
+   sessão pela rota de sessão da app e ganha perfil no primeiro `GET /auth/me`. Para desligar, desligue no console.
+
+   **Verificação em duas etapas** não depende do console: é `AUTH_SECOND_FACTOR_KEY` na `apps/api` (32 bytes em
+   base64). Guarde a chave num cofre antes de ligar; trocá-la tranca quem já tinha o fator
+   ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 21).
+
    Decida também o **User account linking** (Authentication → Settings → User account linking). O padrão
    do Firebase é uma conta por e-mail; a alternativa cria uma conta por provedor. A aba Segurança da área
    de conta, que lista os métodos de login, define a primeira senha e vincula ou desvincula o Google,
@@ -235,7 +247,7 @@ prefixo. Defina o mesmo valor em `app` e `web`.
    Google, e a pessoa define a senha de novo pela aba Segurança. O popup de vínculo e o de confirmação do
    Google rodam no domínio do painel, então o item 4 vale para eles também.
 4. **Autorize os domínios** (Authentication → Settings → Authorized domains): o host da landing e o do
-   painel. Sem isso o login com Google falha em produção. Deploys de preview (`*.vercel.app`) precisam ser
+   painel. Sem isso o login com Google, GitHub ou Microsoft falha em produção. Deploys de preview (`*.vercel.app`) precisam ser
    acrescentados um a um, se você for testar login neles.
 5. **Crie o Firestore** em modo de produção. A região escolhida aqui não pode ser trocada depois.
 6. **Gere a service account** (Project settings → Service accounts → Generate new private key). O JSON vira

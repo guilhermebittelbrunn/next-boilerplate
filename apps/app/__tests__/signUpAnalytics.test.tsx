@@ -60,16 +60,23 @@ vi.mock("@/shared/lib/client", () => ({
         authApi: {
             signUp: (...args: unknown[]) => signUpApiMock(...args),
             sendEmailVerification: vi.fn(),
+            signInProviders: () =>
+                Promise.resolve({
+                    providers: ["google.com", "github.com", "microsoft.com"],
+                }),
         },
     },
 }));
 
-vi.mock("@/shared/lib/googleSignInApi", () => ({
-    signInWithGoogleViaApi: (options?: GoogleSignInOptions) => {
+vi.mock("@/shared/lib/socialSignInApi", () => ({
+    signInWithProviderViaApi: (
+        providerId: string,
+        options?: GoogleSignInOptions
+    ) => {
         if (googleAccount.created) {
             options?.onAccountCreated?.();
         }
-        return googleSignInMock(options);
+        return googleSignInMock(providerId, options);
     },
 }));
 
@@ -91,10 +98,7 @@ const signInCopy = dictionary.apps.app.pages.signIn;
 const EMAIL = "qa-dpq3-app@example.com";
 const PASSWORD = "a".repeat(PASSWORD_MIN_LENGTH);
 const BAD_REQUEST_STATUS = 400;
-const GOOGLE_RESULT = {
-    session: { idToken: "id-token", refreshToken: "r", expiresIn: "3600" },
-    user: null,
-};
+const GOOGLE_RESULT = { idToken: "id-token", user: null };
 
 function renderInProviders(node: ReactNode) {
     const queryClient = new QueryClient({
@@ -203,6 +207,32 @@ describe("app sign-up form — sign_up event", () => {
         await waitFor(() => expect(googleSignInMock).toHaveBeenCalledTimes(1));
         expect(trackEventMock).not.toHaveBeenCalled();
     });
+});
+
+describe("app sign-up form — sign_up event por GitHub e Microsoft", () => {
+    it.each([
+        ["github", "githubSignIn", "github.com"],
+        ["microsoft", "microsoftSignIn", "microsoft.com"],
+    ] as const)(
+        "reports a %s sign-up when the popup created the account",
+        async (method, labelKey, providerId) => {
+            googleAccount.created = true;
+            renderInProviders(<SignUpFormClient />);
+
+            fireEvent.click(
+                await screen.findByRole("button", {
+                    name: signUpCopy[labelKey],
+                })
+            );
+
+            await waitFor(() =>
+                expect(googleSignInMock).toHaveBeenCalledTimes(1)
+            );
+            expect(googleSignInMock.mock.calls[0]?.[0]).toBe(providerId);
+            expect(trackEventMock).toHaveBeenCalledTimes(1);
+            expect(trackEventMock).toHaveBeenCalledWith("sign_up", { method });
+        }
+    );
 });
 
 describe("app sign-in form — sign_up event", () => {

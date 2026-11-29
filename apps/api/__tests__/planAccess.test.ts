@@ -185,3 +185,75 @@ describe("refusePlanAccess", () => {
         expect(refusePlanAccess({}, { feature: FEATURE })).toBeNull();
     });
 });
+
+describe("compra avulsa no gate do servidor", () => {
+    const PURCHASED = {
+        features: [FEATURE],
+        productIds: ["prod_life"],
+        updatedAt: "2026-11-29T10:00:00.000Z",
+    };
+
+    it("toPlanAccess leva os recursos comprados", () => {
+        expect(toPlanAccess({ purchaseAccess: PURCHASED })).toEqual({
+            enforced: true,
+            subscribed: false,
+            features: [],
+            purchasedFeatures: [FEATURE],
+        });
+    });
+
+    it("sem compra, o acesso tem a mesma forma de antes", () => {
+        expect(toPlanAccess({ purchaseAccess: null })).toEqual({
+            enforced: true,
+            subscribed: false,
+            features: [],
+        });
+        expect(
+            toPlanAccess({
+                purchaseAccess: { features: [], productIds: [] },
+            })
+        ).toEqual({ enforced: true, subscribed: false, features: [] });
+    });
+
+    it("aceita o recurso comprado sem assinatura", () => {
+        expect(
+            refusePlanAccess(
+                { purchaseAccess: PURCHASED },
+                { feature: FEATURE }
+            )
+        ).toBeNull();
+    });
+
+    it("requisito vazio continua exigindo assinatura", async () => {
+        const refusal = refusePlanAccess({ purchaseAccess: PURCHASED }, {});
+
+        expect(refusal?.status).toBe(HTTP_STATUS.FORBIDDEN);
+        expect(
+            ((await refusal?.json()) as { error: { code: string } }).error.code
+        ).toBe("PLAN_SUBSCRIPTION_REQUIRED");
+    });
+
+    it("compra de outro recurso não libera", () => {
+        expect(
+            refusePlanAccess(
+                { purchaseAccess: PURCHASED },
+                { feature: "other-feature" }
+            )?.status
+        ).toBe(HTTP_STATUS.FORBIDDEN);
+    });
+
+    it("compra estornada (resumo vazio) volta a barrar", () => {
+        expect(
+            refusePlanAccess(
+                {
+                    purchaseAccess: {
+                        features: [],
+                        productIds: [],
+                        updatedAt: "2026-11-30T10:00:00.000Z",
+                    },
+                },
+                { feature: FEATURE }
+            )?.status
+        ).toBe(HTTP_STATUS.FORBIDDEN);
+    });
+});

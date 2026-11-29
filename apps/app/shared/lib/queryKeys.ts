@@ -13,11 +13,14 @@ export const queryKeys = {
         all: ["account"] as const,
         me: () => [...queryKeys.account.all, "me"] as const,
         sessions: () => [...queryKeys.account.all, "sessions"] as const,
+        secondFactor: () => [...queryKeys.account.all, "secondFactor"] as const,
     },
     auth: {
         all: ["auth"] as const,
         emailLinkAvailability: () =>
             [...queryKeys.auth.all, "emailLinkAvailability"] as const,
+        signInProviders: () =>
+            [...queryKeys.auth.all, "signInProviders"] as const,
     },
     emailVerification: {
         all: ["emailVerification"] as const,
@@ -81,7 +84,12 @@ export const queryKeys = {
     },
     payments: {
         all: ["payments"] as const,
-        plans: () => [...queryKeys.payments.all, "plans"] as const,
+        // The API picks the plan currency from the locale, so each locale is its own catalog.
+        plans: (locale: string) =>
+            [...queryKeys.payments.all, "plans", locale] as const,
+        products: (locale: string) =>
+            [...queryKeys.payments.all, "products", locale] as const,
+        purchases: () => [...queryKeys.payments.all, "purchases"] as const,
         summary: () => [...queryKeys.payments.all, "summary"] as const,
     },
     health: () => ["health"] as const,

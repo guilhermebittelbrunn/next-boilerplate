@@ -12,16 +12,19 @@ import { ThemeProvider } from "./providers/theme";
 type DesignSystemProviderProperties = ComponentProps<typeof ThemeProvider> & {
     resolveDefaultPostLoginPath?: AuthProviderProps["resolveDefaultPostLoginPath"];
     postLoginNavigation?: AuthProviderProps["postLoginNavigation"];
+    secondFactorPath?: AuthProviderProps["secondFactorPath"];
 };
 
 function AuthProviderWithAlerts({
     children,
     resolveDefaultPostLoginPath,
     postLoginNavigation,
+    secondFactorPath,
 }: {
     children: ReactNode;
     resolveDefaultPostLoginPath?: AuthProviderProps["resolveDefaultPostLoginPath"];
     postLoginNavigation?: AuthProviderProps["postLoginNavigation"];
+    secondFactorPath?: AuthProviderProps["secondFactorPath"];
 }) {
     const { errorAlert } = useAlert();
     const getRedirectPath = () => `/${getDictionary().locale}`;
@@ -31,6 +34,7 @@ function AuthProviderWithAlerts({
             onError={(error) => errorAlert(handleClientError(error))}
             postLoginNavigation={postLoginNavigation}
             resolveDefaultPostLoginPath={resolveDefaultPostLoginPath}
+            secondFactorPath={secondFactorPath}
         >
             {children}
         </AuthProvider>
@@ -41,12 +45,14 @@ export const DesignSystemProvider = ({
     children,
     resolveDefaultPostLoginPath,
     postLoginNavigation,
+    secondFactorPath,
     ...properties
 }: DesignSystemProviderProperties) => (
     <ThemeProvider {...properties}>
         <AuthProviderWithAlerts
             postLoginNavigation={postLoginNavigation}
             resolveDefaultPostLoginPath={resolveDefaultPostLoginPath}
+            secondFactorPath={secondFactorPath}
         >
             <TooltipProvider delayDuration={400} skipDelayDuration={300}>
                 {children}

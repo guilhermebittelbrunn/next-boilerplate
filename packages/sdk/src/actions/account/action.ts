@@ -6,6 +6,11 @@ import type {
     AccountDTO,
     AccountEmailChangeRequested,
     AccountOtherSessionsRevoked,
+    AccountRecoveryCodesDTO,
+    AccountSecondFactorCodeRequest,
+    AccountSecondFactorDisabled,
+    AccountSecondFactorSetupDTO,
+    AccountSecondFactorStatusDTO,
     AccountSessionDTO,
     AdvanceOnboardingRequest,
     ChangeEmailRequest,
@@ -185,6 +190,72 @@ export default class AccountActions {
         >({
             url: "/account/sessions/revoke-others",
             method: "POST",
+        });
+
+        return data.data;
+    }
+
+    async secondFactorStatus(): Promise<AccountSecondFactorStatusDTO> {
+        const { data } = await this.client.request<
+            Response<AccountSecondFactorStatusDTO>
+        >({
+            url: "/account/second-factor",
+            method: "GET",
+        });
+
+        return data.data;
+    }
+
+    async startSecondFactorSetup(): Promise<AccountSecondFactorSetupDTO> {
+        const { data } = await this.client.request<
+            Response<AccountSecondFactorSetupDTO>
+        >({
+            url: "/account/second-factor/setup",
+            method: "POST",
+        });
+
+        return data.data;
+    }
+
+    async enableSecondFactor(
+        body: AccountSecondFactorCodeRequest
+    ): Promise<AccountRecoveryCodesDTO> {
+        const { data } = await this.client.request<
+            Response<AccountRecoveryCodesDTO>
+        >({
+            url: "/account/second-factor/enable",
+            method: "POST",
+            data: body,
+        });
+
+        return data.data;
+    }
+
+    /** Accepts an authenticator code or an unused recovery code. */
+    async disableSecondFactor(
+        body: AccountSecondFactorCodeRequest
+    ): Promise<AccountSecondFactorDisabled> {
+        const { data } = await this.client.request<
+            Response<AccountSecondFactorDisabled>
+        >({
+            url: "/account/second-factor/disable",
+            method: "POST",
+            data: body,
+        });
+
+        return data.data;
+    }
+
+    /** Accepts only an authenticator code; every previous recovery code stops working. */
+    async regenerateRecoveryCodes(
+        body: AccountSecondFactorCodeRequest
+    ): Promise<AccountRecoveryCodesDTO> {
+        const { data } = await this.client.request<
+            Response<AccountRecoveryCodesDTO>
+        >({
+            url: "/account/second-factor/recovery-codes",
+            method: "POST",
+            data: body,
         });
 
         return data.data;

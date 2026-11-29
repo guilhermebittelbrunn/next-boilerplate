@@ -24,6 +24,8 @@ export type PlanAccessDTO = {
     enforced: boolean;
     subscribed: boolean;
     features: string[];
+    /** Features bought once; they satisfy a feature requirement without a subscription. */
+    purchasedFeatures?: string[];
 };
 
 /**
@@ -35,6 +37,12 @@ export function planAccessDenial(
     requirement: PlanRequirement
 ): PlanAccessDenial | null {
     if (!access.enforced) {
+        return null;
+    }
+    if (
+        requirement.feature &&
+        access.purchasedFeatures?.includes(requirement.feature)
+    ) {
         return null;
     }
     if (!access.subscribed) {

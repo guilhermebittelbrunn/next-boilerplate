@@ -1,0 +1,164 @@
+import type { Stripe } from "@repo/payments";
+import type { PurchaseStatus } from "@repo/sdk/src/types";
+
+const MS_PER_SECOND = 1000;
+
+const TERMINAL_STATUSES: readonly PurchaseStatus[] = ["failed", "refunded"];
+
+const idOf = (
+    value: string | { id: string } | null | undefined
+): string | null => {
+    if (!value) {
+        return null;
+    }
+    return typeof value === "string" ? value : value.id;
+};
+
+export type PurchaseMetadata = {
+    profileId: string | null;
+    priceId: string;
+    productId: string;
+    productName: string;
+    features: string[];
+};
+
+/** What the webhook writes for one event of one purchase. */
+export type PurchaseRecord = {
+    id: string;
+    userId: string;
+    paymentIntentId: string | null;
+    priceId: string;
+    productId: string;
+    productName: string;
+    features: string[];
+    amountTotal: number | null;
+    currency: string | null;
+    status: PurchaseStatus;
+    eventAt: Date;
+};
+
+const readString = (value: unknown): string | null =>
+    typeof value === "string" && value.trim() ? value.trim() : null;
+
+/**
+ * `null` for a session the purchase route did not create (a Payment Link, one made by hand):
+ * without the price and product it wrote, nothing says what was sold.
+ */
+export function readPurchaseMetadata(
+    session: Pick<Stripe.Checkout.Session, "metadata">
+): PurchaseMetadata | null {
+    const metadata = session.metadata ?? {};
+    const priceId = readString(metadata.purchasePriceId);
+    const productId = readString(metadata.purchaseProductId);
+    if (!(priceId && productId)) {
+        return null;
+    }
+
+    return {
+        profileId: readString(metadata.profileId),
+        priceId,
+        productId,
+        productName: readString(metadata.purchaseProductName) ?? productId,
+        features: [
+            ...new Set(
+                (metadata.purchaseFeatures ?? "")
+                    .split(",")
+                    .map((feature) => feature.trim())
+                    .filter(Boolean)
+            ),
+        ].sort(),
+    };
+}
+
+/** `unpaid` is a Boleto or Pix still clearing. */
+export function purchaseStatusOf(
+    session: Pick<Stripe.Checkout.Session, "payment_status">
+): PurchaseStatus {
+    return session.payment_status === "unpaid" ? "pending" : "paid";
+}
+
+export function toPurchaseRecord(input: {
+    session: Stripe.Checkout.Session;
+    metadata: PurchaseMetadata;
+    userId: string;
+    status: PurchaseStatus;
+    eventCreatedSeconds: number;
+}): PurchaseRecord {
+    const { session, metadata } = input;
+    return {
+        id: session.id,
+        userId: input.userId,
+        paymentIntentId: idOf(session.payment_intent),
+        priceId: metadata.priceId,
+        productId: metadata.productId,
+        productName: metadata.productName,
+        features: metadata.features,
+        amountTotal: session.amount_total ?? null,
+        currency: session.currency ?? null,
+        status: input.status,
+        eventAt: new Date(input.eventCreatedSeconds * MS_PER_SECOND),
+    };
+}
+
+export type PurchaseWriteDecision =
+    | { kind: "apply" }
+    | { kind: "skip"; reason: "terminal" | "duplicate" | "stale" };
+
+/**
+ * The order comes from the state, not the clock: a purchase only moves forward, so a late
+ * `completed` (pending) after the payment cleared is dropped, and nothing revives a failed
+ * or refunded one.
+ */
+export function decidePurchaseWrite(
+    storedStatus: unknown,
+    next: PurchaseStatus
+): PurchaseWriteDecision {
+    if (typeof storedStatus !== "string" || !storedStatus) {
+        return { kind: "apply" };
+    }
+    if (TERMINAL_STATUSES.includes(storedStatus as PurchaseStatus)) {
+        return { kind: "skip", reason: "terminal" };
+    }
+    if (storedStatus === next) {
+        return { kind: "skip", reason: "duplicate" };
+    }
+    // A refund proves the money arrived and left, even when the event that would have
+    // marked the purchase paid has not landed yet.
+    if (storedStatus === "pending") {
+        return { kind: "apply" };
+    }
+    return next === "refunded"
+        ? { kind: "apply" }
+        : { kind: "skip", reason: "stale" };
+}
+
+const sortedUnique = (values: string[]): string[] =>
+    [...new Set(values)].sort();
+
+/** Only a paid purchase grants anything; a refunded one gives it back. */
+export function toPurchaseAccess(
+    purchases: { status: unknown; productId: unknown; features: unknown }[]
+): { features: string[]; productIds: string[] } {
+    const paid = purchases.filter((purchase) => purchase.status === "paid");
+
+    return {
+        features: sortedUnique(
+            paid.flatMap((purchase) =>
+                Array.isArray(purchase.features)
+                    ? purchase.features.filter(
+                          (feature): feature is string =>
+                              typeof feature === "string"
+                      )
+                    : []
+            )
+        ),
+        productIds: sortedUnique(
+            paid
+                .map((purchase) => purchase.productId)
+                .filter(
+                    (productId): productId is string =>
+                        typeof productId === "string"
+                )
+        ),
+    };
+}
