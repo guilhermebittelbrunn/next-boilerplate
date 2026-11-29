@@ -232,7 +232,7 @@ envio real pela Resend e a caixa de URL sem Storage).
 ### Fora do corte
 
 - **Segundo fator e reautenticação para admin.** Já é a fatia 3 de
-  [`account-security-mfa`](../../../specs/features/account-security-mfa.md).
+  [`account-security-mfa`](../account-security-mfa/spec.md).
 - **Captcha, App Check e bloqueio de bot.** São controles de borda e de console; estão em
   [`delivery-infra-hardening`](../delivery-infra-hardening/spec.md), entregue pela PR #65.
 - **Nonce na CSP para tirar `'unsafe-inline'` de `script-src`.** É mudança grande (tema, hidratação e

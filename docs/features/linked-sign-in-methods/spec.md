@@ -74,9 +74,9 @@ trata nenhum dos casos.
 ### Fora do corte
 
 - **Outros provedores** (GitHub, Microsoft, Apple): ficam em
-  [`social-sign-in-providers`](../../../specs/features/social-sign-in-providers.md), que depende desta.
+  [`social-sign-in-providers`](../social-sign-in-providers/spec.md), que depende desta.
 - **Reautenticar conta Google para excluir a conta sem criar senha**: é o contrato de "sessão recente" que
-  [`account-security-mfa`](../../../specs/features/account-security-mfa.md) deixou fora do corte. Esta spec dá à conta só Google um caminho
+  [`account-security-mfa`](../account-security-mfa/spec.md) deixou fora do corte. Esta spec dá à conta só Google um caminho
   pelo fluxo de senha que já existe, sem generalizar esse contrato.
 - **Mesclar duas contas** quando o Google já pertence a outra conta: a doc do Firebase sugere mesclar e apagar a
   antiga; isso mexe em posse de registros e fica para quando houver caso.

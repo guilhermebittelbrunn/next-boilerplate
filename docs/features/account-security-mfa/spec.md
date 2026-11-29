@@ -1,25 +1,25 @@
 ---
 id: account-security-mfa
 title: "MFA, sessões ativas e política de senha"
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: confianca
 area: [apps/api, apps/app, packages/auth, packages/design-system, packages/internationalization]
 mode: ambos
 depends_on: [account-settings]
-contends_on: [packages/auth/server.ts, packages/auth/session.ts, packages/auth/session-routes.ts, apps/api/(shared)/lib/resolve-api-actor.ts]
-feature: account-active-sessions
-updated: 2026-11-28
+contends_on: [packages/auth/server.ts, packages/auth/session.ts, packages/auth/session-routes.ts, apps/api/(shared)/lib/resolve-api-actor.ts, packages/auth/client.ts, packages/auth/provider.tsx, "apps/app/app/[locale]/(unauthenticated)/sign-in/components/SignInForm.tsx"]
+feature: account-security-mfa
+updated: 2026-11-29
 ---
 
 # MFA, sessões ativas e política de senha
 
 > **Resumo**
-> - **O quê:** segundo fator no login, com códigos de recuperação. A política de senha e a lista de sessões ativas já foram entregues.
-> - **Por quê:** a conta ainda vale só o que vale a senha; falta o segundo fator para quem quiser proteger mais o acesso.
-> - **Status:** `in-progress` (4 de 6 itens entregues nas PRs #29 e #39) · valor médio · esforço M · confianca
-> - **Próximo passo:** aguardando sua decisão sobre o que fazer com o segundo fator (E12 em [`AUDIT.md`](../reference/AUDIT.md#decisões-estacionadas-51)): a recomendação é fechar esta spec e abrir uma só do segundo fator
+> - **O quê:** política de senha, sessões ativas com encerramento seletivo e segundo fator (TOTP) opcional com códigos de recuperação.
+> - **Por quê:** a conta valia só o que valia a senha, e o usuário não via nem controlava onde estava conectado.
+> - **Status:** `done` (6 de 6 itens). Fatias 1 e 2 em `main` pelas PRs #29 e #39; a fatia 3 fechou em 2026-11-29 na branch `feat/cycle-remaining-specs`, aguardando merge · valor médio · esforço M · confianca
+> - **Próximo passo:** nenhum nesta spec. O segundo fator só vale no fork que define `AUTH_SECOND_FACTOR_KEY`, e fica um risco residual registrado no `docs/PRE-PRODUCTION.md`, item 21 (ver "Conferência da entrega")
 
 ## Problema
 
@@ -120,7 +120,7 @@ eficácia.
   >
   > **Nota de 2026-09-17.** A contenção que mantinha esta spec sozinha no lote paralelo **caiu**. Os três
   > arquivos de `packages/auth` do `contends_on` eram exatamente os de `session-refresh`, agora entregue e
-  > arquivada em [`docs/features/session-refresh/spec.md`](../../docs/features/session-refresh/spec.md). Resta
+  > arquivada em [`docs/features/session-refresh/spec.md`](../../features/session-refresh/spec.md). Resta
   > a colisão com `data-rights-lgpd`, e só em `packages/auth/server.ts`. *(2026-09-23: essa colisão também
   > caiu. `data-rights-lgpd` foi entregue pela PR #23 e não alterou nenhum arquivo de `packages/auth`: o
   > expurgo apenas chama `revokeUserSessions` e `deleteUser`.)*
@@ -134,8 +134,8 @@ eficácia.
 
 ## Evidência de mercado
 
-- Nota: [`research/compliance-trust-baseline.md`](../reference/research/compliance-trust-baseline.md) (controles 12,
-  17 e 18) · [`research/saas-starter-feature-benchmark.md`](../reference/research/saas-starter-feature-benchmark.md)
+- Nota: [`research/compliance-trust-baseline.md`](../../../specs/reference/research/compliance-trust-baseline.md) (controles 12,
+  17 e 18) · [`research/saas-starter-feature-benchmark.md`](../../../specs/reference/research/saas-starter-feature-benchmark.md)
 - **Prevalência é baixa e isso está sendo dito de propósito:** MFA/2FA com UI aparece em **3/10** dos
   starters pesquisados e sessões/dispositivos gerenciáveis em **1/10** — a nota classifica o valor para o
   usuário como **médio** e **baixo**, respectivamente. Por isso o `value` desta spec é **médio**, não
@@ -192,7 +192,7 @@ eficácia.
 > 2026-10-04), o que está correto e é fácil de inverter sem ninguém perceber.
 >
 > Nota lateral útil para o `/analyze`: a PR #10 introduziu `reloadCurrentUser`
-> (`packages/auth/client.ts:266-277`, remedido em 2026-11-23 depois da PR #73, que acrescentou dois imports e o `isNewAccount`; era `:261-272` desde 2026-10-22 depois da PR #56, que acrescentou `signInWithEmailLinkCode` acima; era `:244-255` desde a PR #48), que força `reload(user)` + `getIdToken(true)`. É o primeiro
+> (`packages/auth/client.ts:337-348`, remedido em 2026-11-28 depois da PR #81, que acrescentou o cliente sem configuração acima; era `:266-277` desde 2026-11-23, depois da PR #73, que acrescentou dois imports e o `isNewAccount`; era `:261-272` desde 2026-10-22 depois da PR #56, que acrescentou `signInWithEmailLinkCode` acima; era `:244-255` desde a PR #48), que força `reload(user)` + `getIdToken(true)`. É o primeiro
 > precedente no repo de **forçar refresh de token no cliente** — metade do mecanismo que o item 1 precisa
 > do lado do browser. A suíte de `packages/auth` deixou de ser o ponto cego que esta nota apontava: passou
 > de 2 arquivos / 29 testes para **8 arquivos / 101 testes** (recontado em 2026-09-17, rodando o gate sem
@@ -250,14 +250,14 @@ eficácia.
       8`, `PASSWORD_MAX_LENGTH = 1024`, `EXISTING_PASSWORD_MIN_LENGTH = 6` para login e senha atual). Na borda
       da API, `apps/api/(shared)/validation/password.schema.ts:10-18` define `newPasswordSchema` e
       `existingPasswordSchema`, e `:29-33` responde `400 AUTH_PASSWORD_TOO_SHORT`; o código é usado no cadastro
-      e na redefinição (`auth.schema.ts:32`, `:37`, `:109-110`, remedidas em 2026-10-22 depois da PR #56, que acrescentou o schema do pedido de link por e-mail; eram `:27`, `:32` e `:101-102` desde a PR #51 e `:24`, `:29` e `:89-90` antes), na troca (`account.schema.ts:49-50`, `:154-155`, âncoras remedidas em 2026-10-19 depois da PR #48), na definição da primeira senha numa conta só Google (`account.schema.ts:58`, `:169-170`, PR #48)
+      e na redefinição (`auth.schema.ts:33`, `:38`, `:125-126`, remedidas em 2026-11-28 depois da PR #81, que acrescentou os schemas do código de confirmação; eram `:32`, `:37` e `:109-110` desde 2026-10-22 depois da PR #56, que acrescentou o schema do pedido de link por e-mail; eram `:27`, `:32` e `:101-102` desde a PR #51 e `:24`, `:29` e `:89-90` antes), na troca (`account.schema.ts:49-50`, `:154-155`, âncoras remedidas em 2026-10-19 depois da PR #48), na definição da primeira senha numa conta só Google (`account.schema.ts:58`, `:169-170`, PR #48)
       e na criação pelo admin (`user-admin.schema.ts:10`, `users/route.ts:54-55`, era `:48-49` até a PR #78), traduzido nos 3 idiomas
-      (`translations/packages/shared/utils.ts:107`, `:294`, `:483`, remedidas em 2026-11-26 depois da PR #76, que acrescentou dois códigos por idioma; eram `:105`, `:290` e `:477` antes dela, remedidas em 2026-11-23 depois da PR #64, que acrescentou dois códigos por idioma; eram `:103`, `:285` e `:469`, remedidas em 2026-10-28 depois da PR #59, que acrescentou três linhas ao bloco pt-br e três ao en, acima das duas últimas, quando eram `:282` e `:463`; antes da PR #58, que acrescentou dois códigos por idioma, eram `:101`, `:276` e `:453` desde a PR #57, que acrescentou os códigos de organização e convite nos três idiomas; eram `:98`, `:249` e `:401` desde a PR #56, que acrescentou `AUTH_EMAIL_LINK_DISABLED`, `:248` e `:399` desde a PR #52, `:245` e `:393` antes dela, e antes da PR #50, `:96`, `:241` e `:387`). As 11 cópias de `MIN_PASSWORD_LENGTH = 6`
+      (`translations/packages/shared/utils.ts:107`, `:309`, `:513`, remedidas em 2026-11-28 depois da PR #81, que acrescentou os códigos do código de confirmação; eram `:107`, `:294` e `:483` desde 2026-11-26 depois da PR #76, que acrescentou dois códigos por idioma; eram `:105`, `:290` e `:477` antes dela, remedidas em 2026-11-23 depois da PR #64, que acrescentou dois códigos por idioma; eram `:103`, `:285` e `:469`, remedidas em 2026-10-28 depois da PR #59, que acrescentou três linhas ao bloco pt-br e três ao en, acima das duas últimas, quando eram `:282` e `:463`; antes da PR #58, que acrescentou dois códigos por idioma, eram `:101`, `:276` e `:453` desde a PR #57, que acrescentou os códigos de organização e convite nos três idiomas; eram `:98`, `:249` e `:401` desde a PR #56, que acrescentou `AUTH_EMAIL_LINK_DISABLED`, `:248` e `:399` desde a PR #52, `:245` e `:393` antes dela, e antes da PR #50, `:96`, `:241` e `:387`). As 11 cópias de `MIN_PASSWORD_LENGTH = 6`
       sumiram (`git grep "MIN_PASSWORD_LENGTH ="` em `apps/` e `packages/`: **0**): os oito schemas de
       formulário (seis na `apps/app`, dois na `apps/web`) importam as constantes, e os três da API passam por
       `password.schema.ts`. O cadastro das duas front-ends passou pela API
-      (`apiClient.authApi.signUp`, `SignUpFormClient.tsx:104` e `sign-up-form-client.tsx:56`, remedidas em 2026-11-27 na branch `feat/design-system-refresh`, que entrou em `main` pela PR #79 (a da app era `:100`), em 2026-11-24 depois da PR #74 (a da app era `:129`) e em 2026-11-23 depois da PR #73, que acrescentou o evento de cadastro; eram `:121`, desde a PR #47, e `:52`, desde a PR #55, que acrescentou o pedido de verificação; era `:36`, rota
-      `auth/sign-up/route.ts:19-79` com Admin SDK, era `:19-77` até a PR #78); `git grep createUserWithEmailAndPassword` em `apps/` e
+      (`apiClient.authApi.signUp`, `SignUpFormClient.tsx:86` e `sign-up-form-client.tsx:47`, remedidas em 2026-11-28 depois da PR #81; eram `:104` e `:56` desde 2026-11-27, na branch `feat/design-system-refresh`, que entrou em `main` pela PR #79 (a da app era `:100`), em 2026-11-24 depois da PR #74 (a da app era `:129`) e em 2026-11-23 depois da PR #73, que acrescentou o evento de cadastro; eram `:121`, desde a PR #47, e `:52`, desde a PR #55, que acrescentou o pedido de verificação; era `:36`, rota
+      `auth/sign-up/route.ts:55-120` com Admin SDK, era `:19-79` até a PR #81 e `:19-77` até a PR #78); `git grep createUserWithEmailAndPassword` em `apps/` e
       `packages/`: **0**. O `/test` confirmou colar nos campos de senha (item 10 do relatório). CI de merge
       verde (`gh run 36257926749`: `verify`, `changes`, `e2e`, `coverage`).
       **O que a fatia não alcança, por decisão registrada no plano:** checagem contra as senhas mais comuns
@@ -265,10 +265,14 @@ eficácia.
       pública, que ainda aceita 6 ou 7 caracteres (declaração em `docs/PRE-PRODUCTION.md`, "o que a política
       de senha não alcança"); e o script `apps/api/scripts/create-dev-admin.mjs`, que não aplica a regra
       (P4).
-- [ ] **Segundo fator opcional**, ativável pelo usuário, exigido no login quando ativo — **e entregue
+- [x] **Segundo fator opcional**, ativável pelo usuário, exigido no login quando ativo — **e entregue
       junto com códigos de recuperação**, porque sem eles o recurso vira fila de suporte.
-- [ ] Tudo **opt-in**: um fork que não ativa segundo fator continua subindo, buildando e funcionando como
+      ✅ **Entregue pela fatia 3 (branch `feat/cycle-remaining-specs`, 2026-11-29), aguardando merge.** TOTP
+      próprio na API, não o do Identity Platform. Evidência na seção "Conferência da entrega".
+- [x] Tudo **opt-in**: um fork que não ativa segundo fator continua subindo, buildando e funcionando como
       hoje.
+      ✅ **Entregue pela fatia 3.** Sem `AUTH_SECOND_FACTOR_KEY`, ou com ela malformada, a aba não mostra a
+      seção e o login é o de antes. Evidência na seção "Conferência da entrega".
 
 ### Reescopo que o `/analyze` deve aplicar (auditoria de 2026-09-26)
 
@@ -281,7 +285,7 @@ fator depois.
 **Primeira fatia: só o item 4, a política de senha.** Ela não custa nada ao fork, não exige conta em
 provedor e dá para provar sob o emulador.
 
-- O ponto de partida é a nota [`research/compliance-trust-baseline.md`](../reference/research/compliance-trust-baseline.md),
+- O ponto de partida é a nota [`research/compliance-trust-baseline.md`](../../../specs/reference/research/compliance-trust-baseline.md),
   dentro da validade (`revalidate_after: 2027-08-21`): ASVS 5.0 L1 pede senha com pelo menos 8 caracteres
   sem regra de composição (6.2.1/6.2.5), checagem contra as 3000 senhas mais comuns (6.2.4) e permissão
   para colar e usar gerenciador de senha (6.2.6/6.2.7). Isso casa com o critério 3.3.8 do WCAG 2.2.
@@ -314,14 +318,24 @@ e **não** é arquivada.
 |-------|----------------|----------|
 | 1 — política de senha | item 4 | ✅ **entregue** pela PR #29 (`597f641`), mergeada em 2026-09-26 com CI verde no SHA de merge. Evidência no item 4 acima |
 | 2 — sessões | item 2 e o resíduo do item 3 (logout local, encerramento seletivo) | ✅ **entregue** pela PR #39 (`d92d21b`), mergeada em 2026-10-04 com CI verde no SHA de merge (`gh run 37239437558`). Feature em `docs/features/account-active-sessions/`. Evidência nos itens 2 e 3 acima |
-| 3 — segundo fator | item 5, com códigos de recuperação, e o item 6 (opt-in) | ⏳ não iniciada, e **nenhuma feature ativa**. Preço do MFA no Identity Platform segue **não confirmado**. Enquanto a spec estiver `in-progress`, ela fica fora dos lotes paralelos; o destino da fatia é a decisão estacionada E12 do `reference/AUDIT.md` (era a D10 até 2026-10-07) |
+| 3 — segundo fator | item 5, com códigos de recuperação, e o item 6 (opt-in) | ✅ **entregue** na branch `feat/cycle-remaining-specs` em 2026-11-29, aguardando merge. A E12 do `reference/AUDIT.md` foi resolvida pelo pedido direto do usuário na rodada de 2026-11-28 (noite): implementar a fatia aqui, em vez de abrir outra spec. Feature em `docs/features/account-security-mfa/`. Evidência em "Conferência da entrega" |
 
 **Nota para a fatia 3 (2026-10-22, pós-PR #56):** o login agora tem três entradas, senha, Google e link por e-mail
-([`magic-link-sign-in`](../../docs/features/magic-link-sign-in/spec.md), entregue pela PR #56). As três terminam no
-mesmo `onAuthSuccess` (`packages/auth/provider.tsx:377-393`, era `:353-365` até a PR #74 e `:353-370` até a PR #60), e a página do link conclui no cliente
+([`magic-link-sign-in`](../../features/magic-link-sign-in/spec.md), entregue pela PR #56). As três terminam no
+mesmo `onAuthSuccess` (`packages/auth/provider.tsx:422-438`, era `:377-393` até a PR #81, `:353-365` até a PR #74 e `:353-370` até a PR #60), e a página do link conclui no cliente
 (`apps/app/app/[locale]/(unauthenticated)/sign-in/email-link/components/EmailLinkCompletion.tsx`). Com o segundo
 fator ligado, essa página precisa tratar `auth/multi-factor-auth-required`, que hoje cai no cartão de falha
 genérico (`EmailLinkCompletion.tsx:150-165`, remedida em 2026-11-27 na branch `feat/design-system-refresh`, que entrou em `main` pela PR #79; era `:152-163`); o link não pode dispensar o segundo fator.
+
+**Nota para a fatia 3 (2026-11-28, pós-PR #81):** duas peças que a fatia ia precisar já estão em `main`. O campo de
+código de seis dígitos existe como componente de formulário, `HookFormInputOTP`
+(`packages/design-system/components/form/hookform/hookformInputOtp.tsx:37`, com `autoComplete="one-time-code"` em
+`:63`), usado pela tela de confirmação do cadastro. E, com o envio de e-mail ligado, a conta de senha só chega ao
+painel com o e-mail verificado ([`signup-email-verification`](../../features/signup-email-verification/spec.md)),
+que é pré-requisito do Firebase para inscrever segundo fator por SMS; para TOTP, a exigência **não foi confirmada**
+nesta rodada. O `contends_on` ganhou `packages/auth/client.ts`, `packages/auth/provider.tsx` e o `SignInForm.tsx` da
+app: o que falta é o desafio no login, e ele passa por esses três arquivos, os mesmos de
+[`social-sign-in-providers`](../../features/social-sign-in-providers/spec.md). A lista anterior descrevia as fatias 1 e 2.
 
 A spec passou a `in-progress` com `feature: account-security-mfa` e **não** foi arquivada depois da fatia 1.
 *(Auditoria de 2026-10-04: com a fatia 2 entregue, seguem abertos só os itens 5 e 6. O `feature:` do
@@ -334,7 +348,7 @@ in-progress` embora a PR tenha sido mergeada; a auditoria não escreve ali e reg
 ### Achado ligado à fatia 2 (auditoria de 2026-09-30): corrigido
 
 **Conta desativada pelo admin seguia com o ID token aceito pela API até ele expirar.** Corrigido em
-2026-09-30 por tarefa direta ([`disabled-account-revocation`](../../docs/features/disabled-account-revocation/STATE.md)),
+2026-09-30 por tarefa direta ([`disabled-account-revocation`](../../features/disabled-account-revocation/STATE.md)),
 mergeada pela PR #35 (`1936369`) com CI verde, em dois pontos:
 
 - `getCurrentUser` recusa o bearer quando o `UserRecord` que já carrega vem com `disabled: true`
@@ -420,3 +434,86 @@ no nosso código.
 - Adotar **TOTP** via provedor pago ou postergar até haver demanda? — **recomendação:** entregar sessões +
   política de senha primeiro (custo zero, valor imediato) e tratar o segundo fator como fatia seguinte,
   já que o preço no GCIP é **não confirmado**.
+
+## Conferência da entrega
+
+Fechamento pelo `/spec --close` em 2026-11-29, na branch `feat/cycle-remaining-specs`. **PR: pendente de merge.**
+As âncoras abaixo foram lidas no working tree dessa branch. Os itens 1 a 4 estão em `main` desde as PRs #12, #29 e
+#39, com a evidência nos próprios itens do corte acima; aqui entra a fatia 3 (itens 5 e 6).
+
+### Itens do corte
+
+| item | situação | evidência |
+|------|----------|-----------|
+| 1. Fechar a janela de revogação | ✅ em `main` (PR #12) | ver o item no corte |
+| 2. Ver as sessões ativas | ✅ em `main` (PR #39) | ver o item no corte |
+| 3. Encerrar sessões, logout local | ✅ em `main` (PR #39) | ver o item no corte |
+| 4. Política de senha | ✅ em `main` (PR #29) | ver o item no corte |
+| 5. Segundo fator com códigos de recuperação | ✅ nesta branch | tabela abaixo |
+| 6. Opt-in | ✅ nesta branch | tabela abaixo |
+
+**Item 5, segundo fator:**
+
+| peça | onde |
+|------|------|
+| TOTP RFC 6238 sobre `node:crypto` (HMAC-SHA1, 6 dígitos, passo de 30 s) | `apps/api/(shared)/lib/totp.ts:2`, `:8-9`, `:74-81`, `:101` |
+| Segredo cifrado com AES-256-GCM e uid como dado autenticado; códigos de recuperação em HMAC-SHA256 com subchave HKDF | `apps/api/(shared)/lib/second-factor-key.ts:51-53`, `:60-63`, `:77-80`, `:102-103` |
+| 10 códigos de recuperação, uso único | `apps/api/(shared)/lib/recovery-codes.ts:3`, `:19`; gasto dentro de transação em `apps/api/(shared)/repositories/user-second-factor.repository.ts:57-89`, `:323-330` |
+| Sessão nova de conta com fator fica pendente no registro da fatia 2 | `apps/api/(shared)/lib/session-tracker.ts:99-104`, `:117`, `:138` |
+| Todo guard recusa a sessão pendente (`resolveApiActor` só devolve sessão `active`) | `apps/api/(shared)/lib/resolve-api-actor.ts:70-80`, `:99-104` |
+| `sessionPOST` não grava o cookie enquanto o desafio não é respondido | `packages/auth/session-routes.ts:77-78`; `apps/api/app/(routes)/auth/session/route.ts:29` |
+| Desafio na API, única rota que aceita a sessão pendente, na lista estrita de rate limit | `apps/api/app/(routes)/auth/second-factor/verify/route.ts:24`, `:59`; `apps/api/proxy.ts:101-104` |
+| Espera da conta vale só para o TOTP; código de recuperação isento | `apps/api/(shared)/repositories/user-second-factor.repository.ts:355-366` |
+| Trocar ou redefinir a senha zera a espera | `apps/api/app/(routes)/account/password/route.ts:71`; `apps/api/app/(routes)/auth/password/reset/route.ts:53` |
+| Ligar, desligar, regenerar códigos, com login de até 5 minutos; ligar encerra as outras sessões | `apps/api/app/(routes)/account/second-factor/{route.ts:15,setup/route.ts:15,enable/route.ts:53,disable/route.ts:18,recovery-codes/route.ts:19}`; `apps/api/(shared)/lib/second-factor-account.ts:51`; `enable/route.ts:39` |
+| Tela de desafio na app, com troca para código de recuperação | `apps/app/app/[locale]/(unauthenticated)/sign-in/second-factor/page.tsx:20`; `components/SecondFactorChallenge.tsx:84`, `:111` |
+| Senha, login social e link por e-mail desviam para o desafio | `packages/auth/provider.tsx:450`, `:491-492`; `apps/app/app/[locale]/(unauthenticated)/sign-in/components/SignInForm.tsx:68-69` |
+| A landing não abre sessão de conta com fator e manda entrar pelo painel | `packages/auth/provider.tsx:457`, `:496-498`; texto em `packages/internationalization/translations/packages/auth/index.ts:11`, `:57`, `:106` |
+| Painel na aba Segurança | `apps/app/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountSecurityForm.tsx:135`, `AccountSecondFactorPanel.tsx` |
+| SDK e `error.code` nos 3 idiomas | `packages/sdk/src/actions/account/action.ts:198`; `packages/internationalization/translations/packages/shared/utils.ts:62-68` (pt-br), `:281-287` (en) e o bloco es |
+
+**Item 6, opt-in:** `AUTH_SECOND_FACTOR_KEY` é opcional (`apps/api/env.ts:37`, `:69`). Sem chave válida,
+`isSecondFactorAvailable` devolve `false` (`apps/api/(shared)/lib/second-factor-key.ts:55-57`), a sessão não fica
+pendente (`session-tracker.ts:104`), as rotas respondem `404 AUTH_SECOND_FACTOR_UNAVAILABLE`
+(`apps/api/(shared)/lib/second-factor-account.ts:17`) e o painel não aparece (`AccountSecondFactorPanel.tsx:48-49`).
+Chave malformada gera um aviso no boot, sem o valor (`apps/api/instrumentation.ts:37-40`).
+
+### Resultado do `/test`
+
+26 critérios: **24 ✅, 0 ❌, 2 🔒**, depois de uma volta `/test` → `/review` → `/test`. A primeira rodada achou o D1
+(foco do diálogo de ativação) e o A1 (a espera da conta travava também o código de recuperação, o que deixava quem tem
+só a senha manter o dono do lado de fora). O `/review` corrigiu os dois e o reteste mediu as correções no emulador e no
+browser. Os dois 🔒: download dos códigos fora do Chrome (o `agent-browser` só dirige Chromium) e o rate limit real,
+que depende de `ARCJET_KEY`. `pnpm test` da raiz: 15/15 tarefas, incluindo `api:test:emulator` (322 testes, com a
+corrida do mesmo código entre duas sessões). Detalhe em `test/report.md` desta pasta.
+
+### Deriva
+
+**A abordagem mudou, e a spec estava aberta sobre isso.** A spec supunha o segundo fator do próprio Firebase
+(Identity Platform), com custo não confirmado e o tratamento de `auth/multi-factor-auth-required` no cliente. O
+`/analyze` escolheu TOTP próprio na API, com `node:crypto` e a chave `AUTH_SECOND_FACTOR_KEY`, porque o TOTP nativo
+exige migrar o projeto para o Identity Platform, não tem TOTP documentado no emulador e não entrega códigos de
+recuperação. Com isso o fork não paga nada novo nem adiciona dependência, e o fluxo inteiro é testável sob o emulador.
+O `InputOTP` cru citado em "O que já existe" não foi o caminho: a tela usa `HookFormInputOTP`.
+
+**O custo da escolha é um risco residual.** O Firebase emite o ID token já no primeiro fator. A API recusa a sessão
+pendente, e Firestore e Storage negam todo cliente, então esse token não lê dado. Mas quem tem só a senha ainda pode
+usá-lo na REST do Identity Toolkit (`accounts:update`, `accounts:delete`) para trocar a senha ou apagar o registro de
+login. Sem segundo fator esse atacante já fazia isso e mais. Fechar de vez exige o TOTP nativo ou blocking functions do
+Identity Platform. O risco está em `docs/PRE-PRODUCTION.md`, item 21, e em `docs/SECURITY.md:14`.
+
+Outros limites registrados no plano: trocar ou perder a chave invalida os segredos cifrados (sobram os códigos de
+recuperação) e remover a chave desliga a exigência para todo mundo; não há reset pelo admin, então quem perde celular e
+códigos depende do operador mexer no Firestore.
+
+### Pendências de infra
+
+`docs/PRE-PRODUCTION.md`, item 21: gerar e guardar `AUTH_SECOND_FACTOR_KEY` (32 bytes em base64) na `apps/api` de cada
+ambiente, o efeito de trocar ou remover a chave e o risco residual acima. Nenhuma bloqueia a entrega: sem a chave, o
+fork funciona como antes. Por isso a spec fecha como entregue em modo degradado, opt-in por chave.
+
+### Decisão do usuário
+
+A fatia 3 entrou pela E12 do `reference/AUDIT.md`, resolvida pelo pedido direto do usuário na rodada de 2026-11-28
+(noite): levar todas as specs restantes pelo pipeline e implementar a fatia nesta spec, em vez de arquivá-la em 4 de 6
+e abrir outra.
