@@ -1,7 +1,7 @@
 ---
 id: observability-logging
 title: "Observabilidade: erros, tracing e logs estruturados"
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: dx
@@ -16,10 +16,10 @@ updated: 2026-11-28
 # Observabilidade: erros, tracing e logs estruturados
 
 > **Resumo**
-> - **O quê:** mandar os erros de produção para um coletor (Sentry ou similar) que avise alguém. Trilha, ID por requisição e checagem de prontidão já existem.
-> - **Por quê:** hoje o log vai para o stdout e ninguém é notificado; o bug só aparece quando o cliente reclama.
-> - **Status:** `in-progress` (5 de 6 itens entregues) · valor alto · esforço M · dx
-> - **Próximo passo:** aguardando sua decisão (E1 em [`AUDIT.md`](../reference/AUDIT.md#decisões-estacionadas-51)): a recomendação é fechar esta spec e abrir uma pequena só do coletor, que exige conta num provedor
+> - **O quê:** erros de servidor dos três apps vão para um coletor compatível com o Sentry quando `SENTRY_DSN` existe; a falha do webhook de pagamento vira alerta. Trilha, ID por requisição e checagem de prontidão vieram na fatia 1 (PR #15).
+> - **Por quê:** antes o log ia para o stdout e ninguém era notificado; o bug só aparecia quando o cliente reclamava.
+> - **Status:** `done` (6 de 6 itens), entregue em modo degradado: o código está pronto e desligado sem a variável · valor alto · esforço M · dx
+> - **Próximo passo:** em cada fork que for para produção, criar a conta no coletor, definir `SENTRY_DSN` e a regra de alerta ([`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md), seção 11). Detalhe em "Conferência da entrega", no fim deste arquivo
 
 ## Problema
 
@@ -52,11 +52,11 @@ segue invisível até alguém conferir a fatura.
   *(Âncoras e contagem remedidas em 2026-09-17: a PR #18 acrescentou o escopo `audit` à união, deslocando o
   restante do arquivo em uma linha.)*
 - **As variações de formato acabaram.** Os **16** pontos de log deliberado passam todos pelo helper, entre
-  eles `apps/api/proxy.ts:128` (era `:124` até a PR #74, `:100` até a PR #64, `:90` até a PR #58, `:82` até a PR #57, `:79` até a PR #56 e `:74` até a PR #49), `webhooks/payments/route.ts:314,326` (eram `:296,308` até a PR #78 e `:279,291` até a PR #52), `users/route.ts:87` (era `:80` até a PR #78),
-  `auth/sign-up/route.ts:60` (era `:58` até a PR #78), `auth/password/reset/route.ts:54` (era `:53` até a PR #64), `auth/password/reset-request/route.ts:47`,
+  eles `apps/api/proxy.ts:136` (era `:128` até a PR #81, `:124` até a PR #74, `:100` até a PR #64, `:90` até a PR #58, `:82` até a PR #57, `:79` até a PR #56 e `:74` até a PR #49), `webhooks/payments/route.ts:314,326` (eram `:296,308` até a PR #78 e `:279,291` até a PR #52), `users/route.ts:87` (era `:80` até a PR #78),
+  `auth/sign-up/route.ts:96` (era `:60` até a PR #81 e `:58` até a PR #78), `auth/password/reset/route.ts:54` (era `:53` até a PR #64), `auth/password/reset-request/route.ts:47`,
   `(shared)/lib/storage.ts:117` (era `:109` até a PR #57), `account-avatar.ts:45`, `entity-photo.ts:118` (era `:93` até a PR #74 e `:62` até a PR #57) e os dois que a PR #18 trouxe
   em `(shared)/lib/audit-recorder.ts:109` e `:232` (o caminho fail-open da trilha; eram `:112` e `:163` até a PR #78). *(Âncoras de `proxy.ts` e `storage.ts` remedidas em 2026-09-23: a PR #23 deslocou as duas; a de `storage.ts` desceu de novo para `:109` com a PR #31, remedida em 2026-09-29. A PR #23 também
-  acrescentou dois pontos novos pelo helper, `account-export.ts:123` e `account-erasure.ts:274` (âncoras remedidas em 2026-10-04, de novo em 2026-10-20, depois da PR #52, quando eram `:120` e `:165`, em 2026-10-23, depois da PR #57, quando eram `:121` e `:171`, e em 2026-10-28, depois da PR #59, quando a segunda era `:263`): `git grep "logEvent("`
+  acrescentou dois pontos novos pelo helper, `account-export.ts:123` e `account-erasure.ts:276` (era `:274` até a PR #81) (âncoras remedidas em 2026-10-04, de novo em 2026-10-20, depois da PR #52, quando eram `:120` e `:165`, em 2026-10-23, depois da PR #57, quando eram `:121` e `:171`, e em 2026-10-28, depois da PR #59, quando a segunda era `:263`): `git grep "logEvent("`
   fora de `__tests__` dá 19 chamadas hoje, contra 17 no `03498ae`. A distância entre 17 e os 16 desta
   linha é de recorte, não de fato. Chamadas de `console` cru seguem em 19 linhas de 12 arquivos (recontado em 2026-09-27; o `console.warn` de
   `apps/api/instrumentation.ts:21`, da PR #25, não tinha entrado na soma), 7 delas em
@@ -70,7 +70,7 @@ segue invisível até alguém conferir a fatura.
   Remedido em 2026-09-26, depois da PR #28: **29** linhas. A nova é `admin-user-delete-billing-failed`,
   escopo `payments`, em `users/[id]/route.ts:204` (era `:196` até a PR #58 e `:194` até a PR #50), emitida quando o arquivamento pelo admin não consegue
   cancelar a assinatura. As âncoras do webhook conferem. Remedido em 2026-09-27, depois da PR #29: **31**
-  linhas. As duas novas são do escopo `auth`, na rota de cadastro: `sign-up-failed` (`auth/sign-up/route.ts:44`)
+  linhas. As duas novas são do escopo `auth`, na rota de cadastro: `sign-up-failed` (`auth/sign-up/route.ts:80`, era `:44` até a PR #81)
   e `sign-up-rollback-failed` (`:62`). A chamada antiga da mesma rota, `profile-create-failed`, desceu para
   `:58`, e a de `users/route.ts` desceu para `:80`. Remedido em 2026-09-30, depois da PR #33: **33** linhas. As
   duas novas são do escopo `account`: `email-change-link-failed` (`account/email/route.ts:130`) e
@@ -85,7 +85,7 @@ segue invisível até alguém conferir a fatura.
   (`payments/catalog/route.ts:24`) e `catalog-unavailable` na landing (`apps/web/shared/lib/planCatalog.ts:32`). A PR
   #47 não acrescentou `console` cru. Recontado em 2026-10-19, depois da PR #50: **41**. As duas novas são do escopo
   `auth`, no arquivamento pelo admin: `admin-user-delete-auth-failed` (`users/[id]/route.ts:218`, era `:210` até a PR #58) e
-  `archived-account-lockout-failed` (`(shared)/lib/user-merge.ts:65`, era `:64` até a PR #78, `:63` até a PR #57 e `:62` até a PR #52). A PR #50 não acrescentou `console` cru.
+  `archived-account-lockout-failed` (`(shared)/lib/user-merge.ts:47`, era `:65` até a PR #81, que tirou `getMergedUserFromIdToken` de cima, `:64` até a PR #78, `:63` até a PR #57 e `:62` até a PR #52). A PR #50 não acrescentou `console` cru.
   Recontado em 2026-10-19, depois da PR #51: **42**. A nova é do escopo `account`:
   `password-unlink-email-restore-failed` (`account/sign-in-methods/[id]/route.ts:125`), com `uid`, `requestId`,
   `reason` e `attempts`, sem o endereço, emitida quando a devolução do e-mail falha nas duas tentativas depois de
@@ -99,7 +99,7 @@ segue invisível até alguém conferir a fatura.
   (`apps/web/app/[locale]/global-error.tsx:17` em `d19e6fd`); o arquivo novo, `apps/web/app/global-error.tsx`, não loga. Recontado em 2026-10-22, depois da PR #56: **44**. A nova é do escopo `auth`: `email-link-delivery-failed` (`auth/sign-in/email-link/request/route.ts:40`), só com o `requestId`, emitida quando a entrega do link falha depois da resposta. A recusa do gerador para o login por link reaproveita o helper que já existia (`logRefusedLink`, `(shared)/lib/auth-action-links.ts:38-40`, escopo `auth-action-link`, sem endereço). A PR #56 não acrescentou `console` cru. Recontado em 2026-10-23, depois da PR #57, com `git grep -n "logEvent(" -- apps packages ':!**/__tests__/**' ':!**/*.test.*'` (a definição incluída; o mesmo comando dá 44 em `9c793c6`): **48**. As quatro novas são do escopo `organization`, que a PR acrescentou à união: `legacy-claim-unfinished`, `legacy-claim-failed` e `membership-create-failed` (`(shared)/lib/organization-membership.ts:37`, `:41` e `:96`, remedidas em 2026-10-27; eram `:36`, `:40` e `:95` até a PR #58) e `invitation-delivery-failed` (`organization/invitations/route.ts:162`, remedida em 2026-10-28; era `:147` até a PR #59 e `:129` até a PR #58). A PR #57 não acrescentou `console` cru. Recontado em 2026-10-27, depois da PR #58, com o mesmo comando: **49**. A nova é `invitation-member-check-failed`, do escopo `organization` (`organization/invitations/route.ts:82`, era `:80` até a PR #59), emitida quando a conferência do convidado no Auth falha e a rota responde `503 ORGANIZATION_INVITATION_FAILED`. A PR #58 não acrescentou `console` cru. Recontado em 2026-10-28, depois da PR #59, com o mesmo comando: **49**, sem mudança. A PR #59 não acrescentou `logEvent(` nem `console` cru (19 ocorrências de `console.log`, `console.error` e `console.warn` fora de testes, antes e depois dela). Recontado em 2026-11-23, depois da PR #64, com o mesmo comando: **51**. As duas novas são `auth/session-revoke-failed`, só com o `requestId`, no helper `(shared)/lib/session-revocation.ts:15`, usado pela troca e pela definição de senha e pela troca de e-mail, e em "Sair de todos" (`account/sessions/revoke/route.ts:13`), emitidas quando a revogação falha e a rota responde `500`. A redefinição já emitia o mesmo evento antes da PR. O `console` cru segue em 19.)* Os dois clones que esta spec
   usava como evidência — `entity-photo.ts` e `account-avatar.ts`, que antes tinham só o prefixo — hoje
   emitem `sign-url-failed resource=…`, e a diferença entre eles é um campo, não um formato.
-- **Identificador por requisição, do proxy até a tela.** `apps/api/proxy.ts:187` gera o UUID (era `:179` até a PR #74 e `:155` até a PR #64), `:245` (era `:225` até a PR #74 e `:194` antes) o
+- **Identificador por requisição, do proxy até a tela.** `apps/api/proxy.ts:195` gera o UUID (era `:187` até a PR #81, `:179` até a PR #74 e `:155` até a PR #64), `:253` (era `:245` até a PR #81, `:225` até a PR #74 e `:194` antes) o
   repassa ao handler pelo header de entrada e `:98-99` o carimba na resposta (âncoras remedidas em
   2026-09-30, quando a PR #33 acrescentou três linhas à lista de rate limit, em 2026-10-16, depois
   das quatro linhas de comentário que a PR #47 pôs acima dela, em 2026-10-19, depois das cinco da PR #49, em
@@ -112,7 +112,7 @@ segue invisível até alguém conferir a fatura.
   e `apps/web/instrumentation.ts:4-5`, todos apontando para `requestErrorReporter.ts:39-53`, que emite a
   linha estruturada e só então repassa o objeto de erro. `pathWithoutQuery` (`:21-23`) descarta a query
   string antes de logar, porque ela carrega o que o usuário digitou.
-- **Prontidão separada de vida.** `health/route.ts:3` fixa `force-dynamic`, então a rota deixou de ser
+- **Prontidão separada de vida.** `health/route.ts:5` (era `:3` até a PR #81) fixa `force-dynamic`, então a rota deixou de ser
   pré-renderizada; `health/ready/route.ts` consulta o Firestore via `(shared)/lib/readiness.ts:31-57`, com
   teto de 2 s (`:9`), e responde um booleano nu — sem nome de dependência, sem versão, sem mensagem do
   driver.
@@ -138,12 +138,12 @@ segue invisível até alguém conferir a fatura.
   apontando há cinco rodadas. *(As âncoras `:263` e `:276` da versão anterior deslocaram para `:253` e
   `:279`. E a rodada de 2026-09-16 escreveu "9 arquivos": subtraiu as 2 chamadas do total e esqueceu de
   subtrair os 2 arquivos que as hospedam.)*
-- **`packages/email` mantém um helper próprio.** `packages/email/index.ts:42-52` (`logEmail`; era `:41-51` até a PR #74, que acrescentou o `server-only`, e `:40-50` até a PR #49, que acrescentou um import) produz
+- **`packages/email` mantém um helper próprio.** `packages/email/index.ts:43-53` (`logEmail`; era `:42-52` até a PR #81, `:41-51` até a PR #74, que acrescentou o `server-only`, e `:40-50` até a PR #49, que acrescentou um import) produz
   exatamente o mesmo formato do `logEvent`, com `console.warn` direto. Não é divergência de formato, é
   duplicação de código — e o teste que reprova quem logar o objeto de erro
   (`packages/email/__tests__/logPrivacy.test.ts`) vigia só esta cópia.
 - **`provider-error` continua colapsando três falhas distintas** — cota estourada, domínio não verificado e
-  chave revogada — num único motivo (`packages/email/index.ts:123-133`, era `:122-132` até a PR #74 e `:121-131` até a PR #49). Descartar o objeto de erro é
+  chave revogada — num único motivo (`packages/email/index.ts:121-131`, era `:123-133` até a PR #81, `:122-132` até a PR #74 e `:121-131` até a PR #49). Descartar o objeto de erro é
   correto e deliberado (ele carrega o endereço do destinatário), mas ninguém distingue "acabou a cota" de
   "revogaram a chave" sem abrir o painel do provedor.
 - **`import-in-the-middle` e `require-in-the-middle` seguem declarados e nunca importados**
@@ -184,6 +184,9 @@ segue invisível até alguém conferir a fatura.
 
 ## Estado da entrega
 
+> Esta seção registra a fatia 1 (PR #15). O fechamento da spec, com a fatia 2, está em
+> "Conferência da entrega", no fim do arquivo.
+
 **Auditado em 2026-09-16 contra o código, não contra o `status` gravado.** PR **#15** mergeada em `main` em
 2026-09-16T17:01:02Z (merge commit `f8322f1`), CI `success` nesse SHA.
 
@@ -194,9 +197,9 @@ continua parcial pelo mesmo motivo, e a pergunta em aberto nº 1 vai ao usuário
 | item do corte | veredito | evidência |
 |---------------|----------|-----------|
 | 1. Erro não tratado coletado nos três apps, e chega a quem opera | **parcial** | o gancho existe e emite trilha (`apps/api/instrumentation.ts:83-84`, `apps/app/instrumentation.ts:4-5`, `apps/web/instrumentation.ts:4-5` → `requestErrorReporter.ts:39-53`); **não há coletor e ninguém é notificado** |
-| 2. Identificador por requisição, do log até a resposta de erro | **implementado** | `apps/api/proxy.ts:187,245,136-137` (remedidas em 2026-11-24, pós-PR #74, quando eram `:179,225,132-133`; em 2026-11-23, pós-PR #64, quando eram `:155,194,108-109`; antes, em 2026-10-27, pós-PR #58; eram `:145,184,98-99` até ela e `:137,176,90-91` até a PR #57) · `packages/shared/utils/helpers/request-id.ts:6` · `formattedError.ts:24,117` |
-| 3. `console` cru substituído por log estruturado nos fluxos críticos | **implementado** | `webhooks/payments/route.ts:314,326` · `users/route.ts:87` · `auth/sign-up/route.ts:60`, todos com `requestId` (as três remedidas em 2026-11-27, depois da PR #78, que acrescentou a trilha de assinatura e de cadastro; eram `:296,308`, `:80` e `:58`; âncoras do webhook remedidas antes em 2026-10-16, depois da PR #46, e em 2026-10-20, depois da PR #52, que acrescentou o produtor de notificações acima delas; eram `:279,291`) |
-| 4. Endpoint de saúde deixa de mentir | **implementado** | `health/route.ts:3` (`force-dynamic`) · `health/ready/route.ts` · `(shared)/lib/readiness.ts:31-57`, booleano nu, teto de 2 s em `:9` |
+| 2. Identificador por requisição, do log até a resposta de erro | **implementado** | `apps/api/proxy.ts:195,253,144-145` (remedidas em 2026-11-28, pós-PR #81, quando eram `:187,245,136-137`; em 2026-11-24, pós-PR #74, eram `:179,225,132-133`; em 2026-11-23, pós-PR #64, quando eram `:155,194,108-109`; antes, em 2026-10-27, pós-PR #58; eram `:145,184,98-99` até ela e `:137,176,90-91` até a PR #57) · `packages/shared/utils/helpers/request-id.ts:6` · `formattedError.ts:24,117` |
+| 3. `console` cru substituído por log estruturado nos fluxos críticos | **implementado** | `webhooks/payments/route.ts:314,326` · `users/route.ts:87` · `auth/sign-up/route.ts:96`, todos com `requestId` (as três remedidas em 2026-11-27, depois da PR #78, que acrescentou a trilha de assinatura e de cadastro; eram `:296,308`, `:80` e `:58`; âncoras do webhook remedidas antes em 2026-10-16, depois da PR #46, e em 2026-10-20, depois da PR #52, que acrescentou o produtor de notificações acima delas; eram `:279,291`) |
+| 4. Endpoint de saúde deixa de mentir | **implementado** | `health/route.ts:5` (`force-dynamic`) · `health/ready/route.ts` · `(shared)/lib/readiness.ts:31-57`, booleano nu, teto de 2 s em `:9` |
 | 5. Camada no-op sem a variável do serviço | **implementado**, por não haver serviço | zero dependência nova, zero env nova, zero linha em `.env.example` |
 | 6. Código morto de analytics removido | **implementado** | entregue por tabela em 2026-09-01 |
 
@@ -208,12 +211,12 @@ provedor, e `.claude/cycle-policy.md` proíbe provisionar infraestrutura numa ro
 
 O resíduo é pequeno e bem delimitado: acrescentar a chamada do provedor dentro de `reportRequestError` e a
 variável correspondente, no padrão opt-in do `ARCJET_KEY`. Está registrado como passo de console em
-[`docs/PRE-PRODUCTION.md`](../../docs/PRE-PRODUCTION.md), seção 11 ("Fechar o circuito de observabilidade") —
+[`docs/PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md), seção 11 ("Fechar o circuito de observabilidade") —
 o ponteiro para a seção 10 estava errado, e a 10 é a CSP bloqueante da `apps/web`.
 
 ## Evidência de mercado
 
-- Nota: [`research/engineering-baseline.md`](../reference/research/engineering-baseline.md)
+- Nota: [`research/engineering-baseline.md`](../../../specs/reference/research/engineering-baseline.md)
 - **Prática 6 (error tracking / tracing)** — *padrão de facto*; a dor evitada é literalmente "bug descoberto
   pelo cliente". A nota registra duas armadilhas grandes: Sentry v8+ configura OpenTelemetry por conta
   própria e **conflita com `@vercel/otel`**, quebrando a propagação de trace (é preciso desligar o setup
@@ -230,17 +233,18 @@ o ponteiro para a seção 10 estava errado, e a 10 é a CSP bloqueante da `apps/
 
 ## Proposta — corte de MVP
 
-- [~] Um erro não tratado, em qualquer um dos três apps, é registrado num serviço de coleta com stack, rota
-      e contexto do usuário — e chega a quem opera sem o cliente precisar avisar. — **parcial:** a trilha
-      existe e é correlacionável; o coletor e a notificação não.
+- [x] Um erro não tratado, em qualquer um dos três apps, é registrado num serviço de coleta com stack, rota
+      e contexto do usuário — e chega a quem opera sem o cliente precisar avisar. — **entregue na fatia 2**,
+      opt-in por `SENTRY_DSN`, com "contexto do usuário" lido como `requestId` (sem uid). Evidência na
+      "Conferência da entrega".
 - [x] Cada requisição da API carrega um identificador que aparece em todo log daquela requisição e volta na
-      resposta de erro, colando o que o usuário vê ao que o servidor registrou. — `apps/api/proxy.ts:187` (era `:179` até a PR #74)
+      resposta de erro, colando o que o usuário vê ao que o servidor registrou. — `apps/api/proxy.ts:195` (era `:187` até a PR #81 e `:179` até a PR #74)
       gera, `:184` repassa ao handler, `:98-99` carimba na resposta (eram `:137`, `:176` e `:90-91` até a PR #57); `formattedError.ts:117` lê de volta.
 - [x] Os pontos que hoje usam `console` em fluxos críticos (webhook de pagamento, criação de perfil)
       passam a emitir log estruturado com esse identificador. — `webhooks/payments/route.ts:314,326` (eram `:296,308` até a PR #78 e `:279,291` até a PR #52),
-      `users/route.ts:87`, `auth/sign-up/route.ts:60` (eram `:80` e `:58` até a PR #78).
+      `users/route.ts:87`, `auth/sign-up/route.ts:96` (eram `:80` e `:58` até a PR #78; a segunda era `:60` até a PR #81).
 - [x] O endpoint de saúde deixa de mentir: distingue "o processo está de pé" de "as dependências
-      respondem", e não é pré-renderizado. — `health/route.ts:3` e `health/ready/route.ts`, sobre
+      respondem", e não é pré-renderizado. — `health/route.ts:5` e `health/ready/route.ts`, sobre
       `(shared)/lib/readiness.ts:31-57`.
 - [x] Toda essa camada é **no-op quando a variável do serviço não existe** — um fork sem conta continua
       rodando, apenas sem coleta remota. — cumprido de forma trivial: não há serviço, nem env, nem
@@ -278,7 +282,7 @@ o ponteiro para a seção 10 estava errado, e a 10 é a CSP bloqueante da `apps/
 - **Vazamento de dado pessoal no log** (prática 7): token, e-mail e corpo de requisição não podem entrar.
   Num repo com autenticação e pagamento, um log descuidado é um incidente de privacidade — e cruza com o
   escopo de `data-rights-lgpd`, entregue na PR #23. O expurgo de conta dela registra só o **nome** do erro
-  de cada passo, nunca a mensagem (`apps/api/(shared)/lib/account-erasure.ts:49-52`, era `:39-42` até a PR #57 e `:37-40` até a PR #52), porque a mensagem de
+  de cada passo, nunca a mensagem (`apps/api/(shared)/lib/account-erasure.ts:50-53`, era `:49-52` até a PR #81, `:39-42` até a PR #57 e `:37-40` até a PR #52), porque a mensagem de
   uma falha do Firestore ou do Admin SDK carrega caminho de documento e payload do titular.
 - **Conflito de instrumentação** (prática 6): coletor e plataforma disputam a configuração de
   OpenTelemetry, e o sintoma é trace mudo — falha silenciosa, difícil de perceber. **Restrição de runtime**
@@ -294,8 +298,9 @@ Marcados com o resultado do `/test` da feature (16 critérios aprovados, 0 repro
   o registro sai no stdout do processo, então "sem terminal" depende de a plataforma indexar o log.
 - ✅ A partir do identificador que o usuário vê numa tela de erro recupera-se toda a trilha da requisição —
   verificado em build de produção, não em `next dev`.
-- ❌ Uma falha no webhook de pagamento gera **alerta** rastreável. Hoje gera **registro** rastreável
-  (`webhooks/payments/route.ts:326`, era `:308` até a PR #78 e `:291` até a PR #52); alerta exige o coletor.
+- ✅ Uma falha no webhook de pagamento gera **alerta** rastreável, desde a fatia 2: `alertEvent` em
+  `webhooks/payments/route.ts:327` manda o evento ao coletor quando `SENTRY_DSN` existe. Quem é avisado
+  depende da regra de alerta configurada no coletor, que é passo de console.
 - ✅ Derrubar o acesso ao banco faz o endpoint de prontidão falhar; o de vida continua respondendo.
 - ✅ Subir tudo do zero sem nenhuma variável de coleta funciona — é o modo padrão.
 - ✅ Nenhum token, senha ou e-mail aparece nos logs: a assinatura do helper não aceita objeto, e a query
@@ -303,7 +308,9 @@ Marcados com o resultado do `/test` da feature (16 critérios aprovados, 0 repro
 
 ## Perguntas em aberto
 
-- 🔴 **A que decide o destino desta spec:** adotar um serviço gerenciado de coleta de erros ou ficar só em
+- ✅ **Decidida em 2026-11-28** (rodada de todas as specs): o coletor foi implementado nesta spec, opt-in,
+  por `fetch` no protocolo de envelope, sem SDK. O texto original da pergunta fica abaixo.
+- **A que decidia o destino desta spec:** adotar um serviço gerenciado de coleta de erros ou ficar só em
   log estruturado na plataforma de deploy? A PR #15 entregou a segunda metade e deixou a pergunta aberta,
   porque adotar um serviço exige conta em provedor. **Recomendação:** fechar esta spec como entregue e
   abrir uma spec própria para o coletor, com esforço P, em vez de manter uma spec quase inteira parada por
@@ -312,3 +319,78 @@ Marcados com o resultado do `/test` da feature (16 critérios aprovados, 0 repro
   erro, sem detalhe interno da falha. `formattedError.ts:24` o guarda, e o dicionário ganhou o rótulo
   correspondente.
 - ✅ **Decidida em 2026-09-01:** o código de analytics de servidor foi removido, não consertado.
+
+## Conferência da entrega
+
+Conferida em 2026-11-28 no working tree da branch `feat/cycle-remaining-specs`, depois do `/test` da fatia 2.
+PR: pendente de merge.
+
+A spec foi entregue em duas passadas pela mesma pasta: a fatia 1 (PR #15, artefatos em `fatia-1/`) cobriu os
+itens 2 a 6, e a fatia 2 (artefatos em `analyze/`, `develop/`, `review/` e `test/`) cobriu o item 1, que estava
+parcial desde setembro.
+
+### Itens do corte
+
+| item do corte | veredito | evidência |
+|---------------|----------|-----------|
+| 1. Erro não tratado coletado nos três apps, e chega a quem opera | **implementado, opt-in** | gancho `onRequestError` em `apps/api/instrumentation.ts:98-99`, `apps/app/instrumentation.ts:4-5` e `apps/web/instrumentation.ts:4-5`, todos por `createRequestErrorReporter` (`packages/shared/utils/helpers/requestErrorReporter.ts:64`), que chama `captureRequestError` em `:97`. O envio está em `packages/shared/utils/helpers/errorCollector.ts`: leitura do DSN em `:95` e `:293`, envelope com tipo, frames, `transaction` (método e caminho) e tag `requestId` em `:196-224`, `fetch` com teto de 2 s em `:253-283` (`:23` e `:265`). Falha tratada que precisa de alerta: `alertEvent` em `:311-323`, chamado no webhook de pagamento em `apps/api/app/(routes)/webhooks/payments/route.ts:327` |
+| 2. Identificador por requisição, do log até a resposta de erro | **implementado** (fatia 1) | âncoras remedidas na seção "Estado da entrega"; a fatia 2 só passou a levar o `requestId` também ao coletor |
+| 3. `console` cru substituído por log estruturado nos fluxos críticos | **implementado** (fatia 1) | idem; a linha `webhook-handler-failed` passou de `logEvent` a `alertEvent`, que escreve a mesma linha de log antes de enviar |
+| 4. Endpoint de saúde deixa de mentir | **implementado** (fatia 1) | idem |
+| 5. Camada no-op sem a variável do serviço | **implementado** | sem `SENTRY_DSN`, `captureRequestError` e `alertEvent` retornam antes da rede (`errorCollector.ts:293-296` e `:318-321`). DSN preenchido e ilegível desliga o envio e avisa uma vez no boot da `api`, sem ecoar o valor (`apps/api/instrumentation.ts:55-58`). A variável entrou vazia nos três `.env.example` (`apps/api/.env.example:89`, `apps/app/.env.example:32`, `apps/web/.env.example:8`). Nenhuma dependência nova: `git diff --stat` em `package.json` e `pnpm-lock.yaml` sai vazio |
+| 6. Código morto de analytics removido | **implementado** (por tabela, 2026-09-01) | `packages/analytics/server.ts` apagado no saneamento de `ci-pipeline` |
+
+### Tarefa direta que saiu junto
+
+O item 13 da fila de tarefas diretas, `request-aborted-log-noise`, entrou nesta fatia, como o registro de
+auditoria já previa: o cliente que fecha a conexão no meio da resposta deixa de gerar `[request] failed` com
+stack e passa a gerar uma linha `[request] aborted`, sem stack e sem envio ao coletor
+(`requestErrorReporter.ts:45-53` classifica, `:75-84` registra). O `/test` não reproduziu a desconexão no
+runtime (nem no `pnpm e2e`, nem com `curl` cortando o stream); a classificação está provada no unitário
+`packages/shared/__tests__/requestErrorReporter.test.ts`, com as mensagens exatas do log do CI.
+
+### Leituras adotadas
+
+- **"Contexto do usuário" (item 1) = só o `requestId`.** O evento não leva uid nem e-mail: o gancho do Next
+  não recebe a sessão, e o uid é dado pessoal pseudônimo. O `requestId` liga o evento à linha de log da
+  plataforma, onde está o resto. Ressalva registrada pelo `/review`: o caminho da requisição vai sem query,
+  mas pode conter o id do registro pedido, inclusive de um perfil (`/users/<id>`); isso está descrito em
+  `docs/SUBPROCESSORS.md` (linha 10) e no registro 12 do `docs/ROPA.md`.
+- **Sem a mensagem do erro.** Vão o tipo e os frames; a mensagem fica no stdout, pelo mesmo critério do
+  expurgo de conta.
+- **Erro de navegador fora do corte.** Só erro de servidor (`onRequestError`) e a falha do webhook são
+  enviados. Capturar erro do cliente exige DSN público, `connect-src` na CSP e consentimento.
+- **Só `webhook-handler-failed` vira alerta.** Promover outra falha tratada é trocar `logEvent` por
+  `alertEvent` no ponto de chamada.
+- **Sem SDK oficial.** Envio por `fetch` no protocolo de envelope, sem `@sentry/nextjs`: não há dependência
+  nova nem disputa pela configuração de OpenTelemetry. O custo é ficar sem breadcrumbs, sem upload automático
+  de source map e sem erro de navegador.
+- **A resposta de erro espera o coletor, com teto de 2 s.** Em função serverless, promessa solta pode ser
+  congelada junto com a resposta. O `/test` mediu a espera (1,9 s com coletor lento) e ela foi aceita.
+
+### Resultado do `/test`
+
+12 critérios aprovados, nenhum reprovado, 1 não verificado (🔒): o coletor real aceitar o evento depende de
+conta num provedor. O envio foi medido contra um servidor de captura local, nos três apps (Node na `api`,
+edge na `app` e na `web`), em dev e em build de produção, incluindo coletor fora do ar, coletor lento e DSN
+com `%` inválido. Nove testes novos; gates `typecheck`, `test`, `test:emulator`, `pnpm check` e `pnpm e2e`
+(45 de 45) passaram. Relatório completo em [`test/report.md`](test/report.md).
+
+### Deriva
+
+Nenhuma que mude o corte. Duas diferenças em relação ao texto original, ambas da spec e não da
+implementação:
+
+- O "Impacto por camada" previa captura de erro do cliente na `apps/app`; ficou fora, pela leitura acima.
+- O item 5 dizia "nenhuma env nova"; agora há uma, `SENTRY_DSN`, opcional nos três apps. É o modo que a
+  própria spec pedia na seção de riscos.
+
+### Pendências de infra
+
+Fechada em modo degradado: o código está pronto e fica desligado até a variável existir. Para um fork em
+produção, os passos estão em `docs/PRE-PRODUCTION.md`, seção 11:
+
+1. criar conta num coletor compatível com o Sentry (Sentry ou GlitchTip) e um projeto;
+2. definir `SENTRY_DSN` como variável de servidor nos três projetos de produção e fazer redeploy;
+3. criar a regra de alerta no coletor, sem a qual o evento fica registrado e ninguém é avisado;
+4. registrar região e DPA do coletor em `docs/SUBPROCESSORS.md`.

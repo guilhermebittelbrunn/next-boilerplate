@@ -124,7 +124,7 @@ porque não tem caminho decidido.
 - Exportar as métricas, comparar com período anterior, filtro de intervalo escolhido pelo usuário.
 - Segmentação (por tipo, por origem, por plano) e detalhamento por usuário a partir do número.
 - Métricas de plataforma, como erro e latência — pertencem a
-  [`observability-logging`](../../../specs/features/observability-logging.md).
+  [`observability-logging`](../observability-logging/spec.md).
 
 ## Impacto por camada
 
