@@ -41,7 +41,7 @@ describe("instrumentation onRequestError", () => {
         );
 
         expect(warn).toHaveBeenCalledWith(
-            "[request] failed method=GET path=/pt-br routeType=render digest=1837465920"
+            "[request] failed app=web method=GET path=/pt-br routeType=render digest=1837465920"
         );
     });
 
@@ -60,7 +60,7 @@ describe("instrumentation onRequestError", () => {
         );
 
         expect(warn).toHaveBeenCalledWith(
-            "[request] failed method=GET path=/pt-br/contact routeType=render"
+            "[request] failed app=web method=GET path=/pt-br/contact routeType=render"
         );
     });
 
