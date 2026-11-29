@@ -9,14 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const {
     params,
     signOutMock,
-    credentialFromResultMock,
-    signInWithGoogleMock,
+    getIdTokenMock,
+    signInWithProviderApiMock,
     fetchMock,
 } = vi.hoisted(() => ({
     params: { locale: "es" } as Record<string, string>,
     signOutMock: vi.fn(),
-    credentialFromResultMock: vi.fn(),
-    signInWithGoogleMock: vi.fn(),
+    getIdTokenMock: vi.fn(),
+    signInWithProviderApiMock: vi.fn(),
     fetchMock: vi.fn(),
 }));
 
@@ -27,31 +27,29 @@ vi.mock("next/navigation", () => ({
 vi.mock("@repo/auth/client", () => ({
     getAuthClient: () => ({ name: "auth-client" }),
     isNewAccount: () => false,
+    signInWithProvider: () =>
+        Promise.resolve({
+            user: { uid: "social-uid", getIdToken: getIdTokenMock },
+        }),
 }));
 
 vi.mock("firebase/auth", () => ({
-    GoogleAuthProvider: class {
-        readonly providerId = "google.com";
-
-        static credentialFromResult(...args: unknown[]) {
-            return credentialFromResultMock(...args);
-        }
-    },
-    signInWithPopup: () => Promise.resolve({ user: { uid: "google-uid" } }),
     signOut: (...args: unknown[]) => signOutMock(...args),
 }));
 
 vi.mock("@/shared/lib/client", () => ({
     apiClient: {
         authApi: {
-            signInWithGoogle: (...args: unknown[]) =>
-                signInWithGoogleMock(...args),
+            signInWithProvider: (...args: unknown[]) =>
+                signInWithProviderApiMock(...args),
         },
         setAuthorizationHeader: vi.fn(),
     },
 }));
 
-const { signInWithGoogleViaApi } = await import("@/shared/lib/googleSignInApi");
+const { signInWithProviderViaApi } = await import(
+    "@/shared/lib/socialSignInApi"
+);
 
 const ONE_HOUR_IN_SECONDS = 3600;
 
@@ -68,17 +66,16 @@ function renderPageInLocale(locale: string) {
 beforeEach(() => {
     for (const mock of [
         signOutMock,
-        credentialFromResultMock,
-        signInWithGoogleMock,
+        getIdTokenMock,
+        signInWithProviderApiMock,
         fetchMock,
     ]) {
         mock.mockReset();
     }
     signOutMock.mockResolvedValue(undefined);
-    credentialFromResultMock.mockReturnValue({ idToken: "google-id-token" });
-    signInWithGoogleMock.mockResolvedValue({
-        session: { idToken: "session-id-token" },
-        user: { uid: "google-uid" },
+    getIdTokenMock.mockResolvedValue("firebase-id-token");
+    signInWithProviderApiMock.mockResolvedValue({
+        user: { uid: "social-uid" },
     });
     vi.stubGlobal("fetch", fetchMock);
     setCookie("x-locale", "en", ONE_HOUR_IN_SECONDS);
@@ -90,29 +87,29 @@ afterEach(() => {
     removeCookie("x-locale");
 });
 
-describe("signInWithGoogleViaApi follows the locale in the URL over the cookie", () => {
+describe("signInWithProviderViaApi follows the locale in the URL over the cookie", () => {
     it.each(["pt-br", "es"])(
-        "rejects with the %s copy when the popup returns no Google ID token",
+        "rejects with the %s copy when the popup produces no ID token",
         async (locale) => {
             renderPageInLocale(locale);
-            credentialFromResultMock.mockReturnValue(null);
+            getIdTokenMock.mockResolvedValue("");
 
-            await expect(signInWithGoogleViaApi()).rejects.toThrow(
-                sessionCopy(locale)
-            );
+            await expect(
+                signInWithProviderViaApi("github.com")
+            ).rejects.toThrow(sessionCopy(locale));
+            expect(signInWithProviderApiMock).not.toHaveBeenCalled();
         }
     );
 
     it.each(["pt-br", "es"])(
-        "rejects with the %s copy when the API answers without a session token",
+        "rejects with the %s copy when the session cookie cannot be written",
         async (locale) => {
             renderPageInLocale(locale);
-            signInWithGoogleMock.mockResolvedValue({ session: {}, user: null });
+            fetchMock.mockResolvedValue({ ok: false, status: 401 });
 
-            await expect(signInWithGoogleViaApi()).rejects.toThrow(
-                sessionCopy(locale)
-            );
-            expect(fetchMock).not.toHaveBeenCalled();
+            await expect(
+                signInWithProviderViaApi("google.com")
+            ).rejects.toThrow(sessionCopy(locale));
         }
     );
 });
