@@ -23,7 +23,10 @@ const {
     getStripeMock,
     cancelSubscriptionMock,
     purgeVerificationCodeMock,
+    purgeSecondFactorMock,
+    purgePurchasesMock,
 } = vi.hoisted(() => ({
+    purgePurchasesMock: vi.fn(),
     isStorageConfiguredMock: vi.fn(),
     deleteObjectsByPrefixMock: vi.fn(),
     purgeEntitiesByOrganizationMock: vi.fn(),
@@ -45,6 +48,7 @@ const {
     getStripeMock: vi.fn(),
     cancelSubscriptionMock: vi.fn(),
     purgeVerificationCodeMock: vi.fn(),
+    purgeSecondFactorMock: vi.fn(),
 }));
 
 /** Records the order the orchestrator touched each collaborator in. */
@@ -138,11 +142,29 @@ vi.mock("@/(shared)/repositories/email-verification-code.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
+    userSecondFactorRepository: {
+        purgeByUid: (...args: unknown[]) => {
+            calls.push("secondFactor");
+            return purgeSecondFactorMock(...args);
+        },
+    },
+}));
+
 vi.mock("@/(shared)/repositories/notification.repository", () => ({
     notificationRepository: {
         purgeAllByUserId: (...args: unknown[]) => {
             calls.push("notifications");
             return purgeNotificationsMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/purchase.repository", () => ({
+    purchaseRepository: {
+        purgeAllByUserId: (...args: unknown[]) => {
+            calls.push("purchases");
+            return purgePurchasesMock(...args);
         },
     },
 }));
@@ -236,6 +258,7 @@ const ANONYMIZED_EVENTS = 3;
 const PURGED_OBJECTS = 4;
 const PURGED_SESSIONS = 5;
 const PURGED_NOTIFICATIONS = 6;
+const PURGED_PURCHASES = 2;
 
 function statusOf(
     report: Awaited<ReturnType<typeof runAccountErasure>>,
@@ -261,6 +284,7 @@ beforeEach(() => {
         anonymizeUserLabelsMock,
         purgeSessionsMock,
         purgeNotificationsMock,
+        purgePurchasesMock,
         purgeProfileMock,
         revokeUserSessionsMock,
         deleteUserMock,
@@ -297,6 +321,7 @@ beforeEach(() => {
     anonymizeUserLabelsMock.mockResolvedValue(ANONYMIZED_EVENTS);
     purgeSessionsMock.mockResolvedValue(PURGED_SESSIONS);
     purgeNotificationsMock.mockResolvedValue(PURGED_NOTIFICATIONS);
+    purgePurchasesMock.mockResolvedValue(PURGED_PURCHASES);
     purgeProfileMock.mockResolvedValue(undefined);
     revokeUserSessionsMock.mockResolvedValue(undefined);
     deleteUserMock.mockResolvedValue(undefined);
@@ -316,8 +341,10 @@ describe("runAccountErasure", () => {
             "auditTrail",
             "sessions",
             "notifications",
+            "purchases",
             "profile",
             "verificationCode",
+            "secondFactor",
             "revokeSessions",
             "authAccount",
         ]);
@@ -327,6 +354,13 @@ describe("runAccountErasure", () => {
         const report = await runAccountErasure(INPUT);
 
         expect(purgeVerificationCodeMock).toHaveBeenCalledWith("uid-1");
+        expect(statusOf(report, "authAccount")?.status).not.toBe("failed");
+    });
+
+    it("apaga o segundo fator da conta pelo uid, junto da conta de Auth", async () => {
+        const report = await runAccountErasure(INPUT);
+
+        expect(purgeSecondFactorMock).toHaveBeenCalledWith("uid-1");
         expect(statusOf(report, "authAccount")?.status).not.toBe("failed");
     });
 
@@ -341,6 +375,7 @@ describe("runAccountErasure", () => {
             "auditTrail",
             "sessions",
             "notifications",
+            "purchases",
             "profile",
             "authAccount",
         ]);
@@ -366,6 +401,30 @@ describe("runAccountErasure", () => {
             status: "done",
             count: PURGED_NOTIFICATIONS,
         });
+    });
+
+    it("apaga as compras avulsas do titular pelo id do perfil, sem chamar a Stripe", async () => {
+        const report = await runAccountErasure(INPUT);
+
+        expect(purgePurchasesMock).toHaveBeenCalledWith("profile-1");
+        expect(statusOf(report, "purchases")).toEqual({
+            step: "purchases",
+            status: "done",
+            count: PURGED_PURCHASES,
+        });
+    });
+
+    it("segue para o perfil quando o expurgo das compras falha", async () => {
+        purgePurchasesMock.mockRejectedValue(new TypeError("firestore down"));
+
+        const report = await runAccountErasure(INPUT);
+
+        expect(statusOf(report, "purchases")).toEqual({
+            step: "purchases",
+            status: "failed",
+            reason: "TypeError",
+        });
+        expect(purgeProfileMock).toHaveBeenCalledWith("profile-1");
     });
 
     it("segue para o perfil e a conta de Auth quando o expurgo das notificações falha", async () => {
@@ -626,6 +685,16 @@ describe("runAccountErasure", () => {
         });
         expect(calls[0]).toBe("billing");
         expect(calls).toContain("authAccount");
+    });
+
+    it("cancela a assinatura incomplete, que o boleto compensado ativaria sem perfil", async () => {
+        const report = await runAccountErasure(
+            inputWithSubscription("incomplete")
+        );
+
+        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa");
+        expect(statusOf(report, "billing")?.status).toBe("done");
+        expect(calls[0]).toBe("billing");
     });
 
     it("conta como feita a assinatura que a Stripe já não tem", async () => {

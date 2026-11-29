@@ -8,6 +8,7 @@ import {
     identitySignInWithPassword,
 } from "@/(shared)/lib/firebase-identity-toolkit";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
+import { clearSecondFactorFailures } from "@/(shared)/lib/second-factor-failures";
 import {
     revokeSessionsOrReport,
     sessionsNotRevokedResponse,
@@ -67,6 +68,7 @@ export const POST = requireOwnAccountApi(async (req, ctx) => {
 
     // Every session of this account is dropped, including the caller's: Firebase cannot
     // revoke selectively, and leaving a stolen session alive would defeat the change.
+    await clearSecondFactorFailures(ctx.user.uid, req);
     const sessionsRevoked = await revokeSessionsOrReport(ctx.user.uid, req);
 
     await recordAuditEvent({
