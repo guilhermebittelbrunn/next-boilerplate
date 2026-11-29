@@ -3,7 +3,7 @@ import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
-    signInWithGoogleMock,
+    getIdTokenSessionMock,
     findByReferenceIdMock,
     hasArchivedProfileMock,
     createMock,
@@ -12,13 +12,15 @@ const {
     recordLifecycleMock,
 } = vi.hoisted(() => ({
     recordLifecycleMock: vi.fn(),
-    signInWithGoogleMock: vi.fn(),
+    getIdTokenSessionMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     hasArchivedProfileMock: vi.fn(),
     createMock: vi.fn(),
     getUserMock: vi.fn(),
     emitNotificationMock: vi.fn(),
 }));
+
+vi.mock("@/env", () => ({ env: {} }));
 
 // The organization resolver reaches Firestore through the repositories; it is not what
 // this file is about.
@@ -34,12 +36,6 @@ vi.mock("@/(shared)/lib/audit-recorder", () => ({
 vi.mock("@/(shared)/lib/notifications", () => ({
     emitNotificationQuietly: (...args: unknown[]) =>
         emitNotificationMock(...args),
-}));
-
-vi.mock("@/(shared)/lib/firebase-identity-toolkit", () => ({
-    IdentityToolkitError: class extends Error {},
-    identitySignInWithGoogleIdToken: (...args: unknown[]) =>
-        signInWithGoogleMock(...args),
 }));
 
 vi.mock("@/(shared)/repositories/user.repository", () => ({
@@ -58,16 +54,18 @@ vi.mock("@repo/auth/server", () => ({
         updateUser: vi.fn(),
     }),
     getCurrentUser: vi.fn(),
+    getIdTokenSession: (...a: unknown[]) => getIdTokenSessionMock(...a),
     revokeUserSessionsOrThrow: vi.fn(),
 }));
 
 const UID = "google-uid-1";
+const MILLISECONDS_IN_A_SECOND = 1000;
 
 function googleRequest() {
-    return new Request("http://localhost:3002/auth/sign-in/google", {
+    return new Request("http://localhost:3002/auth/sign-in/provider", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ idToken: "google-id-token" }),
+        body: JSON.stringify({ idToken: "firebase-id-token" }),
     });
 }
 
@@ -81,15 +79,17 @@ function existingProfile() {
     };
 }
 
-describe("POST /auth/sign-in/google", () => {
+describe("POST /auth/sign-in/provider (Google)", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         hasArchivedProfileMock.mockResolvedValue(false);
-        signInWithGoogleMock.mockResolvedValue({
-            localId: UID,
-            idToken: "session-id-token",
-            refreshToken: "refresh",
-            expiresIn: "3600",
+        getIdTokenSessionMock.mockResolvedValue({
+            user: { uid: UID },
+            decoded: {
+                uid: UID,
+                auth_time: Math.floor(Date.now() / MILLISECONDS_IN_A_SECOND),
+                firebase: { sign_in_provider: "google.com" },
+            },
         });
         getUserMock.mockResolvedValue({
             uid: UID,
@@ -110,7 +110,7 @@ describe("POST /auth/sign-in/google", () => {
         findByReferenceIdMock.mockResolvedValue(existingProfile());
 
         const { POST } = await import(
-            "@/app/(routes)/auth/sign-in/google/route"
+            "@/app/(routes)/auth/sign-in/provider/route"
         );
         const response = await POST(googleRequest());
 
@@ -125,7 +125,7 @@ describe("POST /auth/sign-in/google", () => {
         createMock.mockResolvedValue(existingProfile());
 
         const { POST } = await import(
-            "@/app/(routes)/auth/sign-in/google/route"
+            "@/app/(routes)/auth/sign-in/provider/route"
         );
         const response = await POST(googleRequest());
 
@@ -155,7 +155,7 @@ describe("POST /auth/sign-in/google", () => {
         createMock.mockResolvedValue(existingProfile());
 
         const { POST } = await import(
-            "@/app/(routes)/auth/sign-in/google/route"
+            "@/app/(routes)/auth/sign-in/provider/route"
         );
         await POST(googleRequest());
 
@@ -171,7 +171,7 @@ describe("POST /auth/sign-in/google", () => {
         hasArchivedProfileMock.mockResolvedValue(true);
 
         const { POST } = await import(
-            "@/app/(routes)/auth/sign-in/google/route"
+            "@/app/(routes)/auth/sign-in/provider/route"
         );
         const response = await POST(googleRequest());
 

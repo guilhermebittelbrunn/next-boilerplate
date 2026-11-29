@@ -10,9 +10,7 @@ import {
 
 const EMAIL_MAX = 320;
 const OOB_CODE_MAX = 2048;
-const GOOGLE_ID_TOKEN_MAX = 4096;
-const REQUEST_URI_MAX = 2048;
-const HTTP_PROTOCOL = /^https?$/;
+const ID_TOKEN_MAX = 4096;
 const VERIFICATION_CODE = /^\d{6}$/;
 
 const localeSchema = z.enum(locales);
@@ -44,12 +42,8 @@ export const signInSchema = z.object({
     password: existingPasswordSchema,
 });
 
-export const googleSignInSchema = z.object({
-    idToken: z.string().min(1).max(GOOGLE_ID_TOKEN_MAX),
-    requestUri: z
-        .url({ protocol: HTTP_PROTOCOL })
-        .max(REQUEST_URI_MAX)
-        .optional(),
+export const socialSignInSchema = z.object({
+    idToken: z.string().min(1).max(ID_TOKEN_MAX),
 });
 
 export const emailVerificationSendSchema = z.object({
@@ -76,7 +70,7 @@ export type EmailLinkSignInRequestInput = z.infer<
 >;
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
-export type GoogleSignInInput = z.infer<typeof googleSignInSchema>;
+export type SocialSignInInput = z.infer<typeof socialSignInSchema>;
 export type PasswordResetConfirmInput = z.infer<
     typeof passwordResetConfirmSchema
 >;
@@ -133,8 +127,8 @@ export const parseSignUp = (body: unknown) =>
 
 export const parseSignIn = (body: unknown) => parseWith(signInSchema, body);
 
-export const parseGoogleSignIn = (body: unknown) =>
-    parseWith(googleSignInSchema, body);
+export const parseSocialSignIn = (body: unknown) =>
+    parseWith(socialSignInSchema, body);
 
 export const parsePasswordResetRequest = (body: unknown) =>
     parseWith(passwordResetRequestSchema, body);

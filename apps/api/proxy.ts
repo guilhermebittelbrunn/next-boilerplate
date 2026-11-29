@@ -74,12 +74,16 @@ const securityOptions = buildApiOptions();
  * hourly send ceiling and attempt limit live in the challenge document, so they hold
  * without `ARCJET_KEY`; the budget only adds a per-address cap on top.
  *
+ * The second factor challenge and the account routes that take an authenticator code are
+ * guessing surfaces: the per-session attempt limit stops one session, the budget stops a
+ * caller that keeps opening new ones.
+ *
  * Matched exactly: a neighbour of a listed path falls back to the standard budget.
  */
 const STRICT_RATE_LIMITED_PATHS = [
     "/auth/sign-in",
     "/auth/sign-up",
-    "/auth/sign-in/google",
+    "/auth/sign-in/provider",
     "/auth/sign-in/email-link/request",
     "/auth/password/reset-request",
     "/auth/password/reset",
@@ -94,6 +98,10 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/account/email",
     "/account/password",
     "/account/password/set",
+    "/auth/second-factor/verify",
+    "/account/second-factor/enable",
+    "/account/second-factor/disable",
+    "/account/second-factor/recovery-codes",
     "/contact",
     "/organization/invitations",
     "/invitations/preview",
@@ -106,6 +114,7 @@ const STRICT_RATE_LIMITED_PATHS = [
 const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/organization/invitations", ["POST"]],
     ["/auth/email-verification/code", ["POST"]],
+    ["/auth/sign-in/provider", ["POST"]],
 ]);
 
 /** Stripe retries from a handful of addresses; a 429 here is a lost event. */
