@@ -1,119 +1,130 @@
-# Critérios de Aceite (Checklist)
+# Critérios de Aceite (Checklist): segundo fator TOTP com códigos de recuperação
 
-Base: seção 10 do `analyze/plan.md`, mais os itens da lista "Verificar no `/test`" do `review/review.md`.
-Separei do critério de layout o contraste da mensagem de erro no dark, porque a medida deu resultados
-diferentes para os dois. Também acrescentei critérios próprios para duplo clique, CORS, autorização da
-criação pelo admin e falha do login depois da conta criada. O que só infraestrutura externa comprova ficou
-no fim, em critérios separados. O status de cada item e o meio de prova estão em `test/report.md`.
+Fatia 3 de `account-security-mfa`. Status de cada critério e o meio de verificação estão em
+[`report.md`](report.md). Legenda usada lá: ✅ verificado, ❌ falhou, 🔒 não verificado.
 
-Legenda do status: ✅ verificado e correto · ❌ falha · 🔒 sem como verificar sem infraestrutura externa.
+- [ ] **Sem `AUTH_SECOND_FACTOR_KEY` a aba Segurança e o login ficam como antes**
+  Com a variável ausente ou vazia, a API sobe sem erro, o painel "Verificação em duas etapas" não aparece na aba
+  Segurança e o login por senha vai direto ao painel. `GET /account/second-factor` responde `200` com
+  `available: false`, e as escritas (`setup`, `enable`, `disable`, `recovery-codes`) respondem
+  `404 AUTH_SECOND_FACTOR_UNAVAILABLE`, nunca 500.
 
-- [x] **Cadastro na `apps/app` recusa senha com menos de 8 caracteres e cria a conta com 8** ✅
-  Com 7 caracteres (inclusive 7 espaços, que a API recusa com o mesmo código), o formulário mostra "A senha
-  deve ter pelo menos 8 caracteres" no idioma da rota, nos dois campos de senha, e nenhuma requisição sai
-  para a API. Com senhas diferentes aparece "As senhas não coincidem". Com exatamente 8 caracteres,
-  `POST /auth/sign-up` responde 201, o login acontece em seguida, o cookie de sessão é criado, a pessoa cai
-  em `/{locale}/onboarding` no passo 1 de 2 e o app chama `POST /auth/email-verification/send`.
+- [ ] **Chave malformada avisa no boot sem ecoar o valor**
+  Com a variável preenchida com algo que não são 32 bytes em base64, a API sobe, registra uma vez
+  `[auth] second factor is DISABLED ...` e trata o fator como desligado. O valor da chave não aparece no log. Com a
+  chave vazia, nenhum aviso.
 
-- [x] **Duplo clique no cadastro não cria duas contas nem dispara dois logins** ✅
-  Os botões "Cadastrar" e "Continuar com Google" da `apps/app` ficam desabilitados desde o envio até o fim
-  do login que vem depois da criação, sem nenhum instante habilitado entre as duas etapas. Na `apps/web`, o
-  botão de envio fica desabilitado enquanto a criação ou o login estão pendentes. Um duplo clique real no
-  navegador gera um único `POST /auth/sign-up`. Se duas requisições chegarem à API com o mesmo e-mail, a
-  segunda recebe `400 USERS_AUTH_EMAIL_ALREADY_IN_USE` e nenhuma conta duplicada nasce.
+- [ ] **Ativação em três passos com chave, link `otpauth://` e códigos de recuperação**
+  O primeiro passo mostra a chave em grupos de 4, "Copiar chave" e um link `otpauth://totp/...` com `issuer`,
+  `algorithm=SHA1`, `digits=6` e `period=30`, cujo `secret` é a mesma chave exibida. O segundo passo pede o código de
+  6 dígitos; código errado mostra `AUTH_SECOND_FACTOR_INVALID_CODE` traduzido no campo e não liga o fator. Com o
+  código certo aparecem 10 códigos de recuperação no formato `XXXXX-XXXXX`, "Concluir" só habilita com a caixa
+  marcada e Esc não fecha esse passo.
 
-- [x] **Cadastro na `apps/web` recusa senha curta com mensagens no idioma da rota** ✅
-  As mensagens de e-mail inválido, senha curta e senhas diferentes vêm do dicionário e mudam em `/en/sign-up`
-  e `/es/sign-up`. Erro da API aparece por toast traduzido, e e-mail repetido mostra "Este correo ya está en
-  uso." em `/es`. Com 8 caracteres a conta é criada, a pessoa entra na web já autenticada e, pelo "Go to
-  panel", chega ao onboarding da `apps/app`. A web não pede e-mail de verificação.
+- [ ] **Download e cópia dos códigos de recuperação**
+  "Baixar .txt" gera um arquivo com os 10 códigos exibidos, um por linha. O comportamento vale para Chrome, Firefox e
+  Safari; o download não pode ser cancelado pela revogação da URL do blob.
 
-- [x] **O cadastro passa pela API e o caminho direto ao Firebase saiu do código** ✅
-  O cadastro bem-sucedido gera `POST /auth/sign-up` com `201 { "data": { "created": true } }`, seguido do
-  login por e-mail e senha. `createUserWithEmailAndPassword` não aparece em `apps` nem em `packages`, e
-  `useAuth()` não expõe mais `signUp`. O perfil no Firestore nasce na própria rota, com `type = "common"` e
-  `onboarding.step = "profile"`.
+- [ ] **Segredo e códigos nunca ficam em claro no Firestore**
+  O documento `userSecondFactor/<uid>` guarda o segredo cifrado e os códigos como HMAC. Nem o segredo em base32 nem
+  qualquer código de recuperação, com ou sem hífen, aparece no documento. A API nunca devolve o documento.
 
-- [x] **A API recusa senha nova curta em todas as rotas que definem senha** ✅
-  `POST /auth/sign-up`, `POST /auth/password/reset`, `POST /account/password` e `POST /users` respondem
-  `400 { "error": { "code": "AUTH_PASSWORD_TOO_SHORT" } }` para senha nova de 7 caracteres, mesmo com o
-  front contornado. Na redefinição, o `oobCode` continua válido depois da recusa. Senha acima de 1024
-  caracteres responde `400 VALIDATION_FAILED`, e exatamente 1024 é aceita no cadastro. E-mail inválido e
-  JSON quebrado respondem `400 VALIDATION_FAILED`.
+- [ ] **Ativar encerra as outras sessões e mantém a atual**
+  Ao confirmar a ativação, toda outra sessão da conta recebe `revokedReason: "others"`, e a sessão atual é marcada
+  como liberada (`secondFactorVerifiedAt`). Se o encerramento falhar, a resposta ainda traz os códigos e o log
+  registra `[auth] session-revoke-failed`.
 
-- [x] **Quem já tem senha de 6 caracteres continua usando a conta** ✅
-  O login da `apps/app` e o da `apps/web` aceitam senha de 6. A troca de senha aceita a senha atual de 6, e
-  a exclusão de conta aceita a confirmação com 6. Senha atual de 5 mostra "A senha deve ter ao menos 6
-  caracteres." e, na API, responde `VALIDATION_FAILED`, nunca a mensagem de 8.
+- [ ] **Login por senha com fator ligado vai ao desafio sem cookie de sessão**
+  Depois da senha, a app leva a `/<locale>/sign-in/second-factor` preservando `?redirect=`. Até o código ser aceito
+  não existe cookie `access-token`; `POST /api/auth/session` responde `401 AUTH_SECOND_FACTOR_REQUIRED` sem
+  `Set-Cookie`; toda rota com guard responde `401 AUTH_INVALID_TOKEN` ao bearer da sessão pendente, e
+  `GET /auth/session` responde `401 AUTH_SECOND_FACTOR_REQUIRED`.
 
-- [x] **Troca de senha distingue senha atual de senha nova** ✅
-  Na aba de segurança da conta, a senha atual usa a mensagem de mínimo 6 e a nova usa "A nova senha deve ter
-  ao menos 8 caracteres.", "The new password must have at least 8 characters." e "La nueva contraseña debe
-  tener al menos 8 caracteres.". Senhas diferentes mostram "As senhas não conferem.". Com a atual de 6 e a
-  nova de 8, a troca responde 200, mostra "Senha alterada. Entre novamente para continuar." e leva ao login.
+- [ ] **Desafio aceita o TOTP certo e recusa o errado**
+  O campo recebe foco ao carregar. Código errado mostra `AUTH_SECOND_FACTOR_INVALID_CODE` traduzido no campo e mantém
+  a tela. Código certo grava o cookie e leva ao `redirect` (ou ao destino padrão), e o contador de falhas da conta
+  volta a zero.
 
-- [x] **Redefinição e criação pelo admin seguem a política** ✅
-  A tela de redefinição recusa 7 caracteres sem chamar a API e aceita 8 (`POST /auth/password/reset` 200,
-  tela "Senha alterada"). O formulário de criação de usuário do admin recusa 7 com "A senha deve ter pelo
-  menos 8 caracteres." sem chamar a API e cria com 8 (`POST /users` 201, volta para a lista).
+- [ ] **O mesmo código não libera duas sessões**
+  Um TOTP já aceito numa sessão, enviado em outra sessão dentro da mesma janela, responde
+  `400 AUTH_SECOND_FACTOR_INVALID_CODE`. Duas requisições simultâneas com o mesmo TOTP ou o mesmo código de
+  recuperação, em sessões diferentes, liberam exatamente uma.
 
-- [x] **Criação de usuário continua restrita ao admin** ✅
-  `POST /users` sem credencial responde `401 AUTH_INVALID_TOKEN`, e com um perfil comum responde
-  `403 ADMIN_FORBIDDEN`, antes da validação da senha. A política de senha não abre nenhum caminho novo para
-  quem não é admin.
+- [ ] **Código de recuperação vale uma vez, em qualquer formatação**
+  "Usar um código de recuperação" troca o campo; o código aceita minúsculas e sem hífen. Depois de usado, o painel
+  mostra 9 restantes e o mesmo código noutra sessão responde `400 AUTH_SECOND_FACTOR_INVALID_CODE`.
 
-- [x] **Erros da API chegam traduzidos** ✅
-  `AUTH_PASSWORD_TOO_SHORT` tem copy nos 3 idiomas em `apiErrors` e chega traduzido pelo
-  `handleClientError`. E-mail repetido no cadastro mostra "Este e-mail já está em uso." na app e o
-  equivalente em espanhol na web, por toast. Falha do Admin SDK fora do mapa responde
-  `500 USERS_AUTH_SIGN_UP_FAILED`, sem stack trace, e o log registra `requestId` e `reason`, sem e-mail.
+- [ ] **Cinco erros encerram a sessão pendente**
+  Na 5.ª tentativa errada da mesma sessão a API responde `401 AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS`, a tela volta a
+  `/sign-in` com o alerta traduzido e o documento `session` fica com `revokedReason: "second-factor"`.
 
-- [x] **Colar senha e usar gerenciador de senhas continuam funcionando** ✅
-  Nenhum campo de senha tocado (cadastro da app e da web, troca de senha) cancela o evento de colar. Não há
-  CAPTCHA nem regra de composição: uma senha de 8 letras minúsculas é aceita em todos os fluxos.
+- [ ] **Limite por conta somando sessões, só para o código do app**
+  Dez falhas de TOTP espalhadas por logins diferentes deixam a conta esperando 15 minutos; nesse intervalo o código
+  do app, mesmo certo, responde `401 AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS` e o documento mostra `failedAttempts: 10`.
+  Cada falha depois da 10.ª dobra a espera até 24 horas, e um acerto zera o contador. O código de recuperação não
+  sofre a espera: um código válido responde `200`, libera a sessão e zera `failedAttempts` e `lastFailedAt`; um
+  código de recuperação errado conta no limite de 5 da sessão, mas não no contador da conta.
 
-- [x] **Uma fonte só para a regra** ✅
-  Nenhuma declaração `MIN_PASSWORD_LENGTH =` sobrou em `apps` ou `packages`. `PASSWORD_MIN_LENGTH`,
-  `PASSWORD_MAX_LENGTH` e `EXISTING_PASSWORD_MIN_LENGTH` são declaradas só em
-  `packages/shared/utils/helpers/passwordPolicy.ts`, e o teste de copy falha se a constante mudar sem a
-  mensagem acompanhar.
+- [ ] **Trocar ou redefinir a senha zera a espera do segundo fator**
+  Com a conta em `failedAttempts: 10` e espera ativa, redefinir a senha pelo link do e-mail
+  (`POST /auth/password/reset`) ou trocá-la logado (`POST /account/password`) zera `failedAttempts` e
+  `lastFailedAt`. Logo depois, o login com a senha nova e o TOTP certo entra na hora, e a senha antiga deixa de
+  funcionar.
 
-- [x] **CORS da `apps/web` para a rota de cadastro** ✅
-  O preflight de `http://localhost:3001` para `POST http://localhost:3002/auth/sign-up` responde 204 com
-  `access-control-allow-origin: http://localhost:3001`. Origem fora da lista recebe 204 sem cabeçalho de
-  permissão. O cadastro real pela web lê a resposta 201 da API e segue para o login.
+- [ ] **"Cancelar e sair" encerra a sessão pendente**
+  Na tela de desafio, o botão encerra a sessão pendente na API (`revokedReason: "signed-out"`), desloga o cliente do
+  Firebase e volta a `/sign-in`.
 
-- [x] **Falha no login logo depois da criação deixa a pessoa com um caminho pelo login** ✅
-  Se o login falha depois do 201, a pessoa vê o toast do erro (com a rede cortada, "Erro de conexão.
-  Verifique sua internet."), continua na tela de cadastro e o botão volta a ficar habilitado. Reenviar o
-  formulário responde "Este e-mail já está em uso.", e a conta criada entra normalmente pelo login. O
-  comportamento segue a opção (a) registrada no `review/review.md`.
+- [ ] **Login social com fator ligado vai ao desafio**
+  Pelo popup do provedor (Google no emulador), na tela de login e na de cadastro com conta existente, a conta com
+  fator vai ao desafio sem `signOut` do Firebase e sem alerta de erro. Outras falhas do login social continuam
+  mostrando o erro e não vão ao desafio. O bearer dessa sessão recebe `401 AUTH_INVALID_TOKEN` em `/account`.
 
-- [x] **Layout da mensagem de erro em light, dark e 375 px** ✅
-  A mensagem de erro inline no cadastro (app e web) e na troca de senha quebra linha dentro do card a
-  375 px nos 3 idiomas, sem rolagem horizontal (`scrollWidth` 360 para 375 de viewport). Em light, a cor do
-  erro tem contraste de 4,76:1 sobre o fundo branco.
+- [ ] **Voltar a `/sign-in` com login pendente leva ao desafio**
+  Com o usuário do Firebase pendente persistido no navegador, abrir `/<locale>/sign-in` redireciona para
+  `/<locale>/sign-in/second-factor`, no idioma da URL.
 
-- [ ] **Mensagem de erro legível no dark** ❌
-  No dark, o texto do erro usa `--destructive` e fica com contraste de 1,97:1 sobre o fundo, abaixo dos
-  4,5:1 do WCAG AA. O defeito é anterior a esta fatia, não vem do diff e já está no `specs/BACKLOG.md`
-  (linha 396), então não bloqueia a entrega.
+- [ ] **Login na web com fator ligado**
+  Na `apps/web`, que não tem tela de desafio, o login mostra o alerta `secondFactorElsewhere`, não grava cookie e
+  desloga o cliente do Firebase.
 
-- [x] **Sem regressão no restante do fluxo de entrada** ✅
-  Logout leva ao login, e rota protegida volta a redirecionar para `/sign-in`. O onboarding e o pedido do
-  e-mail de verificação seguem funcionando. `pnpm test` passa, e o E2E `apps/e2e/tests/signUp.spec.ts`
-  continua verde com `demo1234`. O login com Google não foi percorrido no navegador; o código dele não
-  mudou nesta fatia.
+- [ ] **Ligar, desligar e regenerar exigem login recente**
+  `setup`, `disable` e `recovery-codes` respondem `400 ACCOUNT_RECENT_SIGN_IN_REQUIRED` quando a sessão começou há
+  mais de 5 minutos. O diálogo troca o formulário pelo aviso e pelo botão "Entrar de novo", que sai da conta e leva ao
+  login com `redirect` de volta à aba; depois do login e do desafio a ação passa.
 
-- [ ] **O REST direto do Identity Toolkit recusa senha curta** 🔒
-  Com a chave pública, o endpoint REST de cadastro do Firebase ainda aceita 6 ou 7 caracteres (o próprio
-  emulador criou as contas antigas assim). Fechar esse caminho exige a password policy do Identity
-  Platform, declarada em `docs/PRE-PRODUCTION.md`. É caminho residual esperado, não defeito da entrega.
+- [ ] **Regenerar só com TOTP e invalidar os códigos antigos**
+  "Gerar novos códigos" aceita só o código do app; código errado aparece no campo. Depois de gerar, os códigos antigos
+  respondem `AUTH_SECOND_FACTOR_INVALID_CODE` no desafio, e Esc não fecha a lista nova.
 
-- [ ] **Limite de requisições do cadastro no Arcjet** 🔒
-  Sem `ARCJET_KEY`, `checkRateLimit` não limita nada e o cadastro fica sem trava de volume. O limite real de
-  20 requisições por 60 s por IP só pode ser observado com uma chave Arcjet.
+- [ ] **Desligar com TOTP ou código de recuperação**
+  "Desativar" aceita os dois tipos de código, apaga o documento `userSecondFactor` e o painel volta ao botão "Ativar".
+  Funciona mesmo com a conta no limite de falhas, porque exige sessão ativa e login recente.
 
-- [ ] **E-mail de verificação entregue de fato** 🔒
-  O app pede o envio, mas sem `RESEND_TOKEN` a API responde `503 EMAIL_NOT_CONFIGURED`. A entrega exige
-  Resend configurado com remetente verificado.
+- [ ] **Diálogos de código do painel**
+  O diálogo envia o código sem espaços nas pontas, não envia campo vazio nem TOTP com menos de 6 dígitos, mostra o
+  erro da API no campo, troca o formulário pelo resultado e desabilita a confirmação sob personificação.
+
+- [ ] **Personificação**
+  O admin personificando vê o status do titular, os botões ficam desabilitados e as escritas respondem
+  `403 AUTH_REQUEST_IMPERSONATION_FORBIDDEN`.
+
+- [ ] **Foco e teclado nos diálogos**
+  Ao abrir qualquer diálogo do segundo fator o foco entra no diálogo; no de ativação, que abre com a chave ainda
+  carregando, o foco vai para o título. Tab e Shift+Tab circulam só dentro do diálogo, sem passar pelos botões atrás
+  do overlay, e o foco dos controles é visível. "Concluir" é alcançável e acionável por teclado.
+
+- [ ] **Light, dark, 375 px e três idiomas**
+  Desafio, painel, diálogo de ativação e aviso de login recente renderizam sem rolagem horizontal a 375 px, nos temas
+  claro e escuro, com o texto traduzido em pt-br, en e es. O botão primário de cada passo é o elemento que domina a
+  tela.
+
+- [ ] **Rate limit estrito nas rotas de código**
+  `verify`, `enable`, `disable` e `recovery-codes` estão na lista estrita do `proxy.ts`. A aplicação real depende de
+  `ARCJET_KEY`.
+
+- [ ] **Sete `error.code` novos traduzidos nos três idiomas**
+  `AUTH_SECOND_FACTOR_REQUIRED`, `AUTH_SECOND_FACTOR_INVALID_CODE`, `AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS`,
+  `AUTH_SECOND_FACTOR_UNAVAILABLE`, `ACCOUNT_SECOND_FACTOR_ALREADY_ENABLED`, `ACCOUNT_SECOND_FACTOR_NOT_ENABLED`,
+  `ACCOUNT_SECOND_FACTOR_SETUP_EXPIRED`, além de `ACCOUNT_RECENT_SIGN_IN_REQUIRED`, existem em `apiErrors` nos três
+  idiomas, e o teste de paridade passa.

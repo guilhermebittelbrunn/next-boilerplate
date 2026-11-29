@@ -1,229 +1,303 @@
-# Relatório do `/test`: política de senha (fatia 1 de `account-security-mfa`)
+# Relatório do `/test`: segundo fator TOTP com códigos de recuperação
 
-Rodada autônoma do `/cycle`, 2026-09-26. Branch `cycle-full-pipeline-run` (não protegida; o nome proposto
-pelo `/review` é `feat/account-security-password-policy`, ainda não criada). Nada foi commitado.
+Fatia 3 de `account-security-mfa`, rodada autônoma do `/cycle`, em 2026-11-29. Branch `feat/cycle-remaining-specs`
+(não é protegida). Não criei branch, não commitei e não mexi no índice.
 
-## Placar
-
-| status | critérios |
-|--------|-----------|
-| ✅ verificado e correto | 16 |
-| ❌ falha | 1 (contraste do erro no dark, anterior à fatia e já no backlog) |
-| 🔒 sem infraestrutura externa | 3 (Identity Platform, Arcjet, entrega de e-mail) |
-
-Nenhum defeito introduzido por esta fatia. O único ❌ é o token `--destructive` do dark, que o diff não
-toca.
-
-Portão do `/review`: o `STATE.md` ainda mostra `review` como `in-progress`. Os commits da feature não
-existem (`git log origin/main..HEAD` vazio), então é o estado esperado de um plano de commits aguardando
-aprovação, e não um gate esquecido depois de commitar.
-
-## Cobertura automatizada
-
-Todas as suítes rodaram sem `--force`.
-
-| comando | resultado |
-|---------|-----------|
-| `pnpm test` (raiz, 1ª rodada, antes dos testes novos) | 11/11 tasks, 11 do cache (FULL TURBO), 2092 testes |
-| `pnpm --filter app exec vitest run __tests__/signUpFormSubmitLock.test.tsx` | 2/2 |
-| `pnpm --filter web exec vitest run __tests__/signUpFormSubmitLock.test.tsx` | 3/3 |
-| `pnpm test` (raiz, final) | 11/11 tasks, 9 do cache; exit 0 |
-| `pnpm turbo run typecheck --filter=app --filter=web` | 2/2 |
-| `pnpm exec biome check` nos dois arquivos novos | sem erro |
-| `pnpm --filter e2e exec playwright test tests/signUp.spec.ts` | 5 passed (setup 4 + `signUp.spec.ts`), 54,3 s; `POST /auth/sign-up 201` no log |
-
-Números por workspace no `pnpm test` final: api 935 (74 arquivos), app 656 (82), web 62 (12),
-`@repo/auth` 101, `@repo/email` 137, `@repo/internationalization` 59 (inclui a paridade), `@repo/shared`
-44, `@repo/analytics` 34, `@repo/security` 31, `@repo/payments` 22, e2e (Vitest) 16. Total: 2097.
-
-Não remedi `pnpm check` do repositório inteiro nem o typecheck dos outros workspaces: só acrescentei dois
-arquivos de teste, e o `/review` mediu `pnpm turbo run lint typecheck` 15/15.
-
-### Testes criados
-
-| arquivo | casos | o que prova |
-|---------|-------|-------------|
-| `apps/app/__tests__/signUpFormSubmitLock.test.tsx` | 2 | Com `signIn` como mutation real do React Query, os botões de envio e de Google ficam desabilitados da criação até o fim do login, e um `MutationObserver` no atributo `disabled` registra exatamente `[true, false]`, ou seja, nenhum instante habilitado entre criar a conta e começar o login. Segundo clique com a criação pendente não gera outra chamada. |
-| `apps/web/__tests__/signUpFormSubmitLock.test.tsx` | 3 | O HTML do botão de envio sai com `disabled` quando a criação está pendente e quando o login está pendente, e sem `disabled` quando nada está pendente. |
-
-Conferi que os testes pegam a regressão que dizem pegar. Tirei `signIn.isPending` do `isSubmitting` da app
-e o primeiro teste falhou (`expected true, received false`); tirei o mesmo termo do `disabled` da web e o
-terceiro teste falhou. Restaurei os dois arquivos de produção a partir de cópia de segurança e rodei a
-suíte de novo.
-
-### Decisões de custo de teste
-
-- Os cinco testes novos estão na faixa barata: jsdom na app, `renderToString` na web (o mesmo recurso que
-  `signUpFormApi.test.tsx` já usava, sem dependência nova).
-- Não criei teste com emulador. A política é lógica nossa na borda Zod e está coberta por testes de rota com
-  mock (`signUpProfile.test.ts`, `authPasswordReset.test.ts`, `accountPasswordRoute.test.ts`,
-  `usersRoute.test.ts`). A única afirmação que dependia da infra real, "o Admin SDK cria a conta no emulador
-  e o perfil nasce com onboarding", foi medida uma vez nesta passada e já é exercitada pelo
-  `signUp.spec.ts` no job `e2e` do CI.
-- Rotas tocadas sem teste novo: `POST /auth/sign-up` (18 casos em `signUpProfile.test.ts` cobrem 201,
-  rollback, 7 caracteres, e-mail inválido, JSON quebrado, e-mail em uso, erro desconhecido e o `reason` do
-  log), `POST /auth/password/reset`, `POST /account/password` e `POST /users` (os testes de rota do
-  `/develop` já assertam `AUTH_PASSWORD_TOO_SHORT` e o teto de 1024).
-
-## Verificar no `/test` (lista do `review.md`)
-
-| # | item | veredito | medida |
-|---|------|----------|--------|
-| 1 | Caminho feliz do cadastro na app contra o emulador | **confirmado** | `/pt-br/sign-up` com 8 caracteres e duplo clique: um `POST /auth/sign-up` 201, `signInWithPassword` no emulador 200, `POST /api/auth/session` 200, URL final `/pt-br/onboarding` com "Passo 1 de 2", `POST /auth/email-verification/send` disparado (503 `EMAIL_NOT_CONFIGURED`, esperado sem Resend). A API rodou com `FIREBASE_ADMIN_*` vazias e só com os hosts do emulador, então não havia como alcançar o projeto de dev; a conta aparece em `accounts:query` do emulador e o perfil em `user` tem `type = "common"` e `onboarding.step = "profile"`. `signUp.spec.ts` verde. |
-| 2 | Cadastro na web, mensagens por idioma, toast | **confirmado** | `/en/sign-up` com 8: um `POST /auth/sign-up` 201, login, URL `/en` com "Sign Out" e "Go to panel"; "Go to panel" leva a `/en/onboarding` da app. Nenhum pedido de verificação. Mensagens: pt-br "Email inválido" / "As senhas não coincidem"; en "Invalid email" / "Passwords do not match"; es "Email no válido" / "Las contraseñas no coinciden"; senha curta "Password must be at least 8 characters" e "La contraseña debe tener al menos 8 caracteres". Toast em `/es`: "Este correo ya está en uso.". |
-| 3 | Preflight CORS 3001 → 3002 | **confirmado** | `OPTIONS /auth/sign-up` com `Origin: http://localhost:3001` → 204, `access-control-allow-origin: http://localhost:3001`, métodos com `POST`, cabeçalhos com `Content-Type`. Origem `http://evil.example.com` → 204 sem `access-control-allow-origin`. |
-| 4 | Botão desabilitado sem janela entre criar e logar | **confirmado** | Teste novo da app (`[true, false]` nos dois botões) e da web. No navegador, `dblclick` real gerou um único `POST /auth/sign-up` na app e na web. Observação: dois cliques no mesmo tick de JavaScript (sonda descartável em jsdom) geram duas chamadas, porque o `handleSubmit` do RHF é assíncrono e o botão só desabilita no render seguinte. A segunda chamada recebe `400 USERS_AUTH_EMAIL_ALREADY_IN_USE` (medido por `curl`), então não nasce conta duplicada; no pior caso aparece um toast de e-mail em uso enquanto a primeira requisição segue para o login. Não reproduzi isso com clique real. |
-| 5 | E-mail repetido nas duas front-ends | **confirmado** | App pt-br: "Este e-mail já está em uso. (Código do erro: …)". Web es: "Este correo ya está en uso. (Código del error: …)". API: `400 USERS_AUTH_EMAIL_ALREADY_IN_USE`. |
-| 6 | Login falha depois da conta criada | **confirmado (comportamento registrado)** | Com o `fetch` de `signInWithPassword` bloqueado depois do 201, aparece "Erro de conexão. Verifique sua internet.", a URL fica em `/pt-br/sign-up` e o botão volta a habilitar. Reenviar mostra "Este e-mail já está em uso.". A conta existe e entra pelo login. A recomendação (a) do `/review` segue valendo. |
-| 7 | Conta antiga com senha de 6 | **confirmado** | Contas criadas por REST no emulador com 6 caracteres. Web: login → `/pt-br` com "Sair". App: login → onboarding; troca com a atual de 6 e nova de 8 → `POST /account/password` 200, "Senha alterada. Entre novamente para continuar.", redireciona ao login; o novo login funciona. Exclusão: confirmação de 5 mostra "A senha deve ter ao menos 6 caracteres."; com 6, `POST /account/deletion` 200, volta ao login e o emulador responde `EMAIL_NOT_FOUND` para a conta. |
-| 8 | Troca de senha: mensagens de 6 e de 8 | **confirmado** | pt-br, en e es em dark 375 px, atual de 5, nova de 7 e confirmação diferente: "A senha deve ter ao menos 6 caracteres." / "A nova senha deve ter ao menos 8 caracteres." / "As senhas não conferem."; "The password must have at least 6 characters." / "The new password must have at least 8 characters." / "The passwords do not match."; "La contraseña debe tener al menos 6 caracteres." / "La nueva contraseña debe tener al menos 8 caracteres." / "Las contraseñas no coinciden.". Com a atual de 6 e a nova de 7, só a mensagem de 8 aparece. |
-| 9 | Redefinição e criação pelo admin | **confirmado** | Reset: 7 recusado inline sem requisição; 8 → `POST /auth/password/reset` 200 e tela "Senha alterada". Admin: 7 → "A senha deve ter pelo menos 8 caracteres." sem requisição; 8 → `POST /users` 201 e volta para `/pt-br/admin/users`. `curl` com 7 nas quatro rotas → `400 AUTH_PASSWORD_TOO_SHORT`; 1025 → `400 VALIDATION_FAILED`; 1024 aceito no cadastro (201). O `oobCode` recusado continuou válido (`accounts:resetPassword` do emulador sem senha nova devolveu o e-mail). |
-| 10 | Layout em light, dark e 375 px, 3 idiomas; colar senha | **confirmado para layout e colar; contraste dark ❌ anterior** | A 375 px, `scrollWidth` 360 em todas as telas medidas; a mensagem quebra linha dentro do card. Light: contraste 4,76:1. Dark: 1,97:1 (ver Defeitos). Colar: `ClipboardEvent('paste')` despachado em cada campo de senha do cadastro (app e web) e da troca de senha não foi cancelado, e nenhum campo tem `onpaste`. |
-
-## Critérios de aceite: status por item
-
-Texto completo em `test/criterios-aceite.md`. Meios: U = Vitest, E = navegador (`agent-browser`), A = `curl`
-na API do emulador, P = Playwright, G = busca no código.
-
-| # | critério | status | meio |
-|---|----------|--------|------|
-| 1 | Cadastro na app recusa menos de 8 e cria com 8 | ✅ | E, U, P |
-| 2 | Duplo clique não cria duas contas | ✅ | U (novo), E, A |
-| 3 | Cadastro na web com mensagens no idioma da rota | ✅ | E, U |
-| 4 | Cadastro passa pela API; caminho direto saiu | ✅ | E, A, G |
-| 5 | API recusa senha curta nas 4 rotas; teto 1024; `oobCode` preservado | ✅ | A, U |
-| 6 | Conta com senha de 6 continua usável | ✅ | E |
-| 7 | Troca distingue atual e nova, 3 idiomas | ✅ | E, U |
-| 8 | Redefinição e criação pelo admin | ✅ | E, A |
-| 9 | Criação de usuário restrita ao admin | ✅ | A, U |
-| 10 | Erros da API traduzidos; 500 sem stack | ✅ | E, U |
-| 11 | Colar senha; sem regra de composição | ✅ | E |
-| 12 | Fonte única da regra | ✅ | G, U |
-| 13 | CORS da web para `/auth/sign-up` | ✅ | A, E |
-| 14 | Falha do login após a criação tem saída pelo login | ✅ | E |
-| 15 | Layout em light, dark e 375 px | ✅ | E |
-| 16 | Mensagem de erro legível no dark | ❌ (anterior) | E (cor computada) |
-| 17 | Sem regressão no fluxo de entrada | ✅ | E, U, P |
-| 18 | REST direto do Identity Toolkit recusa senha curta | 🔒 | exige Identity Platform |
-| 19 | Limite do Arcjet no cadastro | 🔒 | exige `ARCJET_KEY` |
-| 20 | E-mail de verificação entregue | 🔒 | exige Resend |
-
-Buscas dos critérios 4 e 12, com `rg` para incluir os arquivos novos ainda não rastreados (o `git grep`
-ignora arquivo não rastreado): `rg 'MIN_PASSWORD_LENGTH =' apps packages` → 0;
-`rg createUserWithEmailAndPassword apps packages` → 0; as três constantes aparecem só em
-`packages/shared/utils/helpers/passwordPolicy.ts`.
+**Resultado final: `done`** (depois do reteste de 2026-11-29 00:56, seção no fim). A primeira rodada saiu
+`blocked` pelo D1 (foco do diálogo de ativação) e registrou o achado A1 (negação de serviço pelo limite por conta).
+O revisor corrigiu os dois; o reteste mediu as correções no emulador e no browser, e a suíte da raiz passou.
+As seções abaixo, até "Reteste", descrevem a primeira rodada como ela foi medida.
 
 ## Defeitos
 
-### D1 (🟡, anterior à fatia): erro de formulário com contraste 1,97:1 no dark
+### D1. O diálogo de ativação não recebe o foco ao abrir
 
-- Repro: `/es/sign-up` na app em dark, 375 px, senha de 7. A cor computada de `[data-slot=form-message]` é
-  `lab(28.51 44.55 29.05)` (cerca de `rgb(130, 24, 26)`) sobre `lab(2.75 0 0)` (`rgb(10, 10, 10)`):
-  1,97:1. O mesmo vale para a troca de senha e para o cadastro da web.
-- Origem: `--destructive` do dark em `packages/design-system/styles/globals.css:63`, usado como cor de texto
-  em `ui/form.tsx:156`. O diff não toca nenhum dos dois.
-- Já registrado em `specs/BACKLOG.md:396`, com a hipótese de correção (usar o `--destructive-foreground` do
-  dark como cor de texto de erro). Não reabro aqui.
+Arquivo: `apps/app/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountSecondFactorSetupDialog.tsx`.
 
-Nenhum defeito introduzido por esta fatia.
+Repro (Chrome, pt-br, desktop): na aba Segurança de uma conta sem fator, focar "Ativar" e apertar Enter. O diálogo
+abre com o passo da chave, mas `document.activeElement` continua no botão "Ativar", fora do diálogo. Apertando Tab,
+o foco passa por "Atualizar", "Encerrar", "Encerrar", "Encerrar as outras sessões" e "Sair de todos os dispositivos",
+todos atrás do modal, e só no 7.º Tab entra em "Copiar chave". A partir daí fica preso dentro do diálogo. O diálogo
+vizinho "Sair de todos os dispositivos", medido na mesma tela, abre com o foco em "Cancelar" e Tab fica dentro dele,
+então o problema é deste componente. Fere WCAG 2.4.3 (ordem do foco) para quem usa teclado ou leitor de tela.
 
-## Evidências e2e (o texto é a prova)
+Causa provável: o `AlertDialogContent` do setup não trata `onOpenAutoFocus`, e no instante da abertura o conteúdo é o
+esqueleto de carregamento (o `setup` ainda está em voo), sem nenhum elemento focável. O `AccountSecondFactorCodeDialog`
+resolve o mesmo caso com `onOpenAutoFocus` + `form.setFocus("code")`.
 
-Os prints ficaram em `docs/features/account-security-mfa/test/e2e/` (23 arquivos), que o `.gitignore`
-descarta. O que eles mostram está descrito acima e resumido aqui.
+Correção sugerida: no `onOpenAutoFocus` do setup, `event.preventDefault()` e mandar o foco para o título do diálogo
+ou para o primeiro controle quando o passo da chave terminar de carregar, e ao trocar de passo focar o campo do
+código. Um teste de componente que abra o diálogo e confira `document.activeElement` dentro de
+`[role=alertdialog]` cobre a regressão. Devolvo para `/develop` (não corrigi: é código de produção).
 
-- App, `/pt-br/sign-up`, light 1280 px, senha de 7: "A senha deve ter pelo menos 8 caracteres" sob "Senha" e
-  sob "Confirmar senha", rótulos em vermelho, nenhuma requisição para `localhost:3002`
-  (`01-app-signup-7-ptbr-light.png`).
-- App, onboarding depois do cadastro: "Vamos configurar sua conta", "Passo 1 de 2", campo "Nome de exibição"
-  (`02-app-signup-ok-onboarding.png`).
-- App, dark 375 px: mesmas mensagens em en e es, sem rolagem horizontal
-  (`05-app-signup-{pt-br,en,es}-dark-375.png`).
-- App, light 375 px em `/en/sign-up`: "Password must be at least 8 characters" nos dois campos.
-- Web, light 1280 px nos 3 idiomas, e dark e light a 375 px (`06`, `07`, `09`, `10`, `15`).
-- Troca de senha nos 3 idiomas, dark 375 px (`12-app-security-{pt-br,en,es}-dark-375.png`); na aba
-  "Seguridad" a mensagem de 8 quebra em duas linhas dentro do card.
-- Redefinição e criação pelo admin com 7 (`13-app-reset-7-ptbr.png`, `14-admin-create-7-ptbr.png`).
-- Logout pelo menu do perfil → `/pt-br/sign-in?redirect=%2Fpt-br`; abrir `/pt-br/admin` depois disso →
-  `/pt-br/sign-in?redirect=%2Fpt-br%2Fadmin`.
+## Achado A1. Bloqueio por conta trava também o código de recuperação (negação de serviço)
 
-Fora do escopo, visto de passagem e sem ação: os botões de mostrar senha não têm nome acessível e os campos
-de senha têm como nome acessível o placeholder "••••••••"; a home da web a 1280 px mostra barra de rolagem
-horizontal. Nenhum dos dois vem deste diff.
+Medido de duas formas: um teste temporário contra o repositório com Firestore em memória (relógio controlado,
+removido depois) e, no emulador, pela API.
 
-## Lacunas herdadas: veredito
+- O verify confere `isAccountThrottled` antes de olhar o tipo de código
+  (`user-second-factor.repository.ts`, `verifyForSession`). Durante a espera, o TOTP certo **e** um código de
+  recuperação nunca usado respondem `401 AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS`. No emulador: 10 falhas em 3 logins
+  por REST (4 + 4 + 1, mais 1 de reuso), documento com `failedAttempts: 10`; no 4.º login, o TOTP certo e um
+  código de recuperação válido responderam os dois `401 AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS`.
+- Quem tem a senha precisa de duas sessões (5 erros cada, ou 4 + 4 + 2) para chegar a 10. Depois disso, basta um
+  palpite errado cada vez que a janela abre. Medido com relógio controlado: a 11.ª falha cabe aos 15 min, a 12.ª aos
+  45, e a partir da 17.ª (cerca de 32 h depois do início) cada falha renova uma espera de 24 h. Um código de
+  recuperação tentado 23 h depois do último palpite do atacante ainda foi recusado; tentado 24 h e 1 s depois, passou.
+- O contador só zera com um acerto. Trocar a senha (por exemplo pelo e-mail de redefinição) tira a senha do
+  atacante, mas não zera `failedAttempts` nem `lastFailedAt`: o dono ainda espera até 24 h. Enquanto o atacante
+  mantiver a senha, o bloqueio pode durar indefinidamente.
+- A única saída que funcionou durante o bloqueio foi desligar o fator por uma sessão já ativa e recente (medido no
+  browser: "Desativar" com código de recuperação passou com a conta em `failedAttempts: 10`). Quem não tem sessão
+  aberta não tem saída.
 
-| lacuna | veredito |
-|--------|----------|
-| Nenhum teste prova o `disabled` dos botões de cadastro durante criação e login | **fechada aqui**: `signUpFormSubmitLock.test.tsx` na app e na web |
-| O teste da web não monta DOM | **continua aberta**: a web segue sem jsdom, como define o `apps/web/CLAUDE.md`; o teste novo confere o HTML renderizado, e o clique real foi medido no navegador |
-| Mensagem cravada em pt-br no login da web | **fora de escopo** (D12 do plano) |
-| `apps/api/scripts/create-dev-admin.mjs` não aplica a política | **fora de escopo** (P4) |
-| Log de falha do Admin SDK sem motivo | fechada no `/review`; o teste roda verde na suíte da api |
-| Caminho feliz do cadastro coberto só por mock (handoff) | **fechada aqui**: medido contra o emulador |
+Opções para decidir (não implementei): isentar o código de recuperação do bloqueio por conta (ele tem 50 bits de
+entropia, contra 20 do TOTP, e já é de uso único); zerar `failedAttempts` quando a senha muda; ou limitar o bloqueio
+por conta a um teto menor quando a tentativa é de código de recuperação. A primeira opção fecha o DoS sem reabrir a
+adivinhação de TOTP.
+
+## Verificar no `/test` (lista do `review.md`)
+
+| # | item | veredito |
+|---|------|----------|
+| 1 | Corrida do mesmo código | **confirmado**. `pnpm --filter api test:emulator` com JDK 21 (`zulu-21`): `secondFactorTransactions.emulator.test.ts` passou os 2 casos (TOTP e recuperação em duas sessões ao mesmo tempo liberam uma só; um único `usedAt` gravado). Cada caso levou ~3 s, sinal de que a transação do emulador entrou em disputa e repetiu. Suíte do emulador: 14 arquivos, 322 testes. |
+| 2 | Bypass por login social | **confirmado**. Popup do Google no emulador com `qa-mfa-b`: a app foi para `/en/sign-in/second-factor?redirect=%2Fen`, sem cookie `access-token`. O ID token dessa sessão, lido do IndexedDB do Firebase, em `GET :3002/account` respondeu `401 AUTH_INVALID_TOKEN`. |
+| 3 | Bypass pela web | **confirmado**. Login na `apps/web` com `qa-mfa-a`: toast "Esta conta usa verificação em duas etapas. Entre pelo painel.", nenhum cookie além de `x-locale`, IndexedDB do Firebase vazio. |
+| 4 | Limite por sessão | **confirmado**. Cinco códigos errados no browser: os quatro primeiros mostram "Código inválido ou já usado..." no campo; o quinto volta a `/pt-br/sign-in` com o toast "Muitas tentativas erradas. Entre novamente para tentar outra vez." e o documento `session` ficou com `secondFactorFailures: 5` e `revokedReason: "second-factor"`. |
+| 5 | Limite da conta no emulador | **confirmado** (ver A1). `failedAttempts: 10` no documento; código certo respondeu `401 AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS`. |
+| 6 | Reuso | **confirmado**. O TOTP do passo já gasto, enviado por outra sessão pendente: `400 AUTH_SECOND_FACTOR_INVALID_CODE`. O mesmo para um código de recuperação já usado. |
+| 7 | Login recente | **confirmado** para "Gerar novos códigos" e "Desativar" (pt-br desktop e en 375 px escuro): aviso "Para ligar, desligar ou trocar os códigos, entre de novo na conta..." com "Entrar de novo"; o botão leva a `/pt-br/sign-in?redirect=%2Fpt-br%2Faccount%3Ftab%3Dsecurity`, e depois do login e do desafio a página voltou à aba e a regeneração passou. Fronteira medida na conta `qa-mfa-b`: com 4 min 37 s de sessão o código foi avaliado; com 5 min 6 s veio o aviso. Para "Ativar" com sessão velha vale o unitário (`accountSecondFactorPanel.test.tsx`); no browser a ativação foi feita só com sessão recente. Fiz a espera de verdade, aproveitando o intervalo para outros fluxos: o `auth_time` vem do ID token do Firebase, então não há registro no emulador para adiantar. |
+| 8 | Chave malformada no boot | **confirmado**. API com `AUTH_SECOND_FACTOR_KEY="abc"`: uma linha `[auth] second factor is DISABLED (AUTH_SECOND_FACTOR_KEY is set but is not 32 bytes of base64)...`, sem o valor no log. Com chave válida, nenhum aviso. |
+| 9 | "Cancelar e sair" | **confirmado**. Volta a `/pt-br/sign-in?redirect=%2Fpt-br`, IndexedDB do Firebase vazio, documento `session` com `revokedReason: "signed-out"`. |
+| 10 | Ativar com outra sessão aberta | **confirmado**. As duas sessões anteriores da conta ficaram com `revokedReason: "others"`; a atual ficou com `secondFactorVerifiedAt` e seguiu navegando. |
+| 11 | Download dos códigos | **confirmado no Chrome** (arquivo com 10 linhas, os mesmos 10 códigos da tela). **🔒 Firefox e Safari**: o `agent-browser` só dirige Chromium. |
+| 12 | Visual | **confirmado**, com D1 como exceção de teclado. Detalhes na seção de evidências. Esc não fecha o passo dos códigos (medido na ativação e na regeneração). |
+
+## Critérios de aceite
+
+Checklist completo em [`criterios-aceite.md`](criterios-aceite.md). Primeira rodada: 25 critérios, 22 ✅, 1 ❌, 2 🔒.
+Placar final depois do reteste: 26 critérios, 24 ✅, 0 ❌, 2 🔒 (tabela na seção "Reteste").
+
+| critério | status | meio |
+|---|---|---|
+| Sem chave, aba e login como antes | ✅ | e2e (aba sem a seção, login direto) + curl (`available: false`, `setup` → `404 AUTH_SECOND_FACTOR_UNAVAILABLE`) + rota |
+| Chave malformada avisa no boot | ✅ | e2e (log do boot) + unit (`instrumentation.test.ts`) |
+| Ativação em três passos | ✅ | e2e pt-br desktop claro e en 375 px escuro; `otpauth://totp/next-boilerplate:<email>` com `issuer`, `SHA1`, `6`, `30` e `secret` igual à chave |
+| Download e cópia | 🔒 | e2e só no Chrome; Firefox e Safari não medidos |
+| Segredo e códigos fora do Firestore | ✅ | e2e (leitura do documento no emulador: nem o segredo nem os 10 códigos aparecem) + unit |
+| Ativar encerra as outras sessões | ✅ | e2e (documentos `session`) + rota (falha do `revokeOthers`) |
+| Senha → desafio sem cookie | ✅ | e2e + curl (`sessionPOST` 401 sem `Set-Cookie`; 5 rotas com guard 401) |
+| TOTP certo e errado | ✅ | e2e (campo focado ao carregar, erro no campo, redirect respeitado, contador zerado) |
+| Mesmo código não libera duas sessões | ✅ | emulador (corrida) + e2e via API (reuso) |
+| Recuperação uma vez, qualquer formatação | ✅ | e2e (código em minúsculas aceito, contador 10 → 9, reuso recusado) |
+| Cinco erros encerram a sessão | ✅ | e2e + documento `session` |
+| Limite por conta | ✅ | e2e via API no emulador + unit (dobra e teto de 24 h) |
+| "Cancelar e sair" | ✅ | e2e + documento `session` |
+| Login social → desafio | ✅ | e2e (tela de login) + componente novo (`socialSignInSecondFactor.test.tsx`, login e cadastro) |
+| Voltar a `/sign-in` pendente → desafio | ✅ | e2e (`/es/sign-in` → `/es/sign-in/second-factor`) + hook |
+| Web com fator | ✅ | e2e |
+| Login recente | ✅ | e2e (regenerar e desligar, fronteira de 5 min) + componente (ativar) |
+| Regenerar só com TOTP | ✅ | e2e (erro no campo, sucesso com TOTP, código antigo recusado depois) + repositório |
+| Desligar com TOTP ou recuperação | ✅ | e2e (recuperação, inclusive com a conta bloqueada) |
+| Diálogos de código | ✅ | componente novo (`accountSecondFactorCodeDialog.test.tsx`) |
+| Personificação | ✅ | unit e rota apenas; não dirigido no browser |
+| Foco e teclado | ❌ | e2e: D1 |
+| Light, dark, 375 px, 3 idiomas | ✅ | e2e (ver evidências) |
+| Rate limit estrito | 🔒 | lido no `proxy.ts`; sem `ARCJET_KEY` nada é aplicado |
+| `error.code` nos 3 idiomas | ✅ | `@repo/internationalization` 67/67 |
+
+Fora da checklist, o item 5 do §8 do plano (link por e-mail → desafio) ficou **🔒 no browser**: o emulador não
+envia o e-mail e não dirigi o fluxo. O unitário `authProviderSecondFactor.test.tsx` cobre o desvio para o desafio.
+
+## Cobertura e comandos
+
+Tudo sem `--force`.
+
+| comando | resultado |
+|---|---|
+| `JAVA_HOME=<zulu-21> pnpm --filter api test:emulator` | 14 arquivos, 322 testes, todos passaram |
+| `pnpm turbo run typecheck test --filter=api --filter=app --filter=web --filter=@repo/sdk --filter=@repo/auth --filter=@repo/design-system --filter=@repo/internationalization` | 17/20 tarefas na primeira rodada; `api#test` caiu com `Timeout starting forks runner` depois de 152 arquivos e 2231 testes passarem. `pnpm --filter api test` isolado: 152/2231, saída 0. Flaky de pool, não defeito |
+| `pnpm turbo run test` (mesmos filtros, sem a api) | 10/10 tarefas. `app` 1553, `web` 347, `@repo/auth` 245, `@repo/design-system` 245, `@repo/sdk` 16, `@repo/internationalization` 67 |
+| `pnpm --filter app exec vitest run` nos dois arquivos novos | 12/12 |
+| `pnpm --filter app typecheck` | sem erro |
+| `npx biome check` nos dois arquivos novos | sem erro |
+| `JAVA_HOME=<zulu-21> pnpm test` (raiz) | `Tasks: 15 successful, 15 total`. `api` 2231, `app` 1565 (1553 + 12 novos), `api:test:emulator` 322, `web` 347, `e2e` 41, `@repo/auth` 245, `@repo/design-system` 245, `@repo/email` 234, demais pacotes verdes |
+
+### Testes criados
+
+- `apps/app/__tests__/socialSignInSecondFactor.test.tsx` (4 testes): nas telas de login e de cadastro, a recusa
+  `SecondFactorRequiredError` do login social chama `goToSecondFactor("pt-br")` sem alerta de erro nem navegação
+  pós-login; qualquer outra falha mostra o erro e não vai ao desafio. Fecha a lacuna de `SignInForm`/`SignUpFormClient`.
+- `apps/app/__tests__/accountSecondFactorCodeDialog.test.tsx` (8 testes): envio sem espaços nas pontas, campo vazio
+  não envia, `AUTH_SECOND_FACTOR_INVALID_CODE` aparece no campo com o texto traduzido e o valor fica, TOTP com 5
+  dígitos não envia, TOTP com 6 envia, resultado troca o formulário, `disabled` bloqueia a confirmação, cancelar fecha
+  sem enviar. Fecha a lacuna do `AccountSecondFactorCodeDialog`.
+
+### Decisões de custo de teste
+
+- Os dois testes novos são de componente (jsdom, mocks nas bordas). O comportamento é de UI e não depende de infra.
+- Não criei teste de emulador. O único comportamento que exige emulador (transação sob disputa) já tem
+  `secondFactorTransactions.emulator.test.ts`, que rodei. O limite por conta e o A1 são regra de repositório, provada
+  pelo teste com Firestore em memória e medida no emulador pela API; um teste de emulador a mais não provaria nada
+  novo.
+- Rotas da API tocadas (`verify`, `setup`, `enable`, `disable`, `recovery-codes`, `auth/session`): já cobertas por
+  `authSecondFactorVerifyRoute.test.ts`, `accountSecondFactorRoutes.test.ts`, `authSessionRoute.test.ts` e
+  `secondFactorPendingGuards.test.ts`, com o contrato de infra inalterado.
+- Não deixei teste que fixe o comportamento do A1: ele é um achado a decidir, e um teste afirmando o bloqueio do código
+  de recuperação cristalizaria o problema. A medição foi feita com um arquivo temporário, apagado em seguida.
+
+## Evidências e2e
+
+Ambiente: emulador (Auth, Firestore, Storage) com seed, api/app/web em `next dev`, env montada por `buildStackEnv`
+de `apps/e2e`. A chave foi gerada na hora (`openssl rand -base64 32`) e passada só ao processo da API. O TOTP foi
+calculado por um script local sobre `node:crypto` a partir da chave exibida. Prints em `test/e2e/` (descartados pelo
+`.gitignore`); o texto abaixo é a prova.
+
+- **Modo degradado** (`01`): aba Segurança com "Métodos de login", "Senha", "Sessões ativas" e "Sair de todos os
+  dispositivos", sem "Verificação em duas etapas". Login por senha foi direto a `/pt-br`.
+- **Ativação pt-br desktop claro** (`02`, `03`): diálogo "Ativar a verificação em duas etapas", chave em 8 grupos de
+  4, "Copiar chave", "Abrir no app autenticador", "Continuar". Código `000000` mostrou "Código inválido ou já usado.
+  Confira e tente de novo. (Código do erro: <id>)". Código certo abriu "Guarde seus códigos de recuperação" com 10
+  códigos, "Copiar códigos", "Baixar .txt" e a caixa "Guardei os códigos em lugar seguro"; "Concluir" ficou
+  desabilitado até marcar a caixa e foi acionado por Tab + Enter. Painel depois: "Ativada em 29 de nov. de 2026,
+  00:25" e "Códigos de recuperação restantes: 10".
+- **Ativação en 375 px escuro** (`06`, `07`): diálogo com 343 px de largura, sem rolagem horizontal
+  (`scrollWidth` do documento = 375). A chave quebra no meio de um grupo de 4 (o 7.º grupo fica partido entre duas
+  linhas), o que atrapalha a digitação manual; ver observação O3. Lista de códigos em uma coluna, legível.
+- **Desafio pt-br desktop claro** (`04`) e **es 375 px escuro** (`08`): "Confirme que é você" / "Confirma que eres
+  tú", seis caixas do código, "Verificar" como botão primário, "Usar um código de recuperação" e "Cancelar e sair"
+  como links. O botão primário é o elemento que domina a tela nos dois casos.
+- **Web** (`05`): toast "Esta conta usa verificação em duas etapas. Entre pelo painel." na própria tela de login.
+- **Aviso de login recente** (`09` pt-br claro, `12` en 375 px escuro, `13`): título do diálogo mantido, texto do
+  aviso, "Entrar de novo" primário e "Cancelar".
+- **Cinco erros** (`10`): toast de excesso de tentativas em `/pt-br/sign-in`.
+- **Painel ligado en 375 px escuro** (`11`): "Generate new codes" e "Turn off" lado a lado, sem quebra.
+- `prefers-reduced-motion`: não medido.
+
+## Observações menores
+
+- O1. Depois de 5 erros, a volta ao login usa `redirect=%2Fpt-br`, e o `redirect` original
+  (`/pt-br/account?tab=security`) se perde.
+- O2. O login na `apps/web` com fator ligado deixa um registro `session` pendente sem `revokedReason` (a web faz
+  `signOut` local, mas não chama `endSession`). Não abre nada, porque a sessão nunca foi liberada; só polui a coleção.
+  O mesmo vale para logins por REST que nunca respondem o desafio.
+- O3. A 375 px a chave de configuração quebra dentro de um grupo de 4 caracteres.
+- O4. Entrar por código de recuperação a partir de `/es/sign-in` (sem `redirect`) terminou em `/pt-br`, o idioma
+  salvo no perfil. Comportamento do destino padrão pós-login, fora deste diff.
+
+## Lacunas herdadas
+
+| lacuna (handoff/review) | veredito |
+|---|---|
+| Concorrência das transações | **fechada**: teste do emulador rodou e passou |
+| `SignInForm`/`SignUpFormClient` com `SecondFactorRequiredError` | **fechada**: `socialSignInSecondFactor.test.tsx` |
+| `AccountSecondFactorCodeDialog` sem teste próprio | **fechada**: `accountSecondFactorCodeDialog.test.tsx` |
+| Download em Firefox e Safari | **continua aberta** (só Chromium disponível) |
+| Rate limit real com `ARCJET_KEY` | **continua aberta** (exige chave real; fora do emulador) |
+| Link por e-mail no browser | **continua aberta** (unitário cobre) |
+| Personificação no browser | **continua aberta** (unitário e rota cobrem) |
 
 ## Ambiente do e2e
 
-- Portas 3000, 3001, 3002, 3003, 9099, 8080, 4001, 4400, 4500 e 9150 estavam livres no início. Nada do
-  usuário foi reutilizado.
-- 1ª subida: `pnpm --filter e2e exec playwright test tests/signUp.spec.ts`, que sobe e derruba emulador,
-  api, app e web sozinho. Portas livres ao fim.
-- 2ª subida, para a passada com `agent-browser`: `pnpm emulators` com `JAVA_HOME` apontando para o
-  `openjdk@21` do Homebrew, seed pelo `scripts/seed-emulator.mjs`, e `next dev` de api (3002), app (3000) e
-  web (3001). O ambiente de cada app saiu do `buildStackEnv` de `apps/e2e/support/stackEnv.ts`, o mesmo do
-  Playwright: ele esvazia `FIREBASE_ADMIN_*`, `GOOGLE_APPLICATION_CREDENTIALS` e a config pública do
-  Firebase, aponta para `demo-next-boilerplate` e lança erro se o alvo não for emulador. Para a web
-  acrescentei `NEXT_PUBLIC_API_URL=http://localhost:3002` e as URLs de app e web.
-- Teardown: `kill` nos PIDs guardados (os wrappers do pnpm), `SIGINT` no processo do firebase-tools e, para
-  os `next-server` filhos que sobraram presos às portas que eu abri, `lsof -ti tcp:<porta> | xargs kill`.
-  No fim, nenhuma das dez portas estava escutando e nenhum processo da rodada seguia vivo.
-- O harness temporário (script de ambiente, scripts de `curl`, logs) ficou em `/tmp` e foi apagado. Nenhum
-  arquivo temporário ficou no repositório; a sonda de duplo clique em jsdom foi criada e apagada na mesma
-  execução.
+Todas as portas estavam livres no início (3000, 3001, 3002, 3003, 9099, 8080, 4001), então subi tudo e derrubei tudo:
+emulador (`pnpm emulators` com JDK 21), `api` (três vezes: sem chave, com chave válida, com `abc`), `app` e `web`, cada
+um num grupo de processos próprio com o PID guardado. No fim encerrei cada grupo pelo PID (SIGTERM nos apps, SIGINT no
+emulador) e conferi: nenhuma das portas 3000, 3001, 3002, 3003, 9099, 8080, 9199, 4001, 4400 e 4500 ficou ocupada e
+nenhuma sessão do `agent-browser` ficou aberta. O `test:emulator` sobe e derruba os próprios emuladores. Harness
+temporário (scripts de env e de TOTP, teste de medição do A1) ficou fora do repo ou foi apagado.
 
-## Contas e dados de QA
+## Estado de dev alterado
 
-Todos no emulador (`demo-next-boilerplate`), que morreu com o processo. Nada foi criado no projeto Firebase
-de dev e nada entra no `docs/PRE-PRODUCTION.md`.
+Nada fora do emulador. Contas criadas só no emulador, que morreram com ele: `qa-mfa-a@example.com` (senha e e-mail)
+e `qa-mfa-b@example.com` (Google no emulador). A senha usada foi gerada na hora e não está em nenhum arquivo do repo;
+não há nada a acrescentar ao `docs/PRE-PRODUCTION.md`. Nenhum segredo TOTP, chave ou código de recuperação está neste
+relatório.
 
-- Criadas pela API: `qa-password-policy-api@example.com`, `qa-password-policy-api-1024@example.com`.
-- Criadas pela UI da app: `qa-password-policy-app-{1,2,3,4,5}@example.com`.
-- Criada pela UI da web: `qa-password-policy-web-1@example.com`.
-- Criada pelo admin: `qa-password-policy-admin@example.com`.
-- Contas antigas criadas por REST com 6 caracteres: `qa-password-policy-legacy-app@example.com` (senha
-  trocada para 8 no teste), `qa-password-policy-legacy-web@example.com` e
-  `qa-password-policy-legacy-del@example.com` (excluída no teste).
-- A senha de `user2@example.com` do seed mudou no teste de redefinição; o seed reconstrói o estado.
+## Reteste (rodada 2, 2026-11-29)
 
-As senhas dessas contas eram de teste e só valiam no emulador; nenhuma foi gravada aqui.
+Escopo: só o que a seção "Retorno do `/test` (rodada 1)" do `review/review.md` mudou. Mesmo ambiente da primeira
+rodada: portas livres, emulador com JDK 21, `api` com chave gerada na hora e `app`, env por `buildStackEnv`. Conta nova
+no emulador: `qa-mfa-d@example.com`, criada pelo cadastro da app; o fator foi ligado pela API com um login recente.
 
-## Roteiro manual
+### A1: código de recuperação passa durante a espera
 
-Para repetir com o emulador (`pnpm emulators`, depois `pnpm seed`, depois api, app e web):
+Medido no emulador, pela API, com 10 falhas de TOTP em três logins (4 + 4 + 2):
 
-1. `/pt-br/sign-up` na app, e-mail novo, senha de 7 → mensagem de 8 nos dois campos, nada sai para a API.
-2. Mesma tela, senha de 8 igual nos dois campos → onboarding passo 1.
-3. Repetir o e-mail → toast "Este e-mail já está em uso.".
-4. `/en/sign-up` e `/es/sign-up` na web com `a@b` e senhas diferentes → mensagens no idioma da rota.
-5. Criar uma conta com 6 caracteres por REST no emulador (`accounts:signUp?key=demo-key`), entrar na app, ir
-   em Conta → Segurança e trocar informando a atual de 6 e uma nova de 7 (recusa) e depois de 8 (aceita).
-6. Com outra conta de 6, Conta → Privacidade → Excluir minha conta com a senha de 6.
-7. `curl` com senha de 7 em `/auth/sign-up`, `/auth/password/reset`, `/account/password` e `/users` →
-   `400 AUTH_PASSWORD_TOO_SHORT`.
+- documento `userSecondFactor`: `failedAttempts: 10`;
+- 4.º login, TOTP certo: `401 AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS` (a espera continua valendo para o app);
+- mesmo login, código de recuperação válido: `200 {"verified": true}`, e `GET /account` com o mesmo bearer passou a
+  responder `200`;
+- documento depois: `failedAttempts: 0`, `lastFailedAt: null`.
 
-## Cross-check
+Numa segunda volta até `failedAttempts: 10`, um código de recuperação inexistente respondeu
+`400 AUTH_SECOND_FACTOR_INVALID_CODE` e o documento continuou em `failedAttempts: 10`, sem renovar `lastFailedAt`:
+a recuperação errada não alimenta o contador da conta.
 
-- `apps/app` × `apps/web`: cadastro nas duas; login com senha de 6 nas duas.
-- Comum × admin: criação de usuário como admin (201), como comum (403), sem credencial (401). Impersonação
-  não muda nesta fatia e não foi percorrida.
-- `subscription` × `simple`: sem relação com a política de senha; a passada rodou em `subscription`.
-- Mobile × desktop e light × dark: medidos nas telas de cadastro e de troca de senha.
-- Idiomas: pt-br, en e es no cadastro das duas front-ends e na troca de senha; redefinição e admin em pt-br.
+Veredito: **corrigido**. O cenário da rodada 1 (dono preso por 24 h a cada palpite) não se reproduz para quem guarda
+os códigos de recuperação.
 
-## Follow-ups
+### Redefinir e trocar a senha zeram a espera
 
-- A decisão do `/review` sobre o reenvio depois de login falho continua em (a). A medida mostra a pessoa
-  diante de um toast de e-mail em uso, sem link direto para o login; se isso incomodar, (b) resolve e pede
-  teste próprio.
-- Dois cliques no mesmo tick disparam duas criações (a segunda recusada pela API). Hipótese de correção: uma
-  trava síncrona no `onSubmit` que ignore o envio enquanto `createAccount.isPending`. Não medida.
+- **Redefinição pelo e-mail**, com a conta em `failedAttempts: 10` e o TOTP certo ainda recusado com
+  `401 AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS`: pedi o código de redefinição ao emulador do Auth, chamei
+  `POST /auth/password/reset` com uma senha nova (`200 {"confirmed": true}`) e o documento foi a
+  `failedAttempts: 0`, `lastFailedAt: null`. A senha antiga passou a dar `INVALID_PASSWORD`; com a senha nova, o
+  TOTP certo respondeu `200` no primeiro envio, sem esperar. Nenhuma linha `second-factor-failures-reset-failed` no
+  log da API.
+- **Troca logada**: de volta a `failedAttempts: 10`, `POST /account/password` numa sessão ativa respondeu
+  `200 {"confirmed": true}` e o documento voltou a `failedAttempts: 0`, `lastFailedAt: null`.
+
+Veredito: **confirmado** nos dois caminhos.
+
+### D1: foco ao abrir o diálogo de ativação
+
+Medido no browser (Chrome), pt-br:
+
+- **Desktop claro**: foco em "Ativar", Enter. Logo depois (300 ms, chave ainda carregando) o foco está no `H2`
+  "Ativar a verificação em duas etapas", dentro do `alertdialog`, com `tabindex="-1"`, e continua lá depois da chave
+  carregar. Sete Tabs seguidos passam só por "Copiar chave", "Abrir no app autenticador", "Cancelar", "Continuar" e
+  voltam a "Copiar chave"; Shift+Tab também fica dentro. O controle focado mostra o anel de foco de 3 px
+  (`:focus-visible` verdadeiro). O título não ganha anel, o que é esperado para foco programático.
+- **375 px escuro**: mesmo resultado. Foco no título, diálogo com 343 px e documento com 375 px (sem rolagem
+  horizontal), primeiro Tab em "Copiar chave", anel visível no botão.
+
+Veredito: **corrigido**. Não repeti os três idiomas: a mudança não tocou texto.
+
+### Teste que quebrou com a correção do A1 (corrigido aqui)
+
+O primeiro `pnpm test` da raiz desta rodada caiu em `apps/api/__tests__/accountAuditTrail.test.ts`, que nem carregava:
+`No "getFirestoreAdmin" export is defined on the "@repo/auth/server" mock`. A rota de troca de senha passou a importar
+`second-factor-failures`, que puxa o repositório do fator e o banco, e esse teste (de auditoria, não de segundo fator)
+não mockava o helper. Falha determinística, não o flaky de pool. Por ser arquivo de teste, corrigi: o teste ganhou
+`vi.mock("@/(shared)/lib/second-factor-failures", () => ({ clearSecondFactorFailures: vi.fn() }))`, no mesmo formato
+de `accountPasswordRoute.test.ts`. Isolado: 13/13. Nenhum outro teste importa as rotas de senha sem esse mock.
+
+### Gates do reteste
+
+| comando | resultado |
+|---|---|
+| `JAVA_HOME=<zulu-21> pnpm test` (raiz, 1.ª vez) | falhou: `api#test` com 1 arquivo sem carregar (acima), 2224 testes passando |
+| `JAVA_HOME=<zulu-21> pnpm test` (raiz, depois da correção) | `Tasks: 15 successful, 15 total`. `api` 2237, `app` 1566, `api:test:emulator` 322, `web` 347, demais pacotes iguais à rodada 1 |
+| `pnpm --filter api typecheck` e `pnpm --filter app typecheck` | sem erro |
+| `npx biome check apps/api/__tests__/accountAuditTrail.test.ts` | sem erro |
+
+### Placar final dos critérios
+
+| critério | status | meio |
+|---|---|---|
+| Limite por conta só para o código do app | ✅ | emulador via API (reteste) + repositório |
+| Trocar ou redefinir a senha zera a espera | ✅ | emulador via API (reteste) + rota |
+| Foco e teclado nos diálogos | ✅ | e2e (reteste, desktop claro e 375 px escuro) + componente |
+| Download e cópia | 🔒 | só Chrome |
+| Rate limit estrito | 🔒 | depende de `ARCJET_KEY` |
+| Os outros 21 critérios | ✅ | como na primeira rodada |
+
+26 critérios: 24 ✅, 0 ❌, 2 🔒.
+
+### Ambiente e dados do reteste
+
+Subi emulador, `api` e `app` (a `web` não entrou: nada do reteste passa por ela), cada um com o PID do grupo guardado,
+e derrubei os três pelo PID no fim. Conferido: 3000, 3001, 3002, 3003, 9099, 8080, 9199, 4001, 4400 e 4500 livres, e
+nenhuma sessão do `agent-browser` aberta. Conta criada só no emulador e morta com ele: `qa-mfa-d@example.com` (também
+`qa-mfa-c@example.com`, criada só no Auth do emulador e descartada por não ter perfil). Senhas, chave, segredo TOTP e
+códigos foram gerados na hora, ficaram fora do repo e foram apagados. Prints de apoio em `test/e2e/20-*` e `21-*`.

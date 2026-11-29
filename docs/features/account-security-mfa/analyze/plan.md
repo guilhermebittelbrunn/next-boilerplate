@@ -1,589 +1,800 @@
-# Plano: política de senha (fatia 1 de `account-security-mfa`)
+# Plano: segundo fator (TOTP) com códigos de recuperação, ligado por configuração
 
-- **Spec:** [`specs/account-security-mfa.md`](../../../../specs/features/account-security-mfa.md), com o bloco "Reescopo que o `/analyze` deve aplicar" (auditoria de 2026-09-26).
-- **Fatia:** só o item 4 do corte, a política de senha. Lista de sessões, logout local, encerramento seletivo e segundo fator ficam para fatias seguintes da mesma spec.
-- **Rodada:** autônoma (`/cycle`). As decisões tomadas sem perguntar estão na seção 13, cada uma com a alternativa descartada.
+> Spec: [`specs/features/account-security-mfa.md`](../spec.md), fatia 3 (itens 5 e 6 do
+> corte). As fatias 1 (política de senha) e 2 (sessões) já foram entregues. O histórico da fatia 1, que ocupava esta
+> pasta, foi movido para [`password-policy/`](../password-policy/STATE.md); a fatia 2 vive em
+> [`docs/features/account-active-sessions/`](../../account-active-sessions/STATE.md).
+>
+> Plano feito em rodada autônoma do `/cycle`. Ninguém foi consultado; cada decisão tomada sem perguntar está na seção
+> "Perguntas em aberto", com a opção adotada e o porquê.
 
----
+## Resumo da decisão central
+
+O segundo fator é **TOTP implementado na própria API**, com `node:crypto` e nenhuma dependência nova, e não o TOTP do
+Firebase/Identity Platform. A API passa a guardar, no registro de sessão que a fatia 2 já consulta a cada requisição, se
+aquela sessão ainda deve o segundo fator. Enquanto deve, a API recusa tudo, exceto as rotas do desafio, e o front-end
+não consegue gravar o cookie de sessão, porque `sessionPOST` pergunta à API antes de escrever. O controle mora no
+servidor, cobre todas as entradas de login (senha, Google/GitHub/Microsoft, link por e-mail, app e web) e funciona sob o
+emulador.
+
+A feature liga com uma única variável na `apps/api`, `AUTH_SECOND_FACTOR_KEY` (32 bytes em base64), que também é a chave
+que cifra os segredos TOTP guardados. Vazia ou ausente, nada muda: o painel não aparece, nenhuma sessão é marcada como
+pendente e o login é o de hoje.
+
+O custo dessa escolha é um risco residual que o TOTP nativo não teria, descrito em 6.3 e na pergunta P1: quem tem só a
+senha ainda obtém um ID token do Firebase e pode usar a REST do Identity Toolkit contra o registro da conta (trocar a
+senha, apagar a conta). Não alcança dado nenhum, porque Firestore e Storage negam todo cliente e a API recusa a sessão,
+mas pode trancar o dono fora do login.
+
+# Etapa 1. Análise
 
 ## 1. Contexto
 
-### 1.1 Resumo
+**Problema.** A conta vale o que vale a senha (ou a conta do provedor social). Não há segundo fator. A spec pede um
+segundo fator **opcional**, que o usuário liga por conta própria, exigido em todo login enquanto ligado, e entregue
+**junto** com códigos de recuperação, porque sem eles quem perde o celular vira fila de suporte.
 
-Toda senha **definida** no produto (cadastro na `apps/app` e na `apps/web`, redefinição por link, troca na área de conta e criação de usuário pelo admin) passa a exigir no mínimo 8 caracteres, sem regra de composição, com a regra validada na borda da `apps/api` e declarada num único lugar (`@repo/shared`). O login e a confirmação da senha atual continuam aceitando as senhas de 6 e 7 caracteres que já existem.
+**Objetivo desta fatia (itens 5 e 6 do corte).**
 
-### 1.2 Por que agora
+1. Na aba Segurança da conta, o usuário liga o segundo fator: lê o segredo num app autenticador, confirma com um código
+   de 6 dígitos e recebe 10 códigos de recuperação, mostrados uma única vez.
+2. Com o fator ligado, todo login novo para numa tela de desafio. Ele entra com o código do app ou com um código de
+   recuperação, que só vale uma vez.
+3. Ele pode desligar o fator e gerar novos códigos de recuperação, e as duas ações pedem um código válido.
+4. Sem `AUTH_SECOND_FACTOR_KEY`, a app sobe, o build passa, a aba Segurança fica como hoje e o login também.
 
-- ASVS 5.0 L1 pede senha com pelo menos 8 caracteres e sem regra de composição (6.2.1 e 6.2.5), e pede que o usuário possa colar e usar gerenciador de senha (6.2.6 e 6.2.7). Fonte: [`specs/research/compliance-trust-baseline.md`](../../../../specs/reference/research/compliance-trust-baseline.md), linhas 208-210, dentro da validade (`revalidate_after: 2027-08-21`).
-- WCAG 2.2, critério 3.3.8: nada de CAPTCHA, de bloquear colar ou de exigir memorizar sequência de símbolos. Um mínimo de tamanho sem composição respeita isso.
-- Hoje o mínimo é 6 e está declarado 11 vezes (`git grep "MIN_PASSWORD_LENGTH ="` em `apps/` e `packages/`, conferido nesta análise):
+**Fora de escopo (da spec, mantido).** Passkeys/WebAuthn, SMS, MFA obrigatório por política (admins ou fork inteiro),
+reautenticação para ações sensíveis, alerta de novo dispositivo, bloqueio por tentativa no login de senha.
 
-| camada | arquivo:linha | o que a senha ali faz |
-|--------|---------------|-----------------------|
-| `apps/api` | `(shared)/validation/auth.schema.ts:6` | nova senha na redefinição (`:20`) |
-| `apps/api` | `(shared)/validation/account.schema.ts:8` | senha atual (`:42-45`, `:57-60`) e nova senha (`:46`) |
-| `apps/api` | `(shared)/validation/user-admin.schema.ts:4` | senha do usuário criado pelo admin (`:9`), sem teto |
-| `apps/app` | `sign-up/validations/signUpSchema.ts:6` | cadastro |
-| `apps/app` | `reset-password/validations/resetPasswordSchema.ts:6` | redefinição |
-| `apps/app` | `sign-in/validations/signInSchema.ts:6` | login |
-| `apps/app` | `admin/(pages)/users/(validations)/userFormSchema.ts:7` | criação pelo admin |
-| `apps/app` | `account/(validations)/accountFormSchema.ts:9` | senha atual (`:87`) e nova senha (`:91`), com a **mesma** mensagem |
-| `apps/app` | `account/(validations)/accountDeletionSchema.ts:6` | senha atual na exclusão de conta |
-| `apps/web` | `sign-up/validations/signUp.ts:3` | cadastro, mensagem em pt-br cravada (`:12`, `:18`) |
-| `apps/web` | `sign-in/validations/signInSchema.ts:3` | login, mensagem em pt-br cravada (`:9`) |
+**Fora de escopo (decidido aqui, ver perguntas).** QR code na tela de ativação (exige dependência nova, P3); desafio na
+própria landing `apps/web` (P4); reset do segundo fator pelo admin (P5); painel na área admin (P6).
 
-### 1.3 O risco que a auditoria pediu para resolver
+**Corte de MVP.** O menor corte que entrega o valor sem criar fila de suporte: TOTP + 10 códigos de recuperação + desligar
++ regenerar códigos. Sem QR, sem reset pelo admin.
 
-O cadastro das duas front-ends vai do navegador direto ao Firebase: `SignUpFormClient.tsx:112` (app) e `sign-up-form-client.tsx:41` (web) chamam `useAuth().signUp`, cuja mutation (`packages/auth/provider.tsx:358-363`) executa `createUserWithEmailAndPassword` (`packages/auth/client.ts:161-164`). Nenhum servidor nosso vê a senha, então validar só no formulário é o anti-padrão da regra de ouro 4.
+**Apps impactados.** `apps/api` (núcleo), `apps/app` (tela de desafio e painel), `apps/web` (só reconhece a recusa e
+avisa), `packages/auth` (estado de sessão "segundo fator pendente"), `packages/sdk` (ações e mapeamento da recusa),
+`packages/internationalization`.
 
-O que já existe e muda a conta:
+**Área do painel.** Comum (aba Segurança da conta). **Modo de produto:** ambos. **Depende de plano:** não.
 
-- **Já existe uma rota de cadastro na API, sem uso e sem validação.** `apps/api/app/(routes)/auth/sign-up/route.ts` lê o body cru (`:14`), não passa por Zod, responde erro fora do contrato (`{ error: e.message }`, `:29` e `:41-44`) e está na lista de rate limit do proxy (`apps/api/proxy.ts:46`). Nenhum front a chama (`git grep "auth/sign-up" packages/sdk` vazio). Qualquer pessoa pode criar conta por ela hoje com senha de 6 caracteres, então ela precisa da política de qualquer jeito.
-- **A redefinição, a troca e a criação pelo admin já passam pela API**: `auth/password/reset/route.ts:21`, `account/password/route.ts:24`, `users/route.ts:42`. Basta a regra chegar nos schemas deles.
-- **Precedente de front chamando a API antes de adotar a sessão no cliente**: o login com Google da `apps/app` (`apps/app/shared/lib/googleSignInApi.ts:21-60`).
+### 1.1 Fontes
 
-O que o Firebase oferece, com fonte (Firebase developer knowledge, consultado em 2026-09-26):
+| Fonte | O que diz | Coletado |
+|-------|-----------|----------|
+| Spec `account-security-mfa.md` | corte, armadilha dos códigos de recuperação, custo do GCIP "não confirmado", notas para a fatia 3 | 2026-11-28 |
+| [firebase.google.com/docs/auth/web/totp-mfa](https://firebase.google.com/docs/auth/web/totp-mfa) | TOTP só depois do upgrade para "Firebase Authentication with Identity Platform"; "MFA requires email verification"; liga por `projectConfigManager().updateProjectConfig({ multiFactorConfig })` (Admin SDK ≥ 11.6.0); custom token não suporta MFA | 2026-11-28 |
+| [firebase.google.com/docs/emulator-suite/connect_auth](https://firebase.google.com/docs/emulator-suite/connect_auth) | o emulador documenta MFA **por SMS**; TOTP não é mencionado | 2026-11-28 |
+| [firebase.google.com/pricing](https://firebase.google.com/pricing) | Identity Platform: 50 mil MAU sem custo (Spark e Blaze), acima disso "Google Cloud pricing"; não traz preço de MFA nem o preço por MAU | 2026-11-28 |
+| [cloud.google.com/identity-platform/pricing](https://cloud.google.com/identity-platform/pricing) | não foi lido: a página veio truncada | 2026-11-28 |
 
-- **Password policy do Firebase exige o upgrade para Firebase Authentication with Identity Platform** (doc `identity-platform/docs/password-policy`). A doc não diz se o emulador de Auth aplica a política.
-- **Desligar o cadastro pelo cliente** (`auth/admin-restricted-operation`) também é recurso do Identity Platform.
-- **Custo do upgrade** (doc `firebase.google.com/docs/auth`): no plano Spark o projeto passa a ter teto de 3.000 usuários ativos por dia; no Blaze, 50 mil MAU sem custo e depois US$ 0,0025 a 0,0055 por MAU. Não é serviço pago no tamanho de um MVP, mas exige cartão ou impõe teto de DAU, e cada fork herda a decisão.
-- **Limite de criação de conta** (doc `firebase.google.com/docs/auth/limits`): 100 contas por hora **por IP**. Isso pesa na escolha de como a API cria a conta (seção 13, D4).
+Nenhuma nota nova foi gravada em `specs/reference/research/`: o preço do Identity Platform deixou de decidir a fatia,
+porque a abordagem adotada não usa o serviço. A pergunta P1 registra que a alternativa nativa precisa dessa nota se um
+dia for reconsiderada.
 
-**Caminho escolhido, sem serviço pago e sem dependência nova:** o cadastro das duas front-ends passa pela rota `POST /auth/sign-up` da API, endurecida com Zod e com a política. A API cria a conta pelo Admin SDK e o front entra em seguida com `signIn` (e-mail e senha no cliente, como o login de hoje). O caminho direto (`createUserWithEmailAndPassword`) sai do código.
+### 1.2 As duas abordagens
 
-**O que continua aberto e está declarado:** a chave web do Firebase é pública, então quem chamar `identitytoolkit.googleapis.com/v1/accounts:signUp` na mão ainda cria conta com 6 ou 7 caracteres. O prejuízo fica com quem faz isso, que enfraquece a própria conta fora do produto. Fechar esse caminho exige Identity Platform e vira pergunta (seção 12, P1) e declaração no `docs/PRE-PRODUCTION.md`.
+| | **A. TOTP nativo do Firebase (Identity Platform)** | **B. TOTP próprio na API (adotada)** |
+|---|---|---|
+| Infra | upgrade do projeto para Identity Platform + ligar TOTP por Admin SDK (provisionamento, fora do mandato do ciclo) | nenhuma; uma env com chave gerada localmente |
+| Custo | 0 até 50 mil MAU; acima, preço por MAU não confirmado | zero |
+| Dependência nova | nenhuma | nenhuma (`node:crypto`) |
+| Emulador | TOTP não documentado no emulador → sem teste no CI nem no `/test` | funciona igual sob o emulador |
+| Códigos de recuperação | **o Firebase não tem**; teria de ser construído do mesmo jeito, e usar um código exigiria a API desinscrever o fator sem ter visto o primeiro fator concluir | parte do mesmo modelo |
+| Pré-requisito da conta | e-mail verificado | nenhum (conta só social também liga) |
+| Força | não emite ID token antes do segundo fator; nada passa | o Firebase emite o ID token com o primeiro fator; a API recusa a sessão. Resta o risco da REST do Identity Toolkit (6.3) |
+| Raio no código | `packages/auth/client.ts` (resolver de `auth/multi-factor-auth-required`), três telas, rotas de inscrição no cliente | registro de sessão, uma rota de desafio, painel |
 
-### 1.4 Objetivos
-
-1. Uma fonte da regra: `PASSWORD_MIN_LENGTH = 8`, `PASSWORD_MAX_LENGTH = 1024` e `EXISTING_PASSWORD_MIN_LENGTH = 6` em `@repo/shared`, consumidos pelas três camadas. Zero `const MIN_PASSWORD_LENGTH` sobrando.
-2. A regra vale na borda da API para cadastro, redefinição, troca e criação pelo admin, com `error.code` próprio (`AUTH_PASSWORD_TOO_SHORT`) traduzido nos 3 idiomas.
-3. Cadastro das duas front-ends pela API, sem caminho direto ao Firebase no código.
-4. Mensagens de validação com o número novo nos 3 idiomas; a mensagem do cadastro da `apps/web` sai do código e vai para o dicionário.
-5. Quem já tem senha de 6 ou 7 caracteres continua entrando, trocando a senha e excluindo a conta.
-
-### 1.5 Fora do escopo
-
-- Itens 2, 3 e 5 da spec (sessões, logout local, encerramento seletivo, segundo fator).
-- Checagem contra as 3.000 senhas mais comuns (ASVS 6.2.4): pergunta P2.
-- Verificação contra base de senhas vazadas: a spec põe fora do corte (depende de serviço externo).
-- Troca forçada das senhas curtas que já existem: pergunta P3.
-- `apps/api/scripts/create-dev-admin.mjs` (script `.mjs` que não importa TypeScript): pergunta P4.
-- A mensagem em pt-br cravada do login da `apps/web` (`sign-in/validations/signInSchema.ts:3` e `:9`): a spec registra como achado lateral fora do escopo. O arquivo só troca a constante.
-- `autoComplete="new-password"` nos campos de senha nova: ajuda o gerenciador a sugerir senha, mas acrescentá-lo na redefinição, na troca e na criação pelo admin mexe em três componentes que esta fatia não toca por outro motivo. Fica como achado.
-- Identity Platform (password policy ou cadastro desligado no cliente): pergunta P1.
-
-### 1.6 Corte de MVP
-
-A menor fatia que entrega o sinal de pronto "uma senha fraca é recusada no cadastro e na troca, com mensagem traduzida nos 3 idiomas, sem CAPTCHA e sem impedir colar" é: constante compartilhada + schemas das três camadas + cadastro pela API + copy. Tudo prova-se com teste unitário e de rota, e o fluxo de ponta a ponta roda sob o emulador.
-
-### 1.7 Apps impactados, área, modo
-
-| item | resposta |
-|------|----------|
-| Apps | `packages/shared`, `packages/sdk`, `apps/api`, `packages/auth`, `apps/app`, `apps/web`, `packages/internationalization`, `docs/` |
-| Área do painel | pública (cadastro, redefinição), comum (troca de senha, exclusão), admin (criação de usuário) |
-| Modo `subscription` × `simple` | igual nos dois. No `simple` o usuário comum se cadastra pela `apps/web`, que ganha a mesma mudança |
-| Depende de plano | não |
-| Env nova | nenhuma |
-| Dependência nova | nenhuma |
-
----
+**Por que B, pela escada.** A spec manda que tudo seja opt-in e que nenhum fork pague pelo que não usa (item 6 e
+"Riscos"). A política do ciclo proíbe serviço pago e provisionamento sem relatório, e exige modo degradado testado. A
+abordagem A falha em três pontos concretos: precisa de provisionamento, não tem teste possível sob o emulador e não
+resolve os códigos de recuperação, que a spec põe como condição. A abordagem B atende tudo isso e reaproveita a peça que
+a fatia 2 deixou pronta: a consulta ao registro de sessão em toda requisição (`resolve-api-actor.ts:57-79`). **A
+descartada fica registrada como caminho de endurecimento (P1).**
 
 ## 2. Dados (Firestore)
 
-N/A para a forma do documento. Nenhum campo novo, nenhuma consulta nova, nenhum índice, nenhuma regra.
+### 2.1 Coleção nova `userSecondFactor`
 
-Uma mudança de momento: o perfil (`user`) passa a nascer na rota de cadastro (`createDefaultUserProfile`, `apps/api/(shared)/lib/user-merge.ts:48-57`) em vez de nascer na primeira leitura de `/auth/me` (`user-merge.ts:22-24`). A forma do documento é a mesma (`type: COMMON`, `reference_id`, `onboarding` no primeiro passo), e a leitura preguiçosa continua lá para contas criadas pelo Google. A rota já desfaz a conta do Auth se o perfil falhar (`sign-up/route.ts:34-45`).
+Um documento por conta, id `encodeURIComponent(uid)` (mesma regra de `sessionDocId`, `session-key.ts:20-23`). Nunca sai
+pela API como está: o DTO público é outro (seção 3).
 
----
+| campo | tipo | default | null? | por quê |
+|-------|------|---------|-------|---------|
+| `uid` | string | - | não | dono |
+| `secret` | `{ iv, tag, data }` (base64) | `null` | sim | segredo TOTP ativo, cifrado com AES-256-GCM, AAD = uid |
+| `pendingSecret` | `{ iv, tag, data }` | `null` | sim | segredo gerado na ativação, ainda não confirmado |
+| `pendingCreatedAt` | Timestamp | `null` | sim | o pendente expira em 10 min |
+| `enabledAt` | Timestamp | `null` | sim | `!= null` ⇔ fator ligado |
+| `lastUsedStep` | number | `null` | sim | último passo de 30 s aceito; recusa reuso do mesmo código |
+| `recoveryCodes` | `{ hash: string; usedAt: Timestamp \| null }[]` | `[]` | não | HMAC-SHA256 de cada código; uso único |
+| `recoveryCodesGeneratedAt` | Timestamp | `null` | sim | mostrado no painel |
+| `createdAt` / `updatedAt` | Timestamp | agora | não | padrão do repo |
+| `deletedAt` | Timestamp | `null` | sim | padrão do `BaseRepository`; desligar **apaga** o documento (não há o que preservar) |
 
-## 3. Contrato (`@repo/sdk`)
+### 2.2 Campos novos no registro `session` (fatia 2)
 
-Uma ação nova em `packages/sdk/src/actions/auth/action.ts`, registrada no `Client` como parte de `authApi` (`packages/sdk/src/client/index.ts:28`, nada a registrar além disso). Contexto: nenhum (rota pública, anterior à sessão).
+| campo | tipo | default | por quê |
+|-------|------|---------|---------|
+| `secondFactorRequired` | boolean | ausente = `false` | gravado na criação do registro quando a conta tem fator ligado |
+| `secondFactorVerifiedAt` | Timestamp | `null` | sessão liberada |
+| `secondFactorFailures` | number | `0` | tentativas erradas no desafio desta sessão |
+
+São dois campos e não um status de propósito: `createSeen` grava com `merge` (`session.repository.ts:111-126`), e uma
+requisição paralela que crie o registro depois da verificação regravaria `"pending"` por cima de `"verified"`. Com
+`secondFactorRequired: true` + `secondFactorVerifiedAt`, a escrita atrasada não apaga a liberação.
+
+O motivo de revogação ganha o valor `"second-factor"` (`REVOKED_REASONS`, `session.mapper.ts:38-42`), para a sessão
+encerrada por excesso de tentativas.
+
+### 2.3 Consultas
+
+Só leituras por id (`findById`) e transações sobre um documento. Nenhum índice novo, nenhuma consulta com `orderBy`. O
+limite do `BaseRepository` não pesa.
+
+### 2.4 Dados existentes
+
+Nenhuma migração. Registros de sessão antigos não têm `secondFactorRequired` e leem como `false`. Contas sem documento
+em `userSecondFactor` têm o fator desligado.
+
+### 2.5 Ciclo de vida da conta
+
+- Exclusão de conta: `account-erasure.ts` ganha `userSecondFactorRepository.purgeByUid(uid)` ao lado das purgas de
+  sessão (`:231`) e de código de verificação (`:238`).
+- Exportação de dados: o segredo e os hashes **não** entram. Conferir no `/develop` que `account-export.ts` monta a
+  exportação por lista explícita de coleções; se montar, não muda nada.
+- `firestore.rules` nega todo cliente (`firestore.rules:32`); a coleção nova herda isso.
+
+## 3. Contrato `@repo/sdk`
+
+Contexto `common` (conta própria) e `auth` (desafio, sem guard de painel).
 
 ```ts
-export type SignUpRequest = {
-    email: string;
-    password: string;
+// packages/sdk/src/types/account/... (junto dos tipos de sessão)
+export type AccountSecondFactorStatusDTO = {
+    available: boolean;              // a API tem a chave configurada
+    enabled: boolean;
+    enabledAt: string | null;
+    recoveryCodesRemaining: number;  // 0 quando desligado
+    recoveryCodesGeneratedAt: string | null;
 };
-
-/** Carries no account data: the caller signs in right after with the same credentials. */
-export type AuthAccountCreated = { created: true };
-
-async signUp(body: SignUpRequest): Promise<AuthAccountCreated> {
-    const { data } = await this.client.request<Response<AuthAccountCreated>>({
-        url: "/auth/sign-up",
-        method: "POST",
-        data: body,
-    });
-    return data.data;
-}
+export type AccountSecondFactorSetupDTO = {
+    secret: string;                  // base32, para digitar no app
+    otpauthUri: string;              // otpauth://totp/<issuer>:<email>?secret=...&issuer=...
+    expiresAt: string;
+};
+export type AccountSecondFactorCodeRequest = { code: string };       // TOTP (6 dígitos) ou código de recuperação
+export type AccountRecoveryCodesDTO = { recoveryCodes: string[] };   // mostrados uma única vez
+export type AuthSecondFactorVerifyRequest =
+    | { code: string; recoveryCode?: never }
+    | { recoveryCode: string; code?: never };
+export type AuthSecondFactorVerified = { verified: true };
 ```
 
-Segue a forma de `AuthActionRequested` e `AuthActionConfirmed` (`action.ts:48-50`). Nenhum consumidor quebra: a rota não tinha cliente.
+Ações novas:
 
----
+| ação | método/rota | onde |
+|------|-------------|------|
+| `account.secondFactorStatus()` | `GET /account/second-factor` | `actions/account/action.ts` |
+| `account.startSecondFactorSetup()` | `POST /account/second-factor/setup` | idem |
+| `account.enableSecondFactor(body)` | `POST /account/second-factor/enable` → `AccountRecoveryCodesDTO` | idem |
+| `account.disableSecondFactor(body)` | `POST /account/second-factor/disable` | idem |
+| `account.regenerateRecoveryCodes(body)` | `POST /account/second-factor/recovery-codes` → `AccountRecoveryCodesDTO` | idem |
+| `authApi.verifySecondFactor(body)` | `POST /auth/second-factor/verify` | `actions/auth/action.ts` |
+
+`sessionAuthority` (`packages/sdk/src/client/sessionAuthority.ts:46-59`) passa a devolver
+`"second-factor-required"` quando a API responde `401 AUTH_SECOND_FACTOR_REQUIRED`, ao lado de
+`isSessionRevokedError` (`:9-20`). **Quem quebra:** ninguém; `SessionStanding` ganha um membro e o único `switch` sobre
+ele é `refuseRevokedSession` (`session-routes.ts:62-79`), ajustado na mesma fatia.
 
 ## 4. API (`apps/api`)
 
-### 4.1 Rotas tocadas
+### 4.1 Peças puras (`(shared)/lib`)
 
-| rota | guard | o que muda |
+- `totp.ts`: RFC 6238 sobre `createHmac("sha1")`, 6 dígitos, passo de 30 s, aceita o passo atual e um de cada lado.
+  `generateTotpSecret()` (20 bytes de `randomBytes`), `encodeBase32`/`decodeBase32` (RFC 4648, ~25 linhas),
+  `buildOtpauthUri({ issuer, account, secret })`, `matchTotpStep(secret, code, now): number | null` (devolve o passo
+  que casou, para o controle de reuso). Comparação com `timingSafeEqual`.
+- `second-factor-key.ts`: lê `env.AUTH_SECOND_FACTOR_KEY`, decodifica base64 e exige 32 bytes. Valor malformado conta
+  como ausente e registra `logEvent("auth", "second-factor-key-invalid")` uma vez. Exporta `isSecondFactorAvailable()`,
+  `sealSecret(uid, secret)` / `openSecret(uid, sealed)` (AES-256-GCM, IV de 12 bytes, AAD = uid) e
+  `hashRecoveryCode(code)` (HMAC-SHA256 com subchave derivada por `hkdfSync("sha256", key, "", "recovery-codes", 32)`).
+- `recovery-codes.ts`: `generateRecoveryCodes()` gera 10 códigos `XXXXX-XXXXX` num alfabeto base32 sem `0/O/1/I`
+  (50 bits cada); `normalizeRecoveryCode()` tira espaço e hífen e põe em maiúsculas.
+- `second-factor.ts`: regra de decisão pura, no molde de `evaluateAttempt` da verificação por e-mail
+  (`email-verification-code.repository.ts:140-177`): `evaluateSecondFactorAttempt(record, input, now)` →
+  `{ status: "verified", via: "totp" | "recovery", step?, codeIndex? } | { status: "invalid" }`.
+
+Por que HMAC e não SHA-256 puro nos códigos de recuperação: 50 bits com hash rápido é quebrável offline em escala de
+dias com GPU. Com a chave fora do banco, um vazamento do Firestore não basta.
+
+### 4.2 Estado da sessão
+
+`session-tracker.ts`:
+
+- `trackSession` (`:106-136`) passa a responder `"active" | "revoked" | "second-factor-required"`.
+- Registro conhecido: `record.secondFactorRequired && !record.secondFactorVerifiedAt` → `"second-factor-required"`.
+  Não consulta mais nada.
+- Registro novo (`recordNewSession`, `:73-95`): **só quando `isSecondFactorAvailable()`**, lê
+  `userSecondFactor/<uid>`; com `enabledAt`, grava `secondFactorRequired: true` e responde
+  `"second-factor-required"`. A leitura acontece uma vez por sessão, não por requisição.
+- **Falha fechada só onde importa.** Hoje uma falha de leitura deixa passar (`:116-119`), com o argumento de que o guard
+  lê o perfil logo depois. Para o segundo fator isso vira brecha, então: se a leitura de `userSecondFactor` falhar, o
+  registro não é criado e a resposta é `"second-factor-required"`. Sem a chave, essa leitura nem acontece, então forks
+  sem a feature não ganham ponto de falha novo.
+
+`resolve-api-actor.ts`:
+
+- `ApiCredential` ganha `{ status: "second-factor-required"; user; sessionKey }`.
+- `sessionKey === null` (`:66-68`): com a feature ligada, consulta o fator da conta e, se ligado, responde
+  `"second-factor-required"`. Na prática todo ID token traz `auth_time`, mas o caminho sem chave não pode ser a porta
+  dos fundos.
+- `resolveApiActor` (`:82-87`) continua devolvendo `null` para tudo que não é `"active"`. Resultado: **todos os guards
+  (`admin.ts:34-42`, `common-panel.ts:113-120`), `/auth/me` e `/auth/email-verification/send` recusam a sessão
+  pendente sem nenhuma linha alterada**, com o `401 AUTH_INVALID_TOKEN` de hoje.
+
+### 4.3 Rotas
+
+| rota | guard | o que faz |
 |------|-------|-----------|
-| `POST /auth/sign-up` | nenhum (superfície anterior à sessão, `docs/SECURITY.md:19`) | `parseRequestJson` + `parseSignUp` (Zod); conta criada por `getAuthInstance().createUser` em vez de `identitySignUp`; erros no contrato `{ error: { code } }`; resposta 201 `{ data: { created: true } }` |
-| `POST /auth/password/reset` | nenhum | `password` com `newPasswordSchema`; senha curta responde `AUTH_PASSWORD_TOO_SHORT` antes de consumir o `oobCode` |
-| `POST /account/password` | `requireCommonPanelApi` | `password` com `newPasswordSchema`, `currentPassword` com `existingPasswordSchema` |
-| `POST /account/deletion` | `requireCommonPanelApi` | `currentPassword` com `existingPasswordSchema` (comportamento igual; só a constante muda de lugar) |
-| `POST /users` | `requireAdminApi` | `password` com `newPasswordSchema` (ganha o teto de 1024 que não tinha) |
+| `GET /auth/session` (existe, `auth/session/route.ts:12-29`) | `resolveApiCredential` | novo ramo: `401 AUTH_SECOND_FACTOR_REQUIRED` |
+| `DELETE /auth/session` (existe, `:32-44`) | idem | encerra também a sessão pendente ("Cancelar" na tela de desafio) |
+| `POST /auth/second-factor/verify` | `resolveApiCredential` (aceita a pendente) | valida código ou código de recuperação, libera a sessão |
+| `GET /account/second-factor` | `requireOwnAccountApi` | status; `available: false` quando sem chave |
+| `POST /account/second-factor/setup` | `requireOwnAccountApi` | gera `pendingSecret`, devolve segredo e URI |
+| `POST /account/second-factor/enable` | `requireOwnAccountApi` | confere o código contra o pendente, liga, gera códigos, libera a sessão atual e encerra as outras |
+| `POST /account/second-factor/disable` | `requireOwnAccountApi` | confere código (TOTP ou recuperação), apaga o documento |
+| `POST /account/second-factor/recovery-codes` | `requireOwnAccountApi` | confere TOTP, troca todos os códigos |
 
-### 4.2 Validação
+`requireOwnAccountApi` (`common-panel.ts:203-207`) aceita o titular comum e o admin agindo sobre si, e já recusa escrita
+sob personificação. Todas as rotas usam `ctx.user.uid` (dono da credencial), como as rotas de sessão
+(`revoke-others/route.ts:19-23`).
 
-Arquivo novo `apps/api/(shared)/validation/password.schema.ts`:
+**`POST /auth/second-factor/verify` em detalhe.**
 
-```ts
-import {
-    EXISTING_PASSWORD_MIN_LENGTH,
-    PASSWORD_MAX_LENGTH,
-    PASSWORD_MIN_LENGTH,
-} from "@repo/shared/utils/helpers/passwordPolicy";
-import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
-import { z } from "zod";
+1. `resolveApiCredential(req)`: `anonymous` → `401 AUTH_INVALID_TOKEN`; `revoked` → `401 AUTH_SESSION_REVOKED`;
+   `active` → `200 { verified: true }` (idempotente: a sessão já está liberada); sem chave configurada →
+   `404 AUTH_SECOND_FACTOR_UNAVAILABLE`.
+2. `parseRequestJson` + Zod: exatamente um entre `code` (`/^\d{6}$/`) e `recoveryCode` (até 32 caracteres).
+3. Transação em `userSecondFactor/<uid>` + `session/<id>`: avalia com `evaluateSecondFactorAttempt`.
+   - TOTP: passo casado `> lastUsedStep`, senão inválido. Grava `lastUsedStep`.
+   - Recuperação: compara o HMAC com cada hash não usado (sempre todos, tempo constante), marca `usedAt`.
+   - Acerto: `session.secondFactorVerifiedAt = now`, zera `secondFactorFailures`.
+   - Erro: `secondFactorFailures + 1`. Na 5.ª, a sessão é revogada (`revokedReason: "second-factor"`) e a resposta é
+     `401 AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS`; antes disso, `400 AUTH_SECOND_FACTOR_INVALID_CODE`.
+4. Auditoria: `recordAuditEvent` com `ACCOUNT_SECOND_FACTOR_RECOVERY_USED` quando entrou por código de recuperação.
 
-export const newPasswordSchema = z
-    .string()
-    .min(PASSWORD_MIN_LENGTH)
-    .max(PASSWORD_MAX_LENGTH);
+O limite de 5 é por sessão. Um atacante com a senha abre sessões novas à vontade, então o teto real vem do rate limit do
+Arcjet já existente (`rate-limit-subject.ts`) e da janela pequena do TOTP (3 passos × 10⁶ códigos). Ver 6.2.
 
-export const existingPasswordSchema = z
-    .string()
-    .min(EXISTING_PASSWORD_MIN_LENGTH)
-    .max(PASSWORD_MAX_LENGTH);
+**`POST /account/second-factor/enable`.** Confere o código contra `pendingSecret` (expirado → `409
+ACCOUNT_SECOND_FACTOR_SETUP_EXPIRED`), move para `secret`, grava `enabledAt`, gera os 10 códigos, grava os hashes e
+devolve os códigos em claro **uma vez**. Em seguida: `sessionRepository` marca a sessão atual como liberada
+(`resolveRequestSessionKey`, `session-key.ts:36-56`) e chama `revokeOthers` (`session.repository.ts:169-206`), porque as
+outras sessões começaram antes do fator e nunca passaram por ele. Auditoria `ACCOUNT_SECOND_FACTOR_ENABLE`.
 
-export function isPasswordTooShort(error: z.ZodError, field = "password"): boolean {
-    return error.issues.some(
-        (issue) => issue.code === "too_small" && issue.path[0] === field
-    );
-}
+**`disable`** aceita código TOTP ou de recuperação (quem perdeu o celular e ainda tem os códigos consegue desligar).
+Auditoria `ACCOUNT_SECOND_FACTOR_DISABLE`. **`recovery-codes`** aceita só TOTP (regenerar com código de recuperação
+deixaria um código vazado renovar os próprios códigos). Auditoria `ACCOUNT_SECOND_FACTOR_RECOVERY_REGENERATE`.
 
-export const passwordTooShortResponse = (): Response =>
-    Response.json(
-        { error: { code: "AUTH_PASSWORD_TOO_SHORT" } },
-        { status: HTTP_STATUS.BAD_REQUEST }
-    );
-```
+### 4.4 Validação
 
-Regra de precedência: se **qualquer** issue do body for `too_small` no campo `password`, a resposta é `AUTH_PASSWORD_TOO_SHORT`; senão, o código que o parser já devolvia (`VALIDATION_FAILED` ou `ACCOUNT_DELETION_CONFIRMATION_INVALID`). A senha não passa por `trim()`: espaço conta como caractere (ASVS 6.2.5 proíbe regra de composição, e truncar ou aparar muda a senha que a pessoa digitou).
+Schemas em `(shared)/validation/second-factor.schema.ts`: `parseSecondFactorCode` (`{ code }`, TOTP de 6 dígitos ou
+código de recuperação normalizado) e `parseSecondFactorVerify` (`code` xor `recoveryCode`). Falha → `400
+VALIDATION_FAILED`, como o resto do repo.
 
-Schema do cadastro, em `auth.schema.ts`:
+### 4.5 Erros
 
-```ts
-export const signUpSchema = z.object({
-    email: z.string().trim().max(EMAIL_MAX).email(),
-    password: newPasswordSchema,
-});
-export type SignUpInput = z.infer<typeof signUpSchema>;
-export const parseSignUp = (body: unknown) => parseWithPasswordPolicy(signUpSchema, body);
-```
+| `error.code` | status | quando |
+|--------------|--------|--------|
+| `AUTH_SECOND_FACTOR_REQUIRED` | 401 | sessão pendente consultada por `GET /auth/session` e respondida por `sessionPOST` |
+| `AUTH_SECOND_FACTOR_INVALID_CODE` | 400 | código errado, reusado ou de recuperação já usado |
+| `AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS` | 401 | 5.ª tentativa errada; sessão encerrada |
+| `AUTH_SECOND_FACTOR_UNAVAILABLE` | 404 | rota chamada sem a chave configurada |
+| `ACCOUNT_SECOND_FACTOR_ALREADY_ENABLED` | 409 | `setup`/`enable` com o fator ligado |
+| `ACCOUNT_SECOND_FACTOR_NOT_ENABLED` | 409 | `disable`/`recovery-codes` com o fator desligado |
+| `ACCOUNT_SECOND_FACTOR_SETUP_EXPIRED` | 409 | `enable` sem pendente ou com pendente vencido |
 
-`parseWith` (`auth.schema.ts:48-61`) ganha uma irmã `parseWithPasswordPolicy`, que faz o mesmo mas devolve `passwordTooShortResponse()` quando `isPasswordTooShort`. `parsePasswordResetConfirm` passa a usá-la. `parseChangePassword` (`account.schema.ts:120-130`) e o `safeParse` inline de `users/route.ts:42-51` ganham o mesmo desvio.
+Todos entram em `apiErrors` nos 3 idiomas (`translations/packages/shared/utils.ts`). Sem chave, nenhuma rota responde
+500: `GET /account/second-factor` responde `200 { available: false, ... }` e as outras, `404
+AUTH_SECOND_FACTOR_UNAVAILABLE`.
 
-### 4.3 Esqueleto do cadastro
+### 4.6 Auditoria
 
-```ts
-export async function POST(req: Request) {
-    const parsedBody = await parseRequestJson(req);
-    if (!parsedBody.ok) {
-        return parsedBody.response;
-    }
-
-    const parsed = parseSignUp(parsedBody.value);
-    if (!parsed.ok) {
-        return parsed.response;
-    }
-
-    let uid: string;
-    try {
-        ({ uid } = await getAuthInstance().createUser({
-            email: parsed.value.email,
-            password: parsed.value.password,
-        }));
-    } catch (error) {
-        const code = mapAdminCreateUserErrorToCode(error);
-        if (code) {
-            return Response.json({ error: { code } }, { status: HTTP_STATUS.BAD_REQUEST });
-        }
-        logEvent("auth", "sign-up-failed", { requestId: requestIdFrom(req) });
-        return Response.json(
-            { error: { code: "USERS_AUTH_SIGN_UP_FAILED" } },
-            { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }
-        );
-    }
-
-    try {
-        await createDefaultUserProfile(uid);
-    } catch {
-        await getAuthInstance().deleteUser(uid);
-        logEvent("auth", "profile-create-failed", { requestId: requestIdFrom(req) });
-        return Response.json(
-            { error: { code: "USERS_PROFILE_CREATE_FAILED" } },
-            { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }
-        );
-    }
-
-    return Response.json({ data: { created: true } }, { status: HTTP_STATUS.CREATED });
-}
-```
-
-`mapAdminCreateUserErrorToCode(error: unknown): string | null` entra em `apps/api/(shared)/lib/toolkit-error-codes.ts`, lendo o `code` do `FirebaseAuthError`:
-
-| código do Admin SDK | `error.code` da API |
-|---------------------|---------------------|
-| `auth/email-already-exists` | `USERS_AUTH_EMAIL_ALREADY_IN_USE` |
-| `auth/invalid-email` | `USERS_AUTH_INVALID_EMAIL` |
-| `auth/invalid-password` | `USERS_AUTH_WEAK_PASSWORD` |
-| qualquer outro | `null` (a rota responde 500 `USERS_AUTH_SIGN_UP_FAILED` e registra o evento sem e-mail) |
-
-Confirme o nome exato dos códigos no `firebase-admin` instalado antes de escrever o mapa (`node_modules/firebase-admin/lib/utils/error.d.ts`, `AuthClientErrorCode`).
-
-### 4.4 Payload e resposta de exemplo
-
-```http
-POST /auth/sign-up
-Content-Type: application/json
-
-{ "email": "qa-password-policy@example.com", "password": "oito-car" }
-```
-
-```json
-201
-{ "data": { "created": true } }
-```
-
-```json
-400
-{ "error": { "code": "AUTH_PASSWORD_TOO_SHORT" } }
-```
-
-### 4.5 Códigos de erro
-
-| `error.code` | status | quando | novo? |
-|--------------|--------|--------|-------|
-| `AUTH_PASSWORD_TOO_SHORT` | 400 | senha nova com menos de 8 caracteres em cadastro, redefinição, troca ou criação pelo admin | **sim**, entra em `apiErrors` nos 3 idiomas |
-| `VALIDATION_FAILED` | 400 | e-mail inválido, senha acima de 1024, campo faltando | não |
-| `USERS_AUTH_EMAIL_ALREADY_IN_USE` | 400 | e-mail já cadastrado | não (antes vinha como `auth/email-already-in-use` do cliente, com a copy de `packages/auth`) |
-| `USERS_AUTH_INVALID_EMAIL` | 400 | Admin SDK recusa o e-mail | não |
-| `USERS_AUTH_WEAK_PASSWORD` | 400 | Admin SDK recusa a senha (só se um fork subir a regra no Identity Platform) | não |
-| `USERS_AUTH_SIGN_UP_FAILED` | 500 | falha do Admin SDK fora do mapa | não |
-| `USERS_PROFILE_CREATE_FAILED` | 500 | perfil não gravou; conta do Auth desfeita | não |
-| `AUTH_RATE_LIMITED` | 429 | Arcjet (só com `ARCJET_KEY`) | não |
-| JSON malformado | o que `parseRequestJson` já devolve | body que não é JSON | não |
-
-Todos os códigos reaproveitados já têm copy nos 3 idiomas (`translations/packages/shared/utils.ts:70-84`, `:182-193` e equivalentes em `es`).
-
----
+Quatro valores novos em `AuditAction` (`packages/sdk/src/types/audit/audit.ts:2-20`) com `AuditTargetType.SESSION` ou
+um alvo `ACCOUNT` se já existir; os rótulos traduzidos seguem o precedente de `ACCOUNT_SESSIONS_REVOKE_OTHERS`.
 
 ## 5. Front-end
 
-### 5.1 `apps/app`
+### 5.1 `packages/auth`: um estado novo, um ponto de saída
 
-- **Cadastro** (`sign-up/components/SignUpFormClient.tsx`): o `onSubmit` (`:111-116`) deixa de chamar `useAuth().signUp`. Uma mutation local chama `apiClient.authApi.signUp`; no sucesso, dispara `useAuth().signIn.mutate(values, { onSuccess: requestVerificationEmail })`. O `signIn` do provider já faz cookie, alerta de sucesso e redirecionamento (`provider.tsx:333-356`), então o comportamento depois da criação é o mesmo de hoje. Os botões ficam desabilitados enquanto `createAccount.isPending || signIn.isPending || googleSignIn.isPending` (`:179`, `:201`).
-- **Schemas**: `signUpSchema.ts`, `resetPasswordSchema.ts` e `userFormSchema.ts` usam `PASSWORD_MIN_LENGTH` com a mensagem de sempre (que passa a dizer 8). `signInSchema.ts` e `accountDeletionSchema.ts` usam `EXISTING_PASSWORD_MIN_LENGTH`. `accountFormSchema.ts` usa `EXISTING_PASSWORD_MIN_LENGTH` com `validation.min` para `currentPassword` e `PASSWORD_MIN_LENGTH` com a chave nova `validation.newPasswordMin` para `password`.
+- `types.ts:44`: `SessionStanding = "active" | "revoked" | "second-factor-required" | "unknown"`.
+- `session-routes.ts`: `refuseRevokedSession` (`:62-79`) passa a responder `401 AUTH_SECOND_FACTOR_REQUIRED` para o novo
+  standing, **sem** apagar cookie. Vale para `sessionPOST`, `sessionRefreshPOST` e `customTokenPOST`.
+- `provider.tsx`:
+  - prop nova `secondFactorPath?: () => string`;
+  - `onAuthSuccess` (`:422-438`) vira `completeSignIn(user)`. Quando `establishSession` (`:405-420`) recebe
+    `SessionCookieRejectedError` com `AUTH_SECOND_FACTOR_REQUIRED`, ela **não** faz `logout`: com `secondFactorPath`,
+    navega para `${secondFactorPath()}?redirect=<o redirect atual>`; sem ele (a web), faz `logout` e mostra
+    `packages.auth.provider.session.secondFactorElsewhere`;
+  - contexto ganha `completeSecondFactor(): Promise<void>`, que pega o ID token do usuário Firebase atual, grava o
+    cookie e segue o mesmo caminho de sucesso (alerta, `resolvePostLoginPath`, navegação). A tela de desafio chama isso
+    depois do `verifySecondFactor`;
+  - `applySignedInUser` (`:324-358`) já não faz `logout` para código que não é fim de sessão (`:351-354`), então o
+    observador de token não derruba o usuário pendente. Nada muda ali.
+- Entradas cobertas por esse ponto único: senha na app e na web (`signInMutation`, `:440-445`), Google na web
+  (`:447-452`), link por e-mail (`:454-457`, a tela `EmailLinkCompletion.tsx` só vê sucesso e navegação).
 
-```diff
- // SignUpFormClient.tsx
--    const { signUp, loading: authLoading, user } = useAuth();
-+    const { signIn, loading: authLoading, user } = useAuth();
-+
-+    const createAccount = useMutation({
-+        mutationFn: (values: SignUpRequest) => apiClient.authApi.signUp(values),
-+        onError: (error) =>
-+            errorAlert(handleClientError(new FormattedError(error, locale))),
-+        onSuccess: (_created, values) =>
-+            signIn.mutate(values, { onSuccess: requestVerificationEmail }),
-+    });
- ...
-     const onSubmit = (data: SignUpFormValues) => {
--        signUp.mutate(
--            { email: data.email, password: data.password },
--            { onSuccess: requestVerificationEmail }
--        );
-+        createAccount.mutate({ email: data.email, password: data.password });
-     };
-```
+### 5.2 `apps/app`
 
-### 5.2 `apps/web`
+- `AppDesignProvider.tsx:34-35`: passa `secondFactorPath={() => \`/${locale}/sign-in/second-factor\`}`.
+- **Login social** (`shared/lib/socialSignInApi.ts`): `exchangeForApiSession` (`:56-81`) grava o cookie por conta
+  própria e, na falha, o chamador faz `signOut` (`:42-47`). Passa a ler o `error.code` da resposta de `/api/auth/session`
+  e lançar `SecondFactorRequiredError` sem `signOut`. `SignInForm.tsx` e `SignUpFormClient.tsx` (uma conta existente
+  pode clicar "Continuar com Google" no cadastro) tratam esse erro navegando para o desafio, com um helper único
+  `goToSecondFactor(locale)` em `shared/lib/secondFactorNavigation.ts`.
+- **`useSignedInRedirect.ts`**: hoje, sem cookie, faz `logout` (`:53-56`). Com `AUTH_SECOND_FACTOR_REQUIRED`, passa a
+  levar ao desafio. Sem isso, um usuário pendente que volte ao `/sign-in` perderia o login de senha já feito.
+- **Tela nova** `app/[locale]/(unauthenticated)/sign-in/second-factor/`:
+  - `page.tsx` (RSC, metadados) + `components/SecondFactorChallenge.tsx` (`"use client"`) +
+    `validations/secondFactorSchema.ts`;
+  - `/sign-in` já é rota pública no proxy (`proxy.ts:90-91`), e o prefixo cobre o caminho novo;
+  - sem usuário Firebase no cliente (visita direta, aba nova) → `router.replace("/<locale>/sign-in")`;
+  - formulário: `HookFormInputOTP` (6 dígitos, `autoComplete="one-time-code"`) e um botão-link "Usar um código de
+    recuperação" que troca para `HookFormInput`; enviar chama `apiClient.authApi.verifySecondFactor` e depois
+    `completeSecondFactor()`;
+  - `AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS` e `AUTH_SESSION_REVOKED` → `signOut` + volta ao `/sign-in` com o alerta
+    traduzido; `AUTH_SECOND_FACTOR_INVALID_CODE` → erro no campo, foco no campo;
+  - "Cancelar e sair" → `useAuth().signOut`, que já chama `DELETE /api/auth/session` e marca a sessão pendente como
+    encerrada.
+- **Aba Segurança**: `AccountSecondFactorPanel.tsx`, renderizado por `AccountSecurityForm.tsx` junto do
+  `AccountSessionsPanel` (mesmo bloco `passwordOnly ? null : ...`). Com `available: false` o componente devolve `null`:
+  é isso que mantém a tela idêntica sem a env.
+  - Hook de dados `useFindAccountSecondFactor.tsx` (`queryKeys.account.secondFactor`), mutações em
+    `useAccountSecondFactorMutations.tsx`, no molde de `useListAccountSessions.tsx` e `useAccountSessionMutations.tsx`.
+  - Desligado: descrição + botão "Ativar". O diálogo de ativação tem três passos: (1) segredo em grupos de 4
+    caracteres, botão copiar, link `otpauth://` "Abrir no app autenticador" (abre o app no celular); (2) código de 6
+    dígitos; (3) os 10 códigos de recuperação, com "Copiar" e "Baixar .txt" (Blob local), e o botão "Concluir" só
+    habilita depois da caixa "Guardei os códigos em lugar seguro".
+  - Ligado: "Ativado em <data>", "N códigos de recuperação restantes" (aviso quando ≤ 2), botões "Gerar novos códigos"
+    e "Desativar", cada um abrindo um diálogo que pede código.
+  - Sob personificação: botões desabilitados, como os de sessão (`isImpersonating`).
+- Estados: carregando (skeleton do `SettingsSection`), erro (mensagem traduzida + tentar de novo), vazio não se aplica.
 
-- **Cadastro** (`sign-up/components/sign-up-form-client.tsx`): mesma troca, com o `apiClient` da web (`apps/web/shared/lib/client.ts`). A web não pede e-mail de verificação hoje e continua sem pedir.
-- **Schema do cadastro** (`sign-up/validations/signUp.ts`): vira factory `buildSignUpSchema(dictionary)`, no padrão da `apps/app`, com as mensagens vindas de `dictionary.apps.web.pages.signUp.validation`. O form monta o schema com `useMemo` (hoje importa `signUpSchema` estático, `:18` e `:27`).
-- **Login** (`sign-in/validations/signInSchema.ts`): só troca a constante local por `EXISTING_PASSWORD_MIN_LENGTH`.
+### 5.3 `apps/web`
 
-### 5.3 `packages/auth`
+Nenhuma tela nova. Sem `secondFactorPath`, o provider faz `logout` e mostra
+`packages.auth.provider.session.secondFactorElsewhere` ("Esta conta usa verificação em duas etapas. Entre pelo
+painel."). O usuário Firebase da web vive na origem da web; a tela de desafio da app não consegue usá-lo (P4).
 
-- `client.ts`: sai `signUp` (`:157-164`) e o import de `createUserWithEmailAndPassword` (`:7`).
-- `provider.tsx`: sai `signUp` do import (`:8`), do tipo `AuthContextType` (`:40`), a `signUpMutation` (`:358-363`) e a entrada no `value` (`:392`).
-- `types.ts`: sai `SignUpDTO` (`:48-51`) se ficar sem uso depois das remoções.
-- `components/sign-up.tsx` e a entrada `./components/sign-up` do `package.json` (`:18`): apagados. O componente não é importado em lugar nenhum (`git grep "@repo/auth/components/sign-up"` vazio), usa `useAuth().signUp` (`:18`, `:32`) e tem copy em inglês cravada, com "6 characters" (`:73`).
+### 5.4 i18n
 
-### 5.4 Estados
+Chaves novas nos 3 idiomas (árvore na seção 10.6): `apps.app.pages.signIn.secondFactor.*`,
+`apps.app.pages.common.account.security.secondFactor.*`, `packages.auth.provider.session.secondFactorElsewhere`,
+sete `apiErrors` e quatro rótulos de auditoria. `aria-label` do campo OTP e do botão copiar também vêm do dicionário.
 
-Sem tela nova. Estados que importam: erro inline do Zod (senha curta, senhas diferentes), botão desabilitado durante criação e durante o login que vem em seguida, toast traduzido para erro da API (e-mail em uso, senha curta vinda de bundle antigo, 429).
+## 6. Autorização e segurança
 
----
+### 6.1 O que o servidor garante
 
-## 6. i18n
+- **O cookie só nasce depois do segundo fator.** `sessionPOST` consulta a API antes de gravar (`session-routes.ts:106`),
+  e a API responde `AUTH_SECOND_FACTOR_REQUIRED` para a sessão pendente.
+- **Mesmo sem cookie, nada passa.** O bearer de uma sessão pendente é recusado por todo guard, porque
+  `resolveApiActor` devolve `null` (4.2).
+- **API fora do ar não abre brecha.** `refuseRevokedSession` deixa gravar quando a API não responde (`:57-61`); um cookie
+  gravado assim continua pendente na API e não alcança dado nenhum. A proxy deixa a navegação passar, e cada tela que
+  busca dados recebe `401`.
+- **SSO entre app e web.** O custom token herda a origem da sessão (`SESSION_ORIGIN_CLAIM`, `session-routes.ts:227-232`);
+  a chave da sessão é a mesma (`session-key.ts:13-18`) e a liberação também. O custom token só é emitido a partir de
+  cookie, que só existe depois do segundo fator.
+- **Reuso de código.** `lastUsedStep` impede usar o mesmo TOTP duas vezes, inclusive em duas requisições simultâneas
+  (transação).
+- **Códigos de recuperação.** HMAC com chave fora do banco, uso único por transação, regenerar invalida todos.
+- **Segredos em repouso.** AES-256-GCM com AAD = uid: um segredo copiado para o documento de outra conta não abre.
+- **Personificação.** Admin personificando não liga, não desliga, não regenera (`requireOwnAccountApi` + escrita
+  bloqueada) e o painel fica desabilitado. O desafio não é afetado: personificar não cria sessão nova.
 
-| arquivo | chave | pt-br | en | es |
-|---------|-------|-------|----|----|
-| `translations/apps/app/pages/signUp/index.ts` (`:19`, `:45`, `:71`) | `validation.passwordMin` | A senha deve ter pelo menos 8 caracteres | Password must be at least 8 characters | La contraseña debe tener al menos 8 caracteres |
-| `translations/apps/app/pages/resetPassword/index.ts` (`:16`, `:45`, `:74`) | `validation.passwordMin` | idem | idem | idem |
-| `translations/apps/app/pages/admin/users.ts` (`:47`, `:103`, `:158`) | `form.validation.passwordMin` | A senha deve ter pelo menos 8 caracteres. | Password must be at least 8 characters. | La contraseña debe tener al menos 8 caracteres. |
-| `translations/apps/app/pages/common/account.ts` (bloco `security.validation`, perto de `:63`, `:224`, `:385`) | `newPasswordMin` (**nova**) | A nova senha deve ter ao menos 8 caracteres. | The new password must have at least 8 characters. | La nueva contraseña debe tener al menos 8 caracteres. |
-| `translations/apps/web/pages/signUp/index.ts` | `validation.emailInvalid` (**nova**) | Email inválido | Invalid email | Email no válido |
-| idem | `validation.passwordMin` (**nova**) | A senha deve ter pelo menos 8 caracteres | Password must be at least 8 characters | La contraseña debe tener al menos 8 caracteres |
-| idem | `validation.passwordsDoNotMatch` (**nova**) | As senhas não coincidem | Passwords do not match | Las contraseñas no coinciden |
-| `translations/packages/shared/utils.ts` (perto de `:72`, `:184`, `:295`) | `apiErrors.AUTH_PASSWORD_TOO_SHORT` (**nova**) | A senha deve ter pelo menos 8 caracteres. | The password must have at least 8 characters. | La contraseña debe tener al menos 8 caracteres. |
+### 6.2 Força do desafio contra adivinhação
 
-Não mudam, porque continuam falando da senha que já existe (6): `signIn.validation.passwordMin`, `account.security.validation.min` e `account.privacy.delete.validation.min`.
+Cada sessão tem 5 tentativas e cada tentativa acerta com probabilidade 3/10⁶ (3 passos aceitos). Abrir sessões novas
+exige refazer o primeiro fator, e o rate limit do Arcjet na API já se aplica. O `/review` confere se
+`/auth/second-factor/verify` entra na regra de rate limit existente; se não entrar, a rota passa a usar
+`rateLimitSubject` como as rotas de código por e-mail.
 
-O número 8 fica escrito na copy, como o 6 fica hoje. Para a copy e a constante não divergirem, o teste da seção 7 confere que toda mensagem de senha nova contém `String(PASSWORD_MIN_LENGTH)` e toda mensagem de senha existente contém `String(EXISTING_PASSWORD_MIN_LENGTH)`, nos 3 idiomas.
+### 6.3 Riscos residuais (registrados, não resolvidos)
 
----
+1. **REST do Identity Toolkit com o ID token do primeiro fator.** Quem tem a senha consegue `accounts:update` (trocar
+   senha, pedir troca de e-mail) e `accounts:delete` direto no Firebase. Não lê dado (Firestore/Storage negam cliente,
+   a API recusa), mas pode trancar o dono fora do login ou apagar o registro de autenticação. Sem segundo fator esse
+   mesmo atacante já fazia tudo isso e mais; com o fator, o estrago se limita ao registro de login. Fechar de verdade
+   exige a abordagem A ou blocking functions do Identity Platform (P1). Vai para `docs/SECURITY.md` e
+   `docs/PRE-PRODUCTION.md`.
+2. **`POST /auth/sign-in/provider`** chama `getIdTokenSession` direto (`route.ts:45`) e devolve o perfil para um
+   ID token de sessão pendente. Expõe só o próprio perfil a quem já autenticou no provedor social. Mantido, porque a
+   rota cria o perfil no primeiro login.
+3. **Trocar ou perder a chave** invalida todos os segredos cifrados: quem tinha o fator ligado não consegue mais passar
+   pelo TOTP, só pelos códigos de recuperação. Remover a chave desliga a exigência para todo mundo. As duas coisas vão
+   para `PRE-PRODUCTION.md`, como passo de operação.
+4. **Sem reset pelo admin.** Quem perde celular e códigos depende do operador mexer no Firestore à mão (P5).
 
-## 7. Autorização e segurança
+## 7. Testes (Vitest)
 
-- **Borda no servidor**: cadastro, redefinição, troca e criação pelo admin validam a política na API. O front repete a regra por conveniência.
-- **Guards**: nenhum muda. `/auth/sign-up` e `/auth/password/reset` são públicas por natureza; troca e exclusão seguem em `requireCommonPanelApi`; criação em `requireAdminApi`.
-- **Impersonação**: a troca de senha e a exclusão já respondem sob o guard do painel comum, e esta fatia não mexe nisso. Nada novo a checar.
-- **Rate limit**: `/auth/sign-up` já está em `RATE_LIMITED_PATHS` (`apps/api/proxy.ts:44-55`). Com o Admin SDK, o limite do Firebase de 100 contas por hora por IP deixa de valer para o cadastro, e o Arcjet (20 requisições por 60 s por IP, `docs/SECURITY.md:146`) vira a única trava. Sem `ARCJET_KEY` ele é no-op. Isso vai para o item 8 do `docs/PRE-PRODUCTION.md` e para a pergunta P5.
-- **Enumeração de e-mail**: o cadastro responde `USERS_AUTH_EMAIL_ALREADY_IN_USE`, como o cliente respondia `auth/email-already-in-use`. Postura igual à de hoje.
-- **Log**: o evento `sign-up-failed` leva só o `requestId`, sem e-mail nem senha (mesmo padrão de `profile-create-failed`).
-- **Caminho residual**: REST direto do Identity Toolkit com a chave pública (seção 1.3).
+Todos no nível mais barato. Nenhum exige o emulador, salvo o último, que existe para provar a transação.
 
----
+| arquivo | nível | prova |
+|---------|-------|-------|
+| `apps/api/__tests__/totp.test.ts` | unitário puro | vetores do RFC 6238 (segredo ASCII `12345678901234567890`, T=59 → `287082` em 6 dígitos), janela ±1, base32 ida e volta, URI `otpauth://` |
+| `apps/api/__tests__/secondFactorKey.test.ts` | unitário | chave ausente, `""` e malformada → indisponível; selar/abrir; AAD de outro uid falha; HMAC estável |
+| `apps/api/__tests__/recoveryCodes.test.ts` | unitário | 10 códigos únicos no formato, normalização |
+| `apps/api/__tests__/secondFactorAttempt.test.ts` | unitário puro | TOTP certo, reuso do passo, código de recuperação usado, 5.ª falha |
+| `apps/api/__tests__/sessionTrackerSecondFactor.test.ts` | unitário com `vi.mock` dos repositórios | registro novo com fator → pendente; sem chave → não lê `userSecondFactor`; falha de leitura → pendente; registro liberado → ativo |
+| `apps/api/__tests__/resolveApiCredentialSecondFactor.test.ts` | unitário | `resolveApiActor` devolve `null` para pendente; sessão sem chave com fator → pendente |
+| `apps/api/__tests__/authSessionRouteSecondFactor.test.ts` | rota com mock | `GET` → `401 AUTH_SECOND_FACTOR_REQUIRED`; `DELETE` encerra pendente |
+| `apps/api/__tests__/authSecondFactorVerifyRoute.test.ts` | rota com mock | todos os códigos da tabela 4.5 da rota, idempotência, auditoria do código de recuperação |
+| `apps/api/__tests__/accountSecondFactorRoutes.test.ts` | rota com mock | status sem chave; setup/enable/disable/recovery-codes; `revokeOthers` no enable; personificação recusada |
+| `apps/api/__tests__/accountErasure*.test.ts` (existente) | unitário | acrescenta a purga de `userSecondFactor` |
+| `packages/auth/__tests__/sessionRoutesAuthority.test.ts` (existente) | unitário | novo standing → `401 AUTH_SECOND_FACTOR_REQUIRED`, cookie intacto |
+| `packages/sdk/__tests__/sessionAuthority.test.ts` (existente) | unitário | `401 AUTH_SECOND_FACTOR_REQUIRED` → `"second-factor-required"` |
+| `apps/app/__tests__/authProviderSecondFactor.test.tsx` | componente | senha e link por e-mail com recusa → navega ao desafio com `redirect` preservado, sem `logout`; sem `secondFactorPath` → `logout` + alerta |
+| `apps/app/__tests__/socialSignInApi.test.ts` (existente) | unitário | recusa de segundo fator → `SecondFactorRequiredError`, sem `signOut` |
+| `apps/app/__tests__/useSignedInRedirectSecondFactor.test.tsx` | hook | recusa → desafio, não `logout` |
+| `apps/app/__tests__/secondFactorChallenge.test.tsx` | componente | envio do código, troca para recuperação, erro no campo, excesso de tentativas → sair |
+| `apps/app/__tests__/accountSecondFactorPanel.test.tsx` | componente | `available: false` → nada renderiza; fluxo de ativação até os códigos; personificação desabilita |
+| paridade i18n (existente) | unitário | as chaves novas nos 3 idiomas |
+| `apps/api/__tests__/emulator/secondFactorTransactions.emulator.test.ts` | emulador (`test:emulator`) | duas verificações simultâneas com o mesmo código: uma passa, a outra recebe `INVALID_CODE`; idem para um código de recuperação. O unitário com mock não prova a semântica da transação do Firestore |
 
-## 8. Testes planejados
+## 8. O que o `/test` vai percorrer
 
-Todos em Vitest, sem emulador e sem app de pé. Nenhum teste aqui tem a infra como objeto: a política é lógica nossa, e o Firebase só entra por mock.
+Ambiente: emulador + api/app/web, com `AUTH_SECOND_FACTOR_KEY` gerada por `openssl rand -base64 32` só no `.env.local`
+da api. O código TOTP é calculado pelo QA a partir do segredo exibido, com um one-liner Node sobre `node:crypto` (não
+entra no repo). Conta de teste `qa-second-factor@example.com`, listada para limpeza.
 
-| nível | arquivo | o que prova |
-|-------|---------|-------------|
-| schema (API) | `apps/api/__tests__/accountSchema.test.ts` (atualizar `:79-100`) | nova senha com 7 → `AUTH_PASSWORD_TOO_SHORT`; com 8 → ok; senha atual com 6 → ok; senha atual com 5 → `VALIDATION_FAILED`; exclusão aceita senha atual de 6 |
-| rota (API) | `apps/api/__tests__/signUpProfile.test.ts` (reescrever o mock de `identitySignUp` para `createUser`) | 201 `{ data: { created: true } }` e `createUser` chamado com e-mail e senha; perfil com onboarding no primeiro passo (caso atual `:88-98` mantido); rollback (caso `:100-107` com `USERS_PROFILE_CREATE_FAILED`); 7 caracteres → 400 `AUTH_PASSWORD_TOO_SHORT` sem chamar `createUser`; e-mail inválido → `VALIDATION_FAILED`; JSON malformado → resposta do `parseRequestJson`; `auth/email-already-exists` → `USERS_AUTH_EMAIL_ALREADY_IN_USE`; erro desconhecido → 500 `USERS_AUTH_SIGN_UP_FAILED` |
-| rota (API) | `apps/api/__tests__/authPasswordReset.test.ts` (trocar `SHORTEST_ACCEPTED_PASSWORD = 6`, `:73`, pela constante compartilhada) | 8 aceito; 7 → 400 `AUTH_PASSWORD_TOO_SHORT` e `identityResetPassword` não é chamado (o `oobCode` segue válido) |
-| rota (API) | `apps/api/__tests__/accountPasswordRoute.test.ts` | nova senha com 7 → 400 `AUTH_PASSWORD_TOO_SHORT` sem conferir a senha atual; senha atual de 6 caracteres aceita |
-| rota (API) | `apps/api/__tests__/usersRoute.test.ts` (acrescentar casos de `POST`) | senha de 7 → 400 `AUTH_PASSWORD_TOO_SHORT` sem chamar `identitySignUp`; 1025 → `VALIDATION_FAILED` |
-| unit (API) | `apps/api/__tests__/adminCreateUserErrorCodes.test.ts` (novo) | o mapa da seção 4.3, incluindo `null` para erro sem `code` |
-| schema (app) | `apps/app/__tests__/passwordPolicySchemas.test.ts` (novo) | com o dicionário real: cadastro, redefinição e criação pelo admin recusam 7 com a mensagem certa e aceitam 8; login aceita 6 (regressão: login não muda) |
-| schema (app) | `apps/app/__tests__/accountFormSchema.test.ts` (atualizar `:80-90`) e `accountDeletionSchema.test.ts` | troca: atual de 6 ok, nova de 7 recusada com `newPasswordMin`; exclusão: atual de 6 ok |
-| componente (app) | `apps/app/__tests__/signUpFormApi.test.tsx` (novo, no molde de `signInPersistedSessionRedirect.test.tsx`) | enviar o form chama `apiClient.authApi.signUp` e depois `useAuth().signIn.mutate` com as mesmas credenciais; erro da API mostra alerta traduzido e **não** chama `signIn`; senha de 7 mostra o erro inline e não chama a API |
-| copy (app) | `apps/app/__tests__/passwordPolicyCopy.test.ts` (novo) | toda mensagem de senha nova (app, web, `apiErrors.AUTH_PASSWORD_TOO_SHORT`) contém `String(PASSWORD_MIN_LENGTH)` nos 3 idiomas; as de senha existente contêm `String(EXISTING_PASSWORD_MIN_LENGTH)` |
-| copy (app) | `apps/app/__tests__/accountApiErrorCopy.test.ts` (acrescentar `AUTH_PASSWORD_TOO_SHORT` à lista, `:15-43`) | o código chega traduzido pelo `handleClientError` |
-| schema (web) | `apps/web/__tests__/signUpSchema.test.ts` (novo) | a factory usa o dicionário web nos 3 idiomas; 7 recusado, 8 aceito, senhas diferentes recusadas |
-| componente (web) | `apps/web/__tests__/signUpFormApi.test.tsx` (novo) | mesmo contrato do teste da app, sem o e-mail de verificação |
-| paridade | `packages/internationalization/__tests__/parity.test.ts` (existente) | as chaves novas existem nos 3 idiomas |
+1. **Sem a env**: aba Segurança idêntica à de hoje (nenhum painel novo); login de senha, Google (popup do emulador) e
+   link por e-mail chegam ao painel como hoje.
+2. **Ativar**: passos 1 a 3 do diálogo; código errado mostra erro; os 10 códigos aparecem; "Concluir" só com a caixa
+   marcada; outra sessão aberta antes (segundo navegador) cai.
+3. **Login com senha (app)** → desafio → código → painel, respeitando `?redirect=`.
+4. **Login com Google (app, popup do emulador)** e **pelo cadastro** com conta existente → desafio.
+5. **Link por e-mail** → desafio.
+6. **Código de recuperação** → entra; o mesmo código de novo → `INVALID_CODE`; contador do painel cai de 10 para 9.
+7. **5 códigos errados** → volta ao `/sign-in` com o alerta; a sessão aparece encerrada.
+8. **Visitar `/sign-in/second-factor` sem login** → vai ao `/sign-in`. **"Cancelar e sair"** → `/sign-in`.
+9. **Pendente tentando o painel** pela URL → a proxy manda ao `/sign-in` (sem cookie), e lá vai ao desafio.
+10. **Web**: login de senha com fator → alerta `secondFactorElsewhere`, continua deslogado.
+11. **Regenerar** e **desativar** com código; desativado, o login volta a ser direto.
+12. Personificação: painel desabilitado.
 
-O E2E existente (`apps/e2e/tests/signUp.spec.ts`) usa `SEED_PASSWORD = "demo1234"` (8 caracteres, `apps/e2e/support/seedAccounts.ts:3`) e passa a exercitar o cadastro pela API sem mudança. Não se acrescenta caso de Playwright: o unitário já prova a recusa.
+Temas light e dark, 375 px e desktop, pt-br/en/es nas telas novas (desafio e painel). Estados: carregando do painel,
+erro do painel (API parada), erro do campo no desafio.
 
----
+## 9. Critérios de aceite
 
-## 9. O que o `/test` vai percorrer
+Gerados pelo `/test` no formato §9.1 a partir das seções 4.5, 6 e 8. Os que dependem de infra fora do emulador (chave de
+produção, rate limit do Arcjet real) entram como "não verificado", não como reprovado.
 
-Stack: emulador + `api` + `app` + `web` (`pnpm dev` com o emulador, ou o mesmo arranjo do `pnpm e2e`). Seed com `pnpm --filter api seed`; todas as contas usam `demo1234`.
+# Etapa 2. Blueprint técnico
 
-| # | fluxo | como produzir | esperado |
-|---|-------|---------------|----------|
-| F1 | cadastro na `apps/app` (`/{locale}/sign-up`) | e-mail `qa-password-policy-app-<n>@example.com`, senha de 7 e depois de 8 | 7: erro inline com "8" no idioma da rota, nenhuma requisição à API; 8: conta criada, cai no onboarding, `POST /auth/sign-up` 201 seguido do login |
-| F2 | cadastro na `apps/web` (`/{locale}/sign-up`) | idem, prefixo `qa-password-policy-web-` | igual ao F1; a mensagem agora muda de idioma (antes era pt-br em todos) |
-| F3 | redefinição (`/{locale}/reset-password?oobCode=…`) | pedir o link na tela de esqueci a senha; ler o `oobCode` em `http://localhost:9099/emulator/v1/projects/<projectId>/oobCodes` | 7 recusado no form; 8 aceito; o mesmo link, se a senha curta tivesse ido ao servidor, seguiria válido |
-| F4 | troca de senha (aba de segurança da conta) | `user@example.com` / `demo1234` | nova de 7 recusada com `newPasswordMin`; nova de 8 aceita (e derruba as sessões, como hoje) |
-| F5 | conta antiga com senha de 6 | criar no emulador por REST: `POST http://localhost:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key` com senha de 6 | entra pelo login da app e da web; troca a senha informando a atual de 6; confirma a exclusão com a atual de 6 |
-| F6 | criação pelo admin | `admin@example.com` / `demo1234`, tela de usuários | 7 recusado no form; 8 cria |
-| F7 | API direta | `curl` em `POST /auth/sign-up`, `/auth/password/reset` e `/users` com senha de 7 | 400 `{ "error": { "code": "AUTH_PASSWORD_TOO_SHORT" } }` nas três |
-| F8 | colar senha | colar nos campos de senha de F1, F2, F4 | colar funciona, nenhum bloqueio (WCAG 3.3.8, ASVS 6.2.6) |
-| F9 | e-mail repetido | repetir o e-mail do F1 | toast "Este e-mail já está em uso." traduzido |
+## 10.1 Contrato
 
-Combinações: F1, F2 e F4 nos 3 idiomas, light e dark, e em 375 px (a mensagem de erro inline cabe sem quebrar o layout). F3, F5, F6, F7 e F9 em um idioma bastam.
+Seção 3. Os tipos ficam em `packages/sdk/src/types/account/` junto de `AccountSessionDTO`; o request do desafio em
+`types` do `auth`.
 
-O F5 também demonstra o caminho residual da seção 1.3: o REST direto aceita 6 caracteres. Isso é esperado e declarado, não é defeito da entrega.
-
-Fica 🔒, sem como observar sem infra externa: password policy do Identity Platform; limite do Arcjet sem `ARCJET_KEY`; limite real de 100 contas por hora por IP num projeto Firebase de verdade.
-
-Contas criadas pelo QA: só no emulador, com prefixo `qa-password-policy-`. Listar no relatório.
-
----
-
-## 10. Critérios de aceite
-
-# Critérios de Aceite (Checklist)
-
-- [ ] **Cadastro na `apps/app` recusa senha com menos de 8 caracteres**
-  Com 7 caracteres (incluindo 7 espaços), o formulário mostra "A senha deve ter pelo menos 8 caracteres" no idioma da rota e não envia nada à API. Com exatamente 8, a conta é criada e a pessoa cai no onboarding, com o e-mail de verificação pedido como hoje. Duplo clique no botão não cria duas contas: o botão fica desabilitado durante a criação e durante o login que vem depois.
-
-- [ ] **Cadastro na `apps/web` recusa senha curta, com mensagem no idioma da rota**
-  O comportamento é o mesmo da `apps/app`. As mensagens de e-mail inválido, senha curta e senhas diferentes vêm do dicionário e trocam de idioma em `/en/sign-up` e `/es/sign-up`, o que antes não acontecia (eram pt-br em todos). Com 8 caracteres a conta é criada e a pessoa entra.
-
-- [ ] **O cadastro passa pela API e não existe mais caminho direto no código**
-  Um cadastro bem-sucedido gera `POST /auth/sign-up` com resposta 201 `{ "data": { "created": true } }`, seguido do login com e-mail e senha. `git grep createUserWithEmailAndPassword -- apps packages` não devolve nada, e `useAuth()` não expõe mais `signUp`. O perfil no Firestore nasce na rota, com `onboarding.step = "profile"`.
-
-- [ ] **A API recusa senha curta em todas as rotas que definem senha**
-  `POST /auth/sign-up`, `POST /auth/password/reset`, `POST /account/password` e `POST /users` respondem 400 `{ "error": { "code": "AUTH_PASSWORD_TOO_SHORT" } }` para senha nova de 7 caracteres, mesmo que o front seja contornado. Na redefinição, o `oobCode` não é consumido quando a senha é recusada. Senha acima de 1024 caracteres responde `VALIDATION_FAILED`.
-
-- [ ] **Quem já tem senha de 6 ou 7 caracteres continua usando a conta**
-  O login da `apps/app` e da `apps/web` aceita senha de 6. A troca de senha aceita a senha atual de 6, e a exclusão de conta aceita a confirmação com senha de 6. Nenhuma dessas telas mostra a mensagem de 8 para a senha atual.
-
-- [ ] **Troca de senha distingue senha atual de senha nova**
-  Na aba de segurança da conta, a senha atual segue com a mensagem de mínimo 6 e a nova usa a mensagem nova, "A nova senha deve ter ao menos 8 caracteres." (e equivalentes em en e es). Senhas diferentes seguem com "As senhas não conferem.".
-
-- [ ] **Redefinição e criação pelo admin seguem a política**
-  A tela de redefinição recusa 7 e aceita 8. O formulário de criação de usuário do admin recusa 7 com "A senha deve ter pelo menos 8 caracteres." e cria com 8.
-
-- [ ] **Erros da API chegam traduzidos**
-  `AUTH_PASSWORD_TOO_SHORT` tem copy nos 3 idiomas em `apiErrors`. E-mail repetido no cadastro mostra "Este e-mail já está em uso." (e en, es) por toast. Falha do Admin SDK fora do mapa responde 500 `USERS_AUTH_SIGN_UP_FAILED`, sem stack trace, e registra o evento com `requestId` e sem e-mail.
-
-- [ ] **Colar senha e usar gerenciador continuam funcionando**
-  Colar funciona em todos os campos de senha tocados, e não há CAPTCHA nem regra de composição (maiúscula, símbolo, número). Uma senha de 8 letras minúsculas é aceita. Isso cumpre WCAG 2.2 3.3.8 e ASVS 5.0 6.2.5 a 6.2.7.
-
-- [ ] **Uma fonte só para a regra**
-  `git grep "MIN_PASSWORD_LENGTH =" -- apps packages` não devolve nada. `PASSWORD_MIN_LENGTH`, `PASSWORD_MAX_LENGTH` e `EXISTING_PASSWORD_MIN_LENGTH` vivem em `packages/shared/utils/helpers/passwordPolicy.ts`. O teste de copy falha se alguém mudar a constante e esquecer a mensagem.
-
-- [ ] **Layout e temas**
-  A mensagem de erro inline no cadastro (app e web) e na troca de senha aparece legível em light e dark e cabe a 375 px de largura nos 3 idiomas, sem estourar o card do formulário.
-
-- [ ] **Sem regressão no restante do fluxo de entrada**
-  Login com Google, logout, verificação de e-mail e onboarding seguem iguais. `pnpm turbo run lint typecheck test` passa, e o E2E de cadastro (`apps/e2e/tests/signUp.spec.ts`) segue verde com `demo1234`.
-
----
-
-## 11. Blueprint técnico (Etapa 2)
-
-### 11.1 Fonte única
-
-`packages/shared/utils/helpers/passwordPolicy.ts` (novo), reexportado em `packages/shared/utils/helpers/index.ts`:
+## 10.2 Esqueleto da rota de desafio
 
 ```ts
-/** ASVS 5.0 L1 (6.2.1, 6.2.5): length is the only rule; no composition requirements. */
-export const PASSWORD_MIN_LENGTH = 8;
-export const PASSWORD_MAX_LENGTH = 1024;
+// apps/api/app/(routes)/auth/second-factor/verify/route.ts
+export async function POST(req: NextRequest) {
+    if (!isSecondFactorAvailable()) {
+        return apiError("AUTH_SECOND_FACTOR_UNAVAILABLE", HTTP_STATUS.NOT_FOUND);
+    }
+    const credential = await resolveApiCredential(req);
+    if (credential.status === "anonymous") return apiError("AUTH_INVALID_TOKEN", 401);
+    if (credential.status === "revoked") return apiError("AUTH_SESSION_REVOKED", 401);
+    if (credential.status === "active") return Response.json({ data: { verified: true } });
 
-/**
- * Accounts created before the policy may hold passwords of 6 or 7 characters, and
- * Firebase never accepted fewer than 6. Anything that checks a password someone
- * already has (sign-in, current-password confirmation) must keep accepting them.
- */
-export const EXISTING_PASSWORD_MIN_LENGTH = 6;
+    const body = await parseRequestJson(req);
+    if (!body.ok) return body.response;
+    const parsed = parseSecondFactorVerify(body.value);
+    if (!parsed.ok) return parsed.response;
+
+    const outcome = await userSecondFactorRepository.verifyForSession({
+        uid: credential.user.uid,
+        sessionKey: credential.sessionKey,   // null → tratar como pendente sem registro: recusa INVALID_CODE
+        input: parsed.value,
+        now: new Date(),
+    });
+    // outcome.status: "verified" | "invalid" | "locked"
+    ...
+}
 ```
 
-Sem Zod em `@repo/shared` (o pacote não depende dele, `packages/shared/package.json`). Cada camada monta o próprio schema com as constantes, porque as mensagens são diferentes em cada uma.
+Payload e resposta:
 
-### 11.2 Arquivos a tocar
+```http
+POST /auth/second-factor/verify
+Authorization: Bearer <ID token da sessão pendente>
+{ "code": "287082" }
 
-| arquivo | mudança |
-|---------|---------|
-| `packages/shared/utils/helpers/passwordPolicy.ts` | novo (11.1) |
-| `packages/shared/utils/helpers/index.ts` | `export * from "./passwordPolicy";` |
-| `packages/sdk/src/actions/auth/action.ts` | `SignUpRequest`, `AuthAccountCreated`, `signUp()` (seção 3) |
-| `apps/api/(shared)/validation/password.schema.ts` | novo (4.2) |
-| `apps/api/(shared)/validation/auth.schema.ts` | sai `:6`; `passwordResetConfirmSchema.password` (`:20`) usa `newPasswordSchema`; `PASSWORD_MAX` (`:7`) sai; `signUpSchema`, `parseSignUp`, `parseWithPasswordPolicy` |
-| `apps/api/(shared)/validation/account.schema.ts` | saem `:8-9`; `currentPassword` (`:42-45`, `:57-60`) com `existingPasswordSchema`; `password` (`:46`) com `newPasswordSchema`; `parseChangePassword` (`:120-130`) devolve `AUTH_PASSWORD_TOO_SHORT` |
-| `apps/api/(shared)/validation/user-admin.schema.ts` | sai `:4`; `password` (`:9`) com `newPasswordSchema` |
-| `apps/api/app/(routes)/users/route.ts` | `:42-51`: `isPasswordTooShort(parsed.error)` antes do `VALIDATION_FAILED` |
-| `apps/api/app/(routes)/auth/sign-up/route.ts` | reescrita (4.3) |
-| `apps/api/(shared)/lib/toolkit-error-codes.ts` | `mapAdminCreateUserErrorToCode` |
-| `apps/api/__tests__/*` | seção 8 |
-| `apps/app/.../sign-up/validations/signUpSchema.ts` | `:6` sai; `PASSWORD_MIN_LENGTH` em `:16` e `:19` |
-| `apps/app/.../sign-up/components/SignUpFormClient.tsx` | mutation `createAccount` + `signIn` (5.1) |
-| `apps/app/.../reset-password/validations/resetPasswordSchema.ts` | `:6` sai; `PASSWORD_MIN_LENGTH` em `:15` e `:18` |
-| `apps/app/.../sign-in/validations/signInSchema.ts` | `:6` sai; `EXISTING_PASSWORD_MIN_LENGTH` em `:13` |
-| `apps/app/.../admin/(pages)/users/(validations)/userFormSchema.ts` | `:7` sai; `PASSWORD_MIN_LENGTH` em `:16` |
-| `apps/app/.../account/(validations)/accountFormSchema.ts` | `:9` sai; `:87` com `EXISTING_PASSWORD_MIN_LENGTH`; `:91` com `PASSWORD_MIN_LENGTH` e `validation.newPasswordMin` |
-| `apps/app/.../account/(validations)/accountDeletionSchema.ts` | `:6` sai; `EXISTING_PASSWORD_MIN_LENGTH` em `:20` |
-| `apps/app/__tests__/*` | seção 8 |
-| `apps/web/app/[locale]/sign-up/validations/signUp.ts` | factory `buildSignUpSchema(dictionary)` com `PASSWORD_MIN_LENGTH` |
-| `apps/web/app/[locale]/sign-up/components/sign-up-form-client.tsx` | schema por `useMemo`; mutation `createAccount` + `signIn`; `disabled` em `:108` |
-| `apps/web/app/[locale]/sign-in/validations/signInSchema.ts` | `:3` sai; `EXISTING_PASSWORD_MIN_LENGTH` em `:9` |
-| `apps/web/__tests__/*` | seção 8 |
-| `packages/auth/client.ts` | sai `signUp` (`:157-164`) e o import de `:7` |
-| `packages/auth/provider.tsx` | sai `signUp` (`:8`, `:40`, `:358-363`, `:392`) |
-| `packages/auth/types.ts` | sai `SignUpDTO` (`:48-51`) se ficar sem uso |
-| `packages/auth/components/sign-up.tsx` + `packages/auth/package.json:18` | apagados |
-| `packages/internationalization/translations/...` | seção 6 |
-| `docs/SECURITY.md` | `:7` (cadastro passa pela API; login segue no cliente); `:153` (o formulário de login continua direto ao Firebase, o de cadastro não) |
-| `docs/PRE-PRODUCTION.md` | item 8 (`:557-563`): o cadastro passa a depender do Arcjet como única trava; nova "Declaração — o que a política de senha não alcança" na seção Higiene |
+200 { "data": { "verified": true } }
+400 { "error": { "code": "AUTH_SECOND_FACTOR_INVALID_CODE" } }
+401 { "error": { "code": "AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS" } }
+```
 
-### 11.3 Ordem de implementação e commit
+```http
+POST /account/second-factor/enable
+{ "code": "123456" }
 
-1. `feat(shared): add shared password policy constants`
-2. `feat(sdk): add auth sign-up action`
-3. `feat(api): enforce password policy at the api edge` (schemas + `password.schema.ts` + testes de schema e rota de reset, troca, admin)
-4. `feat(api): validate and create accounts server-side on sign-up` (rota de cadastro + mapa de erros + testes)
-5. `feat(app): sign up through the api and apply the password policy`
-6. `feat(web): sign up through the api with translated validation`
-7. `refactor(auth): drop the client-side sign-up path`
-8. `feat(internationalization): password policy copy and AUTH_PASSWORD_TOO_SHORT`
-9. `docs: document the password policy and its residual path`
-10. `docs(features): account-security-mfa`
+200 { "data": { "recoveryCodes": ["7KQ2M-XW9PD", "..."] } }
+```
 
-Os commits 5 e 6 usam chaves de i18n que só chegam no 8, e o 7 só compila depois que 5 e 6 deixam de usar `signUp`. Os estados intermediários 5 a 7 podem falhar no typecheck; é a mesma ordem que o repo já adota (`.claude/rules/git-commits.md`), e o `/review` decide se junta ou mantém.
+## 10.3 Documento
 
-### 11.4 Env e configuração
+```jsonc
+// userSecondFactor/<encodeURIComponent(uid)>
+{
+  "uid": "abc",
+  "secret": { "iv": "base64", "tag": "base64", "data": "base64" },
+  "pendingSecret": null,
+  "pendingCreatedAt": null,
+  "enabledAt": "Timestamp",
+  "lastUsedStep": 59012345,
+  "recoveryCodes": [{ "hash": "hex", "usedAt": null }],
+  "recoveryCodesGeneratedAt": "Timestamp",
+  "createdAt": "Timestamp", "updatedAt": "Timestamp", "deletedAt": null
+}
+// session/<uid>_<sessionKey>: + secondFactorRequired, secondFactorVerifiedAt, secondFactorFailures
+```
 
-Nenhuma variável nova. Nada a configurar para a fatia funcionar. O que é recomendado ou opcional está na seção 14.
+## 10.4 Pseudo-diffs dos arquivos existentes
 
----
+```diff
+// packages/auth/types.ts
+-export type SessionStanding = "active" | "revoked" | "unknown";
++export type SessionStanding = "active" | "revoked" | "second-factor-required" | "unknown";
 
-## 12. Perguntas em aberto
+// packages/auth/session-routes.ts (refuseRevokedSession → refuseUnusableSession)
+     const standing = await authority.check(credential, ...);
++    if (standing === "second-factor-required") {
++        return jsonError("AUTH_SECOND_FACTOR_REQUIRED", HTTP_STATUS.UNAUTHORIZED);
++    }
+     if (standing !== "revoked") return null;
 
-Cada pergunta já vem com a opção adotada nesta rodada.
+// packages/sdk/src/client/sessionAuthority.ts
+-            } catch (error) {
+-                return isSessionRevokedError(error) ? "revoked" : "unknown";
++            } catch (error) {
++                if (isSessionRevokedError(error)) return "revoked";
++                return isSecondFactorRequiredError(error) ? "second-factor-required" : "unknown";
 
-| # | pergunta | opções | adotada | por quê |
-|---|----------|--------|---------|---------|
-| P1 | Fechar também o cadastro por REST direto com a chave pública? | (a) não, declarar; (b) Identity Platform com password policy em `ENFORCE`, mínimo 8; (c) Identity Platform com cadastro pelo cliente desligado | (a) | (b) e (c) exigem o upgrade: teto de 3.000 DAU no Spark ou cartão no Blaze (50 mil MAU grátis, depois US$ 0,0025 a 0,0055 por MAU). A política proíbe adotar serviço pago sem passar pelo relatório, e o risco residual recai só sobre quem contorna o produto. Vai como declaração no `docs/PRE-PRODUCTION.md` |
-| P2 | Checar a senha contra as 3.000 mais comuns (ASVS 6.2.4)? | (a) próxima fatia; (b) nesta, com lista estática só no servidor | (a) | A lista precisa de fonte e licença escolhidas, e mandá-la ao bundle do cliente custa peso. O brief desta fatia fixou "mínimo 8, sem composição" |
-| P3 | Obrigar quem tem senha de 6 ou 7 a trocar? | (a) não; (b) aviso no login; (c) troca obrigatória | (a) | O servidor não sabe o tamanho das senhas existentes. (b) e (c) mudam o login, que o reescopo mandou deixar como está |
-| P4 | `create-dev-admin` deve aplicar a política? | (a) não nesta fatia; (b) sim, com a constante repetida no `.mjs` | (a) | O script roda em Node puro e não importa TypeScript; repetir a constante cria a 12ª cópia, e não há precedente de teste que rode script por processo |
-| P5 | `ARCJET_KEY` passa a ser obrigatória? | (a) segue recomendada, com o risco escrito; (b) bloqueador | (a) | A spec pede opt-in e modo degradado; o texto do item 8 ganha o cadastro como motivo |
+// apps/api/(shared)/lib/resolve-api-actor.ts
+ export type ApiCredential =
+     | { status: "active"; user: UserRecord; sessionKey: string | null }
++    | { status: "second-factor-required"; user: UserRecord; sessionKey: string | null }
+     | { status: "revoked" }
+     | { status: "anonymous" };
 
-Nenhuma discordância do corte da spec.
+// apps/api/(shared)/lib/session-tracker.ts
+-    if (record?.revokedAt) { return "revoked"; }
++    if (record?.revokedAt) { return "revoked"; }
++    if (record?.secondFactorRequired && !record.secondFactorVerifiedAt) {
++        return "second-factor-required";
++    }
+ // recordNewSession: quando isSecondFactorAvailable(), lê o fator antes do createSeen
+ // e passa secondFactorRequired; falha da leitura → não grava, responde "second-factor-required"
 
----
+// apps/api/(shared)/mappers/session.mapper.ts: três campos novos no DTO interno e em toPersistence
+// apps/api/(shared)/repositories/session.repository.ts: createSeen aceita secondFactorRequired;
+//   markSecondFactorVerified(uid, key, at); a transação do desafio mora no repositório do fator
 
-## 13. Decisões tomadas sem perguntar
+// apps/api/app/(routes)/auth/session/route.ts
++    if (credential.status === "second-factor-required") {
++        return apiError("AUTH_SECOND_FACTOR_REQUIRED", HTTP_STATUS.UNAUTHORIZED);
++    }
+ // DELETE: revoga também quando status === "second-factor-required"
 
-| # | decisão | alternativa descartada | por quê |
-|---|---------|------------------------|---------|
-| D1 | Constantes em `@repo/shared` | `@repo/auth`; manter cópias | A spec pede a regra em `@repo/shared`, consumida pelas três camadas. `@repo/auth` puxaria Firebase para quem só precisa de um número |
-| D2 | Dois números: 8 para definir senha, 6 para conferir senha existente | `min(1)` no login e na senha atual | Menor raio: login e confirmação ficam idênticos, inclusive a copy. O reescopo exclui o login da regra |
-| D3 | Cadastro pela rota `POST /auth/sign-up` da API | Identity Platform; manter o cadastro direto e validar só no cliente | Único caminho sem custo que põe a regra num servidor nosso. A rota já existia e precisava de validação de qualquer jeito |
-| D4 | A rota cria a conta com `getAuthInstance().createUser` | manter `identitySignUp` (REST) | O Firebase limita a criação a 100 contas por hora por IP; pelo REST, todo cadastro do produto sairia do IP do servidor e dividiria esse teto. O Admin SDK não passa por ele, e a rota já tem o Arcjet |
-| D5 | O formulário chama o SDK e depois o `signIn` do provider | injetar callback de criação no `AuthProvider` | O layout da web é Server Component e não passa função, e o `DesignSystemProvider` já monta outro `AuthProvider` por dentro. Seriam três pacotes a mais para o mesmo efeito |
-| D6 | Tirar `signUp` do provider e do client e apagar `components/sign-up.tsx` | manter como está | Fecha o caminho direto no código. O componente está sem uso e tem copy em inglês cravada |
-| D7 | Código novo `AUTH_PASSWORD_TOO_SHORT` | `VALIDATION_FAILED`; reaproveitar `USERS_AUTH_WEAK_PASSWORD` | Durante o deploy, um bundle antigo (mínimo 6) chega à API nova; a pessoa precisa ler o motivo. `USERS_AUTH_WEAK_PASSWORD` também vem do Firebase, e num fork com regra no Identity Platform a copy "8 caracteres" mentiria |
-| D8 | Cadastro responde 201 `{ data: { created: true } }` | manter `{ session, user }` | O Admin SDK não devolve sessão; o front entra em seguida. Mesma forma de `AuthActionRequested`/`AuthActionConfirmed` |
-| D9 | Senha sem `trim()`; espaços contam | aparar | Aparar muda a senha digitada; ASVS proíbe regra de composição |
-| D10 | Front sem teto; a API aplica 1024 | acrescentar `.max` com chave nova nos formulários | Ninguém digita 1025 caracteres; a API cobre o caso com `VALIDATION_FAILED` |
-| D11 | Chave nova `newPasswordMin` na troca de senha | reaproveitar `validation.min` | `min` serve à senha atual (6) e à nova (8) no mesmo form; uma chave só não diz as duas coisas |
-| D12 | Login da web só troca a constante | traduzir as mensagens junto | A spec põe essa copy fora do escopo, como achado lateral |
-| D13 | Teste de copy amarra a mensagem ao número | interpolar `{min}` nas mensagens | Interpolação mexeria em todos os consumidores das chaves; o teste pega a divergência com custo menor |
+// packages/auth/provider.tsx
++    secondFactorPath?: () => string;
+ // establishSession distingue AUTH_SECOND_FACTOR_REQUIRED; onAuthSuccess → completeSignIn(user)
+ // contexto: + completeSecondFactor
 
----
+// apps/app/shared/providers/AppDesignProvider.tsx
++            secondFactorPath={() => `/${locale}/sign-in/second-factor`}
 
-## 14. Pré-requisitos manuais de infra
+// apps/api/env.ts
++        // 32 bytes in base64 turn on the second factor and seal the stored secrets. Empty keeps it off.
++        AUTH_SECOND_FACTOR_KEY: z.string().optional(),
+ ...
++        AUTH_SECOND_FACTOR_KEY: process.env.AUTH_SECOND_FACTOR_KEY || undefined,
+```
 
-**Nenhum pré-requisito bloqueia esta entrega.** Não há variável, índice, regra do Firestore nem configuração do Firebase a fazer para a política funcionar, local ou em produção. O `/test` não deve reprovar nada por causa dos itens abaixo.
+## 10.5 Árvore de arquivos
 
-| item | tipo | onde fica | efeito se não fizer |
-|------|------|-----------|---------------------|
-| `ARCJET_KEY` em produção | recomendado (já é o item 8 do `docs/PRE-PRODUCTION.md`) | o `/develop` atualiza o texto do item 8 | `/auth/sign-up` fica sem limite nenhum, porque o Admin SDK não passa pelo limite por IP do Firebase |
-| Identity Platform com password policy (mínimo 8, `ENFORCE`) ou cadastro pelo cliente desligado | opcional, decisão de custo (P1) | nova declaração na seção Higiene do `docs/PRE-PRODUCTION.md` | o REST direto com a chave pública continua aceitando senha de 6 ou 7 |
+```
+packages/sdk/src/
+  types/account/...                         (+ DTOs do segundo fator)
+  types/audit/audit.ts                      (+ 4 AuditAction)
+  actions/account/action.ts                 (+ 5 ações)
+  actions/auth/action.ts                    (+ verifySecondFactor)
+  client/sessionAuthority.ts                (+ standing novo)
+packages/auth/
+  types.ts · session-routes.ts · provider.tsx
+apps/api/
+  env.ts · .env.example
+  (shared)/lib/totp.ts                      (novo)
+  (shared)/lib/second-factor-key.ts         (novo)
+  (shared)/lib/recovery-codes.ts            (novo)
+  (shared)/lib/second-factor.ts             (novo, regra pura)
+  (shared)/lib/session-tracker.ts · resolve-api-actor.ts · account-erasure.ts
+  (shared)/mappers/session.mapper.ts
+  (shared)/mappers/user-second-factor.mapper.ts         (novo)
+  (shared)/repositories/session.repository.ts
+  (shared)/repositories/user-second-factor.repository.ts (novo)
+  (shared)/validation/second-factor.schema.ts            (novo)
+  app/(routes)/auth/session/route.ts
+  app/(routes)/auth/second-factor/verify/route.ts        (novo)
+  app/(routes)/account/second-factor/route.ts            (novo, GET)
+  app/(routes)/account/second-factor/setup/route.ts      (novo)
+  app/(routes)/account/second-factor/enable/route.ts     (novo)
+  app/(routes)/account/second-factor/disable/route.ts    (novo)
+  app/(routes)/account/second-factor/recovery-codes/route.ts (novo)
+apps/app/
+  shared/providers/AppDesignProvider.tsx
+  shared/lib/socialSignInApi.ts
+  shared/lib/secondFactorNavigation.ts      (novo)
+  shared/hooks/useSignedInRedirect.ts
+  shared/lib/queryKeys (ou onde mora queryKeys.account)
+  app/[locale]/(unauthenticated)/sign-in/components/SignInForm.tsx
+  app/[locale]/(unauthenticated)/sign-up/components/SignUpFormClient.tsx
+  app/[locale]/(unauthenticated)/sign-in/second-factor/page.tsx                    (novo)
+  app/[locale]/(unauthenticated)/sign-in/second-factor/components/SecondFactorChallenge.tsx (novo)
+  app/[locale]/(unauthenticated)/sign-in/second-factor/validations/secondFactorSchema.ts    (novo)
+  app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountSecurityForm.tsx
+  app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountSecondFactorPanel.tsx (novo)
+  app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/useFindAccountSecondFactor.tsx    (novo)
+  app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/useAccountSecondFactorMutations.tsx (novo)
+packages/internationalization/translations/
+  apps/app/pages/signIn/...                 (+ secondFactor)
+  apps/app/pages/common/account.ts          (+ security.secondFactor)
+  packages/auth/index.ts                    (+ session.secondFactorElsewhere)
+  packages/shared/utils.ts                  (+ 7 apiErrors)
+  rótulos de auditoria                      (+ 4)
+```
 
----
+## 10.6 i18n (pt-br; en/es com a mesma estrutura)
 
-## 15. Riscos
+```ts
+signIn.secondFactor = {
+  meta: { title: "Verificação em duas etapas" },
+  title: "Confirme que é você",
+  description: "Digite o código de 6 dígitos do seu app autenticador.",
+  codeLabel: "Código de verificação",
+  useRecoveryCode: "Usar um código de recuperação",
+  useAuthenticatorCode: "Usar o código do app",
+  recoveryCodeLabel: "Código de recuperação",
+  recoveryCodeDescription: "Cada código de recuperação funciona uma única vez.",
+  submit: "Verificar",
+  cancel: "Cancelar e sair",
+  validation: { codeRequired: "...", codeLength: "...", recoveryCodeRequired: "..." },
+};
+account.security.secondFactor = {
+  title: "Verificação em duas etapas",
+  description: "Peça um código do seu celular além da senha sempre que entrar.",
+  enabledAt: "Ativada em {date}",
+  recoveryRemaining: "{count} códigos de recuperação restantes",
+  recoveryLow: "Restam poucos códigos. Gere novos antes que acabem.",
+  enable: "Ativar", disable: "Desativar", regenerate: "Gerar novos códigos",
+  setup: {
+    stepSecret: { title: "...", description: "...", copy: "Copiar chave", copied: "Chave copiada", openApp: "Abrir no app autenticador" },
+    stepCode: { title: "...", codeLabel: "...", confirm: "Confirmar" },
+    stepRecovery: { title: "Guarde seus códigos de recuperação", description: "...", copy: "Copiar códigos", download: "Baixar .txt", acknowledge: "Guardei os códigos em lugar seguro", done: "Concluir" },
+  },
+  disableDialog: { title: "...", description: "...", codeLabel: "Código do app ou de recuperação", confirm: "Desativar" },
+  regenerateDialog: { title: "...", description: "Os códigos atuais deixam de funcionar.", codeLabel: "Código do app", confirm: "Gerar" },
+  toasts: { enabled: "...", disabled: "...", regenerated: "..." },
+  loadError: "...", retry: "...",
+};
+packages.auth.provider.session.secondFactorElsewhere =
+  "Esta conta usa verificação em duas etapas. Entre pelo painel.";
+apiErrors: AUTH_SECOND_FACTOR_REQUIRED, AUTH_SECOND_FACTOR_INVALID_CODE, AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS,
+  AUTH_SECOND_FACTOR_UNAVAILABLE, ACCOUNT_SECOND_FACTOR_ALREADY_ENABLED, ACCOUNT_SECOND_FACTOR_NOT_ENABLED,
+  ACCOUNT_SECOND_FACTOR_SETUP_EXPIRED
+```
 
-- **O cadastro passa a depender da `apps/api` no ar.** Antes ia direto ao Firebase. Se a API cair, ninguém se cadastra (o login continua funcionando).
-- **Conta criada e login falhando logo depois** (rede, por exemplo): a pessoa vê o erro, a conta existe, e tentar de novo responde "e-mail já em uso". O caminho de saída é a tela de login. Aceito nesta fatia; o QA registra se aparecer.
-- **Sem Arcjet, criação de contas em massa pela API** (P5).
-- **Contrato de `useAuth()` muda**: `signUp` some. Fork que o use quebra no typecheck, o que é o sinal certo.
-- **Commits intermediários** podem falhar no typecheck (11.3).
-- **Caminho residual** do REST direto (1.3, P1).
-- **Código de erro do Admin SDK** pode ter nome diferente na versão instalada; conferir antes de escrever o mapa (4.3).
+O texto exato fica com o `/develop`, pela skill `/i18n-sync`. O emissor do TOTP (`issuer` da URI) vem do nome do
+produto que a marca já expõe (`brand-config`); não é string nova.
+
+## 10.7 Documentação
+
+- `docs/SETUP.md`: a variável, como gerar, o que acontece sem ela.
+- `docs/PRE-PRODUCTION.md`: guardar a chave num cofre; trocar a chave invalida os fatores ligados; remover a chave
+  desliga a exigência; o risco 6.3.1 e o caminho para fechá-lo (P1).
+- `docs/SECURITY.md`: parágrafo do segundo fator (onde é exigido, o que o servidor garante, o residual).
+- `docs/AUTH-SSO.md`: sessão pendente e o que `sessionPOST` responde.
+- `docs/FORKING.md`: uma linha na lista de features opt-in.
+
+## 10.8 Ordem de implementação e de commit
+
+1. `feat(sdk)`: tipos, ações, `AuditAction`, standing novo no `sessionAuthority` (+ testes).
+2. `feat(auth)`: `SessionStanding`, `session-routes`, `provider.tsx` (+ testes).
+3. `feat(api)`: peças puras (`totp`, chave, códigos, regra) + testes.
+4. `feat(api)`: sessão pendente (mapper, repositório, tracker, `resolve-api-actor`, `auth/session`) + testes.
+5. `feat(api)`: rota de desafio + teste de emulador da transação.
+6. `feat(api)`: rotas da conta + purga na exclusão + env + `.env.example`.
+7. `feat(app)`: tela de desafio e roteamento das entradas (`AppDesignProvider`, social, `useSignedInRedirect`).
+8. `feat(app)`: painel da aba Segurança e hooks.
+9. `feat(internationalization)`: chaves e `apiErrors`.
+10. `docs`: SETUP, PRE-PRODUCTION, SECURITY, AUTH-SSO, FORKING.
+11. `docs(features)`: `account-security-mfa` (inclui a mudança de pasta da fatia 1 para `password-policy/`).
+
+## 10.9 Env nova
+
+| variável | app | valor | ausente/`""` |
+|----------|-----|-------|--------------|
+| `AUTH_SECOND_FACTOR_KEY` | `apps/api` | 32 bytes em base64 (`openssl rand -base64 32`) | feature desligada; leitura com `||` |
+
+Nenhuma variável nova na `app` nem na `web`: o painel descobre a disponibilidade por `GET /account/second-factor`.
+
+## 11. Pós-entrega e rollback
+
+Rollback é esvaziar a env: nenhuma sessão nova fica pendente e o painel some. Sessões que estavam pendentes no instante
+do rollback continuam pendentes até o usuário entrar de novo. Os documentos `userSecondFactor` ficam no banco sem efeito.
+
+## 12. Pré-requisitos manuais de infra (por fork, fora do ciclo)
+
+Nenhum bloqueia a entrega nem reprova o `/test`.
+
+- [ ] Gerar `AUTH_SECOND_FACTOR_KEY` por ambiente e guardar num cofre (perder a chave = todo usuário com fator ligado
+      entra só pelos códigos de recuperação).
+- [ ] Conferir que a regra de rate limit do Arcjet de produção (`ARCJET_KEY`) cobre `POST /auth/second-factor/verify`.
+- [ ] (Opcional, endurecimento) Avaliar o upgrade para Identity Platform para fechar o risco 6.3.1 (P1).
+
+## Perguntas em aberto
+
+Cada uma já tem a opção adotada; o `/develop` segue a adotada.
+
+**P1. TOTP próprio ou nativo do Identity Platform?**
+Opções: (a) próprio na API; (b) nativo, com upgrade do projeto.
+**Adotada: (a).** A spec exige opt-in sem custo herdado e códigos de recuperação; o nativo precisa de provisionamento,
+não tem TOTP documentado no emulador e não tem códigos de recuperação. Custo da escolha: o risco 6.3.1 (a REST do
+Identity Toolkit aceita o ID token do primeiro fator para trocar senha ou apagar a conta). Se o fork precisar fechar
+isso, o caminho é (b), e aí vale uma nota em `specs/reference/research/` com o preço por MAU acima de 50 mil.
+
+**P2. Ligar o segundo fator encerra as outras sessões?**
+Opções: (a) sim; (b) não.
+**Adotada: (a).** Elas começaram antes do fator e nunca passaram por ele; deixá-las vivas anula o propósito para quem
+liga o fator porque desconfia de acesso indevido. Reaproveita `revokeOthers` da fatia 2.
+
+**P3. QR code na ativação?**
+Opções: (a) sem QR, chave para digitar + link `otpauth://`; (b) dependência nova (ex.: um gerador de QR sem
+dependências transitivas).
+**Adotada: (a).** Nenhum gerador de QR existe no lockfile, e a política proíbe dependência nova sem passar pelo
+relatório. A chave digitada e o link funcionam em todo app autenticador comum, mas com mais atrito no desktop.
+Recomendação para depois: aprovar uma lib pequena de QR e acrescentá-la ao passo 1.
+
+**P4. Desafio na `apps/web`?**
+Opções: (a) a web avisa e manda entrar pelo painel; (b) tela de desafio também na web.
+**Adotada: (a).** O usuário Firebase da web vive na origem da web, e a tela da app não o enxerga. Uma segunda tela
+duplica componente e i18n para uma entrada secundária.
+
+**P5. Reset do segundo fator pelo admin?**
+Opções: (a) fora desta fatia; (b) botão na edição de usuário do admin.
+**Adotada: (a).** Os códigos de recuperação cobrem a perda do celular, e o reset pelo admin abre uma superfície de
+engenharia social que pede desenho próprio (auditoria, confirmação por e-mail). Até lá, o operador apaga o documento
+`userSecondFactor/<uid>` no console, procedimento que vai para `PRE-PRODUCTION.md`.
+
+**P6. Painel também na área admin?**
+Opções: (a) só onde o painel de sessões aparece (área comum); (b) também na conta do admin.
+**Adotada: (a).** Segue o precedente da fatia 2 (`AccountTabs.tsx:106`, `passwordOnly={isAdminArea}`), e a API já aceita
+o admin agindo sobre si (`requireOwnAccountApi`), então abrir para a área admin depois é só UI. Vale reavaliar: o admin
+é a conta que mais se beneficia do fator.
+
+**P7. O que fazer quando a chave está malformada?**
+Opções: (a) tratar como ausente e registrar um evento de log; (b) derrubar o boot em produção, como o `CORS_ORIGIN`.
+**Adotada: (a).** Menor raio: a API sobe e o login continua funcionando. O custo é que um erro de digitação desliga a
+exigência em silêncio para quem tinha o fator ligado; o evento de log e a linha em `PRE-PRODUCTION.md` compensam em
+parte.
+
+**P8. Uma leitura falha do fator na criação da sessão deve bloquear?**
+Opções: (a) sim, a sessão fica pendente; (b) não, deixa passar como as outras leituras do tracker.
+**Adotada: (a).** Deixar passar seria uma brecha de segundo fator disparada por instabilidade. Só acontece com a chave
+configurada, e o usuário pode tentar de novo.
