@@ -34,7 +34,9 @@ const { fakeDb } = vi.hoisted(() => {
                 return millis(actual) <= millis(value);
             }
             if (op === "==") {
-                return actual === value;
+                return value instanceof Date
+                    ? millis(actual) === millis(value)
+                    : actual === value;
             }
             throw new Error(`Unsupported query operator: ${op}`);
         });
@@ -186,6 +188,10 @@ vi.mock("@/(shared)/infra/database", () => ({ default: fakeDb }));
 
 const { auditEventRepository, AuditEventImmutableError } = await import(
     "@/(shared)/repositories/audit-event.repository"
+);
+const { activityRefOf } = await import("@/(shared)/lib/account-activity");
+const { PaginationCursorError } = await import(
+    "@/(shared)/repositories/base.repository"
 );
 
 function eventData(overrides: Record<string, unknown> = {}) {
@@ -509,5 +515,68 @@ describe("AuditEventRepository.listPage", () => {
             "a",
         ]);
         expect(second.nextCursorId).toBeNull();
+    });
+});
+
+describe("AuditEventRepository.listPageForInvolvedUser", () => {
+    const instant = new Date("2026-09-16T12:00:00.000Z");
+
+    it("reads the first page of the user's own events without an anchor", async () => {
+        fakeDb.seed("mine", storedRow({ involvedUserIds: ["p2"] }));
+        fakeDb.seed("theirs", storedRow({ involvedUserIds: ["p9"] }));
+
+        const page = await auditEventRepository.listPageForInvolvedUser("p2", {
+            limit: 20,
+            anchor: null,
+        });
+
+        expect(page.items.map((row) => row.id)).toEqual(["mine"]);
+    });
+
+    it("resumes after the event the ref names, among events of the same instant", async () => {
+        for (const id of ["a", "b", "c", "d"]) {
+            fakeDb.seed(
+                id,
+                storedRow({ createdAt: instant, involvedUserIds: ["p2"] })
+            );
+        }
+
+        const page = await auditEventRepository.listPageForInvolvedUser("p2", {
+            limit: 20,
+            anchor: { at: instant, ref: activityRefOf("c") },
+        });
+
+        expect(page.items.map((row) => row.id)).toEqual(["b", "a"]);
+    });
+
+    it("refuses a ref of an event that does not involve the user", async () => {
+        fakeDb.seed(
+            "theirs",
+            storedRow({ createdAt: instant, involvedUserIds: ["p9"] })
+        );
+
+        await expect(
+            auditEventRepository.listPageForInvolvedUser("p2", {
+                limit: 20,
+                anchor: { at: instant, ref: activityRefOf("theirs") },
+            })
+        ).rejects.toBeInstanceOf(PaginationCursorError);
+    });
+
+    it("refuses a ref whose instant does not match the event", async () => {
+        fakeDb.seed(
+            "mine",
+            storedRow({ createdAt: instant, involvedUserIds: ["p2"] })
+        );
+
+        await expect(
+            auditEventRepository.listPageForInvolvedUser("p2", {
+                limit: 20,
+                anchor: {
+                    at: new Date("2026-09-16T12:00:00.001Z"),
+                    ref: activityRefOf("mine"),
+                },
+            })
+        ).rejects.toBeInstanceOf(PaginationCursorError);
     });
 });

@@ -6,11 +6,13 @@ import {
     type QueryDocumentSnapshot,
 } from "firebase-admin/firestore";
 import db from "../infra/database";
+import { type ActivityAnchor, activityRefOf } from "../lib/account-activity";
 import { auditEventMapper } from "../mappers/audit-event.mapper";
 import {
     BaseRepository,
     type CreateRequest,
     type PageRequest,
+    PaginationCursorError,
     type RepositoryPage,
 } from "./base.repository";
 
@@ -245,6 +247,34 @@ class AuditEventRepository extends BaseRepository<AuditEventDTO> {
         }
 
         return this.paginate(query, page);
+    }
+
+    /**
+     * The caller's own trail. The cursor names its anchor by an opaque ref instead of the
+     * document id, because impersonation ids carry the operator's uid; resolving it inside
+     * the user's own events also keeps a forged cursor from probing other documents.
+     */
+    async listPageForInvolvedUser(
+        userId: string,
+        { limit, anchor }: { limit: number; anchor: ActivityAnchor | null }
+    ): Promise<RepositoryPage<AuditEventDTO>> {
+        if (!anchor) {
+            return this.listPage({ userId }, { limit, cursorId: null });
+        }
+
+        const sameInstant = await this.db
+            .collection(this.table)
+            .where("involvedUserIds", "array-contains", userId)
+            .where("createdAt", "==", anchor.at)
+            .get();
+        const match = sameInstant.docs.find(
+            (docSnap) => activityRefOf(docSnap.id) === anchor.ref
+        );
+        if (!match) {
+            throw new PaginationCursorError(anchor.ref);
+        }
+
+        return this.listPage({ userId }, { limit, cursorId: match.id });
     }
 
     update(): Promise<string> {
