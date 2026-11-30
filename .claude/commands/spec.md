@@ -30,7 +30,7 @@ Regra em [`.claude/rules/writing-skills.md`](../rules/writing-skills.md); as ski
 | `$ARGUMENTS` | Modo | O que fazer |
 |--------------|------|-------------|
 | vazio | **descoberta** | varredura ampla do repo + mercado → lote de specs novas |
-| `--close [id]` / `close` | **fechamento** | na branch da feature, depois do `/test`: confere o corte **daquela** spec no código, arquiva em `docs/features/<slug>/spec.md` e atualiza só as linhas dela no `BACKLOG.md` (Passo 2.1). Sem `id`, usa o `spec:` do `STATE.md` mais recente |
+| `--close [id]` / `close` | **fechamento** | na branch da feature, depois do `/test`: confere o corte **daquela** spec no código, arquiva em `docs/features/<slug>/spec.md`, atualiza só as linhas dela no `BACKLOG.md` e acrescenta a linha dela no `CHANGELOG.md` (Passo 2.1). Sem `id`, usa o `spec:` do `STATE.md` mais recente |
 | `--sync` / `sync` | **reconciliação** | a partir de `main` atualizada: audita o backlog inteiro contra o código, confirma o merge das specs já fechadas e arquiva as entregues que ninguém fechou |
 | `--next` / `next` | **priorização** | recomenda a próxima spec, com justificativa |
 | texto livre | **spec dirigida** | escreve/atualiza a spec daquela ideia |
@@ -75,10 +75,10 @@ atualizado e a conferência da entrega dentro de `docs/features/<slug>/spec.md`.
    sem auditar as outras; no `reference/AUDIT.md`, só a troca do alvo dos links que o movimento quebrou. Repita as regras de escrita.
 4. Se o agente disser que o corte está incompleto, mostre o que falta e pare: a spec continua
    `in-progress`, e o caminho é voltar ao `/develop`.
-5. Mostre o que foi arquivado e as linhas do `BACKLOG.md` que mudaram. Depois pergunte, com
+5. Mostre o que foi arquivado e as linhas do `BACKLOG.md` e do `CHANGELOG.md` que mudaram. Depois pergunte, com
    `AskUserQuestion`, se pode commitar `docs(specs): close <id>`. Com o "sim", confira o índice
-   (`git diff --cached --stat` vazio antes do `git add`), commite só o rename, o `BACKLOG.md` e os links
-   corrigidos, e confira com `git show --stat --oneline HEAD`.
+   (`git diff --cached --stat` vazio antes do `git add`), commite só o rename, o `BACKLOG.md`, a linha do
+   `CHANGELOG.md` e os links corrigidos, e confira com `git show --stat --oneline HEAD`.
 6. Se a branch já tem upstream (o `/review` fez o push), pergunte se pode dar `git push`. Sem o "sim", não
    pushe.
 

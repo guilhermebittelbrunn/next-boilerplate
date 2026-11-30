@@ -105,8 +105,8 @@ procedimento de memória.
 ### 3.1 Fechamento (`/spec --close`)
 
 Na branch da feature, depois do `/test`: siga **só o §4.2 da skill `spec-audit`**. Uma spec, a da feature;
-confira o corte dela no código, grave a "Conferência da entrega", arquive e edite só as linhas dela no
-`BACKLOG.md`. Não audite as outras specs e, no `reference/AUDIT.md`, só troque o alvo dos links que o movimento quebrou: é isso que deixa várias
+confira o corte dela no código, grave a "Conferência da entrega", arquive, edite só as linhas dela no
+`BACKLOG.md` e acrescente a linha dela no `CHANGELOG.md` da raiz. Não audite as outras specs e, no `reference/AUDIT.md`, só troque o alvo dos links que o movimento quebrou: é isso que deixa várias
 branches fecharem cada uma a sua sem conflito.
 
 ### 4. Priorização (`/spec --next`)

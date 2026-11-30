@@ -183,9 +183,10 @@ e o código entram juntos na PR: depois do merge, a próxima tarefa já encontra
 
 **Escopo:** só a spec daquela feature. O fechamento não é auditoria: não reconfere as outras specs, não
 remede gate, não recalcula lote paralelo e não acrescenta conteúdo ao `reference/AUDIT.md`. É isso que
-permite cada branch fechar a própria spec sem brigar com as outras branches pelo mesmo arquivo. A única
-edição permitida fora da spec e do `BACKLOG.md` é trocar o alvo dos links que o movimento quebrou, em
-qualquer arquivo, inclusive no `AUDIT.md`: link morto não espera o `--sync`.
+permite cada branch fechar a própria spec sem brigar com as outras branches pelo mesmo arquivo. Fora da
+spec e do `BACKLOG.md`, só duas edições são permitidas: acrescentar a linha da spec no `CHANGELOG.md` da
+raiz (passo 6, só no core) e trocar o alvo dos links que o movimento quebrou, em qualquer arquivo, inclusive no
+`AUDIT.md`: link morto não espera o `--sync`.
 
 1. **Pré-condições.** Pare e reporte se qualquer uma falhar:
    - a branch atual não é protegida (`git rev-parse --abbrev-ref HEAD`);
@@ -208,8 +209,27 @@ qualquer arquivo, inclusive no `AUDIT.md`: link morto não espera o `--sync`.
    - nas specs cujo `depends_on` cita este `id`, atualize a observação de bloqueio, que deixou de valer;
    - acrescente a linha em "Entregues" com a data e o link novo, marcada `(aguardando merge)`;
    - ajuste os contadores por `status`.
-6. **Relate** ao orquestrador: o que foi conferido, para onde a spec foi, as linhas do `BACKLOG.md` que
-   mudaram e o commit proposto, `docs(specs): close <id>`, que entra antes do `docs(features): <slug>`.
+6. **Acrescente a entrada no `CHANGELOG.md` da raiz**, em `## [Não lançado]`:
+   - Só no core: se o `name` do `package.json` da raiz não é `next-forge`, o repositório é um fork e o
+     `CHANGELOG.md` é o do core, que o fork não edita. Pule o passo e diga isso no relato.
+   - Se o `id` já aparece no arquivo como ``[`<id>`]``, não escreva de novo. Isso torna o passo seguro
+     para repetir e cobre a spec que já entrou numa versão cortada.
+   - Uma linha no subtítulo do tipo da mudança (`### Adicionado`, `### Alterado`, `### Corrigido` ou
+     `### Removido`; crie o subtítulo se faltar):
+     ``- <title da spec> ([`<id>`](docs/features/<slug>/spec.md))``.
+   - Se a "Conferência da entrega" lista pendência de infra, ou o diff da branch traz variável nova em
+     `.env.example`, índice em `firestore.indexes.json`, mudança em `firestore.rules`/`storage.rules`,
+     script novo de backfill ou export/campo removido ou renomeado em `packages/sdk/src`, acrescente em
+     `### O que o fork precisa fazer` uma linha por passo, começando pelo `id` e apontando a seção do
+     `docs/PRE-PRODUCTION.md`. Remoção ou renomeação no SDK é quebra: diga isso na linha.
+   - Não suba a versão nem crie tag. Cortar a versão é manual (cabeçalho do `CHANGELOG.md`).
+   - Duas branches que fecham em paralelo no mesmo subtítulo acrescentam no mesmo ponto, e a segunda
+     PR conflita aqui. A resolução é manter as duas linhas; não há reordenação a fazer.
+   - Se a linha não puder ser escrita (arquivo ausente, sem `## [Não lançado]`), o fechamento segue e o
+     motivo entra no relato. Este passo não é critério de parada.
+7. **Relate** ao orquestrador: o que foi conferido, para onde a spec foi, as linhas do `BACKLOG.md` e do
+   `CHANGELOG.md` que mudaram e o commit proposto, `docs(specs): close <id>`, que entra antes do
+   `docs(features): <slug>` e leva o rename, o `BACKLOG.md`, o `CHANGELOG.md` e os links corrigidos.
 
 Se a PR não for mergeada, nada vaza: a `main` continua com a spec em `specs/` e o fechamento fica na branch
 abandonada. Quem confirma o merge e o CI verde é o `--sync` seguinte (§3.1).
@@ -322,9 +342,10 @@ nesta rodada tem o Resumo atualizado junto. Spec sem Resumo ganha um.
 ## Limites
 
 - **Escreve em `specs/`** (`BACKLOG.md`, `features/`, `reference/AUDIT.md`) e, **só para arquivar a spec entregue**, cria `docs/features/<slug>/spec.md` e
-  acrescenta o campo `spec:` ao `STATE.md` daquela feature. Nada além disso em `docs/features/**`.
-- **No `--close`, o raio é uma spec só**: o arquivo dela, as linhas dela no `BACKLOG.md` e os links que o
-  movimento quebrou, onde quer que estejam. No `reference/AUDIT.md`, só a troca do alvo desses links.
+  acrescenta o campo `spec:` ao `STATE.md` daquela feature. Nada além disso em `docs/features/**`. No
+  `--close`, acrescenta também a linha da spec no `CHANGELOG.md` da raiz (só no core, passo 6 do §4.2).
+- **No `--close`, o raio é uma spec só**: o arquivo dela, as linhas dela no `BACKLOG.md`, a linha dela no
+  `CHANGELOG.md` e os links que o movimento quebrou, onde quer que estejam. No `reference/AUDIT.md`, só a troca do alvo desses links.
 - **Nunca toque em `apps/**` ou `packages/**`.**
 - **Nunca aplique `rejected`** por conta própria — proponha.
 - **Nunca apague uma spec.** Entregue é **movida**; `superseded` e `rejected` ficam em `specs/`.

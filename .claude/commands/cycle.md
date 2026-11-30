@@ -222,8 +222,8 @@ com o repro e o que já foi tentado.
 Com `test = done` e a feature vinda de uma spec (`spec: <id>` no `STATE.md`), acione o
 **`estrategista-produto`** instruindo-o a seguir **só o §4.2 da skill
 [`spec-audit`](../skills/spec-audit/SKILL.md)**: conferir o corte daquela spec no código, gravar a seção
-"Conferência da entrega", mover o arquivo para `docs/features/<slug>/spec.md` e editar só as linhas dela no
-`BACKLOG.md`. Nada de reauditar as outras specs; no `reference/AUDIT.md`, só a troca do alvo dos links que o movimento
+"Conferência da entrega", mover o arquivo para `docs/features/<slug>/spec.md`, editar só as linhas dela no
+`BACKLOG.md` e acrescentar a linha dela no `CHANGELOG.md`. Nada de reauditar as outras specs; no `reference/AUDIT.md`, só a troca do alvo dos links que o movimento
 quebrou.
 
 O motivo de fazer isso aqui, e não no Passo 1 da rodada seguinte: a spec sai de `specs/` na mesma PR do
@@ -233,8 +233,10 @@ do que foi entregue está ao lado do plano, do handoff e dos testes.
 - Corte incompleto ou teto de rodadas atingido sem convergir: **não feche**. A spec continua `in-progress`
   e o motivo entra no relatório final.
 - Tarefa direta, sem spec: pule este passo.
-- Vale também com `--no-audit`: o fechamento edita só as linhas da própria spec, então workspaces em
-  paralelo podem fechar cada um a sua.
+- Vale também com `--no-audit`: o fechamento edita só as linhas da própria spec (no `BACKLOG.md` e no
+  `CHANGELOG.md`), então workspaces em paralelo podem fechar cada um a sua. Quando as duas specs
+  caem no mesmo subtítulo de "Não lançado", a segunda PR a entrar conflita no `CHANGELOG.md`: mantenha
+  as duas linhas.
 
 O resultado entra no plano de commits como `docs(specs): close <id>`, logo antes do `docs(features): <slug>`.
 
