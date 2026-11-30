@@ -6,6 +6,7 @@ import {
     type Firestore,
     type Query,
 } from "firebase-admin/firestore";
+import { isNotFoundError } from "@/(shared)/infra/firestore-errors";
 import { isUsableDocumentId } from "@/(shared)/lib/pagination";
 import type Mapper from "@/(shared)/mappers/Mapper";
 
@@ -143,7 +144,9 @@ export class BaseRepository<DTO> {
         return snapshot.data().count;
     }
 
-    async findById(id: string): Promise<DTO | null> {
+    private async readDocument(
+        id: string
+    ): Promise<{ id: string; raw: Record<string, unknown> } | null> {
         if (!isUsableDocumentId(id)) {
             return null;
         }
@@ -151,19 +154,24 @@ export class BaseRepository<DTO> {
         if (!snap.exists) {
             return null;
         }
-        const raw = snap.data() as DocumentData & { deletedAt?: unknown };
-        if (raw.deletedAt != null) {
+        return { id: snap.id, raw: snap.data() as Record<string, unknown> };
+    }
+
+    /**
+     * The soft-delete check runs on the stored document, not on the DTO: not every mapper
+     * carries `deletedAt`, and a deleted record would otherwise read as active.
+     */
+    async findById(id: string): Promise<DTO | null> {
+        const doc = await this.readDocument(id);
+        if (!doc || doc.raw.deletedAt != null) {
             return null;
         }
-        if (this.rowMapper) {
-            return this.rowMapper.toDTO(
-                this.toEntity(snap.id, raw as Record<string, unknown>)
-            );
-        }
-        return {
-            ...(snap.data() as DTO),
-            id: snap.id,
-        };
+        return this.toDTO(doc.id, doc.raw);
+    }
+
+    async findByIdIncludingDeleted(id: string): Promise<DTO | null> {
+        const doc = await this.readDocument(id);
+        return doc ? this.toDTO(doc.id, doc.raw) : null;
     }
 
     async create(data: CreateRequest<DTO>): Promise<DTO> {
@@ -230,6 +238,29 @@ export class BaseRepository<DTO> {
 
     async delete(id: string): Promise<void> {
         await this.update({ id, deletedAt: new Date() } as UpdateRequest<DTO>);
+    }
+
+    /**
+     * Writes `null` rather than removing the field: the active-record queries filter on
+     * `deletedAt == null`, and Firestore does not match an absent field against `null`.
+     * Answers `false` when the id cannot name a document or the document no longer exists.
+     */
+    async restore(id: string): Promise<boolean> {
+        if (!isUsableDocumentId(id)) {
+            return false;
+        }
+        try {
+            await this.db
+                .collection(this.table)
+                .doc(id)
+                .update({ deletedAt: null, updatedAt: new Date() });
+        } catch (error) {
+            if (isNotFoundError(error)) {
+                return false;
+            }
+            throw error;
+        }
+        return true;
     }
 
     /**

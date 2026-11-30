@@ -11,6 +11,9 @@ const MISSING = Symbol("missing");
 
 const DOCUMENT_ID_FIELD = "__name__";
 
+/** The gRPC status Firestore attaches when `update()` targets a missing document. */
+const GRPC_NOT_FOUND = 5;
+
 /** Firestore's canonical value ordering: timestamps sort before strings. */
 const VALUE_TYPE_RANK = {
     nullish: 0,
@@ -280,7 +283,12 @@ const { fakeDb } = vi.hoisted(() => {
                             const row = table(name).get(id);
                             if (!row) {
                                 return Promise.reject(
-                                    new Error(`No document to update: ${id}`)
+                                    Object.assign(
+                                        new Error(
+                                            `No document to update: ${id}`
+                                        ),
+                                        { code: GRPC_NOT_FOUND }
+                                    )
                                 );
                             }
                             table(name).set(id, { ...row, ...patch });
@@ -695,6 +703,117 @@ describe("BaseRepository.update and delete", () => {
         expect(stored).toBeDefined();
         expect(stored?.deletedAt).toBeInstanceOf(Date);
         await expect(repository.findById("e1")).resolves.toBeNull();
+    });
+});
+
+describe("BaseRepository.findByIdIncludingDeleted", () => {
+    it("hands back a soft-deleted document that findById hides", async () => {
+        const deletedAt = new Date("2024-04-01T00:00:00.000Z");
+        fakeDb.seed("entity", "e1", entityRow({ deletedAt }));
+
+        const found = await repository.findByIdIncludingDeleted("e1");
+
+        expect(found?.id).toBe("e1");
+        expect(found?.deletedAt).toBe(deletedAt.toISOString());
+        await expect(repository.findById("e1")).resolves.toBeNull();
+    });
+
+    it("hands back an active document", async () => {
+        fakeDb.seed("entity", "e1", entityRow());
+
+        const found = await repository.findByIdIncludingDeleted("e1");
+
+        expect(found?.deletedAt).toBeNull();
+    });
+
+    it("returns null for a document that does not exist", async () => {
+        await expect(
+            repository.findByIdIncludingDeleted("ghost")
+        ).resolves.toBeNull();
+    });
+
+    it.each([
+        ["a slash", "a/b"],
+        ["a reserved name", "__reserved__"],
+    ])(
+        "returns null without touching Firestore for an id with %s",
+        async (_label, id) => {
+            const collectionSpy = vi.spyOn(fakeDb, "collection");
+
+            try {
+                await expect(
+                    repository.findByIdIncludingDeleted(id)
+                ).resolves.toBeNull();
+                expect(collectionSpy).not.toHaveBeenCalled();
+            } finally {
+                collectionSpy.mockRestore();
+            }
+        }
+    );
+});
+
+describe("BaseRepository.restore", () => {
+    it("writes deletedAt as null, not as an absent field, and refreshes updatedAt", async () => {
+        const deletedAt = new Date("2024-04-01T00:00:00.000Z");
+        fakeDb.seed("entity", "e1", entityRow({ deletedAt }));
+
+        await expect(repository.restore("e1")).resolves.toBe(true);
+
+        const stored = fakeDb.read("entity", "e1");
+        expect(stored && "deletedAt" in stored).toBe(true);
+        expect(stored?.deletedAt).toBeNull();
+        expect(stored?.updatedAt).toBeInstanceOf(Date);
+        expect((stored?.updatedAt as Date).getTime()).toBeGreaterThan(
+            new Date(CREATED_AT_ISO).getTime()
+        );
+        expect(stored?.name).toBe("Acme");
+        await expect(repository.findById("e1")).resolves.not.toBeNull();
+    });
+
+    it("brings the record back into the active-record query", async () => {
+        fakeDb.seed("entity", "e1", entityRow());
+        await repository.delete("e1");
+        expect(await repository.findAll()).toHaveLength(0);
+
+        await repository.restore("e1");
+
+        expect((await repository.findAll()).map((row) => row.id)).toEqual([
+            "e1",
+        ]);
+    });
+
+    it("answers false when the document no longer exists", async () => {
+        await expect(repository.restore("ghost")).resolves.toBe(false);
+    });
+
+    it.each([
+        ["a slash", "a/b"],
+        ["a reserved name", "__reserved__"],
+    ])(
+        "answers false without touching Firestore for an id with %s",
+        async (_label, id) => {
+            const collectionSpy = vi.spyOn(fakeDb, "collection");
+
+            try {
+                await expect(repository.restore(id)).resolves.toBe(false);
+                expect(collectionSpy).not.toHaveBeenCalled();
+            } finally {
+                collectionSpy.mockRestore();
+            }
+        }
+    );
+
+    it("rethrows any other Firestore failure", async () => {
+        const failure = Object.assign(new Error("unavailable"), { code: 14 });
+        const collectionSpy = vi.spyOn(fakeDb, "collection").mockReturnValue({
+            doc: () => ({ update: () => Promise.reject(failure) }),
+        } as never);
+
+        try {
+            await expect(repository.restore("e1")).rejects.toBe(failure);
+        } finally {
+            collectionSpy.mockRestore();
+        }
     });
 });
 
@@ -1452,6 +1571,52 @@ describe("EntityRepository.findInOrganization", () => {
         fakeDb.seed("entity", "e1", unstampedRow());
 
         expect(await entityRepository.findInOrganization("e1", "")).toBeNull();
+    });
+});
+
+describe("EntityRepository.findInOrganizationIncludingDeleted", () => {
+    it("hands back a soft-deleted record of the organization", async () => {
+        fakeDb.seed(
+            "entity",
+            "e1",
+            entityRow({ deletedAt: new Date(CREATED_AT_ISO) })
+        );
+
+        const row = await entityRepository.findInOrganizationIncludingDeleted(
+            "e1",
+            "org-1"
+        );
+
+        expect(row?.id).toBe("e1");
+        expect(row?.deletedAt).toBe(CREATED_AT_ISO);
+    });
+
+    it.each([
+        [
+            "of another organization",
+            entityRow({
+                organizationId: "org-2",
+                deletedAt: new Date(CREATED_AT_ISO),
+            }),
+        ],
+        ["not stamped yet", unstampedRow()],
+    ])("answers null for a record %s", async (_label, row) => {
+        fakeDb.seed("entity", "e1", row);
+
+        expect(
+            await entityRepository.findInOrganizationIncludingDeleted(
+                "e1",
+                "org-1"
+            )
+        ).toBeNull();
+    });
+
+    it("answers null for an empty organization id", async () => {
+        fakeDb.seed("entity", "e1", unstampedRow());
+
+        expect(
+            await entityRepository.findInOrganizationIncludingDeleted("e1", "")
+        ).toBeNull();
     });
 });
 
