@@ -5,6 +5,10 @@ export const NOTIFICATION_TYPES = [
     "subscriptionReactivated",
     "checkoutPaymentConfirmed",
     "checkoutPaymentFailed",
+    "organizationMemberJoined",
+    "organizationMemberRemoved",
+    "organizationOwnershipReceived",
+    "organizationMemberLeft",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -22,6 +26,10 @@ export type NotificationParamsByType = {
     subscriptionReactivated: Record<string, never>;
     checkoutPaymentConfirmed: Record<string, never>;
     checkoutPaymentFailed: Record<string, never>;
+    organizationMemberJoined: { actorUserId: string };
+    organizationMemberRemoved: Record<string, never>;
+    organizationOwnershipReceived: { actorUserId: string };
+    organizationMemberLeft: { actorUserId: string };
 };
 
 /** The API counts unread notifications up to this number; the badge reads `99+` from here on. */
@@ -38,6 +46,14 @@ export type NotificationDTO = {
     createdAt: string;
     updatedAt: string;
     deletedAt: string | null;
+};
+
+/**
+ * A list item also carries the current name of whoever caused it (`params.actorUserId`),
+ * resolved on read and never stored, so a renamed or deleted account never lingers as text.
+ */
+export type NotificationListItemDTO = NotificationDTO & {
+    actorName: string | null;
 };
 
 export type NotificationUnreadCountDTO = { count: number };

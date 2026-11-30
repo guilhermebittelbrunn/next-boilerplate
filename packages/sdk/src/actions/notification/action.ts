@@ -3,7 +3,7 @@ import type { Response } from "../../client/type";
 import type {
     MarkAllNotificationsReadResponse,
     MarkNotificationReadResponse,
-    NotificationDTO,
+    NotificationListItemDTO,
     NotificationUnreadCountDTO,
     PageDTO,
     PageQuery,
@@ -15,9 +15,9 @@ export default class NotificationActions {
         this.client = client;
     }
 
-    async list(query?: PageQuery): Promise<PageDTO<NotificationDTO>> {
+    async list(query?: PageQuery): Promise<PageDTO<NotificationListItemDTO>> {
         const { data } = await this.client.request<
-            Response<PageDTO<NotificationDTO>>
+            Response<PageDTO<NotificationListItemDTO>>
         >({
             url: "/notifications",
             method: "GET",
