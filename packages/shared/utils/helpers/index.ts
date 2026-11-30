@@ -2,6 +2,7 @@
 export * from "./auth-request-headers";
 export * from "./contactMessage";
 export * from "./cookies";
+export * from "./emailVerificationCode";
 export * from "./formatPlanPrice";
 export * from "./formattedError";
 export * from "./handleClientError";
