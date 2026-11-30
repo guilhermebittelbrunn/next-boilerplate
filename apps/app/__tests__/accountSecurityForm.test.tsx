@@ -68,6 +68,11 @@ vi.mock(
 );
 
 vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountActivityPanel",
+    () => ({ AccountActivityPanel: () => <div>activity-panel</div> })
+);
+
+vi.mock(
     "@/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountSecondFactorPanel",
     () => ({ AccountSecondFactorPanel: () => <div>second-factor-panel</div> })
 );
@@ -465,6 +470,7 @@ describe("AccountSecurityForm — só a senha", () => {
         expect(screen.queryByText(signInMethodsTitle)).not.toBeNull();
         expect(screen.queryByText("sessions-panel")).not.toBeNull();
         expect(screen.queryByText("second-factor-panel")).not.toBeNull();
+        expect(screen.queryByText("activity-panel")).not.toBeNull();
         expect(
             screen.queryAllByText(accountSecurity.signOutEverywhere).length
         ).toBeGreaterThan(0);
@@ -478,6 +484,7 @@ describe("AccountSecurityForm — só a senha", () => {
         expect(screen.queryByText(signInMethodsTitle)).toBeNull();
         expect(screen.queryByText("sessions-panel")).toBeNull();
         expect(screen.queryByText("second-factor-panel")).toBeNull();
+        expect(screen.queryByText("activity-panel")).toBeNull();
         expect(
             screen.queryAllByText(accountSecurity.signOutEverywhere)
         ).toHaveLength(0);

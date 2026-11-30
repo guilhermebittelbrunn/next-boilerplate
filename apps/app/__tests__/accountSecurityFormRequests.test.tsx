@@ -16,14 +16,16 @@ window.matchMedia = ((query: string) => ({
     dispatchEvent: vi.fn(),
 })) as unknown as typeof window.matchMedia;
 
-const { listSessionsMock } = vi.hoisted(() => ({
+const { listSessionsMock, listActivityMock } = vi.hoisted(() => ({
     listSessionsMock: vi.fn(),
+    listActivityMock: vi.fn(),
 }));
 
 vi.mock("@/shared/lib/client", () => ({
     apiClient: {
         account: {
             listSessions: (...args: unknown[]) => listSessionsMock(...args),
+            listActivity: (...args: unknown[]) => listActivityMock(...args),
         },
     },
 }));
@@ -104,6 +106,7 @@ function renderWithClient(ui: ReactNode) {
 beforeEach(() => {
     vi.clearAllMocks();
     listSessionsMock.mockResolvedValue([]);
+    listActivityMock.mockResolvedValue({ items: [], nextCursor: null });
 });
 
 afterEach(cleanup);
@@ -116,11 +119,24 @@ describe("AccountSecurityForm — requisições ao abrir a seção", () => {
 
         await new Promise((resolve) => setTimeout(resolve, SETTLE_DELAY_MS));
         expect(listSessionsMock).not.toHaveBeenCalled();
+        expect(listActivityMock).not.toHaveBeenCalled();
     });
 
     it("pede a lista de sessões na conta comum", async () => {
         renderWithClient(<AccountSecurityForm account={PASSWORD_ACCOUNT} />);
 
         await waitFor(() => expect(listSessionsMock).toHaveBeenCalledTimes(1));
+    });
+
+    it("pede a primeira página da atividade da conta na conta comum", async () => {
+        renderWithClient(<AccountSecurityForm account={PASSWORD_ACCOUNT} />);
+
+        await waitFor(() =>
+            expect(listActivityMock).toHaveBeenCalledWith({
+                limit: 20,
+                cursor: null,
+            })
+        );
+        expect(listActivityMock).toHaveBeenCalledTimes(1);
     });
 });

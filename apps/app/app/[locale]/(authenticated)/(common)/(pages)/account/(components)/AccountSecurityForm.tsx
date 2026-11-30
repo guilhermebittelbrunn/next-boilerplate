@@ -30,6 +30,7 @@ import {
     type AccountPasswordFormValues,
     buildAccountPasswordSchema,
 } from "../(validations)/accountFormSchema";
+import { AccountActivityPanel } from "./AccountActivityPanel";
 import { AccountPasswordSetForm } from "./AccountPasswordSetForm";
 import { AccountSecondFactorPanel } from "./AccountSecondFactorPanel";
 import { AccountSessionsPanel } from "./AccountSessionsPanel";
@@ -186,6 +187,7 @@ export function AccountSecurityForm({
                             </AlertDialogContent>
                         </AlertDialog>
                     </SettingsSection>
+                    <AccountActivityPanel />
                 </>
             )}
         </div>
