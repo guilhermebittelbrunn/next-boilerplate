@@ -9,6 +9,7 @@ import {
 import {
     PAGE_SIZE_DEFAULT,
     PAGE_SIZE_MAX,
+    parseListParams,
     parseListQuery,
 } from "@/(shared)/validation/pagination.schema";
 
@@ -134,6 +135,50 @@ describe("parseListQuery · cursor", () => {
         );
 
         expect(decodeCursor(encodeCursor(id))).toBeNull();
+    });
+});
+
+describe("parseListParams", () => {
+    it("hands back the cursor undecoded, for listings with a cursor of their own", () => {
+        const parsed = parseListParams(
+            listRequest(`?limit=${SMALL_PAGE}&cursor=anything-opaque`)
+        );
+
+        expect(parsed).toEqual({
+            ok: true,
+            value: { limit: SMALL_PAGE, cursor: "anything-opaque" },
+        });
+    });
+
+    it("applies the same default and ceiling as parseListQuery", () => {
+        expect(parseListParams(listRequest())).toEqual({
+            ok: true,
+            value: { limit: PAGE_SIZE_DEFAULT, cursor: null },
+        });
+        const clamped = parseListParams(listRequest("?limit=99999"));
+        expect(clamped.ok && clamped.value.limit).toBe(PAGE_SIZE_MAX);
+    });
+
+    it.each([
+        ["an invalid limit", "?limit=0", "VALIDATION_FAILED"],
+        [
+            "an oversized cursor",
+            `?cursor=${"a".repeat(OVERSIZED_CURSOR_LENGTH)}`,
+            "PAGINATION_CURSOR_INVALID",
+        ],
+        [
+            "an invalid limit together with an oversized cursor",
+            `?limit=0&cursor=${"a".repeat(OVERSIZED_CURSOR_LENGTH)}`,
+            "PAGINATION_CURSOR_INVALID",
+        ],
+    ])("refuses %s", async (_label, query, code) => {
+        const parsed = parseListParams(listRequest(query));
+
+        expect(parsed.ok).toBe(false);
+        if (parsed.ok) {
+            return;
+        }
+        expect(await errorCodeOf(parsed.response)).toBe(code);
     });
 });
 
