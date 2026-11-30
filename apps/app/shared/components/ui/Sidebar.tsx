@@ -33,6 +33,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { isNavUrlActive } from "@/shared/lib/navActive";
+import { useGuardedLinkNavigate } from "@/shared/providers/UnsavedChangesProvider";
 
 /** "You are here": raised accent surface, medium weight and the icon in the brand colour. */
 const ACTIVE_ITEM_CLASS =
@@ -66,6 +67,7 @@ function NavBranch({
     item: NavMainBranch;
     isActive: (url: string) => boolean;
 }) {
+    const guardNavigation = useGuardedLinkNavigate();
     const branchActive = item.items.some((subItem) => isActive(subItem.url));
     const [open, setOpen] = useState(branchActive);
     const [wasActive, setWasActive] = useState(branchActive);
@@ -114,6 +116,9 @@ function NavBranch({
                                                     : undefined
                                             }
                                             href={subItem.url}
+                                            onNavigate={guardNavigation(
+                                                subItem.url
+                                            )}
                                         >
                                             <span>{subItem.title}</span>
                                         </Link>
@@ -137,6 +142,7 @@ export const GlobalSidebar = ({
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const brand = getBrand();
+    const guardNavigation = useGuardedLinkNavigate();
 
     const isActive = (url: string) =>
         isNavUrlActive(url, pathname, searchParams);
@@ -198,6 +204,9 @@ export const GlobalSidebar = ({
                                                         : undefined
                                                 }
                                                 href={item.url}
+                                                onNavigate={guardNavigation(
+                                                    item.url
+                                                )}
                                             >
                                                 <item.icon />
                                                 <span>{item.title}</span>

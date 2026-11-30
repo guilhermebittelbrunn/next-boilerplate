@@ -1,7 +1,7 @@
 ---
 id: undo-delete
 title: Desfazer exclusão no recurso de referência
-status: approved
+status: done
 value: médio
 effort: P
 audience: produto
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, packages/sdk, packages/design-system, packages/intern
 mode: ambos
 depends_on: []
 contends_on: [apps/api/(shared)/repositories/base.repository.ts, packages/design-system/hooks/useAlert.ts, "apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityCrud.tsx"]
-feature: -
-updated: 2026-11-29
+feature: undo-delete
+updated: 2026-11-30
 ---
 
 # Desfazer exclusão no recurso de referência
@@ -20,8 +20,8 @@ updated: 2026-11-29
 >   registro volta como estava.
 > - **Por quê:** a exclusão errada hoje é definitiva para quem usa, mesmo o banco guardando o registro; e o `entity`
 >   é o molde que todo fork copia, então o padrão se espalha para todos os recursos do produto.
-> - **Status:** `approved` · valor médio · esforço P · produto
-> - **Próximo passo:** `/analyze undo-delete`
+> - **Status:** `done` (2026-11-30, fechada na branch, aguardando merge) · valor médio · esforço P · produto
+> - **Próximo passo:** nenhum; o `/spec --sync` confirma o merge
 
 ## Problema
 
@@ -42,7 +42,7 @@ se repete em todo CRUD de todo produto.
 
 ## Evidência de mercado
 
-- Nota: [`reference/research/end-user-experience-gaps.md`](../reference/research/end-user-experience-gaps.md)
+- Nota: [`reference/research/end-user-experience-gaps.md`](../../../specs/reference/research/end-user-experience-gaps.md)
 - Prevalência: 0 de 4 starters lidos, porque eles não trazem CRUD de domínio. A sustentação vem de guia de interface:
   a NN/g recomenda desfazer acima de confirmação e diz que confirmação demais é ignorada.
 - Fontes: <https://www.nngroup.com/articles/confirmation-dialog/> (revisado em 2026-08-07)
@@ -53,11 +53,11 @@ desfazer, que não pede decisão de produto, e vive no recurso que os forks copi
 
 ## Proposta — corte de MVP
 
-- [ ] Ao excluir uma `entity`, o aviso de sucesso mostra "Desfazer" por 8 segundos; clicar devolve o registro à
+- [x] Ao excluir uma `entity`, o aviso de sucesso mostra "Desfazer" por 8 segundos; clicar devolve o registro à
       lista, com os mesmos dados.
-- [ ] A restauração passa pela API, com a mesma regra de acesso da exclusão (dono ou organização).
-- [ ] Restaurar um registro já excluído de vez, ou de outra organização, responde erro por código, traduzido.
-- [ ] O aviso com ação fica disponível no design system para qualquer recurso do fork.
+- [x] A restauração passa pela API, com a mesma regra de acesso da exclusão (dono ou organização).
+- [x] Restaurar um registro já excluído de vez, ou de outra organização, responde erro por código, traduzido.
+- [x] O aviso com ação fica disponível no design system para qualquer recurso do fork.
 
 ### Fora do corte
 
@@ -98,3 +98,31 @@ desfazer, que não pede decisão de produto, e vive no recurso que os forks copi
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Conferência da entrega
+
+Conferida em 2026-11-30 no working tree da branch `guilhermebittelbrunn/claude-cycle-sequential-specs`, depois do
+`/test`. Os quatro itens do corte estão no código:
+
+| item do corte | evidência |
+|---------------|-----------|
+| "Desfazer" por 8 s no aviso de exclusão, e o registro volta com os mesmos dados | `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityCrud.tsx:218-222` (ação no aviso de exclusão) e `:186-198` (mutação que restaura e invalida lista, detalhe e resumo); `packages/sdk/src/actions/entity/action.ts:74-76` (`restore`); `packages/design-system/hooks/useAlert.ts:14` (8000 ms quando há ação) |
+| restauração pela API com a mesma regra de acesso da exclusão | `apps/api/app/(routes)/entities/[id]/restore/route.ts:15-36`, com o mesmo `requireOrganizationApi` do `DELETE` em `apps/api/app/(routes)/entities/[id]/route.ts:110`; `apps/api/(shared)/repositories/entity.repository.ts:62-71` (escopo da organização); `apps/api/(shared)/repositories/base.repository.ts:172` e `:248` (`findByIdIncludingDeleted` e `restore`) |
+| registro apagado de vez ou de outra organização responde erro por código, traduzido | `restore/route.ts:9-13`, `:24-33` (`ENTITY_NOT_FOUND`, 404); tradução em `packages/internationalization/translations/packages/shared/utils.ts:139`, `:363` e `:593` |
+| aviso com ação disponível no design system | `packages/design-system/hooks/useAlert.ts:7-10` (`AlertOptions` com `action` e `duration`) e `:27-30`; foco visível no botão de ação em `packages/design-system/components/ui/sonner.tsx:48`; texto do botão em `packages/internationalization/translations/apps/app/pages/common/entities.ts:82`, `:166` e `:250` |
+
+**`/test`:** 22 critérios, 18 aprovados, 0 reprovados e 4 não verificados, em duas rodadas. A rodada 1 reprovou o foco
+invisível no "Desfazer"; o `/review` corrigiu e a rodada 2 aprovou (anel de foco com contraste de 6,88:1 no escuro e
+6,44:1 no claro). O tempo de 8 s foi medido (8 010 ms), e o foco e o mouse pausam o aviso. Os quatro não verificados
+ficam fora do corte: o item "Excluir" escondido sob personificação é comportamento anterior à feature (a recusa da
+API, 403, foi medida); vários avisos empilhados e movimento reduzido dependem do Sonner, e a feature não criou
+animação; restaurar com plano vencido decorre de a rota não ter gate de plano, decisão D4 do plano.
+
+**Deriva:** nenhuma. Restaurar um registro ativo responde 200 sem gravar nada, comportamento que o corte não pedia e
+que não muda o que ele promete.
+
+**Infra:** nenhuma pendência; nada foi acrescentado ao `docs/PRE-PRODUCTION.md`.
+
+**Branch:** `guilhermebittelbrunn/claude-cycle-sequential-specs`, ainda sem commits da feature.
+
+**PR:** pendente de merge.

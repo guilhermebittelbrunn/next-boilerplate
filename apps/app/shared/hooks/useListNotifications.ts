@@ -1,4 +1,8 @@
-import type { NotificationDTO, PageDTO, PageQuery } from "@repo/sdk/src/types";
+import type {
+    NotificationListItemDTO,
+    PageDTO,
+    PageQuery,
+} from "@repo/sdk/src/types";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useAuthorizedInfiniteQuery } from "@/shared/hooks/useAuthorizedInfiniteQuery";
@@ -8,7 +12,7 @@ import { queryKeys } from "@/shared/lib/queryKeys";
 
 export function fetchNotificationsList(
     query?: PageQuery
-): Promise<PageDTO<NotificationDTO>> {
+): Promise<PageDTO<NotificationListItemDTO>> {
     return apiClient.notification.list(query);
 }
 
@@ -42,7 +46,7 @@ export const useListNotifications = ({ enabled }: { enabled: boolean }) => {
                 cursor: pageParam,
             }),
         initialPageParam: null as string | null,
-        getNextPageParam: (lastPage: PageDTO<NotificationDTO>) =>
+        getNextPageParam: (lastPage: PageDTO<NotificationListItemDTO>) =>
             lastPage.nextCursor,
         enabled,
     });

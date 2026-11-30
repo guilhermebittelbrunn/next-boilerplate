@@ -15,6 +15,8 @@ const {
     findByIdMock,
     markReadMock,
     markAllReadMock,
+    findProfileByIdMock,
+    getUsersMock,
 } = vi.hoisted(() => ({
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
@@ -23,6 +25,14 @@ const {
     findByIdMock: vi.fn(),
     markReadMock: vi.fn(),
     markAllReadMock: vi.fn(),
+    findProfileByIdMock: vi.fn(),
+    getUsersMock: vi.fn(),
+}));
+
+vi.mock("@repo/auth/server", () => ({
+    getAuthInstance: () => ({
+        getUsers: (...args: unknown[]) => getUsersMock(...args),
+    }),
 }));
 
 vi.mock("@/env", () => ({ env: {} }));
@@ -40,6 +50,7 @@ vi.mock("@/(shared)/repositories/user.repository", () => ({
     userRepository: {
         findByReferenceId: (...args: unknown[]) =>
             findByReferenceIdMock(...args),
+        findById: (...args: unknown[]) => findProfileByIdMock(...args),
         touchLastAccess: vi.fn(),
     },
 }));
@@ -145,7 +156,7 @@ describe("GET /notifications", () => {
         expect(response.status).toBe(HTTP_STATUS.OK);
         expect(await response.json()).toEqual({
             data: {
-                items: [notification("n1")],
+                items: [{ ...notification("n1"), actorName: null }],
                 nextCursor: encodeCursor("n1"),
             },
         });
@@ -153,6 +164,41 @@ describe("GET /notifications", () => {
             limit: 20,
             cursorId: null,
         });
+    });
+
+    it("resolve o nome de quem agiu na leitura, sem gravá-lo", async () => {
+        listByUserIdMock.mockResolvedValue({
+            items: [
+                notification("n1", {
+                    type: "organizationMemberLeft",
+                    params: { actorUserId: "member-profile" },
+                }),
+                notification("n2"),
+            ],
+            nextCursorId: null,
+        });
+        findProfileByIdMock.mockResolvedValue({
+            id: "member-profile",
+            reference_id: "member-uid",
+        });
+        getUsersMock.mockResolvedValue({
+            users: [{ uid: "member-uid", displayName: "Ana Souza" }],
+        });
+
+        const response = await listNotifications(
+            ownerRequest("GET", "/notifications")
+        );
+        const body = (await response.json()) as {
+            data: { items: { id: string; actorName: string | null }[] };
+        };
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(
+            body.data.items.map((item) => [item.id, item.actorName])
+        ).toEqual([
+            ["n1", "Ana Souza"],
+            ["n2", null],
+        ]);
     });
 
     it("repassa o limite e o cursor decodificado", async () => {

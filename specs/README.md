@@ -45,6 +45,7 @@ precisa abrir essa pasta para acompanhar o backlog.
 4. **`/spec --close`**, ainda na branch da feature, confere o corte daquela spec no código, grava a
    "Conferência da entrega" no arquivo dela, marca `done` e **move** para `docs/features/<slug>/spec.md`.
    O `BACKLOG.md` muda na mesma PR, então depois do merge a próxima branch já encontra a fila atualizada.
+   O mesmo fechamento acrescenta a linha da spec em "Não lançado" no `CHANGELOG.md` da raiz.
 5. **`/spec --sync`**, depois do merge e a partir de `main`, reconcilia o backlog inteiro com o código:
    confirma que as specs fechadas entraram com CI verde, arquiva alguma entregue que ninguém fechou e marca
    `rejected`/`superseded` o que o mercado tornou irrelevante.

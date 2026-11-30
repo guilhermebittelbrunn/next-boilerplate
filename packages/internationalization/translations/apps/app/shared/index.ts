@@ -1,4 +1,5 @@
 import { notificationsTranslations } from "./notifications";
+import { unsavedChangesTranslations } from "./unsavedChanges";
 
 export const appSharedTranslations = {
     "pt-br": {
@@ -21,6 +22,7 @@ export const appSharedTranslations = {
             viewPlans: "Ver planos",
         },
         notifications: notificationsTranslations["pt-br"],
+        unsavedChanges: unsavedChangesTranslations["pt-br"],
     },
     en: {
         profileDropdown: {
@@ -42,6 +44,7 @@ export const appSharedTranslations = {
             viewPlans: "View plans",
         },
         notifications: notificationsTranslations.en,
+        unsavedChanges: unsavedChangesTranslations.en,
     },
     es: {
         profileDropdown: {
@@ -63,5 +66,6 @@ export const appSharedTranslations = {
             viewPlans: "Ver planes",
         },
         notifications: notificationsTranslations.es,
+        unsavedChanges: unsavedChangesTranslations.es,
     },
 };

@@ -1,7 +1,9 @@
 import { AuditAction, AuditTargetType } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
+import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
+import { emitNotificationQuietly } from "@/(shared)/lib/notifications";
 import {
     hashInvitationToken,
     normalizeInvitationEmail,
@@ -10,6 +12,7 @@ import { whenOrganizationMembersEnabled } from "@/(shared)/lib/organization-memb
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import type { AcceptInvitationOutcome } from "@/(shared)/repositories/organization-invitation.repository";
 import { organizationInvitationRepository } from "@/(shared)/repositories/organization-invitation.repository";
+import { organizationMemberRepository } from "@/(shared)/repositories/organization-member.repository";
 import { parseInvitationToken } from "@/(shared)/validation/organization.schema";
 import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
 
@@ -17,6 +20,41 @@ type Refusal = Exclude<
     AcceptInvitationOutcome["status"],
     "accepted" | "already-accepted"
 >;
+
+/**
+ * Whoever sent the invitation hears about it only while still in the organization: someone
+ * removed since then must not learn who joins it. The membership is already written, so a
+ * failed lookup only costs the notice.
+ */
+async function notifyInviter(
+    outcome: { organizationId: string; invitedByUserId: string | null },
+    joinedUserId: string
+): Promise<void> {
+    if (!outcome.invitedByUserId) {
+        return;
+    }
+    try {
+        const inviterMembership =
+            await organizationMemberRepository.findInOrganization(
+                outcome.invitedByUserId,
+                outcome.organizationId
+            );
+        if (!inviterMembership) {
+            return;
+        }
+    } catch (error) {
+        logEvent("notifications", "recipient-lookup-failed", {
+            type: "organizationMemberJoined",
+            reason: error instanceof Error ? error.name : "unknown",
+        });
+        return;
+    }
+    await emitNotificationQuietly({
+        userId: outcome.invitedByUserId,
+        type: "organizationMemberJoined",
+        params: { actorUserId: joinedUserId },
+    });
+}
 
 const REFUSALS: Record<Refusal, { code: string; status: number }> = {
     invalid: {
@@ -78,6 +116,7 @@ export const POST = whenOrganizationMembersEnabled(
                 targetLabel: null,
                 requestId: requestIdFrom(req),
             });
+            await notifyInviter(outcome, ctx.subjectProfile.id);
         }
 
         if (

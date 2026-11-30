@@ -81,7 +81,7 @@ entrega que mude a forma de um documento vai repetir o problema em forks com usu
 - Migração de coleção grande pode estourar cota de escrita do plano gratuito; o comando precisa paginar e dizer o
   volume antes.
 - Mais uma convenção para aprender. O ganho só aparece quando o fork atualiza o core, então
-  [`core-versioning-fork-updates`](core-versioning-fork-updates.md) é o par natural.
+  [`core-versioning-fork-updates`](../../docs/features/core-versioning-fork-updates/spec.md) é o par natural.
 
 ## Sinais de pronto
 

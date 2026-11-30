@@ -20,9 +20,9 @@ updated: 2026-11-29
 >   checkout da Stripe.
 > - **Por quê:** são as duas alavancas de conversão mais comuns de um MVP pago, e hoje exigem mexer no código de
 >   checkout de cada fork.
-> - **Status:** `done` · valor médio · esforço P · produto · entregue na branch `feat/checkout-trial-promotion-codes`,
->   aguardando merge
-> - **Próximo passo:** depois do merge, o `/spec --sync` confirma a PR e o CI; o roteiro de sandbox está no item 12 do
+> - **Status:** `done` em 2026-11-29 · valor médio · esforço P · produto · feature `checkout-trial-promotion-codes`,
+>   PR #84 (`554d832`)
+> - **Próximo passo:** nenhum no código. Falta medir o roteiro com a sandbox da Stripe, no item 12 do
 >   `docs/PRE-PRODUCTION.md`
 
 ## Problema
@@ -104,7 +104,8 @@ Nenhuma.
 ## Conferência da entrega
 
 Conferido no working tree da branch `feat/checkout-trial-promotion-codes` em 2026-11-29, depois do `/test` com
-`test = done`. PR: pendente de merge. Os commits ainda aguardam a sua aprovação no `/review`.
+`test = done`. PR: #84, mergeada em 2026-11-30 às 02:10 UTC (23:10 de 2026-11-29 no horário local) como `554d832`.
+O CI no SHA de merge passou nos seis jobs (`gh run 46339222211`), conferido pelo `/spec --sync` da mesma noite.
 
 | Item do corte | Evidência |
 |---------------|-----------|

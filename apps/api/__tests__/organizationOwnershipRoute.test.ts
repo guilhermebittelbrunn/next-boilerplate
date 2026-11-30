@@ -13,6 +13,7 @@ const {
     transferOwnershipMock,
     getUserMock,
     recordAuditEventMock,
+    emitOnceMock,
 } = vi.hoisted(() => ({
     envMock: {
         NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED: "true" as string | undefined,
@@ -23,6 +24,13 @@ const {
     transferOwnershipMock: vi.fn(),
     getUserMock: vi.fn(),
     recordAuditEventMock: vi.fn(),
+    emitOnceMock: vi.fn(),
+}));
+
+vi.mock("@/(shared)/repositories/notification.repository", () => ({
+    notificationRepository: {
+        emitOnce: (...args: unknown[]) => emitOnceMock(...args),
+    },
 }));
 
 vi.mock("@/env", () => ({ env: envMock }));
@@ -121,6 +129,7 @@ beforeEach(() => {
         transferOwnershipMock,
         getUserMock,
         recordAuditEventMock,
+        emitOnceMock,
     ]) {
         mock.mockReset();
     }
@@ -142,6 +151,7 @@ beforeEach(() => {
         targetReferenceId: TARGET_UID,
     });
     getUserMock.mockResolvedValue({ uid: TARGET_UID, email: TARGET_EMAIL });
+    emitOnceMock.mockResolvedValue("created");
 });
 
 describe("POST /organization/members/:id/ownership", () => {
@@ -175,6 +185,31 @@ describe("POST /organization/members/:id/ownership", () => {
             targetUserId: TARGET_ID,
             targetLabel: TARGET_EMAIL,
             requestId: REQUEST_ID,
+        });
+    });
+
+    it("tells the new owner who handed the organization over", async () => {
+        await TRANSFER(request(), contextFor(TARGET_ID));
+
+        expect(emitOnceMock).toHaveBeenCalledTimes(1);
+        expect(emitOnceMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: TARGET_ID,
+                type: "organizationOwnershipReceived",
+                params: { actorUserId: OWNER_PROFILE.id },
+            }),
+            null
+        );
+    });
+
+    it("still answers the new owner when the notice cannot be stored", async () => {
+        emitOnceMock.mockRejectedValue(new Error("unavailable"));
+
+        const response = await TRANSFER(request(), contextFor(TARGET_ID));
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(await response.json()).toEqual({
+            data: { ownerUserId: TARGET_ID },
         });
     });
 
@@ -238,6 +273,7 @@ describe("POST /organization/members/:id/ownership", () => {
             expect(response.status).toBe(httpStatus);
             expect(await codeOf(response)).toBe(code);
             expect(recordAuditEventMock).not.toHaveBeenCalled();
+            expect(emitOnceMock).not.toHaveBeenCalled();
         }
     );
 

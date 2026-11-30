@@ -267,8 +267,9 @@ Formal, com rastreio em disco → use o [pipeline](TASK-PIPELINE.md):
 
 O `/spec --close` é a última etapa de toda feature que nasceu de uma spec, e roda **na mesma branch**,
 depois do `/test`. Ele confere no código o corte daquela spec, grava a seção "Conferência da entrega" no
-arquivo dela, move o arquivo para `docs/features/<slug>/spec.md` e atualiza só as linhas dela no
-`specs/BACKLOG.md`. O resultado é um commit `docs(specs): close <id>` que entra na PR junto com o código.
+arquivo dela, move o arquivo para `docs/features/<slug>/spec.md`, atualiza só as linhas dela no
+`specs/BACKLOG.md` e acrescenta a linha dela em "Não lançado" no `CHANGELOG.md` da raiz, que é onde o fork lê
+o que chegou do core. O resultado é um commit `docs(specs): close <id>` que entra na PR junto com o código.
 
 Se o arquivamento esperasse o `/spec --sync` do começo da rodada seguinte, a próxima branch nasceria de uma
 `main` em que a spec entregue ainda aparece como pendente, e o primeiro trabalho da tarefa nova seria

@@ -21,9 +21,15 @@ function errorResponse(code: string): Response {
     );
 }
 
-export function parseListQuery(
+export type ListParams = { limit: number; cursor: string | null };
+
+/**
+ * The page size and the raw cursor, with the cursor left undecoded for routes whose
+ * cursor carries more than a document id.
+ */
+export function parseListParams(
     req: Request
-): { ok: true; value: ListQuery } | { ok: false; response: Response } {
+): { ok: true; value: ListParams } | { ok: false; response: Response } {
     const params = new URL(req.url).searchParams;
     const parsed = listQuerySchema.safeParse({
         limit: params.get("limit") || undefined,
@@ -51,11 +57,23 @@ export function parseListQuery(
         PAGE_SIZE_MAX
     );
 
-    if (!parsed.data.cursor) {
+    return { ok: true, value: { limit, cursor: parsed.data.cursor ?? null } };
+}
+
+export function parseListQuery(
+    req: Request
+): { ok: true; value: ListQuery } | { ok: false; response: Response } {
+    const parsed = parseListParams(req);
+    if (!parsed.ok) {
+        return parsed;
+    }
+
+    const { limit, cursor } = parsed.value;
+    if (!cursor) {
         return { ok: true, value: { limit, cursorId: null } };
     }
 
-    const cursorId = decodeCursor(parsed.data.cursor);
+    const cursorId = decodeCursor(cursor);
     if (!cursorId) {
         return {
             ok: false,

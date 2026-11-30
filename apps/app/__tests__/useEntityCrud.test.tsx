@@ -5,9 +5,18 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useEntityCrud } from "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityCrud";
 import { queryKeys } from "@/shared/lib/queryKeys";
 
-const { updateMock, deleteMock } = vi.hoisted(() => ({
+const {
+    updateMock,
+    deleteMock,
+    restoreMock,
+    successAlertMock,
+    errorAlertMock,
+} = vi.hoisted(() => ({
     updateMock: vi.fn(),
     deleteMock: vi.fn(),
+    restoreMock: vi.fn(),
+    successAlertMock: vi.fn(),
+    errorAlertMock: vi.fn(),
 }));
 
 vi.mock("@/shared/lib/client", () => ({
@@ -15,11 +24,15 @@ vi.mock("@/shared/lib/client", () => ({
         entity: {
             update: (...args: unknown[]) => updateMock(...args),
             delete: (...args: unknown[]) => deleteMock(...args),
+            restore: (...args: unknown[]) => restoreMock(...args),
         },
     },
 }));
 vi.mock("@repo/design-system/hooks/useAlert", () => ({
-    default: () => ({ successAlert: vi.fn(), errorAlert: vi.fn() }),
+    default: () => ({
+        successAlert: successAlertMock,
+        errorAlert: errorAlertMock,
+    }),
 }));
 vi.mock("@repo/internationalization/client", () => ({
     getDictionary: () => ({
@@ -34,6 +47,8 @@ vi.mock("@repo/internationalization/client", () => ({
                                     created: "c",
                                     updated: "u",
                                     deleted: "d",
+                                    restored: "r",
+                                    undo: "undo",
                                 },
                             },
                         },
@@ -105,6 +120,9 @@ beforeEach(() => {
     queryClient.setQueryData(queryKeys.entities.summary(), SUMMARY);
     updateMock.mockReset();
     deleteMock.mockReset();
+    restoreMock.mockReset();
+    successAlertMock.mockReset();
+    errorAlertMock.mockReset();
 });
 
 function summaryInCache() {
@@ -236,5 +254,82 @@ describe("useEntityCrud · the summary the home reads", () => {
         expect(invalidateSpy).toHaveBeenCalledWith({
             queryKey: queryKeys.entities.summary(),
         });
+    });
+});
+
+type UndoAlertOptions = { action: { label: string; onClick: () => void } };
+
+async function deleteAndGetUndo(result: {
+    current: ReturnType<typeof useEntityCrud>;
+}) {
+    deleteMock.mockResolvedValue(undefined);
+    result.current.deleteEntityMutation.mutate("1");
+    await waitFor(() =>
+        expect(result.current.deleteEntityMutation.isSuccess).toBe(true)
+    );
+    const [, options] = successAlertMock.mock.calls[0] as [
+        string,
+        UndoAlertOptions,
+    ];
+    return options.action;
+}
+
+describe("useEntityCrud · undo after a delete", () => {
+    it("offers an undo action on the delete alert", async () => {
+        const { result } = renderHook(() => useEntityCrud(), { wrapper });
+
+        await deleteAndGetUndo(result);
+
+        expect(successAlertMock).toHaveBeenCalledWith("d", {
+            action: { label: "undo", onClick: expect.any(Function) },
+        });
+    });
+
+    it("restores the deleted record through the API when undo is clicked", async () => {
+        restoreMock.mockResolvedValue({ id: "1" });
+        const { result } = renderHook(() => useEntityCrud(), { wrapper });
+
+        const undo = await deleteAndGetUndo(result);
+        undo.onClick();
+
+        await waitFor(() =>
+            expect(result.current.restoreEntityMutation.isSuccess).toBe(true)
+        );
+        expect(restoreMock).toHaveBeenCalledWith("1");
+    });
+
+    it("refreshes the list, the record and the summary, then confirms", async () => {
+        restoreMock.mockResolvedValue({ id: "1" });
+        const { result } = renderHook(() => useEntityCrud(), { wrapper });
+        const undo = await deleteAndGetUndo(result);
+        const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+        undo.onClick();
+
+        await waitFor(() =>
+            expect(result.current.restoreEntityMutation.isSuccess).toBe(true)
+        );
+        for (const queryKey of [
+            queryKeys.entities.list(),
+            queryKeys.entities.detail("1"),
+            queryKeys.entities.summary(),
+        ]) {
+            expect(invalidateSpy).toHaveBeenCalledWith({ queryKey });
+        }
+        expect(successAlertMock).toHaveBeenLastCalledWith("r");
+    });
+
+    it("shows the API error when the record cannot be restored", async () => {
+        restoreMock.mockRejectedValue(new Error("ENTITY_NOT_FOUND"));
+        const { result } = renderHook(() => useEntityCrud(), { wrapper });
+
+        const undo = await deleteAndGetUndo(result);
+        undo.onClick();
+
+        await waitFor(() =>
+            expect(result.current.restoreEntityMutation.isError).toBe(true)
+        );
+        expect(errorAlertMock).toHaveBeenCalledWith("error");
+        expect(successAlertMock).toHaveBeenCalledTimes(1);
     });
 });

@@ -14,6 +14,7 @@ export const queryKeys = {
         me: () => [...queryKeys.account.all, "me"] as const,
         sessions: () => [...queryKeys.account.all, "sessions"] as const,
         secondFactor: () => [...queryKeys.account.all, "secondFactor"] as const,
+        activity: () => [...queryKeys.account.all, "activity"] as const,
     },
     auth: {
         all: ["auth"] as const,

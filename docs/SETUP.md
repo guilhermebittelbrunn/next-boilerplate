@@ -544,4 +544,4 @@ nessa conta e promove o perfil a admin. Rodar de novo é a forma de voltar a ent
 
 ## Pendências de higiene (recomendadas)
 
-- Os `.env.example` já não trazem chaves do projeto de origem (Clerk, `DATABASE_URL`, BetterStack, Svix, Knock, Liveblocks, BaseHub). O que sobrou dele está na raiz (`package.json`, `tsup.config.ts`, `.autorc`, `CHANGELOG.md`) e a limpeza está descrita em [`FORKING.md`](FORKING.md), seção "Resíduos do projeto de origem".
+- Os `.env.example` já não trazem chaves do projeto de origem (Clerk, `DATABASE_URL`, BetterStack, Svix, Knock, Liveblocks, BaseHub). O que sobrou dele está na raiz (`package.json`, `tsup.config.ts`) e a limpeza está descrita em [`FORKING.md`](FORKING.md), seção "Resíduos do projeto de origem".

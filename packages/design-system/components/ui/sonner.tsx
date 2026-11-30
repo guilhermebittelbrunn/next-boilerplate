@@ -42,6 +42,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
           toast: "!shadow-popover !gap-2.5 font-sans",
           title: "!font-medium",
           description: "!text-muted-foreground",
+          // Sonner injects its button styles unlayered, and those beat any layered utility
+          // regardless of specificity, so each declaration that competes with them is `!`.
+          // The ring is full `--ring`: at /40 it reaches only ~2:1 against the popover.
+          actionButton:
+            "pressable transition-[transform,box-shadow]! duration-(--duration-press)! ease-(--ease-out)! focus-visible:ring-[3px]! focus-visible:ring-ring",
         },
       }}
       {...props}

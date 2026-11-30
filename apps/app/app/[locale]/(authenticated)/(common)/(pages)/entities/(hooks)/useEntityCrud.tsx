@@ -183,6 +183,23 @@ export const useEntityCrud = () => {
         },
     });
 
+    const restoreEntityMutation = useMutation({
+        mutationFn: (id: string) => apiClient.entity.restore(id),
+        onSuccess: async (_data, id) => {
+            await queryClient.invalidateQueries({
+                queryKey: queryKeys.entities.list(),
+            });
+            await queryClient.invalidateQueries({
+                queryKey: queryKeys.entities.detail(id),
+            });
+            await queryClient.invalidateQueries({
+                queryKey: queryKeys.entities.summary(),
+            });
+            successAlert(messages.restored);
+        },
+        onError: (error) => errorAlert(formatClientError(error)),
+    });
+
     const deleteEntityMutation = useMutation({
         mutationFn: async (id: string) => {
             await apiClient.entity.delete(id);
@@ -198,7 +215,12 @@ export const useEntityCrud = () => {
             await queryClient.invalidateQueries({
                 queryKey: queryKeys.entities.summary(),
             });
-            successAlert(messages.deleted);
+            successAlert(messages.deleted, {
+                action: {
+                    label: messages.undo,
+                    onClick: () => restoreEntityMutation.mutate(id),
+                },
+            });
         },
         onError: (error) => errorAlert(formatClientError(error)),
     });
@@ -208,5 +230,6 @@ export const useEntityCrud = () => {
         updateEntityMutation,
         toggleEntityStatusMutation,
         deleteEntityMutation,
+        restoreEntityMutation,
     };
 };

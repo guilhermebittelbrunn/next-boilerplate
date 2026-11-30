@@ -6,7 +6,7 @@ import { userRepository } from "../repositories/user.repository";
 /** Firebase Admin's `getUsers` takes at most 100 identifiers per call. */
 const AUTH_LOOKUP_BATCH = 100;
 
-async function authUsersByUid(
+export async function authUsersByUid(
     uids: string[]
 ): Promise<Map<string, { email: string | null; displayName: string | null }>> {
     const byUid = new Map<

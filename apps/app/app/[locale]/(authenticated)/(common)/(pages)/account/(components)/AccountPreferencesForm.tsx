@@ -17,6 +17,7 @@ import { useForm } from "react-hook-form";
 import { Footer } from "@/shared/components/ui/Footer";
 import { FormContainer } from "@/shared/components/ui/FormContainer";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
+import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 import { withLocalePath } from "@/shared/lib/localePath";
 import {
     PREFERENCE_COOKIE_TTL_SECONDS,
@@ -60,6 +61,7 @@ export function AccountPreferencesForm({
         resolver: zodResolver(schema),
         defaultValues: { theme: "system", locale: "pt-br" },
     });
+    useUnsavedChangesGuard(form.formState.isDirty);
 
     useEffect(() => {
         if (account) {

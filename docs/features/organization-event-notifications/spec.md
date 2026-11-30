@@ -1,7 +1,7 @@
 ---
 id: organization-event-notifications
 title: Notificações dos eventos da organização
-status: approved
+status: done
 value: médio
 effort: P
 audience: produto
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [packages/sdk/src/types/notification/notification.ts, apps/app/shared/lib/notifications.ts]
-feature: -
-updated: 2026-11-29
+feature: organization-event-notifications
+updated: 2026-11-30
 ---
 
 # Notificações dos eventos da organização
@@ -20,8 +20,8 @@ updated: 2026-11-29
 >   ela foi removida, ela virou dona, alguém saiu.
 > - **Por quê:** hoje o sino só fala de cobrança e boas-vindas; num fork sem assinatura ele quase nunca acende, e
 >   quem convida alguém não fica sabendo quando a pessoa entrou.
-> - **Status:** `approved` · valor médio · esforço P · produto
-> - **Próximo passo:** `/analyze organization-event-notifications`
+> - **Status:** `done` · valor médio · esforço P · produto. Fechada na branch da feature, aguardando merge.
+> - **Próximo passo:** nenhum nesta spec. O `/spec --sync` confirma o merge e o CI.
 
 ## Problema
 
@@ -43,7 +43,7 @@ em modo simples, sem assinatura, ela mostra uma única notificação na vida da 
 
 ## Evidência de mercado
 
-- Nota: [`reference/research/end-user-experience-gaps.md`](../reference/research/end-user-experience-gaps.md)
+- Nota: [`reference/research/end-user-experience-gaps.md`](../../../specs/reference/research/end-user-experience-gaps.md)
 - Prevalência: não confirmada. A Makerkit diz que as notificações in-app funcionam para conta pessoal e de equipe,
   mas não lista quais eventos as geram. O `nextjs/saas-starter` registra convite e remoção de membro na página de
   atividade, sem notificação.
@@ -55,13 +55,13 @@ produtores.
 
 ## Proposta — corte de MVP
 
-- [ ] Quem mandou um convite recebe "Fulano entrou na organização" quando o convite é aceito.
-- [ ] Quem é removido recebe aviso de que deixou de fazer parte da organização.
-- [ ] Quem recebe a propriedade recebe aviso de que agora é dono, com link para a tela da organização.
-- [ ] O dono recebe aviso quando um membro sai por conta própria.
-- [ ] A notificação não grava o nome de quem agiu: a interface busca o nome pelo id na hora de exibir e mostra
+- [x] Quem mandou um convite recebe "Fulano entrou na organização" quando o convite é aceito.
+- [x] Quem é removido recebe aviso de que deixou de fazer parte da organização.
+- [x] Quem recebe a propriedade recebe aviso de que agora é dono, com link para a tela da organização.
+- [x] O dono recebe aviso quando um membro sai por conta própria.
+- [x] A notificação não grava o nome de quem agiu: a interface busca o nome pelo id na hora de exibir e mostra
       "Um membro" quando não acha (conta excluída, por exemplo).
-- [ ] Falha ao gravar a notificação não falha a ação da organização (mesmo comportamento dos produtores de cobrança).
+- [x] Falha ao gravar a notificação não falha a ação da organização (mesmo comportamento dos produtores de cobrança).
 
 ### Fora do corte
 
@@ -101,3 +101,36 @@ produtores.
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Conferência da entrega
+
+Conferida em 2026-11-30 no working tree da branch `guilhermebittelbrunn/claude-cycle-sequential-specs`. Todos os
+itens do corte estão no código.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Quem convidou recebe aviso quando o convite é aceito | `apps/api/app/(routes)/invitations/accept/route.ts:29` (`notifyInviter`), `:52-56` emite `organizationMemberJoined` para `invitedByUserId`, chamado em `:119`; só emite se quem convidou ainda é membro (`:36-44`) |
+| Quem é removido recebe aviso | `apps/api/app/(routes)/organization/members/[id]/route.ts:79-83`, `organizationMemberRemoved` sem parâmetros |
+| Quem recebe a propriedade recebe aviso com link para a organização | `apps/api/app/(routes)/organization/members/[id]/ownership/route.ts:88-92`, `organizationOwnershipReceived`; link `/organization` em `apps/app/shared/lib/notifications.ts:17`, `:37-40` |
+| O dono recebe aviso quando um membro sai | `apps/api/app/(routes)/organization/leave/route.ts:22` (`notifyOwnerOfLeave`), `:41-45`, chamado em `:77`; não emite quando quem sai é o próprio dono (`:38`) |
+| A notificação guarda só o id de quem agiu e a interface mostra "Um membro" quando não acha o nome | parâmetros `{ actorUserId }` em `packages/sdk/src/types/notification/notification.ts:29-32`; `actorName` no item da lista em `:56`; nome resolvido na leitura por `withActorNames` em `apps/api/(shared)/lib/notification-actors.ts:48-76`, usado em `apps/api/app/(routes)/notifications/route.ts:23`; fallback `copy.unknownActor` em `apps/app/shared/lib/notifications.ts:64-77`, com "Um membro", "A member" e "Un miembro" em `packages/internationalization/translations/apps/app/shared/notifications.ts:14`, `:74`, `:134` |
+| Falha ao gravar a notificação não derruba a ação | as quatro rotas usam `emitNotificationQuietly` (`apps/api/(shared)/lib/notifications.ts:39-51`); teste em `apps/api/__tests__/organizationOwnershipRoute.test.ts:205-214` |
+
+Os quatro tipos estão em `packages/sdk/src/types/notification/notification.ts:8-11`, com nível e link em
+`apps/app/shared/lib/notifications.ts:32-41` e texto nos três idiomas em
+`packages/internationalization/translations/apps/app/shared/notifications.ts:40-55`, `:100-115` e `:160-175`.
+
+**`/test`:** 16 critérios aprovados, nenhum reprovado, nenhum sem verificação, em duas rodadas. A primeira reprovou o
+critério 13 (e-mail longo estourando o corpo do item no sino), corrigido no `NotificationItem` com
+`[overflow-wrap:anywhere]`. Suítes: api 2510 testes, app 1641, `pnpm test` 15/15 com o emulador (343 testes).
+
+**Deriva:** nenhuma no comportamento. A spec deixava ao `/analyze` decidir onde buscar o nome; o plano escolheu a API
+resolver `actorName` no `GET /notifications`, pelo Firebase Auth (`displayName`, depois e-mail). A notificação
+gravada continua só com o id, como a triagem decidiu.
+
+**Fora do código:** `docs/FORKING.md` passou a citar os dez tipos de notificação do core.
+
+**Infra:** nenhuma pendência nova. Os índices de `notification` e o TTL de `expiresAt`, herdados de
+`in-app-notifications`, seguem no `docs/PRE-PRODUCTION.md`.
+
+**Branch:** `guilhermebittelbrunn/claude-cycle-sequential-specs`. PR: pendente de merge.

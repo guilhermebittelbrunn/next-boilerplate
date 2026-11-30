@@ -3,6 +3,7 @@ import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { resolveUserAuditLabel } from "@/(shared)/lib/audit-label";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
+import { emitNotificationQuietly } from "@/(shared)/lib/notifications";
 import { whenOrganizationMembersEnabled } from "@/(shared)/lib/organization-members";
 import { isUsableDocumentId } from "@/(shared)/lib/pagination";
 import {
@@ -83,6 +84,11 @@ export const POST = whenOrganizationMembersEnabled(
                     ? await resolveUserAuditLabel(outcome.targetReferenceId)
                     : null,
                 requestId: requestIdFrom(req),
+            });
+            await emitNotificationQuietly({
+                userId: targetUserId,
+                type: "organizationOwnershipReceived",
+                params: { actorUserId: ctx.subjectProfile.id },
             });
 
             return Response.json({ data: { ownerUserId: targetUserId } });

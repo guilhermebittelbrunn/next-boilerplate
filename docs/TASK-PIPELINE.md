@@ -22,8 +22,8 @@ apoiado por um **subagent** (o motor autônomo que faz o trabalho pesado).
 
 O ciclo é fechado de propósito. O `/spec` alimenta o pipeline a partir do backlog em
 [`specs/`](../specs/README.md). No fim da feature, ainda na branch dela, o `/spec --close` confere o corte
-daquela spec no código e a move para `docs/features/<slug>/spec.md`, então a PR leva o backlog atualizado
-junto com o código. Depois do merge, o `/spec --sync` **audita o backlog inteiro contra o código** a partir
+daquela spec no código, a move para `docs/features/<slug>/spec.md` e acrescenta a linha dela no
+`CHANGELOG.md` da raiz, então a PR leva o backlog e o changelog atualizados junto com o código. Depois do merge, o `/spec --sync` **audita o backlog inteiro contra o código** a partir
 de `main` e confirma que as specs fechadas entraram com CI verde. Sem esse retorno, o backlog vira lista de desejos — e uma lista de desejos que ninguém confere é
 pior que nenhuma, porque parece confiável.
 
@@ -38,7 +38,7 @@ deixou, sem depender da conversa.
 
 | Comando | Papel | O que faz |
 |---------|-------|-----------|
-| `/spec [ideia \| --close \| --sync \| --next]` | Estrategista de Produto | Varre o repo, confronta com padrões de mercado (**com fontes**) e escreve/atualiza as specs em `specs/`. `--close` fecha a spec da feature **na branch dela**, depois do `/test`: confere o corte no código, arquiva em `docs/features/<slug>/spec.md` e atualiza o `BACKLOG.md`. `--sync` reconcilia o backlog inteiro com o código a partir de `main`; `--next` recomenda a próxima. |
+| `/spec [ideia \| --close \| --sync \| --next]` | Estrategista de Produto | Varre o repo, confronta com padrões de mercado (**com fontes**) e escreve/atualiza as specs em `specs/`. `--close` fecha a spec da feature **na branch dela**, depois do `/test`: confere o corte no código, arquiva em `docs/features/<slug>/spec.md`, atualiza o `BACKLOG.md` e acrescenta a linha da spec em "Não lançado" no `CHANGELOG.md`. `--sync` reconcilia o backlog inteiro com o código a partir de `main`; `--next` recomenda a próxima. |
 | `/analyze <nome-da-spec>` | PO + Tech Lead | **O argumento padrão é o nome de uma spec** (`/analyze audit-log`). Também aceita descrição livre ou ID/link do ClickUp; vazio, oferece as specs aprovadas do backlog. Salva **o plano** em `analyze/plan.md` + inicializa o `STATE.md`. |
 | `/develop [slug? / --force]` | Desenvolvedor | Lê o plano e **implementa** o slice vertical (SDK → API → app/web → i18n); smoke local; escreve `develop/handoff.md` declarando o instrumento de cada afirmação. Não cria branch nem commita. |
 | `/review [foco? / --force]` | Revisor | Revisa o diff contra [`review-checklist.md`](review-checklist.md) **por leitura** + gates estáticos, aplica correções, deixa a lista "Verificar no `/test`", **resolve a branch**, escreve `review/review.md`, **pede aprovação antes de commitar** e, ao final, pergunta se deve dar **push**. |

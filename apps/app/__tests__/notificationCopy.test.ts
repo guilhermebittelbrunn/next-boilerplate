@@ -24,7 +24,10 @@ describe("describeNotification", () => {
                     params: {},
                 });
                 expect(title).toBe(copy.types[type].title);
-                expect(body).toBe(copy.types[type].body);
+                expect(body).toBe(
+                    copy.types[type].body.replace("{name}", copy.unknownActor)
+                );
+                expect(body).not.toContain("{");
                 expect(title.length).toBeGreaterThan(0);
             }
         }
@@ -89,6 +92,60 @@ describe("describeNotification", () => {
     });
 });
 
+describe("describeNotification com quem agiu", () => {
+    const organizationTypes = [
+        "organizationMemberJoined",
+        "organizationOwnershipReceived",
+        "organizationMemberLeft",
+    ] as const;
+
+    it.each(locales)("abre o corpo com o nome resolvido em %s", (locale) => {
+        const copy = copyFor(locale);
+
+        for (const type of organizationTypes) {
+            const { body } = describeNotification(copy, {
+                type,
+                params: { actorUserId: "member-profile" },
+                actorName: "Ana Souza",
+            });
+            expect(body.startsWith("Ana Souza ")).toBe(true);
+            expect(body).not.toContain("member-profile");
+        }
+    });
+
+    it.each([
+        ["pt-br", "Um membro"],
+        ["en", "A member"],
+        ["es", "Un miembro"],
+    ])(
+        "troca o nome ausente pelo rótulo genérico em %s",
+        (locale, unknownActor) => {
+            const copy = copyFor(locale);
+
+            for (const type of organizationTypes) {
+                const { body } = describeNotification(copy, {
+                    type,
+                    params: { actorUserId: "member-profile" },
+                    actorName: null,
+                });
+                expect(body.startsWith(`${unknownActor} `)).toBe(true);
+            }
+        }
+    );
+
+    it("não nomeia ninguém no aviso de remoção", () => {
+        const copy = copyFor("pt-br");
+
+        expect(
+            describeNotification(copy, {
+                type: "organizationMemberRemoved",
+                params: {},
+                actorName: "Ana Souza",
+            }).body
+        ).toBe(copy.types.organizationMemberRemoved.body);
+    });
+});
+
 describe("notificationHref", () => {
     it("leva os avisos de assinatura para a aba de cobrança no idioma atual", () => {
         for (const type of [
@@ -100,6 +157,19 @@ describe("notificationHref", () => {
         ]) {
             expect(notificationHref("es", { type, params: {} })).toBe(
                 "/es/account?tab=billing"
+            );
+        }
+    });
+
+    it("leva os avisos da organização para a página da organização", () => {
+        for (const type of [
+            "organizationMemberJoined",
+            "organizationMemberRemoved",
+            "organizationOwnershipReceived",
+            "organizationMemberLeft",
+        ]) {
+            expect(notificationHref("pt-br", { type, params: {} })).toBe(
+                "/pt-br/organization"
             );
         }
     });
@@ -120,6 +190,10 @@ describe("notificationLevel", () => {
         expect(notificationLevel("subscriptionCanceled")).toBe("error");
         expect(notificationLevel("checkoutPaymentConfirmed")).toBe("info");
         expect(notificationLevel("checkoutPaymentFailed")).toBe("error");
+        expect(notificationLevel("organizationMemberRemoved")).toBe("warning");
+        expect(notificationLevel("organizationMemberJoined")).toBe("info");
+        expect(notificationLevel("organizationOwnershipReceived")).toBe("info");
+        expect(notificationLevel("organizationMemberLeft")).toBe("info");
         expect(notificationLevel("legacyTypeRemoved")).toBe("info");
     });
 

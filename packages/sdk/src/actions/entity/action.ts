@@ -71,6 +71,15 @@ export default class EntityActions {
         return data.data;
     }
 
+    async restore(id: string): Promise<{ id: string }> {
+        const { data } = await this.client.request<Response<{ id: string }>>({
+            url: `/entities/${id}/restore`,
+            method: "POST",
+        });
+
+        return data.data;
+    }
+
     async delete(id: string): Promise<void> {
         await this.client.request<void>({
             url: `/entities/${id}`,

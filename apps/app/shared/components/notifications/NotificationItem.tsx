@@ -10,7 +10,7 @@ import {
     ItemTitle,
 } from "@repo/design-system/components/ui/item";
 import { cn } from "@repo/design-system/lib/utils";
-import type { NotificationDTO } from "@repo/sdk/src/types";
+import type { NotificationListItemDTO } from "@repo/sdk/src/types";
 import {
     CheckIcon,
     CircleAlertIcon,
@@ -26,6 +26,7 @@ import {
     notificationHref,
     notificationLevel,
 } from "@/shared/lib/notifications";
+import { useGuardedLinkNavigate } from "@/shared/providers/UnsavedChangesProvider";
 
 const LEVEL_ICONS: Record<NotificationLevel, typeof InfoIcon> = {
     info: InfoIcon,
@@ -40,7 +41,7 @@ const LEVEL_ICON_CLASSES: Record<NotificationLevel, string> = {
 };
 
 type NotificationItemProps = {
-    notification: NotificationDTO;
+    notification: NotificationListItemDTO;
     copy: NotificationsCopy;
     locale: string;
     readOnly: boolean;
@@ -64,6 +65,7 @@ export function NotificationItem({
     const LevelIcon = LEVEL_ICONS[level];
     const href = notificationHref(locale, notification);
     const unread = notification.readAt === null;
+    const guardNavigation = useGuardedLinkNavigate();
 
     const followLink = () => {
         if (unread && !readOnly) {
@@ -96,6 +98,7 @@ export function NotificationItem({
                             className="min-w-0 underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
                             href={href}
                             onClick={followLink}
+                            onNavigate={guardNavigation(href)}
                         >
                             {title}
                         </Link>
@@ -105,7 +108,7 @@ export function NotificationItem({
                         </span>
                     )}
                 </ItemTitle>
-                <ItemDescription className="line-clamp-3 text-pretty">
+                <ItemDescription className="line-clamp-3 text-pretty [overflow-wrap:anywhere]">
                     {body}
                 </ItemDescription>
                 <time

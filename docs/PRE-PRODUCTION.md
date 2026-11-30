@@ -82,19 +82,21 @@ consulta continua recusada.
 `apps/api/__tests__/firestoreIndexes.test.ts`, que lê o arquivo versionado — ele pega a entrada apagada,
 não o índice não publicado.
 
-#### 1.2 Índice composto do filtro por usuário da trilha de auditoria
+#### 1.2 Índice composto do filtro por usuário da trilha de auditoria e da atividade da conta
 
 - [ ] índice de `auditEvent` publicado no projeto de referência
 - [ ] índice de `auditEvent` publicado **no projeto do seu fork**
 
-A tela `/admin/audit` filtra por usuário com `involvedUserIds array-contains`, ordenando por `createdAt`
-decrescente. Essa combinação exige índice composto; a declaração está em
-[`firestore.indexes.json`](../firestore.indexes.json) e sobe no mesmo comando do item anterior.
+Duas telas consultam `involvedUserIds array-contains` ordenando por `createdAt` decrescente: o filtro por
+usuário de `/admin/audit` e o bloco "Atividade da conta", no fim da aba Segurança da conta, que lista os
+eventos da própria pessoa (`GET /account/activity`). Essa combinação exige índice composto; a declaração está
+em [`firestore.indexes.json`](../firestore.indexes.json) e sobe no mesmo comando do item anterior.
 
-**Sem o índice, só o filtro por usuário falha.** A tela abre, a listagem completa funciona e o filtro de
-período também, porque os dois usam índice de campo único. Escolher um usuário responde
-`503 PAGINATION_INDEX_MISSING`, exibido como "A listagem está indisponível no momento. Tente de novo em
-instantes." nos três idiomas. Nenhuma resposta é 500.
+**Sem o índice, só essas duas consultas falham.** Em `/admin/audit` a tela abre, a listagem completa
+funciona e o filtro de período também, porque os dois usam índice de campo único; escolher um usuário
+responde `503 PAGINATION_INDEX_MISSING`. Na conta, o bloco "Atividade da conta" troca a tabela pelo estado
+de erro com "tentar de novo", e o resto da aba Segurança segue funcionando. Nos dois casos a mensagem é "A
+listagem está indisponível no momento. Tente de novo em instantes." nos três idiomas. Nenhuma resposta é 500.
 
 Para conferir depois de publicar: `npx -y firebase-tools@latest firestore:indexes` lista a entrada de
 `auditEvent`; na tela, escolher um usuário no filtro devolve a lista em vez do alerta. Vale o mesmo aviso

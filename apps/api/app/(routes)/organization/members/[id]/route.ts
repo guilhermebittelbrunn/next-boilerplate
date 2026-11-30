@@ -3,6 +3,7 @@ import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { resolveUserAuditLabel } from "@/(shared)/lib/audit-label";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
+import { emitNotificationQuietly } from "@/(shared)/lib/notifications";
 import { whenOrganizationMembersEnabled } from "@/(shared)/lib/organization-members";
 import {
     type RouteIdParamsContext,
@@ -74,6 +75,11 @@ export const DELETE = whenOrganizationMembersEnabled(
                     ? await resolveUserAuditLabel(profile.reference_id)
                     : null,
                 requestId: requestIdFrom(req),
+            });
+            await emitNotificationQuietly({
+                userId,
+                type: "organizationMemberRemoved",
+                params: {},
             });
 
             return new Response(null, { status: STATUS_NO_CONTENT });
