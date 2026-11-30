@@ -37,6 +37,32 @@ export function isAutomaticTaxEnabled(): boolean {
     return env.BILLING_AUTOMATIC_TAX_ENABLED === "true";
 }
 
+export function isPromotionCodesEnabled(): boolean {
+    return env.BILLING_PROMOTION_CODES_ENABLED === "true";
+}
+
+/**
+ * One trial per customer: a profile that ever stored a subscription, or a Stripe customer
+ * with any subscription in its history, abandoned ones included, starts paying on day one.
+ */
+export async function isTrialEligible(
+    stripe: Stripe,
+    profile: Pick<UserDTO, "subscription" | "stripeCustomerId">
+): Promise<boolean> {
+    if (profile.subscription?.subscriptionId) {
+        return false;
+    }
+    if (!profile.stripeCustomerId) {
+        return true;
+    }
+    const history = await stripe.subscriptions.list({
+        customer: profile.stripeCustomerId,
+        status: "all",
+        limit: 1,
+    });
+    return history.data.length === 0;
+}
+
 /**
  * Stripe demands `customer_update` when an existing customer is asked for an address and a
  * tax ID; it is also what stores them on the customer, never on the profile.
@@ -255,6 +281,7 @@ export async function createCheckoutSession(
         locale: Locale;
         /** Absent lets the price's default currency apply, as without regional currency. */
         currency?: string;
+        trialPeriodDays?: number;
     }
 ): Promise<string> {
     const session = await stripe.checkout.sessions.create({
@@ -263,12 +290,18 @@ export async function createCheckoutSession(
         line_items: [{ price: input.priceId, quantity: 1 }],
         client_reference_id: input.profileId,
         metadata: { profileId: input.profileId },
-        subscription_data: { metadata: { profileId: input.profileId } },
+        subscription_data: {
+            metadata: { profileId: input.profileId },
+            ...(input.trialPeriodDays
+                ? { trial_period_days: input.trialPeriodDays }
+                : {}),
+        },
         success_url: subscriptionSuccessUrl(input.locale),
         cancel_url: billingReturnUrl(input.locale, "canceled"),
         locale: toStripeLocale(input.locale),
         ...(input.currency ? { currency: input.currency } : {}),
         ...(isAutomaticTaxEnabled() ? AUTOMATIC_TAX_SESSION_PARAMS : {}),
+        ...(isPromotionCodesEnabled() ? { allow_promotion_codes: true } : {}),
     });
 
     if (!session.url) {

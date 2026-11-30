@@ -59,6 +59,29 @@ describe("userMapper.toDTO", () => {
         expect(dto.subscription?.currentPeriodEnd).toEqual(EVENT_AT);
     });
 
+    it("converts a stored trial end and leaves an absent one absent", () => {
+        const inTrial = userMapper.toDTO({
+            id: "p1",
+            subscription: {
+                status: "trialing",
+                currentPeriodEnd: stamp(EVENT_AT),
+                trialEnd: stamp(EVENT_AT),
+                lastEventAt: stamp(EVENT_AT),
+            },
+        });
+        const beforeTheField = userMapper.toDTO({
+            id: "p2",
+            subscription: {
+                status: "active",
+                currentPeriodEnd: stamp(EVENT_AT),
+                lastEventAt: stamp(EVENT_AT),
+            },
+        });
+
+        expect(inTrial.subscription?.trialEnd).toEqual(EVENT_AT);
+        expect(beforeTheField.subscription).not.toHaveProperty("trialEnd");
+    });
+
     it("turns the async checkout payment instants into Date, so the pending check reads them", () => {
         const dto = userMapper.toDTO({
             id: "p1",

@@ -22,6 +22,7 @@ const {
     pricesRetrieveMock,
     customersCreateMock,
     checkoutCreateMock,
+    subscriptionsListMock,
     envMock,
 } = vi.hoisted(() => ({
     resolveApiActorMock: vi.fn(),
@@ -32,11 +33,13 @@ const {
     pricesRetrieveMock: vi.fn(),
     customersCreateMock: vi.fn(),
     checkoutCreateMock: vi.fn(),
+    subscriptionsListMock: vi.fn(),
     envMock: {
         NEXT_PUBLIC_APP_URL: "http://localhost:3000/" as string | undefined,
         BILLING_CURRENCY_BY_COUNTRY: undefined as string | undefined,
         BILLING_CURRENCY_BY_LOCALE: undefined as string | undefined,
         BILLING_AUTOMATIC_TAX_ENABLED: undefined as string | undefined,
+        BILLING_PROMOTION_CODES_ENABLED: undefined as string | undefined,
     },
 }));
 
@@ -149,6 +152,7 @@ beforeEach(() => {
         pricesRetrieveMock,
         customersCreateMock,
         checkoutCreateMock,
+        subscriptionsListMock,
     ]) {
         mock.mockReset();
     }
@@ -156,6 +160,7 @@ beforeEach(() => {
     envMock.BILLING_CURRENCY_BY_COUNTRY = undefined;
     envMock.BILLING_CURRENCY_BY_LOCALE = undefined;
     envMock.BILLING_AUTOMATIC_TAX_ENABLED = undefined;
+    envMock.BILLING_PROMOTION_CODES_ENABLED = undefined;
     resolveApiActorMock.mockResolvedValue({
         uid: OWNER_UID,
         email: OWNER_EMAIL,
@@ -165,12 +170,14 @@ beforeEach(() => {
         prices: { retrieve: pricesRetrieveMock },
         customers: { create: customersCreateMock },
         checkout: { sessions: { create: checkoutCreateMock } },
+        subscriptions: { list: subscriptionsListMock },
     });
     isPaymentsConfiguredMock.mockReturnValue(true);
     pricesRetrieveMock.mockResolvedValue(sellablePrice());
     customersCreateMock.mockResolvedValue({ id: "cus_new" });
     linkStripeCustomerMock.mockResolvedValue(undefined);
     checkoutCreateMock.mockResolvedValue({ url: CHECKOUT_URL });
+    subscriptionsListMock.mockResolvedValue({ data: [] });
     warn = vi.spyOn(console, "warn").mockImplementation(() => {
         return;
     });
@@ -508,21 +515,21 @@ describe("POST /payments/checkout — acesso", () => {
     });
 });
 
-describe("POST /payments/checkout — moeda por região e imposto", () => {
-    const TODAY_SESSION = {
-        mode: "subscription",
-        customer: "cus_new",
-        line_items: [{ price: "price_pro", quantity: 1 }],
-        client_reference_id: "profile-1",
-        metadata: { profileId: "profile-1" },
-        subscription_data: { metadata: { profileId: "profile-1" } },
-        success_url:
-            "http://localhost:3000/en/account?tab=billing&checkout=success&session_id={CHECKOUT_SESSION_ID}",
-        cancel_url:
-            "http://localhost:3000/en/account?tab=billing&checkout=canceled",
-        locale: "en",
-    };
+const TODAY_SESSION = {
+    mode: "subscription",
+    customer: "cus_new",
+    line_items: [{ price: "price_pro", quantity: 1 }],
+    client_reference_id: "profile-1",
+    metadata: { profileId: "profile-1" },
+    subscription_data: { metadata: { profileId: "profile-1" } },
+    success_url:
+        "http://localhost:3000/en/account?tab=billing&checkout=success&session_id={CHECKOUT_SESSION_ID}",
+    cancel_url:
+        "http://localhost:3000/en/account?tab=billing&checkout=canceled",
+    locale: "en",
+};
 
+describe("POST /payments/checkout — moeda por região e imposto", () => {
     const multiCurrency = () =>
         sellablePrice({
             currency_options: {
@@ -611,6 +618,175 @@ describe("POST /payments/checkout — moeda por região e imposto", () => {
             billing_address_collection: "required",
             tax_id_collection: { enabled: true },
             customer_update: { address: "auto", name: "auto" },
+        });
+    });
+});
+
+describe("POST /payments/checkout — período de teste", () => {
+    const TRIAL_SESSION = {
+        ...TODAY_SESSION,
+        subscription_data: {
+            metadata: { profileId: "profile-1" },
+            trial_period_days: 14,
+        },
+    };
+
+    const trialPrice = (days: string) =>
+        sellablePrice({ metadata: { trial_period_days: days } });
+
+    it("metadado válido e customer novo: aplica o teste sem consultar o histórico", async () => {
+        pricesRetrieveMock.mockResolvedValue(trialPrice("14"));
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(checkoutCreateMock).toHaveBeenCalledWith(TRIAL_SESSION);
+        expect(subscriptionsListMock).not.toHaveBeenCalled();
+    });
+
+    it("customer existente sem histórico: consulta a Stripe e aplica o teste", async () => {
+        withProfile({ stripeCustomerId: "cus_old" });
+        pricesRetrieveMock.mockResolvedValue(trialPrice("14"));
+
+        await POST(request());
+
+        expect(subscriptionsListMock).toHaveBeenCalledWith({
+            customer: "cus_old",
+            status: "all",
+            limit: 1,
+        });
+        expect(checkoutCreateMock).toHaveBeenCalledWith({
+            ...TRIAL_SESSION,
+            customer: "cus_old",
+        });
+    });
+
+    it("customer com assinatura anterior na Stripe: sessão sem teste", async () => {
+        withProfile({ stripeCustomerId: "cus_old" });
+        pricesRetrieveMock.mockResolvedValue(trialPrice("14"));
+        subscriptionsListMock.mockResolvedValue({
+            data: [{ id: "sub_old", status: "incomplete_expired" }],
+        });
+
+        await POST(request());
+
+        expect(checkoutCreateMock).toHaveBeenCalledWith({
+            ...TODAY_SESSION,
+            customer: "cus_old",
+        });
+    });
+
+    it.each(["canceled", "incomplete_expired"])(
+        "perfil com assinatura %s gravada: sessão sem teste e sem consultar a Stripe",
+        async (status) => {
+            withProfile({
+                stripeCustomerId: "cus_old",
+                subscription: { subscriptionId: "sub_old", status },
+            });
+            pricesRetrieveMock.mockResolvedValue(trialPrice("14"));
+
+            await POST(request());
+
+            expect(subscriptionsListMock).not.toHaveBeenCalled();
+            expect(checkoutCreateMock).toHaveBeenCalledWith({
+                ...TODAY_SESSION,
+                customer: "cus_old",
+            });
+        }
+    );
+
+    it("assinatura viva continua recusada antes do teste", async () => {
+        withProfile({
+            stripeCustomerId: "cus_old",
+            subscription: { subscriptionId: "sub_live", status: "trialing" },
+        });
+        pricesRetrieveMock.mockResolvedValue(trialPrice("14"));
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.CONFLICT);
+        expect(await codeOf(response)).toBe(
+            "PAYMENTS_SUBSCRIPTION_ALREADY_ACTIVE"
+        );
+        expect(subscriptionsListMock).not.toHaveBeenCalled();
+        expect(checkoutCreateMock).not.toHaveBeenCalled();
+    });
+
+    it.each(["", "0", "-1", "14.5", "abc", "731"])(
+        "metadado %j: 200 com a sessão de hoje e sem consultar o histórico",
+        async (days) => {
+            withProfile({ stripeCustomerId: "cus_old" });
+            pricesRetrieveMock.mockResolvedValue(trialPrice(days));
+
+            const response = await POST(request());
+
+            expect(response.status).toBe(HTTP_STATUS.OK);
+            expect(subscriptionsListMock).not.toHaveBeenCalled();
+            expect(checkoutCreateMock).toHaveBeenCalledWith({
+                ...TODAY_SESSION,
+                customer: "cus_old",
+            });
+        }
+    );
+
+    it("falha ao consultar o histórico: 503 PAYMENTS_PROVIDER_UNAVAILABLE e nenhuma sessão", async () => {
+        withProfile({ stripeCustomerId: "cus_old" });
+        pricesRetrieveMock.mockResolvedValue(trialPrice("14"));
+        subscriptionsListMock.mockRejectedValue(
+            new Error("Invalid API Key provided")
+        );
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.SERVICE_UNAVAILABLE);
+        expect(await codeOf(response)).toBe("PAYMENTS_PROVIDER_UNAVAILABLE");
+        expect(checkoutCreateMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("POST /payments/checkout — código promocional", () => {
+    it('"true" põe allow_promotion_codes na sessão de assinatura', async () => {
+        envMock.BILLING_PROMOTION_CODES_ENABLED = "true";
+
+        await POST(request());
+
+        expect(checkoutCreateMock).toHaveBeenCalledWith({
+            ...TODAY_SESSION,
+            allow_promotion_codes: true,
+        });
+    });
+
+    it.each(["", "yes", "TRUE"])(
+        "%j deixa a sessão igual à de hoje",
+        async (value) => {
+            envMock.BILLING_PROMOTION_CODES_ENABLED = value;
+
+            await POST(request());
+
+            expect(checkoutCreateMock).toHaveBeenCalledWith(TODAY_SESSION);
+        }
+    );
+
+    it("código promocional, Stripe Tax e teste convivem na mesma sessão", async () => {
+        envMock.BILLING_PROMOTION_CODES_ENABLED = "true";
+        envMock.BILLING_AUTOMATIC_TAX_ENABLED = "true";
+        pricesRetrieveMock.mockResolvedValue(
+            sellablePrice({ metadata: { trial_period_days: "14" } })
+        );
+
+        await POST(request());
+
+        expect(checkoutCreateMock).toHaveBeenCalledWith({
+            ...TODAY_SESSION,
+            subscription_data: {
+                metadata: { profileId: "profile-1" },
+                trial_period_days: 14,
+            },
+            automatic_tax: { enabled: true },
+            billing_address_collection: "required",
+            tax_id_collection: { enabled: true },
+            customer_update: { address: "auto", name: "auto" },
+            allow_promotion_codes: true,
         });
     });
 });

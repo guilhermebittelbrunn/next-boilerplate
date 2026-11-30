@@ -41,6 +41,7 @@ const {
         BILLING_CURRENCY_BY_COUNTRY: undefined as string | undefined,
         BILLING_CURRENCY_BY_LOCALE: undefined as string | undefined,
         BILLING_AUTOMATIC_TAX_ENABLED: undefined as string | undefined,
+        BILLING_PROMOTION_CODES_ENABLED: undefined as string | undefined,
     },
 }));
 
@@ -191,6 +192,7 @@ beforeEach(() => {
     envMock.BILLING_CURRENCY_BY_COUNTRY = undefined;
     envMock.BILLING_CURRENCY_BY_LOCALE = undefined;
     envMock.BILLING_AUTOMATIC_TAX_ENABLED = undefined;
+    envMock.BILLING_PROMOTION_CODES_ENABLED = undefined;
     resolveApiActorMock.mockResolvedValue({
         uid: OWNER_UID,
         email: "qa-purchase@example.com",
@@ -306,6 +308,17 @@ describe("POST /payments/purchases — sessão", () => {
                 automatic_tax: { enabled: true },
             })
         );
+    });
+
+    it("código promocional ligado não chega à compra avulsa", async () => {
+        envMock.BILLING_PROMOTION_CODES_ENABLED = "true";
+
+        await POST(postRequest());
+
+        const [params] = checkoutCreateMock.mock.calls[0] as [
+            Record<string, unknown>,
+        ];
+        expect(params).not.toHaveProperty("allow_promotion_codes");
     });
 });
 

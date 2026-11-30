@@ -661,7 +661,12 @@ para quem vende assinatura; quem não vende pula inteiro.
 - [ ] 🔒 Medir na sandbox o roteiro F1–F3 da confirmação na volta do checkout
       ([`checkout-return-sync/test/criterios-aceite.md`](features/checkout-return-sync/test/criterios-aceite.md)):
       plano ativo na volta sem `stripe listen`, uma só `subscription.activate` na trilha com o webhook ligado e
-      compra avulsa `paid` sem listener. No network, o `POST /payments/checkout/confirm` sai com `Authorization`
+      compra avulsa `paid` sem listener. No network, o `POST /payments/checkout/confirm` sai com `Authorization` e status 200
+- [ ] Opcional, teste grátis e código promocional: `trial_period_days` no metadado do preço recorrente,
+      cupom e código promocional no Dashboard e `BILLING_PROMOTION_CODES_ENABLED="true"` na `apps/api`
+      (passo 12); antes de anunciar, ler as regras das bandeiras de cartão para teste e promoção
+- [ ] 🔒 Medir na sandbox o roteiro do passo 12 (teste no Checkout, sem segundo teste depois de cancelar,
+      desconto na fatura)
 
 **Por que existe.** O código de assinatura está pronto, mas catálogo, portal e endpoint de webhook vivem na
 conta Stripe de cada fork, e nenhum teste alcança essa conta.
@@ -810,6 +815,27 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
       (c) Estorno total e parcial pelo painel: só o total chega com `refunded: true` e retira o acesso.
       (d) `products.listFeatures` devolve as features ligadas ao produto. Confira também se o Entitlements
       cria entitlement para a compra avulsa; o código não depende disso.
+12. **Teste grátis e código promocional (opcional).** Sem nenhum dos dois, o checkout é o de antes.
+    - **Teste grátis, por plano.** Product catalog → preço recorrente → *Metadata*, chave
+      `trial_period_days` com um inteiro de `1` a `730` (ex.: `14`). Valor fora disso, decimal ou texto é
+      ignorado: o plano é vendido sem teste e o checkout não dá erro. Só quem nunca teve assinatura recebe o
+      teste: perfil com assinatura gravada em qualquer status, ou cliente Stripe com qualquer assinatura no
+      histórico (`incomplete_expired` incluído), paga no primeiro dia. Uma pessoa com outro e-mail ganha
+      outro teste; barrar isso fica fora do core.
+    - **Código promocional.** Product catalog → *Coupons*: crie o cupom e pelo menos um código promocional
+      ativo. Depois, `BILLING_PROMOTION_CODES_ENABLED="true"` na `apps/api`. Qualquer outro valor, vazio
+      incluído, esconde o campo. Vale só para assinatura; a compra avulsa não mostra o campo.
+    - **Lembrete (opcional).** Settings → Billing → Subscriptions and emails: o e-mail que a Stripe manda
+      antes de o teste acabar. O core não envia aviso próprio.
+    - **Antes de vender.** Leia a página de conformidade das bandeiras de cartão que a documentação de free
+      trials da Stripe aponta. Ninguém leu essas regras durante o desenvolvimento.
+    - **🔒 Roteiro de sandbox.** Nada disto foi medido no desenvolvimento. (a) Preço com
+      `trial_period_days=14`, conta nova, cartão `4242 4242 4242 4242`: o Checkout anuncia os 14 dias, a
+      assinatura nasce `trialing` e a aba mostra "Teste grátis até <data>". (b) Cancelar essa assinatura no
+      portal, esperar o `customer.subscription.deleted` e assinar de novo: o Checkout cobra no primeiro dia.
+      (c) Com a variável ligada e um código ativo, o campo aparece, o desconto reduz o total e a fatura mostra
+      o desconto; com a variável vazia, o campo some. Observe também se Boleto e Pix somem do Checkout numa
+      sessão com teste.
 
 **Como verificar**, com a API publicada:
 

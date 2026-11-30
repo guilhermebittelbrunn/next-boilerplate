@@ -8,6 +8,7 @@ import {
     ensureStripeCustomer,
     findRecurringPrice,
     isBillingEnabled,
+    isTrialEligible,
 } from "@/(shared)/lib/billing";
 import {
     checkoutCurrencyFor,
@@ -15,7 +16,7 @@ import {
     isRegionalCurrencyEnabled,
     resolveBillingCurrency,
 } from "@/(shared)/lib/billing-currency";
-import { isLiveSubscription } from "@/(shared)/lib/billing-state";
+import { isLiveSubscription, trialDaysOf } from "@/(shared)/lib/billing-state";
 import { refusePendingCheckout } from "@/(shared)/lib/checkout-payment-state";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { parseCreateCheckout } from "@/(shared)/validation/payments.schema";
@@ -71,6 +72,12 @@ export const POST = requireCommonPanelApi(async (req, ctx) => {
             return refuse("PAYMENTS_PLAN_NOT_FOUND", HTTP_STATUS.NOT_FOUND);
         }
 
+        const trialDays = trialDaysOf(price);
+        const trialPeriodDays =
+            trialDays && (await isTrialEligible(stripe, ctx.subjectProfile))
+                ? trialDays
+                : undefined;
+
         // Always explicit while regional currency is on, so Stripe cannot pick a currency
         // other than the one the billing tab showed.
         const currency = regionalCurrency
@@ -94,6 +101,7 @@ export const POST = requireCommonPanelApi(async (req, ctx) => {
             profileId: ctx.subjectProfile.id,
             locale,
             currency,
+            trialPeriodDays,
         });
 
         return Response.json({ data: { url } });

@@ -152,12 +152,20 @@ function CurrentPlanCard({
         priceOfSubscription(subscription, plans),
         locale
     );
-    const periodEnd = subscription.currentPeriodEnd
-        ? formatPeriodEnd(subscription.currentPeriodEnd, locale)
-        : null;
-    const periodTemplate = subscription.cancelAtPeriodEnd
-        ? billingCopy.endsOn
-        : billingCopy.renewsOn;
+    const inTrial =
+        subscription.status === "trialing" &&
+        Boolean(subscription.trialEnd) &&
+        !subscription.cancelAtPeriodEnd;
+    const periodDate = inTrial
+        ? subscription.trialEnd
+        : subscription.currentPeriodEnd;
+    const periodEnd = periodDate ? formatPeriodEnd(periodDate, locale) : null;
+    let periodTemplate = billingCopy.renewsOn;
+    if (inTrial) {
+        periodTemplate = billingCopy.trialEndsOn;
+    } else if (subscription.cancelAtPeriodEnd) {
+        periodTemplate = billingCopy.endsOn;
+    }
 
     return (
         <Card>

@@ -41,6 +41,9 @@ export const env = createEnv({
         BILLING_CURRENCY_BY_LOCALE: z.string().optional(),
         // "true" turns on Stripe Tax in checkout. Anything else, empty included, keeps it off.
         BILLING_AUTOMATIC_TAX_ENABLED: z.string().optional(),
+        // "true" shows the promotion code field in subscription checkout. Anything else,
+        // empty included, keeps it off.
+        BILLING_PROMOTION_CODES_ENABLED: z.string().optional(),
     },
     // Base of the links the account action emails carry. Redeclared here even though
     // `core()` already provides it: `skipValidation` makes createEnv answer with this
@@ -79,6 +82,8 @@ export const env = createEnv({
             process.env.BILLING_CURRENCY_BY_LOCALE || undefined,
         BILLING_AUTOMATIC_TAX_ENABLED:
             process.env.BILLING_AUTOMATIC_TAX_ENABLED || undefined,
+        BILLING_PROMOTION_CODES_ENABLED:
+            process.env.BILLING_PROMOTION_CODES_ENABLED || undefined,
         NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
         NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE:
             process.env.NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE || undefined,

@@ -84,9 +84,29 @@ export function toSubscriptionState(
         currentPeriodEnd: item?.current_period_end
             ? new Date(item.current_period_end * MS_PER_SECOND)
             : null,
+        trialEnd: subscription.trial_end
+            ? new Date(subscription.trial_end * MS_PER_SECOND)
+            : null,
         cancelAtPeriodEnd: subscription.cancel_at_period_end ?? false,
         lastEventAt: new Date(eventCreatedSeconds * MS_PER_SECOND),
     };
+}
+
+const TRIAL_DAYS_PATTERN = /^\d+$/;
+const TRIAL_DAYS_MIN = 1;
+/** Stripe caps a trial at two years from the billing cycle anchor. */
+const TRIAL_DAYS_MAX = 730;
+
+/** `null` when the price carries no trial or a value Stripe would refuse. */
+export function trialDaysOf(
+    price: Pick<Stripe.Price, "metadata">
+): number | null {
+    const raw = price.metadata?.trial_period_days?.trim();
+    if (!(raw && TRIAL_DAYS_PATTERN.test(raw))) {
+        return null;
+    }
+    const days = Number(raw);
+    return days >= TRIAL_DAYS_MIN && days <= TRIAL_DAYS_MAX ? days : null;
 }
 
 /** `null` for a one-off price or for a product that is archived or deleted. */
