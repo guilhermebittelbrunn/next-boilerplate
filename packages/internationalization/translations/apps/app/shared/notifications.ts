@@ -11,6 +11,7 @@ export const notificationsTranslations = {
         emptyTitle: "Nenhuma notificação",
         emptyDescription: "Avisos sobre a sua conta aparecem aqui.",
         readOnlyHint: "Somente leitura enquanto você atua como este usuário.",
+        unknownActor: "Um membro",
         types: {
             welcome: {
                 title: "Boas-vindas",
@@ -36,6 +37,22 @@ export const notificationsTranslations = {
                 title: "Pagamento não concluído",
                 body: "O pagamento não foi compensado e nada foi cobrado. Você pode tentar de novo.",
             },
+            organizationMemberJoined: {
+                title: "Novo membro na organização",
+                body: "{name} aceitou o seu convite e entrou na organização.",
+            },
+            organizationMemberRemoved: {
+                title: "Acesso à organização encerrado",
+                body: "O dono da organização removeu você da equipe. Você voltou para a sua própria organização.",
+            },
+            organizationOwnershipReceived: {
+                title: "Propriedade da organização transferida para você",
+                body: "{name} passou a propriedade da organização para você. Agora você gerencia membros e convites.",
+            },
+            organizationMemberLeft: {
+                title: "Um membro saiu da organização",
+                body: "{name} saiu da organização.",
+            },
         },
         fallback: {
             title: "Nova notificação",
@@ -54,6 +71,7 @@ export const notificationsTranslations = {
         emptyTitle: "No notifications",
         emptyDescription: "Updates about your account show up here.",
         readOnlyHint: "Read-only while you act as this user.",
+        unknownActor: "A member",
         types: {
             welcome: {
                 title: "Welcome",
@@ -79,6 +97,22 @@ export const notificationsTranslations = {
                 title: "Payment not completed",
                 body: "The payment did not clear and you were not charged. You can try again.",
             },
+            organizationMemberJoined: {
+                title: "New member in the organization",
+                body: "{name} accepted your invitation and joined the organization.",
+            },
+            organizationMemberRemoved: {
+                title: "Organization access ended",
+                body: "The organization owner removed you from the team. You are back in your own organization.",
+            },
+            organizationOwnershipReceived: {
+                title: "Organization ownership transferred to you",
+                body: "{name} handed the organization over to you. You now manage its members and invitations.",
+            },
+            organizationMemberLeft: {
+                title: "A member left the organization",
+                body: "{name} left the organization.",
+            },
         },
         fallback: {
             title: "New notification",
@@ -97,6 +131,7 @@ export const notificationsTranslations = {
         emptyTitle: "Sin notificaciones",
         emptyDescription: "Los avisos sobre tu cuenta aparecen aquí.",
         readOnlyHint: "Solo lectura mientras actúas como este usuario.",
+        unknownActor: "Un miembro",
         types: {
             welcome: {
                 title: "Bienvenida",
@@ -121,6 +156,22 @@ export const notificationsTranslations = {
             checkoutPaymentFailed: {
                 title: "Pago no completado",
                 body: "El pago no se acreditó y no se realizó ningún cobro. Puedes intentarlo de nuevo.",
+            },
+            organizationMemberJoined: {
+                title: "Nuevo miembro en la organización",
+                body: "{name} aceptó tu invitación y entró en la organización.",
+            },
+            organizationMemberRemoved: {
+                title: "Acceso a la organización finalizado",
+                body: "El propietario de la organización te quitó del equipo. Volviste a tu propia organización.",
+            },
+            organizationOwnershipReceived: {
+                title: "Propiedad de la organización transferida a ti",
+                body: "{name} te transfirió la propiedad de la organización. Ahora gestionas sus miembros e invitaciones.",
+            },
+            organizationMemberLeft: {
+                title: "Un miembro salió de la organización",
+                body: "{name} salió de la organización.",
             },
         },
         fallback: {
