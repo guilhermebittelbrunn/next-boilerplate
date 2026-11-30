@@ -6,6 +6,8 @@ export const ENTITIES_PAGE_SIZE = 20;
 
 export const AUDIT_EVENTS_PAGE_SIZE = 20;
 
+export const ACCOUNT_ACTIVITY_PAGE_SIZE = 20;
+
 export const NOTIFICATIONS_PAGE_SIZE = 10;
 
 /**
