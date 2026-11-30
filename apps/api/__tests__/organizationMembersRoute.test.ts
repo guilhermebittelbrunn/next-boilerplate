@@ -18,6 +18,7 @@ const {
     getUsersMock,
     getUserMock,
     recordAuditEventMock,
+    emitNotificationMock,
 } = vi.hoisted(() => ({
     envMock: {
         NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED: " TRUE " as
@@ -35,6 +36,12 @@ const {
     getUsersMock: vi.fn(),
     getUserMock: vi.fn(),
     recordAuditEventMock: vi.fn(),
+    emitNotificationMock: vi.fn(),
+}));
+
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: (...args: unknown[]) =>
+        emitNotificationMock(...args),
 }));
 
 vi.mock("@/env", () => ({ env: envMock }));
@@ -164,6 +171,7 @@ beforeEach(() => {
         getUsersMock,
         getUserMock,
         recordAuditEventMock,
+        emitNotificationMock,
     ]) {
         mock.mockReset();
     }
@@ -172,6 +180,10 @@ beforeEach(() => {
     findByReferenceIdMock.mockResolvedValue(CALLER_PROFILE);
     asRole("member");
     removeMock.mockResolvedValue("removed");
+    findOrganizationMock.mockResolvedValue({
+        id: ORGANIZATION_ID,
+        ownerUserId: "owner-profile",
+    });
     findProfileByIdMock.mockImplementation((id: string) =>
         Promise.resolve({
             id,
@@ -286,6 +298,12 @@ describe("DELETE /organization/members/:id", () => {
             targetLabel: "member-b-uid@example.com",
             requestId: null,
         });
+        expect(emitNotificationMock).toHaveBeenCalledTimes(1);
+        expect(emitNotificationMock).toHaveBeenCalledWith({
+            userId: "member-b",
+            type: "organizationMemberRemoved",
+            params: {},
+        });
     });
 
     it("records the removal of an archived member without a label", async () => {
@@ -326,6 +344,7 @@ describe("DELETE /organization/members/:id", () => {
         expect(response.status).toBe(HTTP_STATUS.CONFLICT);
         expect(await codeOf(response)).toBe("ORGANIZATION_OWNER_CANNOT_LEAVE");
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(emitNotificationMock).not.toHaveBeenCalled();
     });
 
     it("refuses a member with 403", async () => {
@@ -384,6 +403,7 @@ describe("DELETE /organization/members/:id", () => {
         expect(await codeOf(response)).toBe("ORGANIZATION_MEMBER_NOT_FOUND");
         expect(removeMock).toHaveBeenCalledWith("member-b", ORGANIZATION_ID);
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(emitNotificationMock).not.toHaveBeenCalled();
     });
 });
 
@@ -411,6 +431,32 @@ describe("POST /organization/leave", () => {
             targetLabel: null,
             requestId: null,
         });
+        expect(findOrganizationMock).toHaveBeenCalledWith(ORGANIZATION_ID);
+        expect(emitNotificationMock).toHaveBeenCalledTimes(1);
+        expect(emitNotificationMock).toHaveBeenCalledWith({
+            userId: "owner-profile",
+            type: "organizationMemberLeft",
+            params: { actorUserId: CALLER_PROFILE.id },
+        });
+    });
+
+    it("leaves without notifying when the organization document is gone", async () => {
+        findOrganizationMock.mockResolvedValue(null);
+
+        const response = await LEAVE(request("POST", "/organization/leave"));
+
+        expect(response.status).toBe(STATUS_NO_CONTENT);
+        expect(emitNotificationMock).not.toHaveBeenCalled();
+    });
+
+    it("still answers 204 when the owner lookup fails", async () => {
+        findOrganizationMock.mockRejectedValue(new Error("unavailable"));
+
+        const response = await LEAVE(request("POST", "/organization/leave"));
+
+        expect(response.status).toBe(STATUS_NO_CONTENT);
+        expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
+        expect(emitNotificationMock).not.toHaveBeenCalled();
     });
 
     it("answers 409 when the member became the owner before the exit ran", async () => {
@@ -422,6 +468,7 @@ describe("POST /organization/leave", () => {
         expect(await codeOf(response)).toBe("ORGANIZATION_OWNER_CANNOT_LEAVE");
         expect(resolveMembershipMock).toHaveBeenCalledTimes(1);
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(emitNotificationMock).not.toHaveBeenCalled();
     });
 
     it("records nothing when the membership had already moved elsewhere", async () => {
@@ -432,6 +479,8 @@ describe("POST /organization/leave", () => {
         expect(response.status).toBe(STATUS_NO_CONTENT);
         expect(resolveMembershipMock).toHaveBeenCalledTimes(2);
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(findOrganizationMock).not.toHaveBeenCalled();
+        expect(emitNotificationMock).not.toHaveBeenCalled();
     });
 
     it("refuses the owner", async () => {

@@ -1,9 +1,12 @@
 import { AuditAction, AuditTargetType } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
+import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
+import { emitNotificationQuietly } from "@/(shared)/lib/notifications";
 import { whenOrganizationMembersEnabled } from "@/(shared)/lib/organization-members";
 import { resolveOrganizationMembership } from "@/(shared)/lib/organization-membership";
+import { organizationRepository } from "@/(shared)/repositories/organization.repository";
 import { organizationMemberRepository } from "@/(shared)/repositories/organization-member.repository";
 import { requireOrganizationApi } from "@/app/(guards)/organization";
 
@@ -14,6 +17,33 @@ const ownerCannotLeave = () =>
         { error: { code: "ORGANIZATION_OWNER_CANNOT_LEAVE" } },
         { status: HTTP_STATUS.CONFLICT }
     );
+
+/** The exit is already written, so a failed lookup only costs the notice. */
+async function notifyOwnerOfLeave(
+    organizationId: string,
+    leaverId: string
+): Promise<void> {
+    let ownerUserId: string | null = null;
+    try {
+        const organization =
+            await organizationRepository.findById(organizationId);
+        ownerUserId = organization?.ownerUserId ?? null;
+    } catch (error) {
+        logEvent("notifications", "recipient-lookup-failed", {
+            type: "organizationMemberLeft",
+            reason: error instanceof Error ? error.name : "unknown",
+        });
+        return;
+    }
+    if (!ownerUserId || ownerUserId === leaverId) {
+        return;
+    }
+    await emitNotificationQuietly({
+        userId: ownerUserId,
+        type: "organizationMemberLeft",
+        params: { actorUserId: leaverId },
+    });
+}
 
 export const POST = whenOrganizationMembersEnabled(
     requireOrganizationApi(async (req, ctx) => {
@@ -44,6 +74,10 @@ export const POST = whenOrganizationMembersEnabled(
                 targetLabel: null,
                 requestId: requestIdFrom(req),
             });
+            await notifyOwnerOfLeave(
+                ctx.organization.organizationId,
+                ctx.subjectProfile.id
+            );
         }
 
         return new Response(null, { status: STATUS_NO_CONTENT });
