@@ -207,13 +207,8 @@ beforeEach(() => {
     });
 });
 
-// input-otp re-reads the selection on timers of up to 50 ms after each change; letting
-// them run before the file ends keeps them from firing after jsdom is torn down.
-const INPUT_OTP_SETTLE_MS = 80;
-
-afterEach(async () => {
+afterEach(() => {
     cleanup();
-    await new Promise((resolve) => setTimeout(resolve, INPUT_OTP_SETTLE_MS));
     Object.defineProperty(window, "location", {
         configurable: true,
         value: originalLocation,
