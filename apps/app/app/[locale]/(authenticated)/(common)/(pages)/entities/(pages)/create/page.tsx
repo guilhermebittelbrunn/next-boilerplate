@@ -17,6 +17,7 @@ import { ImpersonationReadOnlyNotice } from "@/shared/components/ui/Impersonatio
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { PlanGate } from "@/shared/components/ui/PlanGate";
 import { useFileUpload } from "@/shared/hooks/useFileUpload";
+import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 import { entityPlanRequirement } from "@/shared/lib/entityPlanRequirement";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { COMMON_ROUTES } from "../../../../paths";
@@ -56,6 +57,9 @@ export default function CreateEntityPage() {
             enabled: true,
         },
     });
+    const { confirmNavigation } = useUnsavedChangesGuard(
+        form.formState.isDirty
+    );
 
     const onSubmit = (values: EntityFormValues) => {
         createEntityMutation.mutate(values, {
@@ -85,7 +89,7 @@ export default function CreateEntityPage() {
                     confirmLabel={entitiesForm.save}
                     disabled={isImpersonating || isUploading}
                     isLoading={createEntityMutation.isPending}
-                    onBack={() => router.push(routes.entities.list.url)}
+                    onBack={() => confirmNavigation(routes.entities.list.url)}
                     showBack
                 />
             </form>

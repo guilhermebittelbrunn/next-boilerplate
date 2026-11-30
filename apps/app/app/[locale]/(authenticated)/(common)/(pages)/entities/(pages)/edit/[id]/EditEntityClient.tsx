@@ -15,6 +15,7 @@ import { Header } from "@/shared/components/ui/Header";
 import { ImpersonationReadOnlyNotice } from "@/shared/components/ui/ImpersonationReadOnlyNotice";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { useFileUpload } from "@/shared/hooks/useFileUpload";
+import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { COMMON_ROUTES } from "../../../../../paths";
 import { EntityFormFields } from "../../../(components)/EntityFormFields";
@@ -60,6 +61,9 @@ export function EditEntityClient() {
             enabled: true,
         },
     });
+    const { confirmNavigation } = useUnsavedChangesGuard(
+        form.formState.isDirty
+    );
 
     useEffect(() => {
         if (entity) {
@@ -138,7 +142,7 @@ export function EditEntityClient() {
                                 }
                                 isLoading={updateEntityMutation.isPending}
                                 onBack={() =>
-                                    router.push(routes.entities.list.url)
+                                    confirmNavigation(routes.entities.list.url)
                                 }
                             />
                         </form>

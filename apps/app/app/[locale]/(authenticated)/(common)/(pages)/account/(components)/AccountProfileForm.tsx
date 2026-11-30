@@ -17,6 +17,7 @@ import { Footer } from "@/shared/components/ui/Footer";
 import { FormContainer } from "@/shared/components/ui/FormContainer";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { useFileUpload } from "@/shared/hooks/useFileUpload";
+import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 import {
     lacksPasswordProvider,
     linkedSocialProviderLabel,
@@ -58,6 +59,7 @@ export function AccountProfileForm({
         resolver: zodResolver(schema),
         defaultValues: { displayName: "", phone: "", avatar: "" },
     });
+    useUnsavedChangesGuard(form.formState.isDirty);
 
     useEffect(() => {
         if (account) {
