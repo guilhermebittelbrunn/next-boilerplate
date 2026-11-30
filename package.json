@@ -6,13 +6,8 @@
     "pnpm.auditConfig.ignoreGhsas": "Each entry is an audit exception documented under its own audit-exception.* key above; remove it together with that key."
   },
   "name": "next-forge",
-  "version": "5.2.3",
-  "bin": {
-    "next-forge": "dist/index.js"
-  },
-  "files": [
-    "dist/index.js"
-  ],
+  "private": true,
+  "version": "1.0.0",
   "scripts": {
     "build": "turbo build",
     "build:packages": "turbo build --filter=packages/*",
