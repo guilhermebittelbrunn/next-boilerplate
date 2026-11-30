@@ -9,7 +9,7 @@ import {
     waitFor,
 } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -163,7 +163,7 @@ function prefetchStatus(status: CodeStatus) {
     statusMock.mockResolvedValue(status);
 }
 
-function renderClient(maskedEmail = MASKED) {
+function renderClient(maskedEmail = MASKED, dataRights?: ReactNode) {
     const queryClient = new QueryClient({
         defaultOptions: {
             queries: { retry: false, staleTime: Number.POSITIVE_INFINITY },
@@ -179,6 +179,7 @@ function renderClient(maskedEmail = MASKED) {
     return render(
         <QueryClientProvider client={queryClient}>
             <ConfirmEmailClient
+                dataRights={dataRights}
                 destination={DESTINATION}
                 maskedEmail={maskedEmail}
             />
@@ -220,6 +221,15 @@ afterEach(async () => {
 });
 
 describe("ConfirmEmailClient", () => {
+    it("renders the data rights section it receives, above the sign out link", () => {
+        prefetchStatus(noCodeStatus());
+        renderClient(MASKED, <section data-testid="data-rights" />);
+
+        const section = screen.getByTestId("data-rights");
+        const signOut = screen.getByRole("button", { name: codeCopy.signOut });
+        expect(section.nextElementSibling).toBe(signOut);
+    });
+
     it("offers to send a code when none is live, naming the masked address", async () => {
         prefetchStatus({
             required: true,

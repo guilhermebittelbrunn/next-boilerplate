@@ -7,7 +7,7 @@ import { Button } from "@repo/design-system/components/ui/button";
 import { Card } from "@repo/design-system/components/ui/card";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Footer } from "@/shared/components/ui/Footer";
 import { FormSkeleton } from "@/shared/components/ui/FormSkeleton";
@@ -29,6 +29,7 @@ const SECONDS_PER_MINUTE = 60;
 type ConfirmEmailClientProps = {
     maskedEmail: string;
     destination: string;
+    dataRights?: ReactNode;
 };
 
 /**
@@ -62,6 +63,7 @@ function useSecondsUntil(target: string | null | undefined): number | null {
 export function ConfirmEmailClient({
     maskedEmail,
     destination,
+    dataRights,
 }: ConfirmEmailClientProps) {
     const { dictionary } = getDictionary();
     const codeCopy = dictionary.apps.app.pages.emailVerification.code;
@@ -254,6 +256,7 @@ export function ConfirmEmailClient({
                     </h1>
                 </header>
                 <Card className="gap-6 p-6 sm:p-8">{renderBody()}</Card>
+                {dataRights}
                 <Button
                     className="self-center"
                     disabled={signOut.isPending}
