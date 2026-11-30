@@ -5,12 +5,11 @@ abre com um bloco **Resumo** (o quê, por quê, status e próximo passo). Como a
 A evidência por trás desta fila (conferência de entregas, gates, achados, deriva) está no
 [registro de auditoria](reference/AUDIT.md).
 
-**Situação em 2026-11-30 (auditoria do meio-dia, pós-PR #85):** 0 `approved` · 4 `proposed` · 0 `in-progress` · 1
-`deferred` · 0 `rejected` · 53 entregues. A PR #85 levou para `main` (`cd94753`) as cinco specs que estavam fechadas na
-branch: `organization-event-notifications`, `undo-delete`, `unsaved-changes-guard`, `account-activity-history` e
-`core-versioning-fork-updates`. O CI passou nos seis jobs no SHA de merge, e o código das cinco foi reconferido em `main`.
-Nenhuma spec viva tem parte do corte no código. As duas descobertas de 2026-11-29 e o que elas descartaram estão no
-[`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
+**Situação em 2026-11-30 (auditoria da tarde, pós-PR #86):** 0 `approved` · 4 `proposed` · 0 `in-progress` · 1
+`deferred` · 0 `rejected` · 53 entregues. A PR #86 levou para `main` (`f1e2a8e`) a primeira tarefa direta da fila: quem
+ainda não confirmou o e-mail já exporta os dados e exclui a conta. O CI passou nos seis jobs no SHA de merge, e o código
+foi conferido em `main`. Nenhuma spec viva tem parte do corte no código. As duas descobertas de 2026-11-29 e o que elas
+descartaram estão no [`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
 
 ## Ordem recomendada
 
@@ -49,27 +48,31 @@ As duas levas da rodada de 2026-11-28 entraram em `main` pela PR #81: `tooling-g
 `auth-session-hygiene`, `small-runtime-fixes` e `dev-runtime-resilience`. O detalhe está em
 [Tarefas diretas entregues](reference/AUDIT.md#tarefas-diretas-entregues-sem-spec).
 
-O que sobrou da segunda leva é o próximo trabalho, sem aprovação nem infra:
+A primeira da leva de 2026-11-30, liberar a exportação e a exclusão de conta para quem ainda não confirmou o e-mail,
+entrou em `main` pela PR #86 (`unverified-account-data-rights`). O que sobrou é o próximo trabalho, sem aprovação nem
+infra:
 
-1. Liberar a exportação e a exclusão de conta para quem ainda não confirmou o e-mail.
-2. Encerrar o temporizador do campo de código no fim de `secondFactorChallenge.test.tsx`. Ele derrubou o CI do merge da
-   PR #82 com todos os testes passando; no merge da PR #83 não apareceu, mas a causa segue no arquivo.
-3. Registrar na ROPA a coleção do código de confirmação e o e-mail que o leva.
-4. Pôr um teto diário nos envios do código e juntar num lugar só o prazo de 10 minutos e o intervalo de 60 segundos.
-5. Pequenas, P cada: apagar o desafio do código quando o admin exclui a conta; tirar a configuração de e-mail da app,
+1. Encerrar o temporizador do campo de código no fim de `secondFactorChallenge.test.tsx`. Ele derrubou o CI do merge da
+   PR #82 com todos os testes passando; desde então não apareceu, mas a causa segue no arquivo.
+2. Registrar na ROPA a coleção do código de confirmação e o e-mail que o leva.
+3. Pôr um teto diário nos envios do código e juntar num lugar só o prazo de 10 minutos e o intervalo de 60 segundos.
+4. Pequenas, P cada: apagar o desafio do código quando o admin exclui a conta; tirar a configuração de e-mail da app,
    que também não envia; declarar as dependências que o `packages/shared` usa; acertar no `FORKING.md` o destino do
    formulário de contato; não renderizar a home no 404 da landing; limpar o último anúncio do paginador.
-6. Pequenas, P cada: o 404 de um ícone que a landing pede num caminho errado; a app sem a URL da API chamando a si
+5. Pequenas, P cada: o 404 de um ícone que a landing pede num caminho errado; a app sem a URL da API chamando a si
    mesma; o código cru do Firebase no aviso de login em `next dev` sem as variáveis.
-7. Pequena, P, nova: o `/spec --sync`, quando arquiva uma spec entregue que ninguém fechou, não escreve a linha dela no
+6. Pequena, P: o `/spec --sync`, quando arquiva uma spec entregue que ninguém fechou, não escreve a linha dela no
    `CHANGELOG.md`.
+7. Pequena, P, nova: o `SECURITY.md` e o `apps/api/CLAUDE.md` não citam o guard que a PR #86 criou para exportar e
+   excluir, e a contagem de rotas sem guard que o `SECURITY.md` publica passou a contar duas a mais.
 
-O item 1 é direito do titular e é o primeiro da fila; sem spec aprovada, é por ele que uma rodada autônoma começa. Os
-itens 1 a 6 foram reconferidos em `main` (`cd94753`) e seguem abertos. Dos arquivos deles, a PR #85 só mexeu no
-`docs/ROPA.md` (em outra linha) e no `docs/FORKING.md` (o trecho do contato mudou de lugar e segue divergente). A
-evidência está nos achados das PRs [#81](reference/AUDIT.md#-achados-da-pr-81-2026-11-28),
-[#83](reference/AUDIT.md#-achados-da-pr-83-2026-11-29), [#84](reference/AUDIT.md#-achados-da-pr-84-2026-11-29) e
-[#85](reference/AUDIT.md#-achados-da-pr-85-2026-11-30).
+Sem spec aprovada, uma rodada autônoma começa pelo item 1: só teste, sem infra, e evita outro merge com CI vermelho. O
+escopo com arquivos e o critério de pronto estão na [Ordem recomendada](reference/AUDIT.md#ordem-recomendada). Os
+itens 1 a 6 foram reconferidos em `main` (`f1e2a8e`) e seguem abertos; dos arquivos deles, a PR #86 só mexeu no
+`ConfirmEmailClient.tsx`, que o item 3 cita. Os itens 1 a 3 rodam juntos em workspaces separados, e os itens 4 a 6 também
+([lotes](reference/AUDIT.md#lotes-das-tarefas-diretas)). A evidência está nos achados das PRs
+[#81](reference/AUDIT.md#-achados-da-pr-81-2026-11-28), [#85](reference/AUDIT.md#-achados-da-pr-85-2026-11-30) e
+[#86](reference/AUDIT.md#-achados-da-pr-86-2026-11-30).
 
 ## Precisam de decisão
 
@@ -77,6 +80,10 @@ evidência está nos achados das PRs [#81](reference/AUDIT.md#-achados-da-pr-81-
 
 2. A tag `v1.0.0` ainda não existe: `git tag` e o remoto não têm nenhuma. Crie no commit de merge da PR #85 e publique
    só a tag (`git tag -a v1.0.0 cd94753 -m "v1.0.0"` e `git push origin v1.0.0`). O ciclo não cria tag nem faz push.
+
+3. A PR #86 mudou o comportamento de duas rotas da API e não entrou no `CHANGELOG.md`, porque tarefa direta não entra
+   uma a uma. A recomendação é manter a regra: a mudança não remove nada do SDK nem pede passo ao fork. Se você quiser
+   esse tipo de mudança no changelog, a regra muda junto com o item 6 das tarefas diretas.
 
 As decisões estacionadas seguem no [`AUDIT.md`](reference/AUDIT.md#decisões-estacionadas-51).
 
@@ -149,4 +156,4 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 ---
 
 `approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 53. Última
-auditoria: 2026-11-30 (meio-dia), pós-PR #85, no [registro de auditoria](reference/AUDIT.md).
+auditoria: 2026-11-30 (tarde), pós-PR #86, no [registro de auditoria](reference/AUDIT.md).

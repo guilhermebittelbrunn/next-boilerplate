@@ -8,12 +8,29 @@ seguir** lê o [`BACKLOG.md`](../BACKLOG.md); este arquivo é a evidência por t
 Até 2026-11-24 este conteúdo morava dentro do próprio `specs/BACKLOG.md`. O histórico das rodadas anteriores está em
 `git log -- specs/BACKLOG.md`.
 
-> **Última rodada:** 2026-11-30 (meio-dia), **auditoria completa** (`/spec --sync` dentro do `/cycle`), na branch
-> `guilhermebittelbrunn/chore-cycle-backlog-2026`, com o `HEAD` igual a `origin/main` em `cd94753` (PR #85) e o working
-> tree limpo no começo. As âncoras de código deste registro valem para esse SHA. A rodada anterior foi a das 23h de
-> 2026-11-29, sobre `554d832` (PR #84); depois dela entrou em `main` uma PR, a #85.
+> **Última rodada:** 2026-11-30 (tarde), **auditoria completa** (`/spec --sync` dentro do `/cycle`), na branch
+> `guilhermebittelbrunn/claude-cycle-remaining-backlog-2`, com o `HEAD` igual a `origin/main` em `f1e2a8e` (PR #86) e o
+> working tree limpo no começo. As âncoras de código das seções que esta rodada tocou valem para esse SHA. A rodada
+> anterior foi a do meio-dia de 2026-11-30, sobre `cd94753` (PR #85); depois dela entrou em `main` uma PR, a #86.
 >
 > **O que mudou nesta rodada:**
+> 1. **A PR #86 entrou em `main`** (`f1e2a8e`, 2026-11-30 17:53 UTC) com a tarefa direta
+>    `unverified-account-data-rights`, o item 1 da fila: a conta comum que ainda não confirmou o e-mail exporta os dados
+>    e exclui a conta. O código foi conferido em `main`. É tarefa direta, sem spec, então não há fechamento nem linha no
+>    `CHANGELOG.md`. Ver [Entrega da PR #86](#entrega-da-pr-86-2026-11-30).
+> 2. **O CI no SHA de merge passou** nos seis jobs (`gh run 46478387298`), a quarta execução de merge verde seguida.
+> 3. **As 5 specs vivas foram conferidas no código:** nenhum item de corte existe em `f1e2a8e`. **Transições: 0.**
+> 4. **Deriva de referência: nenhuma.** As 20 âncoras `arquivo:linha` das specs vivas resolvem, e nenhuma cai num arquivo
+>    que a PR #86 mexeu. Ver [Deriva](#âncoras-relidas-em-2026-11-30-tarde-pós-pr-86).
+> 5. **Gates remedidos com `--force` e JDK 21:** `lint`, `typecheck` e `test` fecharam verdes numa execução só, 30 de 30
+>    tarefas, com load acima de 50. A suíte de emulador rodou à parte. Ver [Gates](#gates-medidos-nesta-auditoria).
+> 6. **Achados reconferidos um a um:** os itens 2 a 7 da fila de tarefas diretas seguem abertos; o 🟡 de exportar e
+>    excluir fechou. A PR #86 trouxe três achados 🟢 novos, um deles de documentação: o `docs/SECURITY.md` não conhece o
+>    guard novo, e a regra de contagem que ele publica passou a contar errado. Ver
+>    [Achados da PR #86](#-achados-da-pr-86-2026-11-30).
+> 7. **Lotes paralelos recalculados**, sem mudança nas specs. A fila de tarefas diretas ganhou lotes próprios.
+>
+> **Rodada do meio-dia de 2026-11-30 (pós-PR #85), resumida:**
 > 1. **A PR #85 entrou em `main`** (`cd94753`, 2026-11-30 14:38 UTC) com as cinco specs da rodada sequencial, todas
 >    fechadas na própria branch: `organization-event-notifications`, `undo-delete`, `unsaved-changes-guard`,
 >    `account-activity-history` e `core-versioning-fork-updates`. O código de cada uma foi conferido em `main` item a item,
@@ -28,7 +45,8 @@ Até 2026-11-24 este conteúdo morava dentro do próprio `specs/BACKLOG.md`. O h
 > 6. **Lotes paralelos recalculados** sobre 4 elegíveis, todas `proposed`. Nenhuma spec está `approved`, então a fila
 >    aprovada está vazia e a recomendação de #1 depende da sua triagem.
 >
-> **Rodadas anteriores:** 2026-11-29 (23h), auditoria completa pós-PR #84, cujo texto está na versão deste arquivo em
+> **Rodadas anteriores:** 2026-11-30 (meio-dia), pós-PR #85, cujo texto completo está na versão deste arquivo em
+> `f1e2a8e`; 2026-11-29 (23h), auditoria completa pós-PR #84, cujo texto está na versão deste arquivo em
 > `cd94753`; 2026-11-29 (fim da noite), pós-PR #83 (versão em `554d832`); 2026-11-29 (noite), pós-PR #82 (versão em `53e2732`); 2026-11-28 (noite), pós-PR #81 (versão em
 > `ce3f847`); 2026-11-28 (manhã), pós-PR #79 (versão em `ebd8e54`); 2026-11-27, pós-PR #78, feita na branch de design
 > (versão em `48c4995`); 2026-11-26, pós-PR #76 (versão em `6943ce9`); 2026-11-25, pós-PR #75 (versão em
@@ -217,6 +235,39 @@ arquivos em `apps/app`, `packages/auth` e `packages/internationalization`; `aria
 `table.tsx`, no SDK, na rota de `entities` e no `base.repository.ts`. **Entrega parcial órfã: nenhuma.**
 
 > **Elegíveis pelo algoritmo: 4 de 5.** Todas têm `depends_on: []`; fica de fora só `list-column-sorting`, `deferred`.
+
+**Reconferido na tarde de 2026-11-30, em `f1e2a8e`:** os contadores não mudaram. A PR #86 não mexeu em nenhuma spec viva
+nem em arquivo do corte de alguma delas: `global-error.tsx:20` da app segue lendo só `reset`; `.github/workflows/` tem só o
+`ci.yml`, sem `firebase deploy`; a `apps/api` segue com os dois scripts de backfill (`apps/api/package.json:14-15`);
+`lastUsed`, `last-used` e `lastSignInMethod` dão 0 arquivos em `apps/app`, `packages/auth` e
+`packages/internationalization`; `aria-sort`, `sortBy` e `sortField` dão 0 em `table.tsx`, no `base.repository.ts` e na
+ação de `entity` do SDK. **Transições: 0. Entrega parcial órfã: nenhuma.**
+
+## Entrega da PR #86 (2026-11-30)
+
+A PR #86 (`feat/unverified-account-data-rights` → `main`, título "Unverified account data rights") foi mergeada em
+2026-11-30 às 17:53 UTC como `f1e2a8e`. Os seis checks da PR passaram (`gh run 46476796965`), e a execução de CI no SHA de
+merge (`gh run 46478387298`) também, nos seis jobs (`changes`, `verify`, `audit`, `secrets`, `coverage`, `e2e`). A PR levou
+11 arquivos de código e teste, os sete artefatos de `docs/features/unverified-account-data-rights/` e os arquivos de
+`specs/` e `docs/features/*/spec.md` da auditoria do meio-dia.
+
+É a tarefa direta do item 1 da fila, sem spec (`STATE.md` com `spec: -`). Por isso não há `/spec --close`, não há
+`spec.md` a arquivar e o `CHANGELOG.md` não ganhou linha: o cabeçalho da `1.0.0` diz que tarefas diretas não aparecem uma
+a uma. O código foi conferido em `main`:
+
+| capacidade | evidência em `f1e2a8e` |
+|------------|------------------------|
+| guard novo, que só desliga a exigência de e-mail confirmado | `requireAccountDataRightsApi` em `apps/api/app/(guards)/common-panel.ts:222`, com `requireConfirmedEmail: false`; o `requireCommonPanelApi` (`:200`) segue recusando com `AUTH_EMAIL_VERIFICATION_REQUIRED` (`:105`) |
+| exportar e excluir passam pelo guard novo | `account/export/route.ts:9` e `account/deletion/route.ts:21` |
+| a exclusão de conta não confirmada não varre convites endereçados ao e-mail dela | `account/deletion/route.ts:87-93` passa `email: null` ao `runAccountErasure` quando `requiresEmailCodeVerification` é verdadeiro |
+| seção recolhida em `/confirm-email` com o painel de privacidade | `ConfirmEmailDataRights.tsx:18`, que monta o `AccountPrivacyPanel` (`:40`); ligada em `confirm-email/page.tsx:73` |
+| textos nos três idiomas | `dataRights` em `packages/internationalization/translations/apps/app/pages/emailVerification/index.ts:59`, `:127` e `:195` |
+
+O `/test` aprovou 11 de 12 critérios; o 12 (conta não confirmada sem senha recebe `ACCOUNT_DELETION_REAUTH_UNSUPPORTED`)
+ficou só no teste de rota. O 🟡 "Exportar e excluir a conta ficam bloqueados até confirmar o e-mail" dos
+[Achados da PR #81](#-achados-da-pr-81-2026-11-28) está **fechado**. O `STATE.md` registra
+`branch: feat/unverified-account-data-rights`, fora do padrão `<project>/<type>/<title>`, e a branch segue no remoto
+depois do merge (E11).
 
 ## Entregas da PR #85 (2026-11-30)
 
@@ -629,6 +680,7 @@ Correções que vieram de achados deste arquivo, sem spec própria. Ficam regist
 | [`auth-session-hygiene`](../../docs/features/auth-session-hygiene/STATE.md) | #81, `ebd8e54`, 2026-11-28 | itens 5, 6 e 7: o `Authorization` depois da recusa no login, os `POST` duplicados de sessão e `getMergedUserFromIdToken`; de quebra, a gravação do cookie depois de deslogar |
 | [`small-runtime-fixes`](../../docs/features/small-runtime-fixes/STATE.md) | #81, `ebd8e54`, 2026-11-28 | itens 9, 11, 12 e 14: o paginador que disputava com a busca, o `405` sem `error.code` em `/health` e `/health/ready`, o segundo `<title>` do 404 da landing e a medição do LCP para a E17 |
 | [`dev-runtime-resilience`](../../docs/features/dev-runtime-resilience/STATE.md) | #81, `ebd8e54`, 2026-11-28 | itens 3 e 6 da segunda leva: o 🟡 da landing sem `NEXT_PUBLIC_FIREBASE_*` e o `verify-email-strict-mode-pending` |
+| [`unverified-account-data-rights`](../../docs/features/unverified-account-data-rights/STATE.md) | #86, `f1e2a8e`, 2026-11-30 | item 1 da fila de 2026-11-30: o 🟡 de exportar e excluir a conta bloqueados até confirmar o e-mail (`requireAccountDataRightsApi`, `common-panel.ts:222`; detalhe em [Entrega da PR #86](#entrega-da-pr-86-2026-11-30)) |
 
 As tabelas de conferência item a item de cada tarefa direta estão nas versões deste arquivo que o squash da PR
 seguinte levou junto (de `02c31b5`, pós-PR #36, a `277da43`, pós-PR #58), e as pastas das features guardam o resto. As
@@ -636,6 +688,51 @@ da PR #60 estão na versão deste arquivo em `388a453`, na seção "Entregas des
 pasta de feature; fechou o 🟡 do `@repo/auth` em `next 15.1.3`.
 
 ## Gates medidos nesta auditoria
+
+Executados em 2026-11-30, entre 14:59 e 15:07 (horário local da máquina), com `--force`, neste workspace, com o `HEAD`
+igual a `origin/main` (`f1e2a8e`), as dependências já instaladas e o JDK 21 de
+`/Library/Java/JavaVirtualMachines/zulu-21.jdk` no `PATH`. Não copiados do CI nem do `/test` da PR #86. A máquina seguia
+carregada por outras sessões: load average entre 50 e 96 durante as execuções.
+
+| execução | comando | resultado |
+|----------|---------|-----------|
+| 1 | `pnpm turbo run lint typecheck test --force` | ✅ **30 de 30 tarefas, 0 do cache, 4 min 30 s.** `lint` com **1335 arquivos** e `No fixes applied`; os 15 `typecheck` sem `error TS`; os 14 `test` verdes |
+| 2 | `pnpm turbo run test:emulator --force` | ✅ **15 de 15 tarefas, 3 min 29 s.** O turbo roda de novo os `test` de que a tarefa depende, todos verdes outra vez; `api#test:emulator` com 16 arquivos e **348 de 348** |
+
+**Leitura:** a linha do CI fechou verde nas duas execuções, sem `--concurrency` reduzido e sem nenhum
+`Timeout starting forks runner`, com load mais alto que o da rodada do meio-dia (11 a 57), quando ela não fechou. Isso não
+fecha o achado do pool (ver [Achados da PR #81](#-achados-da-pr-81-2026-11-28)): duas execuções verdes não provam que a
+falha sumiu, só que ela não é constante.
+
+| workspace | arquivos | testes | Δ vs. 2026-11-30 (meio-dia, `cd94753`) |
+|-----------|---------:|-------:|-----------------------------------------|
+| `api` | 167 | 2574 | — / +9 |
+| `app` | 185 | 1687 | +1 / +3 |
+| `web` | 39 | 355 | — |
+| `@repo/design-system` | 16 | 252 | — |
+| `@repo/auth` | 17 | 245 | — |
+| `@repo/email` | 8 | 234 | — |
+| `@repo/shared` | 8 | 125 | — |
+| `@repo/internationalization` | 7 | 67 | — |
+| `@repo/security` | 3 | 65 | — |
+| `@repo/analytics` | 3 | 41 | — |
+| `e2e` | 4 | 41 | — |
+| `@repo/next-config` | 2 | 39 | — |
+| `@repo/sdk` | 6 | 35 | — |
+| `@repo/payments` | 3 | 19 | — |
+| **total** | **468** | **5779** | **+1 / +12** |
+| `api#test:emulator` (fora da linha acima) | 16 | 348 | — |
+
+O Δ vem da PR #86: os casos novos do guard e das duas rotas na `api` e o `confirmEmailDataRights.test.tsx` na `app`.
+
+O `pnpm e2e` não rodou: o `e2e` passou na execução de merge. O Gitleaks local não rodou; o job `secrets` passou no merge.
+O `pnpm --filter email build` não foi remedido (E21 segue com a #68 aberta).
+
+CI: a execução de merge da PR #86 (`gh run 46478387298`) passou em `changes`, `verify`, `audit`, `secrets`, `coverage` e
+`e2e`. Branch protection segue **não ligado**: `branches/main/protection` → **404** ("Branch not protected"), `rulesets`
+→ **`[]`**. Seguem **quatro PRs abertas**, todas do Dependabot (#67, #68, #70 e #80), e **81** cabeças no remoto.
+
+### Gates da rodada do meio-dia (`cd94753`)
 
 Executados em 2026-11-30, entre 11:47 e 12:33 (horário local da máquina), com `--force`, neste workspace, com o `HEAD`
 igual a `origin/main` (`cd94753`), dependências instaladas com `pnpm install --frozen-lockfile` (o lockfile não mudou) e o
@@ -710,8 +807,28 @@ medidos no projeto real); fica em segundo porque quase todo o corte termina 🔒
 **Descartadas para a #1:** `firestore-data-migrations` (M, e o ganho só aparece quando um fork atualiza o core) e
 `last-used-sign-in-method` (valor baixo).
 
-**Sem triagem, a rodada autônoma sai das tarefas diretas**, e a primeira é liberar a exportação e a exclusão de conta
-para quem ainda não confirmou o e-mail (direito do titular; ver [Achados da PR #81](#-achados-da-pr-81-2026-11-28)).
+**Sem triagem, a rodada autônoma sai das tarefas diretas.** A primeira da rodada do meio-dia, liberar a exportação e a
+exclusão de conta para quem não confirmou o e-mail, entrou em `main` pela PR #86. A recomendação desta rodada para a #1
+é **`second-factor-test-timer`**, escrita para o planejador começar sem perguntar:
+
+- **Problema.** O `OTPInput` do `input-otp` 1.4.2 agenda três `setTimeout` (0, 10 e 50 ms) a cada mudança de valor, e
+  nenhum é cancelado quando o componente desmonta. O callback chama `setState` de um componente já desmontado. Se o
+  ambiente `jsdom` do arquivo é desmontado nesse intervalo, o `react-dom` lança `ReferenceError: window is not defined`
+  depois do teardown, e o Vitest marca o arquivo com `Errors 1` mesmo com todos os testes passando. Foi isso que reprovou o
+  `verify` no merge da PR #82 (`gh run 46279956471`).
+- **Escopo.** `apps/app/__tests__/secondFactorChallenge.test.tsx`: o `afterEach(() => cleanup())` de `:150` desmonta, mas
+  não espera os temporizadores pendentes. Os mesmos temporizadores existem nos outros três arquivos da `app` que montam o
+  campo: `accountSecondFactorCodeDialog.test.tsx`, `accountSecondFactorPanel.test.tsx` e `confirmEmailClient.test.tsx`
+  (os dois primeiros repetem o `vi.mock("input-otp")` de `secondFactorChallenge.test.tsx:13-19`). Fora do escopo:
+  `packages/design-system/components/ui/input-otp.tsx` e a dependência `input-otp`.
+- **Correção recomendada.** Um `afterAll` que espera mais que o maior temporizador do campo (por exemplo 100 ms) antes de
+  o arquivo terminar, nos quatro arquivos ou num helper de teste compartilhado da `app`. Temporizador falso no arquivo
+  inteiro é a alternativa, mas mexe nas esperas de `waitFor` dos sete testes, e por isso fica em segundo.
+- **Critério de pronto.** (1) os quatro arquivos passam; (2) `secondFactorChallenge.test.tsx` rodado sozinho 20 vezes
+  seguidas na `apps/app`, com load acima de 10, sai sem nenhum `Errors` (a medição anterior reprovou 1 em 10);
+  (3) `pnpm turbo run test --filter=app --force` verde; (4) nenhum código de produção alterado.
+- **Tamanho e risco.** P, só teste, sem infra, sem i18n e sem UI. O `/test` não precisa de navegador.
+
 O `/cycle` não aprova spec (`cycle-policy` §1).
 
 ### Ordem para rodar em sequência
@@ -805,7 +922,8 @@ guarda as demais.
   `apps/app/__tests__/secondFactorChallenge.test.tsx`** (o `afterEach` de `:150` só chama `cleanup`): P, 🟡. Derrubou o
   `verify` do merge da PR #82 com 1614 de 1614 testes passando; era a D1 da auditoria anterior e saiu do limbo como
   tarefa (`cycle-policy` §5.1). A correção provável é temporizador falso, ou esperar o temporizador do campo antes do
-  `cleanup`. Entra logo depois do item 1 das tarefas diretas do `BACKLOG.md`.
+  `cleanup`. Com o item 1 entregue pela PR #86, passou a ser a #1 da fila; escopo e critério de pronto em
+  [Ordem recomendada](#ordem-recomendada).
 - **A suíte do design system sob carga**: P a M, 🟡. Travou na execução 2 dos gates de 2026-11-30 (0% de CPU por 17 min, load de 38 a 57) e passou com 252 de 252 na execução 3.
 - **`pnpm --filter email build` quebrado** (`'activeAnimations' is not exported from 'motion-dom'` no
   `@react-email/preview-server`): estacionado como E21, que depende da #68 do Dependabot.
@@ -849,9 +967,10 @@ do erro em recusa esperada, o idioma das preferências, o asterisco do `Label`, 
 
 Recalculado em **2026-11-30**, a partir do `contends_on` de cada spec, lido do disco, pelo algoritmo de
 [`/spec-audit` §6](../../.claude/skills/spec-audit/SKILL.md): elegíveis → ordem do backlog (não há `approved`; as 4
-`proposed` na ordem recomendada acima) → guloso por disjunção → teto de 3. **Um `contends_on` mudou nesta rodada:**
-`firestore-data-migrations` ganhou `docs/FORKING.md` (ver [Deriva](#âncoras-relidas-em-2026-11-30-pós-pr-85)). As 11
-entradas das 5 specs somam 10 caminhos distintos, e todos existem no disco.
+`proposed` na ordem recomendada acima) → guloso por disjunção → teto de 3. Relido na tarde de 2026-11-30, em `f1e2a8e`:
+**nenhum `contends_on` mudou** e o resultado é o mesmo da rodada do meio-dia, quando `firestore-data-migrations` ganhou
+`docs/FORKING.md` (ver [Deriva](#âncoras-relidas-em-2026-11-30-pós-pr-85)). As 11 entradas das 5 specs somam 10 caminhos
+distintos, e todos existem no disco; a PR #86 não mexeu em nenhum deles.
 
 **Elegíveis: 4 de 5.** Fica de fora `list-column-sorting`, `deferred`. Nenhuma elegível está `approved`: os lotes valem
 para depois da sua triagem.
@@ -872,8 +991,33 @@ assim, o algoritmo as separa.
 
 ### Lotes das tarefas diretas
 
-O mesmo algoritmo, aplicado à [fila autônoma](#a-fila-para-uma-rodada-autônoma) com o `contends_on` aproximado de cada
-linha. Serve para quem quiser abrir mais de um workspace no mesmo dia; quem roda em sequência segue a ordem da fila.
+O mesmo algoritmo, aplicado à fila de tarefas diretas do [`BACKLOG.md`](../BACKLOG.md#tarefas-diretas) com o
+`contends_on` aproximado de cada item, lido das âncoras reconferidas na tarde de 2026-11-30 (`f1e2a8e`). Serve para quem
+quiser abrir mais de um workspace no mesmo dia; quem roda em sequência segue a ordem da fila.
+
+| # | tarefa | `contends_on` aproximado |
+|---|--------|--------------------------|
+| 1 | `second-factor-test-timer` | `apps/app/__tests__/secondFactorChallenge.test.tsx`, `accountSecondFactorCodeDialog.test.tsx`, `accountSecondFactorPanel.test.tsx`, `confirmEmailClient.test.tsx` |
+| 2 | a ROPA com o código de confirmação | `docs/ROPA.md` |
+| 3 | teto diário de envios e constantes num lugar só | `apps/api/(shared)/lib/email-verification-code.ts`, `ConfirmEmailClient.tsx`, um arquivo novo em `packages/shared/utils/helpers/` e o `index.ts` dessa pasta |
+| 4 | as seis pequenas da leva 5 | `users/[id]/route.ts`; `apps/app/env.ts`, `apps/app/.env.example`; `packages/shared/package.json`, `pnpm-lock.yaml`; `docs/FORKING.md`; `apps/web/app/[locale]/(home)/page.tsx`; `packages/design-system/components/ui/table.tsx` |
+| 5 | as três pequenas da leva 6 | o pedido do ícone na landing (arquivo ainda não identificado, em `apps/web`); `apps/app/shared/lib/client.ts`; `packages/auth/client.ts` |
+| 6 | o `CHANGELOG.md` no arquivamento pelo `--sync` | `.claude/skills/spec-audit/SKILL.md` |
+| 7 | o guard novo na documentação | `docs/SECURITY.md`, `apps/api/CLAUDE.md` |
+
+| lote | tarefas | por que não colidem |
+|------|---------|---------------------|
+| A | 1, 2, 3 | testes da `app` · só documento · biblioteca da API, tela de confirmação e um arquivo novo no `@repo/shared` |
+| B | 4, 5, 6 | arquivos de seis lugares sem interseção com o 5 nem com o 6 · landing, cliente da app e cliente do `@repo/auth` · skill |
+| C | 7 | sozinha |
+
+Nenhuma tarefa ficou fora dos lotes A e B por colisão: a 4 e a 7 ficaram de fora **barradas pelo teto de 3**. O cuidado é o 1 do lote A e
+o `confirmEmailClient.test.tsx`: a tarefa 3 mexe no `ConfirmEmailClient.tsx`, e se ela mudar o texto do prazo, o teste que
+a tarefa 1 edita também muda. São arquivos diferentes, então o algoritmo as junta; quem rodar as duas no mesmo dia deve
+mergear a 1 primeiro. A 4 é um pacote de seis correções de uma linha; rodada como seis tarefas, só a do
+`packages/shared/package.json` toca o lockfile.
+
+**Lotes da fila de 2026-11-28 (históricos, todas as tarefas em `main` pela PR #81):**
 
 | lote | tarefas | por que não colidem |
 |------|---------|---------------------|
@@ -919,9 +1063,26 @@ conflito de merge causado por esses erros.
 | # | questão | recomendação | por quê |
 |---|---------|--------------|---------|
 | D2 | As quatro `proposed` (`client-error-reporting`, `firebase-rules-deploy-ci`, `firestore-data-migrations`, `last-used-sign-in-method`) | triar agora; se for uma só, aprovar `client-error-reporting` | a fila aprovada esvaziou com a PR #85, que era a condição que a rodada anterior pôs para a triagem |
-| D3 | A tag `v1.0.0` que `core-versioning-fork-updates` pede | criar em `cd94753` e publicar só a tag: `git tag -a v1.0.0 cd94753 -m "v1.0.0"` e `git push origin v1.0.0` | medido nesta rodada: não há tag local nem no remoto. O `/cycle` não cria tag nem faz push, e o roteiro do fork (`docs/FORKING.md:88-129`) compara versões por tag |
+| D3 | A tag `v1.0.0` que `core-versioning-fork-updates` pede | criar em `cd94753` e publicar só a tag: `git tag -a v1.0.0 cd94753 -m "v1.0.0"` e `git push origin v1.0.0` | remedido na tarde de 2026-11-30: `git tag -l 'v*'` e `git ls-remote --tags origin 'v*'` seguem vazios. O `/cycle` não cria tag nem faz push, e o roteiro do fork (`docs/FORKING.md:88-129`) compara versões por tag. A tag continua em `cd94753`, o commit que cortou a `1.0.0`, e não em `f1e2a8e` |
+| D4 | Tarefa direta que muda comportamento da API, como a PR #86, entra no `CHANGELOG.md`? | manter a regra atual: não entra uma a uma, e o `## [Não lançado]` segue vazio | o cabeçalho da `1.0.0` exclui tarefas diretas e aponta para [Tarefas diretas entregues](#tarefas-diretas-entregues-sem-spec). A PR #86 não remove nem renomeia nada do SDK e não pede passo ao fork. Se você quiser que o fork veja esse tipo de mudança no changelog, a regra muda no `CHANGELOG.md` e no §4.1 da skill, junto com a tarefa 6 da fila |
 
-Resolvidos sem pergunta nesta auditoria, por medição:
+Resolvidos sem pergunta na rodada da tarde de 2026-11-30, por medição:
+
+- **Se a PR #86 foi mergeada**: sim, `f1e2a8e`, 2026-11-30 17:53 UTC (`gh pr view 86`).
+- **O CI no SHA de merge**: os seis jobs passaram (`gh run 46478387298`); os checks da PR também (`gh run 46476796965`).
+- **Se a feature da PR #86 foi fechada e registrada**: não havia o que fechar. `unverified-account-data-rights` é tarefa
+  direta (`spec: -`), com `test: done`; entrou em [Tarefas diretas entregues](#tarefas-diretas-entregues-sem-spec). O
+  `CHANGELOG.md` não tem linha dela, pela regra da `1.0.0` (D4).
+- **Se o código da PR #86 está em `main`**: sim (ver [Entrega da PR #86](#entrega-da-pr-86-2026-11-30)).
+- **Se alguma spec viva tem parte do corte no código**: não (ver [Contadores](#contadores)).
+- **Se o teste instável da PR #82 foi corrigido**: não; `secondFactorChallenge.test.tsx` não mudou desde `ce3f847`.
+- **Se a `main` ganhou proteção**: não. `branches/main/protection` → 404, `rulesets` → `[]`.
+- **Estado das PRs do Dependabot**: as mesmas quatro abertas, #67, #68, #70 e #80.
+- **Se a branch da PR #86 saiu do remoto**: não. `feat/unverified-account-data-rights` segue lá, e o remoto tem 81
+  cabeças.
+- **Se as rules e os índices estão publicados**: não medido. A auditoria não usa credencial de projeto.
+
+Resolvidos sem pergunta na rodada do meio-dia, por medição:
 
 - **Se a PR #85 foi mergeada**: sim, `cd94753`, 2026-11-30 14:38 UTC (`gh pr view 85`).
 - **O CI no SHA de merge**: os seis jobs passaram (`gh run 46441304314`).
@@ -1230,6 +1391,16 @@ laço de recarga (o `/test` terminou `blocked` num critério parcial e o `/revie
 completa). Na fatia 2, o `/test` fechou antes do `/review` (00:37 e 00:40), e o `report.md` foi gravado pelo
 orquestrador porque o harness recusou a escrita no subagent. O CI da PR reprovou no `secrets` e a PR foi mergeada
 assim mesmo (D22 e E3). A da PR #73 está na versão deste arquivo em `c58f2ef`.
+
+### Âncoras relidas em 2026-11-30 (tarde), pós-PR #86
+
+Um script descartável, fora do repositório, extraiu as **20 âncoras `arquivo:linha`** das 5 specs vivas, procurou cada
+caminho entre os arquivos rastreados e conferiu que a linha cai dentro do arquivo: as 20 resolvem. Nenhuma cai num dos
+11 arquivos de código e teste que a PR #86 mexeu, e nenhuma spec cita o guard, as duas rotas de direitos do titular ou a
+tela de confirmação. Os links Markdown de `specs/` e do `CHANGELOG.md` resolvem todos; o único alvo inexistente é o
+`<topico>.md` de exemplo do `TEMPLATE.md`.
+
+Leitura: **deriva de referência: nenhuma. Deriva de corte: nenhuma**, porque nenhuma spec viva tem corte implementado.
 
 ### Âncoras relidas em 2026-11-30, pós-PR #85
 
@@ -2992,10 +3163,57 @@ confirmação) e em `docs/FORKING.md` (o trecho do contato desceu); os vereditos
 | 🟢 **O `Sheet` do menu lateral no celular não fecha ao navegar** | registrado em `docs/features/unsaved-changes-guard/test/report.md:97-100` | Anterior à PR #85: tocar num item do menu com o formulário limpo também deixa o `Sheet` aberto depois de navegar. P, pede emulação de toque no `/test` |
 | 🟢 **O foco vai para o `body` quando o diálogo de "Sair sem salvar?" abre a partir de um item que some** | o "Minha conta" do `ProfileDropdown.tsx:83`, relatado no `/test` de `unsaved-changes-guard` | Ao fechar o diálogo, o foco não volta a um elemento visível. Afeta teclado e leitor de tela nesse caminho. P |
 
+### 🆕 Achados da PR #86 (2026-11-30)
+
+Conferidos em `main` (`f1e2a8e`) na rodada da tarde. A PR mexeu em 11 arquivos de código e teste: o guard do painel
+comum, as rotas de exportar e excluir, a tela `/confirm-email`, o dicionário dela e os testes. Entre os arquivos citados
+pelas linhas abertas das seções das PRs #81 a #85, ela só mexeu no `ConfirmEmailClient.tsx` (a tela passou a receber a
+seção de direitos do titular); os vereditos abaixo foram remedidos um a um.
+
+**Medidos nesta auditoria:**
+
+| achado | veredito | evidência |
+|--------|----------|-----------|
+| 🟡 Exportar e excluir a conta bloqueados até confirmar o e-mail | **fechado pela PR #86** | `requireAccountDataRightsApi` em `apps/api/app/(guards)/common-panel.ts:222`, usado em `account/export/route.ts:9` e `account/deletion/route.ts:21`. Ver [Entrega da PR #86](#entrega-da-pr-86-2026-11-30) |
+| 🟡 O temporizador do `input-otp` que sobrevive a `secondFactorChallenge.test.tsx` | **continua aberto**, agora a #1 da fila | o arquivo não mudou desde `ce3f847`; o `afterEach` de `:150` só chama `cleanup`. A causa ficou identificada lendo o `input-otp` 1.4.2: três `setTimeout` (0, 10 e 50 ms) por mudança de valor, sem cancelamento no desmonte. Ver [Ordem recomendada](#ordem-recomendada) |
+| 🟡 A ROPA sem `emailVerificationCode` | **continua aberto** | `grep -c emailVerificationCode docs/ROPA.md` → 0 |
+| 🟢 Sem teto diário de envios do código; prazo e intervalo duplicados | **continuam abertos** | `apps/api/(shared)/lib/email-verification-code.ts:12-15`, só `VERIFICATION_CODE_SENDS_PER_HOUR`; a tela repete `CODE_TTL_MINUTES = 10` em `ConfirmEmailClient.tsx:25`, e o intervalo de 60 s chega pela API |
+| 🟢 A exclusão pelo admin não apaga o desafio do código | **continua aberto** | o `DELETE` de `users/[id]/route.ts:185` não cita `emailVerificationCode`; a exclusão pela própria pessoa apaga (`account-erasure.ts:245`) |
+| 🟢 A `apps/app` valida `RESEND_*` sem enviar e-mail | **continua aberto** | `apps/app/env.ts:1` importa `@repo/email/keys`; `apps/app/.env.example:23-24` |
+| 🟢 `@repo/shared` usa `axios` e `@repo/internationalization` sem declarar | **continua aberto** | `formattedError.ts:1-3`; `packages/shared/package.json` não cita os dois |
+| 🟢 `FORKING.md` e `SETUP.md` divergem sobre o destino do formulário de contato | **continua aberto, e o `FORKING.md` diverge de si mesmo** | `docs/FORKING.md:208` e `:534` dizem `NEXT_PUBLIC_APP_SUPPORT_EMAIL`, como o `SETUP.md:96` e o código; `:403-404`, `:542` e `:652` dizem `RESEND_FROM`; `:27` ainda diz que a `web` envia e-mail do formulário |
+| 🟢 O 404 de segmento carrega a home inteira | **continua aberto** | `apps/web/app/[locale]/(home)/page.tsx` chama `ensureSupportedLocale` só no `generateMetadata` (`:22`); o `Home` de `:31` não chama |
+| 🟢 A região `sr-only` do paginador guarda o último anúncio | **continua aberto** | `packages/design-system/components/ui/table.tsx:483` |
+| 🟢 O 404 do ícone em `/pt-br/-/icon.png` | **continua aberto, não medido** | os ícones seguem em `apps/web/app/[locale]/icon.png` e `apple-icon.png`; nenhum `-/` aparece em `apps/web/app` nem em `apps/web/shared`. Pede a landing de pé |
+| 🟢 A app sem `NEXT_PUBLIC_API_URL` chama a própria origem | **continua aberto** | `apps/app/shared/lib/client.ts:4` com `as string` |
+| 🟢 Código cru do Firebase em `next dev` sem variáveis | **continua aberto** | `MOCK_CONFIG` em `packages/auth/client.ts:59`, devolvido em `:127` |
+| 🟢 O arquivamento pelo `--sync` não escreve no `CHANGELOG.md` | **continua aberto** | o passo do changelog só existe no §4.2 (`.claude/skills/spec-audit/SKILL.md:212`); nesta rodada não houve arquivamento, então o caminho não foi exercido |
+| 🟡 `packages/auth/package.json:13` exporta `./client-ui` inexistente | **continua aberto** | o export segue e `packages/auth/client-ui.tsx` não existe |
+| 🟡 `apps/web` importa `@repo/auth` sem declarar | **continua aberto** | `apps/web/package.json` não cita `@repo/auth` |
+| 🟢 `docs/SECURITY.md:20` diz 64 arquivos de rota e 43 com guard | **continua aberto, ampliado** | o código segue com **69** arquivos de rota (a PR #86 não criou rota). Com o guard novo, a regra que o próprio documento publica em `:22-23` (`grep -LE "require(CommonPanel\|OwnAccount\|Admin\|Plan\|Organization)Api"`) passou a dar **23** nus, porque não conhece `requireAccountDataRightsApi`; somando o guard ao padrão, voltam os mesmos **21**. Ver a linha nova abaixo |
+| linhas com `logEvent(` fora de testes | **86**, sem mudança | a PR #86 não registrou evento novo |
+| 🟢 O `STATE.md` com `review: in-progress` depois do merge (PR #84) | **continua aberto** | a linha de `checkout-trial-promotion-codes` não mudou |
+
+**Novos (dos artefatos da PR #86 e da releitura desta rodada):**
+
+| achado | onde | por que importa |
+|--------|------|-----------------|
+| 🟢 **A documentação dos guards não conhece `requireAccountDataRightsApi`** | `docs/SECURITY.md:36-42` (diz "um dos cinco guards" e lista cinco), `:216` (diz que a conta não confirmada recebe `403` "em toda rota do `requireCommonPanelApi`", sem citar a exceção), `:22-23` (a regra de contagem); `apps/api/CLAUDE.md:12` (lista de guards que o agente lê ao criar rota) | Quem lê o `SECURITY.md` acha que exportar e excluir exigem e-mail confirmado, e quem roda a contagem do documento acha duas rotas nuas a mais. P, só documento: uma linha na lista, uma frase no `:216` e o guard no padrão do `grep` |
+| 🟢 **Conta não confirmada sem senha não consegue excluir a conta** | `account/deletion/route.ts` responde `ACCOUNT_DELETION_REAUTH_UNSUPPORTED`; critério 12 do `docs/features/unverified-account-data-rights/test/report.md` | Só acontece com login social cujo e-mail o provedor não confirmou; coberto pelo teste de rota com mock, nunca percorrido. A pessoa ainda exporta os dados e pode pedir a exclusão pelo canal de privacidade. Registrado para quem procurar; não é tarefa |
+| 🟢 **O gatilho da seção em `/confirm-email` não indica que expande** | `ConfirmEmailDataRights.tsx` (botão `ghost` sem ícone); observação do `/test` | O texto basta para entender a ação. Polimento, P |
+| 🟢 **A branch da PR #86 fora do padrão e viva no remoto** | `feat/unverified-account-data-rights` (`git ls-remote`); o `STATE.md` grava esse nome | Soma à E11, como a da PR #85 |
+
 ## Pendências vivas sem dono
 
 > A maior parte destas tem **casa versionada** em [`docs/PRE-PRODUCTION.md`](../../docs/PRE-PRODUCTION.md).
 >
+> Na auditoria da tarde de 2026-11-30 (pós-PR #86) as 38 linhas foram relidas, com veredito: **0 fechadas, 0 novas, 0
+> ampliadas.** A PR #86 não trouxe pendência de infra: o `/test` ligou o envio de e-mail com valores de mentira só no
+> ambiente dos processos e rodou tudo no emulador, sem tocar projeto real. Foram remedidas a 6 (404 e `[]`; a PR #86 entrou
+> verde no merge), a 8 (as linhas com `logEvent(` fora de testes seguem em **86**), a 16 (**81** cabeças, com
+> `feat/unverified-account-data-rights` viva depois do merge) e a 32 (o alerta #1, `google_api_key`, segue `open`;
+> `dependabot_security_updates`, `secret_scanning_non_provider_patterns` e `secret_scanning_validity_checks` seguem
+> `disabled`). Os índices e as rules (1 a 4 e 18) não foram medidos: a auditoria não usa credencial de projeto.
 > Na auditoria de 2026-11-30 (pós-PR #85) as 38 linhas foram relidas, com veredito: **0 fechadas, 0 novas, 0
 > ampliadas.** A PR #85 não trouxe pendência de infra nova; o índice `involvedUserIds` + `createdAt` que
 > `account-activity-history` usa já estava na 1.2. Foram remedidas a 6 (404 e `[]`; a PR #85 entrou verde no merge), a 8
