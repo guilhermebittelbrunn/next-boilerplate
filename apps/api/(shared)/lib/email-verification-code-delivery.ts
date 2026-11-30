@@ -1,12 +1,12 @@
 import { sendEmail } from "@repo/email";
 import { verificationCodeEmail } from "@repo/email/templates/verification-code";
 import type { Locale } from "@repo/internationalization/utils";
+import { VERIFICATION_CODE_TTL_MINUTES } from "@repo/shared/utils/helpers/emailVerificationCode";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { emailVerificationCodeRepository } from "../repositories/email-verification-code.repository";
 import {
     describeVerificationCode,
     hashVerificationAddress,
-    VERIFICATION_CODE_TTL_MINUTES,
 } from "./email-verification-code";
 
 export type VerificationCodeDelivery =

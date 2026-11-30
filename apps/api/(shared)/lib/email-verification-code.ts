@@ -6,13 +6,15 @@ import {
 } from "node:crypto";
 import { isEmailEnabled } from "@repo/email/enabled";
 import { UserType } from "@repo/sdk/src/types";
+import {
+    VERIFICATION_CODE_RESEND_COOLDOWN_SECONDS,
+    VERIFICATION_CODE_TTL_MINUTES,
+} from "@repo/shared/utils/helpers/emailVerificationCode";
 import type { EmailVerificationCodeRecord } from "../mappers/email-verification-code.mapper";
 
-/** The email copy states the validity through `expiresInMinutes`, so it follows this value. */
-export const VERIFICATION_CODE_TTL_MINUTES = 10;
 export const VERIFICATION_CODE_MAX_ATTEMPTS = 5;
-export const VERIFICATION_CODE_RESEND_COOLDOWN_SECONDS = 60;
 export const VERIFICATION_CODE_SENDS_PER_HOUR = 5;
+export const VERIFICATION_CODE_SENDS_PER_DAY = 20;
 
 const CODE_SPACE = 1_000_000;
 const CODE_LENGTH = 6;
@@ -20,6 +22,7 @@ const SALT_BYTES = 16;
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60_000;
 const SEND_WINDOW_MS = 3_600_000;
+const DAILY_SEND_WINDOW_MS = 86_400_000;
 
 type VerificationSubject = {
     email: string | null | undefined;
@@ -91,14 +94,47 @@ const secondsUntil = (target: Date, now: Date): number =>
     Math.max(1, Math.ceil((target.getTime() - now.getTime()) / MS_PER_SECOND));
 
 export type IssueDecision =
-    | { status: "allowed"; sendWindowStartedAt: Date; sendsInWindow: number }
+    | {
+          status: "allowed";
+          sendWindowStartedAt: Date;
+          sendsInWindow: number;
+          dailyWindowStartedAt: Date;
+          sendsInDailyWindow: number;
+      }
     | { status: "recently-sent"; retryAfterSeconds: number }
     | { status: "limit-reached"; retryAfterSeconds: number };
 
+type SendWindow = {
+    startedAt: Date | null;
+    sends: number;
+    lengthMs: number;
+    ceiling: number;
+};
+
+const windowEndsAt = (window: SendWindow): number | null =>
+    window.startedAt ? window.startedAt.getTime() + window.lengthMs : null;
+
+const windowIsOpen = (window: SendWindow, now: Date): boolean => {
+    const endsAt = windowEndsAt(window);
+    return endsAt !== null && now.getTime() < endsAt;
+};
+
+const windowIsFull = (window: SendWindow, now: Date): boolean =>
+    windowIsOpen(window, now) && window.sends >= window.ceiling;
+
+const nextWindow = (
+    window: SendWindow,
+    now: Date
+): { startedAt: Date; sends: number } =>
+    window.startedAt && windowIsOpen(window, now)
+        ? { startedAt: window.startedAt, sends: window.sends + 1 }
+        : { startedAt: now, sends: 1 };
+
 /**
- * Whether a new code may be sent now, and how the hourly window reads after sending it.
- * A full window answers `limit-reached` even inside the resend interval, with the later
- * of the two instants, so the countdown the person sees is the one that really applies.
+ * Whether a new code may be sent now, and how the hourly and daily windows read after
+ * sending it. A full window, hourly or daily, answers `limit-reached` even inside the
+ * resend interval, with the latest of the instants involved, so the countdown the person
+ * sees is the one that really applies.
  */
 export function evaluateIssue(
     record: EmailVerificationCodeRecord | null,
@@ -109,6 +145,8 @@ export function evaluateIssue(
             status: "allowed",
             sendWindowStartedAt: now,
             sendsInWindow: 1,
+            dailyWindowStartedAt: now,
+            sendsInDailyWindow: 1,
         };
     }
 
@@ -122,17 +160,28 @@ export function evaluateIssue(
     const coolingDown =
         cooldownEnds !== null && cooldownEnds.getTime() > now.getTime();
 
-    const windowStartedAt = instant(record.sendWindowStartedAt);
-    const windowOpen =
-        windowStartedAt !== null &&
-        now.getTime() - windowStartedAt.getTime() < SEND_WINDOW_MS;
+    const hourly: SendWindow = {
+        startedAt: instant(record.sendWindowStartedAt),
+        sends: record.sendsInWindow,
+        lengthMs: SEND_WINDOW_MS,
+        ceiling: VERIFICATION_CODE_SENDS_PER_HOUR,
+    };
+    const daily: SendWindow = {
+        startedAt: instant(record.dailyWindowStartedAt),
+        sends: record.sendsInDailyWindow,
+        lengthMs: DAILY_SEND_WINDOW_MS,
+        ceiling: VERIFICATION_CODE_SENDS_PER_DAY,
+    };
 
-    if (
-        windowOpen &&
-        record.sendsInWindow >= VERIFICATION_CODE_SENDS_PER_HOUR
-    ) {
-        const windowEnds = windowStartedAt.getTime() + SEND_WINDOW_MS;
-        const retryAt = Math.max(windowEnds, cooldownEnds?.getTime() ?? 0);
+    const fullWindowEnds = [hourly, daily]
+        .filter((window) => windowIsFull(window, now))
+        .map((window) => windowEndsAt(window) ?? 0);
+
+    if (fullWindowEnds.length > 0) {
+        const retryAt = Math.max(
+            ...fullWindowEnds,
+            cooldownEnds?.getTime() ?? 0
+        );
         return {
             status: "limit-reached",
             retryAfterSeconds: secondsUntil(new Date(retryAt), now),
@@ -146,13 +195,15 @@ export function evaluateIssue(
         };
     }
 
-    return windowOpen
-        ? {
-              status: "allowed",
-              sendWindowStartedAt: windowStartedAt,
-              sendsInWindow: record.sendsInWindow + 1,
-          }
-        : { status: "allowed", sendWindowStartedAt: now, sendsInWindow: 1 };
+    const nextHourly = nextWindow(hourly, now);
+    const nextDaily = nextWindow(daily, now);
+    return {
+        status: "allowed",
+        sendWindowStartedAt: nextHourly.startedAt,
+        sendsInWindow: nextHourly.sends,
+        dailyWindowStartedAt: nextDaily.startedAt,
+        sendsInDailyWindow: nextDaily.sends,
+    };
 }
 
 export type AttemptDecision =

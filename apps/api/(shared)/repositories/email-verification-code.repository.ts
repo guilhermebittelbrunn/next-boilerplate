@@ -73,7 +73,7 @@ class EmailVerificationCodeRepository extends BaseRepository<EmailVerificationCo
 
     /**
      * A transaction, so two sends racing for the same account cannot both slip under the
-     * resend interval or the hourly ceiling.
+     * resend interval or the hourly and daily ceilings.
      */
     issue(
         input: IssueVerificationCodeInput
@@ -100,6 +100,8 @@ class EmailVerificationCodeRepository extends BaseRepository<EmailVerificationCo
                 lastSentAt: input.now,
                 sendWindowStartedAt: decision.sendWindowStartedAt,
                 sendsInWindow: decision.sendsInWindow,
+                dailyWindowStartedAt: decision.dailyWindowStartedAt,
+                sendsInDailyWindow: decision.sendsInDailyWindow,
                 createdAt: snapshot.get("createdAt") ?? input.now,
                 updatedAt: input.now,
                 deletedAt: null,
@@ -117,7 +119,7 @@ class EmailVerificationCodeRepository extends BaseRepository<EmailVerificationCo
 
     /**
      * The provider refused the email: nobody holds this code, so it is dropped and the
-     * resend interval with it. The send still counts towards the hourly ceiling.
+     * resend interval with it. The send still counts towards the hourly and daily ceilings.
      */
     releaseAfterFailedSend(uid: string, codeHash: string): Promise<void> {
         const ref = this.ref(uid);

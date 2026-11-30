@@ -16,6 +16,8 @@ export type EmailVerificationCodeRecord = {
     lastSentAt: string | null;
     sendWindowStartedAt: string;
     sendsInWindow: number;
+    dailyWindowStartedAt: string | null;
+    sendsInDailyWindow: number;
     createdAt: string;
     updatedAt: string;
     deletedAt: string | null;
@@ -53,6 +55,8 @@ class EmailVerificationCodeMapper extends Mapper<
                 record.sendWindowStartedAt
             ),
             sendsInWindow: countOf(record.sendsInWindow),
+            dailyWindowStartedAt: instantOrNull(record.dailyWindowStartedAt),
+            sendsInDailyWindow: countOf(record.sendsInDailyWindow),
             createdAt: normalizeFirestoreInstant(record.createdAt),
             updatedAt: normalizeFirestoreInstant(record.updatedAt),
             deletedAt: instantOrNull(record.deletedAt),
@@ -72,6 +76,8 @@ class EmailVerificationCodeMapper extends Mapper<
             "lastSentAt",
             "sendWindowStartedAt",
             "sendsInWindow",
+            "dailyWindowStartedAt",
+            "sendsInDailyWindow",
         ];
         for (const key of keys) {
             if (input[key] !== undefined) {

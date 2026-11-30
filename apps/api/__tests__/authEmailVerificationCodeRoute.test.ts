@@ -114,6 +114,8 @@ function issuedRecord() {
         lastSentAt: SENT_AT,
         sendWindowStartedAt: SENT_AT,
         sendsInWindow: 1,
+        dailyWindowStartedAt: SENT_AT,
+        sendsInDailyWindow: 1,
         createdAt: SENT_AT,
         updatedAt: SENT_AT,
         deletedAt: null,

@@ -11,6 +11,7 @@ import {
     matchesVerificationCode,
     requiresEmailCodeVerification,
     VERIFICATION_CODE_MAX_ATTEMPTS,
+    VERIFICATION_CODE_SENDS_PER_DAY,
     VERIFICATION_CODE_SENDS_PER_HOUR,
 } from "@/(shared)/lib/email-verification-code";
 import type { EmailVerificationCodeRecord } from "@/(shared)/mappers/email-verification-code.mapper";
@@ -29,7 +30,13 @@ const TEN_SECONDS = 10_000;
 const EIGHTEEN_SECONDS = 18_000;
 const TWENTY_SECONDS = 20_000;
 const FIFTY_MINUTES = 3_000_000;
+const DAY = 24 * HOUR;
+const FOUR_HOURS = 14_400_000;
+const TWENTY_HOURS = 72_000_000;
+const FIVE_MINUTES = 300_000;
 const SAMPLE_SIZE = 200;
+const BURST_SENDS = 39;
+const BURST_DURATION_MS = 25_380_000;
 const SMALL_DRAW = 42;
 const SIX_DIGITS = /^\d{6}$/;
 
@@ -46,6 +53,8 @@ function record(
         lastSentAt: at(-2 * MINUTE),
         sendWindowStartedAt: at(-2 * MINUTE),
         sendsInWindow: 1,
+        dailyWindowStartedAt: at(-2 * MINUTE),
+        sendsInDailyWindow: 1,
         createdAt: at(-2 * MINUTE),
         updatedAt: at(-2 * MINUTE),
         deletedAt: null,
@@ -108,11 +117,13 @@ describe("code hashing", () => {
 });
 
 describe("evaluateIssue", () => {
-    it("allows the first send and opens the hourly window", () => {
+    it("allows the first send and opens the hourly and daily windows", () => {
         expect(evaluateIssue(null, NOW)).toEqual({
             status: "allowed",
             sendWindowStartedAt: NOW,
             sendsInWindow: 1,
+            dailyWindowStartedAt: NOW,
+            sendsInDailyWindow: 1,
         });
     });
 
@@ -122,10 +133,18 @@ describe("evaluateIssue", () => {
         ).toEqual({ status: "recently-sent", retryAfterSeconds: 42 });
     });
 
-    it("counts the send inside the current window", () => {
-        expect(evaluateIssue(record({ sendsInWindow: 2 }), NOW)).toMatchObject({
+    it("counts the send inside both current windows", () => {
+        expect(
+            evaluateIssue(
+                record({ sendsInWindow: 2, sendsInDailyWindow: 7 }),
+                NOW
+            )
+        ).toEqual({
             status: "allowed",
+            sendWindowStartedAt: new Date(at(-2 * MINUTE)),
             sendsInWindow: 3,
+            dailyWindowStartedAt: new Date(at(-2 * MINUTE)),
+            sendsInDailyWindow: 8,
         });
     });
 
@@ -167,6 +186,81 @@ describe("evaluateIssue", () => {
             status: "allowed",
             sendWindowStartedAt: NOW,
             sendsInWindow: 1,
+            dailyWindowStartedAt: new Date(at(-2 * MINUTE)),
+            sendsInDailyWindow: 2,
+        });
+    });
+
+    it("refuses the 21st send within the day while the hourly window is free", () => {
+        expect(
+            evaluateIssue(
+                record({
+                    sendsInWindow: 0,
+                    sendWindowStartedAt: at(-(2 * HOUR)),
+                    sendsInDailyWindow: VERIFICATION_CODE_SENDS_PER_DAY,
+                    dailyWindowStartedAt: at(-FOUR_HOURS),
+                }),
+                NOW
+            )
+        ).toEqual({ status: "limit-reached", retryAfterSeconds: 72_000 });
+    });
+
+    it("answers the later end when both windows are full", () => {
+        expect(
+            evaluateIssue(
+                record({
+                    sendsInWindow: VERIFICATION_CODE_SENDS_PER_HOUR,
+                    sendWindowStartedAt: at(-FIFTY_MINUTES),
+                    sendsInDailyWindow: VERIFICATION_CODE_SENDS_PER_DAY,
+                    dailyWindowStartedAt: at(-(DAY - HOUR)),
+                }),
+                NOW
+            )
+        ).toEqual({ status: "limit-reached", retryAfterSeconds: 3600 });
+        expect(
+            evaluateIssue(
+                record({
+                    sendsInWindow: VERIFICATION_CODE_SENDS_PER_HOUR,
+                    sendWindowStartedAt: at(-FIFTY_MINUTES),
+                    sendsInDailyWindow: VERIFICATION_CODE_SENDS_PER_DAY,
+                    dailyWindowStartedAt: at(-(DAY - FIVE_MINUTES)),
+                }),
+                NOW
+            )
+        ).toEqual({ status: "limit-reached", retryAfterSeconds: 600 });
+    });
+
+    it("starts a new daily window once the day has passed, even with the hourly one open", () => {
+        expect(
+            evaluateIssue(
+                record({
+                    sendsInWindow: 2,
+                    sendsInDailyWindow: VERIFICATION_CODE_SENDS_PER_DAY,
+                    dailyWindowStartedAt: at(-(DAY + MINUTE)),
+                }),
+                NOW
+            )
+        ).toEqual({
+            status: "allowed",
+            sendWindowStartedAt: new Date(at(-2 * MINUTE)),
+            sendsInWindow: 3,
+            dailyWindowStartedAt: NOW,
+            sendsInDailyWindow: 1,
+        });
+    });
+
+    it("allows a record written before the daily ceiling and opens its daily window", () => {
+        expect(
+            evaluateIssue(
+                record({ dailyWindowStartedAt: null, sendsInDailyWindow: 0 }),
+                NOW
+            )
+        ).toEqual({
+            status: "allowed",
+            sendWindowStartedAt: new Date(at(-2 * MINUTE)),
+            sendsInWindow: 2,
+            dailyWindowStartedAt: NOW,
+            sendsInDailyWindow: 1,
         });
     });
 
@@ -174,6 +268,120 @@ describe("evaluateIssue", () => {
         expect(
             evaluateIssue(record({ lastSentAt: null, sendsInWindow: 2 }), NOW)
         ).toMatchObject({ status: "allowed", sendsInWindow: 3 });
+    });
+
+    it("closes the daily window at the exact instant it ends", () => {
+        const fullDay = {
+            sendsInWindow: 0,
+            sendWindowStartedAt: at(-(2 * HOUR)),
+            sendsInDailyWindow: VERIFICATION_CODE_SENDS_PER_DAY,
+            lastSentAt: at(-(2 * HOUR)),
+        };
+
+        expect(
+            evaluateIssue(
+                record({ ...fullDay, dailyWindowStartedAt: at(-DAY) }),
+                NOW
+            )
+        ).toEqual({
+            status: "allowed",
+            sendWindowStartedAt: NOW,
+            sendsInWindow: 1,
+            dailyWindowStartedAt: NOW,
+            sendsInDailyWindow: 1,
+        });
+        expect(
+            evaluateIssue(
+                record({ ...fullDay, dailyWindowStartedAt: at(-(DAY - 1)) }),
+                NOW
+            )
+        ).toEqual({ status: "limit-reached", retryAfterSeconds: 1 });
+    });
+
+    it("closes the hourly window at the exact instant it ends", () => {
+        expect(
+            evaluateIssue(
+                record({
+                    sendsInWindow: VERIFICATION_CODE_SENDS_PER_HOUR,
+                    sendWindowStartedAt: at(-HOUR),
+                    lastSentAt: at(-(HOUR - FIVE_MINUTES)),
+                }),
+                NOW
+            )
+        ).toMatchObject({
+            status: "allowed",
+            sendWindowStartedAt: NOW,
+            sendsInWindow: 1,
+        });
+    });
+
+    it("allows the next send once the whole Retry-After of a full day has passed", () => {
+        const fullDay = record({
+            sendsInWindow: 0,
+            sendWindowStartedAt: at(-(2 * HOUR)),
+            sendsInDailyWindow: VERIFICATION_CODE_SENDS_PER_DAY,
+            dailyWindowStartedAt: at(-FOUR_HOURS),
+            lastSentAt: at(-FOUR_HOURS),
+        });
+        const refused = evaluateIssue(fullDay, NOW);
+        if (refused.status !== "limit-reached") {
+            throw new Error(`expected limit-reached, got ${refused.status}`);
+        }
+
+        expect(
+            evaluateIssue(
+                fullDay,
+                new Date(NOW.getTime() + refused.retryAfterSeconds * SECOND)
+            )
+        ).toMatchObject({ status: "allowed", sendsInDailyWindow: 1 });
+    });
+
+    it("lets 39 sends through in about seven hours across the turn of the daily window, then waits for the new one to end", () => {
+        const firstSend = evaluateIssue(null, NOW);
+        if (firstSend.status !== "allowed") {
+            throw new Error("expected the first send to be allowed");
+        }
+        let current = record({
+            lastSentAt: NOW.toISOString(),
+            sendWindowStartedAt: firstSend.sendWindowStartedAt.toISOString(),
+            sendsInWindow: firstSend.sendsInWindow,
+            dailyWindowStartedAt: firstSend.dailyWindowStartedAt.toISOString(),
+            sendsInDailyWindow: firstSend.sendsInDailyWindow,
+        });
+
+        const burstStart = NOW.getTime() + DAY - FOUR_HOURS + MINUTE;
+        const sentAt: number[] = [];
+        let clock = burstStart;
+        while (sentAt.length < BURST_SENDS) {
+            const decision = evaluateIssue(current, new Date(clock));
+            if (decision.status !== "allowed") {
+                clock += decision.retryAfterSeconds * SECOND;
+                continue;
+            }
+            sentAt.push(clock);
+            current = {
+                ...current,
+                lastSentAt: new Date(clock).toISOString(),
+                sendWindowStartedAt: decision.sendWindowStartedAt.toISOString(),
+                sendsInWindow: decision.sendsInWindow,
+                dailyWindowStartedAt:
+                    decision.dailyWindowStartedAt.toISOString(),
+                sendsInDailyWindow: decision.sendsInDailyWindow,
+            };
+            clock += MINUTE;
+        }
+
+        const lastSend = sentAt.at(-1) ?? burstStart;
+        expect(lastSend - burstStart).toBe(BURST_DURATION_MS);
+        expect(current.sendsInDailyWindow).toBe(
+            VERIFICATION_CODE_SENDS_PER_DAY
+        );
+
+        const newDailyWindowEnds = NOW.getTime() + 2 * DAY;
+        expect(evaluateIssue(current, new Date(clock))).toEqual({
+            status: "limit-reached",
+            retryAfterSeconds: (newDailyWindowEnds - clock) / SECOND,
+        });
     });
 });
 
@@ -260,6 +468,18 @@ describe("describeVerificationCode", () => {
             expiresAt: at(10 * MINUTE),
             resendAvailableAt: at(MINUTE - TWENTY_SECONDS),
         });
+    });
+
+    it("reports the end of a full daily window as the next send", () => {
+        expect(
+            describeVerificationCode(
+                record({
+                    sendsInDailyWindow: VERIFICATION_CODE_SENDS_PER_DAY,
+                    dailyWindowStartedAt: at(-FOUR_HOURS),
+                }),
+                NOW
+            ).resendAvailableAt
+        ).toBe(at(TWENTY_HOURS));
     });
 
     it("reports a locked or expired code as not pending", () => {
