@@ -14,6 +14,7 @@ type NotificationPresentation = {
 };
 
 const BILLING_TAB_PATH = "/account?tab=billing";
+const ORGANIZATION_PATH = "/organization";
 
 export const notificationPresentation: Record<
     NotificationType,
@@ -28,6 +29,16 @@ export const notificationPresentation: Record<
     subscriptionReactivated: { level: "info", href: () => BILLING_TAB_PATH },
     checkoutPaymentConfirmed: { level: "info", href: () => BILLING_TAB_PATH },
     checkoutPaymentFailed: { level: "error", href: () => BILLING_TAB_PATH },
+    organizationMemberJoined: { level: "info", href: () => ORGANIZATION_PATH },
+    organizationMemberRemoved: {
+        level: "warning",
+        href: () => ORGANIZATION_PATH,
+    },
+    organizationOwnershipReceived: {
+        level: "info",
+        href: () => ORGANIZATION_PATH,
+    },
+    organizationMemberLeft: { level: "info", href: () => ORGANIZATION_PATH },
 };
 
 function presentationOf(type: string): NotificationPresentation | null {
@@ -45,18 +56,29 @@ function interpolate(
     );
 }
 
-/** A type this build does not know falls back to generic copy instead of breaking the list. */
+/**
+ * A type this build does not know falls back to generic copy instead of breaking the list.
+ * `{name}` is whoever caused the notice, resolved by the API on read; without it the copy
+ * still reads, naming "a member" instead.
+ */
 export function describeNotification(
     copy: NotificationsCopy,
-    notification: Pick<NotificationDTO, "type" | "params">
+    notification: Pick<NotificationDTO, "type" | "params"> & {
+        actorName?: string | null;
+    }
 ): { title: string; body: string } {
     const typeCopy = Object.hasOwn(copy.types, notification.type)
         ? copy.types[notification.type as keyof NotificationsCopy["types"]]
         : copy.fallback;
+    const params: NotificationDTO["params"] = {
+        name: copy.unknownActor,
+        ...notification.params,
+        ...(notification.actorName ? { name: notification.actorName } : {}),
+    };
 
     return {
-        title: interpolate(typeCopy.title, notification.params),
-        body: interpolate(typeCopy.body, notification.params),
+        title: interpolate(typeCopy.title, params),
+        body: interpolate(typeCopy.body, params),
     };
 }
 

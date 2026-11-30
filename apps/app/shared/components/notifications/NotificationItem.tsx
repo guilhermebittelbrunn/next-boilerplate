@@ -10,7 +10,7 @@ import {
     ItemTitle,
 } from "@repo/design-system/components/ui/item";
 import { cn } from "@repo/design-system/lib/utils";
-import type { NotificationDTO } from "@repo/sdk/src/types";
+import type { NotificationListItemDTO } from "@repo/sdk/src/types";
 import {
     CheckIcon,
     CircleAlertIcon,
@@ -40,7 +40,7 @@ const LEVEL_ICON_CLASSES: Record<NotificationLevel, string> = {
 };
 
 type NotificationItemProps = {
-    notification: NotificationDTO;
+    notification: NotificationListItemDTO;
     copy: NotificationsCopy;
     locale: string;
     readOnly: boolean;
@@ -105,7 +105,7 @@ export function NotificationItem({
                         </span>
                     )}
                 </ItemTitle>
-                <ItemDescription className="line-clamp-3 text-pretty">
+                <ItemDescription className="line-clamp-3 text-pretty [overflow-wrap:anywhere]">
                     {body}
                 </ItemDescription>
                 <time

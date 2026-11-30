@@ -1,7 +1,7 @@
 import useAlert from "@repo/design-system/hooks/useAlert";
 import { getDictionary } from "@repo/internationalization/client";
 import type {
-    NotificationDTO,
+    NotificationListItemDTO,
     NotificationUnreadCountDTO,
     PageDTO,
 } from "@repo/sdk/src/types";
@@ -20,7 +20,7 @@ import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { apiClient } from "@/shared/lib/client";
 import { queryKeys } from "@/shared/lib/queryKeys";
 
-type NotificationListPages = InfiniteData<PageDTO<NotificationDTO>>;
+type NotificationListPages = InfiniteData<PageDTO<NotificationListItemDTO>>;
 
 type NotificationCacheSnapshot = {
     previousList?: NotificationListPages;
@@ -29,7 +29,7 @@ type NotificationCacheSnapshot = {
 
 function markItems(
     list: NotificationListPages | undefined,
-    shouldMark: (item: NotificationDTO) => boolean,
+    shouldMark: (item: NotificationListItemDTO) => boolean,
     readAt: string
 ): NotificationListPages | undefined {
     return (
