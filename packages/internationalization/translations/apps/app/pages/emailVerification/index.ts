@@ -54,6 +54,7 @@ export const emailVerificationTranslations = {
             resend: "Reenviar código",
             resendIn: "Reenviar em {seconds} s",
             resendInMinutes: "Reenviar em {minutes} min",
+            resendInHours: "Reenviar em {hours} h",
             sent: "Enviamos um código novo.",
             signOut: "Sair e usar outro e-mail",
             dataRights: {
@@ -122,6 +123,7 @@ export const emailVerificationTranslations = {
             resend: "Resend code",
             resendIn: "Resend in {seconds} s",
             resendInMinutes: "Resend in {minutes} min",
+            resendInHours: "Resend in {hours} h",
             sent: "We sent a new code.",
             signOut: "Sign out and use another email",
             dataRights: {
@@ -190,6 +192,7 @@ export const emailVerificationTranslations = {
             resend: "Reenviar código",
             resendIn: "Reenviar en {seconds} s",
             resendInMinutes: "Reenviar en {minutes} min",
+            resendInHours: "Reenviar en {hours} h",
             sent: "Enviamos un código nuevo.",
             signOut: "Salir y usar otro correo",
             dataRights: {
