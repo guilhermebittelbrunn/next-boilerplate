@@ -159,6 +159,74 @@ export const commonAccountPageTranslations = {
                 revokeOthersAction: "Encerrar outras",
                 empty: "Nenhuma sessão ativa.",
             },
+            activity: {
+                title: "Atividade da conta",
+                description:
+                    "O que aconteceu na sua conta, do mais recente ao mais antigo.",
+                columns: {
+                    event: "O que aconteceu",
+                    createdAt: "Quando",
+                },
+                empty: "Nenhuma atividade registrada ainda.",
+                actions: {
+                    "impersonation.session":
+                        "Um administrador acessou sua conta para dar suporte",
+                    "user.update": "Seu perfil foi alterado",
+                    "user.delete": "Sua conta foi excluída",
+                    "account.sessions.revoke": "Você encerrou todas as sessões",
+                    "account.session.revoke": "Você encerrou uma sessão",
+                    "account.sessions.revokeOthers":
+                        "Você encerrou as outras sessões",
+                    "account.password.change": "Você trocou sua senha",
+                    "account.password.set": "Você definiu uma senha",
+                    "account.signInMethod.link":
+                        "Você vinculou um método de login",
+                    "account.signInMethod.unlink":
+                        "Você removeu um método de login",
+                    "account.secondFactor.enable":
+                        "Você ativou a verificação em duas etapas",
+                    "account.secondFactor.disable":
+                        "Você desativou a verificação em duas etapas",
+                    "account.secondFactor.recoveryRegenerate":
+                        "Você gerou novos códigos de recuperação",
+                    "account.secondFactor.recoveryUsed":
+                        "Você entrou com um código de recuperação",
+                    "account.email.change": "Você trocou o e-mail da conta",
+                    "account.data.export":
+                        "Você baixou uma cópia dos seus dados",
+                    "account.delete": "Você excluiu a conta",
+                    "organization.ownership.transfer":
+                        "Você transferiu a propriedade da equipe",
+                    "organization.invitation.send":
+                        "Você convidou alguém para a equipe",
+                    "organization.invitation.accept":
+                        "Você aceitou o convite para a equipe",
+                    "organization.member.remove":
+                        "Você removeu um membro da equipe",
+                    "organization.member.leave": "Você saiu da equipe",
+                    "user.create": "Sua conta foi criada",
+                    "account.signUp": "Você criou a conta",
+                    "account.email.verify": "Você confirmou o e-mail",
+                    "account.onboarding.complete":
+                        "Você concluiu a configuração inicial",
+                    "subscription.activate": "Sua assinatura foi ativada",
+                    "subscription.plan.change": "Seu plano mudou",
+                    "subscription.cancellation.schedule":
+                        "O cancelamento da assinatura foi agendado",
+                    "subscription.end": "Sua assinatura terminou",
+                },
+                byOthers: {
+                    "impersonation.session":
+                        "Um administrador acessou sua conta para dar suporte",
+                    "user.update": "Um administrador alterou seu perfil",
+                    "user.create": "Um administrador criou sua conta",
+                    "organization.member.remove": "Você foi removido da equipe",
+                    "organization.ownership.transfer":
+                        "A propriedade da equipe foi transferida para você",
+                },
+                byOthersFallback: "Outra pessoa fez uma alteração na sua conta",
+                unknownAction: "Houve uma alteração na sua conta",
+            },
             secondFactor: {
                 title: "Verificação em duas etapas",
                 description:
@@ -549,6 +617,71 @@ export const commonAccountPageTranslations = {
                 revokeOthersAction: "End others",
                 empty: "No active sessions.",
             },
+            activity: {
+                title: "Account activity",
+                description: "What happened on your account, newest first.",
+                columns: {
+                    event: "What happened",
+                    createdAt: "When",
+                },
+                empty: "No activity recorded yet.",
+                actions: {
+                    "impersonation.session":
+                        "An administrator accessed your account to provide support",
+                    "user.update": "Your profile was changed",
+                    "user.delete": "Your account was deleted",
+                    "account.sessions.revoke": "You ended every session",
+                    "account.session.revoke": "You ended a session",
+                    "account.sessions.revokeOthers":
+                        "You ended the other sessions",
+                    "account.password.change": "You changed your password",
+                    "account.password.set": "You set a password",
+                    "account.signInMethod.link": "You linked a sign-in method",
+                    "account.signInMethod.unlink":
+                        "You removed a sign-in method",
+                    "account.secondFactor.enable":
+                        "You turned on two-step verification",
+                    "account.secondFactor.disable":
+                        "You turned off two-step verification",
+                    "account.secondFactor.recoveryRegenerate":
+                        "You generated new recovery codes",
+                    "account.secondFactor.recoveryUsed":
+                        "You signed in with a recovery code",
+                    "account.email.change": "You changed the account email",
+                    "account.data.export": "You downloaded a copy of your data",
+                    "account.delete": "You deleted the account",
+                    "organization.ownership.transfer":
+                        "You transferred ownership of the team",
+                    "organization.invitation.send":
+                        "You invited someone to the team",
+                    "organization.invitation.accept":
+                        "You accepted the team invitation",
+                    "organization.member.remove": "You removed a team member",
+                    "organization.member.leave": "You left the team",
+                    "user.create": "Your account was created",
+                    "account.signUp": "You created the account",
+                    "account.email.verify": "You confirmed your email",
+                    "account.onboarding.complete":
+                        "You finished the initial setup",
+                    "subscription.activate": "Your subscription was activated",
+                    "subscription.plan.change": "Your plan changed",
+                    "subscription.cancellation.schedule":
+                        "Your subscription cancellation was scheduled",
+                    "subscription.end": "Your subscription ended",
+                },
+                byOthers: {
+                    "impersonation.session":
+                        "An administrator accessed your account to provide support",
+                    "user.update": "An administrator changed your profile",
+                    "user.create": "An administrator created your account",
+                    "organization.member.remove":
+                        "You were removed from the team",
+                    "organization.ownership.transfer":
+                        "Ownership of the team was transferred to you",
+                },
+                byOthersFallback: "Someone else made a change to your account",
+                unknownAction: "There was a change to your account",
+            },
             secondFactor: {
                 title: "Two-step verification",
                 description:
@@ -937,6 +1070,73 @@ export const commonAccountPageTranslations = {
                     "¿Seguro que quieres cerrar todas las otras sesiones?",
                 revokeOthersAction: "Cerrar otras",
                 empty: "No hay sesiones activas.",
+            },
+            activity: {
+                title: "Actividad de la cuenta",
+                description:
+                    "Lo que pasó en tu cuenta, de lo más reciente a lo más antiguo.",
+                columns: {
+                    event: "Qué pasó",
+                    createdAt: "Cuándo",
+                },
+                empty: "Todavía no hay actividad registrada.",
+                actions: {
+                    "impersonation.session":
+                        "Un administrador accedió a tu cuenta para darte soporte",
+                    "user.update": "Tu perfil fue modificado",
+                    "user.delete": "Tu cuenta fue eliminada",
+                    "account.sessions.revoke": "Cerraste todas las sesiones",
+                    "account.session.revoke": "Cerraste una sesión",
+                    "account.sessions.revokeOthers":
+                        "Cerraste las otras sesiones",
+                    "account.password.change": "Cambiaste tu contraseña",
+                    "account.password.set": "Definiste una contraseña",
+                    "account.signInMethod.link":
+                        "Vinculaste un método de inicio de sesión",
+                    "account.signInMethod.unlink":
+                        "Quitaste un método de inicio de sesión",
+                    "account.secondFactor.enable":
+                        "Activaste la verificación en dos pasos",
+                    "account.secondFactor.disable":
+                        "Desactivaste la verificación en dos pasos",
+                    "account.secondFactor.recoveryRegenerate":
+                        "Generaste nuevos códigos de recuperación",
+                    "account.secondFactor.recoveryUsed":
+                        "Iniciaste sesión con un código de recuperación",
+                    "account.email.change": "Cambiaste el correo de la cuenta",
+                    "account.data.export": "Descargaste una copia de tus datos",
+                    "account.delete": "Eliminaste la cuenta",
+                    "organization.ownership.transfer":
+                        "Transferiste la propiedad del equipo",
+                    "organization.invitation.send":
+                        "Invitaste a alguien al equipo",
+                    "organization.invitation.accept":
+                        "Aceptaste la invitación al equipo",
+                    "organization.member.remove":
+                        "Quitaste a un miembro del equipo",
+                    "organization.member.leave": "Saliste del equipo",
+                    "user.create": "Tu cuenta fue creada",
+                    "account.signUp": "Creaste la cuenta",
+                    "account.email.verify": "Confirmaste tu correo",
+                    "account.onboarding.complete":
+                        "Terminaste la configuración inicial",
+                    "subscription.activate": "Tu suscripción fue activada",
+                    "subscription.plan.change": "Tu plan cambió",
+                    "subscription.cancellation.schedule":
+                        "Se programó la cancelación de tu suscripción",
+                    "subscription.end": "Tu suscripción terminó",
+                },
+                byOthers: {
+                    "impersonation.session":
+                        "Un administrador accedió a tu cuenta para darte soporte",
+                    "user.update": "Un administrador modificó tu perfil",
+                    "user.create": "Un administrador creó tu cuenta",
+                    "organization.member.remove": "Te quitaron del equipo",
+                    "organization.ownership.transfer":
+                        "Te transfirieron la propiedad del equipo",
+                },
+                byOthersFallback: "Otra persona hizo un cambio en tu cuenta",
+                unknownAction: "Hubo un cambio en tu cuenta",
             },
             secondFactor: {
                 title: "Verificación en dos pasos",
