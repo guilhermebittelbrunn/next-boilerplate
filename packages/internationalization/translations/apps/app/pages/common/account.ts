@@ -287,6 +287,7 @@ export const commonAccountPageTranslations = {
             },
             renewsOn: "Renova em {date}",
             endsOn: "Termina em {date}",
+            trialEndsOn: "Teste grátis até {date}",
             pastDueHint:
                 "O último pagamento não foi aprovado. Atualize o cartão para manter a assinatura.",
             checkoutPending:
@@ -675,6 +676,7 @@ export const commonAccountPageTranslations = {
             },
             renewsOn: "Renews on {date}",
             endsOn: "Ends on {date}",
+            trialEndsOn: "Free trial until {date}",
             pastDueHint:
                 "Your last payment was declined. Update your card to keep the subscription.",
             checkoutPending:
@@ -1064,6 +1066,7 @@ export const commonAccountPageTranslations = {
             },
             renewsOn: "Se renueva el {date}",
             endsOn: "Termina el {date}",
+            trialEndsOn: "Prueba gratis hasta el {date}",
             pastDueHint:
                 "Tu último pago fue rechazado. Actualiza la tarjeta para mantener la suscripción.",
             checkoutPending:
