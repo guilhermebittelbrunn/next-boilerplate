@@ -17,6 +17,8 @@ describe("emailVerificationCodeMapper", () => {
             lastSentAt: stamp,
             sendWindowStartedAt: stamp,
             sendsInWindow: 3,
+            dailyWindowStartedAt: stamp,
+            sendsInDailyWindow: 9,
             createdAt: stamp,
             updatedAt: stamp,
             deletedAt: null,
@@ -32,6 +34,8 @@ describe("emailVerificationCodeMapper", () => {
             lastSentAt: ISO,
             sendWindowStartedAt: ISO,
             sendsInWindow: 3,
+            dailyWindowStartedAt: ISO,
+            sendsInDailyWindow: 9,
             createdAt: ISO,
             updatedAt: ISO,
             deletedAt: null,
@@ -58,6 +62,33 @@ describe("emailVerificationCodeMapper", () => {
             sendsInWindow: 0,
             deletedAt: null,
         });
+    });
+
+    it("reads a document written before the daily ceiling as a closed daily window", () => {
+        const stamp = Timestamp.fromDate(new Date(ISO));
+        const dto = emailVerificationCodeMapper.toDTO({
+            id: "uid-1",
+            addressHash: "address-hash",
+            lastSentAt: stamp,
+            sendWindowStartedAt: stamp,
+            sendsInWindow: 2,
+        });
+
+        expect(dto).toMatchObject({
+            sendWindowStartedAt: ISO,
+            sendsInWindow: 2,
+            dailyWindowStartedAt: null,
+            sendsInDailyWindow: 0,
+        });
+    });
+
+    it("writes the daily window fields", () => {
+        expect(
+            emailVerificationCodeMapper.toPersistence({
+                dailyWindowStartedAt: ISO,
+                sendsInDailyWindow: 4,
+            })
+        ).toEqual({ dailyWindowStartedAt: ISO, sendsInDailyWindow: 4 });
     });
 
     it("writes only the challenge fields, never the id or the stamps", () => {

@@ -113,6 +113,8 @@ const FAR_FUTURE = "2999-01-01T00:00:00.000Z";
 const LONG_MASKED = "q•••3@alunos.universidadefederaldoriograndedosul.edu.br";
 const HOURLY_CEILING_WAIT_MS = 2_997_000;
 const HOURLY_CEILING_LABEL = "Reenviar em 50 min";
+const DAILY_CEILING_WAIT_MS = 71_997_000;
+const DAILY_CEILING_LABEL = "Reenviar em 20 h";
 const BREAK_ANYWHERE = "[overflow-wrap:anywhere]";
 
 function noCodeStatus(resendAvailableAt: string | null = null) {
@@ -207,13 +209,8 @@ beforeEach(() => {
     });
 });
 
-// input-otp re-reads the selection on timers of up to 50 ms after each change; letting
-// them run before the file ends keeps them from firing after jsdom is torn down.
-const INPUT_OTP_SETTLE_MS = 80;
-
-afterEach(async () => {
+afterEach(() => {
     cleanup();
-    await new Promise((resolve) => setTimeout(resolve, INPUT_OTP_SETTLE_MS));
     Object.defineProperty(window, "location", {
         configurable: true,
         value: originalLocation,
@@ -509,6 +506,32 @@ describe("ConfirmEmailClient", () => {
             expect(
                 screen.queryByRole("button", { name: RESEND_COUNTDOWN })
             ).toBeNull();
+        }
+    );
+
+    it.each([
+        ["with a live code", pendingStatus],
+        ["without a code", noCodeStatus],
+    ])(
+        "shows the daily ceiling in hours, with its message, %s",
+        (_state, statusFor) => {
+            prefetchStatus(
+                statusFor(
+                    new Date(Date.now() + DAILY_CEILING_WAIT_MS).toISOString()
+                )
+            );
+            renderClient();
+
+            const resend = screen.getByRole("button", {
+                name: DAILY_CEILING_LABEL,
+            });
+
+            expect(resend.hasAttribute("disabled")).toBe(true);
+            expect(
+                screen.getByText(
+                    apiErrorsCopy.EMAIL_VERIFICATION_CODE_SEND_LIMIT
+                )
+            ).toBeTruthy();
         }
     );
 

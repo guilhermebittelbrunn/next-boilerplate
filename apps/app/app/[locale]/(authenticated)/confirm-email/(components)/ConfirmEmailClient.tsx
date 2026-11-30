@@ -7,6 +7,10 @@ import { Button } from "@repo/design-system/components/ui/button";
 import { Card } from "@repo/design-system/components/ui/card";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
+import {
+    VERIFICATION_CODE_RESEND_COOLDOWN_SECONDS,
+    VERIFICATION_CODE_TTL_MINUTES,
+} from "@repo/shared/utils/helpers/emailVerificationCode";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Footer } from "@/shared/components/ui/Footer";
@@ -22,9 +26,9 @@ import {
     type ConfirmEmailCodeFormValues,
 } from "../(validations)/confirmEmailCodeSchema";
 
-const CODE_TTL_MINUTES = 10;
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_MINUTE = 60;
+const SECONDS_PER_HOUR = 3600;
 
 type ConfirmEmailClientProps = {
     maskedEmail: string;
@@ -136,17 +140,26 @@ export function ConfirmEmailClient({
         });
     };
 
-    // The resend interval is one minute, so a longer wait can only be the hourly ceiling.
+    // A wait longer than the resend interval can only come from the hourly or the daily ceiling.
     const sendLimitReached =
-        secondsUntilResend !== null && secondsUntilResend > SECONDS_PER_MINUTE;
+        secondsUntilResend !== null &&
+        secondsUntilResend > VERIFICATION_CODE_RESEND_COOLDOWN_SECONDS;
 
-    const countdownLabel = (seconds: number) =>
-        seconds > SECONDS_PER_MINUTE
-            ? codeCopy.resendInMinutes.replace(
-                  "{minutes}",
-                  String(Math.ceil(seconds / SECONDS_PER_MINUTE))
-              )
-            : codeCopy.resendIn.replace("{seconds}", String(seconds));
+    const countdownLabel = (seconds: number) => {
+        if (seconds > SECONDS_PER_HOUR) {
+            return codeCopy.resendInHours.replace(
+                "{hours}",
+                String(Math.ceil(seconds / SECONDS_PER_HOUR))
+            );
+        }
+        if (seconds > SECONDS_PER_MINUTE) {
+            return codeCopy.resendInMinutes.replace(
+                "{minutes}",
+                String(Math.ceil(seconds / SECONDS_PER_MINUTE))
+            );
+        }
+        return codeCopy.resendIn.replace("{seconds}", String(seconds));
+    };
 
     const resendLabel =
         secondsUntilResend && secondsUntilResend > 0
@@ -219,7 +232,7 @@ export function ConfirmEmailClient({
                         <p className="text-muted-foreground text-xs">
                             {codeCopy.expiryHint.replace(
                                 "{minutes}",
-                                String(CODE_TTL_MINUTES)
+                                String(VERIFICATION_CODE_TTL_MINUTES)
                             )}
                         </p>
                         <Footer

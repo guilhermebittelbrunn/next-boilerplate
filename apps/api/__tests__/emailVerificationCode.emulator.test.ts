@@ -132,6 +132,8 @@ describe("emailVerificationCode against the Firestore emulator", () => {
         expect(stored.get("expiresAt")).toBeInstanceOf(Timestamp);
         expect(stored.get("lastSentAt")).toBeInstanceOf(Timestamp);
         expect(stored.get("sendsInWindow")).toBe(1);
+        expect(stored.get("dailyWindowStartedAt")).toBeInstanceOf(Timestamp);
+        expect(stored.get("sendsInDailyWindow")).toBe(1);
 
         const record = await emailVerificationCodeRepository.findByUid(uid);
         expect(record?.expiresAt).toBe(

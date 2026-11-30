@@ -169,7 +169,7 @@ export const sharedUtilsTranslations = {
             EMAIL_VERIFICATION_CODE_RECENTLY_SENT:
                 "Acabamos de enviar um código. Espere um minuto para pedir outro.",
             EMAIL_VERIFICATION_CODE_SEND_LIMIT:
-                "Você pediu códigos demais na última hora. Tente de novo mais tarde.",
+                "Você pediu códigos demais. Espere para pedir outro.",
             EMAIL_VERIFICATION_CODE_CONFIRM_FAILED:
                 "Não foi possível confirmar o e-mail agora. Digite o mesmo código de novo em instantes.",
             AUTH_EMAIL_CHANGE_FAILED:
@@ -392,7 +392,7 @@ export const sharedUtilsTranslations = {
             EMAIL_VERIFICATION_CODE_RECENTLY_SENT:
                 "We just sent a code. Wait a minute before asking for another.",
             EMAIL_VERIFICATION_CODE_SEND_LIMIT:
-                "You asked for too many codes in the last hour. Try again later.",
+                "You asked for too many codes. Wait before asking for another.",
             EMAIL_VERIFICATION_CODE_CONFIRM_FAILED:
                 "Could not confirm the email right now. Enter the same code again in a moment.",
             AUTH_EMAIL_CHANGE_FAILED:
@@ -626,7 +626,7 @@ export const sharedUtilsTranslations = {
             EMAIL_VERIFICATION_CODE_RECENTLY_SENT:
                 "Acabamos de enviar un código. Espera un minuto para pedir otro.",
             EMAIL_VERIFICATION_CODE_SEND_LIMIT:
-                "Pediste demasiados códigos en la última hora. Inténtalo más tarde.",
+                "Pediste demasiados códigos. Espera para pedir otro.",
             EMAIL_VERIFICATION_CODE_CONFIRM_FAILED:
                 "No se pudo confirmar el correo ahora. Escribe el mismo código de nuevo en un momento.",
             AUTH_EMAIL_CHANGE_FAILED:
