@@ -8,28 +8,28 @@ seguir** lê o [`BACKLOG.md`](../BACKLOG.md); este arquivo é a evidência por t
 Até 2026-11-24 este conteúdo morava dentro do próprio `specs/BACKLOG.md`. O histórico das rodadas anteriores está em
 `git log -- specs/BACKLOG.md`.
 
-> **Última rodada:** 2026-11-29 (23h), **auditoria completa** (`/spec --sync` dentro do `/cycle`), na branch
-> `guilhermebittelbrunn/claude-cycle-sequential-specs`, com o `HEAD` igual a `origin/main` em `554d832` (PR #84) e o
-> working tree limpo no começo. As âncoras de código deste registro valem para esse SHA. A rodada anterior foi a do fim
-> da noite de 2026-11-29, sobre `53e2732` (PR #83); depois dela entrou em `main` uma PR, a #84.
+> **Última rodada:** 2026-11-30 (meio-dia), **auditoria completa** (`/spec --sync` dentro do `/cycle`), na branch
+> `guilhermebittelbrunn/chore-cycle-backlog-2026`, com o `HEAD` igual a `origin/main` em `cd94753` (PR #85) e o working
+> tree limpo no começo. As âncoras de código deste registro valem para esse SHA. A rodada anterior foi a das 23h de
+> 2026-11-29, sobre `554d832` (PR #84); depois dela entrou em `main` uma PR, a #85.
 >
 > **O que mudou nesta rodada:**
-> 1. **A PR #84 entrou em `main`** (`554d832`, 2026-11-30 02:10 UTC, 23:10 de 2026-11-29 no horário local) com
->    `checkout-trial-promotion-codes`, fechada na própria branch. O código foi conferido em `main` item a item, e o
->    `PR: pendente de merge` virou PR #84 com o SHA. Ver [Entregas da PR #84](#entregas-da-pr-84-2026-11-29).
-> 2. **O CI no SHA de merge passou** nos seis jobs (`gh run 46339222211`). A `main` segue verde pela segunda execução de
->    merge seguida.
-> 3. **As 10 specs vivas foram conferidas no código:** nenhum item de corte existe em `554d832`. **Transições: 0.**
-> 4. **Deriva de referência:** as 41 âncoras `arquivo:linha` das specs vivas resolvem, e nenhuma cita arquivo que a PR #84
->    mexeu. Uma contagem envelheceu: `core-versioning-fork-updates` dizia "46 entregas", e são 48. Corrigida na spec. Ver
->    [Deriva](#âncoras-relidas-em-2026-11-29-23h-pós-pr-84).
-> 5. **Gates remedidos com `--force` e JDK 21:** 31 de 31 tarefas de uma vez, a segunda execução inteira verde seguida.
->    Ver [Gates](#gates-medidos-nesta-auditoria).
-> 6. **Lotes paralelos recalculados** sobre 9 elegíveis, e a [ordem de execução em sequência](#ordem-para-rodar-em-sequência)
->    das cinco `approved`, que você pediu para esta madrugada.
+> 1. **A PR #85 entrou em `main`** (`cd94753`, 2026-11-30 14:38 UTC) com as cinco specs da rodada sequencial, todas
+>    fechadas na própria branch: `organization-event-notifications`, `undo-delete`, `unsaved-changes-guard`,
+>    `account-activity-history` e `core-versioning-fork-updates`. O código de cada uma foi conferido em `main` item a item,
+>    e o `PR: pendente de merge` virou PR #85 com o SHA nas cinco. Ver [Entregas da PR #85](#entregas-da-pr-85-2026-11-30).
+> 2. **O CI no SHA de merge passou** nos seis jobs (`gh run 46441304314`). É a terceira execução de merge verde seguida.
+> 3. **As 5 specs vivas foram conferidas no código:** nenhum item de corte existe em `cd94753`. **Transições: 0.**
+> 4. **Deriva de referência:** duas âncoras deslocadas pela PR #85 (`docs/FORKING.md` em `firebase-rules-deploy-ci` e
+>    `base.repository.ts` em `list-column-sorting`), corrigidas. `firestore-data-migrations` ganhou `docs/FORKING.md` no
+>    `contends_on`, porque o roteiro de atualização que o último item do corte altera passou a existir ali. Ver
+>    [Deriva](#âncoras-relidas-em-2026-11-30-pós-pr-85).
+> 5. **Gates remedidos com `--force` e JDK 21:** a linha do CI não fechou verde de uma vez. Em três execuções com load entre 11 e 57 (outras sessões na máquina), as falhas foram todas `Timeout starting forks runner` ou asserções de tempo; com as suítes rodadas em sequência, tudo passou. Não é regressão da PR #85, mas é a primeira auditoria em três que não reproduz o verde numa execução só. Ver [Gates](#gates-medidos-nesta-auditoria).
+> 6. **Lotes paralelos recalculados** sobre 4 elegíveis, todas `proposed`. Nenhuma spec está `approved`, então a fila
+>    aprovada está vazia e a recomendação de #1 depende da sua triagem.
 >
-> **Rodadas anteriores:** 2026-11-29 (fim da noite), auditoria completa pós-PR #83, cujo texto está na versão deste
-> arquivo em `554d832`; 2026-11-29 (noite), pós-PR #82 (versão em `53e2732`); 2026-11-28 (noite), pós-PR #81 (versão em
+> **Rodadas anteriores:** 2026-11-29 (23h), auditoria completa pós-PR #84, cujo texto está na versão deste arquivo em
+> `cd94753`; 2026-11-29 (fim da noite), pós-PR #83 (versão em `554d832`); 2026-11-29 (noite), pós-PR #82 (versão em `53e2732`); 2026-11-28 (noite), pós-PR #81 (versão em
 > `ce3f847`); 2026-11-28 (manhã), pós-PR #79 (versão em `ebd8e54`); 2026-11-27, pós-PR #78, feita na branch de design
 > (versão em `48c4995`); 2026-11-26, pós-PR #76 (versão em `6943ce9`); 2026-11-25, pós-PR #75 (versão em
 > `a13768c`); 2026-11-24, pós-PR #74 (versão em `b7f9124`); 2026-11-23 (noite), pós-PR #73 (versão em `c58f2ef`);
@@ -193,32 +193,55 @@ abria a fila, foi removida depois a pedido do usuário.
 
 ## Contadores
 
-Sobre as **10 specs que seguem em `specs/features/`**, recontadas do disco em 2026-11-29 (23h) lendo o frontmatter de
-cada arquivo. Os 48 `spec.md` arquivados em `docs/features/` têm todos `status: done`.
+Sobre as **5 specs que seguem em `specs/features/`**, recontadas do disco em 2026-11-30 lendo o frontmatter de cada
+arquivo. Os 53 `spec.md` arquivados em `docs/features/` têm todos `status: done` (`grep -L "^status: done"` vazio).
 
 | status | qtd |
 |--------|-----|
 | `proposed` | 4 |
-| `approved` | 5 |
+| `approved` | 0 |
 | `in-progress` | 0 |
-| `done` (arquivadas) | 48 |
+| `done` (arquivadas) | 53 |
 | `deferred` | 1 |
 | `rejected` | 0 |
 | `superseded` | 0 |
 
-**Por audiência:** `produto` 6 · `dx` 4 · `confianca` 0. **Por esforço:** P 7 · M 3. **Por valor:** alto 1 · médio 8 ·
-baixo 1.
+**Por audiência:** `produto` 2 · `dx` 3 · `confianca` 0. **Por esforço:** P 3 · M 2. **Por valor:** médio 4 · baixo 1.
 
-**Transições aplicadas nesta auditoria: 0.** `checkout-trial-promotion-codes` já chegou arquivada pela branch; o
-`--sync` confirmou o merge e o CI (§3.1). Nas 10 vivas, a auditoria procurou em `554d832`, fora de testes, a capacidade
-de cada corte: `beforeunload`, `isDirty`, uma lembrança do último método de login, uma ação de desfazer exclusão, pasta
-ou script de migrações, parâmetro de ordenação na `Table` ou no SDK, rota de histórico da conta e envio de erro do
-navegador dão 0 arquivos; `NOTIFICATION_TYPES` (`packages/sdk/src/types/notification/notification.ts:1-8`) segue com os
-seis tipos de cobrança e boas-vindas; o único workflow, `.github/workflows/ci.yml`, não publica regras; o
-`apps/app/app/global-error.tsx` só recebe o erro na assinatura (`:16`); `CHANGELOG.md:1` e `package.json:9` seguem em
-`5.2.3`, e `git tag` está vazio. **Entrega parcial órfã: nenhuma.**
+**Transições aplicadas nesta auditoria: 0.** As cinco specs da PR #85 já chegaram arquivadas pela branch; o `--sync`
+confirmou o merge e o CI (§3.1). Nas 5 vivas, a auditoria procurou em `cd94753`, fora de testes, a capacidade de cada
+corte: o `apps/app/app/global-error.tsx` continua recebendo só `reset` (`:20`) e não envia nada; o único workflow,
+`.github/workflows/ci.yml`, não publica regras; a `apps/api` segue só com os dois scripts de backfill
+(`apps/api/package.json:14-15`), sem pasta nem registro de migração; `lastUsed`, `last-used` ou `lastSignInMethod` dão 0
+arquivos em `apps/app`, `packages/auth` e `packages/internationalization`; `aria-sort`, `sortBy` ou `sortField` dão 0 em
+`table.tsx`, no SDK, na rota de `entities` e no `base.repository.ts`. **Entrega parcial órfã: nenhuma.**
 
-> **Elegíveis pelo algoritmo: 9 de 10.** Todas têm `depends_on: []`; fica de fora só `list-column-sorting`, `deferred`.
+> **Elegíveis pelo algoritmo: 4 de 5.** Todas têm `depends_on: []`; fica de fora só `list-column-sorting`, `deferred`.
+
+## Entregas da PR #85 (2026-11-30)
+
+A PR #85 (`feat/cycle-backlog-2026-11-30` → `main`, título "Cycle backlog 2026 11 30") foi mergeada em 2026-11-30 às
+14:38 UTC como `cd94753`. Os seis checks da PR passaram (`verify`, `secrets`, `audit`, `changes`, `e2e`, `coverage`), e a
+execução de CI no SHA de merge (`gh run 46441304314`) também, nos seis jobs. A PR mexeu em 90 arquivos fora de
+`docs/features/` e `specs/`, 63 deles fora de teste (oito são documentos e cinco são do `.claude`).
+
+O código de cada entrega foi conferido em `main` contra a conferência que o `/spec --close` gravou em cada spec:
+
+| spec | evidência em `cd94753` | conferência gravada |
+|------|------------------------|---------------------|
+| `organization-event-notifications` | `notifyInviter` em `apps/api/app/(routes)/invitations/accept/route.ts:29`, chamado em `:119`; `organizationMemberRemoved` em `organization/members/[id]/route.ts:81`; `organizationOwnershipReceived` em `members/[id]/ownership/route.ts:90`; `notifyOwnerOfLeave` em `organization/leave/route.ts:22`, chamado em `:77`; `withActorNames` em `notifications/route.ts:23` | [spec](../../docs/features/organization-event-notifications/spec.md#conferência-da-entrega); `/test` com 16 ✅ |
+| `undo-delete` | `restore` no SDK (`packages/sdk/src/actions/entity/action.ts:74-76`); rota `apps/api/app/(routes)/entities/[id]/restore/route.ts`; `findByIdIncludingDeleted` e `restore` em `base.repository.ts:172` e `:248`; `ACTION_ALERT_DURATION_MS = 8000` em `packages/design-system/hooks/useAlert.ts:14` | [spec](../../docs/features/undo-delete/spec.md#conferência-da-entrega); `/test` com 18 ✅, 0 ❌ e 4 🔒 |
+| `unsaved-changes-guard` | `beforeunload` em `apps/app/shared/hooks/useUnsavedChangesGuard.ts:27`; `UnsavedChangesProvider` nos layouts `(common)/layout.tsx:73` e `(admin)/admin/layout.tsx:52`; o hook ligado em `AccountProfileForm.tsx:62` e `entities/(pages)/create/page.tsx:60` | [spec](../../docs/features/unsaved-changes-guard/spec.md#conferência-da-entrega); `/test` com 11 ✅ e 1 🔒 |
+| `account-activity-history` | `apps/api/app/(routes)/account/activity/route.ts`, com o escopo pela sessão (`ctx.subjectProfile.id`, `:36`); `GET /account/activity` no SDK (`packages/sdk/src/actions/account/action.ts:188`); `AccountActivityPanel` no fim da aba Segurança (`AccountSecurityForm.tsx:190`) | [spec](../../docs/features/account-activity-history/spec.md#conferência-da-entrega); `/test` com 12 ✅ e 1 🔒 |
+| `core-versioning-fork-updates` | `"private": true` e `"version": "1.0.0"` no `package.json:9-10`; `## [Não lançado]` e `## [1.0.0] - 2026-11-30` em `CHANGELOG.md:29` e `:31`, com as 53 specs, cada uma uma vez; `docs/NEXT-FORGE-CHANGELOG.md` existe e o `.autorc` não; roteiro em `docs/FORKING.md:88` ("Atualizar a partir do core"); passo 6 em `.claude/skills/spec-audit/SKILL.md:212` | [spec](../../docs/features/core-versioning-fork-updates/spec.md#conferência-da-entrega); `/test` com 15 ✅ e 1 🔒 |
+
+**Arquivamentos nesta rodada: 0.** As cinco chegaram arquivadas pela branch; esta auditoria trocou o `PR: pendente de
+merge` pela PR #85, pelo SHA e pela execução de CI, e atualizou o Resumo de cada uma. `docs/features/` tem **119** pastas
+e **53** `spec.md`, todos `done`. Nenhum link para `specs/features/<id>.md` das cinco sobrou em `specs/`, `docs/`,
+`CHANGELOG.md` ou `.claude/`, e os links de saída das cinco specs arquivadas resolvem. Os cinco `STATE.md` registram
+`branch: -` e `review: done`; a PR saiu de `feat/cycle-backlog-2026-11-30`, fora do padrão `<project>/<type>/<title>`, e a
+branch segue no remoto depois do merge (E11). **A tag `v1.0.0` não existe:** `git tag -l 'v*'` e
+`git ls-remote --tags origin 'v*'` vêm vazios (D3).
 
 ## Entregas da PR #84 (2026-11-29)
 
@@ -614,26 +637,32 @@ pasta de feature; fechou o 🟡 do `@repo/auth` em `next 15.1.3`.
 
 ## Gates medidos nesta auditoria
 
-Executados em 2026-11-29, entre 23:42 e 23:46 (horário local da máquina), com `--force`, neste workspace, com o `HEAD`
-igual a `origin/main` (`554d832`), dependências instaladas com `pnpm install --frozen-lockfile` (o lockfile não mudou) e o
-JDK 21 de `/Library/Java/JavaVirtualMachines/zulu-21.jdk` no `PATH`. Não copiados do CI nem do `/test` da PR #84. Load
-average entre 7 e 15 durante as execuções, com outras sessões na mesma máquina.
+Executados em 2026-11-30, entre 11:47 e 12:33 (horário local da máquina), com `--force`, neste workspace, com o `HEAD`
+igual a `origin/main` (`cd94753`), dependências instaladas com `pnpm install --frozen-lockfile` (o lockfile não mudou) e o
+JDK 21 de `/Library/Java/JavaVirtualMachines/zulu-21.jdk` no `PATH`. Não copiados do CI nem do `/test` da PR #85. A máquina
+estava carregada por outras sessões: load average entre 11 e 57 durante as execuções.
 
 | execução | comando | resultado |
 |----------|---------|-----------|
-| 1 | `pnpm turbo run lint typecheck test test:emulator --force` | ✅ **31 de 31 tarefas, 2 min 56 s**, 0 do cache. `lint` com **1311 arquivos** e `No fixes applied`, os 15 `typecheck` sem `error TS`, todos os `test` e o `api#test:emulator` verdes |
-| 2 | `vitest run __tests__/secondFactorChallenge.test.tsx` na `apps/app`, dez vezes | ✅ 10 de 10, load 10 a 11. O arquivo não mudou desde `ce3f847` |
+| 1 | `pnpm turbo run lint typecheck test test:emulator --force` | ❌ 14 de 24 tarefas e parada no primeiro erro: `@repo/auth#test` com `Timeout starting forks runner`, load 11 a 12 no começo |
+| 2 | a mesma linha com `--continue` | ❌ interrompida pelo limite de 20 min. `@repo/sdk#test` falhou com seis `Timeout starting forks runner`; a suíte do `@repo/design-system` travou com 0% de CPU por 17 min e foi encerrada à mão; load de 38 a 57 |
+| 3 | a mesma linha com `--continue --concurrency=2` | ⚠️ **29 de 31 tarefas, 8 min 47 s.** `lint` com **1333 arquivos** e `No fixes applied`; os 15 `typecheck` sem `error TS`; `api#test:emulator` com 348 de 348. Falharam `web#test` (355 de 355 testes passaram, e o pool deu `Timeout starting forks runner`) e `app#test` (1682 de 1684: `signUpFormSubmitLock.test.tsx` e `socialSignInButtons.test.tsx`, as duas em asserção de estado durante o envio, mais o mesmo erro do pool) |
+| 4 | `vitest run` dos dois arquivos que falharam, cinco vezes | ✅ 13 de 13 nas cinco, load 25 |
+| 5 | `pnpm turbo run test --filter=app --filter=web --force --concurrency=1` | ✅ **10 de 10 tarefas**: `app` 1684 de 1684, `web` 355 de 355, load 22 a 31 |
+| 6 | `vitest run __tests__/secondFactorChallenge.test.tsx` na `apps/app`, dez vezes | ✅ 10 de 10, load 19 a 32. O arquivo não mudou desde `ce3f847` |
 
-**A linha inteira do CI terminou verde de uma vez pela segunda auditoria seguida.** Duas execuções verdes não fecham o
-`Timeout starting forks runner` (ver [Achados da PR #81](#-achados-da-pr-81-2026-11-28)) nem o temporizador de
-`secondFactorChallenge.test.tsx`: só mostram que nenhum dos dois apareceu.
+**Leitura:** nenhum teste falha de forma reproduzível em `cd94753`, e o CI do merge passou nos seis jobs. Mas a linha
+inteira do CI não fechou verde numa execução só nesta máquina, sob load acima de 10. As duas asserções que falharam na
+execução 3 são novas nesta lista: medem o estado dos botões durante o envio e passaram isoladas. Isso amplia o achado do
+`Timeout starting forks runner` (ver [Achados da PR #81](#-achados-da-pr-81-2026-11-28)) sem fechá-lo, e a suíte do design
+system travada é a primeira vez, em cinco auditorias, que o candidato "a suíte do design system sob carga" aparece.
 
-| workspace | arquivos | testes | Δ vs. fim da noite de 2026-11-29 (`53e2732`) |
-|-----------|---------:|-------:|---------------------------------------------|
-| `api` | 163 | 2495 | +1 / +41 |
-| `app` | 178 | 1633 | — / +4 |
+| workspace | arquivos | testes | Δ vs. 2026-11-29 (23h, `554d832`) |
+|-----------|---------:|-------:|-----------------------------------|
+| `api` | 167 | 2565 | +4 / +70 |
+| `app` | 184 | 1684 | +6 / +51 |
 | `web` | 39 | 355 | — |
-| `@repo/design-system` | 15 | 245 | — |
+| `@repo/design-system` | 16 | 252 | +1 / +7 |
 | `@repo/auth` | 17 | 245 | — |
 | `@repo/email` | 8 | 234 | — |
 | `@repo/shared` | 8 | 125 | — |
@@ -644,74 +673,68 @@ average entre 7 e 15 durante as execuções, com outras sessões na mesma máqui
 | `@repo/next-config` | 2 | 39 | — |
 | `@repo/sdk` | 6 | 35 | — |
 | `@repo/payments` | 3 | 19 | — |
-| **total** | **456** | **5639** | **+1 / +45** |
-| `api#test:emulator` (fora da linha acima) | 15 | 342 | — |
+| **total** | **467** | **5767** | **+11 / +128** |
+| `api#test:emulator` (fora da linha acima) | 16 | 348 | +1 / +6 |
 
-O Δ vem da PR #84: `billingPromotionCodesEnv.test.ts` na `api` e os testes novos em `billingState`, `billingSync`,
-`paymentsCheckoutRoute`, `paymentsPurchasesRoute`, `paymentsWebhookRoute` e `userMapper`; na `app`, os quatro casos novos
-de `accountBillingPanel.test.tsx`.
+O Δ vem da PR #85: os testes das rotas novas e das notificações na `api`, os do aviso de alterações não salvas, da
+atividade da conta e do "Desfazer" na `app`, e o do `useAlert` com ação no design system.
 
 O `pnpm e2e` não rodou nesta auditoria: o `e2e` passou na execução de merge. O Gitleaks local não rodou; o job `secrets`
 passou no merge. O `pnpm --filter email build` não foi remedido (E21 segue com a #68 aberta).
 
-CI: a execução de merge da PR #84 (`gh run 46339222211`) passou em `changes`, `verify`, `audit`, `secrets`, `coverage` e
+CI: a execução de merge da PR #85 (`gh run 46441304314`) passou em `changes`, `verify`, `audit`, `secrets`, `coverage` e
 `e2e`. Branch protection segue **não ligado**: `branches/main/protection` → **404** ("Branch not protected"), `rulesets`
-→ **`[]`**. Seguem **quatro PRs abertas**, todas do Dependabot (#67, #68, #70 e #80), e **79** cabeças no remoto.
+→ **`[]`**. Seguem **quatro PRs abertas**, todas do Dependabot (#67, #68, #70 e #80), e **80** cabeças no remoto.
 
 ## Ordem recomendada
 
-Respeita `depends_on` (lido do frontmatter em 2026-11-29, 23h; as 10 vivas têm `depends_on: []`) e a regra do
-`/spec-audit` §7: só `approved`, valor alto e esforço baixo primeiro. A ordem é a que a triagem de 2026-11-29 gravou no
-[`BACKLOG.md`](../BACKLOG.md), menos as entregues; esta auditoria não a mudou.
+Respeita `depends_on` (lido do frontmatter em 2026-11-30; as 5 vivas têm `depends_on: []`) e a regra do `/spec-audit` §7:
+só `approved`, valor alto e esforço baixo primeiro. **Nenhuma spec está `approved`**: as cinco da triagem de 2026-11-29
+entraram em `main` pela PR #85. A fila aprovada está vazia.
+
+Para quando você triar as quatro `proposed`, a ordem que a auditoria recomenda é:
 
 | # | id | valor · esforço | por que nesta posição |
 |---|----|-----------------|-----------------------|
-| 1 | [`organization-event-notifications`](../../docs/features/organization-event-notifications/spec.md) | médio · P | P, sem infra, toca só o tipo de notificação e a apresentação no sino. Corte reconferido: nada existe |
-| 2 | [`undo-delete`](../../docs/features/undo-delete/spec.md) | médio · P | P, sem infra; disputa `base.repository.ts` com `list-column-sorting`, adiada |
-| 3 | [`unsaved-changes-guard`](../../docs/features/unsaved-changes-guard/spec.md) | médio · P | P, sem infra |
-| 4 | [`account-activity-history`](../../docs/features/account-activity-history/spec.md) | médio · P | P; dado, índice e consulta já existem |
-| 5 | [`core-versioning-fork-updates`](../../docs/features/core-versioning-fork-updates/spec.md) | alto · M | único valor alto, mas M e a mudança no `.claude` fica para o `/develop` dela |
+| 1 | [`client-error-reporting`](../features/client-error-reporting.md) | médio · P | P, sem serviço novo: o coletor existe desde a PR #82 (`packages/shared/utils/helpers/errorCollector.ts`) e fica desligado sem `SENTRY_DSN`, então o modo degradado já está decidido. O `/test` prova o corte inteiro localmente, forçando um erro de renderização |
+| 2 | [`firebase-rules-deploy-ci`](../features/firebase-rules-deploy-ci.md) | médio · P | P, mas o efeito principal (o job publicar) só se prova com identidade num projeto real: o `/test` mede o caminho que pula sem configuração, e o resto fica 🔒 no `PRE-PRODUCTION.md` |
+| 3 | [`firestore-data-migrations`](../features/firestore-data-migrations.md) | médio · M | M, e é a condição que falta para `list-column-sorting` voltar da fila; disputa o `docs/FORKING.md` com a #2 |
+| 4 | [`last-used-sign-in-method`](../features/last-used-sign-in-method.md) | baixo · P | o único valor baixo |
 
-**Recomendação da auditoria para a #1: `organization-event-notifications`.** É P, não pede variável nem serviço, e o
-`/test` consegue provar o corte inteiro sob o emulador: convite aceito, remoção, nova propriedade e saída de membro são
-fluxos que já rodam ali desde a PR #57, e o sino já existe. Com a saída das duas specs de cobrança, ela é a primeira da
-fila que não deixa nada 🔒 para a sandbox da Stripe. Os quatro produtores que ela liga (`invitations/accept/route.ts:72`,
-`members/[id]/route.ts:67`, `members/[id]/ownership/route.ts:76`, `leave/route.ts:38`) não mudam desde `ce3f847`; quanto
-mais entregas passarem por essas rotas, mais caro fica reler. **Alternativas descartadas para a #1:** `undo-delete`, que também é
-P e prova tudo sem infra, mas toca o repositório base, que todo recurso usa, e pede medir no navegador se 8 s bastam;
-fica em 2. `core-versioning-fork-updates`, o único valor alto, é M e muda o fechamento de spec no `.claude`; não bloqueia
-nada e fica por último.
+**Recomendação da auditoria para a #1: `client-error-reporting`.** É a única das quatro que entrega o corte inteiro sem
+infra e sem decisão de produto pendente: o coletor, a variável e o modo desligado vieram com `observability-logging`, e
+hoje um erro de renderização no navegador não chega a lugar nenhum (`apps/app/app/global-error.tsx:20` lê só `reset`).
+Quanto mais telas entrarem sem isso, mais erro de produção passa sem registro. **Segunda opção:
+`firebase-rules-deploy-ci`**, também P, que fecha a pendência que esta auditoria repete toda rodada (rules e índices não
+medidos no projeto real); fica em segundo porque quase todo o corte termina 🔒 sem credencial de projeto.
+**Descartadas para a #1:** `firestore-data-migrations` (M, e o ganho só aparece quando um fork atualiza o core) e
+`last-used-sign-in-method` (valor baixo).
+
+**Sem triagem, a rodada autônoma sai das tarefas diretas**, e a primeira é liberar a exportação e a exclusão de conta
+para quem ainda não confirmou o e-mail (direito do titular; ver [Achados da PR #81](#-achados-da-pr-81-2026-11-28)).
+O `/cycle` não aprova spec (`cycle-policy` §1).
 
 ### Ordem para rodar em sequência
 
-Você pediu para rodar várias specs em sequência nesta madrugada. Com execução sequencial, a contenção de arquivo não
-gera conflito de merge, mas ainda decide **quem lê o código de quem**: a spec que vem depois planeja sobre o que a
-anterior deixou. A ordem recomendada é a mesma da tabela acima:
-
-| passo | spec | por que nesta posição na sequência |
-|-------|------|------------------------------------|
-| 1 | `organization-event-notifications` | não disputa arquivo com nenhuma das outras quatro; o `/test` não depende de infra |
-| 2 | `undo-delete` | muda o aviso (`useAlert.ts`, que ganha ação) e o `useEntityCrud.tsx`; precisa vir **antes** de `unsaved-changes-guard` |
-| 3 | `unsaved-changes-guard` | o `contends_on` é disjunto de `undo-delete`, mas as duas mexem no formulário e no aviso do recurso de referência. Se o `/analyze` ligar o aviso pelo `useEntityCrud.tsx`, as duas colidem; vindo depois, o plano já lê o hook com o "Desfazer" e não reescreve o mesmo trecho duas vezes |
-| 4 | `account-activity-history` | só as abas da conta; lê `audit-events`, que nenhuma das anteriores muda. Pode trocar de lugar com qualquer uma de 1 a 3 sem custo |
-| 5 | `core-versioning-fork-updates` | **por último**, por dois motivos: muda o `/spec --close` no `.claude`, e trocar o pipeline no meio de uma rodada autônoma faz as specs seguintes fecharem com um procedimento que nenhuma auditoria conferiu; e a entrada "1.0.0" do changelog, que resume tudo o que já foi entregue, sai completa se as outras quatro já estiverem fechadas |
-
-**Nenhuma dependência obriga a ordem.** As cinco têm `depends_on: []`; o único par em que a ordem pesa é 2 antes de 3. A
-tag `v1.0.0` que `core-versioning-fork-updates` pede fica para você criar depois do merge, porque o ciclo não cria tag
-nem faz push. Se a rodada parar no meio, as specs fechadas seguem válidas sozinhas: nenhuma das cinco depende de outra
-para funcionar.
+A sequência que a auditoria anterior montou para a madrugada de 2026-11-30 (`organization-event-notifications`,
+`undo-delete`, `unsaved-changes-guard`, `account-activity-history`, `core-versioning-fork-updates`) rodou inteira, nessa
+ordem, e entrou em `main` pela PR #85. O par em que a ordem pesava (`undo-delete` antes de `unsaved-changes-guard`) não
+colidiu: `unsaved-changes-guard` ligou o aviso pelos formulários e pelo provider, sem reescrever o `useEntityCrud.tsx`
+que `undo-delete` tinha mexido. Não há sequência nova a propor, porque não há spec `approved`.
 
 A [fila autônoma](#a-fila-para-uma-rodada-autônoma) e as [candidatas](#tarefas-diretas-candidatas) abaixo são de
 tarefas diretas. A fila de 14 itens da rodada de 2026-11-28 está toda em `main`; a sobra, reconferida nesta rodada, está
 nos [achados da PR #81](#-achados-da-pr-81-2026-11-28), em [Achados da PR #82](#-achados-da-pr-82-2026-11-29), em
-[Achados da PR #83](#-achados-da-pr-83-2026-11-29) e em [Achados da PR #84](#-achados-da-pr-84-2026-11-29).
+[Achados da PR #83](#-achados-da-pr-83-2026-11-29), em [Achados da PR #84](#-achados-da-pr-84-2026-11-29) e em
+[Achados da PR #85](#-achados-da-pr-85-2026-11-30).
 
-**Registro das recomendações anteriores:** a auditoria do fim da noite de 2026-11-29 recomendou
-`checkout-trial-promotion-codes`, entregue pela PR #84. A da noite de 2026-11-29 recomendou `checkout-return-sync`, que foi
-entregue pela PR #83. A da noite de 2026-11-28 não recomendou spec (nenhuma estava
+**Registro das recomendações anteriores:** a auditoria das 23h de 2026-11-29 recomendou
+`organization-event-notifications` e a sequência das cinco `approved`, todas entregues pela PR #85. A do fim da noite de
+2026-11-29 recomendou `checkout-trial-promotion-codes`, entregue pela PR #84. A da noite de 2026-11-29 recomendou
+`checkout-return-sync`, que foi entregue pela PR #83. A da noite de 2026-11-28 não recomendou spec (nenhuma estava
 `approved`) e levou as cinco restantes pelo pipeline por pedido seu, todas entregues pela PR #82. As anteriores estão nas
 versões deste arquivo em `c9b4d9c`, `388a453`, `afb5b35`, `a391d1c`, `18288c9`, `5829ea3`, `c58f2ef`, `b7f9124`,
-`a13768c`, `6943ce9`, `48c4995`, `ebd8e54`, `ce3f847`, `53e2732` e `554d832`.
+`a13768c`, `6943ce9`, `48c4995`, `ebd8e54`, `ce3f847`, `53e2732`, `554d832` e `cd94753`.
 
 ### A fila para uma rodada autônoma
 
@@ -762,7 +785,7 @@ mexem no login: o 5 é P e o 6 é M, porque pede medir no navegador quantos `POS
 | o `error.tsx` de segmento da `apps/web` | pede decisão sobre o root layout da landing (achado da PR #54) |
 | a marca longa no header a 1024 px | decisão de produto: a marca sai do centro (`header/index.tsx:171`, `whitespace-nowrap`) |
 | o laço de redirecionamento da conta arquivada antes da correção | pede uma medição que o `/test` não conseguiu montar |
-| a suíte do design system sob carga | sem reprodução em quatro auditorias seguidas, a última com load acima de 30 |
+| a suíte do design system sob carga | reproduzida pela primeira vez em 2026-11-30 (travou 17 min com load acima de 38), mas sem caso mínimo; passou na execução seguinte |
 | o anúncio "Nenhum resultado" com o vazio real | o `/review` de `table-search-feedback` recomendou manter, e o `/test` mediu; fica como está |
 
 ### Tarefas diretas candidatas
@@ -783,7 +806,7 @@ guarda as demais.
   `verify` do merge da PR #82 com 1614 de 1614 testes passando; era a D1 da auditoria anterior e saiu do limbo como
   tarefa (`cycle-policy` §5.1). A correção provável é temporizador falso, ou esperar o temporizador do campo antes do
   `cleanup`. Entra logo depois do item 1 das tarefas diretas do `BACKLOG.md`.
-- **A suíte do design system sob carga**: P a M, 🟡. Sem reprodução: 232 de 232 nesta auditoria.
+- **A suíte do design system sob carga**: P a M, 🟡. Travou na execução 2 dos gates de 2026-11-30 (0% de CPU por 17 min, load de 38 a 57) e passou com 252 de 252 na execução 3.
 - **`pnpm --filter email build` quebrado** (`'activeAnimations' is not exported from 'motion-dom'` no
   `@react-email/preview-server`): estacionado como E21, que depende da #68 do Dependabot.
 - **As PRs vermelhas do Dependabot, uma tarefa direta por PR** (D16): a #77 reprova no `verify` e está em conflito com
@@ -824,30 +847,28 @@ do erro em recusa esperada, o idioma das preferências, o asterisco do `Label`, 
 
 ## Lotes paralelos
 
-Recalculado em **2026-11-29 (23h)**, a partir do `contends_on` de cada spec, lido do disco, pelo algoritmo de
-[`/spec-audit` §6](../../.claude/skills/spec-audit/SKILL.md): elegíveis → ordem do backlog (as 5 `approved` na ordem
-recomendada, depois as 4 `proposed` na ordem da tabela de triagem) → guloso por disjunção → teto de 3. **Nenhum
-`contends_on` mudou nesta rodada.** As 23 entradas das 10 specs somam 21 caminhos distintos, e todos existem no disco.
+Recalculado em **2026-11-30**, a partir do `contends_on` de cada spec, lido do disco, pelo algoritmo de
+[`/spec-audit` §6](../../.claude/skills/spec-audit/SKILL.md): elegíveis → ordem do backlog (não há `approved`; as 4
+`proposed` na ordem recomendada acima) → guloso por disjunção → teto de 3. **Um `contends_on` mudou nesta rodada:**
+`firestore-data-migrations` ganhou `docs/FORKING.md` (ver [Deriva](#âncoras-relidas-em-2026-11-30-pós-pr-85)). As 11
+entradas das 5 specs somam 10 caminhos distintos, e todos existem no disco.
 
-**Elegíveis: 9 de 10.** Fica de fora `list-column-sorting`, `deferred`.
+**Elegíveis: 4 de 5.** Fica de fora `list-column-sorting`, `deferred`. Nenhuma elegível está `approved`: os lotes valem
+para depois da sua triagem.
 
 | lote | specs | o que toca (`contends_on`) | por que não colidem |
 |------|-------|----------------------------|---------------------|
-| 1 | `organization-event-notifications`, `undo-delete`, `unsaved-changes-guard` | `notification.ts` do SDK e `apps/app/shared/lib/notifications.ts` · `base.repository.ts`, `useAlert.ts`, `useEntityCrud.tsx` · `Sidebar.tsx`, barril do design system | sino · exclusão no repositório e no aviso · navegação |
-| 2 | `account-activity-history`, `core-versioning-fork-updates`, `client-error-reporting` | `accountTabRouting.ts`, `AccountTabs.tsx` · `CHANGELOG.md`, `docs/FORKING.md`, `package.json` da raiz · os dois `global-error.tsx`, `errorCollector.ts` | abas da conta · versão e documentação · erro do navegador |
-| 3 | `firebase-rules-deploy-ci`, `firestore-data-migrations`, `last-used-sign-in-method` | `docs/PRE-PRODUCTION.md`, `docs/FORKING.md` · `apps/api/package.json` · `SignInForm.tsx` da app, `packages/auth/provider.tsx` | documentação de deploy · scripts da API · login |
+| 1 | `client-error-reporting`, `firebase-rules-deploy-ci`, `last-used-sign-in-method` | os dois `global-error.tsx`, `errorCollector.ts` · `docs/PRE-PRODUCTION.md`, `docs/FORKING.md` · `SignInForm.tsx` da app, `packages/auth/provider.tsx` | erro do navegador · documentação de deploy · login |
+| 2 | `firestore-data-migrations` | `apps/api/package.json`, `docs/FORKING.md` | sozinha |
 
-**Quem ficou fora do lote 1, nominalmente:** ninguém por colisão. `account-activity-history` ficou de fora **sem
-colisão**, barrada só pelo teto de 3, e abre o lote 2. Com a saída de `checkout-trial-promotion-codes`,
-`unsaved-changes-guard` subiu para o lote 1 e `client-error-reporting` para o lote 2. `firebase-rules-deploy-ci` colide com
-`core-versioning-fork-updates` em `docs/FORKING.md` e por isso fica no lote 3, não no 2.
+**Quem ficou fora do lote 1, nominalmente:** `firestore-data-migrations` colide com `firebase-rules-deploy-ci` em
+`docs/FORKING.md`. Até a rodada anterior as duas não colidiam, porque o `contends_on` de `firestore-data-migrations` só
+citava `apps/api/package.json`; o último item do corte dela altera o roteiro "Atualizar a partir do core", que a PR #85 pôs
+em `docs/FORKING.md:88-129`. `last-used-sign-in-method` entrou no lote 1 sem colisão, no lugar dela.
 
-**Ressalva específica desta rodada:** `undo-delete` e `unsaved-changes-guard` agora estão **no mesmo lote**. O
-`contends_on` é disjunto, mas as duas mexem no formulário e no aviso do recurso de referência; se o `/analyze` de
-`unsaved-changes-guard` resolver ligar o aviso pelo `useEntityCrud.tsx`, as duas passam a colidir. Quem abrir o lote 1 em
-workspaces separados deve conferir isso no plano, ou trocar `unsaved-changes-guard` por `account-activity-history`, que
-não encosta em nenhuma das duas. Na rodada sequencial desta madrugada o problema não aparece, porque uma roda depois da outra: ver
-[Ordem para rodar em sequência](#ordem-para-rodar-em-sequência).
+**Ressalva específica desta rodada:** `firebase-rules-deploy-ci` e `firestore-data-migrations` mexem em seções diferentes
+do `docs/FORKING.md` (§4 e §1). Rodando em workspaces separados, o conflito provável é de contexto, não de conteúdo; mesmo
+assim, o algoritmo as separa.
 
 ### Lotes das tarefas diretas
 
@@ -897,20 +918,22 @@ conflito de merge causado por esses erros.
 
 | # | questão | recomendação | por quê |
 |---|---------|--------------|---------|
-| D2 | As quatro `proposed` (`client-error-reporting`, `firebase-rules-deploy-ci`, `firestore-data-migrations`, `last-used-sign-in-method`) | decidir quando a fila aprovada esvaziar; nenhuma bloqueia as `approved` | a triagem de 2026-11-29 as manteve `proposed` de propósito |
-| D3 | A tag `v1.0.0` que `core-versioning-fork-updates` pede | você cria a tag depois do merge da spec; o ciclo só escreve a versão no `package.json` e no `CHANGELOG.md` | o `/cycle` não cria tag nem faz push, e uma tag apontando para um commit de branch se perde no squash |
+| D2 | As quatro `proposed` (`client-error-reporting`, `firebase-rules-deploy-ci`, `firestore-data-migrations`, `last-used-sign-in-method`) | triar agora; se for uma só, aprovar `client-error-reporting` | a fila aprovada esvaziou com a PR #85, que era a condição que a rodada anterior pôs para a triagem |
+| D3 | A tag `v1.0.0` que `core-versioning-fork-updates` pede | criar em `cd94753` e publicar só a tag: `git tag -a v1.0.0 cd94753 -m "v1.0.0"` e `git push origin v1.0.0` | medido nesta rodada: não há tag local nem no remoto. O `/cycle` não cria tag nem faz push, e o roteiro do fork (`docs/FORKING.md:88-129`) compara versões por tag |
 
 Resolvidos sem pergunta nesta auditoria, por medição:
 
-- **Se a PR #84 foi mergeada**: sim, `554d832`, 2026-11-30 02:10 UTC (`gh pr view 84`).
-- **O CI no SHA de merge**: os seis jobs passaram (`gh run 46339222211`).
-- **Se o código da entrega está em `main`**: sim, item a item (ver [Entregas da PR #84](#entregas-da-pr-84-2026-11-29)).
+- **Se a PR #85 foi mergeada**: sim, `cd94753`, 2026-11-30 14:38 UTC (`gh pr view 85`).
+- **O CI no SHA de merge**: os seis jobs passaram (`gh run 46441304314`).
+- **Se o código das cinco entregas está em `main`**: sim (ver [Entregas da PR #85](#entregas-da-pr-85-2026-11-30)).
 - **Se alguma spec viva já tem parte do corte no código**: não (ver [Contadores](#contadores)).
+- **Se o `CHANGELOG.md` cita cada uma das 53 entregas e os links resolvem**: sim, cada `id` aparece uma vez e os 53 alvos
+  `docs/features/<slug>/spec.md` existem.
 - **Se o teste instável da PR #82 foi corrigido**: não. `apps/app/__tests__/secondFactorChallenge.test.tsx` não mudou
-  desde `ce3f847`, e o `afterEach` de `:150` só chama `cleanup`; rodado dez vezes nesta auditoria, passou as dez.
+  desde `ce3f847`, e o `afterEach` de `:150` só chama `cleanup`.
 - **Se a `main` ganhou proteção**: não. `branches/main/protection` → 404, `rulesets` → `[]`.
-- **Estado das PRs do Dependabot** (`gh pr list`, 2026-11-29, 23h): as mesmas quatro abertas, #67, #68, #70 e #80.
-- **Se a branch da PR #84 saiu do remoto**: não. `feat/checkout-trial-promotion-codes` segue lá; o remoto tem 79 cabeças.
+- **Estado das PRs do Dependabot** (`gh pr list`, 2026-11-30): as mesmas quatro abertas, #67, #68, #70 e #80.
+- **Se a branch da PR #85 saiu do remoto**: não. `feat/cycle-backlog-2026-11-30` segue lá; o remoto tem 80 cabeças.
 - **Se as rules e os índices estão publicados**: não medido. A auditoria não usa credencial de projeto.
 
 ## Decisões estacionadas (§5.1)
@@ -924,6 +947,12 @@ sua aprovação de `delivery-infra-hardening`, que traz o item no corte; a E14 (
 `approved`), porque três estão `approved`; e a E15 (abrir a PR da pilha `fix/app-auth-forms`), porque a pilha virou a
 PR #60. **Nenhuma saiu nas cinco auditorias de 2026-11-23, nem nas de 2026-11-25, 2026-11-27 e 2026-11-28.** Na de 2026-11-28, pós-PR #79, entraram a E21 (a antiga D26) e a E22 (a antiga D9), na segunda aparição sem resposta, e E3, E11 e E17 ganharam a medição da rodada. Na da noite de 2026-11-28, pós-PR #81, nenhuma entrou nem saiu; E1, E12 e E22 ficaram resolvidas para a rodada pelo seu pedido de levar todas as specs, e E3, E11 e E21 ganharam a medição. Na de 2026-11-27, pós-PR #78, entrou a E20 (a antiga D25, na segunda aparição sem resposta), a E17 encolheu com a branch de design, e E3, E4 e E11 ganharam a medição da rodada. Na de 2026-11-25, pós-PR #75, E3 e E11 ganharam a medição da rodada, e as demais foram relidas sem mudança. Na de 2026-11-24, pós-PR #74, entrou a E19 (a antiga D21, na segunda aparição sem resposta), e E3, E11 e E17 ganharam a medição da rodada. Na da noite de 2026-11-23, pós-PR #73, entraram três (E16 a E18, as antigas
 D17, D18 e D19, na segunda aparição sem resposta), e E3, E4 e E11 ganharam a medição da rodada.
+
+**Auditoria de 2026-11-30, pós-PR #85:** nenhuma entrou nem saiu. Remedidas: E3 (404 e `[]`; a PR #85 entrou com os
+seis checks verdes, na PR e no merge), E11 (a PR #85 saiu de `feat/cycle-backlog-2026-11-30`, fora do padrão, e a branch
+continua no remoto; os cinco `STATE.md` ficaram com `branch: -`, embora o `/review` de cada um registre os commits naquela
+branch) e E21 (a #68 do Dependabot segue aberta). A E4 ganhou um caso a favor do gate: as cinco entregas da PR #85
+passaram por `approved`.
 
 **Auditoria de 2026-11-29 (23h), pós-PR #84:** nenhuma entrou nem saiu. Remedidas: E3 (404 e `[]`; a PR #84 entrou
 com os seis jobs verdes no merge), E11 (a PR #84 saiu de `feat/checkout-trial-promotion-codes`, sem o segmento de
@@ -978,12 +1007,12 @@ movida). A skill ganhou o passo 8, "Conserte os links que o movimento quebrou", 
 
 ## Dependências e bloqueios
 
-Nenhuma das 10 specs vivas declara `depends_on`. A ordem entre elas vem só de contenção de arquivo:
-`list-column-sorting` depois de `undo-delete` (`base.repository.ts`), `firebase-rules-deploy-ci` fora do lote de
-`core-versioning-fork-updates` (`docs/FORKING.md`) e, sem `contends_on` em comum, `undo-delete` antes de
-`unsaved-changes-guard` na rodada sequencial (ver [Ordem para rodar em sequência](#ordem-para-rodar-em-sequência)). Com a
-PR #84, nenhuma spec viva disputa os arquivos de cobrança. O preenchimento de documentos que `list-column-sorting` pede
-combina com `firestore-data-migrations`, mas a spec não declara a dependência.
+Nenhuma das 5 specs vivas declara `depends_on`. A ordem entre elas vem só de contenção de arquivo:
+`firestore-data-migrations` fora do lote de `firebase-rules-deploy-ci` (`docs/FORKING.md`). `list-column-sorting` não
+disputa mais o `base.repository.ts` com ninguém, porque `undo-delete` entrou em `main`; o que segura a volta dela é a
+decisão sobre `firestore-data-migrations`, que faria o preenchimento do campo normalizado. A spec não declara essa
+dependência, e a auditoria não a acrescenta: a triagem de 2026-11-29 a registrou como condição de volta, não como ordem
+lógica.
 
 ## Todas as specs
 
@@ -991,11 +1020,6 @@ Títulos resumidos; o título completo está no frontmatter de cada arquivo.
 
 | id | título | audiência | valor | esforço | status | depende de |
 |----|--------|-----------|-------|---------|--------|------------|
-| [`organization-event-notifications`](../../docs/features/organization-event-notifications/spec.md) | Avisos de organização no sino | produto | médio | P | `approved` | — |
-| [`undo-delete`](../../docs/features/undo-delete/spec.md) | Desfazer exclusão no aviso | produto | médio | P | `approved` | — |
-| [`unsaved-changes-guard`](../../docs/features/unsaved-changes-guard/spec.md) | Aviso antes de sair com alterações | produto | médio | P | `approved` | — |
-| [`account-activity-history`](../../docs/features/account-activity-history/spec.md) | Histórico de atividade da própria conta | produto | médio | P | `approved` | — |
-| [`core-versioning-fork-updates`](../../docs/features/core-versioning-fork-updates/spec.md) | Versão do core, changelog e atualização do fork | dx | alto | M | `approved` | — |
 | [`client-error-reporting`](../features/client-error-reporting.md) | Erros do navegador no coletor | dx | médio | P | `proposed` | — |
 | [`firebase-rules-deploy-ci`](../features/firebase-rules-deploy-ci.md) | Publicar regras e índices pelo CI | dx | médio | P | `proposed` | — |
 | [`firestore-data-migrations`](../features/firestore-data-migrations.md) | Migrações de dados versionadas | dx | médio | M | `proposed` | — |
@@ -1056,6 +1080,17 @@ Specs concluídas e **arquivadas** junto da feature que as implementou.
 | `one-time-purchase` | 2026-11-29 | [`docs/features/one-time-purchase/spec.md`](../../docs/features/one-time-purchase/spec.md) — corte completo em modo degradado; a E22 resolvida pela recomendação; PR #82 (`ce3f847`); seis checks verdes na PR, `verify` vermelho no merge por teste instável (D1) |
 | `checkout-return-sync` | 2026-11-29 | [`docs/features/checkout-return-sync/spec.md`](../../docs/features/checkout-return-sync/spec.md) — 5/5, fechada na branch da feature pelo `/spec --close`; PR #83 (`53e2732`), seis checks verdes na PR e no merge (`gh run 46324928246`); `/test` com 16 itens e nenhum ❌, 8 por teste ou medição ao vivo, 7 por teste com a parte contra a Stripe 🔒 e 1 🔒 inteiro (desenvolvimento sem `stripe listen`); roteiro F1 a F3 🔒 no `PRE-PRODUCTION.md:661-664`. Deriva: o sinal de pronto "uma notificação chega ao sino" não vale, porque a primeira ativação não avisa por regra anterior; a spec errou o sinal. Passo manual por fork: nenhum novo |
 | `checkout-trial-promotion-codes` | 2026-11-29 | [`docs/features/checkout-trial-promotion-codes/spec.md`](../../docs/features/checkout-trial-promotion-codes/spec.md) — 4/4, fechada na branch da feature pelo `/spec --close`; PR #84 (`554d832`), seis jobs verdes no merge (`gh run 46339222211`); `/test` com 10 ✅, 0 ❌ e 3 🔒 (sandbox da Stripe); teste grátis por metadado do preço e código promocional por `BILLING_PROMOTION_CODES_ENABLED`, os dois desligados sem configuração; passos no item 12 do `PRE-PRODUCTION.md` |
+| `organization-event-notifications` | 2026-11-30 | [`docs/features/organization-event-notifications/spec.md`](../../docs/features/organization-event-notifications/spec.md) — 6/6, fechada na branch pelo `/spec --close`; PR #85 (`cd94753`), seis jobs verdes no merge (`gh run 46441304314`); `/test` com 16 ✅ em duas rodadas; o nome de quem agiu é resolvido na leitura, a notificação guarda só o id. Passo manual por fork: nenhum novo |
+| `undo-delete` | 2026-11-30 | [`docs/features/undo-delete/spec.md`](../../docs/features/undo-delete/spec.md) — 4/4; PR #85 (`cd94753`); `/test` com 18 ✅, 0 ❌ e 4 🔒 (fora do corte); 8 s medidos. Deriva: restaurar registro ativo responde 200 sem gravar. Passo manual por fork: nenhum |
+| `unsaved-changes-guard` | 2026-11-30 | [`docs/features/unsaved-changes-guard/spec.md`](../../docs/features/unsaved-changes-guard/spec.md) — 4/4; PR #85 (`cd94753`); `/test` com 11 ✅ e 1 🔒 (a caixa nativa do `beforeunload`, mecanismo medido). Deriva decidida no plano: a peça ficou em `apps/app`, não no design system; a troca de idioma navega sem aviso. Passo manual por fork: nenhum |
+| `account-activity-history` | 2026-11-30 | [`docs/features/account-activity-history/spec.md`](../../docs/features/account-activity-history/spec.md) — 5/5; PR #85 (`cd94753`); `/test` com 12 ✅ e 1 🔒 (503 sem índice num projeto real). Deriva decidida no plano: DTO próprio, sem rótulo nem uid de quem agiu, e o guard do painel comum. Passo manual por fork: o índice `involvedUserIds` + `createdAt`, já listado no `PRE-PRODUCTION.md` §1.2 |
+| `core-versioning-fork-updates` | 2026-11-30 | [`docs/features/core-versioning-fork-updates/spec.md`](../../docs/features/core-versioning-fork-updates/spec.md) — 5/5; PR #85 (`cd94753`); `/test` com 15 ✅ e 1 🔒 (render no GitHub). Passo manual: a tag `v1.0.0`, que não existe (D3) |
+
+**Verificado na auditoria de 2026-11-30 (pós-PR #85):** `docs/features/` tem **119** pastas e **53** `spec.md`
+arquivados, todos com `status: done`. Nenhum arquivamento nesta rodada: as cinco specs da PR #85 chegaram arquivadas pela
+branch, e esta auditoria trocou o `PR: pendente de merge` de cada uma pelo número, pelo SHA e pela execução de CI. O
+verificador de links, um script descartável fora do repositório, sobre `specs/**/*.md` e os cinco `spec.md` novos, acha
+um alvo morto, o marcador `<topico>` do `TEMPLATE.md`.
 
 **Verificado na auditoria de 2026-11-29 (23h, pós-PR #84):** `docs/features/` tem **114** pastas e **48** `spec.md`
 arquivados, todos com `status: done`. Nenhum arquivamento nesta rodada: `checkout-trial-promotion-codes` chegou arquivada
@@ -1195,6 +1230,28 @@ laço de recarga (o `/test` terminou `blocked` num critério parcial e o `/revie
 completa). Na fatia 2, o `/test` fechou antes do `/review` (00:37 e 00:40), e o `report.md` foi gravado pelo
 orquestrador porque o harness recusou a escrita no subagent. O CI da PR reprovou no `secrets` e a PR foi mergeada
 assim mesmo (D22 e E3). A da PR #73 está na versão deste arquivo em `c58f2ef`.
+
+### Âncoras relidas em 2026-11-30, pós-PR #85
+
+Um script descartável, fora do repositório, extraiu as âncoras de arquivo das 5 specs vivas, conferiu que cada caminho
+existe (com caminho curto, procurado entre os arquivos rastreados) e cruzou com os 90 arquivos que a PR #85 mexeu fora de
+`docs/features/` e `specs/`. Quatro citações caem em arquivo mexido; cada uma foi relida:
+
+| spec | referência gravada | em `cd94753` | leitura |
+|------|--------------------|--------------|---------|
+| `firebase-rules-deploy-ci` | `docs/FORKING.md:273-274` (o comando manual de publicação) | `docs/FORKING.md:315-316` | a PR #85 acrescentou o roteiro "Atualizar a partir do core" antes da §4 e empurrou o trecho; a âncora antiga já caía uma linha abaixo. Corrigida |
+| `firebase-rules-deploy-ci` | `docs/PRE-PRODUCTION.md:40-44` | o comando segue em `:43` | a PR #85 mexeu no arquivo a partir do §1.2; sem mudança |
+| `list-column-sorting` | `base.repository.ts:104-105` (ordem fixa por `createdAt` e id) | `:105-106` | deslocada em uma linha por `undo-delete`. Corrigida, junto com o risco "disputa `base.repository.ts` com `undo-delete`", que deixou de valer com o merge, e o Resumo, que esperava essa entrega |
+| `client-error-reporting` | "o `ROPA.md` pode precisar de uma linha" (Riscos) | a PR #85 mexeu na linha do `auditEvent` | sem âncora de linha; sem mudança |
+
+E uma referência que faltava: `firestore-data-migrations` promete, no último item do corte, que "o roteiro de atualização
+do fork manda rodar as pendentes". Esse roteiro não existia quando a spec foi escrita; a PR #85 o criou em
+`docs/FORKING.md:88-129`, e o `CHANGELOG.md:133-134` manda rodar os dois backfills à mão. A spec ganhou a linha em "O que
+já existe no repo" e `docs/FORKING.md` no `contends_on`, o que muda os [lotes](#lotes-paralelos).
+
+Leitura: **o mundo mudou embaixo das specs**; nenhum corte muda. **Deriva de corte: nenhuma**, porque nenhuma spec viva
+tem corte implementado. As derivas das cinco entregas da PR #85 estão escritas na "Conferência da entrega" de cada spec
+arquivada e resumidas em [Entregues](#entregues).
 
 ### Âncoras relidas em 2026-11-29 (23h), pós-PR #84
 
@@ -2896,10 +2953,56 @@ deles, então os vereditos herdados valem sem releitura, exceto os medidos abaix
 | 🟢 **Cliente Stripe criado fora do fluxo não tira o teste grátis** | `apps/api/(shared)/lib/billing.ts:48-65` (`isTrialEligible`): perfil sem `stripeCustomerId` é elegível sem consultar a Stripe | O `/review` aceitou como regra do plano ("por perfil e por cliente Stripe"), e o `PAYMENTS.md` documenta que outra conta da mesma pessoa ganha outro teste. Registrado para quem procurar; não é tarefa |
 | 🟢 **Sessão com teste volta `no_payment_required` e segue o caminho de pagamento aprovado** | `apps/api/(shared)/lib/billing-sync.ts:379` e `webhooks/payments/route.ts:117` só tratam `unpaid` como pendente | Confirmado por leitura no `/review`; o comportamento real da Stripe só se prova na sandbox, e o roteiro está no item 12 do `PRE-PRODUCTION.md` (`:818-840`). Soma à pendência 38 |
 
+### 🆕 Achados da PR #85 (2026-11-30)
+
+Conferidos em `main` (`cd94753`) nesta auditoria. A PR mexeu em 63 arquivos fora de teste. Entre os arquivos citados pelas
+linhas abertas das seções das PRs #81 a #84, ela só mexeu em `docs/ROPA.md` (na linha do `auditEvent`, não na do código de
+confirmação) e em `docs/FORKING.md` (o trecho do contato desceu); os vereditos abaixo foram remedidos um a um.
+
+**Medidos nesta auditoria:**
+
+| achado | veredito | evidência |
+|--------|----------|-----------|
+| 🟡 Exportar e excluir a conta bloqueados até confirmar o e-mail | **continua aberto** | `account/export/route.ts:9` e `account/deletion/route.ts:20` com `requireCommonPanelApi` |
+| 🟡 O temporizador do `input-otp` que sobrevive a `secondFactorChallenge.test.tsx` | **continua aberto** (tarefa direta `second-factor-test-timer`) | o arquivo não mudou desde `ce3f847`; o `afterEach` de `:150` só chama `cleanup` |
+| 🟡 A ROPA sem `emailVerificationCode` | **continua aberto** | `grep -c emailVerificationCode docs/ROPA.md` → 0 |
+| 🟢 Sem teto diário de envios do código; prazo e intervalo duplicados | **continuam abertos** | `apps/api/(shared)/lib/email-verification-code.ts:12-15`, só `VERIFICATION_CODE_SENDS_PER_HOUR` |
+| 🟢 A exclusão pelo admin não apaga o desafio do código | **continua aberto** | `users/[id]/route.ts` não cita `emailVerificationCode` |
+| 🟢 A `apps/app` valida `RESEND_*` sem enviar e-mail | **continua aberto** | `apps/app/env.ts:1` importa `@repo/email/keys` |
+| 🟢 `@repo/shared` usa `axios` e `@repo/internationalization` sem declarar | **continua aberto** | `packages/shared/package.json` não cita os dois |
+| 🟢 `FORKING.md` e `SETUP.md` divergem sobre o destino do formulário de contato | **continua aberto, âncora mudou** | `docs/FORKING.md:403-404` (entrega em `RESEND_FROM`, era `:360-361`), `:542` e `:652` dizem o mesmo; `:27` ainda diz que a `web` envia |
+| 🟢 O 404 de segmento carrega a home inteira | **continua aberto** | `apps/web/app/[locale]/(home)/page.tsx` chama `ensureSupportedLocale` só no `generateMetadata` (`:22`) |
+| 🟢 A região `sr-only` do paginador guarda o último anúncio | **continua aberto** | `packages/design-system/components/ui/table.tsx:483` |
+| 🟢 A app sem `NEXT_PUBLIC_API_URL` chama a própria origem | **continua aberto** | `apps/app/shared/lib/client.ts:4` com `as string` |
+| 🟢 Código cru do Firebase em `next dev` sem variáveis | **continua aberto** | `MOCK_CONFIG` em `packages/auth/client.ts:59`, devolvido em `:127` |
+| 🟡 `packages/auth/package.json:13` exporta `./client-ui` inexistente | **continua aberto** | o export segue e `packages/auth/client-ui.tsx` não existe |
+| 🟡 `apps/web` importa `@repo/auth` sem declarar | **continua aberto** | `apps/web/package.json` não cita `@repo/auth` |
+| 🟢 `docs/SECURITY.md:20` diz 64 arquivos de rota e 43 com guard | **continua aberto, ampliado** | o código tem agora **69** e **48** (a PR #85 somou `account/activity`, com `requireCommonPanelApi`, e `entities/[id]/restore`, com `requireOrganizationApi`); os 21 nus seguem os mesmos. P, só documento |
+| linhas com `logEvent(` fora de testes | **86**, eram 83 | as três novas vêm das rotas da PR #85 |
+| 🟢 O 404 do ícone em `/pt-br/-/icon.png` | **não medido** | pede a landing de pé |
+| 🟢 O `STATE.md` com `review: in-progress` depois do merge (PR #84) | **continua aberto** | a linha de `checkout-trial-promotion-codes` não mudou; a skill não deixa a auditoria editar o `STATE.md` além do `spec:` |
+
+**Novos (dos artefatos da PR #85):**
+
+| achado | onde | por que importa |
+|--------|------|-----------------|
+| 🟢 **O arquivamento pelo `--sync` não escreve no `CHANGELOG.md`** | `.claude/skills/spec-audit/SKILL.md:123-160` (§4.1); o passo 6 do `CHANGELOG.md` só existe no §4.2 (`:212`) | Registrado pelo `/review` de `core-versioning-fork-updates`, sem correção por decisão do orquestrador. Uma spec entregue que ninguém fechou e que o `--sync` arquivar some do changelog. Nesta rodada não aconteceu (nenhum arquivamento), mas o caminho existe. Tarefa direta P: o §4.1 chamar o passo 6 do §4.2 |
+| 🟢 **A checagem de fork depende do `name` literal `next-forge`** | `.claude/skills/spec-audit/SKILL.md:213`; `package.json:8` | Observação do `/test` de `core-versioning-fork-updates`: um fork que não trocou o `name` escreve no changelog do core, e um core que renomear o pacote faz o passo pular sem aviso. Sem ação agora |
+| 🟢 **Os cinco `STATE.md` da PR #85 têm `branch: -`** | `docs/features/{organization-event-notifications,undo-delete,unsaved-changes-guard,account-activity-history,core-versioning-fork-updates}/STATE.md` | A linha `review` de cada um registra os commits em `feat/cycle-backlog-2026-11-30`, mas o campo `branch` ficou vazio. Soma à E11 |
+| 🟢 **O `Sheet` do menu lateral no celular não fecha ao navegar** | registrado em `docs/features/unsaved-changes-guard/test/report.md:97-100` | Anterior à PR #85: tocar num item do menu com o formulário limpo também deixa o `Sheet` aberto depois de navegar. P, pede emulação de toque no `/test` |
+| 🟢 **O foco vai para o `body` quando o diálogo de "Sair sem salvar?" abre a partir de um item que some** | o "Minha conta" do `ProfileDropdown.tsx:83`, relatado no `/test` de `unsaved-changes-guard` | Ao fechar o diálogo, o foco não volta a um elemento visível. Afeta teclado e leitor de tela nesse caminho. P |
+
 ## Pendências vivas sem dono
 
 > A maior parte destas tem **casa versionada** em [`docs/PRE-PRODUCTION.md`](../../docs/PRE-PRODUCTION.md).
 >
+> Na auditoria de 2026-11-30 (pós-PR #85) as 38 linhas foram relidas, com veredito: **0 fechadas, 0 novas, 0
+> ampliadas.** A PR #85 não trouxe pendência de infra nova; o índice `involvedUserIds` + `createdAt` que
+> `account-activity-history` usa já estava na 1.2. Foram remedidas a 6 (404 e `[]`; a PR #85 entrou verde no merge), a 8
+> (as linhas com `logEvent(` fora de testes passaram a **86**), a 16 (**80** cabeças, com `feat/cycle-backlog-2026-11-30`
+> viva depois do merge) e a 32 (o alerta #1, `google_api_key`, segue `open`; `dependabot_security_updates`,
+> `secret_scanning_non_provider_patterns` e `secret_scanning_validity_checks` seguem `disabled`). Os índices e as rules (1 a
+> 4 e 18) não foram medidos: a auditoria não usa credencial de projeto. As demais mantêm o veredito escrito nelas.
 > Na auditoria das 23h de 2026-11-29 (pós-PR #84) as 38 linhas foram relidas, com veredito: **0 fechadas, 0 novas, 1
 > ampliada.** A 38 ganhou o roteiro de `checkout-trial-promotion-codes` (assinatura que nasce em teste, segundo teste
 > recusado e código promocional reduzindo o total), que a PR #84 pôs no item 12 (`PRE-PRODUCTION.md:665-666` no checklist,

@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [packages/design-system/components/ui/table.tsx, apps/api/(shared)/repositories/base.repository.ts, firestore.indexes.json]
 feature: -
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Ordenação por coluna nas listagens
@@ -21,8 +21,8 @@ updated: 2026-11-29
 > - **Por quê:** hoje toda listagem vem só pela mais recente; achar um registro pelo nome numa lista longa obriga a
 >   carregar página por página.
 > - **Status:** `deferred` · valor médio · esforço M · produto
-> - **Próximo passo:** adiada na triagem de 2026-11-29; volta à fila quando `undo-delete` estiver entregue e houver
->   decisão sobre `firestore-data-migrations`
+> - **Próximo passo:** adiada na triagem de 2026-11-29. A primeira condição para voltar já se cumpriu: `undo-delete`
+>   entrou em `main` pela PR #85 (2026-11-30). Falta a decisão sobre `firestore-data-migrations`
 
 ## Problema
 
@@ -33,7 +33,7 @@ fork, a falta se repete em toda listagem de produto.
 
 ## O que já existe no repo
 
-- `apps/api/(shared)/repositories/base.repository.ts:104-105`: a paginação por cursor ordena fixo por `createdAt`
+- `apps/api/(shared)/repositories/base.repository.ts:105-106`: a paginação por cursor ordena fixo por `createdAt`
   desc e id.
 - `packages/design-system/components/ui/table.tsx:52-62`: as props do `Table` não têm ordenação; desde a PR #79 ele é
   HTML próprio, sem o `sorter` do antd.
@@ -89,7 +89,8 @@ Esta spec trata o caso geral no recurso de referência; a coluna do admin pode s
 - Ordenação por texto no Firestore diferencia maiúsculas e acentos ("Ágata" vem depois de "Zeca"). Ordenar certo pede
   um campo normalizado gravado junto, o que mexe no mapper e exige preencher os documentos existentes.
 - Cada índice novo é passo de deploy do fork; esquecer quebra a listagem em produção com erro de índice.
-- Disputa `base.repository.ts` com `undo-delete`: as duas não rodam em paralelo.
+- Mexe em `base.repository.ts`, que `undo-delete` alterou na PR #85 (`findByIdIncludingDeleted` e `restore`). A
+  disputa de arquivo acabou com o merge; o `/analyze` desta spec parte do repositório base já com os dois métodos.
 
 ## Sinais de pronto
 

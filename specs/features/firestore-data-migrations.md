@@ -8,9 +8,9 @@ audience: dx
 area: [apps/api, docs]
 mode: ambos
 depends_on: []
-contends_on: [apps/api/package.json]
+contends_on: [apps/api/package.json, docs/FORKING.md]
 feature: -
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Migrações de dados versionadas para o Firestore
@@ -37,6 +37,8 @@ entrega que mude a forma de um documento vai repetir o problema em forks com usu
 - `apps/api/scripts/emulatorTarget.mjs:26-37`: a trava que impede o seed de rodar fora do emulador; mostra que o repo já
   tem o hábito de proteger script perigoso.
 - `apps/api/scripts/seed-emulator.mjs` e `create-dev-admin.mjs`: scripts com credencial do Admin SDK.
+- `docs/FORKING.md:88-129` ("Atualizar a partir do core") e `CHANGELOG.md:133-134`: desde a PR #85 o fork tem roteiro
+  de atualização, e o changelog manda rodar os dois backfills à mão. É esse roteiro que o último item do corte altera.
 - **Lacuna:** nenhum registro de migração aplicada, nenhuma convenção de nome e ordem, nenhuma simulação padrão.
 
 ## Evidência de mercado

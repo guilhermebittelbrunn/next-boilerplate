@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [docs/PRE-PRODUCTION.md, docs/FORKING.md]
 feature: -
-updated: 2026-11-29
+updated: 2026-11-30
 ---
 
 # Publicar regras e índices do Firebase pelo CI, opt-in
@@ -36,7 +36,7 @@ o repositório diz ter e o projeto não tem.
 - `firebase.json:2-8`: aponta para os três arquivos.
 - `docs/PRE-PRODUCTION.md:40-44`: publicação manual com `firebase-tools deploy --only firestore:rules,firestore:indexes`,
   sem `storage`.
-- `docs/SECURITY.md:82-83` e `docs/FORKING.md:273-274`: o mesmo comando manual.
+- `docs/SECURITY.md:82-83` e `docs/FORKING.md:315-316`: o mesmo comando manual.
 - `.github/workflows/ci.yml:19-53`: o job `verify` já roda os testes de regras no emulador.
 - `.github/workflows/ci.yml:11-12`: o workflow tem `permissions: contents: read`, sem identidade no Google Cloud.
 - **Lacuna:** nenhum job publica, e nenhum passo compara o que está no projeto com o que está no repositório.

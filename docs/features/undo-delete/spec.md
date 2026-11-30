@@ -20,8 +20,8 @@ updated: 2026-11-30
 >   registro volta como estava.
 > - **Por quê:** a exclusão errada hoje é definitiva para quem usa, mesmo o banco guardando o registro; e o `entity`
 >   é o molde que todo fork copia, então o padrão se espalha para todos os recursos do produto.
-> - **Status:** `done` (2026-11-30, fechada na branch, aguardando merge) · valor médio · esforço P · produto
-> - **Próximo passo:** nenhum; o `/spec --sync` confirma o merge
+> - **Status:** `done` (2026-11-30, em `main` pela PR #85, `cd94753`) · valor médio · esforço P · produto
+> - **Próximo passo:** nenhum
 
 ## Problema
 
@@ -125,4 +125,4 @@ que não muda o que ele promete.
 
 **Branch:** `guilhermebittelbrunn/claude-cycle-sequential-specs`, ainda sem commits da feature.
 
-**PR:** pendente de merge.
+**PR:** PR #85 (`feat/cycle-backlog-2026-11-30` → `main`), mergeada em 2026-11-30 às 14:38 UTC como `cd94753`; CI do merge verde nos seis jobs (`gh run 46441304314`).
