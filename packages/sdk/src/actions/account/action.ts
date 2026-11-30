@@ -1,6 +1,7 @@
 import type { Client } from "../../client/index";
 import type { Response } from "../../client/type";
 import type {
+    AccountActivityItemDTO,
     AccountConfirmation,
     AccountDataExportDTO,
     AccountDTO,
@@ -17,6 +18,8 @@ import type {
     ChangePasswordRequest,
     DeleteAccountRequest,
     OnboardingStateDTO,
+    PageDTO,
+    PageQuery,
     SetPasswordRequest,
     SignInMethodLinkedRequest,
     UpdateAccountRequest,
@@ -171,6 +174,23 @@ export default class AccountActions {
         >({
             url: "/account/sessions",
             method: "GET",
+        });
+
+        return data.data;
+    }
+
+    async listActivity(
+        query?: PageQuery
+    ): Promise<PageDTO<AccountActivityItemDTO>> {
+        const { data } = await this.client.request<
+            Response<PageDTO<AccountActivityItemDTO>>
+        >({
+            url: "/account/activity",
+            method: "GET",
+            params: {
+                ...(query?.limit ? { limit: query.limit } : {}),
+                ...(query?.cursor ? { cursor: query.cursor } : {}),
+            },
         });
 
         return data.data;

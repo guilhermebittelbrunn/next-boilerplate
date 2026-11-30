@@ -1,3 +1,4 @@
+import type { AuditAction } from "../audit/audit";
 import type { EntityDTO } from "../entity/entity";
 import type { NotificationDTO } from "../notification/notification";
 import type { OrganizationMembershipDTO } from "../organization/organization";
@@ -81,6 +82,18 @@ export type AccountSessionDTO = {
 };
 
 export type AccountOtherSessionsRevoked = { revoked: number };
+
+/**
+ * One event of the caller's own account trail. Who acted is reduced to a role, so no
+ * label, uid or document id of anyone else reaches the account holder.
+ */
+export type AccountActivityItemDTO = {
+    /** Opaque and stable per event; not a document id. */
+    id: string;
+    action: AuditAction;
+    actorRole: "self" | "operator";
+    createdAt: string;
+};
 
 /** `available` is false while the deployment has no second factor key: the panel stays hidden. */
 export type AccountSecondFactorStatusDTO = {
