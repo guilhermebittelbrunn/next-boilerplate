@@ -56,6 +56,11 @@ export const emailVerificationTranslations = {
             resendInMinutes: "Reenviar em {minutes} min",
             sent: "Enviamos um código novo.",
             signOut: "Sair e usar outro e-mail",
+            dataRights: {
+                toggle: "Exportar dados ou excluir a conta",
+                description:
+                    "Você pode levar seus dados ou excluir a conta mesmo sem confirmar o e-mail.",
+            },
             loadError: "Não foi possível carregar a confirmação.",
             validation: {
                 length: "Digite os 6 dígitos.",
@@ -119,6 +124,11 @@ export const emailVerificationTranslations = {
             resendInMinutes: "Resend in {minutes} min",
             sent: "We sent a new code.",
             signOut: "Sign out and use another email",
+            dataRights: {
+                toggle: "Export data or delete the account",
+                description:
+                    "You can take your data or delete the account without confirming your email.",
+            },
             loadError: "Could not load the confirmation.",
             validation: {
                 length: "Enter the 6 digits.",
@@ -182,6 +192,11 @@ export const emailVerificationTranslations = {
             resendInMinutes: "Reenviar en {minutes} min",
             sent: "Enviamos un código nuevo.",
             signOut: "Salir y usar otro correo",
+            dataRights: {
+                toggle: "Exportar datos o eliminar la cuenta",
+                description:
+                    "Puedes llevarte tus datos o eliminar la cuenta sin confirmar el correo.",
+            },
             loadError: "No se pudo cargar la confirmación.",
             validation: {
                 length: "Escribe los 6 dígitos.",

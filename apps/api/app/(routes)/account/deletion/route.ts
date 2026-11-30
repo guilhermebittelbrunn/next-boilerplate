@@ -4,6 +4,7 @@ import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { runAccountErasure } from "@/(shared)/lib/account-erasure";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
 import { hasPasswordProvider } from "@/(shared)/lib/auth-providers";
+import { requiresEmailCodeVerification } from "@/(shared)/lib/email-verification-code";
 import {
     IdentityToolkitError,
     identitySignInWithPassword,
@@ -15,9 +16,9 @@ import {
     statusForAuthErrorCode,
 } from "@/(shared)/lib/toolkit-error-codes";
 import { parseDeleteAccount } from "@/(shared)/validation/account.schema";
-import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
+import { requireAccountDataRightsApi } from "@/app/(guards)/common-panel";
 
-export const POST = requireCommonPanelApi(async (req, ctx) => {
+export const POST = requireAccountDataRightsApi(async (req, ctx) => {
     // The erasure destroys the subject's records but signs off with the actor's Firebase
     // account, so the two have to be the same person. Nothing reaches here with them
     // apart, and that is the point: this refuses instead of erasing if it ever changes.
@@ -82,11 +83,21 @@ export const POST = requireCommonPanelApi(async (req, ctx) => {
         throw error;
     }
 
+    // Invitations are addressed to an e-mail; an account that never proved it owns that
+    // address must not be able to wipe someone else's pending invitations by deleting itself.
+    const invitationEmail = requiresEmailCodeVerification({
+        email,
+        emailVerified: ctx.user.emailVerified,
+        type: ctx.subjectProfile.type,
+    })
+        ? null
+        : email;
+
     const requestId = requestIdFrom(req);
     const report = await runAccountErasure({
         profile: ctx.subjectProfile,
         uid: ctx.user.uid,
-        email,
+        email: invitationEmail,
         requestId,
     });
 

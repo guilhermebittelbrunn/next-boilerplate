@@ -4,9 +4,9 @@ import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { buildAccountDataExport } from "@/(shared)/lib/account-export";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
-import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
+import { requireAccountDataRightsApi } from "@/app/(guards)/common-panel";
 
-export const GET = requireCommonPanelApi(async (req, ctx) => {
+export const GET = requireAccountDataRightsApi(async (req, ctx) => {
     // Impersonation stays read-only, and a read is normally allowed — but producing one
     // file with the whole dossier is extraction, not support.
     if (ctx.authRequest.isImpersonating) {

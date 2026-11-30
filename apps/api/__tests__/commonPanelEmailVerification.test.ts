@@ -32,9 +32,11 @@ vi.mock("@/(shared)/repositories/user.repository", () => ({
     },
 }));
 
-const { requireCommonPanelApi, requireOwnAccountApi } = await import(
-    "@/app/(guards)/common-panel"
-);
+const {
+    requireAccountDataRightsApi,
+    requireCommonPanelApi,
+    requireOwnAccountApi,
+} = await import("@/app/(guards)/common-panel");
 
 const ADMIN_UID = "admin-1";
 const OWNER_UID = "common-7";
@@ -66,8 +68,8 @@ function asOwner(method = "GET") {
     });
 }
 
-function asImpersonatingAdmin() {
-    return request("GET", {
+function asImpersonatingAdmin(method = "GET") {
+    return request(method, {
         [AUTH_REQUEST_HEADER.USER_ID]: ADMIN_UID,
         [AUTH_REQUEST_HEADER.USER_ROLE]: UserRoleLevel.ADMIN,
         [AUTH_REQUEST_HEADER.REQUEST_ROLE]: UserRoleLevel.COMMON,
@@ -188,5 +190,81 @@ describe("common panel guard and the email verification code", () => {
         expect(await response.json()).toEqual({
             error: { code: "AUTH_EMAIL_VERIFICATION_REQUIRED" },
         });
+    });
+});
+
+describe("data rights guard and the email verification code", () => {
+    it("lets the unconfirmed common account reach export and erasure while email is on", async () => {
+        enableEmail();
+        resolveApiActorMock.mockResolvedValue(actor(OWNER_UID, false));
+        const handler = okHandler();
+
+        const response = await requireAccountDataRightsApi(handler)(
+            asOwner("POST")
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(handler).toHaveBeenCalled();
+        expect(recordUserActivityMock).toHaveBeenCalled();
+    });
+
+    it("keeps the common panel guard refusing that same account", async () => {
+        enableEmail();
+        resolveApiActorMock.mockResolvedValue(actor(OWNER_UID, false));
+        const handler = okHandler();
+
+        const response = await requireCommonPanelApi(handler)(asOwner("POST"));
+
+        expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+        expect(await response.json()).toEqual({
+            error: { code: "AUTH_EMAIL_VERIFICATION_REQUIRED" },
+        });
+        expect(handler).not.toHaveBeenCalled();
+    });
+
+    it("still refuses an admin on their own account", async () => {
+        enableEmail();
+        resolveApiActorMock.mockResolvedValue(actor(ADMIN_UID, true));
+        const handler = okHandler();
+
+        const response = await requireAccountDataRightsApi(handler)(
+            asOwnAdmin()
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+        expect(await response.json()).toEqual({
+            error: { code: "COMMON_PANEL_FORBIDDEN" },
+        });
+        expect(handler).not.toHaveBeenCalled();
+    });
+
+    it("still refuses a request without credentials", async () => {
+        enableEmail();
+        resolveApiActorMock.mockResolvedValue(null);
+        const handler = okHandler();
+
+        const response = await requireAccountDataRightsApi(handler)(asOwner());
+
+        expect(response.status).toBe(HTTP_STATUS.UNAUTHORIZED);
+        expect(await response.json()).toEqual({
+            error: { code: "AUTH_INVALID_TOKEN" },
+        });
+        expect(handler).not.toHaveBeenCalled();
+    });
+
+    it("still refuses a write under impersonation", async () => {
+        enableEmail();
+        resolveApiActorMock.mockResolvedValue(actor(ADMIN_UID, true));
+        const handler = okHandler();
+
+        const response = await requireAccountDataRightsApi(handler)(
+            asImpersonatingAdmin("POST")
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+        expect(await response.json()).toEqual({
+            error: { code: "AUTH_REQUEST_IMPERSONATION_READ_ONLY" },
+        });
+        expect(handler).not.toHaveBeenCalled();
     });
 });

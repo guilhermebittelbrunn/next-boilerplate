@@ -20,8 +20,8 @@ updated: 2026-11-30
 >   ela foi removida, ela virou dona, alguém saiu.
 > - **Por quê:** hoje o sino só fala de cobrança e boas-vindas; num fork sem assinatura ele quase nunca acende, e
 >   quem convida alguém não fica sabendo quando a pessoa entrou.
-> - **Status:** `done` · valor médio · esforço P · produto. Fechada na branch da feature, aguardando merge.
-> - **Próximo passo:** nenhum nesta spec. O `/spec --sync` confirma o merge e o CI.
+> - **Status:** `done` · valor médio · esforço P · produto. Em `main` desde a PR #85 (`cd94753`, 2026-11-30).
+> - **Próximo passo:** nenhum.
 
 ## Problema
 
@@ -133,4 +133,4 @@ gravada continua só com o id, como a triagem decidiu.
 **Infra:** nenhuma pendência nova. Os índices de `notification` e o TTL de `expiresAt`, herdados de
 `in-app-notifications`, seguem no `docs/PRE-PRODUCTION.md`.
 
-**Branch:** `guilhermebittelbrunn/claude-cycle-sequential-specs`. PR: pendente de merge.
+**Branch:** `guilhermebittelbrunn/claude-cycle-sequential-specs`. PR: PR #85 (`feat/cycle-backlog-2026-11-30` → `main`), mergeada em 2026-11-30 às 14:38 UTC como `cd94753`; CI do merge verde nos seis jobs (`gh run 46441304314`).

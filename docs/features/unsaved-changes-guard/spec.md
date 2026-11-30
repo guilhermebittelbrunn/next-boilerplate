@@ -20,8 +20,8 @@ updated: 2026-11-30
 >   vai perder as alterações, e escolhe ficar ou sair.
 > - **Por quê:** hoje um clique no menu lateral no meio de uma edição descarta tudo sem aviso; é perda de trabalho
 >   da pessoa, e todo formulário do fork herda o problema.
-> - **Status:** `done` (2026-11-30, fechada na branch, aguardando merge) · valor médio · esforço P · produto
-> - **Próximo passo:** nenhum; o `/spec --sync` confirma o merge
+> - **Status:** `done` (2026-11-30, em `main` pela PR #85, `cd94753`) · valor médio · esforço P · produto
+> - **Próximo passo:** nenhum
 
 ## Problema
 
@@ -131,4 +131,4 @@ quando o diálogo abre a partir de um item que some ao fechar, como o "Minha con
 
 **Branch:** `guilhermebittelbrunn/claude-cycle-sequential-specs`, ainda sem commits da feature.
 
-**PR:** pendente de merge.
+**PR:** PR #85 (`feat/cycle-backlog-2026-11-30` → `main`), mergeada em 2026-11-30 às 14:38 UTC como `cd94753`; CI do merge verde nos seis jobs (`gh run 46441304314`).

@@ -3,7 +3,7 @@ import { AuditAction, UserType } from "@repo/sdk/src/types";
 import { AUTH_REQUEST_HEADER } from "@repo/shared/utils/helpers/auth-request-headers";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import type { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
     resolveApiActorMock,
@@ -380,5 +380,65 @@ describe("POST /account/deletion — admin sem personificação", () => {
         expect(await codeOf(response)).toBe("COMMON_PANEL_FORBIDDEN");
         expect(signInWithPasswordMock).not.toHaveBeenCalled();
         expect(runAccountErasureMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("POST /account/deletion — envio de e-mail ligado", () => {
+    beforeEach(() => {
+        vi.stubEnv("RESEND_FROM", "qa@example.com");
+        vi.stubEnv("RESEND_TOKEN", "re_placeholder");
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    function actorWith(emailVerified: boolean) {
+        resolveApiActorMock.mockResolvedValue({
+            uid: OWNER_UID,
+            email: OWNER_EMAIL,
+            emailVerified,
+            providerData: PASSWORD_PROVIDER,
+        });
+    }
+
+    /** Whoever never proved the address is theirs must not wipe invitations sent to it. */
+    it("exclui a conta não confirmada sem varrer os convites do endereço", async () => {
+        actorWith(false);
+
+        const response = await deleteAccount(request(VALID_BODY));
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(signInWithPasswordMock).toHaveBeenCalledWith(
+            OWNER_EMAIL,
+            VALID_BODY.currentPassword
+        );
+        expect(runAccountErasureMock).toHaveBeenCalledWith(
+            expect.objectContaining({ uid: OWNER_UID, email: null })
+        );
+    });
+
+    it("não apaga nada da conta não confirmada quando a senha não confere", async () => {
+        actorWith(false);
+        signInWithPasswordMock.mockRejectedValue(
+            new FakeIdentityToolkitError("INVALID_LOGIN_CREDENTIALS")
+        );
+
+        const response = await deleteAccount(request(VALID_BODY));
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(await codeOf(response)).toBe("ACCOUNT_CURRENT_PASSWORD_INVALID");
+        expect(runAccountErasureMock).not.toHaveBeenCalled();
+    });
+
+    it("mantém a varredura de convites para a conta confirmada", async () => {
+        actorWith(true);
+
+        const response = await deleteAccount(request(VALID_BODY));
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(runAccountErasureMock).toHaveBeenCalledWith(
+            expect.objectContaining({ email: OWNER_EMAIL })
+        );
     });
 });

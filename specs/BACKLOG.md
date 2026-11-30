@@ -5,18 +5,19 @@ abre com um bloco **Resumo** (o quê, por quê, status e próximo passo). Como a
 A evidência por trás desta fila (conferência de entregas, gates, achados, deriva) está no
 [registro de auditoria](reference/AUDIT.md).
 
-**Situação em 2026-11-29 (auditoria das 23h, pós-PR #84):** 0 `approved` · 4 `proposed` · 0 `in-progress` · 1
-`deferred` · 0 `rejected` · 48 entregues, mais `organization-event-notifications`, `undo-delete`, `unsaved-changes-guard`, `account-activity-history` e `core-versioning-fork-updates` fechadas na branch e aguardando merge. A PR #84 levou `checkout-trial-promotion-codes` para `main` (`554d832`) com o
-CI verde no SHA de merge, e a spec, que já vinha fechada na branch, saiu do "aguardando merge". Nenhuma spec viva tem
-parte do corte no código. A primeira descoberta do dia trouxe 10 specs; você triou as 10 e removeu quatro (cobrança por
-organização, várias organizações por pessoa, desafio anti-bot no cadastro e segundo fator obrigatório para admin, que
-não voltam sem pedido seu). A segunda, focada no que a pessoa usuária final sente, trouxe 6 specs `produto`, triadas no
-mesmo dia. O que as duas avaliaram e descartaram está no [`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
+**Situação em 2026-11-30 (auditoria do meio-dia, pós-PR #85):** 0 `approved` · 4 `proposed` · 0 `in-progress` · 1
+`deferred` · 0 `rejected` · 53 entregues. A PR #85 levou para `main` (`cd94753`) as cinco specs que estavam fechadas na
+branch: `organization-event-notifications`, `undo-delete`, `unsaved-changes-guard`, `account-activity-history` e
+`core-versioning-fork-updates`. O CI passou nos seis jobs no SHA de merge, e o código das cinco foi reconferido em `main`.
+Nenhuma spec viva tem parte do corte no código. As duas descobertas de 2026-11-29 e o que elas descartaram estão no
+[`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
 
 ## Ordem recomendada
 
-Só specs `approved`, em ordem de valor contra esforço. A fila está vazia: `core-versioning-fork-updates`, a última,
-foi fechada na branch e aguarda merge. A próxima sai da triagem das `proposed` abaixo.
+Só specs `approved`, em ordem de valor contra esforço. A fila está vazia desde a PR #85. A próxima sai da triagem das
+`proposed` abaixo; se você aprovar uma só, a recomendação é `client-error-reporting` (P, sem serviço novo, liga ao coletor
+que já existe), e depois `firebase-rules-deploy-ci`. O porquê está no
+[`AUDIT.md`](reference/AUDIT.md#ordem-recomendada).
 
 ## Aguardando triagem
 
@@ -34,8 +35,8 @@ Nenhuma.
 ## Adiadas
 
 - [`list-column-sorting`](features/list-column-sorting.md): ordenar a listagem inteira pelo cabeçalho da coluna. Esforço
-  M (índice por campo e campo normalizado com preenchimento dos documentos), disputa o repositório base com
-  `undo-delete`, e o preenchimento combina com `firestore-data-migrations`.
+  M (índice por campo e campo normalizado com preenchimento dos documentos). Das duas condições para voltar, uma se
+  cumpriu (`undo-delete` entrou em `main`); falta decidir `firestore-data-migrations`, que faria o preenchimento.
 
 ## Rejeitadas
 
@@ -60,19 +61,22 @@ O que sobrou da segunda leva é o próximo trabalho, sem aprovação nem infra:
    formulário de contato; não renderizar a home no 404 da landing; limpar o último anúncio do paginador.
 6. Pequenas, P cada: o 404 de um ícone que a landing pede num caminho errado; a app sem a URL da API chamando a si
    mesma; o código cru do Firebase no aviso de login em `next dev` sem as variáveis.
+7. Pequena, P, nova: o `/spec --sync`, quando arquiva uma spec entregue que ninguém fechou, não escreve a linha dela no
+   `CHANGELOG.md`.
 
-O item 1 é direito do titular e é o primeiro da fila. Todos foram reconferidos em `main` (`554d832`) e seguem
-abertos; a PR #84 não mexeu em nenhum dos arquivos deles. A evidência de cada item está nos
-[achados da PR #81](reference/AUDIT.md#-achados-da-pr-81-2026-11-28), nos
-[achados da PR #83](reference/AUDIT.md#-achados-da-pr-83-2026-11-29) e nos
-[achados da PR #84](reference/AUDIT.md#-achados-da-pr-84-2026-11-29).
+O item 1 é direito do titular e é o primeiro da fila; sem spec aprovada, é por ele que uma rodada autônoma começa. Os
+itens 1 a 6 foram reconferidos em `main` (`cd94753`) e seguem abertos. Dos arquivos deles, a PR #85 só mexeu no
+`docs/ROPA.md` (em outra linha) e no `docs/FORKING.md` (o trecho do contato mudou de lugar e segue divergente). A
+evidência está nos achados das PRs [#81](reference/AUDIT.md#-achados-da-pr-81-2026-11-28),
+[#83](reference/AUDIT.md#-achados-da-pr-83-2026-11-29), [#84](reference/AUDIT.md#-achados-da-pr-84-2026-11-29) e
+[#85](reference/AUDIT.md#-achados-da-pr-85-2026-11-30).
 
 ## Precisam de decisão
 
-1. As quatro `proposed` seguem esperando a sua decisão quando a fila aprovada esvaziar.
+1. As quatro `proposed` esperam a sua triagem. Sem nenhuma `approved`, o `/cycle` só roda tarefas diretas.
 
-2. `core-versioning-fork-updates` está fechada na branch. Depois do merge, crie a tag `v1.0.0` no commit de merge e
-   publique só a tag (o roteiro está no cabeçalho do `CHANGELOG.md`): o ciclo não cria tag nem faz push.
+2. A tag `v1.0.0` ainda não existe: `git tag` e o remoto não têm nenhuma. Crie no commit de merge da PR #85 e publique
+   só a tag (`git tag -a v1.0.0 cd94753 -m "v1.0.0"` e `git push origin v1.0.0`). O ciclo não cria tag nem faz push.
 
 As decisões estacionadas seguem no [`AUDIT.md`](reference/AUDIT.md#decisões-estacionadas-51).
 
@@ -131,11 +135,11 @@ As decisões estacionadas seguem no [`AUDIT.md`](reference/AUDIT.md#decisões-es
 | `one-time-purchase` | 2026-11-29 (PR #82; saiu do adiamento por pedido direto seu nesta rodada; a E22 foi resolvida pela recomendação: o estorno total retira o acesso; entra em modo degradado, sem efeito até haver preço avulso no Dashboard da Stripe) | [spec](../docs/features/one-time-purchase/spec.md) |
 | `checkout-return-sync` | 2026-11-29 (PR #83) | [spec](../docs/features/checkout-return-sync/spec.md) |
 | `checkout-trial-promotion-codes` | 2026-11-29 (PR #84) | [spec](../docs/features/checkout-trial-promotion-codes/spec.md) |
-| `organization-event-notifications` | 2026-11-30 (aguardando merge) | [spec](../docs/features/organization-event-notifications/spec.md) |
-| `undo-delete` | 2026-11-30 (aguardando merge) | [spec](../docs/features/undo-delete/spec.md) |
-| `unsaved-changes-guard` | 2026-11-30 (aguardando merge) | [spec](../docs/features/unsaved-changes-guard/spec.md) |
-| `account-activity-history` | 2026-11-30 (aguardando merge) | [spec](../docs/features/account-activity-history/spec.md) |
-| `core-versioning-fork-updates` | 2026-11-30 (aguardando merge) | [spec](../docs/features/core-versioning-fork-updates/spec.md) |
+| `organization-event-notifications` | 2026-11-30 (PR #85) | [spec](../docs/features/organization-event-notifications/spec.md) |
+| `undo-delete` | 2026-11-30 (PR #85) | [spec](../docs/features/undo-delete/spec.md) |
+| `unsaved-changes-guard` | 2026-11-30 (PR #85) | [spec](../docs/features/unsaved-changes-guard/spec.md) |
+| `account-activity-history` | 2026-11-30 (PR #85) | [spec](../docs/features/account-activity-history/spec.md) |
+| `core-versioning-fork-updates` | 2026-11-30 (PR #85) | [spec](../docs/features/core-versioning-fork-updates/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
@@ -145,4 +149,4 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 ---
 
 `approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 53. Última
-auditoria: 2026-11-29 (23h), pós-PR #84, no [registro de auditoria](reference/AUDIT.md).
+auditoria: 2026-11-30 (meio-dia), pós-PR #85, no [registro de auditoria](reference/AUDIT.md).

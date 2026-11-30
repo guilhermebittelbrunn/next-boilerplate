@@ -20,8 +20,8 @@ updated: 2026-11-30
 >   trazer as mudanças do core sem adivinhar o que mudou.
 > - **Por quê:** o repositório existe para gerar vários forks, e hoje o fork não tem como saber de qual versão partiu
 >   nem o que chegou depois.
-> - **Status:** `done` (fechada na branch em 2026-11-30, aguardando merge) · valor alto · esforço M · dx · feature [`core-versioning-fork-updates`](STATE.md)
-> - **Próximo passo:** merge da PR; depois dele, criar a tag `v1.0.0` no commit de merge (passo manual, ver "Conferência da entrega")
+> - **Status:** `done` (2026-11-30, em `main` pela PR #85, `cd94753`) · valor alto · esforço M · dx · feature [`core-versioning-fork-updates`](STATE.md)
+> - **Próximo passo:** criar a tag `v1.0.0` em `cd94753` e publicar só a tag (passo manual, ver "Conferência da entrega"); medido em 2026-11-30, a tag ainda não existe
 
 ## Problema
 
@@ -127,4 +127,4 @@ Conferida em 2026-11-30 no working tree da branch, no fechamento (`/spec --close
 - **Pendência de infra:** nenhuma.
 - **Branch:** `guilhermebittelbrunn/claude-cycle-sequential-specs`. O `/review` propôs renomear para
   `chore/core-versioning-fork-updates`, porque o nome atual não passa no padrão do repo.
-- **PR:** pendente de merge.
+- **PR:** PR #85 (`feat/cycle-backlog-2026-11-30` → `main`), mergeada em 2026-11-30 às 14:38 UTC como `cd94753`; CI do merge verde nos seis jobs (`gh run 46441304314`).

@@ -20,8 +20,8 @@ updated: 2026-11-30
 >   segundo fator ligado, sessões encerradas, convite aceito, assinatura iniciada ou cancelada.
 > - **Por quê:** hoje só o admin vê essa trilha; a pessoa não tem como conferir se foi ela quem trocou a senha ou
 >   saiu da organização, e precisa abrir chamado ou baixar a exportação de dados para descobrir.
-> - **Status:** `done` · valor médio · esforço P · produto
-> - **Próximo passo:** merge da PR; o `/spec --sync` seguinte confirma o merge e o CI
+> - **Status:** `done` (2026-11-30, em `main` pela PR #85, `cd94753`) · valor médio · esforço P · produto
+> - **Próximo passo:** nenhum no código; o índice `involvedUserIds` + `createdAt` segue no `docs/PRE-PRODUCTION.md` §1.2
 
 ## Problema
 
@@ -151,4 +151,4 @@ e listado no `docs/PRE-PRODUCTION.md` §1.2, que agora cita também o bloco "Ati
 
 **Branch:** `guilhermebittelbrunn/claude-cycle-sequential-specs`, ainda sem commits da feature.
 
-**PR:** pendente de merge.
+**PR:** PR #85 (`feat/cycle-backlog-2026-11-30` → `main`), mergeada em 2026-11-30 às 14:38 UTC como `cd94753`; CI do merge verde nos seis jobs (`gh run 46441304314`).

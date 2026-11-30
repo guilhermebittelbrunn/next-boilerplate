@@ -4,7 +4,7 @@ import { AuditAction, AuditTargetType, UserType } from "@repo/sdk/src/types";
 import { AUTH_REQUEST_HEADER } from "@repo/shared/utils/helpers/auth-request-headers";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import type { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
     resolveApiActorMock,
@@ -669,5 +669,30 @@ describe("GET /account/export — compras avulsas", () => {
             truncated: false,
         });
         expect(payload.account.purchaseAccess).toEqual(purchaseAccess);
+    });
+});
+
+describe("GET /account/export — conta que não confirmou o e-mail", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("entrega o arquivo mesmo com o envio de e-mail ligado", async () => {
+        vi.stubEnv("RESEND_FROM", "qa@example.com");
+        vi.stubEnv("RESEND_TOKEN", "re_placeholder");
+        resolveApiActorMock.mockResolvedValue({
+            uid: OWNER_UID,
+            email: OWNER_EMAIL,
+            emailVerified: false,
+        });
+
+        const response = await exportData(request());
+        const payload = await payloadOf(response);
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(payload.subject).toEqual({
+            profileId: "profile-1",
+            uid: OWNER_UID,
+        });
     });
 });

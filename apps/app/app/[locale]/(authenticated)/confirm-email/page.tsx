@@ -16,6 +16,7 @@ import {
 } from "@/shared/lib/emailVerification";
 import { queryKeys } from "@/shared/lib/queryKeys";
 import { ConfirmEmailClient } from "./(components)/ConfirmEmailClient";
+import { ConfirmEmailDataRights } from "./(components)/ConfirmEmailDataRights";
 
 type ConfirmEmailPageProps = {
     readonly params: Promise<{ locale: string }>;
@@ -69,6 +70,7 @@ export default async function ConfirmEmailPage({
     return (
         <HydrationBoundary state={dehydrate(queryClient)}>
             <ConfirmEmailClient
+                dataRights={<ConfirmEmailDataRights />}
                 destination={destination}
                 maskedEmail={maskEmail(sessionUser.email)}
             />
