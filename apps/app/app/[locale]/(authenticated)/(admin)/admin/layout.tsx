@@ -12,6 +12,7 @@ import { resolveSidebarDefaultOpen } from "@/lib/server/sidebarState";
 import Navbar from "@/shared/components/ui/Navbar";
 import { isImpersonatingSnapshot } from "@/shared/lib/panelState";
 import { panelTitleTemplate } from "@/shared/lib/panelTitles";
+import { UnsavedChangesProvider } from "@/shared/providers/UnsavedChangesProvider";
 import { SidebarAdmin } from "./sidebar";
 
 type AppLayoutProperties = {
@@ -48,10 +49,12 @@ const AppLayout = async ({ children, params }: AppLayoutProperties) => {
 
     return (
         <SidebarProvider defaultOpen={await resolveSidebarDefaultOpen()}>
-            <SidebarAdmin>
-                <Navbar accountPath="/admin/account" />
-                {children}
-            </SidebarAdmin>
+            <UnsavedChangesProvider>
+                <SidebarAdmin>
+                    <Navbar accountPath="/admin/account" />
+                    {children}
+                </SidebarAdmin>
+            </UnsavedChangesProvider>
         </SidebarProvider>
     );
 };

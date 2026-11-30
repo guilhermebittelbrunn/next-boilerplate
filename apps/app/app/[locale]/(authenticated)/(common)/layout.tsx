@@ -15,6 +15,7 @@ import { EmailNotVerifiedNotice } from "@/shared/components/ui/EmailNotVerifiedN
 import Navbar from "@/shared/components/ui/Navbar";
 import { isImpersonatingSnapshot } from "@/shared/lib/panelState";
 import { panelTitleTemplate } from "@/shared/lib/panelTitles";
+import { UnsavedChangesProvider } from "@/shared/providers/UnsavedChangesProvider";
 import { SidebarCommon } from "./sidebar";
 
 type AppLayoutProperties = {
@@ -69,11 +70,13 @@ const AppLayout = async ({ children, params }: AppLayoutProperties) => {
 
     return (
         <SidebarProvider defaultOpen={await resolveSidebarDefaultOpen()}>
-            <SidebarCommon>
-                <Navbar notifications={<NotificationsBell />} />
-                <EmailNotVerifiedNotice />
-                {children}
-            </SidebarCommon>
+            <UnsavedChangesProvider>
+                <SidebarCommon>
+                    <Navbar notifications={<NotificationsBell />} />
+                    <EmailNotVerifiedNotice />
+                    {children}
+                </SidebarCommon>
+            </UnsavedChangesProvider>
         </SidebarProvider>
     );
 };
