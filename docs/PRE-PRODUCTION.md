@@ -1035,8 +1035,8 @@ O cadastro também fica sem trava. `POST /auth/sign-up` cria a conta pelo Admin 
 limite do Firebase de 100 contas por hora por IP (esse limite vale para a criação pelo cliente). Sem
 `ARCJET_KEY`, um script cria contas pela API até o Firebase recusar por cota do projeto.
 
-O código de confirmação do cadastro não depende da chave: o intervalo de 60 segundos entre envios, o teto de
-5 envios por hora e as 5 tentativas por código moram no documento do desafio. A chave só soma o limite por
+O código de confirmação do cadastro não depende da chave: o intervalo de 60 segundos entre envios, os tetos de
+5 envios por hora e 20 em 24 horas e as 5 tentativas por código moram no documento do desafio. A chave só soma o limite por
 IP. Cada cadastro, porém, manda um e-mail com o código, então o cadastro sem trava também gasta cota da
 Resend.
 
