@@ -218,6 +218,60 @@ describe("entity scope against the Firestore emulator", () => {
             )?.userId
         ).toBe(memberOfA);
     });
+
+    it("brings a restored record back into the list and the summary", async () => {
+        const owner = newProfileId("owner-restore");
+        const organization = `emu-org-restore-${RUN_ID}`;
+
+        const kept = await createEntity(organization, owner);
+        const restored = await createEntity(
+            organization,
+            owner,
+            EntityType.FRANCHISE
+        );
+        await entityRepository.delete(restored.id);
+
+        expect(
+            (await entityRepository.summaryByOrganization(organization)).total
+        ).toBe(1);
+        expect(
+            (
+                await entityRepository.findInOrganizationIncludingDeleted(
+                    restored.id,
+                    organization
+                )
+            )?.deletedAt
+        ).not.toBeNull();
+
+        expect(await entityRepository.restore(restored.id)).toBe(true);
+
+        const page = await entityRepository.listByOrganization(organization, {
+            limit: 20,
+            cursorId: null,
+        });
+        expect(page.items.map((row) => row.id).sort()).toEqual(
+            [kept.id, restored.id].sort()
+        );
+
+        const summary =
+            await entityRepository.summaryByOrganization(organization);
+        expect(summary.total).toBe(2);
+        expect(summary.enabled).toBe(2);
+        expect(summary.byType.franchise).toBe(1);
+
+        const back = await entityRepository.findInOrganization(
+            restored.id,
+            organization
+        );
+        expect(back?.name).toBe(restored.name);
+        expect(back?.deletedAt).toBeNull();
+    });
+
+    it("answers false when restoring a document that was erased", async () => {
+        expect(await entityRepository.restore(`emu-missing-${RUN_ID}`)).toBe(
+            false
+        );
+    });
 });
 
 describe("membership removal against the Firestore emulator", () => {

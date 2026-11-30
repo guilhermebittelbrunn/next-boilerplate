@@ -59,6 +59,17 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         return row && row.organizationId === organizationId ? row : null;
     }
 
+    async findInOrganizationIncludingDeleted(
+        id: string,
+        organizationId: string
+    ): Promise<EntityDTO | null> {
+        if (!organizationId) {
+            return null;
+        }
+        const row = await this.findByIdIncludingDeleted(id);
+        return row && row.organizationId === organizationId ? row : null;
+    }
+
     listByOrganization(
         organizationId: string,
         page: PageRequest
