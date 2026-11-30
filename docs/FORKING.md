@@ -569,8 +569,9 @@ infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 16.
 
 ### Avisar o usuário: um tipo de notificação novo
 
-O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz quatro tipos
-(boas-vindas e três mudanças de assinatura). Um tipo do produto entra em cinco passos:
+O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz dez tipos:
+boas-vindas, cinco de cobrança e quatro da organização (convite aceito, membro removido, propriedade
+transferida e membro que saiu). Um tipo do produto entra em cinco passos:
 
 1. Acrescente o nome em `NOTIFICATION_TYPES` e os parâmetros dele em `NotificationParamsByType`
    (`packages/sdk/src/types/notification/notification.ts`). O TypeScript passa a recusar a emissão com
@@ -585,7 +586,11 @@ O sino do painel comum mostra avisos que o servidor grava para o dono da conta. 
 4. No ponto do servidor onde o evento acontece, chame `emitNotificationQuietly` de
    `apps/api/(shared)/lib/notifications.ts` com o id do perfil dono e um `dedupeKey` estável (o id do
    evento, do pedido, do registro). A mesma chave nunca gera dois avisos. Use `emitNotification` quando a
-   falha ao gravar deve interromper o produtor.
+   falha ao gravar deve interromper o produtor. Quando o evento se repete legitimamente entre as mesmas
+   pessoas e não há id de evento estável, deixe o `dedupeKey` de fora, como fazem os tipos da organização.
+   Se o texto nomeia quem agiu, grave só o id do perfil em `actorUserId` e escreva `{name}` no texto: o
+   `GET /notifications` resolve o nome atual na leitura (`displayName`, senão o e-mail) e a interface usa
+   `unknownActor` ("Um membro") quando a conta não existe mais. O nome nunca é gravado.
 5. Nada a fazer na exportação nem na exclusão de conta: as notificações do titular já entram nas duas,
    com os parâmetros. Se um parâmetro carregar dado pessoal, ele segue o mesmo caminho.
 
