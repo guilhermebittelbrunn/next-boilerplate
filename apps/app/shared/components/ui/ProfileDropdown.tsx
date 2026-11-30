@@ -23,6 +23,7 @@ import { useMyAccount } from "@/shared/hooks/useMyAccount";
 import { contactPageUrl } from "@/shared/lib/contactPageUrl";
 import { withLocalePath } from "@/shared/lib/localePath";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
+import { useGuardedLinkNavigate } from "@/shared/providers/UnsavedChangesProvider";
 
 type ProfileDropdownProps = {
     accountPath?: string;
@@ -38,6 +39,8 @@ export default function ProfileDropdown({
     const cookieConsent = useCookieConsent();
     const profileDropdown = dictionary.apps.app.shared.profileDropdown;
     const helpHref = contactPageUrl(locale);
+    const accountHref = withLocalePath(locale, accountPath);
+    const guardNavigation = useGuardedLinkNavigate();
 
     // The Firebase client user is the fallback, not the source: it does not know the
     // avatar reference and keeps a stale display name until the token refreshes. While
@@ -75,7 +78,10 @@ export default function ProfileDropdown({
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                     <DropdownMenuItem asChild>
-                        <Link href={withLocalePath(locale, accountPath)}>
+                        <Link
+                            href={accountHref}
+                            onNavigate={guardNavigation(accountHref)}
+                        >
                             <UserIcon className="text-muted-foreground" />
                             <span>{profileDropdown.myAccount}</span>
                         </Link>
