@@ -38,6 +38,8 @@ export type SubscriptionState = {
     interval: PlanInterval | null;
     intervalCount: number | null;
     currentPeriodEnd: Date | null;
+    /** End of the free trial; absent on snapshots written before the field existed. */
+    trialEnd?: Date | null;
     cancelAtPeriodEnd: boolean;
     /** Creation instant of the provider event that produced this snapshot. */
     lastEventAt: Date;
@@ -45,9 +47,10 @@ export type SubscriptionState = {
 
 export type SubscriptionStateDTO = Omit<
     SubscriptionState,
-    "currentPeriodEnd" | "lastEventAt"
+    "currentPeriodEnd" | "trialEnd" | "lastEventAt"
 > & {
     currentPeriodEnd: string | null;
+    trialEnd?: string | null;
     lastEventAt: string;
 };
 
