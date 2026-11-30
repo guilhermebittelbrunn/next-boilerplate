@@ -49,7 +49,11 @@ export type AcceptInvitationInput = {
 };
 
 export type AcceptInvitationOutcome =
-    | { status: "accepted"; organizationId: string }
+    | {
+          status: "accepted";
+          organizationId: string;
+          invitedByUserId: string | null;
+      }
     | { status: "already-accepted"; organizationId: string }
     | { status: "invalid" }
     | { status: "expired" }
@@ -334,7 +338,15 @@ class OrganizationInvitationRepository extends BaseRepository<OrganizationInvita
                 updatedAt: input.now,
             });
 
-            return { status: "accepted", organizationId };
+            const invitedByUserId = invitation.get("invitedByUserId");
+            return {
+                status: "accepted",
+                organizationId,
+                invitedByUserId:
+                    typeof invitedByUserId === "string"
+                        ? invitedByUserId
+                        : null,
+            };
         });
     }
 

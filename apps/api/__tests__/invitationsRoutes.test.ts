@@ -16,6 +16,8 @@ const {
     findMembershipMock,
     findProfileByIdMock,
     recordAuditEventMock,
+    findInOrganizationMock,
+    emitNotificationMock,
 } = vi.hoisted(() => ({
     envMock: {
         NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED: "true" as string | undefined,
@@ -28,6 +30,13 @@ const {
     findMembershipMock: vi.fn(),
     findProfileByIdMock: vi.fn(),
     recordAuditEventMock: vi.fn(),
+    findInOrganizationMock: vi.fn(),
+    emitNotificationMock: vi.fn(),
+}));
+
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: (...args: unknown[]) =>
+        emitNotificationMock(...args),
 }));
 
 vi.mock("@/env", () => ({ env: envMock }));
@@ -65,7 +74,8 @@ vi.mock("@/(shared)/repositories/organization.repository", () => ({
 vi.mock("@/(shared)/repositories/organization-member.repository", () => ({
     organizationMemberRepository: {
         findByUserId: (...args: unknown[]) => findMembershipMock(...args),
-        findInOrganization: vi.fn(),
+        findInOrganization: (...args: unknown[]) =>
+            findInOrganizationMock(...args),
     },
 }));
 
@@ -157,6 +167,8 @@ beforeEach(() => {
         findMembershipMock,
         findProfileByIdMock,
         recordAuditEventMock,
+        findInOrganizationMock,
+        emitNotificationMock,
     ]) {
         mock.mockReset();
     }
@@ -188,6 +200,12 @@ beforeEach(() => {
     acceptMock.mockResolvedValue({
         status: "accepted",
         organizationId: ORGANIZATION_ID,
+        invitedByUserId: "owner-profile",
+    });
+    findInOrganizationMock.mockResolvedValue({
+        userId: "owner-profile",
+        organizationId: ORGANIZATION_ID,
+        role: "owner",
     });
 });
 
@@ -305,6 +323,58 @@ describe("POST /invitations/accept", () => {
 
         expect(response.status).toBe(HTTP_STATUS.OK);
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(emitNotificationMock).not.toHaveBeenCalled();
+    });
+
+    it("tells whoever sent the invitation that the invitee joined", async () => {
+        const response = await ACCEPT(signedInRequest({ token: TOKEN }));
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(findInOrganizationMock).toHaveBeenCalledWith(
+            "owner-profile",
+            ORGANIZATION_ID
+        );
+        expect(emitNotificationMock).toHaveBeenCalledTimes(1);
+        expect(emitNotificationMock).toHaveBeenCalledWith({
+            userId: "owner-profile",
+            type: "organizationMemberJoined",
+            params: { actorUserId: INVITEE_PROFILE.id },
+        });
+    });
+
+    it("does not tell an inviter who has left the organization since", async () => {
+        findInOrganizationMock.mockResolvedValue(null);
+
+        const response = await ACCEPT(signedInRequest({ token: TOKEN }));
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(emitNotificationMock).not.toHaveBeenCalled();
+    });
+
+    it("notifies nobody when the invitation names no inviter", async () => {
+        acceptMock.mockResolvedValue({
+            status: "accepted",
+            organizationId: ORGANIZATION_ID,
+            invitedByUserId: null,
+        });
+
+        const response = await ACCEPT(signedInRequest({ token: TOKEN }));
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(findInOrganizationMock).not.toHaveBeenCalled();
+        expect(emitNotificationMock).not.toHaveBeenCalled();
+    });
+
+    it("still answers success when the inviter lookup fails", async () => {
+        findInOrganizationMock.mockRejectedValue(new Error("unavailable"));
+
+        const response = await ACCEPT(signedInRequest({ token: TOKEN }));
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(await response.json()).toEqual({
+            data: { organizationId: ORGANIZATION_ID },
+        });
+        expect(emitNotificationMock).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -333,6 +403,7 @@ describe("POST /invitations/accept", () => {
         expect(response.status).toBe(httpStatus);
         expect(await codeOf(response)).toBe(code);
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(emitNotificationMock).not.toHaveBeenCalled();
     });
 
     it("refuses an admin acting as the invitee: accepting is a write", async () => {

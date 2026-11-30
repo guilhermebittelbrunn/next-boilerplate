@@ -265,6 +265,21 @@ describe("organization invitations against the Firestore emulator", () => {
         expect(ownerMembership.get("organizationId")).toBe(hostId);
     });
 
+    it("returns who sent the invitation, read from the stored document, when it is accepted", async () => {
+        const owner = newProfileId("inviter-owner");
+        const invitee = newProfileId("inviter-invitee");
+        const organizationId = await homeOf(owner);
+        await homeOf(invitee);
+        const email = `inviter-invitee-${RUN_ID}@example.com`;
+        const { token } = await invite(organizationId, email, owner);
+
+        expect(await accept(token, invitee, email)).toEqual({
+            status: "accepted",
+            organizationId,
+            invitedByUserId: owner,
+        });
+    });
+
     it("refuses a token sent to another address", async () => {
         const owner = newProfileId("mismatch-owner");
         const someone = newProfileId("mismatch-someone");
