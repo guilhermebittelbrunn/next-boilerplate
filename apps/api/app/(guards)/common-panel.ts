@@ -56,6 +56,10 @@ const commonPanelForbidden = () =>
         { status: HTTP_STATUS.FORBIDDEN }
     );
 
+type GuardOptions = { requireConfirmedEmail: boolean };
+
+const DEFAULT_GUARD_OPTIONS: GuardOptions = { requireConfirmedEmail: true };
+
 type SubjectResolution =
     | { ok: true; subjectProfile: UserDTO }
     | { ok: false; response: Response };
@@ -63,7 +67,8 @@ type SubjectResolution =
 async function resolveSubject(
     acceptsSubject: SubjectCheck,
     userRecord: UserRecord,
-    authRequest: ResolvedAuthRequestContext
+    authRequest: ResolvedAuthRequestContext,
+    { requireConfirmedEmail }: GuardOptions
 ): Promise<SubjectResolution> {
     const subjectProfile = await userRepository.findByReferenceId(
         authRequest.requestUserId
@@ -86,6 +91,7 @@ async function resolveSubject(
     // profile describe the same account. An admin impersonating operates read-only and is
     // never held back by the subject's unconfirmed address.
     if (
+        requireConfirmedEmail &&
         !authRequest.isImpersonating &&
         requiresEmailCodeVerification({
             email: userRecord.email,
@@ -107,7 +113,8 @@ async function resolveSubject(
 
 function guardSubject<TRouteContext extends RouteContext>(
     acceptsSubject: SubjectCheck,
-    handler: CommonPanelHandler<TRouteContext>
+    handler: CommonPanelHandler<TRouteContext>,
+    options: GuardOptions = DEFAULT_GUARD_OPTIONS
 ) {
     return async (req: NextRequest, routeContext?: TRouteContext) => {
         const userRecord = await resolveApiActor(req);
@@ -150,7 +157,8 @@ function guardSubject<TRouteContext extends RouteContext>(
         const subject = await resolveSubject(
             acceptsSubject,
             userRecord,
-            resolved.data
+            resolved.data,
+            options
         );
         if (!subject.ok) {
             return subject.response;
@@ -204,4 +212,17 @@ export function requireOwnAccountApi<
     TRouteContext extends RouteContext = undefined,
 >(handler: CommonPanelHandler<TRouteContext>) {
     return guardSubject(acceptsCommonSubjectOrOwnAdmin, handler);
+}
+
+/**
+ * Export and erasure are the data subject's rights, so an account that never confirmed its
+ * address (a mistyped one never receives the code) still reaches them. Everything else the
+ * common panel guard enforces still applies.
+ */
+export function requireAccountDataRightsApi<
+    TRouteContext extends RouteContext = undefined,
+>(handler: CommonPanelHandler<TRouteContext>) {
+    return guardSubject(acceptsCommonSubject, handler, {
+        requireConfirmedEmail: false,
+    });
 }
