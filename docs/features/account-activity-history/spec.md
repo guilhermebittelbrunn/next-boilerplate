@@ -1,7 +1,7 @@
 ---
 id: account-activity-history
 title: Atividade da conta visível para a própria pessoa
-status: approved
+status: done
 value: médio
 effort: P
 audience: produto
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: ["apps/app/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/accountTabRouting.ts", "apps/app/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountTabs.tsx"]
-feature: -
-updated: 2026-11-29
+feature: account-activity-history
+updated: 2026-11-30
 ---
 
 # Atividade da conta visível para a própria pessoa
@@ -20,8 +20,8 @@ updated: 2026-11-29
 >   segundo fator ligado, sessões encerradas, convite aceito, assinatura iniciada ou cancelada.
 > - **Por quê:** hoje só o admin vê essa trilha; a pessoa não tem como conferir se foi ela quem trocou a senha ou
 >   saiu da organização, e precisa abrir chamado ou baixar a exportação de dados para descobrir.
-> - **Status:** `approved` · valor médio · esforço P · produto
-> - **Próximo passo:** `/analyze account-activity-history`
+> - **Status:** `done` · valor médio · esforço P · produto
+> - **Próximo passo:** merge da PR; o `/spec --sync` seguinte confirma o merge e o CI
 
 ## Problema
 
@@ -47,7 +47,7 @@ suporte e desconfiança justamente nos momentos em que a pessoa mais quer entend
 
 ## Evidência de mercado
 
-- Nota: [`reference/research/end-user-experience-gaps.md`](../reference/research/end-user-experience-gaps.md)
+- Nota: [`reference/research/end-user-experience-gaps.md`](../../../specs/reference/research/end-user-experience-gaps.md)
 - Prevalência: 1 de 4 starters lidos. O `nextjs/saas-starter` da Vercel tem uma página "Activity" com entrar, sair,
   trocar senha, atualizar conta e eventos de equipe. Os outros três não mencionam.
 - Fontes: <https://github.com/nextjs/saas-starter> ·
@@ -107,3 +107,48 @@ O argumento a favor é o custo: dado, índice e consulta já existem, e o trabal
 
 - Aba própria ou bloco dentro da aba Segurança? — **recomendação:** bloco no fim da aba Segurança, para não somar
   uma sexta aba; o `/analyze` confirma no layout.
+
+## Conferência da entrega
+
+Conferida em 2026-11-30 no working tree da branch `guilhermebittelbrunn/claude-cycle-sequential-specs`, depois do
+`/test`. Os cinco itens do corte estão no código. Abaixo, `account/` é
+`apps/app/app/[locale]/(authenticated)/(common)/(pages)/account/`:
+
+| item do corte | evidência |
+|---------------|-----------|
+| a pessoa vê, na área de conta, os eventos em que aparece, do mais recente ao mais antigo, com data e frase traduzida | rota `apps/api/app/(routes)/account/activity/route.ts:24-45`; consulta `apps/api/(shared)/repositories/audit-event.repository.ts:257-279` (`involvedUserIds array-contains`, ordem `createdAt desc` pelo `listPage`); contrato `packages/sdk/src/types/account/account.ts:90-96` e `packages/sdk/src/actions/account/action.ts:182`; bloco no fim da aba Segurança em `account/(components)/AccountSecurityForm.tsx:190`; frase por ação em `account/(components)/accountActivityCopy.ts:10-18` e `packages/internationalization/translations/apps/app/pages/common/account.ts:162` (pt-br), `:620` (en) e `:1074` (es) |
+| carregar mais sob demanda, no padrão de cursor das outras listagens | `account/(hooks)/useListAccountActivity.tsx:19-29` (`useAuthorizedInfiniteQuery`, `nextCursor`); `account/(components)/AccountActivityPanel.tsx:103-107` (`hasMore`, `onLoadMore`); cursor opaco em `apps/api/(shared)/lib/account-activity.ts:37-47` |
+| só eventos da própria pessoa, garantido pela API | `route.ts:36` usa `ctx.subjectProfile.id` da sessão e ignora qualquer id na query; um cursor que aponta para evento de outra pessoa lança `PaginationCursorError` em `audit-event.repository.ts:265-275` |
+| personificação por admin aparece como acesso de suporte, sem identificar o admin | `account-activity.ts:25-35` devolve só `id` (sha256 do id do documento), `action`, `actorRole` e `createdAt`; `actorRole: "operator"` leva à frase de `byOthers` em `accountActivityCopy.ts:14-16`; `ShieldIcon` na linha de `impersonation.session` em `AccountActivityPanel.tsx:56` |
+| estados vazio, carregando e erro | `AccountActivityPanel.tsx:93` (`LoadErrorState` com "tentar de novo"), `:104` (`loading`) e `:106` (`emptyText`) |
+
+**`/test`:** duas rodadas, 13 critérios, 12 aprovados e 1 não verificado (🔒). O critério "leitura em 375 px"
+reprovou na rodada 1 (hora cortada em pt-br e en) e passou na rodada 2, depois que a data e a hora viraram dois
+trechos que quebram linha no mobile (`AccountActivityPanel.tsx:76`). O não verificado é o 503
+`PAGINATION_INDEX_MISSING` contra um projeto real sem o índice publicado: o emulador serve a consulta sem índice, então
+o caso só tem teste de rota (`accountActivityRoute.test.ts`) e de componente (`accountActivityPanel.test.tsx`). Ele não
+impede o fechamento: o código e o modo degradado existem, e a pendência está no `docs/PRE-PRODUCTION.md` §1.2. Testes
+novos: `accountActivity.test.ts`, `accountActivityRoute.test.ts` e `accountActivity.emulator.test.ts` na API, mais
+quatro arquivos no app. `pnpm test` da raiz fechou 15 de 15 tasks.
+
+**Deriva em relação à spec**, as duas decididas no plano para cumprir a própria spec:
+
+- O SDK ganhou um DTO próprio, `AccountActivityItemDTO`, em vez de reaproveitar o `AuditEventDTO` como dizia "Impacto
+  por camada". O DTO de evento carrega `actorLabel` e `actorUid`, e o risco que a spec registrou (o rótulo de quem
+  agiu não pode vazar) só se cumpre sem esses campos. Pelo mesmo motivo, o id e o cursor da resposta são opacos: o id
+  do documento de personificação contém o uid do admin. Isso também decide a pergunta de "Riscos": nenhum evento
+  mostra o rótulo de quem agiu, nem quando a pessoa é alvo de outra; a frase diz só que outra pessoa fez a alteração.
+- A rota usa `requireCommonPanelApi`, o guard do painel comum, e não um guard próprio da conta. O escopo vem da
+  sessão (`ctx.subjectProfile`), então a garantia de "só os próprios eventos" fica igual. Consequência medida no
+  `/test`: o admin sem personificação recebe 403 `COMMON_PANEL_FORBIDDEN` e a conta dele não mostra o bloco; com
+  personificação, vê a trilha da pessoa personificada.
+
+A pergunta em aberto foi resolvida pela recomendação: bloco no fim da aba Segurança, sem aba nova.
+`accountTabRouting.ts` e `AccountTabs.tsx`, do `contends_on`, não mudaram.
+
+**Infra:** nada novo. O índice `involvedUserIds` + `createdAt` já estava declarado (`firestore.indexes.json:55-61`)
+e listado no `docs/PRE-PRODUCTION.md` §1.2, que agora cita também o bloco "Atividade da conta" e o estado de erro dele.
+
+**Branch:** `guilhermebittelbrunn/claude-cycle-sequential-specs`, ainda sem commits da feature.
+
+**PR:** pendente de merge.

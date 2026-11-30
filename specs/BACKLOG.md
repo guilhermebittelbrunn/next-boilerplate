@@ -5,27 +5,18 @@ abre com um bloco **Resumo** (o quê, por quê, status e próximo passo). Como a
 A evidência por trás desta fila (conferência de entregas, gates, achados, deriva) está no
 [registro de auditoria](reference/AUDIT.md).
 
-**Situação em 2026-11-29 (auditoria do fim da noite, pós-PR #83):** 5 `approved` · 4 `proposed` · 0 `in-progress` · 1
-`deferred` · 0 `rejected` · 48 entregues (`checkout-trial-promotion-codes` fechada na branch da feature, aguardando
-merge). A PR #83 levou `checkout-return-sync` para `main` (`53e2732`) com o CI verde
-no SHA de merge, e a `main` voltou a ficar verde depois do vermelho da PR #82. A primeira descoberta do dia trouxe 10
-specs; você triou as 10 e removeu quatro (cobrança por organização, várias organizações por pessoa, desafio anti-bot no
-cadastro e segundo fator obrigatório para admin, que não voltam sem pedido seu). A segunda, focada no que a pessoa
-usuária final sente, trouxe 6 specs `produto`, triadas no mesmo dia. O que as duas avaliaram e descartaram está no
-[`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
+**Situação em 2026-11-29 (auditoria das 23h, pós-PR #84):** 0 `approved` · 4 `proposed` · 0 `in-progress` · 1
+`deferred` · 0 `rejected` · 48 entregues, mais `organization-event-notifications`, `undo-delete`, `unsaved-changes-guard`, `account-activity-history` e `core-versioning-fork-updates` fechadas na branch e aguardando merge. A PR #84 levou `checkout-trial-promotion-codes` para `main` (`554d832`) com o
+CI verde no SHA de merge, e a spec, que já vinha fechada na branch, saiu do "aguardando merge". Nenhuma spec viva tem
+parte do corte no código. A primeira descoberta do dia trouxe 10 specs; você triou as 10 e removeu quatro (cobrança por
+organização, várias organizações por pessoa, desafio anti-bot no cadastro e segundo fator obrigatório para admin, que
+não voltam sem pedido seu). A segunda, focada no que a pessoa usuária final sente, trouxe 6 specs `produto`, triadas no
+mesmo dia. O que as duas avaliaram e descartaram está no [`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
 
 ## Ordem recomendada
 
-Só specs `approved`, em ordem de valor contra esforço. `undo-delete` altera o repositório base que
-`list-column-sorting` (adiada) também altera. Quem pode rodar junto está nos [lotes paralelos](reference/AUDIT.md#lotes-paralelos).
-
-| # | spec | o quê | audiência | valor · esforço | para começar |
-|---|------|-------|-----------|-----------------|--------------|
-| 1 | [`organization-event-notifications`](features/organization-event-notifications.md) | o sino avisa convite aceito, remoção, nova propriedade e saída de membro | produto | médio · P | `/analyze organization-event-notifications` |
-| 2 | [`undo-delete`](features/undo-delete.md) | "Desfazer" por 8 s no aviso de exclusão do recurso de referência | produto | médio · P | `/analyze undo-delete` |
-| 3 | [`unsaved-changes-guard`](features/unsaved-changes-guard.md) | aviso antes de sair de formulário com alterações | produto | médio · P | `/analyze unsaved-changes-guard` |
-| 4 | [`account-activity-history`](features/account-activity-history.md) | a pessoa vê o histórico da própria conta | produto | médio · P | `/analyze account-activity-history` |
-| 5 | [`core-versioning-fork-updates`](features/core-versioning-fork-updates.md) | versão `1.0.0`, changelog próprio e roteiro de atualização do fork | dx | alto · M | `/analyze core-versioning-fork-updates` |
+Só specs `approved`, em ordem de valor contra esforço. A fila está vazia: `core-versioning-fork-updates`, a última,
+foi fechada na branch e aguarda merge. A próxima sai da triagem das `proposed` abaixo.
 
 ## Aguardando triagem
 
@@ -70,24 +61,25 @@ O que sobrou da segunda leva é o próximo trabalho, sem aprovação nem infra:
 6. Pequenas, P cada: o 404 de um ícone que a landing pede num caminho errado; a app sem a URL da API chamando a si
    mesma; o código cru do Firebase no aviso de login em `next dev` sem as variáveis.
 
-O item 1 é direito do titular e é o primeiro da fila. O item 2 entrou nesta rodada: era a decisão D1 da auditoria
-anterior e saiu do limbo como tarefa (`cycle-policy` §5.1). Os demais foram reconferidos em `main` (`53e2732`) e seguem
-abertos; a PR #83 não mexeu em nenhum dos arquivos deles. A evidência de cada item está nos
-[achados da PR #81](reference/AUDIT.md#-achados-da-pr-81-2026-11-28) e nos
-[achados da PR #83](reference/AUDIT.md#-achados-da-pr-83-2026-11-29).
+O item 1 é direito do titular e é o primeiro da fila. Todos foram reconferidos em `main` (`554d832`) e seguem
+abertos; a PR #84 não mexeu em nenhum dos arquivos deles. A evidência de cada item está nos
+[achados da PR #81](reference/AUDIT.md#-achados-da-pr-81-2026-11-28), nos
+[achados da PR #83](reference/AUDIT.md#-achados-da-pr-83-2026-11-29) e nos
+[achados da PR #84](reference/AUDIT.md#-achados-da-pr-84-2026-11-29).
 
 ## Precisam de decisão
 
 1. As quatro `proposed` seguem esperando a sua decisão quando a fila aprovada esvaziar.
 
-A decisão sobre o CI vermelho da PR #82 saiu desta lista: a execução de merge da PR #83 passou nos seis jobs, e a
-correção do teste instável virou o item 2 das tarefas diretas. As decisões estacionadas seguem no
-[`AUDIT.md`](reference/AUDIT.md#decisões-estacionadas-51).
+2. `core-versioning-fork-updates` está fechada na branch. Depois do merge, crie a tag `v1.0.0` no commit de merge e
+   publique só a tag (o roteiro está no cabeçalho do `CHANGELOG.md`): o ciclo não cria tag nem faz push.
+
+As decisões estacionadas seguem no [`AUDIT.md`](reference/AUDIT.md#decisões-estacionadas-51).
 
 ## Entregues
 
 <details>
-<summary>48 specs entregues e arquivadas junto da feature que as implementou</summary>
+<summary>53 specs entregues e arquivadas junto da feature que as implementou</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -138,7 +130,12 @@ correção do teste instável virou o item 2 das tarefas diretas. As decisões e
 | `international-billing` | 2026-11-29 (PR #82; a triagem foi resolvida por pedido direto seu nesta rodada, sem passar por `approved`; as três fatias entram desligadas, e o que só a sandbox da Stripe mostra está no `PRE-PRODUCTION.md`) | [spec](../docs/features/international-billing/spec.md) |
 | `one-time-purchase` | 2026-11-29 (PR #82; saiu do adiamento por pedido direto seu nesta rodada; a E22 foi resolvida pela recomendação: o estorno total retira o acesso; entra em modo degradado, sem efeito até haver preço avulso no Dashboard da Stripe) | [spec](../docs/features/one-time-purchase/spec.md) |
 | `checkout-return-sync` | 2026-11-29 (PR #83) | [spec](../docs/features/checkout-return-sync/spec.md) |
-| `checkout-trial-promotion-codes` | 2026-11-29 (aguardando merge) | [spec](../docs/features/checkout-trial-promotion-codes/spec.md) |
+| `checkout-trial-promotion-codes` | 2026-11-29 (PR #84) | [spec](../docs/features/checkout-trial-promotion-codes/spec.md) |
+| `organization-event-notifications` | 2026-11-30 (aguardando merge) | [spec](../docs/features/organization-event-notifications/spec.md) |
+| `undo-delete` | 2026-11-30 (aguardando merge) | [spec](../docs/features/undo-delete/spec.md) |
+| `unsaved-changes-guard` | 2026-11-30 (aguardando merge) | [spec](../docs/features/unsaved-changes-guard/spec.md) |
+| `account-activity-history` | 2026-11-30 (aguardando merge) | [spec](../docs/features/account-activity-history/spec.md) |
+| `core-versioning-fork-updates` | 2026-11-30 (aguardando merge) | [spec](../docs/features/core-versioning-fork-updates/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
@@ -147,5 +144,5 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 
 ---
 
-`approved` 5 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 48. Última
-auditoria: 2026-11-29 (fim da noite), pós-PR #83, no [registro de auditoria](reference/AUDIT.md).
+`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 53. Última
+auditoria: 2026-11-29 (23h), pós-PR #84, no [registro de auditoria](reference/AUDIT.md).
