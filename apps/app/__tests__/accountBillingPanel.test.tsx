@@ -1,4 +1,5 @@
 import type { PlanDTO } from "@repo/sdk/src/types";
+import { formatPeriodEnd } from "@repo/shared/utils/helpers/formatPlanPrice";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -424,6 +425,103 @@ describe("AccountBillingPanel — assinatura viva", () => {
             name: billingCopy.manage,
         }) as HTMLButtonElement;
         expect(manage.disabled).toBe(true);
+    });
+});
+
+describe("AccountBillingPanel — teste grátis", () => {
+    const TRIAL_END = "2026-12-13T12:00:00.000Z";
+    const PERIOD_END = "2026-10-24T12:00:00.000Z";
+
+    const lineStartingWith = (template: string) => (text: string) =>
+        text.startsWith(template.replace("{date}", ""));
+
+    it("em teste, mostra o fim do teste no lugar da renovação", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    subscription: subscription({
+                        status: "trialing",
+                        trialEnd: TRIAL_END,
+                    }),
+                })}
+            />
+        );
+
+        expect(
+            screen.getByText(
+                billingCopy.trialEndsOn.replace(
+                    "{date}",
+                    formatPeriodEnd(TRIAL_END, "pt-br") ?? ""
+                )
+            )
+        ).toBeTruthy();
+        expect(screen.getByText(billingCopy.status.trialing)).toBeTruthy();
+        expect(
+            screen.queryByText(lineStartingWith(billingCopy.renewsOn))
+        ).toBeNull();
+    });
+
+    it("em teste com cancelamento agendado, diz quando termina", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    subscription: subscription({
+                        status: "trialing",
+                        trialEnd: TRIAL_END,
+                        cancelAtPeriodEnd: true,
+                    }),
+                })}
+            />
+        );
+
+        expect(
+            screen.getByText(lineStartingWith(billingCopy.endsOn))
+        ).toBeTruthy();
+        expect(
+            screen.queryByText(lineStartingWith(billingCopy.trialEndsOn))
+        ).toBeNull();
+    });
+
+    it("em teste sem trialEnd gravado, mostra a renovação como antes", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    subscription: subscription({ status: "trialing" }),
+                })}
+            />
+        );
+
+        expect(
+            screen.getByText(lineStartingWith(billingCopy.renewsOn))
+        ).toBeTruthy();
+        expect(
+            screen.queryByText(lineStartingWith(billingCopy.trialEndsOn))
+        ).toBeNull();
+    });
+
+    it("ativa com trialEnd antigo, mostra a renovação pelo fim do período", () => {
+        render(
+            <AccountBillingPanel
+                account={accountWith({
+                    subscription: subscription({
+                        status: "active",
+                        trialEnd: TRIAL_END,
+                    }),
+                })}
+            />
+        );
+
+        expect(
+            screen.getByText(
+                billingCopy.renewsOn.replace(
+                    "{date}",
+                    formatPeriodEnd(PERIOD_END, "pt-br") ?? ""
+                )
+            )
+        ).toBeTruthy();
+        expect(
+            screen.queryByText(lineStartingWith(billingCopy.trialEndsOn))
+        ).toBeNull();
     });
 });
 
