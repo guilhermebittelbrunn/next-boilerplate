@@ -85,8 +85,48 @@ git remote add origin <url-do-repositorio-do-produto>
 git push -u origin main
 ```
 
-Para trazer uma melhoria do core mais tarde: `git fetch upstream && git merge upstream/main` numa branch,
-resolvendo os conflitos nos arquivos que o fork personalizou.
+### Atualizar a partir do core
+
+O `version` do `package.json` da raiz é a versão do core que o fork incorporou por último. Não edite esse
+campo: cada merge do core atualiza o número sozinho. Se o produto precisa de versão própria, use o
+`package.json` de uma app.
+
+1. Traga as versões do core:
+
+   ```bash
+   git fetch upstream --tags
+   node -p "require('./package.json').version"   # versão de partida
+   git tag -l 'v*' --sort=-v:refname | head -1   # última versão do core
+   ```
+
+   Se a versão de partida é `5.2.3`, o fork nasceu antes da 1.0.0. Use o ponto em comum com o core,
+   `git merge-base HEAD upstream/main`, e troque `v<partida>` por esse SHA nos passos abaixo. Nesse
+   primeiro merge o `package.json` da raiz pode conflitar no topo: fique com o `name` do fork e com o
+   `"private": true` e o `version` do core. Se o fork apagou ou reescreveu o `CHANGELOG.md` seguindo a
+   tabela de resíduos antiga, fique com o do core (`git checkout v<nova> -- CHANGELOG.md`); se reescreveu o
+   `.autorc`, apague (`git rm .autorc`).
+
+2. Leia o que mudou antes de mergear:
+
+   ```bash
+   git diff v<partida> v<nova> -- CHANGELOG.md   # as entregas e "O que o fork precisa fazer"
+   git log --oneline v<partida>..v<nova>
+   git diff --stat v<partida> v<nova>            # cruze com os arquivos que o fork personalizou
+   ```
+
+3. Faça o merge numa branch, a partir da tag e não da `main` do core, que pode ter trabalho em
+   "Não lançado":
+
+   ```bash
+   git switch -c chore/core-update-<nova-com-hifens>   # ex.: chore/core-update-1-1-0
+   git merge v<nova>
+   pnpm install
+   pnpm turbo run lint typecheck test test:emulator
+   ```
+
+4. Faça cada item de "O que o fork precisa fazer" das versões entre a de partida e a nova, e abra a PR.
+
+Atualize com frequência: cada versão pulada acumula conflito nos arquivos que o fork personalizou.
 
 ### Resíduos do projeto de origem
 
@@ -95,12 +135,14 @@ deles afeta build ou teste, mas todos confundem quem abre o fork:
 
 | Arquivo | O que tem hoje | O que fazer |
 |---------|----------------|-------------|
-| `package.json` (raiz) | `"name": "next-forge"`, `"version"`, `"bin"` e `"files"` de um CLI que não existe aqui (não há `scripts/index.ts`), `engines.node` em `>=18` enquanto o `.nvmrc` fixa `22.12.0`, e as dependências `@clack/prompts` e `commander`, que nenhum arquivo importa | Trocar o `name` pelo do produto, remover `bin` e `files`, alinhar `engines.node` com o `.nvmrc` e remover as duas dependências (depois, `pnpm install`) |
+| `package.json` (raiz) | `"name": "next-forge"`, `engines.node` em `>=18` enquanto o `.nvmrc` fixa `22.12.0`, e as dependências `@clack/prompts` e `commander`, que nenhum arquivo importa | Trocar o `name` pelo do produto, alinhar `engines.node` com o `.nvmrc` e remover as duas dependências (depois, `pnpm install`). Não mude o `version`: é a versão do core (veja [Atualizar a partir do core](#atualizar-a-partir-do-core)) |
 | `tsup.config.ts` | Build do CLI a partir de `scripts/index.ts`, que não existe | Apagar |
-| `.autorc` | Config de release automático apontando para o repositório de origem | Apagar ou reescrever para o seu repositório |
-| `CHANGELOG.md` | Histórico de versões do projeto de origem | Apagar ou recomeçar |
 | `license.md` | MIT com o copyright original | A MIT exige manter o aviso original nas cópias; acrescente a sua linha de copyright ou troque a licença do seu código, se for o caso |
 | `.firebaserc` | `default` apontando para o projeto Firebase do boilerplate | Ver [seção 4](#4-projeto-firebase) |
+
+O `CHANGELOG.md` da raiz não é resíduo: é o changelog do core. Mantenha sem editar, porque é nele que o
+fork lê o que chegou em cada versão. O histórico do starter de origem está em
+[`NEXT-FORGE-CHANGELOG.md`](NEXT-FORGE-CHANGELOG.md).
 
 ### README do produto
 
@@ -122,7 +164,8 @@ na mesma parte 4.
 
 `specs/` é o backlog de funcionalidades do boilerplate e `docs/features/` é o histórico de como cada uma foi
 construída. O fork pode manter as duas pastas como referência ou esvaziar `specs/` para começar o próprio
-backlog com `/spec`. O ciclo de IA (`/spec → /analyze → /develop → /review → /test`) funciona igual no fork.
+backlog com `/spec`. O ciclo de IA (`/spec → /analyze → /develop → /review → /test`) funciona igual no fork,
+com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, que continua sendo o do core.
 
 ### CI
 
@@ -628,7 +671,7 @@ relatório versionado. Sem ela o produto não é entregue.
 | `package.json` (raiz) | Nome, `engines` e resíduos do CLI de origem | [1](#1-criar-o-repositório-do-produto) |
 | `README.md` | Substituído pelo [modelo da casa](templates/README.template.md) | [1](#readme-do-produto) |
 | `apps/web/public/showcase/*`, `apps/e2e/showcase/shots.ts` | Vídeo e GIF do produto, e a lista de telas capturadas para eles | [Etapa de entrega, parte 4](delivery/04-documentation.md) |
-| `tsup.config.ts`, `.autorc`, `CHANGELOG.md` | Resíduos do projeto de origem | [1](#1-criar-o-repositório-do-produto) |
+| `tsup.config.ts` | Resíduo do projeto de origem | [1](#1-criar-o-repositório-do-produto) |
 | `license.md` | Copyright do produto | [1](#1-criar-o-repositório-do-produto) |
 | `.firebaserc` | Projeto Firebase padrão (ou use `--project`) | [4](#4-projeto-firebase) |
 | `apps/app/app/favicon.ico`, `icon.png`, `apple-icon.png` | Ícones do painel | [3.2](#32-ícones-imagens-e-cores) |
