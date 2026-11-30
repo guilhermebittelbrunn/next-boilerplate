@@ -129,7 +129,7 @@ const PROFILE_INSTANTS = [
 
 const NESTED_INSTANTS = {
     onboarding: ["completedAt"],
-    subscription: ["currentPeriodEnd", "lastEventAt"],
+    subscription: ["currentPeriodEnd", "trialEnd", "lastEventAt"],
     entitlements: ["lastEventAt"],
     checkoutPayment: ["expiresAt", "lastEventAt"],
     purchaseAccess: ["updatedAt"],

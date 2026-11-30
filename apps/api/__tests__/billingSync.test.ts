@@ -212,6 +212,7 @@ describe("syncCheckoutSession — assinatura paga", () => {
                 interval: "month",
                 intervalCount: 1,
                 currentPeriodEnd: new Date(PERIOD_END * MS),
+                trialEnd: null,
                 cancelAtPeriodEnd: false,
                 lastEventAt: new Date(SUBSCRIPTION_CREATED * MS),
             },
@@ -271,6 +272,37 @@ describe("syncCheckoutSession — assinatura paga", () => {
 
         expect(applySubscriptionStateMock).not.toHaveBeenCalled();
         expect(listActiveEntitlementKeysMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("syncCheckoutSession — assinatura em teste grátis", () => {
+    it("sessão sem cobrança grava a assinatura trialing com o fim do teste, sem pagamento pendente", async () => {
+        await syncCheckoutSession(
+            stripe,
+            checkoutSession({
+                payment_status: "no_payment_required",
+                subscription: subscriptionObject({
+                    status: "trialing",
+                    trial_end: PERIOD_END,
+                }),
+            }),
+            null,
+            NOW
+        );
+
+        expect(applySubscriptionStateMock).toHaveBeenCalledWith(
+            "profile-1",
+            expect.objectContaining({
+                status: "trialing",
+                trialEnd: new Date(PERIOD_END * MS),
+            }),
+            "checkout.return"
+        );
+        expect(applyCheckoutPaymentStateMock).not.toHaveBeenCalled();
+        expect(listActiveEntitlementKeysMock).toHaveBeenCalledWith(
+            stripe,
+            "cus_qa"
+        );
     });
 });
 

@@ -11,6 +11,7 @@ import {
     toPlanDTO,
     toPlanLabel,
     toSubscriptionState,
+    trialDaysOf,
 } from "@/(shared)/lib/billing-state";
 
 const PERIOD_END_SECONDS = 1_790_000_000;
@@ -86,6 +87,7 @@ function state(overrides: Partial<SubscriptionState> = {}): SubscriptionState {
         interval: "month",
         intervalCount: 1,
         currentPeriodEnd: new Date(PERIOD_END_SECONDS * MS),
+        trialEnd: null,
         cancelAtPeriodEnd: false,
         lastEventAt: new Date(EVENT_SECONDS * MS),
         ...overrides,
@@ -130,6 +132,28 @@ describe("isLiveSubscription", () => {
 });
 
 describe("toSubscriptionState", () => {
+    it("grava o fim do teste grátis quando a assinatura tem trial_end", () => {
+        const result = toSubscriptionState(
+            subscription({
+                status: "trialing",
+                trial_end: PERIOD_END_SECONDS,
+            }),
+            EVENT_SECONDS
+        );
+
+        expect(result.status).toBe("trialing");
+        expect(result.trialEnd?.getTime()).toBe(PERIOD_END_SECONDS * MS);
+    });
+
+    it("grava trialEnd null quando a assinatura não tem teste", () => {
+        const result = toSubscriptionState(
+            subscription({ trial_end: null }),
+            EVENT_SECONDS
+        );
+
+        expect(result.trialEnd).toBeNull();
+    });
+
     it("lê o fim do período do primeiro item da assinatura", () => {
         const result = toSubscriptionState(subscription(), EVENT_SECONDS);
 
@@ -672,5 +696,30 @@ describe("decideEntitlementsWrite", () => {
         expect(
             decideEntitlementsWrite({ features: [] }, next(EVENT_SECONDS))
         ).toEqual({ kind: "apply" });
+    });
+});
+
+describe("trialDaysOf", () => {
+    const withTrial = (value?: string) =>
+        price({
+            metadata: value === undefined ? {} : { trial_period_days: value },
+        });
+
+    it.each(["14", " 14 ", "1", "730"])("aceita %j", (value) => {
+        expect(trialDaysOf(withTrial(value))).toBe(Number(value.trim()));
+    });
+
+    it.each(["", "  ", "0", "-1", "14.5", "abc", "731", "1e2", "0x10"])(
+        "trata %j como plano sem teste",
+        (value) => {
+            expect(trialDaysOf(withTrial(value))).toBeNull();
+        }
+    );
+
+    it("trata metadado ausente como plano sem teste", () => {
+        expect(trialDaysOf(withTrial())).toBeNull();
+        expect(
+            trialDaysOf({ metadata: undefined } as unknown as Stripe.Price)
+        ).toBeNull();
     });
 });

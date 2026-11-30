@@ -743,6 +743,7 @@ describe("POST /webhooks/payments — customer.subscription.*", () => {
                 interval: "month",
                 intervalCount: 1,
                 currentPeriodEnd: new Date(PERIOD_END * MS),
+                trialEnd: null,
                 cancelAtPeriodEnd: false,
                 lastEventAt: new Date(EVENT_CREATED * MS),
             },
