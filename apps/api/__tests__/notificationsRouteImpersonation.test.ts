@@ -24,6 +24,7 @@ const {
 }));
 
 vi.mock("@/env", () => ({ env: {} }));
+vi.mock("@repo/auth/server", () => ({ getAuthInstance: vi.fn() }));
 
 vi.mock("@/(shared)/lib/audit-recorder", () => ({
     recordAuditEvent: vi.fn(),

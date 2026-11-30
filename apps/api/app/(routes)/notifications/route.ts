@@ -1,4 +1,5 @@
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
+import { withActorNames } from "@/(shared)/lib/notification-actors";
 import { encodeCursor, isMissingIndexError } from "@/(shared)/lib/pagination";
 import { PaginationCursorError } from "@/(shared)/repositories/base.repository";
 import { notificationRepository } from "@/(shared)/repositories/notification.repository";
@@ -19,7 +20,7 @@ export const GET = requireCommonPanelApi(async (req, ctx) => {
 
         return Response.json({
             data: {
-                items: page.items,
+                items: await withActorNames(page.items),
                 nextCursor: page.nextCursorId
                     ? encodeCursor(page.nextCursorId)
                     : null,
