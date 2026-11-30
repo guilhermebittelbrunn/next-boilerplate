@@ -20,8 +20,8 @@ updated: 2026-11-29
 >   ainda não chegou, com o mesmo código idempotente do webhook.
 > - **Por quê:** hoje quem acabou de pagar fica olhando "aguardando confirmação" por até 30 segundos, e sai sem plano se
 >   o webhook atrasar.
-> - **Status:** `done` em 2026-11-29 · valor médio · esforço P · confianca · feature `checkout-return-sync`, PR pendente
->   de merge
+> - **Status:** `done` em 2026-11-29 · valor médio · esforço P · confianca · feature `checkout-return-sync`, PR #83
+>   (`53e2732`)
 > - **Próximo passo:** nenhum no código. Falta medir o roteiro com a sandbox da Stripe (ver "Conferência da entrega")
 
 ## Problema
@@ -92,7 +92,7 @@ webhook é obrigatório e recomenda processar também na página de volta, para 
 
 - Duas portas de escrita para o mesmo estado; sem idempotência, a notificação de assinatura ativa sai duas vezes.
 - Uma chamada a mais à Stripe por checkout concluído; irrelevante para o limite de taxa da API da Stripe num MVP.
-- Disputa o `billing.ts` com [`checkout-trial-promotion-codes`](../../../specs/features/checkout-trial-promotion-codes.md): as duas não rodam
+- Disputa o `billing.ts` com [`checkout-trial-promotion-codes`](../checkout-trial-promotion-codes/spec.md): as duas não rodam
   em paralelo.
 - Extrair a gravação do webhook mexe no arquivo da rota de webhook, que concentra os eventos de cobrança. Por isso ele
   entrou no `contends_on` em 2026-11-29, junto com o `AccountBillingPanel.tsx`, onde a aba chama a confirmação.
@@ -111,7 +111,8 @@ webhook é obrigatório e recomenda processar também na página de volta, para 
 ## Conferência da entrega
 
 Conferido no working tree da branch `feat/checkout-return-sync` em 2026-11-29, depois do `/test` com `test = done`.
-PR: pendente de merge.
+PR: #83, mergeada em 2026-11-29 às 23:44 UTC como `53e2732`. O CI no SHA de merge passou nos seis jobs
+(`gh run 46324928246`), conferido pelo `/spec --sync` da mesma noite.
 
 | Item do corte | Evidência |
 |---------------|-----------|
@@ -141,7 +142,8 @@ então o modo degradado também existe. O que falta é medir contra a conta Stri
 depende já são pré-requisito do item 12 do `docs/PRE-PRODUCTION.md`. O roteiro está em
 `docs/features/checkout-return-sync/test/criterios-aceite.md`. Ressalva: até a data desta conferência, o
 `PRE-PRODUCTION.md` não tem uma linha 🔒 própria para esse roteiro, como tem para o pagamento assíncrono (passo 10) e a
-compra avulsa (passo 11).
+compra avulsa (passo 11). A própria PR #83 acrescentou essa linha ao checklist do item 12 (`docs/PRE-PRODUCTION.md:661-664`), então a
+ressalva não vale mais em `main`.
 
 **Deriva.** O sinal de pronto "com o webhook ligado, uma notificação chega ao sino" não vale para o código entregue. A
 primeira ativação de uma assinatura não gera aviso no sino, por regra anterior a esta spec
