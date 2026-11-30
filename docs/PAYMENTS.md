@@ -109,6 +109,7 @@ Coleção `user`, dois campos opcionais:
   perfil pelo `customer`.
 - `subscription`: último estado conhecido, escrito pelo webhook e pela confirmação da volta do checkout. Guarda `subscriptionId`, `status`,
   `priceId`, `productId`, `unitAmount`, `currency`, `interval`, `intervalCount`, `currentPeriodEnd`,
+  `trialEnd` (fim do teste grátis, `null` sem teste, ausente em snapshot gravado antes do campo),
   `cancelAtPeriodEnd` e `lastEventAt`. O preço fica no snapshot para o card "Plano atual" funcionar mesmo
   com o preço arquivado ou com a listagem de planos fora do ar.
 
@@ -369,6 +370,45 @@ como `0`. `total_taxes` informa o imposto tanto no preço com imposto incluso qu
 Uma fatura quitada pelo saldo do cliente na Stripe paga `0` e ainda lista o imposto; ela conta `0`, nunca
 receita negativa. A soma é por moeda: o admin não converte nem soma moedas diferentes.
 
+## Período de teste e código promocional
+
+Os dois são desligados por padrão e independentes. Sem configuração, a sessão de Checkout é a mesma de
+antes, e nenhuma chamada extra vai à Stripe.
+
+**Teste grátis, por plano.** O preço recorrente na Stripe ganha o metadado `trial_period_days` com um
+inteiro de `1` a `730` (espaços nas pontas são aceitos). A sessão de assinatura leva
+`subscription_data.trial_period_days` com esse valor. O mínimo de 1 vem da referência de
+`checkout.sessions.create`; o teto de 730 dias segue o limite de dois anos que a Stripe impõe ao fim do teste
+de uma assinatura (`trial_end`). Vazio, `0`, negativo, decimal, texto ou acima de 730 contam como plano sem
+teste: o checkout segue, sem erro e sem log. O preço já vem da leitura que a rota faz para validar o plano,
+então ler os dias não custa chamada nova.
+
+**Um teste por cliente.** `isTrialEligible` (`apps/api/(shared)/lib/billing.ts`) nega o teste quando o
+perfil tem qualquer `subscription` gravada (a rota já recusou as vivas, então é uma encerrada) e, sem
+snapshot mas com `stripeCustomerId`, quando `stripe.subscriptions.list({ customer, status: "all", limit: 1 })`
+devolve alguma. Com `status: "all"`, quem abandonou um Boleto (`incomplete_expired`) também perde o teste.
+Cliente criado na própria requisição não dispara a consulta. Se ela falhar, o checkout responde 503
+`PAYMENTS_PROVIDER_UNAVAILABLE` e registra `checkout-failed`, como as outras falhas da Stripe. A regra é por
+perfil e por cliente Stripe: outra conta, com outro e-mail, ganha outro teste.
+
+**Código promocional.** `BILLING_PROMOTION_CODES_ENABLED="true"` na `apps/api` põe
+`allow_promotion_codes: true` na sessão de assinatura. Qualquer outro valor, vazio incluído, desliga. Cupom e
+código promocional são criados no Dashboard; a Stripe valida validade, limite de uso e restrições, e o
+desconto aparece no Checkout, na assinatura e na fatura. O core não guarda nem loga o código. A compra
+avulsa não mostra o campo.
+
+**Na aba de cobrança.** A sessão com teste volta com `payment_status: "no_payment_required"`, e webhook e
+confirmação da volta tratam isso como pagamento aprovado: gravam a assinatura `trialing` com `trialEnd` e os
+recursos. Com status `trialing`, `trialEnd` preenchido e sem cancelamento agendado, o card "Plano atual"
+troca "Renova em" por "Teste grátis até <data>". Com cancelamento agendado mostra "Termina em <data>"; sem
+`trialEnd` (snapshot antigo) ou fora de `trialing`, a linha de antes. O card continua com o preço de lista,
+sem o desconto.
+
+**No resumo do admin.** A primeira fatura de uma assinatura com teste tem valor `0` e
+`billing_reason = subscription_create`. Ela entra em `paidInvoice` e grava a contratação em
+`subscriptionActivation` no início do teste, mesmo que a pessoa nunca chegue a pagar. A receita não muda,
+porque soma o valor pago. Separar teste de contratação paga fica para quando um produto pedir.
+
 ## Compra avulsa
 
 Um preço **One-off** ativo, de produto ativo, aparece na aba de cobrança como compra única, abaixo dos planos.
@@ -484,7 +524,8 @@ desde que o portal esteja configurado para permitir a edição dos dados do clie
 
 ## Fora do corte
 
-Trial, cupom, downgrade proporcional, reembolso e faturas em UI própria; MRR, churn e receita líquida de
+Teste grátis sem cartão, aviso próprio antes do fim do teste, cupom aplicado automaticamente por link ou
+campanha, downgrade proporcional, reembolso e faturas em UI própria; MRR, churn e receita líquida de
 reembolso no resumo do admin; importar faturas anteriores ao cadastro de `invoice.paid`; bloquear acesso em
 `past_due`, `unpaid` ou `paused`; cotas, metering e créditos; assento por membro; tela de administração de
 recursos por plano; cobrança por organização; nome e descrição de plano traduzidos (vêm da
