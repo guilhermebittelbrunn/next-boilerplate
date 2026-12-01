@@ -1,5 +1,11 @@
 import { globalTranslations } from "@repo/internationalization/translations/global";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from "@testing-library/react";
 import { useForm } from "react-hook-form";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -213,5 +219,227 @@ describe("sem provider", () => {
         act(() => captured.confirmNavigation(DESTINATION));
         expect(pushMock).toHaveBeenCalledWith(DESTINATION);
         expect(dispatchBeforeUnload().defaultPrevented).toBe(true);
+    });
+});
+
+describe("onProceed", () => {
+    function ProceedProbe({ onProceed }: { readonly onProceed: () => void }) {
+        const guardNavigation = useGuardedLinkNavigate();
+        captured.onNavigate = guardNavigation(DESTINATION, onProceed);
+        return null;
+    }
+
+    function renderWithProceed(dirty: boolean, onProceed: () => void) {
+        return render(
+            <UnsavedChangesProvider>
+                <ProceedProbe onProceed={onProceed} />
+                <DirtyProbe dirty={dirty} />
+            </UnsavedChangesProvider>
+        );
+    }
+
+    it("é chamado uma vez quando o link segue sem bloqueio", () => {
+        const onProceed = vi.fn();
+        renderWithProceed(false, onProceed);
+
+        navigateThroughLink();
+
+        expect(onProceed).toHaveBeenCalledTimes(1);
+    });
+
+    it("com bloqueio, só é chamado em sair sem salvar, depois de navegar", () => {
+        const onProceed = vi.fn(() => {
+            expect(pushMock).toHaveBeenCalledWith(DESTINATION);
+        });
+        renderWithProceed(true, onProceed);
+
+        navigateThroughLink();
+        expect(onProceed).not.toHaveBeenCalled();
+
+        fireEvent.click(
+            screen.getByRole("button", { name: unsavedChangesCopy.leave })
+        );
+
+        expect(onProceed).toHaveBeenCalledTimes(1);
+        expect(pushMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("continuar editando não chama o callback e não deixa resíduo", () => {
+        const onProceed = vi.fn();
+        const { rerender } = renderWithProceed(true, onProceed);
+        navigateThroughLink();
+
+        fireEvent.click(
+            screen.getByRole("button", { name: unsavedChangesCopy.stay })
+        );
+        expect(onProceed).not.toHaveBeenCalled();
+        expect(pushMock).not.toHaveBeenCalled();
+
+        rerender(
+            <UnsavedChangesProvider>
+                <ProceedProbe onProceed={onProceed} />
+                <DirtyProbe dirty={false} />
+            </UnsavedChangesProvider>
+        );
+        navigateThroughLink();
+        expect(onProceed).toHaveBeenCalledTimes(1);
+    });
+
+    it("sem provider, devolve um handler que chama o callback", () => {
+        const onProceed = vi.fn();
+        render(<ProceedProbe onProceed={onProceed} />);
+
+        const event = navigateThroughLink();
+
+        expect(event.preventDefault).not.toHaveBeenCalled();
+        expect(onProceed).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("foco ao fechar o diálogo", () => {
+    const ORIGIN_LABEL = "origem";
+
+    function OriginLink() {
+        const guardNavigation = useGuardedLinkNavigate();
+        return (
+            <a
+                href={DESTINATION}
+                onClick={(event) => {
+                    guardNavigation(DESTINATION)?.(event);
+                }}
+            >
+                {ORIGIN_LABEL}
+            </a>
+        );
+    }
+
+    function Shell({
+        dirty = true,
+        originMounted = true,
+        container,
+        sidebarTrigger = false,
+    }: {
+        readonly dirty?: boolean;
+        readonly originMounted?: boolean;
+        readonly container?: "popover" | "closing-dialog" | "tooltip-state";
+        readonly sidebarTrigger?: boolean;
+    }) {
+        const origin = originMounted ? <OriginLink /> : null;
+        return (
+            <UnsavedChangesProvider>
+                <DirtyProbe dirty={dirty} />
+                {sidebarTrigger && (
+                    <button data-sidebar="trigger" type="button">
+                        menu
+                    </button>
+                )}
+                {container === "popover" && (
+                    <>
+                        <button aria-controls="popover-content" type="button">
+                            abridor
+                        </button>
+                        <div id="popover-content">{origin}</div>
+                    </>
+                )}
+                {container === "closing-dialog" && (
+                    <div data-state="closed" role="dialog">
+                        {origin}
+                    </div>
+                )}
+                {container === "tooltip-state" && (
+                    <div data-state="closed">{origin}</div>
+                )}
+                {container === undefined && origin}
+            </UnsavedChangesProvider>
+        );
+    }
+
+    function openFromOrigin() {
+        const origin = screen.getByRole("link", { name: ORIGIN_LABEL });
+        origin.focus();
+        fireEvent.click(origin);
+    }
+
+    function stay() {
+        fireEvent.click(
+            screen.getByRole("button", { name: unsavedChangesCopy.stay })
+        );
+    }
+
+    it("origem ainda montada recebe o foco de volta", async () => {
+        render(<Shell sidebarTrigger />);
+        openFromOrigin();
+
+        stay();
+
+        await waitFor(() =>
+            expect(document.activeElement?.textContent).toBe(ORIGIN_LABEL)
+        );
+    });
+
+    it("origem desmontada dentro de um contêiner: o foco vai a quem o abriu", async () => {
+        const { rerender } = render(
+            <Shell container="popover" sidebarTrigger />
+        );
+        openFromOrigin();
+        rerender(
+            <Shell container="popover" originMounted={false} sidebarTrigger />
+        );
+
+        stay();
+
+        await waitFor(() =>
+            expect(document.activeElement?.textContent).toBe("abridor")
+        );
+    });
+
+    it("origem desmontada sem abridor: o foco vai ao botão do menu lateral", async () => {
+        const { rerender } = render(<Shell sidebarTrigger />);
+        openFromOrigin();
+        rerender(<Shell originMounted={false} sidebarTrigger />);
+
+        stay();
+
+        await waitFor(() =>
+            expect(document.activeElement?.getAttribute("data-sidebar")).toBe(
+                "trigger"
+            )
+        );
+    });
+
+    it("origem num diálogo que está fechando não recebe o foco", async () => {
+        render(<Shell container="closing-dialog" sidebarTrigger />);
+        openFromOrigin();
+
+        stay();
+
+        await waitFor(() =>
+            expect(document.activeElement?.getAttribute("data-sidebar")).toBe(
+                "trigger"
+            )
+        );
+    });
+
+    it("data-state fechado fora de diálogo ou menu não desqualifica a origem", async () => {
+        render(<Shell container="tooltip-state" sidebarTrigger />);
+        openFromOrigin();
+
+        stay();
+
+        await waitFor(() =>
+            expect(document.activeElement?.textContent).toBe(ORIGIN_LABEL)
+        );
+    });
+
+    it("sem origem, abridor nem botão do menu, fechar não lança", async () => {
+        const { rerender } = render(<Shell />);
+        openFromOrigin();
+        rerender(<Shell originMounted={false} />);
+
+        expect(() => stay()).not.toThrow();
+
+        await waitFor(() =>
+            expect(screen.queryByRole("alertdialog")).toBeNull()
+        );
     });
 });

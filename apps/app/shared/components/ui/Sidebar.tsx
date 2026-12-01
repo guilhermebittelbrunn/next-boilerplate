@@ -63,9 +63,11 @@ export type NavItem = NavMainLeaf | NavMainBranch;
 function NavBranch({
     item,
     isActive,
+    onItemNavigate,
 }: {
     item: NavMainBranch;
     isActive: (url: string) => boolean;
+    onItemNavigate: () => void;
 }) {
     const guardNavigation = useGuardedLinkNavigate();
     const branchActive = item.items.some((subItem) => isActive(subItem.url));
@@ -117,7 +119,8 @@ function NavBranch({
                                             }
                                             href={subItem.url}
                                             onNavigate={guardNavigation(
-                                                subItem.url
+                                                subItem.url,
+                                                onItemNavigate
                                             )}
                                         >
                                             <span>{subItem.title}</span>
@@ -143,6 +146,7 @@ export const GlobalSidebar = ({
     const searchParams = useSearchParams();
     const brand = getBrand();
     const guardNavigation = useGuardedLinkNavigate();
+    const closeMobileMenu = () => sidebar.setOpenMobile(false);
 
     const isActive = (url: string) =>
         isNavUrlActive(url, pathname, searchParams);
@@ -185,6 +189,7 @@ export const GlobalSidebar = ({
                                             isActive={isActive}
                                             item={item}
                                             key={item.title}
+                                            onItemNavigate={closeMobileMenu}
                                         />
                                     );
                                 }
@@ -205,7 +210,8 @@ export const GlobalSidebar = ({
                                                 }
                                                 href={item.url}
                                                 onNavigate={guardNavigation(
-                                                    item.url
+                                                    item.url,
+                                                    closeMobileMenu
                                                 )}
                                             >
                                                 <item.icon />
