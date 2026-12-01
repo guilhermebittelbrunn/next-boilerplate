@@ -218,6 +218,14 @@ function Sidebar({
             } as React.CSSProperties
           }
           side={side}
+          onCloseAutoFocus={(event) => {
+            // SidebarTrigger toggles the sheet without being a SheetTrigger, so Radix has
+            // no trigger to restore focus to and would leave it on <body>.
+            event.preventDefault()
+            document
+              .querySelector<HTMLElement>('[data-sidebar="trigger"]')
+              ?.focus()
+          }}
         >
           <SheetHeader className="sr-only">
             <SheetTitle>{sidebarCopy.mobileTitle}</SheetTitle>
@@ -558,15 +566,17 @@ function SidebarMenuButton({
     }
   }
 
+  // Expanded or on mobile the label is already visible. Not mounting the content (instead
+  // of hiding it) matters: an open tooltip layer swallows the first Escape meant for the
+  // mobile sheet, since the sheet focuses this button when it opens.
+  const showTooltip = state === "collapsed" && !isMobile
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>{button}</TooltipTrigger>
-      <TooltipContent
-        side="right"
-        align="center"
-        hidden={state !== "collapsed" || isMobile}
-        {...tooltip}
-      />
+      {showTooltip && (
+        <TooltipContent side="right" align="center" {...tooltip} />
+      )}
     </Tooltip>
   )
 }

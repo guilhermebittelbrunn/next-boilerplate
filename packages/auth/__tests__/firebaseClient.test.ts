@@ -132,9 +132,37 @@ describe("getAuthClient — configuração completa", () => {
     });
 });
 
-describe("getAuthClient — configuração incompleta em desenvolvimento", () => {
-    it("avisa listando as variáveis obrigatórias que faltam", async () => {
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {
+describe("getAuthClient — configuração incompleta em desenvolvimento segue o modo degradado", () => {
+    it("lança o erro tipado sem inicializar o Firebase com configuração parcial", async () => {
+        vi.stubEnv("NODE_ENV", "development");
+        stubEnv({
+            NEXT_PUBLIC_FIREBASE_API_KEY: "api-key",
+            NEXT_PUBLIC_FIREBASE_PROJECT_ID: "project-id",
+        });
+
+        const { AuthClientNotConfiguredError, getAuthClient } =
+            await loadClient();
+
+        expect(() => getAuthClient()).toThrow(AuthClientNotConfiguredError);
+        expect(initializeAppMock).not.toHaveBeenCalled();
+    });
+
+    it("recusa o login com o code que o dicionário traduz, sem ir à rede", async () => {
+        vi.stubEnv("NODE_ENV", "development");
+        stubEnv({});
+
+        const { AuthClientNotConfiguredError, signIn } = await loadClient();
+
+        expect(() =>
+            signIn({ email: "qa@example.com", password: "irrelevant" })
+        ).toThrow(AuthClientNotConfiguredError);
+        const { signInWithEmailAndPassword } = await import("firebase/auth");
+        expect(signInWithEmailAndPassword).not.toHaveBeenCalled();
+        expect(initializeAppMock).not.toHaveBeenCalled();
+    });
+
+    it("aponta no console as variáveis obrigatórias que faltam", async () => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => {
             return;
         });
         vi.stubEnv("NODE_ENV", "development");
@@ -143,36 +171,30 @@ describe("getAuthClient — configuração incompleta em desenvolvimento", () =>
             NEXT_PUBLIC_FIREBASE_PROJECT_ID: "project-id",
         });
 
-        const { getAuthClient } = await loadClient();
-        getAuthClient();
+        const { subscribeToIdTokenState } = await loadClient();
+        subscribeToIdTokenState(vi.fn());
 
-        const message = warn.mock.calls[0][0] as string;
+        const message = error.mock.calls[0][0] as string;
 
         expect(message).toContain("NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN");
         expect(message).toContain("NEXT_PUBLIC_FIREBASE_APP_ID");
         expect(message).not.toContain("NEXT_PUBLIC_FIREBASE_API_KEY,");
 
-        warn.mockRestore();
+        error.mockRestore();
     });
 
-    it("inicializa um app de fachada em vez de propagar o erro", async () => {
-        const warn = vi.spyOn(console, "warn").mockImplementation(() => {
-            return;
-        });
+    it("continua usando o emulador quando ele está configurado", async () => {
         vi.stubEnv("NODE_ENV", "development");
-        stubEnv({});
+        stubEnv({ NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099" });
 
         const { getAuthClient } = await loadClient();
 
         expect(() => getAuthClient()).not.toThrow();
-        expect(initializeAppMock).toHaveBeenCalledWith({
-            apiKey: "mock",
-            authDomain: "mock",
-            projectId: "mock",
-            appId: "mock",
+        expect(initializeAppMock).toHaveBeenCalledOnce();
+        const { DEMO_PROJECT_ID } = await import("../emulator");
+        expect(initializeAppMock.mock.calls[0][0]).toMatchObject({
+            projectId: DEMO_PROJECT_ID,
         });
-
-        warn.mockRestore();
     });
 });
 
@@ -247,6 +269,12 @@ describe("isAuthClientConfigured", () => {
             scenario: "desenvolvimento sem as variáveis",
             nodeEnv: "development",
             env: {},
+            expected: false,
+        },
+        {
+            scenario: "emulador sem as variáveis, em desenvolvimento",
+            nodeEnv: "development",
+            env: { NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099" },
             expected: true,
         },
         {

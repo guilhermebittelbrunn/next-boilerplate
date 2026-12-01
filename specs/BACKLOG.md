@@ -5,11 +5,11 @@ abre com um bloco **Resumo** (o quê, por quê, status e próximo passo). Como a
 A evidência por trás desta fila (conferência de entregas, gates, achados, deriva) está no
 [registro de auditoria](reference/AUDIT.md).
 
-**Situação em 2026-11-30 (auditoria da tarde, pós-PR #86):** 0 `approved` · 4 `proposed` · 0 `in-progress` · 1
-`deferred` · 0 `rejected` · 53 entregues. A PR #86 levou para `main` (`f1e2a8e`) a primeira tarefa direta da fila: quem
-ainda não confirmou o e-mail já exporta os dados e exclui a conta. O CI passou nos seis jobs no SHA de merge, e o código
-foi conferido em `main`. Nenhuma spec viva tem parte do corte no código. As duas descobertas de 2026-11-29 e o que elas
-descartaram estão no [`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
+**Situação em 2026-12-01 (auditoria pós-PR #87):** 0 `approved` · 4 `proposed` · 0 `in-progress` · 1 `deferred` · 0
+`rejected` · 53 entregues. A PR #87 levou para `main` (`e0932a1`) duas tarefas diretas da fila: o temporizador do campo de
+código que derrubava a suíte da app e o teto de 20 envios do código de confirmação em 24 horas. O CI passou nos seis jobs
+no SHA de merge, e o código das duas foi conferido em `main`. Nenhuma spec viva tem parte do corte no código. As duas
+descobertas de 2026-11-29 e o que elas descartaram estão no [`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
 
 ## Ordem recomendada
 
@@ -44,35 +44,50 @@ Nenhuma. Os quatro temas removidos em 2026-11-29 estão registrados no
 
 ## Tarefas diretas
 
-As duas levas da rodada de 2026-11-28 entraram em `main` pela PR #81: `tooling-gates-hardening`, `docs-truth-sweep`,
-`auth-session-hygiene`, `small-runtime-fixes` e `dev-runtime-resilience`. O detalhe está em
-[Tarefas diretas entregues](reference/AUDIT.md#tarefas-diretas-entregues-sem-spec).
+As levas de 2026-11-28 entraram em `main` pela PR #81. Da leva de 2026-11-30, a PR #86 entregou a exportação e a exclusão
+para quem ainda não confirmou o e-mail, e a PR #87 entregou o temporizador dos testes e o teto diário do código. O detalhe
+está em [Tarefas diretas entregues](reference/AUDIT.md#tarefas-diretas-entregues-sem-spec).
 
-A primeira da leva de 2026-11-30, liberar a exportação e a exclusão de conta para quem ainda não confirmou o e-mail,
-entrou em `main` pela PR #86 (`unverified-account-data-rights`). O que sobrou é o próximo trabalho, sem aprovação nem
-infra:
+O que sobra é o próximo trabalho, sem aprovação nem infra, na ordem em que a auditoria recomenda rodar:
 
-1. Encerrar o temporizador do campo de código no fim de `secondFactorChallenge.test.tsx`. Ele derrubou o CI do merge da
-   PR #82 com todos os testes passando; desde então não apareceu, mas a causa segue no arquivo.
-2. Registrar na ROPA a coleção do código de confirmação e o e-mail que o leva.
-3. Pôr um teto diário nos envios do código e juntar num lugar só o prazo de 10 minutos e o intervalo de 60 segundos.
-4. Pequenas, P cada: apagar o desafio do código quando o admin exclui a conta; tirar a configuração de e-mail da app,
-   que também não envia; declarar as dependências que o `packages/shared` usa; acertar no `FORKING.md` o destino do
-   formulário de contato; não renderizar a home no 404 da landing; limpar o último anúncio do paginador.
-5. Pequenas, P cada: o 404 de um ícone que a landing pede num caminho errado; a app sem a URL da API chamando a si
-   mesma; o código cru do Firebase no aviso de login em `next dev` sem as variáveis.
-6. Pequena, P: o `/spec --sync`, quando arquiva uma spec entregue que ninguém fechou, não escreve a linha dela no
-   `CHANGELOG.md`.
-7. Pequena, P, nova: o `SECURITY.md` e o `apps/api/CLAUDE.md` não citam o guard que a PR #86 criou para exportar e
-   excluir, e a contagem de rotas sem guard que o `SECURITY.md` publica passou a contar duas a mais.
+1. Apagar o desafio do código de confirmação quando o admin exclui a conta, como a exclusão pela própria pessoa já faz.
+2. Registrar na ROPA a coleção do código de confirmação (com os campos do teto diário) e o e-mail que leva o código.
+   Depende do item 1, porque a ROPA diz quando o documento some.
+3. Atualizar a tela de confirmação quando o envio do código bate no limite em outra aba: hoje o botão continua
+   habilitado e a mensagem não diz quanto esperar.
+4. Fechar o menu lateral no celular depois de navegar.
+5. Devolver o foco a um elemento visível quando o aviso "Sair sem salvar?" fecha depois de abrir a partir do menu do
+   perfil.
+6. Pôr no `SECURITY.md` e no `apps/api/CLAUDE.md` o guard de exportar e excluir, e corrigir a contagem de rotas com guard.
+7. Acertar três manifestos de pacote: o `packages/shared` declara o que importa, o `packages/auth` deixa de exportar um
+   arquivo que não existe, e a landing declara o `@repo/auth`.
+8. Tirar a configuração de e-mail da app, que não envia, e acertar no `FORKING.md` o destino do formulário de contato.
+9. Não renderizar a home no 404 da landing.
+10. Limpar o último anúncio do paginador.
+11. Fazer a app sem a URL da API falhar com erro de configuração, em vez de chamar a si mesma.
+12. Trocar o código cru do Firebase no aviso de login em `next dev` sem as variáveis por uma mensagem traduzida.
+13. Achar quem pede o ícone num caminho errado na landing e acabar com o 404.
+14. Fazer o `/spec --sync` escrever no `CHANGELOG.md` a linha da spec que ele arquivar sem ninguém ter fechado.
 
-Sem spec aprovada, uma rodada autônoma começa pelo item 1: só teste, sem infra, e evita outro merge com CI vermelho. O
-escopo com arquivos e o critério de pronto estão na [Ordem recomendada](reference/AUDIT.md#ordem-recomendada). Os
-itens 1 a 6 foram reconferidos em `main` (`f1e2a8e`) e seguem abertos; dos arquivos deles, a PR #86 só mexeu no
-`ConfirmEmailClient.tsx`, que o item 3 cita. Os itens 1 a 3 rodam juntos em workspaces separados, e os itens 4 a 6 também
-([lotes](reference/AUDIT.md#lotes-das-tarefas-diretas)). A evidência está nos achados das PRs
-[#81](reference/AUDIT.md#-achados-da-pr-81-2026-11-28), [#85](reference/AUDIT.md#-achados-da-pr-85-2026-11-30) e
-[#86](reference/AUDIT.md#-achados-da-pr-86-2026-11-30).
+**Situação no fim do `/cycle` de 2026-12-01:** os itens 1 a 10 e 12 a 14 foram feitos na branch
+`fix/cycle-backlog-2026-12-01` e aguardam merge; o `/spec --sync` depois do merge confirma cada um em `main`. O item 11
+ficou parcial: sem a URL da API, quem ainda tem sessão no navegador entra em laço na tela de login. O que falta virou uma
+tarefa nova, abaixo.
+
+Tarefas novas da rodada, P cada, sem aprovação nem infra:
+
+15. Sem a URL da API, impedir que o login com sessão no navegador entre em laço (o que falta do item 11).
+16. Apagar o segundo fator quando o admin exclui a conta, e registrar a coleção dele na ROPA.
+17. Apagar o documento do código de confirmação quando a pessoa confirma pelo link.
+18. Usar o 404 localizado da landing em `/favicon.ico` e `/api`, que hoje mostram o 404 em inglês do Next.
+19. Tirar a duplicação do seletor do gatilho do menu lateral entre o design system e o aviso de alterações.
+20. Decidir e tratar a URL da API ausente também na landing.
+
+Todas são P. Sem spec aprovada, uma rodada autônoma começa pelo item 1. O escopo com arquivos, o critério de pronto e as
+dependências de cada uma estão na [fila do `AUDIT.md`](reference/AUDIT.md#a-fila-para-uma-rodada-autônoma); os lotes
+para rodar em paralelo, em [Lotes das tarefas diretas](reference/AUDIT.md#lotes-das-tarefas-diretas). A evidência está
+nos achados das PRs [#85](reference/AUDIT.md#-achados-da-pr-85-2026-11-30),
+[#86](reference/AUDIT.md#-achados-da-pr-86-2026-11-30) e [#87](reference/AUDIT.md#-achados-da-pr-87-2026-11-30).
 
 ## Precisam de decisão
 
@@ -81,9 +96,14 @@ itens 1 a 6 foram reconferidos em `main` (`f1e2a8e`) e seguem abertos; dos arqui
 2. A tag `v1.0.0` ainda não existe: `git tag` e o remoto não têm nenhuma. Crie no commit de merge da PR #85 e publique
    só a tag (`git tag -a v1.0.0 cd94753 -m "v1.0.0"` e `git push origin v1.0.0`). O ciclo não cria tag nem faz push.
 
-3. A PR #86 mudou o comportamento de duas rotas da API e não entrou no `CHANGELOG.md`, porque tarefa direta não entra
-   uma a uma. A recomendação é manter a regra: a mudança não remove nada do SDK nem pede passo ao fork. Se você quiser
-   esse tipo de mudança no changelog, a regra muda junto com o item 6 das tarefas diretas.
+3. As PRs #86 e #87 mudaram comportamento da API (duas rotas de direitos do titular e o teto diário do código) e não
+   entraram no `CHANGELOG.md`, porque tarefa direta não entra uma a uma. A recomendação é manter a regra: nenhuma das
+   duas remove nada do SDK nem pede passo ao fork. Se você quiser esse tipo de mudança no changelog, a regra muda no
+   cabeçalho do `CHANGELOG.md`, e o item 14 das tarefas diretas cobre o caminho do `--sync`.
+
+4. Com a URL da API configurada e a API fora do ar, a sessão que a API não confirma entra no mesmo laço entre o painel e
+   o login. A recomendação é manter a regra de que API fora do ar não desloga ninguém e cortar o laço no painel, com uma
+   tela de indisponibilidade em vez de mandar para o login (D5 no `AUDIT.md`).
 
 As decisões estacionadas seguem no [`AUDIT.md`](reference/AUDIT.md#decisões-estacionadas-51).
 
@@ -156,4 +176,4 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 ---
 
 `approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 53. Última
-auditoria: 2026-11-30 (tarde), pós-PR #86, no [registro de auditoria](reference/AUDIT.md).
+auditoria: 2026-12-01, pós-PR #87, no [registro de auditoria](reference/AUDIT.md).

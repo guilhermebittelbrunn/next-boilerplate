@@ -162,14 +162,21 @@ Uma spec `done` **sai de `specs/`** e passa a viver junto da feature que a imple
    `../../../specs/reference/research/*.md`, spec viva vira `../../../specs/features/<id>.md`, e
    `../../docs/...` vira `../../...`. Três specs ficaram com link morto por uma rodada inteira porque este
    passo não existia.
+9. **Quando quem arquiva é o `--sync`** (a spec foi entregue e ninguém rodou o `--close`), escreva a linha
+   no `CHANGELOG.md` pelo passo 6 do §4.2, com as mesmas regras: só no core, nada se o id já estiver no
+   arquivo, sem subir versão, e uma falha aqui não para a auditoria. Sem branch aberta, as linhas de "O
+   que o fork precisa fazer" saem do diff da PR que entregou a feature (o merge citado no `STATE.md` ou
+   achado no `git log`) e das pendências da feature no `docs/PRE-PRODUCTION.md`. Sem esse passo, a spec
+   que ninguém fechou nunca entra no `CHANGELOG.md`.
 
 **Nunca apague uma spec.** `done` é movida; `rejected` e `superseded` ficam em `specs/features/` como memória
 institucional — é o que impede o `/spec` de repropor a mesma coisa na rodada seguinte.
 
 > **Commit:** o caminho normal é o fechamento na própria branch da feature (§4.2), que gera o commit
 > `docs(specs): close <id>`. Quando o `--sync` acha uma spec entregue que ninguém fechou, o arquivamento
-> vira um commit `docs(specs)` da rodada de auditoria. Nos dois casos, não commite por conta própria:
-> [`git-commits.md`](../../rules/git-commits.md) exige aprovação explícita.
+> vira, junto com a linha do `CHANGELOG.md`, um commit `docs(specs)` da rodada de auditoria. Nos dois
+> casos, não commite por conta própria: [`git-commits.md`](../../rules/git-commits.md) exige aprovação
+> explícita.
 
 ### 4.2 Fechar a spec na branch da feature (`/spec --close`)
 
@@ -322,7 +329,7 @@ nesta rodada tem o Resumo atualizado junto. Spec sem Resumo ganha um.
 **Verificadas:** N specs · **transições aplicadas:** N · **precisam de decisão:** N
 
 ### Transições aplicadas
-| id | de → para | evidência (arquivo:linha) | arquivada em |
+| id | de → para | evidência (arquivo:linha) | arquivada em | CHANGELOG (linha escrita ou motivo do pulo) |
 
 ### Precisam de decisão
 | id | recomendação | por quê |
@@ -342,8 +349,9 @@ nesta rodada tem o Resumo atualizado junto. Spec sem Resumo ganha um.
 ## Limites
 
 - **Escreve em `specs/`** (`BACKLOG.md`, `features/`, `reference/AUDIT.md`) e, **só para arquivar a spec entregue**, cria `docs/features/<slug>/spec.md` e
-  acrescenta o campo `spec:` ao `STATE.md` daquela feature. Nada além disso em `docs/features/**`. No
-  `--close`, acrescenta também a linha da spec no `CHANGELOG.md` da raiz (só no core, passo 6 do §4.2).
+  acrescenta o campo `spec:` ao `STATE.md` daquela feature. Nada além disso em `docs/features/**`. Ao
+  arquivar, no `--close` ou no `--sync`, acrescenta também a linha da spec no `CHANGELOG.md` da raiz (só no
+  core, passo 6 do §4.2).
 - **No `--close`, o raio é uma spec só**: o arquivo dela, as linhas dela no `BACKLOG.md`, a linha dela no
   `CHANGELOG.md` e os links que o movimento quebrou, onde quer que estejam. No `reference/AUDIT.md`, só a troca do alvo desses links.
 - **Nunca toque em `apps/**` ou `packages/**`.**

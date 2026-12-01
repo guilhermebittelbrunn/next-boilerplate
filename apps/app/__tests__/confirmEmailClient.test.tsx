@@ -422,6 +422,51 @@ describe("ConfirmEmailClient", () => {
         ).toBeTruthy();
     });
 
+    it.each([
+        [
+            "EMAIL_VERIFICATION_CODE_RECENTLY_SENT",
+            () =>
+                pendingStatus(
+                    new Date(Date.now() + ONE_MINUTE_MS).toISOString()
+                ),
+            RESEND_COUNTDOWN,
+        ],
+        [
+            "EMAIL_VERIFICATION_CODE_SEND_LIMIT",
+            () =>
+                noCodeStatus(
+                    new Date(Date.now() + HOURLY_CEILING_WAIT_MS).toISOString()
+                ),
+            HOURLY_CEILING_LABEL,
+        ],
+    ] as const)(
+        "disables the send button with the wait read again after %s, without a reload",
+        async (code, refreshedStatus, waitLabel) => {
+            prefetchStatus(noCodeStatus());
+            statusMock.mockResolvedValue(refreshedStatus());
+            sendMock.mockRejectedValue(
+                apiError(HTTP_STATUS.TOO_MANY_REQUESTS, code)
+            );
+            renderClient();
+
+            const send = screen.getByRole("button", { name: codeCopy.send });
+            await waitFor(() =>
+                expect(send.hasAttribute("disabled")).toBe(false)
+            );
+            fireEvent.click(send);
+
+            const resend = await screen.findByRole("button", {
+                name: waitLabel,
+            });
+            expect(resend.hasAttribute("disabled")).toBe(true);
+            expect(sendMock).toHaveBeenCalledTimes(1);
+            expect(statusMock).toHaveBeenCalledTimes(1);
+            expect(errorAlertMock).toHaveBeenCalledWith(
+                expect.stringContaining(apiErrorsCopy[code])
+            );
+        }
+    );
+
     it("offers to try again when the status cannot be read", async () => {
         statusMock
             .mockRejectedValueOnce(new Error("network"))

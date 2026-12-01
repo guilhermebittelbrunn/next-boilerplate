@@ -25,10 +25,56 @@ import {
 type UnsavedChangesContextValue = {
     register: (id: string, dirty: boolean) => void;
     isBlocking: boolean;
-    requestNavigation: (href: string) => void;
+    requestNavigation: (href: string, onProceed?: () => void) => void;
 };
 
 type NavigateEvent = { preventDefault: () => void };
+
+const CLOSING_CONTAINER =
+    '[role="dialog"][data-state="closed"], [role="menu"][data-state="closed"]';
+const SIDEBAR_TRIGGER = '[data-sidebar="trigger"]';
+
+function findContainerOpener(origin: HTMLElement): HTMLElement | null {
+    const openers = Array.from(
+        document.querySelectorAll<HTMLElement>("[aria-controls]")
+    );
+    for (
+        let node: HTMLElement | null = origin;
+        node;
+        node = node.parentElement
+    ) {
+        const containerId = node.id;
+        if (!containerId) {
+            continue;
+        }
+        const opener = openers.find((element) =>
+            element
+                .getAttribute("aria-controls")
+                ?.split(" ")
+                .includes(containerId)
+        );
+        if (opener) {
+            return opener;
+        }
+    }
+    return null;
+}
+
+// Radix keeps closing content mounted with data-state="closed" while it animates out,
+// so an origin inside a closing dialog or menu is about to disappear. The check is
+// limited to those roles because TooltipTrigger also sets data-state on sidebar links.
+function resolveReturnFocusTarget(
+    origin: HTMLElement | null,
+    opener: HTMLElement | null
+): HTMLElement | null {
+    if (origin?.isConnected && !origin.closest(CLOSING_CONTAINER)) {
+        return origin;
+    }
+    if (opener?.isConnected) {
+        return opener;
+    }
+    return document.querySelector<HTMLElement>(SIDEBAR_TRIGGER);
+}
 
 const UnsavedChangesContext = createContext<UnsavedChangesContextValue | null>(
     null
@@ -47,6 +93,8 @@ export function UnsavedChangesProvider({
     );
     const [pendingHref, setPendingHref] = useState<string | null>(null);
     const returnFocusRef = useRef<HTMLElement | null>(null);
+    const openerRef = useRef<HTMLElement | null>(null);
+    const proceedRef = useRef<(() => void) | null>(null);
 
     const register = useCallback((id: string, dirty: boolean) => {
         setDirtyIds((current) => {
@@ -63,13 +111,21 @@ export function UnsavedChangesProvider({
         });
     }, []);
 
-    const requestNavigation = useCallback((href: string) => {
-        returnFocusRef.current =
-            document.activeElement instanceof HTMLElement
-                ? document.activeElement
-                : null;
-        setPendingHref(href);
-    }, []);
+    const requestNavigation = useCallback(
+        (href: string, onProceed?: () => void) => {
+            const origin =
+                document.activeElement instanceof HTMLElement
+                    ? document.activeElement
+                    : null;
+            returnFocusRef.current = origin;
+            // Resolved now: once the origin's popover or menu unmounts there is no
+            // ancestor left to look up.
+            openerRef.current = origin ? findContainerOpener(origin) : null;
+            proceedRef.current = onProceed ?? null;
+            setPendingHref(href);
+        },
+        []
+    );
 
     const value = useMemo(
         () => ({ register, isBlocking: dirtyIds.size > 0, requestNavigation }),
@@ -79,8 +135,11 @@ export function UnsavedChangesProvider({
     // The dialog opens from a link, not from an AlertDialogTrigger, so Radix has no
     // trigger to hand focus back to and would drop it on <body>.
     const handleCloseAutoFocus = (event: Event) => {
-        const returnTarget = returnFocusRef.current;
-        if (returnTarget?.isConnected) {
+        const returnTarget = resolveReturnFocusTarget(
+            returnFocusRef.current,
+            openerRef.current
+        );
+        if (returnTarget) {
             event.preventDefault();
             returnTarget.focus();
         }
@@ -93,6 +152,7 @@ export function UnsavedChangesProvider({
                 onOpenChange={(open) => {
                     if (!open) {
                         setPendingHref(null);
+                        proceedRef.current = null;
                     }
                 }}
                 open={pendingHref !== null}
@@ -113,9 +173,12 @@ export function UnsavedChangesProvider({
                         <AlertDialogAction
                             onClick={() => {
                                 const href = pendingHref;
+                                const proceed = proceedRef.current;
+                                proceedRef.current = null;
                                 setPendingHref(null);
                                 if (href) {
                                     router.push(href);
+                                    proceed?.();
                                 }
                             }}
                             variant="destructive"
@@ -136,15 +199,17 @@ export function useUnsavedChangesContext() {
 export function useGuardedLinkNavigate() {
     const context = useUnsavedChangesContext();
 
-    return (href: string) => {
+    return (href: string, onProceed?: () => void) => {
         if (!context) {
-            return;
+            return onProceed ? () => onProceed() : undefined;
         }
         return (event: NavigateEvent) => {
             if (context.isBlocking) {
                 event.preventDefault();
-                context.requestNavigation(href);
+                context.requestNavigation(href, onProceed);
+                return;
             }
+            onProceed?.();
         };
     };
 }

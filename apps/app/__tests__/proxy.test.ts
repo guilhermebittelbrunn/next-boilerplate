@@ -8,12 +8,17 @@ const {
     cookieSetMock,
     sessionCheckMock,
     clearSessionCookieMock,
+    envMock,
 } = vi.hoisted(() => ({
     getUserFromSessionCookieMock: vi.fn(),
     secureMock: vi.fn(),
     cookieSetMock: vi.fn(),
     sessionCheckMock: vi.fn(),
     clearSessionCookieMock: vi.fn(),
+    envMock: {
+        ARCJET_KEY: undefined,
+        NEXT_PUBLIC_API_URL: "http://localhost:3002" as string | undefined,
+    },
 }));
 
 vi.mock("@repo/auth/server", () => ({
@@ -40,7 +45,7 @@ vi.mock("next/headers", () => ({
     cookies: () => Promise.resolve({ set: cookieSetMock }),
 }));
 
-vi.mock("@/env", () => ({ env: { ARCJET_KEY: undefined } }));
+vi.mock("@/env", () => ({ env: envMock }));
 
 const proxy = (await import("@/proxy")).default;
 
@@ -108,6 +113,7 @@ beforeEach(() => {
     sessionCheckMock.mockResolvedValue("active");
     clearSessionCookieMock.mockReset();
     clearSessionCookieMock.mockResolvedValue(undefined);
+    envMock.NEXT_PUBLIC_API_URL = "http://localhost:3002";
 });
 
 describe("proxy static assets", () => {
@@ -426,6 +432,31 @@ describe("proxy and a session ended from another device", () => {
         await proxy(signedIn("/pt-br/reset-password?oobCode=abc123"));
 
         expect(sessionCheckMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("proxy without the API URL", () => {
+    it.each([undefined, ""])(
+        "serves sign-in to a signed-in visitor instead of bouncing home when the URL is %j",
+        async (url) => {
+            envMock.NEXT_PUBLIC_API_URL = url;
+
+            const response = await proxy(signedIn("/pt-br/sign-in"));
+
+            expect(locationOf(response)).toBeNull();
+            expect(sessionCheckMock).not.toHaveBeenCalled();
+            expect(clearSessionCookieMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it("still sends an anonymous visitor on a protected route to sign-in", async () => {
+        envMock.NEXT_PUBLIC_API_URL = undefined;
+
+        const response = await proxy(anonymous("/pt-br/entities"));
+
+        expect(locationOf(response)).toBe(
+            "/pt-br/sign-in?redirect=%2Fpt-br%2Fentities"
+        );
     });
 });
 

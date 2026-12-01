@@ -1,7 +1,30 @@
 import { Client } from "@repo/sdk/src/client/index";
+import { AxiosError } from "axios";
+
+const API_URL_NOT_CONFIGURED_CODE = "ERR_API_URL_NOT_CONFIGURED";
+const API_URL_NOT_CONFIGURED_MESSAGE =
+    "NEXT_PUBLIC_API_URL is not set, so the app cannot reach the API. Set it in apps/app/.env.local.";
+
+const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
 
 export const apiClient = new Client({
-    url: process.env.NEXT_PUBLIC_API_URL as string,
+    url: apiUrl,
     project: "app",
     context: "common",
 });
+
+// Without a base URL axios resolves the path against the page itself, so the call would hit
+// this app's own server and come back as HTML or a 404 instead of failing.
+if (!apiUrl) {
+    let reported = false;
+    apiClient.restClient.interceptors.request.use(() => {
+        if (!reported) {
+            reported = true;
+            console.error(API_URL_NOT_CONFIGURED_MESSAGE);
+        }
+        throw new AxiosError(
+            API_URL_NOT_CONFIGURED_MESSAGE,
+            API_URL_NOT_CONFIGURED_CODE
+        );
+    });
+}

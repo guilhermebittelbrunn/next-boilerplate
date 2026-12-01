@@ -19,6 +19,12 @@ const CHALLENGE_ENDING_CODES = new Set([
     "EMAIL_VERIFICATION_CODE_LOCKED",
 ]);
 
+/** Send refusals that make the stored status stale: re-reading it tells how long to wait. */
+const SEND_REFUSAL_CODES = new Set([
+    "EMAIL_VERIFICATION_CODE_SEND_LIMIT",
+    "EMAIL_VERIFICATION_CODE_RECENTLY_SENT",
+]);
+
 export const INVALID_CODE_ERROR = "EMAIL_VERIFICATION_CODE_INVALID";
 
 export function fetchEmailVerificationCodeStatus(): Promise<EmailVerificationCodeStatus> {
@@ -64,8 +70,13 @@ export function useEmailVerificationCodeMutations({
             });
             successAlert(codeCopy.sent);
         },
-        onError: (error) =>
-            errorAlert(handleClientError(new FormattedError(error, locale))),
+        onError: (error) => {
+            errorAlert(handleClientError(new FormattedError(error, locale)));
+            const code = apiErrorCodeOf(error);
+            if (code && SEND_REFUSAL_CODES.has(code)) {
+                queryClient.invalidateQueries({ queryKey: statusKey });
+            }
+        },
     });
 
     const confirmCodeMutation = useMutation({
