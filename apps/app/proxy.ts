@@ -268,7 +268,17 @@ async function route(request: NextRequest) {
         return NextResponse.redirect(url);
     }
 
-    if (isPublic && token && sessionUser && !isOobActionPath(appPath)) {
+    // Without the API URL the authenticated layouts cannot confirm any session and send the
+    // visitor to sign-in; bouncing them home from there would loop until the browser gives up.
+    const canConfirmSession = Boolean(env.NEXT_PUBLIC_API_URL);
+
+    if (
+        isPublic &&
+        token &&
+        sessionUser &&
+        canConfirmSession &&
+        !isOobActionPath(appPath)
+    ) {
         if (await isEndedElsewhere(token, request)) {
             await clearSessionCookie();
         } else {
