@@ -11,6 +11,10 @@
     "test": "NODE_ENV=test vitest run",
     "typecheck": "tsc --noEmit --emitDeclarationOnly false"
   },
+  "dependencies": {
+    "@repo/internationalization": "workspace:*",
+    "axios": "^1.21.1"
+  },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^24.9.1",

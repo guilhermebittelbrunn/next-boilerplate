@@ -164,6 +164,9 @@ importers:
       '@tanstack/react-query':
         specifier: ^5.90.20
         version: 5.90.20(react@19.2.0)
+      axios:
+        specifier: ^1.21.1
+        version: 1.21.1
       fuse.js:
         specifier: ^7.1.0
         version: 7.1.0
@@ -307,6 +310,9 @@ importers:
       '@repo/analytics':
         specifier: workspace:*
         version: link:../../packages/analytics
+      '@repo/auth':
+        specifier: workspace:*
+        version: link:../../packages/auth
       '@repo/design-system':
         specifier: workspace:*
         version: link:../../packages/design-system
@@ -813,6 +819,12 @@ importers:
 
   packages/shared:
     dependencies:
+      '@repo/internationalization':
+        specifier: workspace:*
+        version: link:../internationalization
+      axios:
+        specifier: ^1.21.1
+        version: 1.21.1
       react:
         specifier: '>=18.0.0'
         version: 19.2.0
