@@ -56,18 +56,11 @@ const ENV_NAME_BY_REQUIRED_CONFIG_KEY = {
     appId: "NEXT_PUBLIC_FIREBASE_APP_ID",
 } as const;
 
-const MOCK_CONFIG = {
-    apiKey: "mock",
-    authDomain: "mock",
-    projectId: "mock",
-    appId: "mock",
-};
-
 /**
  * The Auth emulator partitions accounts by project id, so the browser has to use the
- * same one the Admin SDK does. Falling back to MOCK_CONFIG here would sign the user in
- * under project "mock", and the profile lookup would then find nothing — a login that
- * appears to succeed and leads to an empty account.
+ * same one the Admin SDK does. Signing in under any other project id would make the
+ * profile lookup find nothing — a login that appears to succeed and leads to an empty
+ * account.
  */
 const EMULATOR_CONFIG = {
     apiKey: DEMO_WEB_API_KEY,
@@ -123,10 +116,6 @@ const resolveClientConfig = (): FirebaseClientConfig | null => {
         return EMULATOR_CONFIG;
     }
 
-    if (process.env.NODE_ENV === "development") {
-        return MOCK_CONFIG;
-    }
-
     return null;
 };
 
@@ -142,13 +131,6 @@ const getFirebaseApp = () => {
 
     if (!config) {
         throw new AuthClientNotConfiguredError();
-    }
-
-    if (config === MOCK_CONFIG) {
-        console.warn(
-            `⚠️  Firebase client not fully configured. Missing: ${listMissingEnvNames(readClientConfig()).join(", ")}\n` +
-                "Please create a .env.local file with these variables."
-        );
     }
 
     return initializeOnce(config);
