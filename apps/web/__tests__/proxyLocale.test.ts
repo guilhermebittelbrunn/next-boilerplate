@@ -120,6 +120,37 @@ describe("web proxy locale cookie", () => {
     });
 });
 
+describe("web proxy static metadata icons", () => {
+    it.each(["/-/icon.png", "/-/apple-icon.png"])(
+        "serves %s without a locale redirect, keeping the security headers",
+        async (path) => {
+            const response = await proxy(makeRequest(path));
+
+            expect(response.headers.get("location")).toBeNull();
+            expect(response.headers.get(FORWARDED_LOCALE)).toBeNull();
+            expect(cookieSetMock).not.toHaveBeenCalled();
+            expect(response.headers.get("x-content-type-options")).toBe(
+                "nosniff"
+            );
+        }
+    );
+
+    it("still redirects a path that only starts with a dash", async () => {
+        const response = await proxy(makeRequest("/-pricing"));
+
+        expect(response.headers.get("location")).toContain("/pt-br/-pricing");
+    });
+
+    it.each(["/-/opengraph-image", "/-/pricing", "/-/icon.png/extra"])(
+        "still redirects %s, which is not a static icon",
+        async (path) => {
+            const response = await proxy(makeRequest(path));
+
+            expect(response.headers.get("location")).toContain(`/pt-br${path}`);
+        }
+    );
+});
+
 describe("web proxy matcher", () => {
     const matches = (path: string) =>
         new RegExp(`^${config.matcher[0]}$`).test(path);
@@ -127,6 +158,10 @@ describe("web proxy matcher", () => {
     it("serves the showcase video straight from public, without a locale redirect", () => {
         expect(matches("/showcase/showcase.mp4")).toBe(false);
         expect(matches("/showcase/showcase.gif")).toBe(false);
+    });
+
+    it("runs on the static icons of the locale segment", () => {
+        expect(matches("/-/icon.png")).toBe(true);
     });
 
     it("still runs on localized pages", () => {

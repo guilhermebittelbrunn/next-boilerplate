@@ -66,6 +66,16 @@ function isApiPath(pathname: string): boolean {
     return pathname === "/api" || pathname.startsWith("/api/");
 }
 
+// Next serves the static icons of `app/[locale]/` once, under `/-/`, with `-` standing in for
+// the locale. Redirecting that path to a locale prefix lands on a page that does not exist.
+// Only the icon files skip the checks: anything else under `/-/` would reach `[locale]`
+// with "-" as the locale, including the generated Open Graph image.
+const STATIC_METADATA_ICON_PATH = /^\/-\/(apple-)?icon[^/]*$/;
+
+function isStaticMetadataPath(pathname: string): boolean {
+    return STATIC_METADATA_ICON_PATH.test(pathname);
+}
+
 // Custom middleware for Arcjet security checks
 const arcjetMiddleware = async (request: NextRequest) => {
     if (!env.ARCJET_KEY) {
@@ -89,9 +99,10 @@ const arcjetMiddleware = async (request: NextRequest) => {
 };
 
 export default async function proxy(request: NextRequest) {
-    // Route handlers answer JSON on their own: no locale to resolve and no bot check,
-    // only the headers every response carries.
-    if (isApiPath(request.nextUrl.pathname)) {
+    // Route handlers and static metadata files need no locale and no bot check, only the
+    // headers every response carries.
+    const { pathname } = request.nextUrl;
+    if (isApiPath(pathname) || isStaticMetadataPath(pathname)) {
         return applySecurityHeaders(NextResponse.next(), securityOptions, {
             reportOnly: REPORT_ONLY,
         });
