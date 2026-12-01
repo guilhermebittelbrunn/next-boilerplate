@@ -29,6 +29,7 @@ import {
     getMergedUserByFirestoreDocId,
     getMergedUserByUid,
 } from "@/(shared)/lib/user-merge";
+import { emailVerificationCodeRepository } from "@/(shared)/repositories/email-verification-code.repository";
 import { userRepository } from "@/(shared)/repositories/user.repository";
 import {
     type AdminUpdateUserInput,
@@ -236,6 +237,14 @@ export const DELETE = requireAdminApi<RouteIdParamsContext>(
         }
 
         await userRepository.delete(id);
+
+        await emailVerificationCodeRepository
+            .purgeByUid(profile.reference_id)
+            .catch(() =>
+                logEvent("auth", "admin-user-delete-code-purge-failed", {
+                    requestId: requestIdFrom(req),
+                })
+            );
 
         await recordAuditEvent({
             action: AuditAction.USER_DELETE,

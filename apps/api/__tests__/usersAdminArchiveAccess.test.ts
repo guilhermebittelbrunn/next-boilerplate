@@ -17,6 +17,7 @@ const {
     revokeUserSessionsMock,
     logEventMock,
     ownsOrganizationWithMembersMock,
+    purgeCodeMock,
     calls,
 } = vi.hoisted(() => ({
     resolveApiActorMock: vi.fn(),
@@ -30,7 +31,17 @@ const {
     revokeUserSessionsMock: vi.fn(),
     logEventMock: vi.fn(),
     ownsOrganizationWithMembersMock: vi.fn(),
+    purgeCodeMock: vi.fn(),
     calls: [] as string[],
+}));
+
+vi.mock("@/(shared)/repositories/email-verification-code.repository", () => ({
+    emailVerificationCodeRepository: {
+        purgeByUid: (...args: unknown[]) => {
+            calls.push("purge-code");
+            return purgeCodeMock(...args);
+        },
+    },
 }));
 
 vi.mock("@/(shared)/lib/organization-membership", () => ({
@@ -161,6 +172,7 @@ beforeEach(() => {
         revokeUserSessionsMock,
         logEventMock,
         ownsOrganizationWithMembersMock,
+        purgeCodeMock,
     ]) {
         mock.mockReset();
     }
@@ -182,6 +194,7 @@ beforeEach(() => {
     });
     getStripeMock.mockReturnValue({ subscriptions: { cancel: cancelMock } });
     ownsOrganizationWithMembersMock.mockResolvedValue(false);
+    purgeCodeMock.mockResolvedValue(undefined);
 });
 
 describe("DELETE /users/[id] takes the account's access away", () => {
@@ -193,7 +206,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
             disabled: true,
         });
         expect(revokeUserSessionsMock).toHaveBeenCalledWith(TARGET_UID);
-        expect(calls).toEqual(["disable", "revoke", "delete"]);
+        expect(calls).toEqual(["disable", "revoke", "delete", "purge-code"]);
         expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
         expect(recordAuditEventMock.mock.calls[0]?.[0]).toMatchObject({
             action: AuditAction.USER_DELETE,
@@ -207,7 +220,13 @@ describe("DELETE /users/[id] takes the account's access away", () => {
         const response = await archive();
 
         expect(response.status).toBe(STATUS_NO_CONTENT);
-        expect(calls).toEqual(["cancel", "disable", "revoke", "delete"]);
+        expect(calls).toEqual([
+            "cancel",
+            "disable",
+            "revoke",
+            "delete",
+            "purge-code",
+        ]);
     });
 
     it("refuses to archive when Firebase Auth rejects the disable, logging only the provider code", async () => {
@@ -225,6 +244,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
         expect(deleteMock).not.toHaveBeenCalled();
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(purgeCodeMock).not.toHaveBeenCalled();
         expect(authFailureLog()?.[2]).toEqual({
             requestId: "req-7",
             reason: "auth/internal-error",
@@ -249,6 +269,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
         expect(calls).toEqual(["disable", "revoke"]);
         expect(deleteMock).not.toHaveBeenCalled();
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(purgeCodeMock).not.toHaveBeenCalled();
         expect(authFailureLog()?.[2]).toEqual({
             requestId: "req-7",
             reason: "auth/internal-error",
@@ -274,6 +295,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
             "disable",
             "revoke",
             "delete",
+            "purge-code",
         ]);
         expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
     });
@@ -315,6 +337,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
         });
         expect(updateUserMock).not.toHaveBeenCalled();
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
+        expect(purgeCodeMock).not.toHaveBeenCalled();
     });
 
     it("leaves the caller's own account alone when refusing to archive them", async () => {
@@ -328,6 +351,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
         });
         expect(updateUserMock).not.toHaveBeenCalled();
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
+        expect(purgeCodeMock).not.toHaveBeenCalled();
     });
 
     it("answers 404 for a missing profile without touching the account", async () => {
@@ -341,6 +365,32 @@ describe("DELETE /users/[id] takes the account's access away", () => {
         });
         expect(updateUserMock).not.toHaveBeenCalled();
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
+        expect(purgeCodeMock).not.toHaveBeenCalled();
+    });
+
+    it("purges the email confirmation code of the archived account", async () => {
+        const response = await archive();
+
+        expect(response.status).toBe(STATUS_NO_CONTENT);
+        expect(purgeCodeMock).toHaveBeenCalledTimes(1);
+        expect(purgeCodeMock).toHaveBeenCalledWith(TARGET_UID);
+    });
+
+    it("still answers 204 and records the trail when the code purge fails", async () => {
+        purgeCodeMock.mockRejectedValue(new Error("firestore-detail"));
+
+        const response = await archive();
+
+        expect(response.status).toBe(STATUS_NO_CONTENT);
+        expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
+        const purgeFailureLog = logEventMock.mock.calls.find(
+            ([, event]) => event === "admin-user-delete-code-purge-failed"
+        );
+        expect(purgeFailureLog?.[0]).toBe("auth");
+        expect(purgeFailureLog?.[2]).toEqual({ requestId: "req-7" });
+        expect(JSON.stringify(logEventMock.mock.calls)).not.toContain(
+            "firestore-detail"
+        );
     });
 });
 
@@ -364,6 +414,7 @@ describe("DELETE /users/[id] keeps an organization with members managed", () => 
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
         expect(deleteMock).not.toHaveBeenCalled();
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(purgeCodeMock).not.toHaveBeenCalled();
         expect(calls).toEqual([]);
     });
 
@@ -377,7 +428,7 @@ describe("DELETE /users/[id] keeps an organization with members managed", () => 
         expect(ownsOrganizationWithMembersMock).not.toHaveBeenCalledWith(
             TARGET_UID
         );
-        expect(calls).toEqual(["disable", "revoke", "delete"]);
+        expect(calls).toEqual(["disable", "revoke", "delete", "purge-code"]);
         expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
     });
 

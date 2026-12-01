@@ -44,6 +44,10 @@ vi.mock("@repo/auth/server", () => ({
     getCurrentUser: vi.fn(),
 }));
 
+vi.mock("@/(shared)/repositories/email-verification-code.repository", () => ({
+    emailVerificationCodeRepository: { purgeByUid: () => Promise.resolve() },
+}));
+
 vi.mock("@/(shared)/repositories/user.repository", () => ({
     userRepository: {
         findByReferenceId: (...args: unknown[]) =>
