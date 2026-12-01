@@ -17,7 +17,7 @@ const { ensureSupportedLocale } = await import("@/shared/lib/localeSegment");
 const { default: UnmatchedPath } = await import(
     "@/app/[locale]/[...rest]/page"
 );
-const { generateMetadata: generateHomeMetadata } = await import(
+const { default: Home, generateMetadata: generateHomeMetadata } = await import(
     "@/app/[locale]/(home)/page"
 );
 const { globalTranslations } = await import(
@@ -76,5 +76,25 @@ describe("home metadata", () => {
 
         expect(notFoundMock).not.toHaveBeenCalled();
         expect(metadata.alternates?.canonical).toBe("/pt-br");
+    });
+});
+
+describe("home page", () => {
+    const renderHome = (locale: string) =>
+        Home({ params: Promise.resolve({ locale }) });
+
+    it.each(["favicon.ico", "api"])(
+        "answers 404 for %j before reading the dictionary",
+        async (segment) => {
+            await expect(renderHome(segment)).rejects.toThrow("NEXT_NOT_FOUND");
+            expect(getDictionaryMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it("renders the home for a supported locale", async () => {
+        await expect(renderHome("pt-br")).resolves.toBeTruthy();
+
+        expect(notFoundMock).not.toHaveBeenCalled();
+        expect(getDictionaryMock).toHaveBeenCalledOnce();
     });
 });

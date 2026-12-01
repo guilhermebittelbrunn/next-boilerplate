@@ -28,7 +28,8 @@ export const generateMetadata = async ({
     });
 };
 
-export default async function Home() {
+export default async function Home({ params }: HomeProps) {
+    ensureSupportedLocale((await params).locale);
     const { dictionary } = await getDictionary();
     const baseUrl = getWebBaseUrl();
     const brand = getBrand();
