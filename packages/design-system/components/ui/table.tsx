@@ -77,6 +77,7 @@ const DEFAULT_PAGE_SIZE = 10;
 const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 50];
 const SKELETON_ROWS = 5;
 const SEARCH_ANNOUNCE_DELAY_MS = 500;
+const PAGE_ANNOUNCE_CLEAR_MS = 5000;
 
 const alignClass: Record<TableAlign, string> = {
   left: "text-left",
@@ -188,6 +189,19 @@ export function Table<T extends Record<string, unknown>>({
     );
     return () => clearTimeout(timer);
   }, [hasSearchField, search]);
+
+  // The visible page status already carries the text; a filled live region would make a
+  // screen reader in browse mode read it twice.
+  useEffect(() => {
+    if (!pageAnnouncement) {
+      return;
+    }
+    const timer = setTimeout(
+      () => setPageAnnouncement(""),
+      PAGE_ANNOUNCE_CLEAR_MS
+    );
+    return () => clearTimeout(timer);
+  }, [pageAnnouncement]);
 
   const updateSearch = (value: string) => {
     setSearch(value);
