@@ -24,7 +24,7 @@ e-mails. Isso é o padrão neutro, não um erro, mas nenhum cliente deveria vê-
 | Bucket do Cloud Storage | 1 | só se o produto usa upload de arquivo |
 
 O `apps/email` não é publicado: ele só serve para visualizar os templates durante o desenvolvimento. Os
-e-mails de verdade são renderizados e enviados pela `api` (e pela `web`, no formulário de contato).
+e-mails de verdade são renderizados e enviados pela `api`, inclusive o do formulário de contato da landing.
 
 ## Checklist resumido
 
@@ -401,8 +401,9 @@ Sem e-mail, quem esquece a senha perde a conta: o pedido de redefinição respon
 
 1. Crie a conta, adicione o domínio de envio e publique os registros SPF e DKIM no DNS.
 2. `RESEND_TOKEN` (`re_…`) e `RESEND_FROM` **só na `api`**. Ela envia os e-mails de conta e também os do
-   formulário de contato da landing, que chama `POST /contact` da API e entrega no próprio `RESEND_FROM`.
-   A `app` valida as duas se estiverem preenchidas, mas não envia nada; a `web` não as lê.
+   formulário de contato da landing, que chama `POST /contact` da API e entrega na caixa de
+   `NEXT_PUBLIC_APP_SUPPORT_EMAIL` ([seção 3.1](#31-marca)), com o `RESEND_FROM` de remetente. Nem a `app`
+   nem a `web` leem as duas variáveis.
 3. `NEXT_PUBLIC_APP_URL` na `api`, apontando para o painel: é a base dos links de redefinição de senha e de
    verificação de e-mail.
 
@@ -539,7 +540,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
-| `RESEND_TOKEN` · `RESEND_FROM` | api (app só valida) | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente e a caixa que recebe o formulário de contato | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
+| `RESEND_TOKEN` · `RESEND_FROM` | api | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente; o formulário de contato entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
@@ -649,7 +650,7 @@ Com os três apps no ar:
 - [ ] Cadastro, login com e-mail e login com Google funcionam no domínio de produção.
 - [ ] Ao entrar pela landing, o painel abre já logado (sessão compartilhada).
 - [ ] O ciclo de redefinição de senha chega por e-mail e funciona até o fim.
-- [ ] O formulário de contato entrega na caixa do `RESEND_FROM`.
+- [ ] O formulário de contato entrega na caixa do `NEXT_PUBLIC_APP_SUPPORT_EMAIL`.
 - [ ] Nome, logo e ícones do produto aparecem no painel, na landing e nos e-mails; nenhum
       `next-boilerplate` à vista.
 - [ ] Política de privacidade e termos reescritos para o produto.
