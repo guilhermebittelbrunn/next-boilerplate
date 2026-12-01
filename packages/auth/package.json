@@ -10,7 +10,6 @@
     "./session": "./session.ts",
     "./session-routes": "./session-routes.ts",
     "./client": "./client.ts",
-    "./client-ui": "./client-ui.tsx",
     "./providers": "./providers.ts",
     "./middleware": "./middleware.ts",
     "./provider": "./provider.tsx",
