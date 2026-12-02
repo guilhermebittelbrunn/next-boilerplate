@@ -2,9 +2,9 @@ import { postAuthRedirectTarget } from "@repo/auth/redirect";
 import { getUserFromSessionCookie } from "@repo/auth/server";
 import { clearSessionCookie } from "@repo/auth/session";
 import {
-    getDefaultLocale,
     LOCALE_REQUEST_HEADER,
     locales,
+    resolveLocale,
 } from "@repo/internationalization/utils";
 import { getBrandLogoOrigin } from "@repo/next-config/brand";
 import { secure } from "@repo/security";
@@ -231,8 +231,6 @@ async function route(request: NextRequest) {
     }
 
     const cookieStore = await cookies();
-
-    const defaultLocale = getDefaultLocale();
     const localeCookie = preferenceCookieOptions(request.nextUrl.protocol);
 
     const currentLocale = pathname.split("/")[1];
@@ -243,11 +241,14 @@ async function route(request: NextRequest) {
             locales.includes(currentLocale as "pt-br" | "en" | "es")
         )
     ) {
+        const targetLocale = resolveLocale(
+            request.cookies.get("x-locale")?.value
+        );
         const newUrl = new URL(
-            `/${defaultLocale}${pathname}${search}`,
+            `/${targetLocale}${pathname}${search}`,
             request.url
         );
-        cookieStore.set("x-locale", defaultLocale, localeCookie);
+        cookieStore.set("x-locale", targetLocale, localeCookie);
         return NextResponse.redirect(newUrl);
     }
 
