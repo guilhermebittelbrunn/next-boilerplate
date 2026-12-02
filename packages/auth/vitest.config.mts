@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -8,5 +9,12 @@ export default defineConfig({
         // taking 7s purely waiting to be scheduled. Loose enough not to produce a false
         // negative, tight enough to still catch a genuine hang.
         testTimeout: 20_000,
+    },
+    resolve: {
+        // The source imports deep paths of sibling packages that their `exports` maps do
+        // not list; the apps resolve them the same way.
+        alias: {
+            "@repo": path.resolve(__dirname, ".."),
+        },
     },
 });
