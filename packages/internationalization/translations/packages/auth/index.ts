@@ -1,5 +1,6 @@
 export const authTranslations = {
     "pt-br": {
+        lastUsedSignInMethod: "Usado da última vez",
         provider: {
             onSuccess: "Login realizado com sucesso!",
             session: {
@@ -47,6 +48,7 @@ export const authTranslations = {
         },
     },
     en: {
+        lastUsedSignInMethod: "Last used",
         provider: {
             onSuccess: "Login successful!",
             session: {
@@ -94,6 +96,7 @@ export const authTranslations = {
         },
     },
     es: {
+        lastUsedSignInMethod: "Usado por última vez",
         provider: {
             onSuccess: "Inicio de sesión exitoso!",
             session: {
