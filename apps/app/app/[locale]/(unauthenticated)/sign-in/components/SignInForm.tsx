@@ -3,6 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ANALYTICS_EVENT } from "@repo/analytics/events";
 import { useAnalyticsEvent } from "@repo/analytics/events-context";
+import {
+    EMAIL_LINK_SIGN_IN_METHOD,
+    PASSWORD_SIGN_IN_METHOD,
+    type SignInMethod,
+} from "@repo/auth/last-sign-in-method";
 import useAuth from "@repo/auth/provider";
 import type { SocialProviderId } from "@repo/auth/providers";
 import {
@@ -36,6 +41,7 @@ import { AuthActionLink } from "../../components/AuthActionLink";
 import { AuthCard } from "../../components/AuthCard";
 import { AuthDivider } from "../../components/AuthDivider";
 import { authTextLinkClassName } from "../../components/authLink";
+import { LastUsedBadge } from "../../components/LastUsedBadge";
 import { SocialSignInButtons } from "../../components/SocialSignInButtons";
 import {
     buildSignInSchema,
@@ -44,9 +50,13 @@ import {
 
 type SignInFormProps = {
     redirect?: string | null;
+    lastSignInMethod?: SignInMethod | null;
 };
 
-export const SignInForm = ({ redirect = null }: SignInFormProps) => {
+export const SignInForm = ({
+    redirect = null,
+    lastSignInMethod = null,
+}: SignInFormProps) => {
     const { dictionary, locale } = getDictionary();
     const signInCopy = dictionary.apps.app.pages.signIn;
     const { errorAlert, successAlert } = useAlert();
@@ -150,13 +160,16 @@ export const SignInForm = ({ redirect = null }: SignInFormProps) => {
                     </div>
 
                     <Button
-                        className="mt-2 w-full"
+                        className="relative mt-2 w-full"
                         disabled={isLoading}
                         loading={isLoading}
                         size="lg"
                         type="submit"
                     >
                         {signInCopy.form.submit}
+                        {lastSignInMethod === PASSWORD_SIGN_IN_METHOD ? (
+                            <LastUsedBadge />
+                        ) : null}
                     </Button>
                 </form>
             </Form>
@@ -171,6 +184,7 @@ export const SignInForm = ({ redirect = null }: SignInFormProps) => {
                         "github.com": signInCopy.githubSignIn,
                         "microsoft.com": signInCopy.microsoftSignIn,
                     }}
+                    lastUsed={lastSignInMethod}
                     onSelect={(providerId) => socialSignIn.mutate(providerId)}
                     pendingProvider={
                         socialSignIn.isPending
@@ -185,6 +199,9 @@ export const SignInForm = ({ redirect = null }: SignInFormProps) => {
                     >
                         <MailIcon aria-hidden className="size-4" />
                         {signInCopy.emailLink}
+                        {lastSignInMethod === EMAIL_LINK_SIGN_IN_METHOD ? (
+                            <LastUsedBadge />
+                        ) : null}
                     </AuthActionLink>
                 ) : null}
             </div>

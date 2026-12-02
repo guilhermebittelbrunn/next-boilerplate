@@ -34,7 +34,8 @@ const FORWARDED_LOCALE = `x-middleware-request-${LOCALE_REQUEST_HEADER}`;
 function makeRequest(
     path: string,
     headers?: Record<string, string>,
-    origin = ORIGIN
+    origin = ORIGIN,
+    localeCookie?: string
 ) {
     const href = `${origin}${path}`;
 
@@ -43,7 +44,12 @@ function makeRequest(
         url: href,
         nextUrl: new URL(href),
         headers: new Headers(headers),
-        cookies: { get: () => null },
+        cookies: {
+            get: (name: string) =>
+                name === "x-locale" && localeCookie !== undefined
+                    ? { name, value: localeCookie }
+                    : undefined,
+        },
     } as unknown as NextRequest;
 }
 
@@ -120,6 +126,60 @@ describe("web proxy locale cookie", () => {
     });
 });
 
+describe("web proxy locale from cookie", () => {
+    it("sends the root to the locale the visitor picked before", async () => {
+        const response = await proxy(makeRequest("/", undefined, ORIGIN, "en"));
+
+        expect(response.headers.get("location")).toBe(`${ORIGIN}/en/`);
+        expect(cookieSetMock.mock.calls).toEqual([
+            ["x-locale", "en", localeCookieOptions(false)],
+        ]);
+    });
+
+    it("keeps the rest of the path", async () => {
+        const response = await proxy(
+            makeRequest("/pricing", undefined, ORIGIN, "es")
+        );
+
+        expect(response.headers.get("location")).toBe(`${ORIGIN}/es/pricing`);
+    });
+
+    it.each(["fr", "", "../"])(
+        "falls back to the default locale when the cookie holds %j",
+        async (value) => {
+            const response = await proxy(
+                makeRequest("/pricing", undefined, ORIGIN, value)
+            );
+
+            expect(response.headers.get("location")).toBe(
+                `${ORIGIN}/pt-br/pricing`
+            );
+            expect(cookieSetMock.mock.calls).toEqual([
+                ["x-locale", "pt-br", localeCookieOptions(false)],
+            ]);
+        }
+    );
+
+    it("lets the locale in the URL win over the cookie", async () => {
+        const response = await proxy(
+            makeRequest("/es/pricing", undefined, ORIGIN, "en")
+        );
+
+        expect(response.headers.get("location")).toBeNull();
+        expect(response.headers.get(FORWARDED_LOCALE)).toBe("es");
+        expect(cookieSetMock).toHaveBeenCalledWith(
+            "x-locale",
+            "es",
+            localeCookieOptions(false)
+        );
+        expect(cookieSetMock).not.toHaveBeenCalledWith(
+            "x-locale",
+            "en",
+            expect.anything()
+        );
+    });
+});
+
 describe("web proxy static metadata icons", () => {
     it.each(["/-/icon.png", "/-/apple-icon.png"])(
         "serves %s without a locale redirect, keeping the security headers",
@@ -180,13 +240,59 @@ describe("web proxy matcher", () => {
         }
     );
 
+    it("runs on /favicon.ico, so it gets the localized 404", () => {
+        expect(matches("/favicon.ico")).toBe(true);
+    });
+
     it.each([
         "/_next/static/chunks/main.js",
         "/_next/image",
-        "/favicon.ico",
         "/robots.txt",
         "/sitemap.xml",
     ])("still skips %s", (path) => {
         expect(matches(path)).toBe(false);
     });
+});
+
+describe("web proxy root not found", () => {
+    it.each(["/favicon.ico", "/api"])(
+        "rewrites %s to the default locale without redirecting",
+        async (path) => {
+            const response = await proxy(makeRequest(path));
+
+            expect(response.headers.get("location")).toBeNull();
+            expect(response.headers.get("x-middleware-rewrite")).toBe(
+                `${ORIGIN}/pt-br${path}`
+            );
+            expect(response.headers.get(FORWARDED_LOCALE)).toBe("pt-br");
+            expect(response.headers.get("x-content-type-options")).toBe(
+                "nosniff"
+            );
+        }
+    );
+
+    it("leaves the locale cookie the visitor picked untouched", async () => {
+        await proxy(makeRequest("/favicon.ico"));
+
+        expect(cookieSetMock).not.toHaveBeenCalled();
+    });
+
+    it("replaces a locale header the browser sent", async () => {
+        const response = await proxy(
+            makeRequest("/api", { [LOCALE_REQUEST_HEADER]: "es" })
+        );
+
+        expect(response.headers.get(FORWARDED_LOCALE)).toBe("pt-br");
+    });
+
+    it.each(["/api/auth/session", "/api/"])(
+        "passes %s straight to the route handlers",
+        async (path) => {
+            const response = await proxy(makeRequest(path));
+
+            expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+            expect(response.headers.get("location")).toBeNull();
+            expect(response.headers.get(FORWARDED_LOCALE)).toBeNull();
+        }
+    );
 });

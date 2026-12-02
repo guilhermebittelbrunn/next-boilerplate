@@ -27,6 +27,7 @@ import {
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 
 export const SIDEBAR_COOKIE_NAME = "sidebar_state"
+export const SIDEBAR_TRIGGER_SELECTOR = '[data-sidebar="trigger"]'
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
 const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
@@ -223,7 +224,7 @@ function Sidebar({
             // no trigger to restore focus to and would leave it on <body>.
             event.preventDefault()
             document
-              .querySelector<HTMLElement>('[data-sidebar="trigger"]')
+              .querySelector<HTMLElement>(SIDEBAR_TRIGGER_SELECTOR)
               ?.focus()
           }}
         >

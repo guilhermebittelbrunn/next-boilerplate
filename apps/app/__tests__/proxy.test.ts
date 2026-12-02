@@ -73,19 +73,23 @@ const BROWSER_UA =
 
 function makeRequest(
     path: string,
-    options?: { token?: string; origin?: string }
+    options?: { token?: string; origin?: string; locale?: string }
 ) {
     const href = `${options?.origin ?? ORIGIN}${path}`;
+    const requestCookies: Record<string, string | undefined> = {
+        "access-token": options?.token,
+        "x-locale": options?.locale,
+    };
     return {
         method: "GET",
         url: href,
         nextUrl: makeNextUrl(href),
         headers: new Headers({ "user-agent": BROWSER_UA }),
         cookies: {
-            get: (name: string) =>
-                name === "access-token" && options?.token
-                    ? { value: options.token }
-                    : undefined,
+            get: (name: string) => {
+                const value = requestCookies[name];
+                return value === undefined ? undefined : { name, value };
+            },
         },
     } as unknown as NextRequest;
 }
@@ -142,6 +146,42 @@ describe("proxy locale", () => {
         expect(locationOf(response)).toBe(
             "/pt-br/account?tab=billing&plan=price_1"
         );
+    });
+
+    it("prefixes a path that has no locale with the one in the cookie", async () => {
+        getUserFromSessionCookieMock.mockResolvedValue(null);
+
+        const response = await proxy(
+            makeRequest("/entities", { locale: "en" })
+        );
+
+        expect(locationOf(response)).toBe("/en/entities");
+        expect(cookieSetMock.mock.calls).toEqual([
+            ["x-locale", "en", localeCookieOptions(false)],
+        ]);
+    });
+
+    it("keeps the query when it prefixes the locale from the cookie", async () => {
+        getUserFromSessionCookieMock.mockResolvedValue(null);
+
+        const response = await proxy(
+            makeRequest("/account?tab=billing", { locale: "es" })
+        );
+
+        expect(locationOf(response)).toBe("/es/account?tab=billing");
+    });
+
+    it("falls back to the default locale when the cookie holds an unknown one", async () => {
+        getUserFromSessionCookieMock.mockResolvedValue(null);
+
+        const response = await proxy(
+            makeRequest("/entities", { locale: "fr" })
+        );
+
+        expect(locationOf(response)).toBe("/pt-br/entities");
+        expect(cookieSetMock.mock.calls).toEqual([
+            ["x-locale", "pt-br", localeCookieOptions(false)],
+        ]);
     });
 
     it("stores the locale of the path being served", async () => {

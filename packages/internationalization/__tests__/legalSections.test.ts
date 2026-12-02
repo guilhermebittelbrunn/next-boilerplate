@@ -13,7 +13,9 @@ const COOKIE_NAMES = [
     "bp:cookie-consent",
     "x-theme",
     "x-locale",
+    "x-timezone",
     "sidebar_state",
+    "bp:last-sign-in-method",
     "bp:panel-request-role",
     "bp:impersonate-firebase-uid",
 ];

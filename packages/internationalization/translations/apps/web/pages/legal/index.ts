@@ -50,7 +50,7 @@ export const legalTranslations: Record<"pt-br" | "en" | "es", LegalCopy> = {
                 },
                 {
                     title: "Cookies que usamos",
-                    body: "Gravamos apenas cookies necessários ao funcionamento: access-token mantém a sua sessão; bp:cookie-consent guarda a sua própria escolha de consentimento por 180 dias; x-theme e x-locale lembram o tema e o idioma; sidebar_state lembra se a barra lateral fica aberta; bp:panel-request-role e bp:impersonate-firebase-uid registram em qual painel você está. Os cookies de medição do Google Analytics (_ga e variantes) só existem quando o produto tem medição configurada e você aceita no aviso de cookies. Não usamos cookies de publicidade.",
+                    body: "Gravamos apenas cookies necessários ao funcionamento: access-token mantém a sua sessão; bp:cookie-consent guarda a sua própria escolha de consentimento por 180 dias; x-theme e x-locale lembram o tema e o idioma; x-timezone guarda o fuso horário do seu navegador para mostrar datas na sua hora local; sidebar_state lembra se a barra lateral fica aberta; bp:last-sign-in-method lembra a forma de entrada que você usou por último, sem guardar o seu e-mail; bp:panel-request-role e bp:impersonate-firebase-uid registram em qual painel você está. Os cookies de medição do Google Analytics (_ga e variantes) só existem quando o produto tem medição configurada e você aceita no aviso de cookies. Não usamos cookies de publicidade.",
                 },
                 {
                     title: "Seus direitos",
@@ -110,7 +110,7 @@ export const legalTranslations: Record<"pt-br" | "en" | "es", LegalCopy> = {
                 },
                 {
                     title: "Cookies we use",
-                    body: "We only store the cookies the product needs to work: access-token keeps you signed in; bp:cookie-consent stores your own consent choice for 180 days; x-theme and x-locale remember your theme and language; sidebar_state remembers whether the sidebar stays open; bp:panel-request-role and bp:impersonate-firebase-uid record which panel you are in. Google Analytics measurement cookies (_ga and variants) only exist when the product has measurement configured and you accept them in the cookie notice. We use no advertising cookies.",
+                    body: "We only store the cookies the product needs to work: access-token keeps you signed in; bp:cookie-consent stores your own consent choice for 180 days; x-theme and x-locale remember your theme and language; x-timezone stores your browser's time zone so dates show in your local time; sidebar_state remembers whether the sidebar stays open; bp:last-sign-in-method remembers the sign-in method you used last, without storing your email; bp:panel-request-role and bp:impersonate-firebase-uid record which panel you are in. Google Analytics measurement cookies (_ga and variants) only exist when the product has measurement configured and you accept them in the cookie notice. We use no advertising cookies.",
                 },
                 {
                     title: "Your rights",
@@ -170,7 +170,7 @@ export const legalTranslations: Record<"pt-br" | "en" | "es", LegalCopy> = {
                 },
                 {
                     title: "Cookies que usamos",
-                    body: "Solo guardamos las cookies necesarias para el funcionamiento: access-token mantiene tu sesión; bp:cookie-consent guarda tu propia elección de consentimiento durante 180 días; x-theme y x-locale recuerdan el tema y el idioma; sidebar_state recuerda si la barra lateral queda abierta; bp:panel-request-role y bp:impersonate-firebase-uid registran en qué panel estás. Las cookies de medición de Google Analytics (_ga y variantes) solo existen cuando el producto tiene la medición configurada y las aceptas en el aviso de cookies. No usamos cookies de publicidad.",
+                    body: "Solo guardamos las cookies necesarias para el funcionamiento: access-token mantiene tu sesión; bp:cookie-consent guarda tu propia elección de consentimiento durante 180 días; x-theme y x-locale recuerdan el tema y el idioma; x-timezone guarda la zona horaria de tu navegador para mostrar las fechas en tu hora local; sidebar_state recuerda si la barra lateral queda abierta; bp:last-sign-in-method recuerda la forma de acceso que usaste por última vez, sin guardar tu correo; bp:panel-request-role y bp:impersonate-firebase-uid registran en qué panel estás. Las cookies de medición de Google Analytics (_ga y variantes) solo existen cuando el producto tiene la medición configurada y las aceptas en el aviso de cookies. No usamos cookies de publicidad.",
                 },
                 {
                     title: "Tus derechos",

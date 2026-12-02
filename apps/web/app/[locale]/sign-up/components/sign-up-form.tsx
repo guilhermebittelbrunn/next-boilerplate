@@ -1,3 +1,9 @@
 import { SignUpFormClient } from "./sign-up-form-client";
 
-export const SignUpForm = () => <SignUpFormClient />;
+type SignUpFormProps = {
+    readonly available: boolean;
+};
+
+export const SignUpForm = ({ available }: SignUpFormProps) => (
+    <SignUpFormClient available={available} />
+);

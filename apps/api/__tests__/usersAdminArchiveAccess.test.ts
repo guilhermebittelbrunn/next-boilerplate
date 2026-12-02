@@ -18,6 +18,7 @@ const {
     logEventMock,
     ownsOrganizationWithMembersMock,
     purgeCodeMock,
+    purgeSecondFactorMock,
     calls,
 } = vi.hoisted(() => ({
     resolveApiActorMock: vi.fn(),
@@ -32,6 +33,7 @@ const {
     logEventMock: vi.fn(),
     ownsOrganizationWithMembersMock: vi.fn(),
     purgeCodeMock: vi.fn(),
+    purgeSecondFactorMock: vi.fn(),
     calls: [] as string[],
 }));
 
@@ -40,6 +42,15 @@ vi.mock("@/(shared)/repositories/email-verification-code.repository", () => ({
         purgeByUid: (...args: unknown[]) => {
             calls.push("purge-code");
             return purgeCodeMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
+    userSecondFactorRepository: {
+        purgeByUid: (...args: unknown[]) => {
+            calls.push("purge-second-factor");
+            return purgeSecondFactorMock(...args);
         },
     },
 }));
@@ -173,6 +184,7 @@ beforeEach(() => {
         logEventMock,
         ownsOrganizationWithMembersMock,
         purgeCodeMock,
+        purgeSecondFactorMock,
     ]) {
         mock.mockReset();
     }
@@ -195,6 +207,7 @@ beforeEach(() => {
     getStripeMock.mockReturnValue({ subscriptions: { cancel: cancelMock } });
     ownsOrganizationWithMembersMock.mockResolvedValue(false);
     purgeCodeMock.mockResolvedValue(undefined);
+    purgeSecondFactorMock.mockResolvedValue(undefined);
 });
 
 describe("DELETE /users/[id] takes the account's access away", () => {
@@ -206,7 +219,13 @@ describe("DELETE /users/[id] takes the account's access away", () => {
             disabled: true,
         });
         expect(revokeUserSessionsMock).toHaveBeenCalledWith(TARGET_UID);
-        expect(calls).toEqual(["disable", "revoke", "delete", "purge-code"]);
+        expect(calls).toEqual([
+            "disable",
+            "revoke",
+            "delete",
+            "purge-code",
+            "purge-second-factor",
+        ]);
         expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
         expect(recordAuditEventMock.mock.calls[0]?.[0]).toMatchObject({
             action: AuditAction.USER_DELETE,
@@ -226,6 +245,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
             "revoke",
             "delete",
             "purge-code",
+            "purge-second-factor",
         ]);
     });
 
@@ -245,6 +265,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
         expect(recordAuditEventMock).not.toHaveBeenCalled();
         expect(purgeCodeMock).not.toHaveBeenCalled();
+        expect(purgeSecondFactorMock).not.toHaveBeenCalled();
         expect(authFailureLog()?.[2]).toEqual({
             requestId: "req-7",
             reason: "auth/internal-error",
@@ -270,6 +291,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
         expect(deleteMock).not.toHaveBeenCalled();
         expect(recordAuditEventMock).not.toHaveBeenCalled();
         expect(purgeCodeMock).not.toHaveBeenCalled();
+        expect(purgeSecondFactorMock).not.toHaveBeenCalled();
         expect(authFailureLog()?.[2]).toEqual({
             requestId: "req-7",
             reason: "auth/internal-error",
@@ -296,6 +318,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
             "revoke",
             "delete",
             "purge-code",
+            "purge-second-factor",
         ]);
         expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
     });
@@ -338,6 +361,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
         expect(updateUserMock).not.toHaveBeenCalled();
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
         expect(purgeCodeMock).not.toHaveBeenCalled();
+        expect(purgeSecondFactorMock).not.toHaveBeenCalled();
     });
 
     it("leaves the caller's own account alone when refusing to archive them", async () => {
@@ -352,6 +376,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
         expect(updateUserMock).not.toHaveBeenCalled();
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
         expect(purgeCodeMock).not.toHaveBeenCalled();
+        expect(purgeSecondFactorMock).not.toHaveBeenCalled();
     });
 
     it("answers 404 for a missing profile without touching the account", async () => {
@@ -366,6 +391,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
         expect(updateUserMock).not.toHaveBeenCalled();
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
         expect(purgeCodeMock).not.toHaveBeenCalled();
+        expect(purgeSecondFactorMock).not.toHaveBeenCalled();
     });
 
     it("purges the email confirmation code of the archived account", async () => {
@@ -394,6 +420,56 @@ describe("DELETE /users/[id] takes the account's access away", () => {
     });
 });
 
+describe("DELETE /users/[id] purges the second factor", () => {
+    function secondFactorFailureLog() {
+        return logEventMock.mock.calls.find(
+            ([, event]) =>
+                event === "admin-user-delete-second-factor-purge-failed"
+        );
+    }
+
+    it("purges the second factor of the archived account", async () => {
+        const response = await archive();
+
+        expect(response.status).toBe(STATUS_NO_CONTENT);
+        expect(purgeSecondFactorMock).toHaveBeenCalledTimes(1);
+        expect(purgeSecondFactorMock).toHaveBeenCalledWith(TARGET_UID);
+    });
+
+    it("still answers 204 and records the trail when the second factor purge fails", async () => {
+        purgeSecondFactorMock.mockRejectedValue(new Error("firestore-detail"));
+
+        const response = await archive();
+
+        expect(response.status).toBe(STATUS_NO_CONTENT);
+        expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
+        expect(secondFactorFailureLog()?.[0]).toBe("auth");
+        expect(secondFactorFailureLog()?.[2]).toEqual({ requestId: "req-7" });
+        expect(JSON.stringify(logEventMock.mock.calls)).not.toContain(
+            "firestore-detail"
+        );
+    });
+
+    it("still purges the second factor when the code purge fails, logging both failures", async () => {
+        purgeCodeMock.mockRejectedValue(new Error("code-detail"));
+        purgeSecondFactorMock.mockRejectedValue(new Error("factor-detail"));
+
+        const response = await archive();
+
+        expect(response.status).toBe(STATUS_NO_CONTENT);
+        expect(purgeSecondFactorMock).toHaveBeenCalledWith(TARGET_UID);
+        const loggedEvents = logEventMock.mock.calls.map(([, event]) => event);
+        expect(loggedEvents).toContain("admin-user-delete-code-purge-failed");
+        expect(loggedEvents).toContain(
+            "admin-user-delete-second-factor-purge-failed"
+        );
+        expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
+        const serializedLogs = JSON.stringify(logEventMock.mock.calls);
+        expect(serializedLogs).not.toContain("code-detail");
+        expect(serializedLogs).not.toContain("factor-detail");
+    });
+});
+
 describe("DELETE /users/[id] keeps an organization with members managed", () => {
     it("refuses to archive the owner of an organization with members and touches nothing", async () => {
         findByIdMock.mockResolvedValue(targetWith("active"));
@@ -415,6 +491,7 @@ describe("DELETE /users/[id] keeps an organization with members managed", () => 
         expect(deleteMock).not.toHaveBeenCalled();
         expect(recordAuditEventMock).not.toHaveBeenCalled();
         expect(purgeCodeMock).not.toHaveBeenCalled();
+        expect(purgeSecondFactorMock).not.toHaveBeenCalled();
         expect(calls).toEqual([]);
     });
 
@@ -428,7 +505,13 @@ describe("DELETE /users/[id] keeps an organization with members managed", () => 
         expect(ownsOrganizationWithMembersMock).not.toHaveBeenCalledWith(
             TARGET_UID
         );
-        expect(calls).toEqual(["disable", "revoke", "delete", "purge-code"]);
+        expect(calls).toEqual([
+            "disable",
+            "revoke",
+            "delete",
+            "purge-code",
+            "purge-second-factor",
+        ]);
         expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
     });
 

@@ -1,5 +1,19 @@
 import { globalTranslations } from "@repo/internationalization/translations/global";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { cookieValues } = vi.hoisted(() => ({
+    cookieValues: new Map<string, string>(),
+}));
+
+vi.mock("next/headers", () => ({
+    cookies: () =>
+        Promise.resolve({
+            get: (name: string) => {
+                const value = cookieValues.get(name);
+                return value === undefined ? undefined : { name, value };
+            },
+        }),
+}));
 
 vi.mock("@repo/seo/metadata", () => ({
     createMetadata: (value: unknown) => value,
@@ -28,7 +42,14 @@ const { default: SignUpFormClient } = await import(
     "@/app/[locale]/(unauthenticated)/sign-up/components/SignUpFormClient"
 );
 
-type PageElement = { type: unknown; props: { redirect: string | null } };
+type PageElement = {
+    type: unknown;
+    props: { redirect: string | null; lastSignInMethod?: string | null };
+};
+
+beforeEach(() => {
+    cookieValues.clear();
+});
 
 const pages = [
     {
@@ -99,3 +120,35 @@ describe.each(pages)(
         );
     }
 );
+
+describe("último método de login nas páginas de entrada", () => {
+    it("o login entrega ao formulário o método lido do cookie", async () => {
+        cookieValues.set("bp:last-sign-in-method", "github.com");
+
+        const element = await render(SignIn, {});
+
+        expect(element.props.lastSignInMethod).toBe("github.com");
+    });
+
+    it("o login descarta um valor desconhecido no cookie", async () => {
+        cookieValues.set("bp:last-sign-in-method", "xyz");
+
+        const element = await render(SignIn, {});
+
+        expect(element.props.lastSignInMethod).toBeNull();
+    });
+
+    it("o login sem cookie não entrega método", async () => {
+        const element = await render(SignIn, {});
+
+        expect(element.props.lastSignInMethod).toBeNull();
+    });
+
+    it("o cadastro não recebe o método, mesmo com o cookie gravado", async () => {
+        cookieValues.set("bp:last-sign-in-method", "password");
+
+        const element = await render(SignUp, {});
+
+        expect(element.props).not.toHaveProperty("lastSignInMethod");
+    });
+});

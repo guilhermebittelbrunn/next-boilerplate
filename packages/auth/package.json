@@ -13,7 +13,8 @@
     "./providers": "./providers.ts",
     "./middleware": "./middleware.ts",
     "./provider": "./provider.tsx",
-    "./redirect": "./redirect.ts"
+    "./redirect": "./redirect.ts",
+    "./last-sign-in-method": "./last-sign-in-method.ts"
   },
   "dependencies": {
     "@repo/internationalization": "workspace:*",

@@ -103,7 +103,7 @@ type SignInOptions = {
 function renderAndCaptureSignUp(): CapturedMutation {
     renderToString(
         <LocaleProvider>
-            <SignUpFormClient />
+            <SignUpFormClient available />
         </LocaleProvider>
     );
     const [createAccount] = mutations;
@@ -153,7 +153,7 @@ describe("web SignUpFormClient", () => {
 
         const html = renderToString(
             <LocaleProvider>
-                <SignUpFormClient />
+                <SignUpFormClient available />
             </LocaleProvider>
         );
 

@@ -12,7 +12,9 @@ const {
     identityApplyOobCodeMock,
     findByReferenceIdMock,
     recordLifecycleMock,
+    purgeCodeMock,
 } = vi.hoisted(() => ({
+    purgeCodeMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     recordLifecycleMock: vi.fn(),
     resolveApiActorMock: vi.fn(),
@@ -47,6 +49,12 @@ vi.mock("@/(shared)/repositories/user.repository", () => ({
     userRepository: {
         findByReferenceId: (...args: unknown[]) =>
             findByReferenceIdMock(...args),
+    },
+}));
+
+vi.mock("@/(shared)/repositories/email-verification-code.repository", () => ({
+    emailVerificationCodeRepository: {
+        purgeByUid: (...args: unknown[]) => purgeCodeMock(...args),
     },
 }));
 
@@ -114,6 +122,7 @@ beforeEach(() => {
         emailVerified: true,
     });
     findByReferenceIdMock.mockResolvedValue({ id: "profile-1" });
+    purgeCodeMock.mockResolvedValue(undefined);
 });
 
 describe("POST /auth/email-verification/send", () => {
@@ -421,6 +430,71 @@ describe("POST /auth/email-verification/confirm leaves a trail", () => {
 
         expect(response.status).toBe(HTTP_STATUS.OK);
         expect(recordLifecycleMock).not.toHaveBeenCalled();
+        warnSpy.mockRestore();
+    });
+});
+
+describe("POST /auth/email-verification/confirm purges the confirmation code", () => {
+    it("deletes the code document of the verified account", async () => {
+        const response = await postConfirm({ oobCode: "code" });
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(purgeCodeMock).toHaveBeenCalledTimes(1);
+        expect(purgeCodeMock).toHaveBeenCalledWith("uid-1");
+    });
+
+    it("still confirms and logs without the error when the purge fails", async () => {
+        purgeCodeMock.mockRejectedValue(new Error("firestore-detail"));
+        const warned: string[] = [];
+        const warnSpy = vi
+            .spyOn(console, "warn")
+            .mockImplementation((line: string) => {
+                warned.push(line);
+            });
+
+        const response = await postConfirm({ oobCode: "code" });
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(await response.json()).toEqual({ data: { confirmed: true } });
+        expect(warned.join("\n")).toContain(
+            "[auth] verification-code-purge-failed"
+        );
+        expect(warned.join("\n")).not.toContain("firestore-detail");
+        expect(warned.join("\n")).not.toContain("uid-1");
+        warnSpy.mockRestore();
+    });
+
+    it("deletes nothing when the provider refuses the code", async () => {
+        identityApplyOobCodeMock.mockRejectedValue(
+            new FakeToolkitError("INVALID_OOB_CODE")
+        );
+
+        await postConfirm({ oobCode: "code" });
+
+        expect(purgeCodeMock).not.toHaveBeenCalled();
+    });
+
+    it("deletes nothing for a code of another type", async () => {
+        identityCheckOobCodeMock.mockResolvedValue({
+            requestType: "PASSWORD_RESET",
+            email: ACTOR_EMAIL,
+        });
+
+        await postConfirm({ oobCode: "code" });
+
+        expect(purgeCodeMock).not.toHaveBeenCalled();
+    });
+
+    it("deletes the code even when the account has no profile", async () => {
+        findByReferenceIdMock.mockResolvedValue(null);
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {
+            // silence the expected log line
+        });
+
+        const response = await postConfirm({ oobCode: "code" });
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(purgeCodeMock).toHaveBeenCalledWith("uid-1");
         warnSpy.mockRestore();
     });
 });

@@ -42,6 +42,7 @@ const STATUS_FORBIDDEN = 403;
 const STATUS_INTERNAL_ERROR = 500;
 const ID_TOKEN = "id-token";
 const DESTINATION = "/en/entities";
+const API_URL = "http://localhost:3002";
 
 const fetchMock = vi.fn();
 const replaceMock = vi.fn();
@@ -94,6 +95,7 @@ beforeEach(() => {
     postLoginPathMock.mockReset();
     postLoginPathMock.mockResolvedValue(DESTINATION);
     vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("NEXT_PUBLIC_API_URL", API_URL);
     Object.defineProperty(window, "location", {
         configurable: true,
         value: { pathname: "/en/sign-in", replace: replaceMock, search: "" },
@@ -102,6 +104,7 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     Object.defineProperty(window, "location", {
         configurable: true,
         value: originalLocation,
@@ -271,4 +274,24 @@ describe("useSignedInRedirect", () => {
         expect(logoutMock).not.toHaveBeenCalled();
         expect(replaceMock).not.toHaveBeenCalled();
     });
+
+    it.each([
+        ["vazia", ""],
+        ["ausente", undefined],
+    ])(
+        "desloga sem gravar o cookie nem navegar quando a URL da API está %s",
+        async (_label, apiUrl) => {
+            vi.stubEnv("NEXT_PUBLIC_API_URL", apiUrl);
+            authState.user = signedInUser();
+
+            renderRedirect();
+
+            await waitFor(() => {
+                expect(logoutMock).toHaveBeenCalledOnce();
+            });
+            await settle();
+            expect(fetchMock).not.toHaveBeenCalled();
+            expect(replaceMock).not.toHaveBeenCalled();
+        }
+    );
 });

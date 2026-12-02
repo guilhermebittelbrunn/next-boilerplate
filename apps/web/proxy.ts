@@ -4,6 +4,7 @@ import {
     getDefaultLocale,
     LOCALE_REQUEST_HEADER,
     locales,
+    resolveLocale,
 } from "@repo/internationalization/utils";
 import { getBrandLogoOrigin } from "@repo/next-config/brand";
 import { secure } from "@repo/security";
@@ -58,12 +59,17 @@ export const config = {
     // matcher tells Next.js which routes to run the proxy on. This runs on all
     // routes except for static assets. Proxy always runs on Node.
     matcher: [
-        "/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|showcase/).*)",
+        "/((?!_next/static|_next/image|robots.txt|sitemap.xml|showcase/).*)",
     ],
 };
 
+// The root layout lives under `[locale]`, so these reach it with the path standing in for the
+// locale and Next answers its own unlocalized 404. Rewriting keeps the URL and the 404 status
+// while the localized not-found page renders inside the landing layout.
+const ROOT_NOT_FOUND_PATHS = new Set(["/favicon.ico", "/api"]);
+
 function isApiPath(pathname: string): boolean {
-    return pathname === "/api" || pathname.startsWith("/api/");
+    return pathname.startsWith("/api/");
 }
 
 // Next serves the static icons of `app/[locale]/` once, under `/-/`, with `-` standing in for
@@ -99,9 +105,16 @@ const arcjetMiddleware = async (request: NextRequest) => {
 };
 
 export default async function proxy(request: NextRequest) {
+    const { pathname } = request.nextUrl;
+    if (ROOT_NOT_FOUND_PATHS.has(pathname)) {
+        return applySecurityHeaders(
+            rewriteToDefaultLocale(request),
+            securityOptions,
+            { reportOnly: REPORT_ONLY }
+        );
+    }
     // Route handlers and static metadata files need no locale and no bot check, only the
     // headers every response carries.
-    const { pathname } = request.nextUrl;
     if (isApiPath(pathname) || isStaticMetadataPath(pathname)) {
         return applySecurityHeaders(NextResponse.next(), securityOptions, {
             reportOnly: REPORT_ONLY,
@@ -113,24 +126,36 @@ export default async function proxy(request: NextRequest) {
     });
 }
 
+// No locale cookie here: a browser fetching /favicon.ico on its own must not replace the
+// language the visitor picked.
+function rewriteToDefaultLocale(request: NextRequest) {
+    const defaultLocale = getDefaultLocale();
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set(LOCALE_REQUEST_HEADER, defaultLocale);
+    return NextResponse.rewrite(
+        new URL(`/${defaultLocale}${request.nextUrl.pathname}`, request.url),
+        { request: { headers: requestHeaders } }
+    );
+}
+
 async function route(request: NextRequest) {
     const { pathname } = request.nextUrl;
     const cookieStore = await cookies();
-
-    const defaultLocale = getDefaultLocale();
     const localeCookie = preferenceCookieOptions(request.nextUrl.protocol);
 
     const currentLocale = pathname.split("/")[1];
 
-    // If pathname doesn't have a locale, redirect to default locale
     if (
         !(
             currentLocale &&
             locales.includes(currentLocale as "pt-br" | "en" | "es")
         )
     ) {
-        const newUrl = new URL(`/${defaultLocale}${pathname}`, request.url);
-        cookieStore.set("x-locale", defaultLocale, localeCookie);
+        const targetLocale = resolveLocale(
+            request.cookies.get("x-locale")?.value
+        );
+        const newUrl = new URL(`/${targetLocale}${pathname}`, request.url);
+        cookieStore.set("x-locale", targetLocale, localeCookie);
         return NextResponse.redirect(newUrl);
     }
 

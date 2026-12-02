@@ -15,6 +15,11 @@ export const signUpTranslations = {
         signUp: "Cadastrar",
         createYourAccount: "Crie sua conta para começar",
         orContinueWith: "Ou continue com",
+        unavailable: {
+            title: "Cadastro por e-mail indisponível",
+            description:
+                "No momento não é possível criar uma conta com e-mail e senha. Tente novamente mais tarde.",
+        },
         googleSignIn: "Continuar com Google",
         signIn: "Entrar",
         alreadyHaveAccount: "Já tem uma conta? ",
@@ -40,6 +45,11 @@ export const signUpTranslations = {
         signUp: "Sign Up",
         createYourAccount: "Create your account to get started",
         orContinueWith: "Or continue with",
+        unavailable: {
+            title: "Email sign-up unavailable",
+            description:
+                "You can't create an account with email and password right now. Please try again later.",
+        },
         googleSignIn: "Continue with Google",
         signIn: "Sign In",
         alreadyHaveAccount: "Already have an account? ",
@@ -65,6 +75,11 @@ export const signUpTranslations = {
         signUp: "Registrarse",
         createYourAccount: "Crea tu cuenta para empezar",
         orContinueWith: "O continuar con",
+        unavailable: {
+            title: "Registro por correo no disponible",
+            description:
+                "En este momento no es posible crear una cuenta con correo y contraseña. Inténtalo de nuevo más tarde.",
+        },
         googleSignIn: "Continuar con Google",
         signIn: "Iniciar sesión",
         alreadyHaveAccount: "¿Ya tienes una cuenta? ",

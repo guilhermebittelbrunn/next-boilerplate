@@ -584,12 +584,12 @@ que existe uma política, e a política não descreve o tratamento real. Quem re
 boilerplate.
 
 **A declaração de cookies é parte desse texto, e o modelo já a carrega.** A política em `apps/web` tem uma
-seção "Cookies que usamos" nos 3 idiomas, com os sete nomes abaixo; o teste
+seção "Cookies que usamos" nos 3 idiomas, com os nove nomes abaixo; o teste
 `packages/internationalization/__tests__/legalSections.test.ts` falha se um deles sumir de algum idioma. O
 que o fork acrescenta é o que ele mesmo gravar.
 
-Recontado no código em 2026-09-16 — a lista anterior dizia "sete" e omitia três nomes. São **sete gravados
-pelo próprio repositório**, mais dois do Google:
+Recontado no código em 2026-12-02: a contagem de 2026-09-16 dizia "sete", e o `x-timezone` não constava
+nem aqui nem na política. São **nove gravados pelo próprio repositório**, mais dois do Google:
 
 | cookie | onde | categoria |
 |--------|------|-----------|
@@ -597,9 +597,11 @@ pelo próprio repositório**, mais dois do Google:
 | `bp:panel-request-role` | `apps/app/shared/lib/panelState.ts:19` | estritamente necessário (estado de painel) |
 | `bp:impersonate-firebase-uid` | `apps/app/shared/lib/panelState.ts:20` | estritamente necessário (estado de painel) |
 | `bp:cookie-consent` | `packages/analytics/consent.ts:1` | estritamente necessário (a própria escolha) |
-| `x-locale` | `packages/internationalization/server.ts:13` · `apps/app/proxy.ts:250,254` · `apps/web/proxy.ts:122,126` | preferência |
-| `x-theme` | `apps/app/shared/lib/themePreference.ts:10` · `apps/app/app/layout.tsx:25` | preferência |
+| `x-locale` | `packages/internationalization/server.ts:13` · `apps/app/proxy.ts:251,255` · `apps/web/proxy.ts:158,162` | preferência |
+| `x-theme` | `apps/app/shared/lib/themePreference.ts:10` · `apps/app/app/layout.tsx:28` | preferência |
+| `x-timezone` | `apps/app/shared/lib/displayTimeZone.ts:3` · `apps/app/shared/providers/DisplayTimeZoneProvider.tsx:46` | preferência |
 | `sidebar_state` | `packages/design-system/components/ui/sidebar.tsx:29` | preferência |
+| `bp:last-sign-in-method` | `packages/auth/last-sign-in-method.ts:7` | preferência (sem dado pessoal: só o método, nunca o e-mail) |
 | `_ga` · `_ga_<id>` | Google Analytics | medição — só depois do consentimento |
 
 Um fork que acrescente ferramenta acrescenta cookie, e a lista precisa acompanhar. Conte no código antes de

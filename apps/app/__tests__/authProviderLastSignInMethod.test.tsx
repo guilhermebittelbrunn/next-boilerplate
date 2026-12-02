@@ -1,0 +1,254 @@
+import { LAST_SIGN_IN_METHOD_COOKIE } from "@repo/auth/last-sign-in-method";
+import useAuth, { type AuthProviderProps } from "@repo/auth/provider";
+import { LocaleProvider } from "@repo/internationalization/client";
+import { getCookie, removeCookie } from "@repo/shared/utils/helpers/cookies";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, cleanup, render } from "@testing-library/react";
+import type { User } from "firebase/auth";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const {
+    errorAlertMock,
+    getIdTokenMock,
+    logoutMock,
+    params,
+    pushMock,
+    routerReplaceMock,
+    signInMock,
+    signInWithEmailLinkCodeMock,
+    signInWithGoogleMock,
+    successAlertMock,
+    windowReplaceMock,
+} = vi.hoisted(() => ({
+    errorAlertMock: vi.fn(),
+    getIdTokenMock: vi.fn(),
+    logoutMock: vi.fn(),
+    params: { locale: "en" } as Record<string, string>,
+    pushMock: vi.fn(),
+    routerReplaceMock: vi.fn(),
+    signInMock: vi.fn(),
+    signInWithEmailLinkCodeMock: vi.fn(),
+    signInWithGoogleMock: vi.fn(),
+    successAlertMock: vi.fn(),
+    windowReplaceMock: vi.fn(),
+}));
+
+vi.mock("@repo/auth/client", () => ({
+    getIdToken: () => getIdTokenMock(),
+    loginWithCustomToken: vi.fn(),
+    logout: () => logoutMock(),
+    signIn: (...args: unknown[]) => signInMock(...args),
+    signInWithGoogle: () => signInWithGoogleMock(),
+    signInWithEmailLinkCode: (...args: unknown[]) =>
+        signInWithEmailLinkCodeMock(...args),
+    subscribeToIdTokenState: (listener: (user: User | null) => void) => {
+        queueMicrotask(() => listener(null));
+        return vi.fn();
+    },
+}));
+
+vi.mock("@repo/design-system/hooks/useAlert", () => ({
+    default: () => ({
+        errorAlert: errorAlertMock,
+        infoAlert: vi.fn(),
+        successAlert: successAlertMock,
+        warningAlert: vi.fn(),
+    }),
+}));
+
+vi.mock("next/navigation", () => ({
+    useParams: () => params,
+    useRouter: () => ({
+        push: pushMock,
+        refresh: vi.fn(),
+        replace: routerReplaceMock,
+    }),
+}));
+vi.mock("../../../packages/auth/node_modules/next/navigation.js", () => ({
+    useParams: () => params,
+    useRouter: () => ({
+        push: pushMock,
+        refresh: vi.fn(),
+        replace: routerReplaceMock,
+    }),
+}));
+
+const { AuthProvider } = await import("@repo/auth/provider");
+
+const ORIGIN = "http://localhost:3000";
+const STATUS_OK = 200;
+const STATUS_UNAUTHORIZED = 401;
+const CHALLENGE = "/en/sign-in/second-factor";
+const CREDENTIALS = {
+    email: "qa-last-used@example.com",
+    password: "irrelevant",
+};
+const DESTINATION = "/en/entities";
+
+const fetchMock = vi.fn();
+const originalLocation = window.location;
+
+type AuthContextValue = ReturnType<typeof useAuth>;
+
+function jsonResponse(status: number, body: unknown = {}) {
+    return {
+        ok: status === STATUS_OK,
+        status,
+        json: () => Promise.resolve(body),
+    } as Response;
+}
+
+const secondFactorRefusal = () =>
+    jsonResponse(STATUS_UNAUTHORIZED, {
+        error: { code: "AUTH_SECOND_FACTOR_REQUIRED" },
+    });
+
+function firebaseUser() {
+    return { getIdToken: () => Promise.resolve("id-token") } as unknown as User;
+}
+
+function renderProvider(providerProps: Omit<AuthProviderProps, "children">) {
+    const queryClient = new QueryClient({
+        defaultOptions: {
+            mutations: { retry: false },
+            queries: { retry: false },
+        },
+    });
+    let auth: AuthContextValue | undefined;
+    function ContextProbe() {
+        auth = useAuth();
+        return null;
+    }
+    render(
+        <LocaleProvider>
+            <QueryClientProvider client={queryClient}>
+                <AuthProvider {...providerProps}>
+                    <ContextProbe />
+                </AuthProvider>
+            </QueryClientProvider>
+        </LocaleProvider>
+    );
+    return () => auth;
+}
+
+const withChallenge = {
+    postLoginNavigation: "full-page",
+    resolveDefaultPostLoginPath: async () => DESTINATION,
+    secondFactorPath: (locale: string) => `/${locale}/sign-in/second-factor`,
+} satisfies Omit<AuthProviderProps, "children">;
+
+function givenSearch(search: string) {
+    Object.defineProperty(window, "location", {
+        configurable: true,
+        value: {
+            origin: ORIGIN,
+            pathname: "/en/sign-in",
+            replace: windowReplaceMock,
+            search,
+        },
+    });
+}
+
+beforeEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(secondFactorRefusal());
+    logoutMock.mockResolvedValue(undefined);
+    signInMock.mockResolvedValue({ user: firebaseUser() });
+    signInWithEmailLinkCodeMock.mockResolvedValue({ user: firebaseUser() });
+    signInWithGoogleMock.mockResolvedValue({ user: firebaseUser() });
+    vi.stubGlobal("fetch", fetchMock);
+    givenSearch("");
+});
+
+afterEach(() => {
+    removeCookie(LAST_SIGN_IN_METHOD_COOKIE);
+    vi.unstubAllGlobals();
+    Object.defineProperty(window, "location", {
+        configurable: true,
+        value: originalLocation,
+    });
+});
+
+describe("AuthProvider grava o último método de login", () => {
+    it("login com senha aceito grava password", async () => {
+        fetchMock.mockResolvedValue(jsonResponse(STATUS_OK));
+        const getAuth = renderProvider(withChallenge);
+
+        await act(async () => {
+            await getAuth()?.signIn.mutateAsync(CREDENTIALS);
+        });
+
+        expect(getCookie(LAST_SIGN_IN_METHOD_COOKIE)).toBe("password");
+        expect(windowReplaceMock).toHaveBeenCalledWith(DESTINATION);
+    });
+
+    it("login com o Google grava google.com", async () => {
+        fetchMock.mockResolvedValue(jsonResponse(STATUS_OK));
+        const getAuth = renderProvider(withChallenge);
+
+        await act(async () => {
+            await getAuth()?.signInWithGoogle.mutateAsync();
+        });
+
+        expect(getCookie(LAST_SIGN_IN_METHOD_COOKIE)).toBe("google.com");
+    });
+
+    it("login pelo link de e-mail grava emailLink", async () => {
+        fetchMock.mockResolvedValue(jsonResponse(STATUS_OK));
+        const getAuth = renderProvider(withChallenge);
+
+        await act(async () => {
+            await getAuth()?.signInWithEmailLink.mutateAsync({
+                email: CREDENTIALS.email,
+                oobCode: "code",
+            });
+        });
+
+        expect(getCookie(LAST_SIGN_IN_METHOD_COOKIE)).toBe("emailLink");
+    });
+
+    it("conta com segundo fator grava o método antes do desafio", async () => {
+        const getAuth = renderProvider(withChallenge);
+
+        await act(async () => {
+            await getAuth()?.signIn.mutateAsync(CREDENTIALS);
+        });
+
+        expect(routerReplaceMock).toHaveBeenCalledWith(CHALLENGE);
+        expect(getCookie(LAST_SIGN_IN_METHOD_COOKIE)).toBe("password");
+    });
+
+    it("credencial recusada não grava nada", async () => {
+        signInMock.mockRejectedValue(
+            Object.assign(new Error("wrong"), {
+                code: "auth/invalid-credential",
+            })
+        );
+        const getAuth = renderProvider(withChallenge);
+
+        await act(async () => {
+            await getAuth()
+                ?.signIn.mutateAsync(CREDENTIALS)
+                .catch(() => null);
+        });
+
+        expect(getCookie(LAST_SIGN_IN_METHOD_COOKIE)).toBeNull();
+    });
+
+    it("sair da conta não apaga o método gravado", async () => {
+        fetchMock.mockResolvedValue(jsonResponse(STATUS_OK));
+        const getAuth = renderProvider(withChallenge);
+
+        await act(async () => {
+            await getAuth()?.signIn.mutateAsync(CREDENTIALS);
+        });
+        await act(async () => {
+            await getAuth()?.signOut.mutateAsync();
+        });
+
+        expect(logoutMock).toHaveBeenCalled();
+        expect(getCookie(LAST_SIGN_IN_METHOD_COOKIE)).toBe("password");
+    });
+});

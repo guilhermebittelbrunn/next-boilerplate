@@ -1,5 +1,10 @@
+import { LAST_SIGN_IN_METHOD_COOKIE } from "@repo/auth/last-sign-in-method";
 import { getDictionaryForLocale } from "@repo/internationalization/client";
-import { removeCookie, setCookie } from "@repo/shared/utils/helpers/cookies";
+import {
+    getCookie,
+    removeCookie,
+    setCookie,
+} from "@repo/shared/utils/helpers/cookies";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -83,6 +88,7 @@ beforeEach(() => {
 afterEach(() => {
     vi.unstubAllGlobals();
     removeCookie("x-locale");
+    removeCookie(LAST_SIGN_IN_METHOD_COOKIE);
 });
 
 describe("signInWithProviderViaApi", () => {
@@ -268,5 +274,45 @@ describe("signInWithProviderViaApi", () => {
             signInWithProviderViaApi("google.com", { onAccountCreated })
         ).rejects.toThrow("popup");
         expect(onAccountCreated).not.toHaveBeenCalled();
+    });
+});
+
+describe("signInWithProviderViaApi grava o último método de login", () => {
+    it.each(["google.com", "github.com", "microsoft.com"] as const)(
+        "popup de %s aceito grava o id do provedor",
+        async (providerId) => {
+            await signInWithProviderViaApi(providerId);
+
+            expect(getCookie(LAST_SIGN_IN_METHOD_COOKIE)).toBe(providerId);
+        }
+    );
+
+    it("popup fechado não grava nada", async () => {
+        signInWithProviderMock.mockRejectedValue(
+            Object.assign(new Error("closed"), {
+                code: "auth/popup-closed-by-user",
+            })
+        );
+
+        await expect(signInWithProviderViaApi("github.com")).rejects.toThrow(
+            "closed"
+        );
+        expect(getCookie(LAST_SIGN_IN_METHOD_COOKIE)).toBeNull();
+    });
+
+    it("conta com segundo fator grava antes do desafio", async () => {
+        fetchMock.mockResolvedValue({
+            ok: false,
+            status: STATUS_UNAUTHORIZED,
+            json: () =>
+                Promise.resolve({
+                    error: { code: "AUTH_SECOND_FACTOR_REQUIRED" },
+                }),
+        });
+
+        await expect(
+            signInWithProviderViaApi("microsoft.com")
+        ).rejects.toBeInstanceOf(SecondFactorRequiredError);
+        expect(getCookie(LAST_SIGN_IN_METHOD_COOKIE)).toBe("microsoft.com");
     });
 });

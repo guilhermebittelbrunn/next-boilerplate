@@ -106,7 +106,7 @@ async function signUpAndSignIn(): Promise<unknown> {
     render(
         <QueryClientProvider client={queryClient}>
             <LocaleProvider>
-                <SignUpFormClient />
+                <SignUpFormClient available />
             </LocaleProvider>
         </QueryClientProvider>
     );

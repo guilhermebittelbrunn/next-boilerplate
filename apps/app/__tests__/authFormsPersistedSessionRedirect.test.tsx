@@ -107,6 +107,7 @@ beforeEach(() => {
     postLoginPathMock.mockReset();
     postLoginPathMock.mockResolvedValue(HOME_PATH);
     vi.stubGlobal("fetch", fetchMock);
+    vi.stubEnv("NEXT_PUBLIC_API_URL", "http://localhost:3002");
     Object.defineProperty(window, "location", {
         configurable: true,
         value: { pathname: "/pt-br/sign-in", replace: replaceMock, search: "" },
@@ -115,6 +116,7 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     Object.defineProperty(window, "location", {
         configurable: true,
         value: originalLocation,

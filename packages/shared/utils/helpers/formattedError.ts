@@ -1,6 +1,6 @@
+import { globalTranslations } from "@repo/internationalization/translations/global";
 import type { Locale } from "@repo/internationalization/utils";
 import axios from "axios";
-import { globalTranslations } from "../../../internationalization/translations/global";
 import { HTTP_STATUS } from "./httpStatus";
 import { REQUEST_ID_HEADER } from "./request-id";
 

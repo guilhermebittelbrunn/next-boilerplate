@@ -30,6 +30,13 @@ import {
     useRef,
     useState,
 } from "react";
+import {
+    EMAIL_LINK_SIGN_IN_METHOD,
+    PASSWORD_SIGN_IN_METHOD,
+    rememberLastSignInMethod,
+    type SignInMethod,
+} from "./last-sign-in-method";
+import { GOOGLE_PROVIDER_ID } from "./providers";
 import { postAuthRedirectTarget } from "./redirect";
 import {
     type EmailLinkSignInDTO,
@@ -500,6 +507,14 @@ export function AuthProvider({
         );
     };
 
+    // Recorded once the first factor is accepted: a second-factor challenge the person
+    // abandons, or a session the API refuses, still proves which button knows them.
+    const onSignedInWith =
+        (method: SignInMethod) => (credential: UserCredential) => {
+            rememberLastSignInMethod(method);
+            return onAuthSuccess(credential);
+        };
+
     const completeSecondFactor = async () => {
         const token = await getIdToken();
         if (!token) {
@@ -514,19 +529,19 @@ export function AuthProvider({
         mutationFn: signIn,
         onError: (error) =>
             errorAlert(handleClientError(new FormattedError(error, locale))),
-        onSuccess: onAuthSuccess,
+        onSuccess: onSignedInWith(PASSWORD_SIGN_IN_METHOD),
     });
 
     const signInWithGoogleMutation = useMutation({
         mutationFn: signInWithGoogle,
         onError: (error) =>
             errorAlert(handleClientError(new FormattedError(error, locale))),
-        onSuccess: onAuthSuccess,
+        onSuccess: onSignedInWith(GOOGLE_PROVIDER_ID),
     });
 
     const signInWithEmailLinkMutation = useMutation({
         mutationFn: signInWithEmailLinkCode,
-        onSuccess: onAuthSuccess,
+        onSuccess: onSignedInWith(EMAIL_LINK_SIGN_IN_METHOD),
     });
 
     const signOutMutation = useMutation({

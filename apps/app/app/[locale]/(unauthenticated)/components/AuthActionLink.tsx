@@ -16,7 +16,10 @@ export function AuthActionLink({
 }: AuthActionLinkProps) {
     return (
         <Link
-            className={cn(buttonVariants({ variant, size: "lg" }), "w-full")}
+            className={cn(
+                buttonVariants({ variant, size: "lg" }),
+                "relative w-full"
+            )}
             href={href}
         >
             {children}
