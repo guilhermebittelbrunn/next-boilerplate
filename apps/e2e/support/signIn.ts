@@ -4,6 +4,8 @@ import type { SeedAccount } from "./seedAccounts";
 
 const signInCopy = ptBr.apps.app.pages.signIn;
 
+const SUBMIT_BUTTON_NAME = new RegExp(`^${signInCopy.form.submit}\\b`);
+
 export const signInPath = `/${LOCALE}/sign-in`;
 
 export const passwordInput = (page: Page, name = "password") =>
@@ -14,7 +16,7 @@ export async function fillSignInForm(page: Page, account: SeedAccount) {
     await passwordInput(page).fill(account.password);
     await page
         .locator("form")
-        .getByRole("button", { name: signInCopy.form.submit, exact: true })
+        .getByRole("button", { name: SUBMIT_BUTTON_NAME })
         .click();
 }
 
