@@ -8,38 +8,44 @@ seguir** lê o [`BACKLOG.md`](../BACKLOG.md); este arquivo é a evidência por t
 Até 2026-11-24 este conteúdo morava dentro do próprio `specs/BACKLOG.md`. O histórico das rodadas anteriores está em
 `git log -- specs/BACKLOG.md`.
 
-> **Última rodada:** 2026-12-01 (madrugada), **auditoria completa** (`/spec --sync` dentro do `/cycle`), na branch
-> `guilhermebittelbrunn/chore-cycle-pending-backlog`, com o `HEAD` igual a `origin/main` em `e0932a1` (PR #87) e o
+> **Última rodada:** 2026-12-02 (madrugada), **auditoria completa** (`/spec --sync` dentro do `/cycle`), na branch
+> `guilhermebittelbrunn/chore-cycle-backlog-2026-2`, com o `HEAD` igual a `origin/main` em `7e250fa` (PR #88) e o
 > working tree limpo no começo. As âncoras de código das seções que esta rodada tocou valem para esse SHA. A rodada
-> anterior foi a da tarde de 2026-11-30, sobre `f1e2a8e` (PR #86); depois dela entrou em `main` uma PR, a #87.
+> anterior foi a de 2026-12-01, sobre `e0932a1` (PR #87); depois dela entrou em `main` uma PR, a #88.
 >
 > **O que mudou nesta rodada:**
-> 1. **A PR #87 entrou em `main`** (`e0932a1`, 2026-11-30 21:32 UTC) com duas tarefas diretas da fila numa branch só:
->    `second-factor-test-timer` (item 1, o temporizador do `input-otp` que sobrevivia ao fim dos arquivos de teste da
->    `app`) e `email-code-daily-cap` (item 3, o teto de 20 envios do código em 24 horas, com o prazo e o intervalo
->    movidos para o `@repo/shared`). O código das duas foi conferido em `main`. São tarefas diretas, sem spec, então não
->    há fechamento nem linha no `CHANGELOG.md`. Ver [Entregas da PR #87](#entregas-da-pr-87-2026-11-30).
-> 2. **O CI no SHA de merge passou** nos seis jobs (`gh run 46517766331`), a quinta execução de merge verde seguida.
-> 3. **As 5 specs vivas foram conferidas no código:** nenhum item de corte existe em `e0932a1`. **Transições: 0.
+> 1. **A PR #88 entrou em `main`** (`7e250fa`, 2026-12-01 14:39 UTC) com quatro features de tarefa direta, feitas na
+>    branch `fix/cycle-backlog-2026-12-01`: treze itens da fila de 2026-12-01 inteiros e o 11 pela metade. O código de
+>    cada um foi conferido em `main`. São tarefas diretas, sem spec, então não há fechamento nem linha no `CHANGELOG.md`.
+>    Ver [Entregas da PR #88](#entregas-da-pr-88-2026-12-01).
+> 2. **O CI no SHA de merge passou** nos seis jobs (`gh run 46669838191`), a sexta execução de merge verde seguida.
+> 3. **As 5 specs vivas foram conferidas no código:** nenhum item de corte existe em `7e250fa`. **Transições: 0.
 >    Arquivamentos: 0**, então o `CHANGELOG.md` não mudou.
-> 4. **Deriva de referência nas specs: nenhuma.** As 22 âncoras `arquivo:linha` das specs vivas resolvem, e nenhuma cai
->    num arquivo que a PR #87 mexeu. No `BACKLOG.md` e neste arquivo, as âncoras que a PR #87 deslocou foram corrigidas
->    nas linhas abertas. Ver [Deriva](#âncoras-relidas-em-2026-12-01-pós-pr-87).
+> 4. **Deriva de referência nas specs: nenhuma.** As 22 âncoras resolvem, e nenhuma spec cita arquivo que a PR #88
+>    mexeu. Neste arquivo, as âncoras deslocadas foram corrigidas nas linhas abertas. Ver
+>    [Deriva](#âncoras-relidas-em-2026-12-02-pós-pr-88).
 > 5. **Gates remedidos com `--force` e JDK 21:** `lint`, `typecheck` e `test` fecharam verdes numa execução só, 30 de 30
->    tarefas em 2 min 15 s, e o `test:emulator` passou com 348 de 348. Ver [Gates](#gates-medidos-nesta-auditoria).
-> 6. **Achados reconferidos um a um:** fecharam o 🟡 do temporizador e o 🟢 do teto diário; os demais itens da fila
->    seguem abertos. A PR #87 trouxe um achado 🟢 novo que vira tarefa: com o limite atingido em outra aba, a tela de
->    confirmação mostra o erro e deixa o botão habilitado. Ver [Achados da PR #87](#-achados-da-pr-87-2026-11-30).
-> 7. **A fila de tarefas diretas foi remontada** com 14 itens, cada um com escopo, critério de pronto e dependência, e os
->    lotes foram recalculados. Dois 🟡 antigos de manifesto de pacote e dois 🟢 da PR #85 entraram na fila. Ver
->    [A fila para uma rodada autônoma](#a-fila-para-uma-rodada-autônoma).
+>    tarefas em 7 min 14 s com load acima de 50, e o `test:emulator` passou com 348 de 348. Ver
+>    [Gates](#gates-medidos-nesta-auditoria).
+> 6. **Achados reconferidos um a um:** os da rodada `fix/cycle-backlog-2026-12-01` seguem abertos e viraram tarefas;
+>    dois 🟢 novos saíram das perguntas adiadas do plano de `docs-and-manifest-hygiene`. Ver
+>    [Achados da PR #88](#-achados-da-pr-88-2026-12-01).
+> 7. **A fila de tarefas diretas foi remontada** com 8 itens, cada um com escopo, critério de pronto, dependência e se
+>    pede navegador, e os lotes foram recalculados. Ver [A fila para uma rodada autônoma](#a-fila-para-uma-rodada-autônoma).
+> 8. **Três decisões saíram de "Precisam de decisão"** pela §5.1 e viraram E23 a E25 (tag `v1.0.0`, tarefa direta no
+>    changelog e o laço com a API fora do ar). Ver [Decisões estacionadas](#decisões-estacionadas-51).
 >
-> **Rodada da tarde de 2026-11-30 (pós-PR #86), resumida:** a PR #86 entrou em `main` (`f1e2a8e`) com
-> `unverified-account-data-rights`; o CI de merge passou nos seis jobs (`gh run 46478387298`); 0 transições; nenhuma
-> deriva de referência; gates verdes numa execução só (30 de 30, load acima de 50); três 🟢 novos, um deles o
-> `docs/SECURITY.md` sem o guard novo. O texto completo está na versão deste arquivo em `e0932a1`.
+> **Depois da auditoria, no mesmo `/cycle`:** os oito itens da fila foram feitos na branch
+> `fix/cycle-backlog-2026-12-02` e aguardam merge; o `/test` achou a tarefa nova 9 (a raiz da landing ignora o idioma
+> escolhido) e uma pendência de ferramental (linha 39). Ver
+> [A fila para uma rodada autônoma](#a-fila-para-uma-rodada-autônoma).
 >
-> **Rodadas anteriores:** 2026-11-30 (tarde), pós-PR #86 (versão em `e0932a1`); 2026-11-30 (meio-dia), pós-PR #85, cujo
+> **Rodada de 2026-12-01 (pós-PR #87), resumida:** a PR #87 entrou em `main` (`e0932a1`) com `second-factor-test-timer`
+> e `email-code-daily-cap`; o CI de merge passou nos seis jobs (`gh run 46517766331`); 0 transições; nenhuma deriva de
+> referência; gates verdes numa execução só (30 de 30 em 2 min 15 s); a fila foi remontada com 14 itens. O texto completo
+> está na versão deste arquivo em `7e250fa`.
+>
+> **Rodadas anteriores:** 2026-12-01, pós-PR #87 (versão em `7e250fa`); 2026-11-30 (tarde), pós-PR #86 (versão em `e0932a1`); 2026-11-30 (meio-dia), pós-PR #85, cujo
 > texto completo está na versão deste arquivo em `f1e2a8e`; 2026-11-29 (23h), auditoria completa pós-PR #84, cujo texto está na versão deste arquivo em
 > `cd94753`; 2026-11-29 (fim da noite), pós-PR #83 (versão em `554d832`); 2026-11-29 (noite), pós-PR #82 (versão em `53e2732`); 2026-11-28 (noite), pós-PR #81 (versão em
 > `ce3f847`); 2026-11-28 (manhã), pós-PR #79 (versão em `ebd8e54`); 2026-11-27, pós-PR #78, feita na branch de design
@@ -170,7 +176,7 @@ abria a fila, foi removida depois a pedido do usuário.
 | O sino só recebe cobrança e boas-vindas; os eventos de organização vão só para a trilha | `notification.ts:1-8`; `invitations/accept/route.ts:72`, `members/[id]/route.ts:67`, `members/[id]/ownership/route.ts:76`, `leave/route.ts:38` | [`organization-event-notifications`](../../docs/features/organization-event-notifications/spec.md) |
 | Exclusão lógica no repositório, sem caminho de volta; aviso sem ação | `base.repository.ts:231-233`; `useEntityCrud.tsx:186-201`; `useAlert.ts:7-9` | [`undo-delete`](../../docs/features/undo-delete/spec.md) |
 | Nenhum formulário observa alterações antes de navegar | `isDirty`, `beforeunload` e `unsaved`: 0 fora de testes; links do menu em `Sidebar.tsx:110`, `:194` | [`unsaved-changes-guard`](../../docs/features/unsaved-changes-guard/spec.md) |
-| Cinco formas de entrar e nenhuma lembrança da última | `SignInForm.tsx:170-187`; `packages/auth/providers.ts:5` | [`last-used-sign-in-method`](../features/last-used-sign-in-method.md) |
+| Cinco formas de entrar e nenhuma lembrança da última | `SignInForm.tsx:170-187`; `packages/auth/providers.ts:5` | [`last-used-sign-in-method`](../../docs/features/last-used-sign-in-method/spec.md) |
 | Ordem fixa por `createdAt`; o `Table` sem ordenação desde a PR #79 | `base.repository.ts:104-105`; `table.tsx:52-62`; `firestore.indexes.json:4-30` | [`list-column-sorting`](../features/list-column-sorting.md) |
 
 #### Reaberturas com argumento novo
@@ -244,6 +250,51 @@ uma spec viva. As mesmas buscas dão o mesmo resultado: `apps/app/app/global-err
 e `packages/internationalization`; `aria-sort`, `sortBy` e `sortField` dão 0 em `table.tsx`, no `base.repository.ts` e na
 ação de `entity` do SDK. Os 53 `spec.md` arquivados seguem com `status: done`. **Transições: 0. Entrega parcial órfã:
 nenhuma.**
+
+**Reconferido em 2026-12-02, em `7e250fa`:** os contadores não mudaram (`grep -h "^status:" specs/features/*.md`: 4
+`proposed`, 1 `deferred`). A PR #88 não mexeu em nenhum arquivo citado por uma spec viva: os caminhos com extensão citados
+nas 5 specs foram cruzados com `git diff --name-only e0932a1 7e250fa`, sem nenhuma interseção. As buscas dão o mesmo
+resultado: `apps/app/app/global-error.tsx:20` recebe só `reset`; `.github/workflows/` tem só o `ci.yml`, sem
+`firebase deploy`; a `apps/api` segue com os dois scripts de backfill (`apps/api/package.json:14-15`); `lastUsed`,
+`last-used` e `lastSignInMethod` dão 0 arquivos em `apps/app`, `packages/auth` e `packages/internationalization`;
+`aria-sort`, `sortBy` e `sortField` dão 0 em `table.tsx`, no `base.repository.ts` e na ação de `entity` do SDK.
+`docs/features/` tem **126** pastas e **53** `spec.md`, todos `done`. **Transições: 0. Arquivamentos: 0. Entrega parcial
+órfã: nenhuma.**
+
+## Entregas da PR #88 (2026-12-01)
+
+A PR #88 (`fix/cycle-backlog-2026-12-01` → `main`, título "Cycle backlog 2026 12 01") foi mergeada em 2026-12-01 às
+14:39 UTC como `7e250fa`. Os seis checks da PR passaram (`verify`, `secrets`, `audit`, `changes`, `e2e`, `coverage`), e a
+execução de CI no SHA de merge (`gh run 46669838191`, evento `push`) também, nos seis jobs. A PR mexeu em 67 arquivos: 33
+de código, teste, manifesto e documento, os artefatos das quatro features e a auditoria de 2026-12-01 (`specs/BACKLOG.md` e
+este arquivo).
+
+São quatro features de tarefa direta, todas sem spec, que juntam treze itens da fila de 2026-12-01 e metade do item 11.
+Não há `/spec --close` nem `spec.md` a arquivar, e o `CHANGELOG.md` não ganhou linha (E24). Os quatro `STATE.md` gravam
+`branch: fix/cycle-backlog-2026-12-01`, a branch real, que segue no remoto depois do merge (E11). Três fecharam com
+`test: done`; `small-runtime-fixes-2` fechou com `test: blocked` (9 de 10 critérios, C3 reprovado).
+
+O código de cada item foi conferido em `main`:
+
+| item da fila de 2026-12-01 | feature | evidência em `7e250fa` | veredito |
+|----------------------------|---------|------------------------|----------|
+| 1 `admin-delete-purges-email-code` | `email-code-followups` | `emailVerificationCodeRepository.purgeByUid(profile.reference_id)` no `DELETE` de `apps/api/app/(routes)/users/[id]/route.ts:241-247`, depois do arquivamento e antes da trilha; a falha só registra `admin-user-delete-code-purge-failed` e a resposta segue `204` | entregue |
+| 2 `ropa-email-verification-code` | `email-code-followups` | `docs/ROPA.md:92-95`: os campos do documento, com as duas janelas, a Resend e o Firestore no compartilhamento, os limites e a retenção (apagado na confirmação pelo código e na exclusão pelos dois caminhos) | entregue |
+| 3 `confirm-email-limit-refresh` | `email-code-followups` | `SEND_REFUSAL_CODES` em `apps/app/app/[locale]/(authenticated)/confirm-email/(hooks)/useEmailVerificationCode.ts:23-26`; o `onError` do envio invalida `codeStatus` nos dois códigos (`:73-78`) | entregue |
+| 4 `mobile-sidebar-close-on-navigate` | `app-shell-nav-and-focus` | `closeMobileMenu` em `apps/app/shared/components/ui/Sidebar.tsx:149`, passado como `onItemNavigate` (`:192`); o guard recebe `onProceed` em `UnsavedChangesProvider.tsx` | entregue |
+| 5 `unsaved-dialog-focus-fallback` | `app-shell-nav-and-focus` | `handleCloseAutoFocus` em `apps/app/shared/providers/UnsavedChangesProvider.tsx:137`: origem, abridor por `aria-controls` (`:39`, `:52`) ou o gatilho do menu (`SIDEBAR_TRIGGER`, `:35`, `:76`); de quebra, o `Sheet` do design system devolve o foco ao gatilho (`packages/design-system/components/ui/sidebar.tsx:221-226`) | entregue |
+| 6 `security-doc-data-rights-guard` | `docs-and-manifest-hygiene` | `docs/SECURITY.md:20-23` com 69 arquivos, 48 com guard e o padrão com `AccountDataRights`; a lista de seis guards com `requireAccountDataRightsApi` (`:40`); a exceção no parágrafo do código (`:217`); `apps/api/CLAUDE.md:12`. Remedido: `find … -name route.ts` dá 69, e o `grep -LE` publicado dá 21 | entregue |
+| 7 `package-manifest-hygiene` | `docs-and-manifest-hygiene` | `packages/shared/package.json:15-16` declara `@repo/internationalization` e `axios`; `packages/auth/package.json` sem `./client-ui`; `apps/web/package.json:17` declara `@repo/auth`; o lockfile ganhou 12 linhas | entregue |
+| 8 `app-email-env-and-contact-docs` | `docs-and-manifest-hygiene` | `RESEND` e `@repo/email` dão 0 em `apps/app/env.ts` e `apps/app/.env.example`; `docs/FORKING.md:27`, `:403-405`, `:543` e `:653` dizem que o contato entrega em `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | entregue |
+| 9 `web-segment-404-skip-home` | `small-runtime-fixes-2` | o `Home` chama `ensureSupportedLocale` (`apps/web/app/[locale]/(home)/page.tsx:32`) | entregue; deixou o 404 em inglês de `/favicon.ico` e `/api` (tarefa 4 da fila nova) |
+| 10 `table-paginator-announcement-clear` | `small-runtime-fixes-2` | os dois `setTimeout` com `clearTimeout` que esvaziam a região viva (`packages/design-system/components/ui/table.tsx:186-203`) | entregue |
+| 11 `app-api-url-required` | `small-runtime-fixes-2` | sem a variável, o interceptor do `apiClient` recusa toda chamada com `ERR_API_URL_NOT_CONFIGURED` (`apps/app/shared/lib/client.ts:8-31`); o proxy não devolve ao painel quem não tem como confirmar a sessão (`canConfirmSession`, `apps/app/proxy.ts:273`, `:279`) | **parcial**: o laço no navegador logado segue (C3 ❌); o resto é a tarefa 3 da fila nova |
+| 12 `firebase-mock-config-error-copy` | `small-runtime-fixes-2` | o `MOCK_CONFIG` saiu; sem configuração, `AuthClientNotConfiguredError` com `auth/client-not-configured` (`packages/auth/client.ts:92-95`, `:122`, `:158`) | entregue |
+| 13 `web-icon-404` | `small-runtime-fixes-2` | o proxy da landing deixa passar só os ícones estáticos servidos em `/-/` (`STATIC_METADATA_ICON_PATH`, `apps/web/proxy.ts:69-73`) | entregue |
+| 14 `spec-audit-sync-changelog` | `docs-and-manifest-hygiene` | passo 9 do §4.1 em `.claude/skills/spec-audit/SKILL.md:165-170` | entregue; não foi exercido nesta rodada, que não arquivou spec |
+
+Placar do `/test` registrado em cada `STATE.md`: `email-code-followups` 11 de 11; `app-shell-nav-and-focus` 10 de 10;
+`docs-and-manifest-hygiene` 13 de 13; `small-runtime-fixes-2` 9 de 10, com `pnpm e2e` 45 de 45.
 
 ## Entregas da PR #87 (2026-11-30)
 
@@ -726,6 +777,10 @@ Correções que vieram de achados deste arquivo, sem spec própria. Ficam regist
 | [`unverified-account-data-rights`](../../docs/features/unverified-account-data-rights/STATE.md) | #86, `f1e2a8e`, 2026-11-30 | item 1 da fila de 2026-11-30: o 🟡 de exportar e excluir a conta bloqueados até confirmar o e-mail (`requireAccountDataRightsApi`, `common-panel.ts:222`; detalhe em [Entrega da PR #86](#entrega-da-pr-86-2026-11-30)) |
 | [`second-factor-test-timer`](../../docs/features/second-factor-test-timer/STATE.md) | #87, `e0932a1`, 2026-11-30 | item 1 da fila: o 🟡 do temporizador do `input-otp` que derrubou o `verify` do merge da PR #82 (`afterAll` em `apps/app/vitest.setup.ts:14`; detalhe em [Entregas da PR #87](#entregas-da-pr-87-2026-11-30)) |
 | [`email-code-daily-cap`](../../docs/features/email-code-daily-cap/STATE.md) | #87, `e0932a1`, 2026-11-30 | item 3 da fila: o 🟢 do código de confirmação sem teto diário e com prazo e intervalo duplicados (`email-verification-code.ts:17`, `packages/shared/utils/helpers/emailVerificationCode.ts`) |
+| [`email-code-followups`](../../docs/features/email-code-followups/STATE.md) | #88, `7e250fa`, 2026-12-01 | itens 1 a 3 da fila de 2026-12-01: o 🟢 da exclusão pelo admin sem apagar o código (`users/[id]/route.ts:241-247`), o 🟡 da ROPA sem `emailVerificationCode` (`docs/ROPA.md:92-95`) e o 🟢 da tela de confirmação com o botão habilitado depois do limite (`useEmailVerificationCode.ts:23-26`, `:73-78`) |
+| [`app-shell-nav-and-focus`](../../docs/features/app-shell-nav-and-focus/STATE.md) | #88, `7e250fa`, 2026-12-01 | itens 4 e 5: o 🟢 do `Sheet` do celular que não fechava ao navegar (`Sidebar.tsx:149`) e o 🟢 do foco no `body` depois do "Sair sem salvar?" (`UnsavedChangesProvider.tsx:137`); de quebra, o foco devolvido ao gatilho quando o `Sheet` fecha (`packages/design-system/components/ui/sidebar.tsx:221-226`) |
+| [`docs-and-manifest-hygiene`](../../docs/features/docs-and-manifest-hygiene/STATE.md) | #88, `7e250fa`, 2026-12-01 | itens 6, 7, 8 e 14: o guard de direitos do titular no `SECURITY.md` e no `apps/api/CLAUDE.md`; os dois 🟡 de manifesto do `@repo/auth` e o 🟢 do `@repo/shared`; o 🟢 da app que validava `RESEND_*` e o 🟢 do `FORKING.md` com o destino do contato; o 🟢 do `--sync` que não escrevia no `CHANGELOG.md` |
+| [`small-runtime-fixes-2`](../../docs/features/small-runtime-fixes-2/STATE.md) | #88, `7e250fa`, 2026-12-01 | itens 9, 10, 12 e 13 e metade do 11: o 404 de segmento que trazia a home, o último anúncio do paginador, o código cru do Firebase sem variáveis, o 404 do ícone da landing e o cliente da app sem a URL da API. Entrou com `test: blocked` (C3 ❌): o laço do login com sessão no navegador virou a tarefa 3 da fila de 2026-12-02 |
 
 As tabelas de conferência item a item de cada tarefa direta estão nas versões deste arquivo que o squash da PR
 seguinte levou junto (de `02c31b5`, pós-PR #36, a `277da43`, pós-PR #58), e as pastas das features guardam o resto. As
@@ -734,27 +789,27 @@ pasta de feature; fechou o 🟡 do `@repo/auth` em `next 15.1.3`.
 
 ## Gates medidos nesta auditoria
 
-Executados em 2026-12-01, entre 00:17 e 00:21 (horário local da máquina), com `--force`, neste workspace, com o `HEAD`
-igual a `origin/main` (`e0932a1`), dependências instaladas na hora com `pnpm install --frozen-lockfile` (o workspace não
-tinha `node_modules`; o lockfile não mudou) e o JDK 21 de `/opt/homebrew/opt/openjdk@21`. Não copiados do CI nem do
-`/test` da PR #87. O load average foi de 3 no começo a 41 no fim, por outras sessões na máquina.
+Executados em 2026-12-02, entre 00:14 e 00:23 (horário local da máquina), com `--force`, neste workspace, com o `HEAD`
+igual a `origin/main` (`7e250fa`), dependências instaladas na hora com `pnpm install --frozen-lockfile` (o workspace não
+tinha `node_modules`; o lockfile não mudou) e o JDK 21 de `/opt/homebrew/opt/openjdk@21`. Não copiados do CI nem dos
+`/test` da PR #88. O load average subiu de 8 no começo a 52 no fim da execução 1, por outras sessões na máquina.
 
 | execução | comando | resultado |
 |----------|---------|-----------|
-| 1 | `pnpm turbo run lint typecheck test --force` | ✅ **30 de 30 tarefas, 0 do cache, 2 min 15 s.** `lint` com **1337 arquivos** e `No fixes applied`; os 15 `typecheck` sem `error TS`; os 14 `test` verdes, sem nenhum `Errors` no resumo do Vitest |
-| 2 | `JAVA_HOME=/opt/homebrew/opt/openjdk@21 pnpm turbo run test:emulator` | ✅ **15 de 15 tarefas, 1 min 05 s.** Os 14 `test` de que a tarefa depende vieram do cache da execução 1; `api#test:emulator` rodou com 16 arquivos e **348 de 348** |
+| 1 | `pnpm turbo run lint typecheck test --force` | ✅ **30 de 30 tarefas, 0 do cache, 7 min 14 s.** `lint` com **1342 arquivos** e `No fixes applied`; os 15 `typecheck` sem `error TS`; os 14 `test` verdes |
+| 2 | `JAVA_HOME=/opt/homebrew/opt/openjdk@21 pnpm turbo run test:emulator` | ✅ **15 de 15 tarefas, 1 min 37 s.** Os 14 `test` de que a tarefa depende vieram do cache da execução 1; `api#test:emulator` rodou com 16 arquivos e **348 de 348** |
 
-**Leitura:** a linha do CI fechou verde numa execução só pela segunda auditoria seguida, sem `--concurrency` reduzido e
-sem `Timeout starting forks runner`. A suíte da `app` rodou sem o `Errors 1` do temporizador. Uma execução não mede a
-correção de `second-factor-test-timer`; quem mediu foi o `/test` dela (0 em 70 execuções isoladas).
+**Leitura:** a linha do CI fechou verde numa execução só pela terceira auditoria seguida, sem `--concurrency` reduzido e
+sem `Timeout starting forks runner`, agora com load acima de 50. A execução 1 levou o triplo da anterior (7 min 14 s contra
+2 min 15 s); a suíte da `app` sozinha levou 5 min 35 s, com a máquina carregada.
 
-| workspace | arquivos | testes | Δ vs. 2026-11-30 (tarde, `f1e2a8e`) |
-|-----------|---------:|-------:|--------------------------------------|
-| `api` | 167 | 2585 | — / +11 |
-| `app` | 186 | 1690 | +1 / +3 |
-| `web` | 39 | 355 | — |
-| `@repo/design-system` | 16 | 252 | — |
-| `@repo/auth` | 17 | 245 | — |
+| workspace | arquivos | testes | Δ vs. 2026-12-01 (`e0932a1`) |
+|-----------|---------:|-------:|------------------------------|
+| `api` | 167 | 2587 | — / +2 |
+| `app` | 191 | 1726 | +5 / +36 |
+| `web` | 39 | 365 | — / +10 |
+| `@repo/design-system` | 16 | 255 | — / +3 |
+| `@repo/auth` | 17 | 248 | — / +3 |
 | `@repo/email` | 8 | 234 | — |
 | `@repo/shared` | 8 | 125 | — |
 | `@repo/internationalization` | 7 | 67 | — |
@@ -764,67 +819,31 @@ correção de `second-factor-test-timer`; quem mediu foi o `/test` dela (0 em 70
 | `@repo/next-config` | 2 | 39 | — |
 | `@repo/sdk` | 6 | 35 | — |
 | `@repo/payments` | 3 | 19 | — |
-| **total** | **469** | **5793** | **+1 / +14** |
+| **total** | **474** | **5847** | **+5 / +54** |
 | `api#test:emulator` (fora da linha acima) | 16 | 348 | — |
 
-O Δ vem da PR #87: os casos do teto diário e das bordas das janelas na `api` (`emailVerificationCode.test.ts` e o teste do
-mapper) e, na `app`, o `inputOtpTeardownMarker.test.tsx` novo e os casos de "Reenviar em N h".
+O Δ vem da PR #88: na `app`, os arquivos novos `apiClientUrl.test.ts`, `appEnvEmail.test.ts`,
+`sidebarMobileCloseOnNavigate.test.tsx`, `unsavedDialogFocusOpener.test.tsx` e `useEmailVerificationCode.test.tsx`; na
+`web`, os casos do proxy e do segmento de idioma; no design system, o paginador; no `@repo/auth`, o cliente sem
+configuração; na `api`, o apagamento do código no `DELETE` do admin.
 
 O `pnpm e2e` não rodou: o `e2e` passou na execução de merge. O Gitleaks local não rodou; o job `secrets` passou no merge.
 O `pnpm --filter email build` não foi remedido (E21 segue com a #68 aberta).
 
-CI: a execução de merge da PR #87 (`gh run 46517766331`) passou em `changes`, `verify`, `audit`, `secrets`, `coverage` e
+CI: a execução de merge da PR #88 (`gh run 46669838191`) passou em `changes`, `verify`, `audit`, `secrets`, `coverage` e
 `e2e`. Branch protection segue **não ligado**: `branches/main/protection` → **404** ("Branch not protected"), `rulesets`
-→ **`[]`**. Seguem **quatro PRs abertas**, todas do Dependabot (#67, #68, #70 e #80), e **82** cabeças no remoto.
+→ **`[]`**. Seguem **quatro PRs abertas**, todas do Dependabot (#67, #68, #70 e #80), e **83** cabeças no remoto.
 
-### Gates da rodada da tarde (`f1e2a8e`)
+### Gates da rodada de 2026-12-01 (`e0932a1`)
 
-Executados em 2026-11-30, entre 14:59 e 15:07 (horário local da máquina), com `--force`, neste workspace, com o `HEAD`
-igual a `origin/main` (`f1e2a8e`), as dependências já instaladas e o JDK 21 de
-`/Library/Java/JavaVirtualMachines/zulu-21.jdk` no `PATH`. Não copiados do CI nem do `/test` da PR #86. A máquina seguia
-carregada por outras sessões: load average entre 50 e 96 durante as execuções.
-
-| execução | comando | resultado |
-|----------|---------|-----------|
-| 1 | `pnpm turbo run lint typecheck test --force` | ✅ **30 de 30 tarefas, 0 do cache, 4 min 30 s.** `lint` com **1335 arquivos** e `No fixes applied`; os 15 `typecheck` sem `error TS`; os 14 `test` verdes |
-| 2 | `pnpm turbo run test:emulator --force` | ✅ **15 de 15 tarefas, 3 min 29 s.** O turbo roda de novo os `test` de que a tarefa depende, todos verdes outra vez; `api#test:emulator` com 16 arquivos e **348 de 348** |
-
-**Leitura:** a linha do CI fechou verde nas duas execuções, sem `--concurrency` reduzido e sem nenhum
-`Timeout starting forks runner`, com load mais alto que o da rodada do meio-dia (11 a 57), quando ela não fechou. Isso não
-fecha o achado do pool (ver [Achados da PR #81](#-achados-da-pr-81-2026-11-28)): duas execuções verdes não provam que a
-falha sumiu, só que ela não é constante.
-
-| workspace | arquivos | testes | Δ vs. 2026-11-30 (meio-dia, `cd94753`) |
-|-----------|---------:|-------:|-----------------------------------------|
-| `api` | 167 | 2574 | — / +9 |
-| `app` | 185 | 1687 | +1 / +3 |
-| `web` | 39 | 355 | — |
-| `@repo/design-system` | 16 | 252 | — |
-| `@repo/auth` | 17 | 245 | — |
-| `@repo/email` | 8 | 234 | — |
-| `@repo/shared` | 8 | 125 | — |
-| `@repo/internationalization` | 7 | 67 | — |
-| `@repo/security` | 3 | 65 | — |
-| `@repo/analytics` | 3 | 41 | — |
-| `e2e` | 4 | 41 | — |
-| `@repo/next-config` | 2 | 39 | — |
-| `@repo/sdk` | 6 | 35 | — |
-| `@repo/payments` | 3 | 19 | — |
-| **total** | **468** | **5779** | **+1 / +12** |
-| `api#test:emulator` (fora da linha acima) | 16 | 348 | — |
-
-O Δ vem da PR #86: os casos novos do guard e das duas rotas na `api` e o `confirmEmailDataRights.test.tsx` na `app`.
-
-O `pnpm e2e` não rodou: o `e2e` passou na execução de merge. O Gitleaks local não rodou; o job `secrets` passou no merge.
-O `pnpm --filter email build` não foi remedido (E21 segue com a #68 aberta).
-
-CI: a execução de merge da PR #86 (`gh run 46478387298`) passou em `changes`, `verify`, `audit`, `secrets`, `coverage` e
-`e2e`. Branch protection segue **não ligado**: `branches/main/protection` → **404** ("Branch not protected"), `rulesets`
-→ **`[]`**. Seguem **quatro PRs abertas**, todas do Dependabot (#67, #68, #70 e #80), e **81** cabeças no remoto.
+Com `--force` e JDK 21: a execução 1 fechou 30 de 30 tarefas em 2 min 15 s (`lint` com 1337 arquivos, os 15 `typecheck`
+sem erro, os 14 `test` verdes, 469 arquivos e 5793 testes), e o `test:emulator` fechou 348 de 348. Load de 3 a 41. A
+tabela por workspace está na versão deste arquivo em `7e250fa`.
 
 ### Gates das rodadas anteriores
 
-A rodada do meio-dia de 2026-11-30 (`cd94753`) não fechou a linha do CI numa execução só (falhas de `Timeout starting
+A rodada da tarde de 2026-11-30 (`f1e2a8e`) fechou verde, 30 de 30 tarefas em 4 min 30 s e 348 de 348 no emulador, com
+load de 50 a 96; o registro está na versão deste arquivo em `7e250fa`. A rodada do meio-dia de 2026-11-30 (`cd94753`) não fechou a linha do CI numa execução só (falhas de `Timeout starting
 forks runner` e a suíte do design system travada, com load de 11 a 57); o registro completo está na versão deste arquivo
 em `e0932a1`.
 
@@ -841,7 +860,7 @@ Para quando você triar as quatro `proposed`, a ordem que a auditoria recomenda 
 | 1 | [`client-error-reporting`](../features/client-error-reporting.md) | médio · P | P, sem serviço novo: o coletor existe desde a PR #82 (`packages/shared/utils/helpers/errorCollector.ts`) e fica desligado sem `SENTRY_DSN`, então o modo degradado já está decidido. O `/test` prova o corte inteiro localmente, forçando um erro de renderização |
 | 2 | [`firebase-rules-deploy-ci`](../features/firebase-rules-deploy-ci.md) | médio · P | P, mas o efeito principal (o job publicar) só se prova com identidade num projeto real: o `/test` mede o caminho que pula sem configuração, e o resto fica 🔒 no `PRE-PRODUCTION.md` |
 | 3 | [`firestore-data-migrations`](../features/firestore-data-migrations.md) | médio · M | M, e é a condição que falta para `list-column-sorting` voltar da fila; disputa o `docs/FORKING.md` com a #2 |
-| 4 | [`last-used-sign-in-method`](../features/last-used-sign-in-method.md) | baixo · P | o único valor baixo |
+| 4 | [`last-used-sign-in-method`](../../docs/features/last-used-sign-in-method/spec.md) | baixo · P | o único valor baixo |
 
 **Recomendação da auditoria para a #1: `client-error-reporting`.** É a única das quatro que entrega o corte inteiro sem
 infra e sem decisão de produto pendente: o coletor, a variável e o modo desligado vieram com `observability-logging`, e
@@ -852,11 +871,13 @@ medidos no projeto real); fica em segundo porque quase todo o corte termina 🔒
 **Descartadas para a #1:** `firestore-data-migrations` (M, e o ganho só aparece quando um fork atualiza o core) e
 `last-used-sign-in-method` (valor baixo).
 
-**Sem triagem, a rodada autônoma sai das tarefas diretas.** A recomendação da tarde de 2026-11-30 para a #1,
-`second-factor-test-timer`, entrou em `main` pela PR #87, junto com o teto diário do código (item 3). A fila remontada
-nesta rodada está em [A fila para uma rodada autônoma](#a-fila-para-uma-rodada-autônoma); a #1 dela é
-**`admin-delete-purges-email-code`**: P, uma rota da API, sem infra, e é a condição para a ROPA (a #2) declarar que o
-documento do código some com a conta nos dois caminhos de exclusão.
+**Sem triagem, a rodada autônoma sai das tarefas diretas.** A recomendação de 2026-12-01 para a #1,
+`admin-delete-purges-email-code`, entrou em `main` pela PR #88, junto com outras doze tarefas e metade da 11. A fila
+remontada nesta rodada está em [A fila para uma rodada autônoma](#a-fila-para-uma-rodada-autônoma); a #1 dela é
+**`admin-delete-purges-second-factor`**: P, uma rota da API e uma linha da ROPA, sem infra, e repete para o segundo fator
+o que a PR #88 fez com o código de confirmação. **Atualizado no fim do `/cycle` de 2026-12-02:** os oito itens foram feitos na
+branch `fix/cycle-backlog-2026-12-02` e aguardam merge; a próxima rodada sem triagem tem só a tarefa 9,
+`web-root-locale-from-cookie`, feita na mesma branch (`docs/features/web-root-locale-from-cookie/`); o `/spec --sync` confere depois do merge.
 
 O `/cycle` não aprova spec (`cycle-policy` §1).
 
@@ -874,7 +895,8 @@ nos [achados da PR #81](#-achados-da-pr-81-2026-11-28), em [Achados da PR #82](#
 [Achados da PR #83](#-achados-da-pr-83-2026-11-29), em [Achados da PR #84](#-achados-da-pr-84-2026-11-29) e em
 [Achados da PR #85](#-achados-da-pr-85-2026-11-30).
 
-**Registro das recomendações anteriores:** a auditoria da tarde de 2026-11-30 recomendou a tarefa direta
+**Registro das recomendações anteriores:** a auditoria de 2026-12-01 recomendou a fila de 14 tarefas diretas, com
+`admin-delete-purges-email-code` na #1; treze entraram pela PR #88 e a 11 pela metade. A da tarde de 2026-11-30 recomendou a tarefa direta
 `second-factor-test-timer`, entregue pela PR #87. A do meio-dia de 2026-11-30 recomendou `unverified-account-data-rights`,
 entregue pela PR #86. A das 23h de 2026-11-29 recomendou
 `organization-event-notifications` e a sequência das cinco `approved`, todas entregues pela PR #85. A do fim da noite de
@@ -882,63 +904,56 @@ entregue pela PR #86. A das 23h de 2026-11-29 recomendou
 `checkout-return-sync`, que foi entregue pela PR #83. A da noite de 2026-11-28 não recomendou spec (nenhuma estava
 `approved`) e levou as cinco restantes pelo pipeline por pedido seu, todas entregues pela PR #82. As anteriores estão nas
 versões deste arquivo em `c9b4d9c`, `388a453`, `afb5b35`, `a391d1c`, `18288c9`, `5829ea3`, `c58f2ef`, `b7f9124`,
-`a13768c`, `6943ce9`, `48c4995`, `ebd8e54`, `ce3f847`, `53e2732`, `554d832`, `cd94753`, `f1e2a8e` e `e0932a1`.
+`a13768c`, `6943ce9`, `48c4995`, `ebd8e54`, `ce3f847`, `53e2732`, `554d832`, `cd94753`, `f1e2a8e`, `e0932a1` e
+`7e250fa`.
 
 ### A fila para uma rodada autônoma
 
 Sem spec aprovada, o dia sai das tarefas diretas. A fila abaixo só tem o que roda **sem aprovação, sem infra e sem
 branch do Dependabot**, dentro da [`cycle-policy`](../../.claude/cycle-policy.md). Cada linha vira um `/analyze` de
-tarefa direta, com o `slug` sugerido. Montada em 2026-12-01 sobre `e0932a1`, com as âncoras reconferidas nesta rodada.
-Tamanho: P cabe numa passada curta do pipeline; M pede `/test` com navegador.
+tarefa direta, com o `slug` sugerido. Montada em 2026-12-02 sobre `7e250fa`, com as âncoras reconferidas nesta rodada.
+Todas são P. A coluna "UI" diz se o `/test` precisa de navegador (fluxo visível, três idiomas, claro, escuro e celular).
 
-A ordem junta valor e risco: primeiro o que deixa dado pessoal para trás ou documento de conformidade errado, depois o
-que o usuário vê, depois documentação e manifestos, por último limpeza e ferramental. Itens que disputam o mesmo
-arquivo estão em sequência; a coluna `contends_on` é aproximada, lida das âncoras.
+A ordem junta valor e risco: primeiro o que deixa dado pessoal para trás, depois o defeito que o usuário vê, depois
+limpeza e documentação. Itens que disputam o mesmo arquivo estão em sequência; a coluna `contends_on` é aproximada, lida
+das âncoras.
 
-| ordem | slug sugerido | escopo (arquivo:linha) | critério de pronto | tam. | depende de | `contends_on` aproximado |
-|-------|---------------|------------------------|--------------------|------|------------|--------------------------|
-| 1 | `admin-delete-purges-email-code` | `apps/api/app/(routes)/users/[id]/route.ts:185` (o `DELETE` arquiva e desativa, mas não chama `emailVerificationCodeRepository.purgeByUid`, que a exclusão pela própria pessoa chama em `account-erasure.ts:245`) | o `DELETE` do admin apaga `emailVerificationCode/{uid}` depois das recusas e antes da trilha; teste de rota cobre a chamada e a falha dela não muda a resposta (ou muda, pela decisão do plano, escrita no teste) | P | nenhuma | `users/[id]/route.ts`, o teste da rota |
-| 2 | `ropa-email-verification-code` | `docs/ROPA.md` (nenhuma linha cita `emailVerificationCode`; a linha da Resend, `:93-97`, não lista o e-mail do código) | uma linha para a coleção com os campos reais do mapper (hashes do código e do endereço, salt, tentativas, `sendsInWindow`, `dailyWindowStartedAt`, `sendsInDailyWindow`, prazos), base legal, retenção (apagada na confirmação, `auth/email-verification/code/confirm/route.ts:97`, e na exclusão pelos dois caminhos) e o e-mail do código na linha da Resend com a rota `auth/email-verification/code` | P | 1 (a retenção do admin) | `docs/ROPA.md` |
-| 3 | `confirm-email-limit-refresh` | `apps/app/app/[locale]/(authenticated)/confirm-email/(hooks)/useEmailVerificationCode.ts:67-68` (o `onError` do envio só mostra o toast) | em `429 EMAIL_VERIFICATION_CODE_SEND_LIMIT` ou `EMAIL_VERIFICATION_CODE_RECENTLY_SENT`, o hook invalida `codeStatus`, e o botão passa a "Reenviar em N" sem recarregar; teste do hook cobre os dois códigos e um erro qualquer, que não invalida | P | nenhuma | `useEmailVerificationCode.ts`, o teste do hook |
-| 4 | `mobile-sidebar-close-on-navigate` | `apps/app/shared/components/ui/Sidebar.tsx` e `setOpenMobile` em `packages/design-system/components/ui/sidebar.tsx:84` (o `Sheet` segue aberto depois de navegar, com ou sem formulário alterado) | tocar num item do menu a 390 px fecha o `Sheet`, inclusive depois de "Sair sem salvar"; "Continuar editando" mantém o `Sheet` aberto; teste de componente | P | nenhuma | `Sidebar.tsx` da app |
-| 5 | `unsaved-dialog-focus-fallback` | `apps/app/shared/providers/UnsavedChangesProvider.tsx` (`handleCloseAutoFocus` só devolve o foco se a origem existir; aberto a partir do "Minha conta" do `ProfileDropdown.tsx:83`, o foco cai no `body`) | ao fechar o diálogo com a origem fora do documento, o foco vai para um alvo visível definido no plano (o gatilho do menu, por exemplo); teste de componente | P | nenhuma | `UnsavedChangesProvider.tsx` |
-| 6 | `security-doc-data-rights-guard` | `docs/SECURITY.md:20-23` (64 e 43; o código tem 69 arquivos de rota e 48 com guard, e o `grep` publicado dá 23 nus porque não conhece o guard novo), `:34-42` ("um dos cinco guards"), `:216` (não cita a exceção de exportar e excluir); `apps/api/CLAUDE.md:12` | o documento diz 69, 48 e 21, o padrão do `grep` inclui `AccountDataRights`, a lista tem seis guards com o `requireAccountDataRightsApi` e as duas rotas que o usam, e o `:216` cita a exceção; o `apps/api/CLAUDE.md` lista o guard | P | nenhuma | `docs/SECURITY.md`, `apps/api/CLAUDE.md` |
-| 7 | `package-manifest-hygiene` | `packages/shared/package.json` (sem `axios` nem `@repo/internationalization`, importados em `formattedError.ts:1-2`); `packages/auth/package.json:13` (exporta `./client-ui`, arquivo inexistente, sem nenhum importador); `apps/web/package.json` (sem `@repo/auth`, importado em 24 arquivos) | os três manifestos declaram o que importam e não exportam o que não existe; `pnpm install --frozen-lockfile` passa com o lockfile novo; `typecheck` e `test` dos três workspaces verdes | P | nenhuma | os três `package.json`, `pnpm-lock.yaml` |
-| 8 | `app-email-env-and-contact-docs` | `apps/app/env.ts:1`, `:10` (estende `@repo/email/keys` sem enviar e-mail e sem declarar `@repo/email`), `apps/app/.env.example:23-24`; `docs/FORKING.md:27` (diz que a `web` envia o contato), `:403-404`, `:542` e `:652` (dizem que o contato entrega em `RESEND_FROM`; o código e o `:208`, o `:534` e o `SETUP.md:96` dizem `NEXT_PUBLIC_APP_SUPPORT_EMAIL`) | a app sobe e builda sem `RESEND_*`; nenhum documento diz que a app valida ou que o contato vai para `RESEND_FROM`; `grep -n RESEND apps/app` vazio fora de teste | P | 7 (mesmo raio de manifesto; evita disputa de lockfile se o plano mexer no `package.json` da app) | `apps/app/env.ts`, `apps/app/.env.example`, `docs/FORKING.md` |
-| 9 | `web-segment-404-skip-home` | `apps/web/app/[locale]/(home)/page.tsx:31` (o `Home` não chama o `ensureSupportedLocale` que o `generateMetadata` chama em `:22`) | `/favicon.ico` e `/api` na landing respondem 404 sem o HTML da home (eram cerca de 50 KB); teste da página | P | nenhuma | `(home)/page.tsx` |
-| 10 | `table-paginator-announcement-clear` | `packages/design-system/components/ui/table.tsx:483` (a região `aria-live` guarda "Página X de N" depois do anúncio, e a árvore de acessibilidade lista o texto duas vezes) | a região se esvazia alguns segundos depois do anúncio; teste com temporizador falso; no `/test`, a árvore de acessibilidade mostra o texto uma vez depois da espera | P | nenhuma | `table.tsx` |
-| 11 | `app-api-url-required` | `apps/app/shared/lib/client.ts:4` (`process.env.NEXT_PUBLIC_API_URL as string`; sem a variável o SDK usa caminho relativo e a chamada vai ao Next da app) | sem a variável, a app falha com erro de configuração claro (no `env.ts` tipado ou no cliente), e com ela nada muda; teste | P | 8 (os dois podem mexer em `apps/app/env.ts`) | `apps/app/shared/lib/client.ts`, `apps/app/env.ts` |
-| 12 | `firebase-mock-config-error-copy` | `packages/auth/client.ts:59` (`MOCK_CONFIG`), devolvido em `:127` (em `next dev` sem as variáveis, o login vai à rede com a chave `mock` e o toast mostra o código cru do Firebase) | o login em `next dev` sem as variáveis mostra uma mensagem traduzida de "Firebase não configurado" nos três idiomas, ou segue o modo degradado de produção, pela decisão do plano; teste | P | nenhuma | `packages/auth/client.ts`, as traduções de auth |
-| 13 | `web-icon-404` | o pedido de `/pt-br/-/icon.png` (Lighthouse de `docs/features/dev-runtime-resilience/test/report.md:83-85`); os ícones ficam em `apps/web/app/[locale]/icon.png` e `apple-icon.png`, e nenhum `-/` aparece em `apps/web/app` nem em `apps/web/shared` | o `/analyze` identifica quem pede o caminho com a landing de pé; o `pnpm lighthouse` passa sem o 404 no `errors-in-console`; se o pedido não se reproduzir em `main`, a tarefa fecha com a medição | P | nenhuma | arquivo ainda não identificado em `apps/web` |
-| 14 | `spec-audit-sync-changelog` | `.claude/skills/spec-audit/SKILL.md` §4.1 (o arquivamento pelo `--sync` não escreve no `CHANGELOG.md`; o passo existe só no §4.2, `:212`) | o §4.1 manda aplicar o passo 6 do §4.2 quando o `--sync` arquiva uma spec que ninguém fechou; o relatório do §8 cita a linha | P | nenhuma | `.claude/skills/spec-audit/SKILL.md` |
+| ordem | slug sugerido | escopo (arquivo:linha) | critério de pronto | UI | depende de | `contends_on` aproximado |
+|-------|---------------|------------------------|--------------------|----|------------|--------------------------|
+| 1 | `admin-delete-purges-second-factor` | `apps/api/app/(routes)/users/[id]/route.ts:186` (o `DELETE` apaga o código em `:241-247`, mas não chama `userSecondFactorRepository.purgeByUid`, que a exclusão pela própria pessoa chama em `apps/api/(shared)/lib/account-erasure.ts:246`); `docs/ROPA.md` (0 ocorrências de `userSecondFactor`; coleção em `apps/api/(shared)/repositories/user-second-factor.repository.ts:105`) | o `DELETE` do admin apaga `userSecondFactor/{uid}` no mesmo ponto e com a mesma regra de falha do código (registra e segue `204`); teste de rota cobre a chamada e a falha; a ROPA ganha a coleção com os campos reais do mapper, a base legal e a retenção (apagada ao desligar o segundo fator, se o código fizer isso, e na exclusão pelos dois caminhos) | não | nenhuma | `users/[id]/route.ts` e o teste da rota, `docs/ROPA.md` |
+| 2 | `email-link-confirm-purges-code` | `apps/api/app/(routes)/auth/email-verification/confirm/route.ts:96` (registra a verificação e responde, sem `purgeByUid`; a confirmação pelo código apaga em `auth/email-verification/code/confirm/route.ts:96-97`); `docs/ROPA.md:95` (declara que quem confirma pelo link mantém o documento) | a confirmação pelo link apaga `emailVerificationCode/{uid}` depois de registrar a verificação, e a falha não muda a resposta; teste de rota cobre os dois casos; o `ROPA.md:95` passa a dizer que o documento some nas duas confirmações | não | 1 (as duas mexem no `docs/ROPA.md`) | `auth/email-verification/confirm/route.ts`, `docs/ROPA.md` |
+| 3 | `app-api-url-client-loop` | `apps/app/shared/hooks/useSignedInRedirect.ts:71-89` (grava o cookie por `/api/auth/session`, `:35`, e navega para o painel em `:89`; sem `NEXT_PUBLIC_API_URL` o layout autenticado devolve ao login e o ciclo recomeça); o proxy já parou de devolver ao painel (`apps/app/proxy.ts:273`, `:279`); medido em `docs/features/small-runtime-fixes-2/test/report.md:97`, `:123-142` | sem a URL, a pessoa com sessão no navegador vê o formulário de login, ou um aviso de configuração, sem navegar sozinha; com a URL, nada muda; teste do hook com a URL vazia prova que nada navega; o `/test` repete o C3 de `small-runtime-fixes-2` | sim (login da app) | nenhuma | `useSignedInRedirect.ts` e o teste do hook; talvez a rota `/api/auth/session` da app |
+| 4 | `web-root-not-found-localized` | `/favicon.ico` e `/api` na landing respondem o 404 padrão do Next, em inglês e sem `lang` (`docs/features/small-runtime-fixes-2/test/report.md:71`, `:99-100`); o `apps/web/app/` não tem `not-found.tsx` na raiz, só em `[locale]`; o proxy da landing exclui `favicon.ico` do matcher (`apps/web/proxy.ts:61`) | os dois caminhos respondem 404 com o `not-found` localizado (no idioma padrão) e `<html lang>`, ou um ícone de verdade em `/favicon.ico`, pela decisão do plano; `pnpm lighthouse` sem 404 novo no console | sim (404 da landing) | nenhuma | `apps/web/app/` (raiz), talvez `apps/web/proxy.ts` |
+| 5 | `sidebar-trigger-selector-shared` | `[data-sidebar="trigger"]` escrito em `packages/design-system/components/ui/sidebar.tsx:226` e `:298` e repetido em `SIDEBAR_TRIGGER`, `apps/app/shared/providers/UnsavedChangesProvider.tsx:35` | o seletor sai de uma constante exportada pelo design system e é importado pelo provider; os testes de foco de `unsavedDialogFocusOpener.test.tsx` e `sidebarMobileCloseOnNavigate.test.tsx` seguem verdes | não (sem mudança visível) | nenhuma | `sidebar.tsx` do design system, `UnsavedChangesProvider.tsx` |
+| 6 | `shared-formatted-error-package-import` | `packages/shared/utils/formattedError.ts:3` importa `../../../internationalization/translations/global` por caminho relativo, embora o pacote declare `@repo/internationalization` (`packages/shared/package.json:15`) e ele exporte `./translations/global` (`packages/internationalization/package.json:11`) | o import usa `@repo/internationalization/translations/global`; `typecheck` e `test` de `@repo/shared`, `app`, `web` e `api` verdes | não | nenhuma | `formattedError.ts` |
+| 7 | `auth-panel-doc-data-rights-guard` | `docs/AUTH-PANEL.md:44` (diagrama com três guards) e `:60` (a seção da conta da própria pessoa) não citam `requireAccountDataRightsApi`, que o `SECURITY.md:40` e o `apps/api/CLAUDE.md:12` já listam | o documento cita o guard e as duas rotas que o usam, com a exceção de e-mail não confirmado; `grep -c AccountDataRights docs/AUTH-PANEL.md` maior que 0 | não | nenhuma | `docs/AUTH-PANEL.md` |
+| 8 | `web-api-url-required` | `apps/web/shared/lib/client.ts:4` (`process.env.NEXT_PUBLIC_API_URL as string`); na landing a variável é opcional (`apps/web/env.ts:16`), então sem ela o SDK chama a própria origem | sem a variável, o cliente da landing recusa a chamada como o da app (`apps/app/shared/lib/client.ts:8-31`) e os formulários que dependem da API (contato, login e cadastro) mostram o canal como indisponível, sem chamar a própria origem; com ela, nada muda; teste do cliente | sim (formulários da landing) | nenhuma | `apps/web/shared/lib/client.ts`, telas da landing que usam o cliente |
+| 9 | `web-root-locale-from-cookie` | `route()` de `apps/web/proxy.ts:140-158` (em `main`, `:116-134`): sem idioma no caminho, redireciona sempre para `/${defaultLocale}` e grava `x-locale` com o padrão (`:157`), sem ler o cookie que a própria função grava em `:161`. Medido no `/test` da rodada de 2026-12-02: depois de `/en`, `GET /` responde `location: /pt-br/` e regrava o cookie. O proxy da app faz o mesmo em `apps/app/proxy.ts:240-251` | na landing, `/` (e qualquer caminho sem idioma) redireciona para o idioma do cookie `x-locale` quando ele é um dos três aceitos, e para o padrão quando não há cookie ou ele é inválido; o cookie só é regravado com o idioma do destino; teste do proxy cobre cookie válido, inválido e ausente. O `/analyze` decide se a app recebe a mesma regra no mesmo passo | não (redirect; medível com `curl`) | a branch `fix/cycle-backlog-2026-12-02` em `main`, porque ela mexe no mesmo `apps/web/proxy.ts` | `apps/web/proxy.ts` e o teste do proxy; talvez `apps/app/proxy.ts` |
+| 10 | `app-sign-in-long-labels-320` | no login da app, o `AuthActionLink` do link por e-mail (`apps/app/app/[locale]/(unauthenticated)/components/AuthActionLink.tsx:18-22`) e os botões sociais (`SocialSignInButtons.tsx:44-57`) usam o `Button` com `whitespace-nowrap` (`packages/design-system/components/ui/button.tsx:8`). Medido no `/test` de `last-used-sign-in-method`: em 320 px, `es`, "Recibir un enlace de acceso por correo" (`packages/internationalization/translations/apps/app/pages/signIn/index.ts:136`) sai do botão e do cartão, e "Continuar con Microsoft" encosta na borda | em 320 px, nos três idiomas, todo rótulo de botão do login e do cadastro da app fica dentro do botão e do cartão, quebrando linha ou encurtando o texto, pela decisão do plano; o selo "Usado da última vez" continua sem cobrir o rótulo; nenhuma rolagem horizontal | sim (login e cadastro da app) | nenhuma | `AuthActionLink.tsx`, `SocialSignInButtons.tsx`, talvez as chaves de `signIn` em `es` |
+| 11 | `web-header-signup-320` | cabeçalho da landing: o link "Registrarse" (`apps/web/app/[locale]/components/header/index.tsx:249-256`, `buttonVariants({ size: "sm" })`) fica no grupo `ml-auto ... gap-2` (`:205`, `:211`) e o botão do menu vem logo depois, em outro bloco (`:263-283`). Medido no `/test` de `last-used-sign-in-method`: em 320 px, `es`, o botão encosta no ícone do menu | em 320 px, nos três idiomas, o botão de cadastro e o do menu têm espaço entre si e nenhum corta o outro; a marca continua visível; nenhuma rolagem horizontal | sim (cabeçalho da landing) | nenhuma | `apps/web/app/[locale]/components/header/index.tsx` |
 
-**Situação no fim do `/cycle` de 2026-12-01:** as 14 tarefas foram desenvolvidas na branch
-`fix/cycle-backlog-2026-12-01`, agrupadas em quatro features: 1 a 3 em
-[`email-code-followups`](../../docs/features/email-code-followups/STATE.md), 4 e 5 em
-[`app-shell-nav-and-focus`](../../docs/features/app-shell-nav-and-focus/STATE.md), 6, 7, 8 e 14 em
-[`docs-and-manifest-hygiene`](../../docs/features/docs-and-manifest-hygiene/STATE.md) e 9 a 13 em
-[`small-runtime-fixes-2`](../../docs/features/small-runtime-fixes-2/STATE.md). Treze estão **feitas na branch,
-aguardando merge**, com o `/test` aprovado; o `/spec --sync` depois do merge confere cada uma em `main`. A 11
-(`app-api-url-required`) ficou **parcial**: o cliente e o proxy da app tratam a URL vazia, mas com uma sessão do
-Firebase ainda no navegador o login entra em laço pelo cliente, e o critério C3 do `/test` reprovou com o teto de rodadas
-atingido (`docs/features/small-runtime-fixes-2/test/report.md:104-142`). O que falta virou a tarefa direta nova
-`app-api-url-client-loop`, em [Achados da rodada de 2026-12-01](#-achados-da-rodada-fixcycle-backlog-2026-12-01).
+**Por que nesta ordem.** O 1 deixa o segredo TOTP e os códigos de recuperação de uma conta excluída pelo admin no
+Firestore, e fecha o mesmo molde que a PR #88 aplicou ao código de confirmação. O 2 é o terceiro caminho do mesmo
+documento e corrige a ROPA, que hoje descreve a sobra; vem depois do 1 porque os dois editam o `docs/ROPA.md`. O 3 é o 🟡
+que reprovou o `/test` da PR #88: a tela de login pisca sem parar para quem roda a app sem a URL da API. O 4 é a
+consequência visível do item 9 da fila anterior. Do 5 ao 7 são limpeza de um arquivo cada, sem efeito para o usuário.
+O 8 fica por último porque o plano dele precisa decidir o que cada tela da landing faz sem a URL, e a recomendação
+padrão (espelhar a app e mostrar o canal como indisponível) é a que a rodada autônoma adota.
 
-**Por que nesta ordem.** O 1 deixa hashes ligados ao endereço de uma conta que o admin excluiu, e é pré-requisito do 2:
-a ROPA precisa dizer quando o documento some. O 3 é a consequência mais visível da PR #87: a mensagem do limite deixou de
-trazer prazo, então quem atinge o teto em outra aba fica com o botão habilitado e sem saber quanto esperar. O 4 e o 5 são
-os dois 🟢 de navegação medidos no `/test` de `unsaved-changes-guard`, P cada. O 6 corrige o documento de segurança que
-publica uma conta errada. O 7 junta os dois 🟡 de manifesto mais antigos deste arquivo (abertos desde 2026-10) com o
-`@repo/shared`, porque os três tocam o `pnpm-lock.yaml`. Do 8 ao 13 são correções de um arquivo ou de uma tela. O 14 é
-ferramental e só pesa quando o `--sync` arquivar alguma spec.
+**Situação no fim do `/cycle` de 2026-12-02:** os itens 1 a 8 foram desenvolvidos na branch
+`fix/cycle-backlog-2026-12-02`, agrupados em três features, todas com `/test` aprovado e **aguardando merge**: 1 e 2 em
+[`account-erasure-purge-followups`](../../docs/features/account-erasure-purge-followups/STATE.md) (9 de 9 critérios), 3 e
+8 em [`api-url-missing-handling`](../../docs/features/api-url-missing-handling/STATE.md) (7 de 7, com `pnpm e2e` 45 de 45)
+e 4 a 7 em [`web-not-found-and-hygiene`](../../docs/features/web-not-found-and-hygiene/STATE.md) (13 de 13). O
+`/spec --sync` depois do merge confere cada um em `main`. O item 9 é achado do `/test` desta rodada e é o único aberto da
+fila (ver [Achados da rodada de 2026-12-02](#-achados-da-rodada-fixcycle-backlog-2026-12-02)).
 
-**Mudanças em relação à fila da tarde de 2026-11-30:** saíram os itens 1 e 3 (PR #87). O item 4 (seis pequenas) virou as
-linhas 1, 7 a 10, com a configuração de e-mail da app e o `FORKING.md` juntos na 8, porque os dois mexem na linha
-`:542`. O item 5 virou as linhas 11 a 13, o 6 virou a 14 e o 7 virou a 6. Entraram a 3 (achado novo da PR #87), a 4 e a 5
-(🟢 da PR #85) e, dentro da 7, os dois 🟡 de manifesto do `@repo/auth`.
-
-A fila de 2026-11-28, com 14 itens, está toda em `main` pela PR #81; a tabela dela está na versão deste arquivo em
-`e0932a1`.
+**Mudanças em relação à fila de 2026-12-01:** os 14 itens saíram, treze entregues e o 11 pela metade, todos pela PR
+#88 (ver [Entregas da PR #88](#entregas-da-pr-88-2026-12-01)). As tarefas 15 a 20 que a rodada de 2026-12-01 abriu
+viraram as linhas 3, 1, 2, 4, 5 e 8, nessa ordem; a 16 levou junto a ROPA do segundo fator. Entraram a 6 e a 7, que o
+`/analyze` de `docs-and-manifest-hygiene` deixou como achado (perguntas 2 e 3 do plano,
+`docs/features/docs-and-manifest-hygiene/analyze/plan.md:513-517`). A tabela da fila de 2026-12-01 está na versão deste
+arquivo em `7e250fa`.
 
 **Fora da fila, de propósito:**
 
@@ -954,6 +969,8 @@ A fila de 2026-11-28, com 14 itens, está toda em `main` pela PR #81; a tabela d
 | o gatilho da seção de direitos em `/confirm-email` sem indicação de que expande (PR #86) | polimento: o texto basta para entender a ação; fica nas candidatas |
 | a personificação nas rotas do código de confirmação sem teste de rota (critério 14 do `/test` de `email-code-daily-cap`) | o código resolve o ator real (`resolveVerificationCodeActor`); falta só teste, e a auditoria não abre tarefa de teste sem defeito medido |
 | `STATE.md` com `branch: -` ou `review: in-progress` depois do merge | a skill não deixa a auditoria editar o `STATE.md` além do `spec:`; soma à E11 |
+| o laço entre painel e login com a URL da API configurada e a API fora do ar | pede decidir o que o proxy faz com a sessão que a API não confirma (E25, antiga D5) |
+| `CHANGELOG.md:26-27`, que só cita o `/spec --close` como quem escreve a linha | a frase continua verdadeira; a pergunta 4 do plano de `docs-and-manifest-hygiene` decidiu não mexer |
 
 ### Tarefas diretas candidatas
 
@@ -1019,7 +1036,8 @@ Recalculado em **2026-11-30**, a partir do `contends_on` de cada spec, lido do d
 **nenhum `contends_on` mudou** e o resultado é o mesmo da rodada do meio-dia, quando `firestore-data-migrations` ganhou
 `docs/FORKING.md` (ver [Deriva](#âncoras-relidas-em-2026-11-30-pós-pr-85)). As 11 entradas das 5 specs somam 10 caminhos
 distintos, e todos existem no disco; a PR #86 não mexeu em nenhum deles. Relido em 2026-12-01, em `e0932a1`: nenhum `contends_on` mudou,
-os 10 caminhos existem, e a PR #87 não mexeu em nenhum; os lotes abaixo valem como estão.
+os 10 caminhos existem, e a PR #87 não mexeu em nenhum; os lotes abaixo valem como estão. Relido em 2026-12-02, em
+`7e250fa`: idem, e a PR #88 também não mexeu em nenhum dos 10 caminhos.
 
 **Elegíveis: 4 de 5.** Fica de fora `list-column-sorting`, `deferred`. Nenhuma elegível está `approved`: os lotes valem
 para depois da sua triagem.
@@ -1041,25 +1059,30 @@ assim, o algoritmo as separa.
 ### Lotes das tarefas diretas
 
 O mesmo algoritmo, aplicado à [fila de tarefas diretas](#a-fila-para-uma-rodada-autônoma) com o `contends_on`
-aproximado de cada item, lido das âncoras reconferidas em 2026-12-01 (`e0932a1`). Uma tarefa só entra num lote quando o
-que ela usa como dependência já está em `main`: a 2 espera a 1, a 8 espera a 7 e a 11 espera a 8. Serve para quem quiser
-abrir mais de um workspace no mesmo dia; quem roda em sequência segue a ordem da fila.
+aproximado de cada item, lido das âncoras reconferidas em 2026-12-02 (`7e250fa`). Uma tarefa só entra num lote quando o
+que ela usa como dependência já está em `main`: a 2 espera a 1. Serve para quem quiser abrir mais de um workspace no
+mesmo dia; quem roda em sequência segue a ordem da fila.
 
 | lote | tarefas | por que não colidem |
 |------|---------|---------------------|
-| A | 1 `admin-delete-purges-email-code`, 3 `confirm-email-limit-refresh`, 4 `mobile-sidebar-close-on-navigate` | rota de usuários da API · hook da tela de confirmação · menu lateral da app |
-| B | 2 `ropa-email-verification-code`, 5 `unsaved-dialog-focus-fallback`, 6 `security-doc-data-rights-guard` | `docs/ROPA.md` · provider do aviso de alterações · `docs/SECURITY.md` e `apps/api/CLAUDE.md` |
-| C | 7 `package-manifest-hygiene`, 9 `web-segment-404-skip-home`, 10 `table-paginator-announcement-clear` | três manifestos e o lockfile · página da home da landing · `table.tsx` |
-| D | 8 `app-email-env-and-contact-docs`, 12 `firebase-mock-config-error-copy`, 13 `web-icon-404` | `env.ts` da app e `docs/FORKING.md` · `packages/auth/client.ts` e traduções de auth · arquivo da landing a identificar |
-| E | 11 `app-api-url-required`, 14 `spec-audit-sync-changelog` | cliente da app · skill |
+| A | 1 `admin-delete-purges-second-factor`, 3 `app-api-url-client-loop`, 4 `web-root-not-found-localized` | rota de usuários da API e `docs/ROPA.md` · hook de login da app · raiz da `apps/web/app` |
+| B | 2 `email-link-confirm-purges-code`, 5 `sidebar-trigger-selector-shared`, 6 `shared-formatted-error-package-import` | rota de confirmação pelo link e `docs/ROPA.md` · `sidebar.tsx` do design system e provider da app · `formattedError.ts` |
+| C | 7 `auth-panel-doc-data-rights-guard`, 8 `web-api-url-required` | `docs/AUTH-PANEL.md` · cliente e telas da landing |
 
-**Quem ficou fora do lote A, nominalmente:** a 2 não colide com ninguém, mas depende da 1. A 5 e a 6 ficaram de fora
-**sem colisão**, barradas pelo teto de 3. A 8 depende da 7, e a 11, da 8, por isso descem para os lotes D e E.
+**Quem ficou fora do lote A, nominalmente:** a 2 colide com a 1 no `docs/ROPA.md` e depende dela. A 5 e a 6 ficaram de
+fora **sem colisão**, barradas pelo teto de 3. A 7 e a 8 descem para o lote C pelo mesmo teto.
 
-**Cuidados.** A 4 e a 5 tocam arquivos diferentes, mas o `Sidebar.tsx` chama o `onNavigate` que o provider da 5 expõe;
-quem rodar as duas no mesmo dia mergeia a 4 primeiro. A 12 e a 3 podem tocar traduções em arquivos diferentes do
-`@repo/internationalization`; a 3 não precisa de texto novo. A 13 pode acabar num arquivo de layout da landing que a 9
-não toca, mas isso só se sabe depois do `/analyze` dela.
+**Cuidados.** A 4 e a 8 tocam a `apps/web` em pontos diferentes (raiz do `app/` contra o cliente e as telas que o usam);
+se o plano da 4 acabar no `apps/web/proxy.ts` e o da 8 também, rode em sequência. A 3 e a 5 são da `apps/app`, mas em
+arquivos diferentes (hook de login contra o provider do aviso de alterações). A 6 muda um import usado pelas três apps:
+o `typecheck` de todas confirma.
+
+**Depois da rodada de 2026-12-02:** os lotes A a C foram feitos numa branch só, em sequência, e aguardam merge. Sobra a
+tarefa 9, sozinha; ela parte de uma `main` que já tenha a branch, porque mexe no mesmo `apps/web/proxy.ts` que a tarefa
+4 mexeu.
+
+Os lotes da fila de 2026-12-01 (A a E, todas as tarefas em `main` pela PR #88) estão na versão deste arquivo em
+`7e250fa`.
 
 **Lotes da fila de 2026-11-28 (históricos, todas as tarefas em `main` pela PR #81):**
 
@@ -1107,9 +1130,29 @@ conflito de merge causado por esses erros.
 | # | questão | recomendação | por quê |
 |---|---------|--------------|---------|
 | D2 | As quatro `proposed` (`client-error-reporting`, `firebase-rules-deploy-ci`, `firestore-data-migrations`, `last-used-sign-in-method`) | triar agora; se for uma só, aprovar `client-error-reporting` | a fila aprovada esvaziou com a PR #85, que era a condição que a rodada anterior pôs para a triagem |
-| D3 | A tag `v1.0.0` que `core-versioning-fork-updates` pede | criar em `cd94753` e publicar só a tag: `git tag -a v1.0.0 cd94753 -m "v1.0.0"` e `git push origin v1.0.0` | remedido em 2026-12-01: `git tag` e `git ls-remote --tags origin` seguem vazios. O `/cycle` não cria tag nem faz push, e o roteiro do fork (`docs/FORKING.md:88-129`) compara versões por tag. A tag continua em `cd94753`, o commit que cortou a `1.0.0`, e não em `f1e2a8e` nem em `e0932a1` |
-| D4 | Tarefa direta que muda comportamento da API, como as PRs #86 e #87, entra no `CHANGELOG.md`? | manter a regra atual: não entra uma a uma, e o `## [Não lançado]` segue vazio | o cabeçalho da `1.0.0` exclui tarefas diretas e aponta para [Tarefas diretas entregues](#tarefas-diretas-entregues-sem-spec). A PR #86 não remove nem renomeia nada do SDK e não pede passo ao fork; a PR #87 também não (o teto diário não pede índice, variável nem backfill, e o documento antigo é lido com padrão). Se você quiser que o fork veja esse tipo de mudança no changelog, a regra muda no `CHANGELOG.md` e no §4.1 da skill, junto com a tarefa 14 da fila (`spec-audit-sync-changelog`) |
-| D5 | Com `NEXT_PUBLIC_API_URL` configurada e a API fora do ar, a sessão que a API não confirma entra em laço entre o layout autenticado e o proxy | decidir o que o proxy faz com a sessão `"unknown"`: manter a decisão de `packages/auth/types.ts:46-48` (nunca ler como recusa) e cortar o laço no layout, mostrando uma tela de indisponibilidade em vez de mandar para o login | mexer no proxy contraria a regra de que API fora do ar não desloga ninguém; a tela de erro no layout corta o laço sem mudar essa regra. Ver [Achados da rodada de 2026-12-01](#-achados-da-rodada-fixcycle-backlog-2026-12-01) |
+
+D3, D4 e D5 saíram desta tabela em 2026-12-02 e viraram as linhas E23, E24 e E25 de
+[Decisões estacionadas](#decisões-estacionadas-51): cada uma apareceu pelo menos duas vezes com a mesma recomendação, e
+as três dependem de você (criar e publicar a tag, mudar a regra do changelog, decidir o desenho da sessão com a API fora
+do ar). A D2 fica porque é a triagem que decide se a próxima rodada roda spec ou tarefa direta.
+
+Resolvidos sem pergunta em 2026-12-02, por medição:
+
+- **Se a PR #88 foi mergeada**: sim, `7e250fa`, 2026-12-01 14:39 UTC (`gh pr view 88`), a partir de
+  `fix/cycle-backlog-2026-12-01`.
+- **O CI no SHA de merge**: os seis jobs passaram (`gh run 46669838191`, evento `push`, `changes`, `audit`, `secrets`,
+  `verify`, `coverage` e `e2e`); os seis checks da PR também.
+- **Se as tarefas da PR #88 estão em `main`**: treze sim e a 11 pela metade (ver
+  [Entregas da PR #88](#entregas-da-pr-88-2026-12-01)).
+- **Se havia spec a fechar ou arquivar**: não. As quatro features são tarefas diretas (`spec: -` ou `none`), e o
+  `CHANGELOG.md` não mudou.
+- **Se alguma spec viva tem parte do corte no código**: não (ver [Contadores](#contadores)).
+- **Se a tag `v1.0.0` existe**: não. `git tag -l 'v*'` e `git ls-remote --tags origin 'v*'` vêm vazios (E23).
+- **Se a `main` ganhou proteção**: não. `branches/main/protection` → 404, `rulesets` → `[]`.
+- **Estado das PRs do Dependabot**: as mesmas quatro abertas, #67, #68, #70 e #80.
+- **Se a branch da PR #88 saiu do remoto**: não. `fix/cycle-backlog-2026-12-01` segue lá (`df4222b`), e o remoto tem
+  83 cabeças.
+- **Se as rules e os índices estão publicados**: não medido. A auditoria não usa credencial de projeto.
 
 Resolvidos sem pergunta em 2026-12-01, por medição:
 
@@ -1126,23 +1169,8 @@ Resolvidos sem pergunta em 2026-12-01, por medição:
 - **Se a branch da PR #87 saiu do remoto**: não. `feat/email-code-daily-cap` segue lá, e o remoto tem 82 cabeças.
 - **Se as rules e os índices estão publicados**: não medido. A auditoria não usa credencial de projeto.
 
-Resolvidos sem pergunta na rodada da tarde de 2026-11-30, por medição:
-
-- **Se a PR #86 foi mergeada**: sim, `f1e2a8e`, 2026-11-30 17:53 UTC (`gh pr view 86`).
-- **O CI no SHA de merge**: os seis jobs passaram (`gh run 46478387298`); os checks da PR também (`gh run 46476796965`).
-- **Se a feature da PR #86 foi fechada e registrada**: não havia o que fechar. `unverified-account-data-rights` é tarefa
-  direta (`spec: -`), com `test: done`; entrou em [Tarefas diretas entregues](#tarefas-diretas-entregues-sem-spec). O
-  `CHANGELOG.md` não tem linha dela, pela regra da `1.0.0` (D4).
-- **Se o código da PR #86 está em `main`**: sim (ver [Entrega da PR #86](#entrega-da-pr-86-2026-11-30)).
-- **Se alguma spec viva tem parte do corte no código**: não (ver [Contadores](#contadores)).
-- **Se o teste instável da PR #82 foi corrigido**: não; `secondFactorChallenge.test.tsx` não mudou desde `ce3f847`.
-- **Se a `main` ganhou proteção**: não. `branches/main/protection` → 404, `rulesets` → `[]`.
-- **Estado das PRs do Dependabot**: as mesmas quatro abertas, #67, #68, #70 e #80.
-- **Se a branch da PR #86 saiu do remoto**: não. `feat/unverified-account-data-rights` segue lá, e o remoto tem 81
-  cabeças.
-- **Se as rules e os índices estão publicados**: não medido. A auditoria não usa credencial de projeto.
-
-Os itens resolvidos sem pergunta na rodada do meio-dia de 2026-11-30 estão na versão deste arquivo em `e0932a1`.
+Os itens resolvidos sem pergunta nas rodadas da tarde e do meio-dia de 2026-11-30 estão nas versões deste arquivo em
+`e0932a1` e `f1e2a8e`.
 
 ## Decisões estacionadas (§5.1)
 
@@ -1155,6 +1183,13 @@ sua aprovação de `delivery-infra-hardening`, que traz o item no corte; a E14 (
 `approved`), porque três estão `approved`; e a E15 (abrir a PR da pilha `fix/app-auth-forms`), porque a pilha virou a
 PR #60. **Nenhuma saiu nas cinco auditorias de 2026-11-23, nem nas de 2026-11-25, 2026-11-27 e 2026-11-28.** Na de 2026-11-28, pós-PR #79, entraram a E21 (a antiga D26) e a E22 (a antiga D9), na segunda aparição sem resposta, e E3, E11 e E17 ganharam a medição da rodada. Na da noite de 2026-11-28, pós-PR #81, nenhuma entrou nem saiu; E1, E12 e E22 ficaram resolvidas para a rodada pelo seu pedido de levar todas as specs, e E3, E11 e E21 ganharam a medição. Na de 2026-11-27, pós-PR #78, entrou a E20 (a antiga D25, na segunda aparição sem resposta), a E17 encolheu com a branch de design, e E3, E4 e E11 ganharam a medição da rodada. Na de 2026-11-25, pós-PR #75, E3 e E11 ganharam a medição da rodada, e as demais foram relidas sem mudança. Na de 2026-11-24, pós-PR #74, entrou a E19 (a antiga D21, na segunda aparição sem resposta), e E3, E11 e E17 ganharam a medição da rodada. Na da noite de 2026-11-23, pós-PR #73, entraram três (E16 a E18, as antigas
 D17, D18 e D19, na segunda aparição sem resposta), e E3, E4 e E11 ganharam a medição da rodada.
+
+**Auditoria de 2026-12-02, pós-PR #88:** entraram três, todas na segunda aparição ou depois com a mesma recomendação:
+a E23 (a antiga D3, a tag `v1.0.0`, quatro rodadas), a E24 (a antiga D4, tarefa direta no changelog, três rodadas) e a
+E25 (a antiga D5, o laço com a API fora do ar, duas rodadas). Nenhuma saiu. Remedidas: E3 (404 e `[]`; a PR #88 entrou com
+os seis checks verdes, na PR e no merge), E11 (a PR #88 saiu de `fix/cycle-backlog-2026-12-01`, sem o segmento de projeto
+do padrão, e a branch continua no remoto; os quatro `STATE.md` registram a branch real) e E21 (a #68 do Dependabot segue
+aberta).
 
 **Auditoria de 2026-11-30, pós-PR #85:** nenhuma entrou nem saiu. Remedidas: E3 (404 e `[]`; a PR #85 entrou com os
 seis checks verdes, na PR e no merge), E11 (a PR #85 saiu de `feat/cycle-backlog-2026-11-30`, fora do padrão, e a branch
@@ -1198,6 +1233,9 @@ Dependabot segue aberta). Nenhuma entrou.
 | E20 | O admin precisa de uma ação para repetir só a revogação de sessões de uma conta desativada? (era a D25, apresentada pós-PR #76 e agora) | você | `docs/features/auth-revocation-failure/` (a tarefa que criou o `USERS_SESSIONS_NOT_REVOKED`) | sim, como tarefa direta pequena no painel de usuários. Hoje, se a revogação falha ao desativar, a API responde `USERS_SESSIONS_NOT_REVOKED` e a saída é reativar e desativar de novo, o que deixa as sessões antigas valendo nesse intervalo |
 | E21 | Mergear a #68 do Dependabot (`react-email` 4.3.2 → 6.11.16) para tentar destravar o `pnpm --filter email build`, quebrado pelo `motion-dom` desde a PR #74 (era a D26, apresentada pós-PR #78 e agora) | você | a PR #68 no GitHub; o achado do build em [Achados da PR #74](#-achados-da-pr-74-2026-11-24) | mergear e medir o `pnpm --filter email build` depois. A `cycle-policy` §2 manda atualização de dependência passar por você, e o trabalho é na branch do Dependabot, que o ciclo não toca. **Medido em 2026-11-28:** o build segue quebrado em `main`; a #68 foi rebaseada depois da PR #79 e estava com os checks rodando. **Remedido na noite de 2026-11-28:** a #68 passa nos seis checks e está `MERGEABLE`; o build local está em [Gates](#gates-medidos-nesta-auditoria) |
 | E22 | Na compra avulsa, o estorno feito no painel da Stripe retira o acesso? (era a D9, apresentada pós-PR #78 e agora) | você, quando `one-time-purchase` voltar da fila | a spec [`one-time-purchase`](../../docs/features/one-time-purchase/spec.md), "Perguntas em aberto" | sim. Sem isso, o acesso vitalício sobrevive ao dinheiro devolvido. A spec está `deferred` desde 2026-10-16, então a pergunta só volta junto com ela. **A spec entra na rodada de 2026-11-28 (noite) pelo seu pedido, e a recomendação (sim) é a adotada. Resolvida nesta rodada:** o estorno total retira o acesso, e `one-time-purchase` fechou na branch em 2026-11-29 (aguardando merge) | **Saiu em 2026-11-29: entregue pela PR #82.**
+| E23 | Criar e publicar a tag `v1.0.0` que `core-versioning-fork-updates` pede (era a D3, apresentada de 2026-11-30 a 2026-12-01) | você | o cabeçalho do `CHANGELOG.md` (`:21-27`) e o roteiro do fork em `docs/FORKING.md:88-129`, que compara versões por tag | criar em `cd94753`, o commit que cortou a `1.0.0`, e publicar só a tag: `git tag -a v1.0.0 cd94753 -m "v1.0.0"` e `git push origin v1.0.0`. O `/cycle` não cria tag nem faz push. **Remedido em 2026-12-02:** `git tag -l 'v*'` e `git ls-remote --tags origin 'v*'` vazios |
+| E24 | Tarefa direta que muda comportamento da API entra no `CHANGELOG.md`? (era a D4, apresentada em 2026-11-30 e 2026-12-01) | você | o cabeçalho da `1.0.0` no `CHANGELOG.md` e o §4.1 do `spec-audit` | manter a regra: não entra uma a uma, e [Tarefas diretas entregues](#tarefas-diretas-entregues-sem-spec) é o registro. A PR #88 mudou o `DELETE` do admin (apaga o código de confirmação) e tirou o export `./client-ui` do `@repo/auth`, que apontava para um arquivo inexistente; nada no SDK foi removido nem renomeado, e nenhum passo pede ação do fork |
+| E25 | Com `NEXT_PUBLIC_API_URL` configurada e a API fora do ar, a sessão que a API não confirma entra em laço entre o layout autenticado e o proxy (era a D5, apresentada em 2026-12-01) | você | [Achados da PR #88](#-achados-da-pr-88-2026-12-01); `packages/auth/types.ts:47`, `:54` (`unknown` nunca é lido como recusa) | manter a regra de que API fora do ar não desloga ninguém e cortar o laço no layout autenticado, com uma tela de indisponibilidade em vez de mandar para o login. Não medido no `/test` da PR #88; o caso sem a URL é a tarefa direta 3 da fila |
 
 **Uma recomendação repetida é decisão técnica e deveria virar linha de política.** A auditoria não edita `.claude/`,
 então ela fica aqui como texto pronto para você colar:
@@ -1231,7 +1269,7 @@ Títulos resumidos; o título completo está no frontmatter de cada arquivo.
 | [`client-error-reporting`](../features/client-error-reporting.md) | Erros do navegador no coletor | dx | médio | P | `proposed` | — |
 | [`firebase-rules-deploy-ci`](../features/firebase-rules-deploy-ci.md) | Publicar regras e índices pelo CI | dx | médio | P | `proposed` | — |
 | [`firestore-data-migrations`](../features/firestore-data-migrations.md) | Migrações de dados versionadas | dx | médio | M | `proposed` | — |
-| [`last-used-sign-in-method`](../features/last-used-sign-in-method.md) | Selo do último método de login | produto | baixo | P | `proposed` | — |
+| [`last-used-sign-in-method`](../../docs/features/last-used-sign-in-method/spec.md) | Selo do último método de login | produto | baixo | P | `proposed` | — |
 | [`list-column-sorting`](../features/list-column-sorting.md) | Ordenar a listagem pela coluna | produto | médio | M | `deferred` | — |
 
 ## Entregues
@@ -1438,6 +1476,22 @@ laço de recarga (o `/test` terminou `blocked` num critério parcial e o `/revie
 completa). Na fatia 2, o `/test` fechou antes do `/review` (00:37 e 00:40), e o `report.md` foi gravado pelo
 orquestrador porque o harness recusou a escrita no subagent. O CI da PR reprovou no `secrets` e a PR foi mergeada
 assim mesmo (D22 e E3). A da PR #73 está na versão deste arquivo em `c58f2ef`.
+
+### Âncoras relidas em 2026-12-02, pós-PR #88
+
+O mesmo script descartável extraiu de novo as **22 âncoras `arquivo:linha`** das 5 specs vivas e conferiu cada uma em
+`7e250fa`: as 22 resolvem, dentro do tamanho do arquivo. Nenhuma spec cita um arquivo que a PR #88 mexeu (o cruzamento
+com `git diff --name-only e0932a1 7e250fa` não dá interseção). Os links Markdown de `specs/` e do `CHANGELOG.md` resolvem
+todos; o único alvo inexistente segue o `<topico>.md` de exemplo do `TEMPLATE.md`.
+
+Nas linhas abertas deste arquivo, a PR #88 deslocou três âncoras, corrigidas onde a linha continua aberta: o `DELETE` do
+admin ganhou o apagamento do código (`users/[id]/route.ts:241-247`, e a exclusão pela pessoa, que era citada em `:245`,
+passou a ser `account-erasure.ts:245-246`); o achado do laço sem a URL agora aponta `useSignedInRedirect.ts:71-89` e
+`proxy.ts:273`, `:279` (eram `:57`, `:89` e `:270-272`); e a âncora do `docs/SECURITY.md:216` virou `:217`. As linhas que
+fecharam ficam como estão nas seções históricas, valendo para `e0932a1`.
+
+Leitura: **deriva de referência nas specs: nenhuma. Deriva de corte: nenhuma**, porque nenhuma spec viva tem corte
+implementado.
 
 ### Âncoras relidas em 2026-12-01, pós-PR #87
 
@@ -3312,7 +3366,9 @@ que o achado do guard novo cita); os vereditos abaixo foram remedidos um a um.
 ### 🆕 Achados da rodada `fix/cycle-backlog-2026-12-01`
 
 Lidos nos artefatos das quatro features desta rodada (`review/review.md` e `test/report.md`) e conferidos no working
-tree da branch, ainda sem merge. As âncoras valem para esse working tree.
+tree da branch, ainda sem merge. As âncoras valem para esse working tree. A branch entrou em `main` pela PR #88
+(`7e250fa`); o veredito de cada linha, com as âncoras de `main`, está em
+[Achados da PR #88](#-achados-da-pr-88-2026-12-01).
 
 | achado | onde | por que importa |
 |--------|------|-----------------|
@@ -3325,10 +3381,62 @@ tree da branch, ainda sem merge. As âncoras valem para esse working tree.
 | 🟢 **Seletor `[data-sidebar="trigger"]` duplicado** | `packages/design-system/components/ui/sidebar.tsx:226` e `SIDEBAR_TRIGGER` em `apps/app/shared/providers/UnsavedChangesProvider.tsx:35`; `docs/features/app-shell-nav-and-focus/review/review.md:29` | Se o atributo mudar no design system, o fallback de foco do provider para de achar o gatilho sem nenhum teste falhar. P |
 | 🟢 **A landing tem o mesmo padrão de URL opcional da API** | `apps/web/shared/lib/client.ts:4` (`process.env.NEXT_PUBLIC_API_URL as string`); fora do escopo da tarefa 11 (`docs/features/small-runtime-fixes-2/analyze/plan.md:124`, `develop/handoff.md:75`) | Na landing a variável é opcional, então a correção pede decidir o que cada tela faz sem ela. P |
 
+### 🆕 Achados da PR #88 (2026-12-01)
+
+Conferidos em `main` (`7e250fa`) nesta auditoria. A PR mexeu em 33 arquivos de código, teste, manifesto e documento. As
+linhas abertas das PRs #85 a #87 que ela fechou estão em [Entregas da PR #88](#entregas-da-pr-88-2026-12-01) e na tabela
+de [Tarefas diretas entregues](#tarefas-diretas-entregues-sem-spec); abaixo, o veredito das linhas que a rodada
+`fix/cycle-backlog-2026-12-01` abriu e das que seguiam abertas.
+
+**Medidos nesta auditoria:**
+
+| achado | veredito | evidência |
+|--------|----------|-----------|
+| 🟡 Sem `NEXT_PUBLIC_API_URL`, a pessoa com sessão no navegador entra em laço no login | **continua aberto** (tarefa 3 da fila) | `apps/app/shared/hooks/useSignedInRedirect.ts:71-89` grava o cookie e navega sem olhar a URL; o proxy parou de devolver (`apps/app/proxy.ts:273`, `:279`); C3 ❌ em `docs/features/small-runtime-fixes-2/test/report.md:39` |
+| 🟡 Com a URL configurada e a API fora do ar, o mesmo laço | **continua aberto, estacionado** (E25) | `packages/auth/types.ts:47`, `:54`; nenhuma mudança no layout autenticado |
+| 🟢 O `DELETE` do admin não apaga `userSecondFactor` | **continua aberto** (tarefa 1) | o `DELETE` (`users/[id]/route.ts:186`) só apaga o código (`:241-247`); a exclusão pela pessoa apaga os dois (`account-erasure.ts:245-246`) |
+| 🟢 A ROPA não cita `userSecondFactor` | **continua aberto** (tarefa 1) | `grep -c userSecondFactor docs/ROPA.md` → 0 |
+| 🟢 A confirmação pelo link não apaga o documento do código | **continua aberto** (tarefa 2) | `auth/email-verification/confirm/route.ts:96` só registra a verificação; `docs/ROPA.md:95` descreve a sobra |
+| 🟢 `/favicon.ico` e `/api` na landing dão o 404 padrão do Next, em inglês | **continua aberto, não medido** (tarefa 4) | `apps/web/app/` sem `not-found.tsx` na raiz; `favicon.ico` fora do matcher (`apps/web/proxy.ts:61`). Pede a landing de pé |
+| 🟢 Seletor `[data-sidebar="trigger"]` duplicado | **continua aberto** (tarefa 5) | `packages/design-system/components/ui/sidebar.tsx:226`, `:298`; `UnsavedChangesProvider.tsx:35` |
+| 🟢 A landing tem o mesmo padrão de URL opcional da API | **continua aberto** (tarefa 8) | `apps/web/shared/lib/client.ts:4`; `apps/web/env.ts:16` com `optional()` |
+| 🟢 O gatilho da seção em `/confirm-email` não indica que expande (PR #86) | **continua aberto**, polimento | fora da fila |
+| 🟢 A checagem de fork depende do `name` literal `next-forge` | **continua aberto**, sem ação | `package.json:8`; `.claude/skills/spec-audit/SKILL.md:220-221` |
+| 🟢 O `STATE.md` com `review: in-progress` depois do merge (PR #84) | **continua aberto** | a linha de `checkout-trial-promotion-codes` não mudou; soma à E11 |
+| linhas com `logEvent(` fora de testes | **87**, eram 86 | o `admin-user-delete-code-purge-failed` novo do `DELETE` do admin (`users/[id]/route.ts:244`) |
+
+**Novos (dos artefatos da PR #88 e da releitura desta rodada):**
+
+| achado | onde | por que importa |
+|--------|------|-----------------|
+| 🟢 **O `formattedError.ts` importa o dicionário por caminho relativo** | `packages/shared/utils/formattedError.ts:3` (`../../../internationalization/translations/global`); o pacote já declara `@repo/internationalization` (`packages/shared/package.json:15`), que exporta `./translations/global` (`packages/internationalization/package.json:11`) | Atravessa a fronteira de pacote pelo disco: funciona porque os dois moram no mesmo monorepo, e quebra se o pacote for consumido de outro lugar. Pergunta 2 do plano de `docs-and-manifest-hygiene`, adiada para o `--sync`. P. Tarefa 6 |
+| 🟢 **O `AUTH-PANEL.md` não conhece `requireAccountDataRightsApi`** | `docs/AUTH-PANEL.md:44` (diagrama dos guards) e `:60` (conta da própria pessoa); `grep -c AccountDataRights docs/AUTH-PANEL.md` → 0 | O `SECURITY.md` e o `apps/api/CLAUDE.md` já listam o guard, e este documento fica para trás. Pergunta 3 do mesmo plano. P, só documento. Tarefa 7 |
+| 🟢 **A PR #88 entrou com uma feature em `test: blocked`** | `docs/features/small-runtime-fixes-2/STATE.md` (C3 ❌) | Não é regressão: o laço já existia antes da branch, e a parte entregue do item 11 tem teste. Mas a PR não deixa isso visível no título nem no `CHANGELOG.md`. Registro; soma à E11 |
+
+### 🆕 Achados da rodada `fix/cycle-backlog-2026-12-02`
+
+Lidos nos artefatos das três features da rodada e conferidos no working tree da branch, ainda sem merge. As âncoras valem
+para esse working tree, salvo quando citam `main`.
+
+| achado | onde | por que importa |
+|--------|------|-----------------|
+| 🟢 **A raiz da landing ignora o idioma escolhido** | `route()` em `apps/web/proxy.ts:140-158`: sem idioma no caminho, redireciona para o padrão e regrava `x-locale` (`:157`), sem ler o cookie; em `main`, o mesmo trecho está em `:116-134`, então o defeito é anterior à branch. Repro do `/test`: `curl -c jar -b jar http://localhost:3001/en` e depois `curl -D - -c jar -b jar http://localhost:3001/` → `location: /pt-br/` | Quem escolheu inglês ou espanhol e volta pela raiz cai em português, e a escolha some do cookie. Não é decisão registrada: o descarte de 2026-11-29 ([Lacunas](#lacunas-avaliadas-nesta-rodada-e-não-especificadas)) trata de detectar o idioma pelo `Accept-Language` na primeira visita, não de respeitar uma escolha já gravada, e nenhuma spec nem o `docs/ARCHITECTURE.md:104` dizem que a raiz ignora o cookie. O proxy da app tem o mesmo padrão (`apps/app/proxy.ts:240-251`). P. Tarefa 9 da fila |
+| 🟢 **O harness recusou o `Write` do `test/report.md` pelo `analista-qa`** | as três features da rodada; a mensagem foi "Subagents should return findings as text" | O agente de QA é o dono do relatório (`.claude/agents/`), mas não conseguiu gravá-lo, e o orquestrador gravou o texto devolvido. O relatório chegou ao disco, mas quem escreveu não foi quem mediu. Pendência de ferramental, linha 39 de [Pendências vivas sem dono](#pendências-vivas-sem-dono) |
+| 🟢 **Rótulos longos do login da app passam do botão em 320 px** | `/test` de `last-used-sign-in-method`, `es`: "Recibir un enlace de acceso por correo" sai do botão e do cartão, "Continuar con Microsoft" encosta na borda. O `Button` é `whitespace-nowrap` (`packages/design-system/components/ui/button.tsx:8`); o link é `AuthActionLink.tsx:18-22`. A feature só acrescentou `relative` ao link, então o defeito é anterior | Texto cortado num celular pequeno em espanhol, na tela por onde todo mundo entra. P. Tarefa 10 da fila |
+| 🟢 **"Registrarse" encosta no ícone do menu da landing em 320 px** | `/test` de `last-used-sign-in-method`, `es`: `apps/web/app/[locale]/components/header/index.tsx:249-256` (botão) e `:263-283` (menu). Anterior à feature, que não mexe no cabeçalho | Dois alvos de toque colados no celular pequeno. P. Tarefa 11 da fila |
+
 ## Pendências vivas sem dono
 
 > A maior parte destas tem **casa versionada** em [`docs/PRE-PRODUCTION.md`](../../docs/PRE-PRODUCTION.md).
 >
+> Na auditoria de 2026-12-02 (pós-PR #88) as 38 linhas foram relidas, com veredito: **0 fechadas, 0 novas, 0
+> ampliadas.** A PR #88 não trouxe pendência de infra: não mexeu no `docs/PRE-PRODUCTION.md`, não pediu índice, variável
+> nem backfill, e tirou da app as variáveis de e-mail que ela validava sem usar. Os `/test` rodaram no emulador. Foram
+> remedidas a 6 (404 e `[]`; a PR #88 entrou verde no merge), a 8 (as linhas com `logEvent(` fora de testes passaram a
+> **87**, com o `admin-user-delete-code-purge-failed` novo), a 16 (**83** cabeças, com `fix/cycle-backlog-2026-12-01` viva
+> depois do merge) e a 32 (o alerta #1, `google_api_key`, segue `open`; `dependabot_security_updates`,
+> `secret_scanning_non_provider_patterns` e `secret_scanning_validity_checks` seguem `disabled`). Os índices e as rules (1
+> a 4 e 18) não foram medidos: a auditoria não usa credencial de projeto.
 > Na auditoria de 2026-12-01 (pós-PR #87) as 38 linhas foram relidas, com veredito: **0 fechadas, 0 novas, 0
 > ampliadas.** A PR #87 não trouxe pendência de infra: o teto diário mora no documento do desafio, sem índice, variável
 > nem backfill, e o `docs/PRE-PRODUCTION.md` só ganhou o número novo no parágrafo do código (`:1038-1039`). O `/test` rodou
@@ -3461,6 +3569,7 @@ tree da branch, ainda sem merge. As âncoras valem para esse working tree.
 | 36 | 🆕 Login com GitHub e Microsoft num projeto real: apps OAuth no GitHub e no Azure, provedores ligados no Firebase e o caso do e-mail já usado por outro método conferido em projeto real | `PRE-PRODUCTION.md` §20 (`:914`) | **aberto**, entrou com a PR #82. Desligado por padrão; o `/test` deixou 4 critérios não verificados |
 | 37 | 🆕 Segundo fator (TOTP) num fork que liga: `AUTH_SECOND_FACTOR_KEY` na `api` e o risco residual declarado | `PRE-PRODUCTION.md` §21 (`:949`) | **aberto**, entrou com a PR #82. Sem a chave, a seção não aparece e o login é o de antes |
 | 38 | 🆕 Sandbox da Stripe para cobrança internacional, compra avulsa, confirmação na volta do checkout, teste grátis e código promocional: catálogo em várias moedas, imposto calculado, Boleto, Pix, SEPA e ACH reais contra o prazo de 7 dias, preço avulso ativo e estorno, e o roteiro F1 a F3 de `checkout-return-sync` | `PRE-PRODUCTION.md` §12, passos 10 e 11 (a partir de `:631`) e o checklist em `:661-664` | **aberto**, entrou com a PR #82 e foi ampliado pelas PRs #83 e #84. As três fatias de `international-billing` e a compra avulsa entram desligadas; a confirmação na volta funciona sem configuração extra, mas só se prova contra a Stripe. A PR #84 somou o teste grátis por metadado do preço e o código promocional por `BILLING_PROMOTION_CODES_ENABLED`, os dois opcionais, com três critérios 🔒 do `/test` (`PRE-PRODUCTION.md:818-840`) |
+| 39 | 🆕 O harness recusa o `Write` do `test/report.md` quando quem escreve é o subagente `analista-qa` ("Subagents should return findings as text") | *(só neste arquivo)*; a definição do agente em `.claude/agents/` e as permissões do harness | **aberto**, entrou na rodada de 2026-12-02: aconteceu nas três features, e o orquestrador gravou o relatório a partir do texto devolvido. Sem dono: é configuração de ferramenta, fora do mandato do ciclo. Saídas possíveis: liberar a escrita em `docs/features/**/test/` para o agente, ou assumir no `/test` que o orquestrador grava o relatório |
 
 A PR #74 não criou pendência; a PR #73 criou a 35, e a PR #72 não criou pendência. A 21 foi fechada pelo usuário em 2026-09-25. A 18 fechou pela metade em 2026-09-29, e a 12 em 2026-09-30. Com a PR #56
 entrou a 29, com a PR #57, a 30, com a PR #65, as 31 a 33, e com a PR #71, a 34; a PR #57 também somou casos às 1 a 4, 8, 13 e 24. O histórico de quem criou ou mudou cada linha está na versão
