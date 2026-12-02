@@ -1,5 +1,6 @@
 import { getDictionary } from "@repo/internationalization/server";
 import type { Metadata } from "next";
+import { configuredApiUrl } from "@/shared/lib/apiUrl";
 import { buildLocaleMetadata } from "@/shared/lib/seo";
 import { SignUpForm } from "./components/sign-up-form";
 
@@ -14,5 +15,5 @@ export const generateMetadata = async (): Promise<Metadata> => {
 };
 
 export default function SignUp() {
-    return <SignUpForm />;
+    return <SignUpForm available={Boolean(configuredApiUrl())} />;
 }

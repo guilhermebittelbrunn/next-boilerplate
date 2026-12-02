@@ -73,7 +73,7 @@ const NO_VALIDATE_ATTRIBUTE = /\snovalidate(=""|\s|>)/i;
 function renderForm(): string {
     return renderToString(
         <LocaleProvider>
-            <SignUpFormClient />
+            <SignUpFormClient available />
         </LocaleProvider>
     );
 }

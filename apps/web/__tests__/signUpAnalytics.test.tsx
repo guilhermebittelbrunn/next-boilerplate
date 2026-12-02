@@ -177,7 +177,7 @@ afterEach(cleanup);
 
 describe("web sign-up form — sign_up event", () => {
     it("reports an e-mail sign-up once, with the method only, before signing in", async () => {
-        renderInProviders(<SignUpFormClient />);
+        renderInProviders(<SignUpFormClient available />);
         submitSignUp();
 
         await waitFor(() => expect(signInMutateMock).toHaveBeenCalledTimes(1));
@@ -192,7 +192,7 @@ describe("web sign-up form — sign_up event", () => {
 
     it("reports nothing when the API refuses the sign-up", async () => {
         signUpApiMock.mockRejectedValue(apiError("AUTH_EMAIL_EXISTS"));
-        renderInProviders(<SignUpFormClient />);
+        renderInProviders(<SignUpFormClient available />);
         submitSignUp();
 
         await waitFor(() => expect(signUpApiMock).toHaveBeenCalledTimes(1));
@@ -203,7 +203,7 @@ describe("web sign-up form — sign_up event", () => {
 
     it("reports a Google sign-up when the popup created the account", async () => {
         isNewAccountMock.mockReturnValue(true);
-        renderInProviders(<SignUpFormClient />);
+        renderInProviders(<SignUpFormClient available />);
 
         fireEvent.click(
             screen.getByRole("button", { name: signUpCopy.googleSignIn })
@@ -217,7 +217,7 @@ describe("web sign-up form — sign_up event", () => {
     });
 
     it("reports nothing when the Google account already existed", async () => {
-        renderInProviders(<SignUpFormClient />);
+        renderInProviders(<SignUpFormClient available />);
 
         fireEvent.click(
             screen.getByRole("button", { name: signUpCopy.googleSignIn })
@@ -229,7 +229,7 @@ describe("web sign-up form — sign_up event", () => {
 
     it("reports nothing and leaves the error to the provider when the Google sign-in fails", async () => {
         googleMutateAsyncMock.mockRejectedValue(new Error("popup closed"));
-        renderInProviders(<SignUpFormClient />);
+        renderInProviders(<SignUpFormClient available />);
 
         fireEvent.click(
             screen.getByRole("button", { name: signUpCopy.googleSignIn })

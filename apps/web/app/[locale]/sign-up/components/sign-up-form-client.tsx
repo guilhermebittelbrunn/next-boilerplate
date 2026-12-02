@@ -31,7 +31,11 @@ import {
 
 const TRAILING_SLASHES = /\/+$/;
 
-export const SignUpFormClient = () => {
+type SignUpFormClientProps = {
+    readonly available: boolean;
+};
+
+export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
     const router = useRouter();
     const { dictionary, locale } = getDictionary();
     const { errorAlert } = useAlert();
@@ -122,67 +126,93 @@ export const SignUpFormClient = () => {
                     </p>
                 </div>
 
-                <Form {...form}>
-                    <form
-                        className="space-y-4"
-                        noValidate
-                        onSubmit={form.handleSubmit(onSubmit)}
-                    >
-                        <HookFormInput
-                            label={dictionary.apps.web.pages.signUp.form.email}
-                            name="email"
-                            placeholder={
-                                dictionary.apps.web.pages.signUp.form
-                                    .emailPlaceholder
-                            }
-                            type="email"
-                        />
+                {available ? (
+                    <>
+                        <Form {...form}>
+                            <form
+                                className="space-y-4"
+                                noValidate
+                                onSubmit={form.handleSubmit(onSubmit)}
+                            >
+                                <HookFormInput
+                                    label={
+                                        dictionary.apps.web.pages.signUp.form
+                                            .email
+                                    }
+                                    name="email"
+                                    placeholder={
+                                        dictionary.apps.web.pages.signUp.form
+                                            .emailPlaceholder
+                                    }
+                                    type="email"
+                                />
 
-                        <HookFormInputPassword
-                            label={
-                                dictionary.apps.web.pages.signUp.form.password
-                            }
-                            name="password"
-                            placeholder={
-                                dictionary.apps.web.pages.signUp.form
-                                    .passwordPlaceholder
-                            }
-                            type="password"
-                        />
+                                <HookFormInputPassword
+                                    label={
+                                        dictionary.apps.web.pages.signUp.form
+                                            .password
+                                    }
+                                    name="password"
+                                    placeholder={
+                                        dictionary.apps.web.pages.signUp.form
+                                            .passwordPlaceholder
+                                    }
+                                    type="password"
+                                />
 
-                        <HookFormInputPassword
-                            label={
-                                dictionary.apps.web.pages.signUp.form
-                                    .confirmPassword
-                            }
-                            name="confirmPassword"
-                            placeholder={
-                                dictionary.apps.web.pages.signUp.form
-                                    .passwordPlaceholder
-                            }
-                            type="password"
-                        />
+                                <HookFormInputPassword
+                                    label={
+                                        dictionary.apps.web.pages.signUp.form
+                                            .confirmPassword
+                                    }
+                                    name="confirmPassword"
+                                    placeholder={
+                                        dictionary.apps.web.pages.signUp.form
+                                            .passwordPlaceholder
+                                    }
+                                    type="password"
+                                />
 
-                        <Button
-                            className="w-full"
-                            disabled={isSubmitting}
-                            type="submit"
-                        >
-                            {dictionary.apps.web.pages.signUp.form.submit}
-                        </Button>
-                    </form>
-                </Form>
+                                <Button
+                                    className="w-full"
+                                    disabled={isSubmitting}
+                                    type="submit"
+                                >
+                                    {
+                                        dictionary.apps.web.pages.signUp.form
+                                            .submit
+                                    }
+                                </Button>
+                            </form>
+                        </Form>
 
-                <div className="relative">
-                    <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t" />
+                        <div className="relative">
+                            <div className="absolute inset-0 flex items-center">
+                                <span className="w-full border-t" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                                <span className="bg-card px-2 text-muted-foreground">
+                                    {
+                                        dictionary.apps.web.pages.signUp
+                                            .orContinueWith
+                                    }
+                                </span>
+                            </div>
+                        </div>
+                    </>
+                ) : (
+                    <div className="flex flex-col gap-2">
+                        <h2 className="font-semibold text-lg tracking-tight">
+                            {dictionary.apps.web.pages.signUp.unavailable.title}
+                        </h2>
+                        <p className="text-muted-foreground text-sm">
+                            {
+                                dictionary.apps.web.pages.signUp.unavailable
+                                    .description
+                            }
+                        </p>
                     </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-card px-2 text-muted-foreground">
-                            {dictionary.apps.web.pages.signUp.orContinueWith}
-                        </span>
-                    </div>
-                </div>
+                )}
 
                 <Button
                     className="w-full"

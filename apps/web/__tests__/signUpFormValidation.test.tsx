@@ -70,7 +70,7 @@ const VALID_PASSWORD = "valid-password";
 function renderForm() {
     return render(
         <LocaleProvider>
-            <SignUpFormClient />
+            <SignUpFormClient available />
         </LocaleProvider>
     );
 }
