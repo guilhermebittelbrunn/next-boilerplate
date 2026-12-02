@@ -10,6 +10,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@repo/design-system/components/ui/alert-dialog";
+import { SIDEBAR_TRIGGER_SELECTOR } from "@repo/design-system/components/ui/sidebar";
 import { getDictionary } from "@repo/internationalization/client";
 import { useRouter } from "next/navigation";
 import {
@@ -32,7 +33,6 @@ type NavigateEvent = { preventDefault: () => void };
 
 const CLOSING_CONTAINER =
     '[role="dialog"][data-state="closed"], [role="menu"][data-state="closed"]';
-const SIDEBAR_TRIGGER = '[data-sidebar="trigger"]';
 
 function findContainerOpener(origin: HTMLElement): HTMLElement | null {
     const openers = Array.from(
@@ -73,7 +73,7 @@ function resolveReturnFocusTarget(
     if (opener?.isConnected) {
         return opener;
     }
-    return document.querySelector<HTMLElement>(SIDEBAR_TRIGGER);
+    return document.querySelector<HTMLElement>(SIDEBAR_TRIGGER_SELECTOR);
 }
 
 const UnsavedChangesContext = createContext<UnsavedChangesContextValue | null>(
