@@ -180,13 +180,59 @@ describe("web proxy matcher", () => {
         }
     );
 
+    it("runs on /favicon.ico, so it gets the localized 404", () => {
+        expect(matches("/favicon.ico")).toBe(true);
+    });
+
     it.each([
         "/_next/static/chunks/main.js",
         "/_next/image",
-        "/favicon.ico",
         "/robots.txt",
         "/sitemap.xml",
     ])("still skips %s", (path) => {
         expect(matches(path)).toBe(false);
     });
+});
+
+describe("web proxy root not found", () => {
+    it.each(["/favicon.ico", "/api"])(
+        "rewrites %s to the default locale without redirecting",
+        async (path) => {
+            const response = await proxy(makeRequest(path));
+
+            expect(response.headers.get("location")).toBeNull();
+            expect(response.headers.get("x-middleware-rewrite")).toBe(
+                `${ORIGIN}/pt-br${path}`
+            );
+            expect(response.headers.get(FORWARDED_LOCALE)).toBe("pt-br");
+            expect(response.headers.get("x-content-type-options")).toBe(
+                "nosniff"
+            );
+        }
+    );
+
+    it("leaves the locale cookie the visitor picked untouched", async () => {
+        await proxy(makeRequest("/favicon.ico"));
+
+        expect(cookieSetMock).not.toHaveBeenCalled();
+    });
+
+    it("replaces a locale header the browser sent", async () => {
+        const response = await proxy(
+            makeRequest("/api", { [LOCALE_REQUEST_HEADER]: "es" })
+        );
+
+        expect(response.headers.get(FORWARDED_LOCALE)).toBe("pt-br");
+    });
+
+    it.each(["/api/auth/session", "/api/"])(
+        "passes %s straight to the route handlers",
+        async (path) => {
+            const response = await proxy(makeRequest(path));
+
+            expect(response.headers.get("x-middleware-rewrite")).toBeNull();
+            expect(response.headers.get("location")).toBeNull();
+            expect(response.headers.get(FORWARDED_LOCALE)).toBeNull();
+        }
+    );
 });

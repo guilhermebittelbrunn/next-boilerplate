@@ -94,6 +94,17 @@ describe("web proxy bot protection with a key", () => {
 
         expect(secureMock).not.toHaveBeenCalled();
     });
+
+    it.each(["/favicon.ico", "/api"])(
+        "never spends a check on the localized 404 of %s",
+        async (path) => {
+            const proxy = await loadProxy(ARCJET_KEY);
+
+            await proxy(makeRequest(path));
+
+            expect(secureMock).not.toHaveBeenCalled();
+        }
+    );
 });
 
 describe("web proxy bot protection without a key", () => {
