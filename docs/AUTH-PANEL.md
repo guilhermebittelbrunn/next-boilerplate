@@ -42,6 +42,7 @@ proxy.ts                  default-deny: tudo exige sessão, exceto /sign-in e /s
         ├── onboarding/page.tsx      nada pendente (ou admin) → destino do ?redirect=
         └── (admin)/admin/layout.tsx requireAdmin()        → não-admin: /{locale}
               └── guard da API       requireAdminApi / requireCommonPanelApi / requireOwnAccountApi
+                                     / requireAccountDataRightsApi
 ```
 
 - O **proxy** é *default-deny*: uma rota autenticada nova já nasce protegida, sem allowlist para lembrar.
@@ -65,9 +66,19 @@ proxy.ts                  default-deny: tudo exige sessão, exceto /sign-in e /s
   o guard responde `COMMON_PANEL_FORBIDDEN` se chegar até ele. Escrita sob personificação continua
   recusada com `AUTH_REQUEST_IMPERSONATION_READ_ONLY`, então o admin não troca senha nem perfil do
   personificado. O `requireCommonPanelApi` continua recusando o admin sem personificação em todas as
-  outras rotas (sessões, métodos de login, troca de e-mail, export, deleção, onboarding, organização,
-  entidades, notificações e o upload com `scope=organization`). A tela do admin fica em
+  outras rotas (sessões, métodos de login, troca de e-mail, onboarding, organização, entidades,
+  notificações e o upload com `scope=organization`). Exportar e excluir a conta usam o guard do item
+  seguinte, que recusa o admin sem personificação da mesma forma. A tela do admin fica em
   `/{locale}/admin/account` e mostra só Perfil, Segurança (senha) e Preferências.
+- **Exportar e excluir a conta: `requireAccountDataRightsApi`.** É o `requireCommonPanelApi` sem a recusa
+  `403 AUTH_EMAIL_VERIFICATION_REQUIRED` (`apps/api/app/(guards)/common-panel.ts`). Só
+  `GET /account/export` e `POST /account/deletion` usam esse guard. Os dois são direitos do titular, e
+  quem digitou o endereço errado no cadastro nunca recebe o código de confirmação. O resto do guard comum
+  vale igual, inclusive a recusa ao admin sem personificação e a escrita somente leitura sob
+  personificação. Cada rota mantém a própria recusa: a exportação responde
+  `403 ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN` enquanto o admin personifica (gerar o dossiê inteiro num
+  arquivo é extração, não suporte), e a exclusão responde `403 AUTH_REQUEST_IMPERSONATION_FORBIDDEN`
+  quando o sujeito não é o ator.
 - **UI oculta nunca é proteção.** Cada camada acima é redundante de propósito; a última palavra é sempre
   o guard da API, que revalida papel e alvo a cada request.
 - **Onboarding pós-cadastro.** O layout comum desvia o usuário comum cujo perfil tem
@@ -225,6 +236,7 @@ Definições: `AUTH_REQUEST_HEADER` (`packages/shared/utils/helpers/auth-request
 | `AUTH_REQUEST_IMPERSONATION_REQUIRED` | 403 | admin no painel comum sem alvo |
 | `AUTH_REQUEST_IMPERSONATION_TARGET_INVALID` | 403 | alvo inexistente ou não-comum |
 | `AUTH_REQUEST_IMPERSONATION_READ_ONLY` | 403 | método mutante enquanto o admin atua como outro usuário (qualquer painel) |
+| `AUTH_EMAIL_VERIFICATION_REQUIRED` | 403 | conta comum com e-mail não confirmado, com envio de e-mail configurado, sem personificação, em rota do `requireCommonPanelApi` ou do `requireOwnAccountApi`; o `requireAccountDataRightsApi` não exige |
 
 Todo código tem copy nos 3 idiomas em `translations/packages/shared/utils.ts` (`apiErrors`) — o teste de
 paridade falha se faltar. Use `/i18n-sync`.
@@ -261,7 +273,8 @@ a resposta inteira.
 Testes: `apps/app/__tests__/panel*.test.ts(x)`, `deriveAuthRequestProps.test.ts`,
 `postAuthRedirectTarget.test.ts`, `serverGuards.test.ts`, `entitiesListReadOnly.test.tsx` ·
 `apps/api/__tests__/authRequestContext.test.ts`, `adminGuard.test.ts`, `commonPanelGuard.test.ts`,
-`ownAccountGuard.test.ts`, `impersonationReadOnly.test.ts` (este último falha se um guard novo esquecer a regra de somente leitura).
+`ownAccountGuard.test.ts`, `commonPanelEmailVerification.test.ts` (confirmação de e-mail e a exceção do
+`requireAccountDataRightsApi`), `impersonationReadOnly.test.ts` (este último falha se um guard novo esquecer a regra de somente leitura).
 
 **Ao mudar qualquer regra desta página, atualize esta página.** É o que impede a regra de negócio de
 existir só na cabeça de quem escreveu o código.
