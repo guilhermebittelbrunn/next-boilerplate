@@ -35,8 +35,12 @@ test("a new account goes through onboarding and reaches the panel", async ({
         .click();
 
     await expect(page).toHaveURL(`${APP_URL}${onboardingPath}`);
-    await expect(page.getByText(progressLabel(1))).toBeVisible();
-    const displayName = page.getByLabel(
+    // The page streams behind a Suspense boundary: until React reveals it, a second copy
+    // of the content sits in a `hidden` node. getByRole skips hidden nodes, so scoping to
+    // the main landmark leaves only the copy the person sees.
+    const onboarding = page.getByRole("main");
+    await expect(onboarding.getByText(progressLabel(1))).toBeVisible();
+    const displayName = onboarding.getByLabel(
         onboardingCopy.steps.profile.displayName
     );
     await expect(displayName).toBeVisible();
@@ -49,7 +53,7 @@ test("a new account goes through onboarding and reaches the panel", async ({
         .getByRole("button", { name: onboardingCopy.actions.next })
         .click();
 
-    await expect(page.getByText(progressLabel(2))).toBeVisible();
+    await expect(onboarding.getByText(progressLabel(2))).toBeVisible();
     await expectAccessible(page, testInfo, {
         route: `${onboardingPath}#preferences`,
     });
