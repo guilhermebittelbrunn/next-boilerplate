@@ -31,6 +31,7 @@ import {
 } from "@/(shared)/lib/user-merge";
 import { emailVerificationCodeRepository } from "@/(shared)/repositories/email-verification-code.repository";
 import { userRepository } from "@/(shared)/repositories/user.repository";
+import { userSecondFactorRepository } from "@/(shared)/repositories/user-second-factor.repository";
 import {
     type AdminUpdateUserInput,
     parseAdminUpdateUserInput,
@@ -244,6 +245,18 @@ export const DELETE = requireAdminApi<RouteIdParamsContext>(
                 logEvent("auth", "admin-user-delete-code-purge-failed", {
                     requestId: requestIdFrom(req),
                 })
+            );
+
+        await userSecondFactorRepository
+            .purgeByUid(profile.reference_id)
+            .catch(() =>
+                logEvent(
+                    "auth",
+                    "admin-user-delete-second-factor-purge-failed",
+                    {
+                        requestId: requestIdFrom(req),
+                    }
+                )
             );
 
         await recordAuditEvent({
