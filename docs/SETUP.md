@@ -66,7 +66,7 @@ Usado por `apps/app` e `apps/web` (sign-in/sign-up no cliente, sessão).
 ### URLs entre apps
 | Var | App | Para quê |
 |-----|-----|----------|
-| `NEXT_PUBLIC_API_URL` | `app`, `web`, `api` | Base URL do `@repo/sdk`. Em dev: `http://localhost:3002`. **Sem isto o front não fala com a API.** |
+| `NEXT_PUBLIC_API_URL` | `app`, `web`, `api` | Base URL do `@repo/sdk`. Em dev: `http://localhost:3002`. **Sem isto o front não fala com a API**: o login da `app` mostra o formulário e não deixa entrar no painel (`POST /api/auth/session` responde `503` `API_NOT_CONFIGURED`), e a landing mostra o cadastro por e-mail e o contato como indisponíveis. |
 | `NEXT_PUBLIC_APP_URL` | todos | URL do painel. Link "Ir para o painel" (web, modo subscription), redirect comum→painel, e **base das URLs de retorno do Stripe checkout/portal** (api). |
 | `NEXT_PUBLIC_WEB_URL` | todos | URL da web. Redirect do comum → web no modo `simple`. |
 | `NEXT_PUBLIC_DOCS_URL` | `web` | Link de Documentação no header e no footer da landing, em aba nova (opcional; oculto se vazio). Com o link, a barra completa do header aparece a partir de 1280 px. |
