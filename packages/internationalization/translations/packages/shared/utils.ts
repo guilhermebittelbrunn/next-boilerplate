@@ -177,6 +177,7 @@ export const sharedUtilsTranslations = {
             ACCOUNT_EMAIL_UNCHANGED: "O novo e-mail é igual ao atual.",
             ACCOUNT_EMAIL_CHANGE_REAUTH_UNSUPPORTED:
                 "Esta conta não tem senha para confirmar a troca de e-mail.",
+            API_NOT_CONFIGURED: "O painel não está disponível neste ambiente.",
             STORAGE_NOT_CONFIGURED:
                 "O envio de arquivos não está configurado. Fale com o suporte.",
             UPLOAD_FILE_MISSING: "Nenhum arquivo foi enviado.",
@@ -401,6 +402,8 @@ export const sharedUtilsTranslations = {
                 "The new email is the same as the current one.",
             ACCOUNT_EMAIL_CHANGE_REAUTH_UNSUPPORTED:
                 "This account has no password to confirm the email change.",
+            API_NOT_CONFIGURED:
+                "The dashboard is not available in this environment.",
             STORAGE_NOT_CONFIGURED:
                 "File uploads are not configured. Contact support.",
             UPLOAD_FILE_MISSING: "No file was sent.",
@@ -634,6 +637,7 @@ export const sharedUtilsTranslations = {
             ACCOUNT_EMAIL_UNCHANGED: "El nuevo correo es igual al actual.",
             ACCOUNT_EMAIL_CHANGE_REAUTH_UNSUPPORTED:
                 "Esta cuenta no tiene contraseña para confirmar el cambio de correo.",
+            API_NOT_CONFIGURED: "El panel no está disponible en este entorno.",
             STORAGE_NOT_CONFIGURED:
                 "La subida de archivos no está configurada. Contacta al soporte.",
             UPLOAD_FILE_MISSING: "No se envió ningún archivo.",
