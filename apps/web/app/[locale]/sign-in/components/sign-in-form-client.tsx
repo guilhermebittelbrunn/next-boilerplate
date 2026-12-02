@@ -4,7 +4,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ANALYTICS_EVENT } from "@repo/analytics/events";
 import { useAnalyticsEvent } from "@repo/analytics/events-context";
 import { isNewAccount } from "@repo/auth/client";
+import {
+    PASSWORD_SIGN_IN_METHOD,
+    type SignInMethod,
+} from "@repo/auth/last-sign-in-method";
 import useAuth from "@repo/auth/provider";
+import { GOOGLE_PROVIDER_ID } from "@repo/auth/providers";
 import {
     HookFormInput,
     HookFormInputPassword,
@@ -22,10 +27,17 @@ import {
     buildSignInSchema,
     type SignInFormValues,
 } from "../validations/signInSchema";
+import { LastUsedBadge } from "./LastUsedBadge";
 
 const TRAILING_SLASHES = /\/+$/;
 
-export const SignInFormClient = () => {
+type SignInFormClientProps = {
+    readonly lastSignInMethod?: SignInMethod | null;
+};
+
+export const SignInFormClient = ({
+    lastSignInMethod = null,
+}: SignInFormClientProps) => {
     const router = useRouter();
     const { dictionary, locale } = getDictionary();
     const { signIn, signInWithGoogle, user, loading: authLoading } = useAuth();
@@ -108,12 +120,15 @@ export const SignInFormClient = () => {
                         />
 
                         <Button
-                            className="w-full"
+                            className="relative w-full"
                             disabled={isLoading}
                             loading={isLoading}
                             type="submit"
                         >
                             {dictionary.apps.web.pages.signIn.form.submit}
+                            {lastSignInMethod === PASSWORD_SIGN_IN_METHOD ? (
+                                <LastUsedBadge />
+                            ) : null}
                         </Button>
                     </form>
                 </Form>
@@ -130,7 +145,7 @@ export const SignInFormClient = () => {
                 </div>
 
                 <Button
-                    className="w-full"
+                    className="relative w-full"
                     disabled={isLoading}
                     onClick={() => {
                         signInStartedHereRef.current = true;
@@ -149,6 +164,9 @@ export const SignInFormClient = () => {
                 >
                     <FcGoogle />
                     {dictionary.apps.web.pages.signIn.googleSignIn}
+                    {lastSignInMethod === GOOGLE_PROVIDER_ID ? (
+                        <LastUsedBadge />
+                    ) : null}
                 </Button>
 
                 <div className="space-y-2 text-center text-sm">
