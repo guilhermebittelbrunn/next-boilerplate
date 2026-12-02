@@ -1,11 +1,12 @@
 import { Client } from "@repo/sdk/src/client/index";
 import { AxiosError } from "axios";
+import { configuredApiUrl } from "@/shared/lib/apiUrl";
 
 const API_URL_NOT_CONFIGURED_CODE = "ERR_API_URL_NOT_CONFIGURED";
 const API_URL_NOT_CONFIGURED_MESSAGE =
     "NEXT_PUBLIC_API_URL is not set, so the app cannot reach the API. Set it in apps/app/.env.local.";
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
+const apiUrl = configuredApiUrl();
 
 export const apiClient = new Client({
     url: apiUrl,
