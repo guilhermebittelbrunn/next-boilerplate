@@ -4,6 +4,7 @@ import {
     getDefaultLocale,
     LOCALE_REQUEST_HEADER,
     locales,
+    resolveLocale,
 } from "@repo/internationalization/utils";
 import { getBrandLogoOrigin } from "@repo/next-config/brand";
 import { secure } from "@repo/security";
@@ -140,21 +141,21 @@ function rewriteToDefaultLocale(request: NextRequest) {
 async function route(request: NextRequest) {
     const { pathname } = request.nextUrl;
     const cookieStore = await cookies();
-
-    const defaultLocale = getDefaultLocale();
     const localeCookie = preferenceCookieOptions(request.nextUrl.protocol);
 
     const currentLocale = pathname.split("/")[1];
 
-    // If pathname doesn't have a locale, redirect to default locale
     if (
         !(
             currentLocale &&
             locales.includes(currentLocale as "pt-br" | "en" | "es")
         )
     ) {
-        const newUrl = new URL(`/${defaultLocale}${pathname}`, request.url);
-        cookieStore.set("x-locale", defaultLocale, localeCookie);
+        const targetLocale = resolveLocale(
+            request.cookies.get("x-locale")?.value
+        );
+        const newUrl = new URL(`/${targetLocale}${pathname}`, request.url);
+        cookieStore.set("x-locale", targetLocale, localeCookie);
         return NextResponse.redirect(newUrl);
     }
 
