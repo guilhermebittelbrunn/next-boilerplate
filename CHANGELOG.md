@@ -28,6 +28,10 @@ tag é sempre manual.
 
 ## [Não lançado]
 
+### Adicionado
+
+- Indicação do último método de login usado ([`last-used-sign-in-method`](docs/features/last-used-sign-in-method/spec.md))
+
 ## [1.0.0] - 2026-11-30
 
 Primeira versão do core. Reúne as 53 specs entregues até aqui, agrupadas por área. O detalhe de cada uma
