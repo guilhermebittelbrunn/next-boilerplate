@@ -1,7 +1,12 @@
+import {
+    LAST_SIGN_IN_METHOD_COOKIE,
+    parseLastSignInMethod,
+} from "@repo/auth/last-sign-in-method";
 import { getTranslations } from "@repo/internationalization/server";
 import { resolveLocale } from "@repo/internationalization/utils";
 import { createMetadata } from "@repo/seo/metadata";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { SignInForm } from "./components/SignInForm";
 
 type SignInProps = {
@@ -20,8 +25,15 @@ export const generateMetadata = async ({
 
 export default async function SignIn({ searchParams }: SignInProps) {
     const { redirect } = await searchParams;
+    const cookieStore = await cookies();
+    const lastSignInMethod = parseLastSignInMethod(
+        cookieStore.get(LAST_SIGN_IN_METHOD_COOKIE)?.value
+    );
 
     return (
-        <SignInForm redirect={typeof redirect === "string" ? redirect : null} />
+        <SignInForm
+            lastSignInMethod={lastSignInMethod}
+            redirect={typeof redirect === "string" ? redirect : null}
+        />
     );
 }

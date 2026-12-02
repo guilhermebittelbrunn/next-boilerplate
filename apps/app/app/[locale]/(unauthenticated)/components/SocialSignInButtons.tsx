@@ -1,5 +1,6 @@
 "use client";
 
+import type { SignInMethod } from "@repo/auth/last-sign-in-method";
 import {
     GITHUB_PROVIDER_ID,
     MICROSOFT_PROVIDER_ID,
@@ -10,12 +11,14 @@ import type { ReactNode } from "react";
 import { FaGithub, FaMicrosoft } from "react-icons/fa";
 import { FcGoogle } from "react-icons/fc";
 import { useEnabledSocialProviders } from "@/shared/hooks/useSignInProviders";
+import { LastUsedBadge } from "./LastUsedBadge";
 
 type SocialSignInButtonsProps = {
     readonly labels: Record<SocialProviderId, string>;
     readonly onSelect: (providerId: SocialProviderId) => void;
     readonly pendingProvider: SocialProviderId | null;
     readonly disabled: boolean;
+    readonly lastUsed?: SignInMethod | null;
 };
 
 function ProviderIcon({ providerId }: { providerId: SocialProviderId }) {
@@ -33,12 +36,13 @@ export function SocialSignInButtons({
     onSelect,
     pendingProvider,
     disabled,
+    lastUsed = null,
 }: SocialSignInButtonsProps): ReactNode {
     const providers = useEnabledSocialProviders();
 
     return providers.map((providerId) => (
         <Button
-            className="w-full"
+            className="relative w-full"
             disabled={disabled}
             key={providerId}
             loading={pendingProvider === providerId}
@@ -49,6 +53,7 @@ export function SocialSignInButtons({
         >
             <ProviderIcon providerId={providerId} />
             {labels[providerId]}
+            {lastUsed === providerId ? <LastUsedBadge /> : null}
         </Button>
     ));
 }
