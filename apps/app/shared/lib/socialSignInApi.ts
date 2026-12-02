@@ -5,6 +5,7 @@ import {
     isNewAccount,
     signInWithProvider,
 } from "@repo/auth/client";
+import { rememberLastSignInMethod } from "@repo/auth/last-sign-in-method";
 import type { SocialProviderId } from "@repo/auth/providers";
 import { getDictionary } from "@repo/internationalization/client";
 import type { AuthMePayload } from "@repo/sdk/src/actions/auth/action";
@@ -42,6 +43,7 @@ export async function signInWithProviderViaApi(
 ): Promise<SocialApiSignInResult> {
     const auth = getAuthClient();
     const result = await signInWithProvider(providerId);
+    rememberLastSignInMethod(providerId);
 
     // Reported here and not after the API exchange: the sign-in screens follow a
     // successful exchange with a full page load, which can drop an event sent after it.
