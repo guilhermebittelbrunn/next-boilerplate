@@ -14,6 +14,7 @@ import {
     mapOobActionMessageToCode,
     statusForAuthErrorCode,
 } from "@/(shared)/lib/toolkit-error-codes";
+import { emailVerificationCodeRepository } from "@/(shared)/repositories/email-verification-code.repository";
 import { userRepository } from "@/(shared)/repositories/user.repository";
 import { parseEmailVerificationConfirm } from "@/(shared)/validation/auth.schema";
 
@@ -93,7 +94,18 @@ export async function POST(req: Request) {
         throw error;
     }
 
-    await recordEmailVerified(applied, requestIdFrom(req));
+    const requestId = requestIdFrom(req);
+    await recordEmailVerified(applied, requestId);
+
+    if (applied.localId) {
+        await emailVerificationCodeRepository
+            .purgeByUid(applied.localId)
+            .catch(() =>
+                logEvent("auth", "verification-code-purge-failed", {
+                    requestId,
+                })
+            );
+    }
 
     return Response.json({ data: { confirmed: true } });
 }
