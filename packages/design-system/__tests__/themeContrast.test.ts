@@ -179,11 +179,10 @@ function luminance(linear: Rgb): number {
 }
 
 /** Browsers composite `bg-<token>/10` in gamma-encoded sRGB, so the blend happens there. */
-function tonalFill(color: Rgb, base: Rgb): Rgb {
+function tonalFill(color: Rgb, base: Rgb, alpha = TONAL_FILL_ALPHA): Rgb {
     return color.map((channel, index) =>
         decodeSrgb(
-            encodeSrgb(channel) * TONAL_FILL_ALPHA +
-                encodeSrgb(base[index]) * (1 - TONAL_FILL_ALPHA)
+            encodeSrgb(channel) * alpha + encodeSrgb(base[index]) * (1 - alpha)
         )
     ) as Rgb;
 }
@@ -246,6 +245,129 @@ describe("theme-color", () => {
             );
 
             expect(published?.color).toBe(background);
+        }
+    );
+});
+
+const WCAG_NON_TEXT = 3;
+const MIN_RING_ALPHA = 0.65;
+
+function readAlpha(text: string, pattern: RegExp, what: string): number {
+    const percent = text.match(pattern)?.[1];
+    if (!percent) {
+        throw new Error(`Could not read the alpha of ${what}`);
+    }
+    return Number(percent) / PERCENT;
+}
+
+function translucentContrast(
+    theme: keyof typeof themes,
+    token: string,
+    alpha: number,
+    base: string
+): number {
+    const tokens = themes[theme];
+    const surface = oklchToLinearRgb(tokens.get(base) ?? "");
+    const painted = tonalFill(
+        oklchToLinearRgb(tokens.get(token) ?? ""),
+        surface,
+        alpha
+    );
+    const [lighter, darker] = [luminance(painted), luminance(surface)].sort(
+        (first, second) => second - first
+    );
+    return (lighter + LUMINANCE_FLARE) / (darker + LUMINANCE_FLARE);
+}
+
+const ringAlpha = readAlpha(
+    css,
+    /:focus-visible:not\(\[aria-invalid="true"\], \[data-variant="destructive"\]\)\s*\{[^}]*color-mix\(in oklab, var\(--ring\) (\d+)%/,
+    "the global focus ring in globals.css"
+);
+
+const componentSource = (file: string) =>
+    readFileSync(path.resolve(__dirname, "../components/ui", file), "utf8");
+
+const switchTrackAlpha = readAlpha(
+    componentSource("switch.tsx"),
+    /data-\[state=unchecked\]:bg-muted-foreground\/(\d+)/,
+    "the unchecked switch track"
+);
+const destructiveButtonRingAlpha = readAlpha(
+    componentSource("button.tsx"),
+    /destructive:\s*"[^"]*focus-visible:ring-destructive\/(\d+)/,
+    "the destructive button focus ring"
+);
+const destructiveBadgeRingAlpha = readAlpha(
+    componentSource("badge.tsx"),
+    /destructive:\s*"[^"]*focus-visible:ring-destructive\/(\d+)/,
+    "the destructive badge focus ring"
+);
+
+const checkboxBorderAlpha = readAlpha(
+    componentSource("checkbox.tsx"),
+    /\bborder-muted-foreground\/(\d+)/,
+    "the empty checkbox border"
+);
+
+const nonTextPairs = (["light", "dark"] as const).flatMap((theme) => [
+    {
+        theme,
+        what: "focus ring",
+        token: "ring",
+        alpha: ringAlpha,
+        base: "card",
+    },
+    {
+        theme,
+        what: "focus ring",
+        token: "ring",
+        alpha: ringAlpha,
+        base: "background",
+    },
+    ...(["card", "background"] as const).flatMap((base) => [
+        {
+            theme,
+            what: "destructive button focus ring",
+            token: "destructive",
+            alpha: destructiveButtonRingAlpha,
+            base,
+        },
+        {
+            theme,
+            what: "destructive badge focus ring",
+            token: "destructive",
+            alpha: destructiveBadgeRingAlpha,
+            base,
+        },
+    ]),
+    {
+        theme,
+        what: "unchecked switch track",
+        token: "muted-foreground",
+        alpha: switchTrackAlpha,
+        base: "card",
+    },
+    {
+        theme,
+        what: "empty checkbox border",
+        token: "muted-foreground",
+        alpha: checkboxBorderAlpha,
+        base: "card",
+    },
+]);
+
+describe("non-text contrast (WCAG 1.4.11)", () => {
+    it("keeps the global focus ring at 65% or more", () => {
+        expect(ringAlpha).toBeGreaterThanOrEqual(MIN_RING_ALPHA);
+    });
+
+    it.each(nonTextPairs)(
+        "$theme: $what (--$token at $alpha) on --$base reaches 3:1",
+        ({ theme, token, alpha, base }) => {
+            expect(
+                translucentContrast(theme, token, alpha, base)
+            ).toBeGreaterThanOrEqual(WCAG_NON_TEXT);
         }
     );
 });

@@ -200,9 +200,25 @@
     }
 }
 
+/*
+ * Controles de 14 a 18 px (switch, checkbox) ganham área de toque de pelo menos 24 px com
+ * ponteiro grosso (WCAG 2.5.8), sem mudar o tamanho visível.
+ */
+@utility hit-area {
+    position: relative;
+
+    @media (pointer: coarse) {
+        &::after {
+            content: "";
+            position: absolute;
+            inset: calc(var(--spacing) * -1.5);
+        }
+    }
+}
+
 @layer base {
     * {
-        @apply border-border outline-ring/50;
+        @apply border-border outline-ring;
     }
     ::after,
     ::before,
@@ -253,6 +269,15 @@
 }
 
 /*
+ * O anel translúcido das classes (`ring-ring/40`, `/50`) fica abaixo de 3:1 contra o cartão
+ * (WCAG 1.4.11). Fora de @layer, esta regra vence a utilidade sem !important; 70 % passa nos
+ * dois temas. Campo inválido e variante destrutiva mantêm o anel vermelho declarado no componente.
+ */
+:focus-visible:not([aria-invalid="true"], [data-variant="destructive"]) {
+    --tw-ring-color: color-mix(in oklab, var(--ring) 70%, transparent);
+}
+
+/*
  * Toasts ficam no canto inferior direito, onde mora o botão primário da barra de ações fixa
  * (até 80 px). Com uma barra na tela, a pilha sobe para não cobrir o "Salvar".
  */
@@ -282,6 +307,14 @@ body:has([data-sticky-action-bar])
     }
     .pressable:active {
         transform: none !important;
+    }
+    /* O spinner segue girando para mostrar andamento, a um terço da velocidade. */
+    .animate-spin {
+        animation-duration: 3s !important;
+    }
+    .animate-caret-blink,
+    [data-slot="accordion-content"] {
+        animation: none !important;
     }
 }
 
