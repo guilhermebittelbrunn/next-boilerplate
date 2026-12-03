@@ -1,4 +1,8 @@
+import { createRequire } from "node:module";
+import path from "node:path";
 import { defineConfig } from "vitest/config";
+
+const serverOnlyEntry = createRequire(import.meta.url).resolve("server-only");
 
 export default defineConfig({
     test: {
@@ -8,5 +12,12 @@ export default defineConfig({
         // taking 7s purely waiting to be scheduled. Loose enough not to produce a false
         // negative, tight enough to still catch a genuine hang.
         testTimeout: 20_000,
+    },
+    resolve: {
+        alias: {
+            // Outside the `react-server` condition the package throws on import by design,
+            // and its `exports` map hides `empty.js`, so the alias points at the file itself.
+            "server-only": path.join(path.dirname(serverOnlyEntry), "empty.js"),
+        },
     },
 });
