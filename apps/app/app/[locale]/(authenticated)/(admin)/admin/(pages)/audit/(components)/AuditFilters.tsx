@@ -1,10 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-    HookFormDateInput,
-    HookFormSelect,
-} from "@repo/design-system/components/form/hookform";
+import { HookFormDateInput } from "@repo/design-system/components/form/hookform/hookformDateInput";
+import { HookFormSelect } from "@repo/design-system/components/form/hookform/hookformSelect";
 import { Button } from "@repo/design-system/components/ui/button";
 import { Form } from "@repo/design-system/components/ui/form";
 import type { SelectOption } from "@repo/design-system/components/ui/select";

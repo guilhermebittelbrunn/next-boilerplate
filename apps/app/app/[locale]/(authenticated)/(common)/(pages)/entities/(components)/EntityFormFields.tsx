@@ -1,14 +1,12 @@
 "use client";
 
-import {
-    HookFormDateInput,
-    HookFormImageUpload,
-    HookFormInput,
-    HookFormRadioGroup,
-    HookFormSelect,
-    HookFormSwitch,
-    HookFormTextarea,
-} from "@repo/design-system/components/form/hookform";
+import { HookFormDateInput } from "@repo/design-system/components/form/hookform/hookformDateInput";
+import { HookFormImageUpload } from "@repo/design-system/components/form/hookform/hookformImageUpload";
+import { HookFormInput } from "@repo/design-system/components/form/hookform/hookformInput";
+import { HookFormRadioGroup } from "@repo/design-system/components/form/hookform/hookformRadioGroup";
+import { HookFormSelect } from "@repo/design-system/components/form/hookform/hookformSelect";
+import { HookFormSwitch } from "@repo/design-system/components/form/hookform/hookformSwitch";
+import { HookFormTextarea } from "@repo/design-system/components/form/hookform/hookformTextarea";
 import type { RadioOption } from "@repo/design-system/components/ui/radio-group-input";
 import { cn } from "@repo/design-system/lib/utils";
 import { getDictionary } from "@repo/internationalization/client";
