@@ -1,5 +1,10 @@
+import { createRequire } from "node:module";
 import path from "node:path";
 import { defineConfig } from "vitest/config";
+
+const serverOnlyEntry = createRequire(
+    path.resolve(__dirname, "../../packages/internationalization/package.json")
+).resolve("server-only");
 
 export default defineConfig({
     // Pages are rendered in tests without the React plugin, so JSX needs the automatic
@@ -17,6 +22,9 @@ export default defineConfig({
         alias: {
             "@": path.resolve(__dirname, "./"),
             "@repo": path.resolve(__dirname, "../../packages"),
+            // Outside the `react-server` condition the package throws on import by design,
+            // and its `exports` map hides `empty.js`, so the alias points at the file itself.
+            "server-only": path.join(path.dirname(serverOnlyEntry), "empty.js"),
         },
     },
 });
