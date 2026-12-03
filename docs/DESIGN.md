@@ -110,11 +110,11 @@ Tudo mora em `packages/design-system/styles/globals.css`. Componente usa o token
 | Ação e marca | `--primary`, `--primary-foreground`, `--ring` | Botão principal, link, foco, item ativo do menu, série 1 dos gráficos. |
 | Hover neutro | `--accent`, `--secondary`, `--muted` | Fundo de hover, botão secundário, cabeçalho de tabela. |
 | Semânticas | `--destructive`, `--success`, `--warning` | Erro, sucesso, atenção. Sempre acompanhadas de ícone ou texto, nunca só a cor. |
-| Linhas | `--border`, `--input` | Divisórias e borda de campo. |
+| Linhas | `--border`, `--input` | `--border` divide superfícies e pode ser discreto. `--input` desenha a borda de campo, de botão `outline`, de rádio e de calendário, e fica em 3:1 ou mais contra `--card` e `--background` nos dois temas (WCAG 1.4.11), porque é a borda que diz onde o controle está. |
 | Gráficos | `--chart-1` a `--chart-5` | Cobalto, azul-petróleo, âmbar, grafite e rosa. Sem violeta. |
 
 `packages/design-system/__tests__/themeContrast.test.ts` reprova o build se um par de texto ficar
-abaixo de 4,5:1 nos dois temas. Mexeu em cor, rode `pnpm --filter @repo/design-system test`.
+abaixo de 4,5:1 ou a borda `--input` abaixo de 3:1 nos dois temas. Mexeu em cor, rode `pnpm --filter @repo/design-system test`.
 
 ### Forma e elevação
 
