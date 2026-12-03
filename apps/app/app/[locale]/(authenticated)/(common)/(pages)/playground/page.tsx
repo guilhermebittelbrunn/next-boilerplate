@@ -115,16 +115,20 @@ import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { withLocalePath } from "@/shared/lib/localePath";
 import { COMMON_ROUTES } from "../../paths";
 
-const sectionGroups = [
+type PlaygroundCopy = ReturnType<
+    typeof getDictionary
+>["dictionary"]["apps"]["app"]["pages"]["common"]["playground"];
+
+const buildSectionGroups = (playgroundCopy: PlaygroundCopy) => [
     {
-        label: "Fundação",
+        label: playgroundCopy.nav.foundation,
         items: [
             { id: "tokens", label: "Tokens" },
-            { id: "typography", label: "Tipografia" },
+            { id: "typography", label: playgroundCopy.typography.title },
         ],
     },
     {
-        label: "Shell do painel",
+        label: playgroundCopy.nav.panelShell,
         items: [
             { id: "page-header", label: "PageHeader" },
             { id: "settings-section", label: "SettingsSection" },
@@ -143,21 +147,21 @@ const sectionGroups = [
         ],
     },
     {
-        label: "Design system",
+        label: playgroundCopy.nav.designSystem,
         items: [
             { id: "ds-button", label: "Button" },
             { id: "ds-badge", label: "Badge" },
             { id: "ds-card", label: "Card" },
-            { id: "ds-fields", label: "Campos" },
+            { id: "ds-fields", label: playgroundCopy.fields.title },
             { id: "ds-table", label: "Table" },
             { id: "ds-feedback", label: "Feedback" },
-            { id: "ds-overlays", label: "Sobreposições" },
-            { id: "ds-disclosure", label: "Abas e expansão" },
-            { id: "ds-misc", label: "Outros" },
-            { id: "ds-catalog", label: "Catálogo" },
+            { id: "ds-overlays", label: playgroundCopy.overlays.title },
+            { id: "ds-disclosure", label: playgroundCopy.disclosure.title },
+            { id: "ds-misc", label: playgroundCopy.misc.title },
+            { id: "ds-catalog", label: playgroundCopy.catalog.title },
         ],
     },
-] as const;
+];
 
 const designSystemComponents = [
     "accordion",
@@ -221,17 +225,20 @@ const designSystemComponents = [
     "tooltip",
 ] as const;
 
-const sampleMetrics = [
-    { key: "metric-1", label: "Métrica 1", value: 1284 },
-    { key: "metric-2", label: "Métrica 2", value: 37 },
-    {
-        key: "metric-3",
-        label: "Métrica 3",
-        value: 123_456_789,
-        hint: "Valor longo para testar a largura da célula",
-    },
-    { key: "metric-4", label: "Métrica 4", value: 0 },
-];
+const buildSampleMetrics = (playgroundCopy: PlaygroundCopy) =>
+    [
+        { value: 1284 },
+        { value: 37 },
+        { value: 123_456_789, hint: playgroundCopy.metricStrip.longHint },
+        { value: 0 },
+    ].map((metric, index) => ({
+        ...metric,
+        key: `metric-${index + 1}`,
+        label: playgroundCopy.metricStrip.metric.replace(
+            "{number}",
+            String(index + 1)
+        ),
+    }));
 
 const colorTokens = [
     { name: "background", className: "bg-background" },
@@ -251,11 +258,11 @@ const elevationTokens = [
     { name: "shadow-overlay", className: "shadow-overlay" },
 ] as const;
 
-const radiusTokens = [
-    { name: "rounded-md · campo e botão", className: "rounded-md" },
-    { name: "rounded-xl · cartão", className: "rounded-xl" },
-    { name: "rounded-full · badge e avatar", className: "rounded-full" },
-] as const;
+const buildRadiusTokens = (playgroundCopy: PlaygroundCopy) => [
+    { name: playgroundCopy.tokens.radiusField, className: "rounded-md" },
+    { name: playgroundCopy.tokens.radiusCard, className: "rounded-xl" },
+    { name: playgroundCopy.tokens.radiusPill, className: "rounded-full" },
+];
 
 type SampleStatus = "active" | "pending" | "blocked";
 
@@ -267,42 +274,45 @@ type SampleMember = {
     records: number;
 };
 
-const sampleMembers: SampleMember[] = [
+const buildSampleMembers = (playgroundCopy: PlaygroundCopy): SampleMember[] => [
     {
         key: "a",
-        name: "Pessoa de exemplo A",
-        email: "pessoa-a@example.com",
+        name: playgroundCopy.table.sampleName.replace("{letter}", "A"),
+        email: "member-a@example.com",
         status: "active",
         records: 1284,
     },
     {
         key: "b",
-        name: "Pessoa de exemplo B",
-        email: "pessoa-b@example.com",
+        name: playgroundCopy.table.sampleName.replace("{letter}", "B"),
+        email: "member-b@example.com",
         status: "pending",
         records: 37,
     },
     {
         key: "c",
-        name: "Pessoa de exemplo C com um nome bem mais comprido que o normal",
-        email: "pessoa-c-endereco-longo@subdominio.example.com",
+        name: playgroundCopy.table.longName,
+        email: "member-c-with-a-long-address@subdomain.example.com",
         status: "blocked",
         records: 0,
     },
 ];
 
-const statusBadges: Record<
+const statusBadgeVariants: Record<
     SampleStatus,
-    { label: string; variant: "success" | "warning" | "destructive" }
+    "success" | "warning" | "destructive"
 > = {
-    active: { label: "Ativo", variant: "success" },
-    pending: { label: "Pendente", variant: "warning" },
-    blocked: { label: "Bloqueado", variant: "destructive" },
+    active: "success",
+    pending: "warning",
+    blocked: "destructive",
 };
 
-const sampleColumns: TableProps<SampleMember>["columns"] = [
+const buildSampleColumns = (
+    playgroundCopy: PlaygroundCopy,
+    locale: string
+): TableProps<SampleMember>["columns"] => [
     {
-        title: "Membro",
+        title: playgroundCopy.table.member,
         dataIndex: "name",
         render: (value: string, record: SampleMember) => (
             <div className="flex min-w-0 flex-col gap-0.5">
@@ -314,25 +324,30 @@ const sampleColumns: TableProps<SampleMember>["columns"] = [
         ),
     },
     {
-        title: "Situação",
+        title: playgroundCopy.table.status,
         dataIndex: "status",
         render: (value: SampleStatus) => (
-            <Badge variant={statusBadges[value].variant}>
-                {statusBadges[value].label}
+            <Badge variant={statusBadgeVariants[value]}>
+                {playgroundCopy.badge[value]}
             </Badge>
         ),
     },
     {
-        title: "Registros",
+        title: playgroundCopy.table.records,
         dataIndex: "records",
         align: "right",
         render: (value: number) => (
-            <span className="font-mono">{value.toLocaleString("pt-BR")}</span>
+            <span className="font-mono">{value.toLocaleString(locale)}</span>
         ),
     },
 ];
 
 const FAKE_SUBMIT_DELAY_MS = 800;
+const PERCENT_SCALE = 100;
+const SAMPLE_PRICES = { monthly: 49, yearly: 490 } as const;
+const SAMPLE_RECORD_COUNT = 1284;
+const SAMPLE_RENEWAL_DATE = new Date("2027-01-12T12:00:00");
+const SAMPLE_UPLOAD_PROGRESS = { started: 20, halfway: 66 } as const;
 
 // Inline so this showcase does not oblige every fork to allow an outside image
 // host in its content security policy just to render a sample avatar.
@@ -401,13 +416,14 @@ function PlaygroundVariant(props: {
     );
 }
 
-function PlaygroundNav() {
+function PlaygroundNav(props: { playgroundCopy: PlaygroundCopy }) {
+    const { playgroundCopy } = props;
     return (
         <nav
-            aria-label="Seções do playground"
+            aria-label={playgroundCopy.nav.label}
             className="grid gap-5 rounded-xl bg-card p-5 shadow-card sm:grid-cols-3 sm:p-6"
         >
-            {sectionGroups.map((group) => (
+            {buildSectionGroups(playgroundCopy).map((group) => (
                 <div className="flex flex-col gap-2" key={group.label}>
                     <p className="font-medium text-muted-foreground text-xs">
                         {group.label}
@@ -434,6 +450,13 @@ export default function CommonPlaygroundClient() {
     const { dictionary, locale } = getDictionary();
     const playgroundHref = withLocalePath(locale, "/playground");
     const routes = COMMON_ROUTES(dictionary, locale);
+    const playgroundCopy = dictionary.apps.app.pages.common.playground;
+    const sampleColumns = buildSampleColumns(playgroundCopy, locale);
+    const formatNumber = (value: number) => value.toLocaleString(locale);
+    const formatPercent = (value: number) =>
+        (value / PERCENT_SCALE).toLocaleString(locale, { style: "percent" });
+    const formatPrice = (value: number) =>
+        value.toLocaleString(locale, { style: "currency", currency: "BRL" });
     const { successAlert, infoAlert, warningAlert, errorAlert } = useAlert();
 
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -468,19 +491,19 @@ export default function CommonPlaygroundClient() {
                                 type="button"
                                 variant="outline"
                             >
-                                Reiniciar playground
+                                {playgroundCopy.reset}
                             </Button>
                         }
-                        description="Vitrine do sistema de interface: tokens, shell do painel e componentes do design system, cada um nos estados que importam."
+                        description={playgroundCopy.description}
                         title="Playground"
                     />
                 }
             >
                 <div className="flex flex-col gap-6 pb-8">
-                    <PlaygroundNav />
+                    <PlaygroundNav playgroundCopy={playgroundCopy} />
 
                     <PlaygroundSection
-                        description="Cores, elevação e raio vêm de packages/design-system/styles/globals.css. Componente usa o token, nunca o valor."
+                        description={playgroundCopy.tokens.description}
                         id="tokens"
                         title="Tokens"
                     >
@@ -503,7 +526,9 @@ export default function CommonPlaygroundClient() {
                             ))}
                         </div>
                         <div className="grid gap-3 md:grid-cols-2">
-                            <PlaygroundVariant title="Elevação">
+                            <PlaygroundVariant
+                                title={playgroundCopy.tokens.elevation}
+                            >
                                 {elevationTokens.map((token) => (
                                     <div
                                         className={cn(
@@ -516,68 +541,74 @@ export default function CommonPlaygroundClient() {
                                     </div>
                                 ))}
                             </PlaygroundVariant>
-                            <PlaygroundVariant title="Raio">
-                                {radiusTokens.map((token) => (
-                                    <div
-                                        className="flex flex-col items-start gap-2"
-                                        key={token.name}
-                                    >
+                            <PlaygroundVariant
+                                title={playgroundCopy.tokens.radius}
+                            >
+                                {buildRadiusTokens(playgroundCopy).map(
+                                    (token) => (
                                         <div
-                                            className={cn(
-                                                "size-12 bg-primary/15 ring-1 ring-primary/30",
-                                                token.className
-                                            )}
-                                        />
-                                        <span className="text-muted-foreground text-xs">
-                                            {token.name}
-                                        </span>
-                                    </div>
-                                ))}
+                                            className="flex flex-col items-start gap-2"
+                                            key={token.name}
+                                        >
+                                            <div
+                                                className={cn(
+                                                    "size-12 bg-primary/15 ring-1 ring-primary/30",
+                                                    token.className
+                                                )}
+                                            />
+                                            <span className="text-muted-foreground text-xs">
+                                                {token.name}
+                                            </span>
+                                        </div>
+                                    )
+                                )}
                             </PlaygroundVariant>
                         </div>
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Geist Sans em tudo; Geist Mono com tabular-nums onde os números se comparam."
+                        description={playgroundCopy.typography.description}
                         id="typography"
-                        title="Tipografia"
+                        title={playgroundCopy.typography.title}
                     >
                         <div className="grid gap-6 md:grid-cols-2">
                             <div className="flex flex-col gap-3">
                                 <p className="text-balance font-semibold text-2xl tracking-tight md:text-[1.75rem] md:leading-tight">
-                                    Título da página (h1)
+                                    {playgroundCopy.typography.pageTitle}
                                 </p>
                                 <p className="font-semibold text-lg tracking-tight">
-                                    Título de seção (h2)
+                                    {playgroundCopy.typography.sectionTitle}
                                 </p>
                                 <p className="font-semibold tracking-tight">
-                                    Título de bloco (h3)
+                                    {playgroundCopy.typography.blockTitle}
                                 </p>
                                 <p className="max-w-prose text-pretty text-sm">
-                                    Corpo de texto em 14 px, com no máximo 65
-                                    caracteres por linha para a leitura não
-                                    cansar.
+                                    {playgroundCopy.typography.body}
                                 </p>
                                 <p className="text-muted-foreground text-sm">
-                                    Texto de apoio em muted-foreground.
+                                    {playgroundCopy.typography.support}
                                 </p>
                             </div>
                             <div className="flex flex-col gap-2 rounded-lg bg-muted/50 p-4">
                                 <p className="font-medium text-muted-foreground text-xs">
-                                    Números alinhados
+                                    {playgroundCopy.typography.alignedNumbers}
                                 </p>
                                 <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
-                                    <dt>Plano mensal</dt>
+                                    <dt>
+                                        {playgroundCopy.typography.monthlyPlan}
+                                    </dt>
                                     <dd className="text-right font-mono tabular-nums">
-                                        R$ 49,00
+                                        {formatPrice(SAMPLE_PRICES.monthly)}
                                     </dd>
-                                    <dt>Plano anual</dt>
+                                    <dt>
+                                        {playgroundCopy.typography.yearlyPlan}
+                                    </dt>
                                     <dd className="text-right font-mono tabular-nums">
-                                        R$ 490,00
+                                        {formatPrice(SAMPLE_PRICES.yearly)}
                                     </dd>
-                                    <dt>Registros</dt>
+                                    <dt>{playgroundCopy.typography.records}</dt>
                                     <dd className="text-right font-mono tabular-nums">
-                                        1.284
+                                        {formatNumber(SAMPLE_RECORD_COUNT)}
                                     </dd>
                                 </dl>
                             </div>
@@ -585,7 +616,7 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Cabeçalho de toda tela interna: um h1, a descrição opcional e as ações à direita."
+                        description={playgroundCopy.pageHeader.description}
                         id="page-header"
                         title="PageHeader"
                     >
@@ -593,29 +624,39 @@ export default function CommonPlaygroundClient() {
                             <PageHeader
                                 actions={
                                     <Button icon={<PlusIcon />} type="button">
-                                        Novo registro
+                                        {playgroundCopy.pageHeader.action}
                                     </Button>
                                 }
-                                description="Descrição curta do que a tela faz."
-                                title="Título da tela"
+                                description={
+                                    playgroundCopy.pageHeader.sampleDescription
+                                }
+                                title={playgroundCopy.pageHeader.sampleTitle}
                             />
                         </div>
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Bloco de configuração: região nomeada pelo título, ações por último, tom destrutivo para o que não se desfaz."
+                        description={playgroundCopy.settingsSection.description}
                         id="settings-section"
                         title="SettingsSection"
                     >
                         <div className="flex flex-col gap-4 rounded-lg bg-background p-4 ring-1 ring-border sm:p-6">
                             <SettingsSection
-                                description="Nome e telefone que a equipe vê."
-                                title="Dados pessoais"
+                                description={
+                                    playgroundCopy.settingsSection
+                                        .personalDescription
+                                }
+                                title={
+                                    playgroundCopy.settingsSection.personalTitle
+                                }
                             >
                                 <FormContainer>
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="playground-name">
-                                            Nome de exibição
+                                            {
+                                                playgroundCopy.settingsSection
+                                                    .displayName
+                                            }
                                         </Label>
                                         <Input
                                             autoComplete="off"
@@ -625,7 +666,10 @@ export default function CommonPlaygroundClient() {
                                     </div>
                                     <div className="flex flex-col gap-2">
                                         <Label htmlFor="playground-phone">
-                                            Telefone
+                                            {
+                                                playgroundCopy.settingsSection
+                                                    .phone
+                                            }
                                         </Label>
                                         <Input
                                             autoComplete="off"
@@ -637,15 +681,20 @@ export default function CommonPlaygroundClient() {
                                     </div>
                                 </FormContainer>
                                 <Footer
-                                    confirmLabel="Salvar alterações"
+                                    confirmLabel={playgroundCopy.footer.save}
                                     onConfirm={noop}
                                     showBack={false}
                                     sticky={false}
                                 />
                             </SettingsSection>
                             <SettingsSection
-                                description="Apaga o perfil e o acesso. Não há como desfazer."
-                                title="Excluir conta"
+                                description={
+                                    playgroundCopy.settingsSection
+                                        .deleteDescription
+                                }
+                                title={
+                                    playgroundCopy.settingsSection.deleteTitle
+                                }
                                 tone="destructive"
                             >
                                 <Button
@@ -653,14 +702,14 @@ export default function CommonPlaygroundClient() {
                                     type="button"
                                     variant="destructive"
                                 >
-                                    Excluir conta
+                                    {playgroundCopy.settingsSection.deleteTitle}
                                 </Button>
                             </SettingsSection>
                         </div>
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Barra superior com os controles do painel."
+                        description={playgroundCopy.navbar.description}
                         id="navbar"
                         title="Navbar"
                     >
@@ -668,7 +717,9 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Troca de ambiente e personificação conforme o contexto do painel."
+                        description={
+                            playgroundCopy.panelNavbarControls.description
+                        }
                         id="panel-navbar-controls"
                         title="PanelNavbarControls"
                     >
@@ -676,25 +727,33 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Variantes da troca de idioma."
+                        description={
+                            playgroundCopy.languageSwitcher.description
+                        }
                         id="language-switcher"
                         title="LanguageSwitcher"
                     >
                         <PlaygroundVariants>
-                            <PlaygroundVariant title="Padrão">
+                            <PlaygroundVariant
+                                title={playgroundCopy.variants.default}
+                            >
                                 <LanguageSwitcher />
                             </PlaygroundVariant>
-                            <PlaygroundVariant title="Só ícone">
+                            <PlaygroundVariant
+                                title={playgroundCopy.languageSwitcher.iconOnly}
+                            >
                                 <LanguageSwitcher icon />
                             </PlaygroundVariant>
-                            <PlaygroundVariant title="Sem rótulo">
+                            <PlaygroundVariant
+                                title={playgroundCopy.languageSwitcher.noLabel}
+                            >
                                 <LanguageSwitcher showLabel={false} />
                             </PlaygroundVariant>
                         </PlaygroundVariants>
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Menu de perfil do usuário autenticado."
+                        description={playgroundCopy.profileDropdown.description}
                         id="profile-dropdown"
                         title="ProfileDropdown"
                     >
@@ -702,7 +761,7 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Breadcrumb com e sem ação lateral."
+                        description={playgroundCopy.pageBreadcrumb.description}
                         id="page-breadcrumb"
                         title="PageBreadcrumb"
                     >
@@ -714,19 +773,25 @@ export default function CommonPlaygroundClient() {
                                         href: playgroundHref,
                                     },
                                 ]}
-                                pageTitle="Exemplo de breadcrumb"
+                                pageTitle={
+                                    playgroundCopy.pageBreadcrumb.sampleTitle
+                                }
                                 sideElement={
                                     <Button type="button" variant="secondary">
-                                        Ação
+                                        {playgroundCopy.pageBreadcrumb.action}
                                     </Button>
                                 }
                             />
-                            <PageBreadcrumb pageTitle="Breadcrumb simples" />
+                            <PageBreadcrumb
+                                pageTitle={
+                                    playgroundCopy.pageBreadcrumb.simpleTitle
+                                }
+                            />
                         </div>
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Botão flutuante para voltar ao topo; aparece depois de rolar a página."
+                        description={playgroundCopy.scrollToTop.description}
                         id="scroll-to-top"
                         title="ScrollToTopButton"
                     >
@@ -740,20 +805,20 @@ export default function CommonPlaygroundClient() {
                                 type="button"
                                 variant="outline"
                             >
-                                Ir para o fim
+                                {playgroundCopy.scrollToTop.goToEnd}
                             </Button>
                             <Button
                                 onClick={() => window.scrollTo({ top: 0 })}
                                 type="button"
                                 variant="secondary"
                             >
-                                Ir para o topo
+                                {playgroundCopy.scrollToTop.goToTop}
                             </Button>
                         </div>
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Grade de campos: uma coluna no celular, duas a partir de md. Rótulo acima, erro abaixo."
+                        description={playgroundCopy.formContainer.description}
                         id="form-container"
                         title="FormContainer"
                     >
@@ -761,7 +826,7 @@ export default function CommonPlaygroundClient() {
                             <FormContainer>
                                 <div className="flex flex-col gap-2">
                                     <Label htmlFor="playground-first-name">
-                                        Nome
+                                        {playgroundCopy.formContainer.firstName}
                                     </Label>
                                     <Input
                                         autoComplete="off"
@@ -771,7 +836,7 @@ export default function CommonPlaygroundClient() {
                                 </div>
                                 <div className="flex flex-col gap-2">
                                     <Label htmlFor="playground-last-name">
-                                        Sobrenome
+                                        {playgroundCopy.formContainer.lastName}
                                     </Label>
                                     <Input
                                         autoComplete="off"
@@ -781,13 +846,13 @@ export default function CommonPlaygroundClient() {
                                 </div>
                                 <div className="flex flex-col gap-2 md:col-span-2">
                                     <Label htmlFor="playground-email-error">
-                                        E-mail
+                                        {playgroundCopy.formContainer.email}
                                     </Label>
                                     <Input
                                         aria-describedby="playground-email-error-message"
                                         aria-invalid
                                         autoComplete="off"
-                                        defaultValue="pessoa@"
+                                        defaultValue="ana@"
                                         id="playground-email-error"
                                         name="playground-email-error"
                                         type="email"
@@ -796,7 +861,10 @@ export default function CommonPlaygroundClient() {
                                         className="text-destructive text-sm"
                                         id="playground-email-error-message"
                                     >
-                                        Informe um e-mail válido.
+                                        {
+                                            playgroundCopy.formContainer
+                                                .emailError
+                                        }
                                     </p>
                                 </div>
                             </FormContainer>
@@ -804,35 +872,39 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Falha de carga: o que falhou e como tentar de novo."
+                        description={playgroundCopy.loadErrorState.description}
                         id="load-error-state"
                         title="LoadErrorState"
                     >
-                        <LoadErrorState message="Não foi possível carregar os dados. Tente novamente em instantes." />
+                        <LoadErrorState
+                            message={playgroundCopy.loadErrorState.message}
+                        />
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Quatro ou mais indicadores: 2 colunas no celular, 4 a partir de lg."
+                        description={playgroundCopy.metricStrip.description}
                         id="metric-strip"
                         title="MetricStrip"
                     >
                         <MetricStrip
                             className="overflow-hidden rounded-xl shadow-[inset_0_0_0_1px_var(--border)]"
-                            items={sampleMetrics}
+                            items={buildSampleMetrics(playgroundCopy)}
                             locale={locale}
                         />
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Ações de formulário. Fixo no rodapé por padrão; aqui com sticky={false} para caber na vitrine."
+                        description={playgroundCopy.footer.description}
                         id="footer"
                         title="Footer"
                     >
                         <PlaygroundVariants>
-                            <PlaygroundVariant title="Com voltar e carregando">
+                            <PlaygroundVariant
+                                title={playgroundCopy.footer.withBackAndLoading}
+                            >
                                 <Footer
                                     className="mt-0"
-                                    confirmLabel="Salvar alterações"
+                                    confirmLabel={playgroundCopy.footer.save}
                                     isLoading={isSubmitting}
                                     onConfirm={() => {
                                         handleFakeSubmit().catch(noop);
@@ -840,19 +912,25 @@ export default function CommonPlaygroundClient() {
                                     sticky={false}
                                 />
                             </PlaygroundVariant>
-                            <PlaygroundVariant title="Sem voltar">
+                            <PlaygroundVariant
+                                title={playgroundCopy.footer.withoutBack}
+                            >
                                 <Footer
                                     className="mt-0"
-                                    confirmLabel="Continuar"
+                                    confirmLabel={
+                                        playgroundCopy.footer.continue
+                                    }
                                     onConfirm={noop}
                                     showBack={false}
                                     sticky={false}
                                 />
                             </PlaygroundVariant>
-                            <PlaygroundVariant title="Desabilitado">
+                            <PlaygroundVariant
+                                title={playgroundCopy.variants.disabled}
+                            >
                                 <Footer
                                     className="mt-0"
-                                    confirmLabel="Salvar alterações"
+                                    confirmLabel={playgroundCopy.footer.save}
                                     disabled
                                     onConfirm={noop}
                                     sticky={false}
@@ -862,14 +940,14 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Rodapé próprio de formulário com enviar e cancelar."
+                        description={playgroundCopy.pageFormFooter.description}
                         id="page-form-footer"
                         title="PageFormFooter"
                     >
                         <PlaygroundVariants>
                             <PlaygroundVariant
                                 className="md:col-span-2 xl:col-span-3"
-                                title="Padrão"
+                                title={playgroundCopy.variants.default}
                             >
                                 <form
                                     className="flex w-full flex-col gap-4"
@@ -879,10 +957,14 @@ export default function CommonPlaygroundClient() {
                                     }}
                                 >
                                     <PageFormFooter
-                                        cancelLabel="Cancelar"
+                                        cancelLabel={
+                                            playgroundCopy.pageFormFooter.cancel
+                                        }
                                         isSubmitting={isSubmitting}
                                         onCancel={noop}
-                                        submitLabel="Enviar"
+                                        submitLabel={
+                                            playgroundCopy.pageFormFooter.submit
+                                        }
                                     />
                                 </form>
                             </PlaygroundVariant>
@@ -890,14 +972,14 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Container principal nos estados de carga e erro."
+                        description={playgroundCopy.container.description}
                         id="container"
                         title="Container"
                     >
                         <PlaygroundVariants>
                             <PlaygroundVariant
                                 className="md:col-span-2 xl:col-span-3"
-                                title="Carregando"
+                                title={playgroundCopy.container.loading}
                             >
                                 <Container
                                     className="w-full px-0 pb-0 md:px-0"
@@ -906,41 +988,50 @@ export default function CommonPlaygroundClient() {
                             </PlaygroundVariant>
                             <PlaygroundVariant
                                 className="md:col-span-2 xl:col-span-3"
-                                title="Erro de carga"
+                                title={playgroundCopy.container.loadError}
                             >
                                 <Container
                                     className="w-full px-0 pb-0 md:px-0"
-                                    loadError="Falha ao carregar o recurso."
+                                    loadError={
+                                        playgroundCopy.container
+                                            .loadErrorMessage
+                                    }
                                 />
                             </PlaygroundVariant>
                         </PlaygroundVariants>
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Um primário por tela; o resto recua para secondary, outline ou ghost."
+                        description={playgroundCopy.button.description}
                         id="ds-button"
                         title="Button"
                     >
                         <PlaygroundVariants>
-                            <PlaygroundVariant title="Variantes">
-                                <Button type="button">Primário</Button>
+                            <PlaygroundVariant
+                                title={playgroundCopy.button.variants}
+                            >
+                                <Button type="button">
+                                    {playgroundCopy.button.primary}
+                                </Button>
                                 <Button type="button" variant="secondary">
-                                    Secundário
+                                    {playgroundCopy.button.secondary}
                                 </Button>
                                 <Button type="button" variant="outline">
-                                    Contorno
+                                    {playgroundCopy.button.outline}
                                 </Button>
                                 <Button type="button" variant="ghost">
-                                    Fantasma
+                                    {playgroundCopy.button.ghost}
                                 </Button>
                                 <Button type="button" variant="destructive">
-                                    Destrutivo
+                                    {playgroundCopy.button.destructive}
                                 </Button>
                                 <Button type="button" variant="link">
                                     Link
                                 </Button>
                             </PlaygroundVariant>
-                            <PlaygroundVariant title="Tamanhos">
+                            <PlaygroundVariant
+                                title={playgroundCopy.button.sizes}
+                            >
                                 <Button size="xs" type="button">
                                     XS
                                 </Button>
@@ -948,28 +1039,30 @@ export default function CommonPlaygroundClient() {
                                     SM
                                 </Button>
                                 <Button size="default" type="button">
-                                    Padrão
+                                    {playgroundCopy.variants.default}
                                 </Button>
                                 <Button size="lg" type="button">
                                     LG
                                 </Button>
                             </PlaygroundVariant>
-                            <PlaygroundVariant title="Estados">
+                            <PlaygroundVariant
+                                title={playgroundCopy.button.states}
+                            >
                                 <Button icon={<PlusIcon />} type="button">
-                                    Com ícone
+                                    {playgroundCopy.button.withIcon}
                                 </Button>
                                 <Button loading type="button">
-                                    Salvando…
+                                    {playgroundCopy.button.saving}
                                 </Button>
                                 <Button
                                     disabled
                                     type="button"
                                     variant="outline"
                                 >
-                                    Desabilitado
+                                    {playgroundCopy.variants.disabled}
                                 </Button>
                                 <Button
-                                    aria-label="Configurações"
+                                    aria-label={playgroundCopy.button.settings}
                                     size="icon"
                                     type="button"
                                     variant="secondary"
@@ -981,36 +1074,54 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Badge tonal com texto: a cor nunca é o único sinal do estado."
+                        description={playgroundCopy.badge.description}
                         id="ds-badge"
                         title="Badge"
                     >
                         <PlaygroundVariants>
-                            <PlaygroundVariant title="Status">
+                            <PlaygroundVariant
+                                title={playgroundCopy.table.status}
+                            >
                                 <Badge variant="success">
                                     <CheckIcon aria-hidden />
-                                    Ativo
+                                    {playgroundCopy.badge.active}
                                 </Badge>
-                                <Badge variant="warning">Pendente</Badge>
-                                <Badge variant="destructive">Bloqueado</Badge>
-                                <Badge variant="secondary">Arquivado</Badge>
+                                <Badge variant="warning">
+                                    {playgroundCopy.badge.pending}
+                                </Badge>
+                                <Badge variant="destructive">
+                                    {playgroundCopy.badge.blocked}
+                                </Badge>
+                                <Badge variant="secondary">
+                                    {playgroundCopy.badge.archived}
+                                </Badge>
                             </PlaygroundVariant>
-                            <PlaygroundVariant title="Marca e neutros">
-                                <Badge>Padrão</Badge>
-                                <Badge variant="outline">Contorno</Badge>
-                                <Badge variant="ghost">Fantasma</Badge>
+                            <PlaygroundVariant
+                                title={playgroundCopy.badge.brandAndNeutral}
+                            >
+                                <Badge>{playgroundCopy.variants.default}</Badge>
+                                <Badge variant="outline">
+                                    {playgroundCopy.button.outline}
+                                </Badge>
+                                <Badge variant="ghost">
+                                    {playgroundCopy.button.ghost}
+                                </Badge>
                                 <Badge variant="link">Link</Badge>
                             </PlaygroundVariant>
-                            <PlaygroundVariant title="Contagem">
+                            <PlaygroundVariant
+                                title={playgroundCopy.badge.count}
+                            >
                                 <Badge variant="secondary">3</Badge>
                                 <Badge variant="secondary">128</Badge>
-                                <Badge variant="secondary">1.284</Badge>
+                                <Badge variant="secondary">
+                                    {formatNumber(SAMPLE_RECORD_COUNT)}
+                                </Badge>
                             </PlaygroundVariant>
                         </PlaygroundVariants>
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Branco sobre o fundo, com anel fino e sombra difusa. Dentro dele, agrupe por espaço e divide-y."
+                        description={playgroundCopy.card.description}
                         id="ds-card"
                         title="Card"
                     >
@@ -1018,45 +1129,54 @@ export default function CommonPlaygroundClient() {
                             <Card>
                                 <CardHeader>
                                     <CardDescription>
-                                        Plano atual
+                                        {playgroundCopy.card.currentPlan}
                                     </CardDescription>
-                                    <CardTitle>Plano de exemplo</CardTitle>
+                                    <CardTitle>
+                                        {playgroundCopy.card.samplePlan}
+                                    </CardTitle>
                                     <CardAction>
-                                        <Badge variant="success">Ativo</Badge>
+                                        <Badge variant="success">
+                                            {playgroundCopy.badge.active}
+                                        </Badge>
                                     </CardAction>
                                 </CardHeader>
                                 <CardContent className="flex flex-col gap-1 text-sm">
                                     <p className="font-semibold text-2xl tabular-nums tracking-tight">
-                                        R$ 49,00/mês
+                                        {formatPrice(SAMPLE_PRICES.monthly)}
+                                        {playgroundCopy.card.perMonth}
                                     </p>
                                     <p className="text-muted-foreground">
-                                        Renova em 12/01/2027
+                                        {playgroundCopy.card.renewsOn.replace(
+                                            "{date}",
+                                            SAMPLE_RENEWAL_DATE.toLocaleDateString(
+                                                locale
+                                            )
+                                        )}
                                     </p>
                                 </CardContent>
                                 <CardFooter className="border-border border-t pt-6">
                                     <Button type="button" variant="outline">
-                                        Gerenciar assinatura
+                                        {playgroundCopy.card.manage}
                                     </Button>
                                 </CardFooter>
                             </Card>
                             <Card>
                                 <CardHeader>
                                     <CardTitle>
-                                        Lista dentro do cartão
+                                        {playgroundCopy.card.listTitle}
                                     </CardTitle>
                                     <CardDescription>
-                                        Linhas separadas por divide-y, sem outro
-                                        cartão dentro.
+                                        {playgroundCopy.card.listDescription}
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent>
                                     <ul className="flex flex-col divide-y divide-border text-sm">
                                         <li className="flex items-center justify-between gap-3 py-3 first:pt-0">
                                             <span className="font-medium">
-                                                Senha
+                                                {playgroundCopy.card.password}
                                             </span>
                                             <Badge variant="success">
-                                                Vinculado
+                                                {playgroundCopy.card.linked}
                                             </Badge>
                                         </li>
                                         <li className="flex items-center justify-between gap-3 py-3 last:pb-0">
@@ -1064,7 +1184,7 @@ export default function CommonPlaygroundClient() {
                                                 Google
                                             </span>
                                             <span className="text-muted-foreground text-xs">
-                                                Não vinculado
+                                                {playgroundCopy.card.notLinked}
                                             </span>
                                         </li>
                                     </ul>
@@ -1074,35 +1194,39 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Rótulo acima do campo, erro abaixo, gap-2 dentro do bloco."
+                        description={playgroundCopy.fields.description}
                         id="ds-fields"
-                        title="Campos"
+                        title={playgroundCopy.fields.title}
                     >
                         <PlaygroundVariants>
                             <PlaygroundVariant title="Input">
                                 <div className="flex w-full flex-col gap-2">
                                     <Label htmlFor="playground-input">
-                                        E-mail
+                                        {playgroundCopy.fields.email}
                                     </Label>
                                     <Input
                                         autoComplete="off"
                                         id="playground-input"
                                         name="playground-input"
-                                        placeholder="pessoa@example.com"
+                                        placeholder="ana@example.com"
                                         spellCheck={false}
                                         type="email"
                                     />
                                 </div>
                                 <Input
-                                    aria-label="Campo desabilitado"
+                                    aria-label={
+                                        playgroundCopy.fields.disabledField
+                                    }
                                     disabled
-                                    placeholder="Desabilitado"
+                                    placeholder={
+                                        playgroundCopy.variants.disabled
+                                    }
                                 />
                             </PlaygroundVariant>
                             <PlaygroundVariant title="Textarea">
                                 <div className="flex w-full flex-col gap-2">
                                     <Label htmlFor="playground-textarea">
-                                        Mensagem
+                                        {playgroundCopy.fields.message}
                                     </Label>
                                     <Textarea
                                         id="playground-textarea"
@@ -1119,12 +1243,14 @@ export default function CommonPlaygroundClient() {
                                         />
                                     </InputGroupAddon>
                                     <InputGroupInput
-                                        aria-label="E-mail para convite"
-                                        placeholder="pessoa@example.com"
+                                        aria-label={
+                                            playgroundCopy.fields.inviteEmail
+                                        }
+                                        placeholder="ana@example.com"
                                     />
                                     <InputGroupAddon align="inline-end">
                                         <InputGroupButton>
-                                            Enviar
+                                            {playgroundCopy.fields.send}
                                         </InputGroupButton>
                                     </InputGroupAddon>
                                 </InputGroup>
@@ -1136,8 +1262,13 @@ export default function CommonPlaygroundClient() {
                                         />
                                     </InputGroupAddon>
                                     <InputGroupInput
-                                        aria-label="Buscar"
-                                        placeholder="Buscar…"
+                                        aria-label={
+                                            playgroundCopy.fields.search
+                                        }
+                                        placeholder={
+                                            playgroundCopy.fields
+                                                .searchPlaceholder
+                                        }
                                         type="search"
                                     />
                                 </InputGroup>
@@ -1152,7 +1283,7 @@ export default function CommonPlaygroundClient() {
                                         }
                                     />
                                     <Label htmlFor="accept-terms">
-                                        Aceito os termos
+                                        {playgroundCopy.fields.acceptTerms}
                                     </Label>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -1162,26 +1293,29 @@ export default function CommonPlaygroundClient() {
                                         id="checked-disabled"
                                     />
                                     <Label htmlFor="checked-disabled">
-                                        Marcado e desabilitado
+                                        {playgroundCopy.fields.checkedDisabled}
                                     </Label>
                                 </div>
                             </PlaygroundVariant>
                             <PlaygroundVariant title="Switch">
                                 <Switch
                                     checked={notificationsEnabled}
-                                    label="Notificações"
+                                    label={playgroundCopy.fields.notifications}
                                     onCheckedChange={setNotificationsEnabled}
                                 />
                                 <Switch
                                     defaultChecked
-                                    label="Pequeno"
+                                    label={playgroundCopy.fields.small}
                                     size="sm"
                                 />
-                                <Switch disabled label="Desabilitado" />
+                                <Switch
+                                    disabled
+                                    label={playgroundCopy.variants.disabled}
+                                />
                             </PlaygroundVariant>
                             <PlaygroundVariant title="RadioGroup">
                                 <RadioGroup
-                                    aria-label="Plano"
+                                    aria-label={playgroundCopy.fields.plan}
                                     onValueChange={setSelectedPlan}
                                     value={selectedPlan}
                                 >
@@ -1191,7 +1325,7 @@ export default function CommonPlaygroundClient() {
                                             value="starter"
                                         />
                                         <Label htmlFor="plan-starter">
-                                            Inicial
+                                            {playgroundCopy.fields.starter}
                                         </Label>
                                     </div>
                                     <div className="flex items-center gap-2">
@@ -1207,13 +1341,13 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="HTML semântico: nome em font-medium, secundário em muted, status em Badge tonal, número alinhado à direita."
+                        description={playgroundCopy.table.description}
                         id="ds-table"
                         title="Table"
                     >
                         <Table<SampleMember>
                             columns={sampleColumns}
-                            dataSource={sampleMembers}
+                            dataSource={buildSampleMembers(playgroundCopy)}
                             onRefresh={noop}
                             pagination={false}
                             searchFields={["name", "email"]}
@@ -1221,7 +1355,7 @@ export default function CommonPlaygroundClient() {
                         <div className="grid gap-4 lg:grid-cols-2">
                             <div className="flex flex-col gap-2">
                                 <p className="font-medium text-muted-foreground text-xs">
-                                    Carregando
+                                    {playgroundCopy.container.loading}
                                 </p>
                                 <Table<SampleMember>
                                     columns={sampleColumns}
@@ -1232,14 +1366,14 @@ export default function CommonPlaygroundClient() {
                             </div>
                             <div className="flex flex-col gap-2">
                                 <p className="font-medium text-muted-foreground text-xs">
-                                    Vazio
+                                    {playgroundCopy.table.empty}
                                 </p>
                                 <Table<SampleMember>
                                     columns={sampleColumns}
                                     dataSource={[]}
                                     locale={{
                                         emptyText:
-                                            "Nenhum membro ainda. Convide a primeira pessoa.",
+                                            playgroundCopy.table.emptyText,
                                     }}
                                     pagination={false}
                                 />
@@ -1248,7 +1382,7 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Toast via useAlert (Sonner), alerta em linha, progresso, esqueleto e estado vazio."
+                        description={playgroundCopy.feedback.description}
                         id="ds-feedback"
                         title="Feedback"
                     >
@@ -1256,45 +1390,52 @@ export default function CommonPlaygroundClient() {
                             <PlaygroundVariant title="Toast">
                                 <Button
                                     onClick={() =>
-                                        successAlert("Alterações salvas.")
-                                    }
-                                    size="sm"
-                                    type="button"
-                                    variant="outline"
-                                >
-                                    Sucesso
-                                </Button>
-                                <Button
-                                    onClick={() =>
-                                        infoAlert("Convite reenviado.")
-                                    }
-                                    size="sm"
-                                    type="button"
-                                    variant="outline"
-                                >
-                                    Informação
-                                </Button>
-                                <Button
-                                    onClick={() =>
-                                        warningAlert("O convite expira amanhã.")
-                                    }
-                                    size="sm"
-                                    type="button"
-                                    variant="outline"
-                                >
-                                    Atenção
-                                </Button>
-                                <Button
-                                    onClick={() =>
-                                        errorAlert(
-                                            "Não foi possível salvar. Tente de novo."
+                                        successAlert(
+                                            playgroundCopy.feedback.saved
                                         )
                                     }
                                     size="sm"
                                     type="button"
                                     variant="outline"
                                 >
-                                    Erro
+                                    {playgroundCopy.feedback.success}
+                                </Button>
+                                <Button
+                                    onClick={() =>
+                                        infoAlert(
+                                            playgroundCopy.feedback.inviteResent
+                                        )
+                                    }
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    {playgroundCopy.feedback.info}
+                                </Button>
+                                <Button
+                                    onClick={() =>
+                                        warningAlert(
+                                            playgroundCopy.feedback
+                                                .inviteExpires
+                                        )
+                                    }
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    {playgroundCopy.feedback.warning}
+                                </Button>
+                                <Button
+                                    onClick={() =>
+                                        errorAlert(
+                                            playgroundCopy.feedback.saveFailed
+                                        )
+                                    }
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    {playgroundCopy.feedback.error}
                                 </Button>
                             </PlaygroundVariant>
                             <PlaygroundVariant
@@ -1304,35 +1445,61 @@ export default function CommonPlaygroundClient() {
                                 <Alert>
                                     <BellIcon />
                                     <AlertTitle>
-                                        Pagamento em análise
+                                        {
+                                            playgroundCopy.feedback
+                                                .paymentReviewTitle
+                                        }
                                     </AlertTitle>
                                     <AlertDescription>
-                                        A assinatura aparece aqui assim que o
-                                        pagamento for confirmado.
+                                        {
+                                            playgroundCopy.feedback
+                                                .paymentReviewDescription
+                                        }
                                     </AlertDescription>
                                 </Alert>
                                 <Alert variant="destructive">
                                     <CreditCardIcon />
-                                    <AlertTitle>Pagamento recusado</AlertTitle>
+                                    <AlertTitle>
+                                        {
+                                            playgroundCopy.feedback
+                                                .paymentDeclinedTitle
+                                        }
+                                    </AlertTitle>
                                     <AlertDescription>
-                                        Atualize o cartão para manter a
-                                        assinatura.
+                                        {
+                                            playgroundCopy.feedback
+                                                .paymentDeclinedDescription
+                                        }
                                     </AlertDescription>
                                 </Alert>
                             </PlaygroundVariant>
                             <PlaygroundVariant title="Progress">
                                 <div className="grid w-full gap-3">
                                     <Progress
-                                        aria-label="Envio em 20%"
-                                        value={20}
+                                        aria-label={playgroundCopy.feedback.uploadProgress.replace(
+                                            "{percent}",
+                                            formatPercent(
+                                                SAMPLE_UPLOAD_PROGRESS.started
+                                            )
+                                        )}
+                                        value={SAMPLE_UPLOAD_PROGRESS.started}
                                     />
                                     <Progress
-                                        aria-label="Envio em 66%"
-                                        value={66}
+                                        aria-label={playgroundCopy.feedback.uploadProgress.replace(
+                                            "{percent}",
+                                            formatPercent(
+                                                SAMPLE_UPLOAD_PROGRESS.halfway
+                                            )
+                                        )}
+                                        value={SAMPLE_UPLOAD_PROGRESS.halfway}
                                     />
                                 </div>
                             </PlaygroundVariant>
-                            <PlaygroundVariant title="Skeleton e Spinner">
+                            <PlaygroundVariant
+                                title={
+                                    playgroundCopy.feedback.skeletonAndSpinner
+                                }
+                            >
                                 <div className="flex w-full items-center gap-3">
                                     <Skeleton className="size-10 rounded-full" />
                                     <div className="flex flex-1 flex-col gap-2">
@@ -1348,15 +1515,22 @@ export default function CommonPlaygroundClient() {
                                         <EmptyMedia variant="icon">
                                             <BoxIcon />
                                         </EmptyMedia>
-                                        <EmptyTitle>Nenhum registro</EmptyTitle>
+                                        <EmptyTitle>
+                                            {playgroundCopy.feedback.emptyTitle}
+                                        </EmptyTitle>
                                         <EmptyDescription>
-                                            Crie o primeiro registro para vê-lo
-                                            aqui.
+                                            {
+                                                playgroundCopy.feedback
+                                                    .emptyDescription
+                                            }
                                         </EmptyDescription>
                                     </EmptyHeader>
                                     <EmptyContent>
                                         <Button size="sm" type="button">
-                                            Criar registro
+                                            {
+                                                playgroundCopy.feedback
+                                                    .emptyAction
+                                            }
                                         </Button>
                                     </EmptyContent>
                                 </Empty>
@@ -1365,9 +1539,9 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Menus e dicas nascem do gatilho."
+                        description={playgroundCopy.overlays.description}
                         id="ds-overlays"
-                        title="Sobreposições"
+                        title={playgroundCopy.overlays.title}
                     >
                         <PlaygroundVariants>
                             <PlaygroundVariant title="Tooltip">
@@ -1378,11 +1552,11 @@ export default function CommonPlaygroundClient() {
                                                 type="button"
                                                 variant="outline"
                                             >
-                                                Passe o mouse
+                                                {playgroundCopy.overlays.hover}
                                             </Button>
                                         </TooltipTrigger>
                                         <TooltipContent>
-                                            Conteúdo da dica
+                                            {playgroundCopy.overlays.tooltip}
                                         </TooltipContent>
                                     </Tooltip>
                                 </TooltipProvider>
@@ -1398,7 +1572,8 @@ export default function CommonPlaygroundClient() {
                                                 />
                                             ),
                                             key: "approve",
-                                            label: "Aprovar",
+                                            label: playgroundCopy.overlays
+                                                .approve,
                                         },
                                     ]}
                                     onDelete={noop}
@@ -1409,9 +1584,9 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Abas, acordeão e conteúdo recolhível."
+                        description={playgroundCopy.disclosure.description}
                         id="ds-disclosure"
-                        title="Abas e expansão"
+                        title={playgroundCopy.disclosure.title}
                     >
                         <PlaygroundVariants>
                             <PlaygroundVariant
@@ -1424,28 +1599,37 @@ export default function CommonPlaygroundClient() {
                                 >
                                     <TabsList>
                                         <TabsTrigger value="overview">
-                                            Visão geral
+                                            {playgroundCopy.disclosure.overview}
                                         </TabsTrigger>
                                         <TabsTrigger value="details">
-                                            Detalhes
+                                            {playgroundCopy.disclosure.details}
                                         </TabsTrigger>
                                         <TabsTrigger value="billing">
-                                            Cobrança
+                                            {playgroundCopy.disclosure.billing}
                                         </TabsTrigger>
                                     </TabsList>
                                     <TabsContent value="overview">
                                         <p className="text-sm">
-                                            Conteúdo da visão geral.
+                                            {
+                                                playgroundCopy.disclosure
+                                                    .overviewContent
+                                            }
                                         </p>
                                     </TabsContent>
                                     <TabsContent value="details">
                                         <p className="text-sm">
-                                            Conteúdo dos detalhes.
+                                            {
+                                                playgroundCopy.disclosure
+                                                    .detailsContent
+                                            }
                                         </p>
                                     </TabsContent>
                                     <TabsContent value="billing">
                                         <p className="text-sm">
-                                            Conteúdo da cobrança.
+                                            {
+                                                playgroundCopy.disclosure
+                                                    .billingContent
+                                            }
                                         </p>
                                     </TabsContent>
                                 </Tabs>
@@ -1461,18 +1645,27 @@ export default function CommonPlaygroundClient() {
                                 >
                                     <AccordionItem value="item-1">
                                         <AccordionTrigger>
-                                            O que é isto?
+                                            {playgroundCopy.disclosure.whatIsIt}
                                         </AccordionTrigger>
                                         <AccordionContent>
-                                            Um acordeão de exemplo.
+                                            {
+                                                playgroundCopy.disclosure
+                                                    .whatIsItAnswer
+                                            }
                                         </AccordionContent>
                                     </AccordionItem>
                                     <AccordionItem value="item-2">
                                         <AccordionTrigger>
-                                            Dá para personalizar?
+                                            {
+                                                playgroundCopy.disclosure
+                                                    .customizable
+                                            }
                                         </AccordionTrigger>
                                         <AccordionContent>
-                                            Sim, cada item é independente.
+                                            {
+                                                playgroundCopy.disclosure
+                                                    .customizableAnswer
+                                            }
                                         </AccordionContent>
                                     </AccordionItem>
                                 </Accordion>
@@ -1481,11 +1674,14 @@ export default function CommonPlaygroundClient() {
                                 <Collapsible className="w-full">
                                     <CollapsibleTrigger asChild>
                                         <Button type="button" variant="outline">
-                                            Mostrar mais
+                                            {playgroundCopy.disclosure.showMore}
                                         </Button>
                                     </CollapsibleTrigger>
                                     <CollapsibleContent className="pt-3 text-sm">
-                                        Conteúdo recolhível de exemplo.
+                                        {
+                                            playgroundCopy.disclosure
+                                                .collapsibleContent
+                                        }
                                     </CollapsibleContent>
                                 </Collapsible>
                             </PlaygroundVariant>
@@ -1493,9 +1689,9 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Atalho de teclado, avatar, grupo de botões e alternância."
+                        description={playgroundCopy.misc.description}
                         id="ds-misc"
-                        title="Outros"
+                        title={playgroundCopy.misc.title}
                     >
                         <PlaygroundVariants>
                             <PlaygroundVariant title="Kbd">
@@ -1524,40 +1720,50 @@ export default function CommonPlaygroundClient() {
                                         type="button"
                                         variant="outline"
                                     >
-                                        Anterior
+                                        {playgroundCopy.misc.previous}
                                     </Button>
                                     <ButtonGroupSeparator />
-                                    <ButtonGroupText>Página 1</ButtonGroupText>
+                                    <ButtonGroupText>
+                                        {playgroundCopy.misc.page.replace(
+                                            "{number}",
+                                            formatNumber(1)
+                                        )}
+                                    </ButtonGroupText>
                                     <ButtonGroupSeparator />
                                     <Button
                                         size="sm"
                                         type="button"
                                         variant="outline"
                                     >
-                                        Próxima
+                                        {playgroundCopy.misc.next}
                                     </Button>
                                 </ButtonGroup>
                             </PlaygroundVariant>
                             <PlaygroundVariant title="Toggle">
-                                <Toggle aria-label="Negrito">Padrão</Toggle>
-                                <Toggle aria-label="Itálico" variant="outline">
-                                    Contorno
+                                <Toggle aria-label={playgroundCopy.misc.bold}>
+                                    {playgroundCopy.variants.default}
                                 </Toggle>
                                 <Toggle
-                                    aria-label="Pequeno"
+                                    aria-label={playgroundCopy.misc.italic}
+                                    variant="outline"
+                                >
+                                    {playgroundCopy.button.outline}
+                                </Toggle>
+                                <Toggle
+                                    aria-label={playgroundCopy.variants.small}
                                     size="sm"
                                     variant="outline"
                                 >
-                                    Pequeno
+                                    {playgroundCopy.variants.small}
                                 </Toggle>
                             </PlaygroundVariant>
                         </PlaygroundVariants>
                     </PlaygroundSection>
 
                     <PlaygroundSection
-                        description="Exports de packages/design-system/components/ui."
+                        description={playgroundCopy.catalog.description}
                         id="ds-catalog"
-                        title="Catálogo"
+                        title={playgroundCopy.catalog.title}
                     >
                         <ul className="flex flex-wrap gap-2">
                             {designSystemComponents.map((componentName) => (
