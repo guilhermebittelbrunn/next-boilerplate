@@ -4,7 +4,6 @@ import {
     CardDescription,
     CardFooter,
     CardHeader,
-    CardTitle,
 } from "@repo/design-system/components/ui/card";
 import { cn } from "@repo/design-system/lib/utils";
 import { getDictionary } from "@repo/internationalization/server";
@@ -22,9 +21,9 @@ export async function NotFoundPage() {
             <Card className="w-full max-w-md border-border/80 shadow-sm">
                 <CardHeader className="items-center space-y-4 py-10 text-center">
                     <div className="space-y-2">
-                        <CardTitle className="font-semibold text-xl tracking-tight">
+                        <h1 className="text-balance font-semibold text-xl leading-tight tracking-tight">
                             {notFoundCopy.title}
-                        </CardTitle>
+                        </h1>
                         <CardDescription className="text-base leading-relaxed">
                             {notFoundCopy.description}
                         </CardDescription>

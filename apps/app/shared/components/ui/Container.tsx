@@ -18,6 +18,8 @@ type ContainerProps = {
     className?: string;
     loading?: boolean;
     loadError?: string | null;
+    onRetry?: () => void;
+    retrying?: boolean;
     footer?: React.ReactNode;
     showGoBack?: boolean;
     contentOnly?: boolean;
@@ -87,6 +89,8 @@ export const Container = ({
     className,
     loading,
     loadError,
+    onRetry,
+    retrying,
     footer,
     showGoBack,
     contentOnly = false,
@@ -120,15 +124,22 @@ export const Container = ({
         }
 
         if (loadError) {
+            const errorBody = (
+                <LoadErrorState
+                    message={loadError}
+                    onRetry={onRetry}
+                    retrying={retrying}
+                />
+            );
             if (contentOnly) {
                 return contentOnlyLayout({
-                    body: <LoadErrorState message={loadError} />,
+                    body: errorBody,
                     showGoBack,
                     ...parts,
                 });
             }
             return defaultLayout({
-                body: <LoadErrorState message={loadError} />,
+                body: errorBody,
                 footer,
                 showGoBack,
                 ...parts,

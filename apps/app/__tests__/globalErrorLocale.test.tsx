@@ -84,6 +84,10 @@ describe("global error screen", () => {
         expect(html).toContain(`lang="${locale}"`);
         expect(html).toContain(copy.title);
         expect(html).toContain(copy.retry);
+        expect(html).toContain(copy.description);
+        expect(html).toContain(`href="/${locale}"`);
+        expect(html).toContain(copy.goHome);
+        expect(html).toContain("min-h-dvh");
     });
 
     it("falls back to the default locale without a cookie", () => {
