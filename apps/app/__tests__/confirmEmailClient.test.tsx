@@ -76,9 +76,12 @@ vi.mock("@repo/auth/client", () => ({
     reloadCurrentUser: () => reloadCurrentUserMock(),
 }));
 
-vi.mock("@repo/auth/provider", () => ({
-    default: () => ({ signOut: { mutate: signOutMock, isPending: false } }),
-}));
+vi.mock("@repo/auth/provider", () => {
+    const useAuthMock = () => ({
+        signOut: { mutate: signOutMock, isPending: false },
+    });
+    return { default: useAuthMock, useAuthActions: useAuthMock };
+});
 
 vi.mock("@repo/design-system/hooks/useAlert", () => ({
     default: () => ({
@@ -89,6 +92,8 @@ vi.mock("@repo/design-system/hooks/useAlert", () => ({
 
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
+    useParams: () => ({ locale: "pt-br" }),
+    usePathname: () => "/pt-br/confirm-email",
 }));
 
 const { ConfirmEmailClient } = await import(

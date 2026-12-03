@@ -16,6 +16,7 @@ import type { AccountDTO } from "@repo/sdk/src/types";
 import { usePathname, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useId } from "react";
 import { ImpersonationReadOnlyNotice } from "@/shared/components/ui/ImpersonationReadOnlyNotice";
+import { useUnsavedChangesContext } from "@/shared/providers/UnsavedChangesProvider";
 import { AccountBillingPanel } from "./AccountBillingPanel";
 import { AccountPreferencesForm } from "./AccountPreferencesForm";
 import { AccountPrivacyPanel } from "./AccountPrivacyPanel";
@@ -58,6 +59,7 @@ export function AccountTabs({ account, area = "common" }: AccountTabsProps) {
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const sectionSelectId = useId();
+    const unsavedChanges = useUnsavedChangesContext();
     const accountCopy = dictionary.apps.app.pages.common.account;
     const isAdminArea = area === "admin";
     const tabValues = isAdminArea ? adminAccountTabValues : accountTabValues;
@@ -74,15 +76,18 @@ export function AccountTabs({ account, area = "common" }: AccountTabsProps) {
     // Next keeps useSearchParams in sync with the History API, so the section follows
     // the URL without a router navigation re-rendering the page on the server.
     const selectTab = (value: string) => {
-        window.history.replaceState(
-            null,
-            "",
-            accountTabHref(
-                pathname,
-                searchParams,
-                resolveAccountTab(value, tabValues)
-            )
+        const href = accountTabHref(
+            pathname,
+            searchParams,
+            resolveAccountTab(value, tabValues)
         );
+        // Switching sections unmounts the open form, so a dirty one goes through the
+        // same confirmation as leaving the page.
+        if (unsavedChanges?.isBlocking) {
+            unsavedChanges.requestNavigation(href);
+            return;
+        }
+        window.history.replaceState(null, "", href);
     };
 
     useEffect(() => {

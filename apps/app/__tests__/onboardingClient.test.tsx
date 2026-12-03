@@ -50,6 +50,8 @@ vi.mock("next/navigation", () => ({
         push: vi.fn(),
         back: vi.fn(),
     }),
+    usePathname: () => "/pt-br/onboarding",
+    useParams: () => ({ locale: "pt-br" }),
 }));
 
 vi.mock("@repo/design-system/hooks/useAlert", () => ({
@@ -197,6 +199,33 @@ describe("OnboardingClient", () => {
             advanceOnboardingMock.mock.invocationCallOrder[0]
         );
         expect(replaceMock).not.toHaveBeenCalled();
+    });
+
+    it("moves focus to the title of the next step after advancing", async () => {
+        advanceOnboardingMock.mockResolvedValue({
+            step: "preferences",
+            completedAt: null,
+        });
+        renderClient("profile");
+
+        expect(document.activeElement?.tagName).not.toBe("H2");
+
+        fireEvent.change(
+            screen.getByLabelText(onboardingCopy.steps.profile.displayName, {
+                exact: false,
+            }),
+            { target: { value: "Ana" } }
+        );
+        fireEvent.click(buttonNamed(onboardingCopy.actions.next));
+
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                screen.getByRole("heading", {
+                    level: 2,
+                    name: onboardingCopy.steps.preferences.title,
+                })
+            )
+        );
     });
 
     it("skips the optional step without touching the account and goes to the destination", async () => {

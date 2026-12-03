@@ -23,6 +23,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Container } from "@/shared/components/ui/Container";
 import { Header } from "@/shared/components/ui/Header";
+import { ImpersonationReadOnlyNotice } from "@/shared/components/ui/ImpersonationReadOnlyNotice";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { MetricStrip } from "@/shared/components/ui/MetricStrip";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
@@ -209,6 +210,7 @@ export function CommonHomeClient() {
                 }
             >
                 <div className="flex w-full flex-col gap-6">
+                    <ImpersonationReadOnlyNotice />
                     {renderContent()}
                 </div>
             </Container>

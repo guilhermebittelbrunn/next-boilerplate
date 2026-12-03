@@ -72,6 +72,7 @@ export function AccountRecoveryCodes({
             <div className="flex items-start gap-2">
                 <Checkbox
                     checked={acknowledged}
+                    className="hit-area"
                     id={acknowledgeId}
                     onCheckedChange={(checked) =>
                         setAcknowledged(checked === true)

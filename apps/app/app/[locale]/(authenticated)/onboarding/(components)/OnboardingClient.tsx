@@ -11,8 +11,10 @@ import {
 import { setCookie } from "@repo/shared/utils";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Container } from "@/shared/components/ui/Container";
 import { FormSkeleton } from "@/shared/components/ui/FormSkeleton";
+import { PreferenceControls } from "@/shared/components/ui/PreferenceControls";
 import { useMyAccount } from "@/shared/hooks/useMyAccount";
 import {
     onboardingStepIndex,
@@ -41,12 +43,19 @@ export function OnboardingClient({
     const { dictionary, locale } = getDictionary();
     const onboardingCopy = dictionary.apps.app.pages.onboarding;
     const router = useRouter();
-    const { data: account, isLoading, isError } = useMyAccount();
+    const {
+        data: account,
+        isLoading,
+        isError,
+        isFetching,
+        refetch,
+    } = useMyAccount();
     const [step, setStep] = useState<OnboardingStepId>(initialStep);
     const { advanceOnboardingMutation } = useOnboardingMutations({
         onConflict: () => setStep(initialStep),
     });
     const inFlightRef = useRef(false);
+    const stepTitleRef = useRef<HTMLHeadingElement>(null);
 
     const stepIndex = onboardingStepIndex(step);
     const totalSteps = ONBOARDING_STEPS.length;
@@ -85,7 +94,10 @@ export function OnboardingClient({
                     return;
                 }
                 inFlightRef.current = false;
-                setStep(state.step);
+                // The step form unmounts under the focused button; moving focus to the
+                // new title keeps keyboard users in place and has it announced.
+                flushSync(() => setStep(state.step));
+                stepTitleRef.current?.focus();
             },
             onError: () => {
                 inFlightRef.current = false;
@@ -143,13 +155,16 @@ export function OnboardingClient({
     return (
         <main className="flex min-h-dvh w-full items-center justify-center bg-background px-4 py-10 sm:px-8">
             <div className="flex w-full max-w-[440px] flex-col gap-6">
-                <header className="flex flex-col gap-1">
-                    <h1 className="text-balance font-semibold text-base tracking-tight">
-                        {onboardingCopy.title}
-                    </h1>
-                    <p className="text-muted-foreground text-sm">
-                        {onboardingCopy.subtitle}
-                    </p>
+                <header className="flex items-start justify-between gap-4">
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <h1 className="text-balance font-semibold text-base tracking-tight">
+                            {onboardingCopy.title}
+                        </h1>
+                        <p className="text-muted-foreground text-sm">
+                            {onboardingCopy.subtitle}
+                        </p>
+                    </div>
+                    <PreferenceControls />
                 </header>
                 <Card className="gap-6 p-6 sm:p-8">
                     <div className="flex flex-col gap-2">
@@ -168,7 +183,11 @@ export function OnboardingClient({
                         />
                     </div>
                     <div className="flex flex-col gap-2">
-                        <h2 className="text-balance font-semibold text-xl tracking-tight">
+                        <h2
+                            className="text-balance font-semibold text-xl tracking-tight"
+                            ref={stepTitleRef}
+                            tabIndex={-1}
+                        >
                             {stepCopy.title}
                         </h2>
                         <p className="text-pretty text-muted-foreground text-sm">
@@ -180,6 +199,8 @@ export function OnboardingClient({
                             className="p-0"
                             contentOnly
                             loadError={onboardingCopy.loadError}
+                            onRetry={() => refetch()}
+                            retrying={isFetching}
                         />
                     ) : (
                         renderStep()
