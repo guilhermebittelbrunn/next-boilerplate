@@ -24,6 +24,9 @@ export const invitationTranslations = {
         invalidTitle: "Este convite não vale mais",
         invalidBody:
             "O link pode ter sido revogado, já ter sido usado ou estar incompleto. Peça um convite novo a quem convidou você.",
+        loadErrorTitle: "Não foi possível carregar o convite",
+        loadErrorBody:
+            "Verifique a sua conexão e tente de novo. O convite continua valendo.",
         expiredTitle: "Este convite expirou",
         expiredBody: "Peça um convite novo a quem convidou você.",
         goToSignIn: "Ir para a tela de entrada",
@@ -53,6 +56,9 @@ export const invitationTranslations = {
         invalidTitle: "This invitation is no longer valid",
         invalidBody:
             "The link may have been revoked, already used or cut short. Ask whoever invited you for a new one.",
+        loadErrorTitle: "Could not load the invitation",
+        loadErrorBody:
+            "Check your connection and try again. The invitation is still valid.",
         expiredTitle: "This invitation has expired",
         expiredBody: "Ask whoever invited you for a new one.",
         goToSignIn: "Go to sign in",
@@ -82,6 +88,9 @@ export const invitationTranslations = {
         invalidTitle: "Esta invitación ya no es válida",
         invalidBody:
             "Es posible que el enlace se haya revocado, ya se haya usado o esté incompleto. Pide una nueva a quien te invitó.",
+        loadErrorTitle: "No se pudo cargar la invitación",
+        loadErrorBody:
+            "Revisa tu conexión e inténtalo de nuevo. La invitación sigue vigente.",
         expiredTitle: "Esta invitación venció",
         expiredBody: "Pide una nueva a quien te invitó.",
         goToSignIn: "Ir a iniciar sesión",
