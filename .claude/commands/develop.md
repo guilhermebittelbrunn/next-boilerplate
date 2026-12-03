@@ -48,6 +48,10 @@ Invoque o subagent **`desenvolvedor`** (Agent tool, `subagent_type: "desenvolved
   (guard + Zod + repo/mapper) → `apps/app`/`apps/web` (hooks, formulário, tabela, prefetch RSC) →
   `packages/internationalization` (chaves nos 3 idiomas + `apiErrors`);
 - usar as skills do repo quando couber (`/new-crud`, `/new-api-route`, `/i18n-sync`, `/write-tests`);
+- trabalhar com a skill **`ponytail`** (nível `full`): menor mudança completa, reaproveitando o que o
+  repo já tem; atalho deliberado vai para "Atalhos deliberados" no handoff, nunca como comentário;
+- em tela ou componente **novo**, passar pela **`hallmark`** com `docs/DESIGN.md` como sistema travado
+  e rodar o `sloplint` estático nos `.tsx` tocados (sem `--render`);
 - rodar `pnpm --filter <app> typecheck`, `pnpm check` e, se tocou i18n ou adicionou `error.code`,
   `pnpm --filter @repo/internationalization test`;
 - fazer no máximo um **smoke local** para se desbloquear: abrir o que acabou de escrever e saber se dá

@@ -44,10 +44,16 @@ então só a metade da conversa se aplica:
 4. **Raio de impacto**: para cada símbolo público alterado (DTO/tipo do SDK, action, rota, `error.code`,
    chave de i18n, prop de componente do design system), busque os usos com `rg`. Mudança em
    `packages/sdk` ou `packages/design-system` atinge **todos** os apps — liste os consumidores.
-5. Rode `pnpm check` se ajudar a flagrar Biome/Ultracite (**não** aplique `fix`). Se o diff tocou i18n,
+5. **Segurança**: carregue a skill `security-audit` em modo de orientação (revisão focada no diff, sem
+   a auditoria completa, sem criar diretório e sem executar código do alvo) e passe pelas fronteiras de
+   confiança que o diff toca: rotas da `apps/api`, regras do Firestore/Storage, auth, webhook, upload,
+   dado pessoal. **Diff de UI**: `web-design-guidelines` e `vercel-react-best-practices` nos arquivos
+   tocados, e o `sloplint` estático do `hallmark` nos `.tsx`. **Diff com movimento**: `review-animations` (não carrega pela Skill tool: leia `.claude/skills/review-animations/SKILL.md` e siga)
+   e `animation-performance`. **Diff na `apps/web`**: `seo-audit` e `ai-seo` nas páginas públicas.
+6. Rode `pnpm check` se ajudar a flagrar Biome/Ultracite (**não** aplique `fix`). Se o diff tocou i18n,
    rode `pnpm --filter @repo/internationalization test` (paridade dos 3 idiomas) — é o esquecimento mais
    comum.
-6. Reporte no formato da seção 8 do checklist, agrupando por severidade e **citando `arquivo:linha`** + a
+7. Reporte no formato da seção 8 do checklist, agrupando por severidade e **citando `arquivo:linha`** + a
    regra violada.
 
 ## O que não fecha por leitura vira "Verificar no `/test`"

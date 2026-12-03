@@ -33,11 +33,11 @@ Documentação de produto/infra: [`ARCHITECTURE.md`](ARCHITECTURE.md) · [`SETUP
 
 | Agent | Papel |
 |-------|-------|
-| `estrategista-produto` | Descobre e especifica o que vale construir → `specs/features/<id>.md` + `specs/BACKLOG.md`. |
-| `planejador-tarefa` | Analisa e planeja (PO + Tech Lead) → `analyze/plan.md`. |
-| `desenvolvedor` | Implementa o slice vertical → `develop/handoff.md`. |
-| `revisor-codigo` | Revisa e corrige o diff por **leitura** + gates estáticos, **dono da branch**, propõe os commits → `review/review.md`. Não executa o produto. |
-| `analista-qa` | Roda/cria testes, critérios de aceite e e2e → `test/`. **Único agent que executa o produto** (app, `agent-browser`, screenshot, suíte). |
+| `estrategista-produto` | Descobre e especifica o que vale construir → `specs/features/<id>.md` + `specs/BACKLOG.md`. Skills: `market-research`, `spec-audit`. |
+| `planejador-tarefa` | Analisa e planeja (PO + Tech Lead) → `analyze/plan.md`. Skills: `brainstorming`, `frontend-design`, `ui-ux-pro-max`, `design-taste-frontend-v1`, `thinkui`, `find-animation-opportunities`, `pick-ui-library`, `ask-sonner`; marca o que é tela nova (`hallmark`) e o que o `/test` audita (`impeccable`). |
+| `desenvolvedor` | Implementa o slice vertical → `develop/handoff.md`. Skills: `ponytail` (sempre), `new-crud`, `new-api-route`, `i18n-sync`, `write-tests`, `payments-flow`; em UI, todas as skills de design por gatilho (mapa na seção 1 de [`DESIGN.md`](DESIGN.md)) e `vercel-react-best-practices`; na `apps/web`, `copywriting`, `seo-audit`, `ai-seo`. |
+| `revisor-codigo` | Revisa e corrige o diff por **leitura** + gates estáticos, **dono da branch**, propõe os commits → `review/review.md`. Não executa o produto. Skills: `/code-review`, `security-audit` (orientação), `/security-review` em auth/pagamento/dados; em UI, `web-design-guidelines`, `vercel-react-best-practices` e o `sloplint` da `hallmark`; com movimento, `review-animations`, `animation-performance`, `remove-animations`; na landing, `seo-audit`, `ai-seo`, `copywriting`. |
+| `analista-qa` | Roda/cria testes, critérios de aceite e e2e → `test/`. **Único agent que executa o produto** (app, `agent-browser`, screenshot, suíte). Skills: `write-tests`, `agent-browser`, `impeccable` (`audit`/`critique`), `sloplint` renderizado, `mobile-native`, `animation-performance`, `review-animations`, `break-ui` como lista de casos; na landing, `seo-audit`, `ai-seo`. |
 | `observador-tarefa` | Observação final em linguagem de negócio → `observacao.md`. |
 | `mediador-pr` | Triagem de comentários de PR → `pr-review/pr-<n>.md`. |
 | `code-reviewer` | Revisão **read-only** avulsa ("revise o diff"), sem tocar em arquivos nem em branch. |
@@ -154,6 +154,39 @@ que esse material é decisão de produto, remova a linha para versioná-lo junto
 Para atualizar uma delas, baixe a versão nova num diretório temporário, leia o diff (principalmente
 scripts e hooks), copie por cima da pasta em `.claude/skills/` e atualize a linha da tabela.
 
+### Baixadas da comunidade (pipeline)
+
+Quatro skills que entram em etapas fixas do pipeline. Copiadas para `.claude/skills/` com a licença
+ao lado, sem os hooks e plugins que os repositórios de origem também distribuem. Os scripts foram lidos
+antes de entrar; a seção de cada uma diz o que eles acessam.
+
+| Skill | Etapa | Origem | Versão copiada | Licença |
+|-------|-------|--------|----------------|---------|
+| `hallmark` | `/develop`, tela ou componente novo | [Nutlope/hallmark](https://github.com/Nutlope/hallmark) `skills/hallmark` | commit `04977e1` (2026-11-11), v2.0.0 | MIT |
+| `ponytail` | `/develop`, sempre | [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) `skills/ponytail` | commit `ebd8654` (2026-11-22), v5.3.3 | MIT |
+| `impeccable` | `/test`, na passada de browser | [pbakaus/impeccable](https://github.com/pbakaus/impeccable) `.claude/skills/impeccable` | commit `6caf036` (2026-12-02), v4.13.1, motor 0.1.35 | Apache-2.0 (com `NOTICE.md`) |
+| `security-audit` | `/review` (orientação) e `/deliver` (completa) | [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) `skills/security-audit` | commit `c1c8a8c` (2026-09-14) | MIT |
+
+- **`hallmark`** traz o `sloplint`, que lê `.tsx` sem subir nada (classes Tailwind, `cn`/`cva`). O
+  modo `--render`/`--url` abre browser e fica com o `/test`. Os scripts não acessam rede, com duas
+  exceções opcionais: `imagegen.mjs` chama a API da Together só com `TOGETHER_API_KEY` definida, e o
+  catálogo de fotos aponta para o Wikimedia. Neste repo ela não sorteia tema nem escreve `tokens.css`
+  ou carimbo (regras na seção 1 de [`DESIGN.md`](DESIGN.md)). O estado local dela (`/.hallmark/`) é
+  ignorado pelo git. Os 5 MB de imagens de tema ficaram porque o passo de sorteio olha para elas.
+- **`ponytail`** veio sem os hooks do plugin (o quadro de custo por tarefa e o webhook opcional) e sem
+  as sub-skills `-review`, `-audit`, `-debt`, `-gain` e `-help`: a revisão aqui segue o
+  [`review-checklist.md`](review-checklist.md), e o registro de atalho vai para o
+  `develop/handoff.md`, já que o comentário `shortcut:` que a skill propõe bate de frente com
+  [`code-comments.md`](../.claude/rules/code-comments.md).
+- **`impeccable`** roda por um lançador que, no primeiro uso, baixa o motor do GitHub Releases do
+  projeto para `~/.impeccable/` e confere o SHA-256 contra `scripts/engine-checksums.txt`. No
+  pipeline só entram `audit` e `critique`; `init`, `document`, `extract`, `hooks` e `live` gravam
+  `PRODUCT.md`, um `DESIGN.md` próprio, hooks ou configuração e ficam fora. `/.impeccable/` é ignorado.
+- **`security-audit`**: há dois repositórios com esse nome. Este é o da Cloudflare, genérico e com um
+  modo de orientação para revisão focada, que é o que o `/review` usa. O da Netresearch
+  (`netresearch/security-audit-skill`) é centrado em PHP/TYPO3 e ficou de fora. Os testes `.test.cjs`
+  não vieram; os validadores `validate-*.cjs` sim, porque o modo completo usa.
+
 > Para baixar mais skills da comunidade: rode `npx skills add <repo> --skill <nome>` e **mova a pasta
 > resultante de `.agents/skills/<nome>` para `.claude/skills/<nome>`** (é lá que o Claude Code descobre
 > skills do projeto).
@@ -168,7 +201,7 @@ vez**, no `/test`, pelo `analista-qa`.
 |-------|---------|------------------------|
 | `/develop` | smoke local, só para se desbloquear | nenhuma |
 | `/review` | `pnpm check` · `typecheck` · paridade de i18n | nenhuma |
-| `/test` | suíte Vitest **e** passada de browser com `agent-browser` | o **texto** do `test/report.md` |
+| `/test` | suíte Vitest **e** passada de browser com `agent-browser`, com o `/impeccable audit` das telas do diff | o **texto** do `test/report.md` |
 | CI | lint · typecheck · test · E2E (Playwright) · cobertura | log e artefatos do job |
 
 A suíte E2E do CI (`pnpm e2e`, Playwright, em `apps/e2e`) é outra coisa: rede de regressão dos fluxos

@@ -71,6 +71,8 @@ profunda) — não cole esse conteúdo no prompt. Peça para:
 - analisar o diff (antes/depois + **raio de impacto**, especialmente mudança em `packages/sdk` ou
   `packages/design-system`, que atinge todos os apps);
 - aplicar o checklist de [`docs/review-checklist.md`](../../docs/review-checklist.md);
+- passar a skill **`security-audit`** em modo de orientação (revisão focada no diff, nunca a auditoria
+  completa) pelas fronteiras de confiança que o diff toca; em diff de UI, `web-design-guidelines`;
 - **resolver a branch** (ele é o dono: cria a branch de feature se a atual for protegida, ou reutiliza a
   branch da feature);
 - aplicar correções dos problemas claros;

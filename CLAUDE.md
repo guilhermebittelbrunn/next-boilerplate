@@ -170,6 +170,10 @@ os artefatos do fluxo no código) e
 - **`agent-browser`** — automação de browser para **validar layouts e fluxos** (QA/dogfooding). Dono exclusivo é o `analista-qa`, no `/test` (ver regra de ouro 11).
 - **`brag-slim`** — vídeo de demonstração do produto (20 s, trilha própria, `ffmpeg`), baixado de [latent-spaces/brag](https://github.com/latent-spaces/brag) (MIT). Usado na parte 4 do `/deliver`, a partir das telas de `pnpm --filter e2e showcase` (só emulador). Saída em `brag-output/` (ignorado); entregáveis em `apps/web/public/showcase/`.
 - **`vercel-react-best-practices`** — guia de performance React/Next (auto-aciona ao escrever/refatorar componentes, data fetching, bundle).
+- **`ponytail`** — modo do `/develop`: a menor mudança que resolve a tarefa inteira, reaproveitando o que o repo já tem. Atalho deliberado vai para o handoff, não para comentário.
+- **`hallmark`** — criação de tela ou componente novo no `/develop`, com `docs/DESIGN.md` como sistema travado; o `sloplint` dela confere o `.tsx` sem subir app.
+- **`impeccable`** — `audit`/`critique` das telas do diff no `/test`, medidos com `agent-browser`. Só os comandos de leitura.
+- **`security-audit`** — revisão de segurança focada no diff, em modo de orientação, no `/review`. A auditoria completa só no `/deliver`, com confirmação.
 - **Skills de design** — o mapa de qual usar em cada etapa está na seção 1 de [`docs/DESIGN.md`](docs/DESIGN.md):
   - `anti-ui-slop` (Uizze) — roteiro para desenhar/redesenhar uma tela: propósito, contrato curto, estados, renderizar e olhar.
   - `thinkui` + `thinkui-anti-slop` — evidência de telas reais por MCP (pago, opcional) e o gate final de 6 perguntas.

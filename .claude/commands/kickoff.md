@@ -78,10 +78,15 @@ Grave as respostas **no `kickoff.json`** (nunca só nos `.md`, que são regenera
 
 ## Passo 2 — Design
 
-0. Antes do prompt de design, a marca precisa de posicionamento. Se `PRODUCT.md` não deixa claro para quem
-   é, o que promete e contra quem compete, sugira rodar as skills `founder-board`, `founder-competitors` e
-   `founder-brand` (nessa ordem; elas gravam em `founder/`) e trazer a promessa, a voz e o brief de cor e
-   tipo para o `kickoff.json`. Só sugere: quem decide rodar é a pessoa.
+0. Antes do prompt de design, a marca precisa de posicionamento. Sugira rodar o pacote `founder-*` nesta
+   ordem (todas gravam em `founder/`, ignorado pelo git): `founder-board` (a ideia se sustenta?),
+   `founder-competitors`, `founder-consumer` (painel de compradores e objeções), `founder-brand` (nome,
+   voz, promessa, brief de cor e tipo), `founder-pricing` e `founder-offer` (preço e oferta, que alimentam
+   os planos da Stripe), `founder-cfo` (custos e margem), `founder-marketing` (posicionamento e canais,
+   que alimentam a copy da landing), `founder-ops`, `founder-launch` (o teste barato com lista de espera ou
+   pré-venda e a contagem até abrir) e, por último, `founder-plan`, que junta tudo. Traga
+   para o `kickoff.json` a promessa, a voz, o brief de cor e tipo, os planos e o preço. Se `PRODUCT.md` já
+   responde uma etapa, pule a skill correspondente e diga qual. Só sugere: quem decide rodar é a pessoa.
 1. Se alguma tela não tem design anexado, mostre o caminho do `docs/product/DESIGN-PROMPT.md` e explique o
    ciclo: copiar o prompt (botão "Copiar prompt de design" na etapa Revisar), colar no Claude Design,
    exportar cada tela e arrastar para o quadro dela na etapa Telas. O formulário salva o arquivo e atualiza

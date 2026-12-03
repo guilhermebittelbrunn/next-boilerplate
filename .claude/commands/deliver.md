@@ -48,6 +48,10 @@ Regra em [`.claude/rules/writing-skills.md`](../rules/writing-skills.md).
    `firestore.rules` e `storage.rules`, pedindo revisão das seções de autorização, validação, erros e
    segredos do [`review-checklist.md`](../../docs/review-checklist.md). Em paralelo, rode a skill
    `/security-review` sobre o mesmo diff.
+   - **Auditoria completa com `security-audit`**: é o único ponto do fluxo em que o modo completo da
+     skill cabe, e só se o usuário confirmar (custa caro e roda seis fases). A saída vai para fora do
+     repositório (`~/security-audit-skill/<repo>/run-<N>`, o padrão da skill); os achados confirmados
+     entram na seção 1 do relatório. Sem confirmação, fique nos dois itens acima.
 3. Preencha a seção 1 do relatório. Este comando **não corrige código**: cada ❌ vira uma linha com o que
    corrigir. Correção pequena e óbvia pode ser feita na hora se o usuário pedir; o resto segue o pipeline
    (`/analyze` → `/develop` → `/review` → `/test`) e o `/deliver 1` roda de novo depois.
@@ -75,7 +79,12 @@ Regra em [`.claude/rules/writing-skills.md`](../rules/writing-skills.md).
    `pnpm --filter web build` e `pnpm lighthouse` contra o build de produção local, nunca contra `next dev`. A
    tabela de `apps/e2e/lighthouse-results/summary.md` vai para o relatório. Celular: `pnpm --filter e2e e2e
    --project=mobile` antes da passada com o `agent-browser`.
-3. Preencha a seção 3 do relatório com o que o `analista-qa` mediu.
+3. Auditoria de design do produto inteiro, além das telas da última feature: peça ao `analista-qa`
+   `/impeccable audit` em todas as telas do painel e da landing (notas por dimensão no relatório), o
+   `sloplint` do `hallmark` renderizado nas mesmas rotas e `seo-audit` e `ai-seo` na landing publicada.
+   Em paralelo, você roda `improve-animations` sobre `apps/app`, `apps/web` e
+   `packages/design-system` (só o relatório; correção segue o pipeline).
+4. Preencha a seção 3 do relatório com o que o `analista-qa` mediu.
 
 ## Passo 4 — Documentação (parte 4)
 
@@ -87,6 +96,9 @@ Regra em [`.claude/rules/writing-skills.md`](../rules/writing-skills.md).
    `showcase.gif`). Antes de dar o item por aprovado, peça a uma pessoa que assista ao vídeo inteiro
    conferindo as regras de conteúdo; até lá ele fica 🔒.
 3. Confira `PRE-PRODUCTION.md`, os `.env.example` e o mapa do `FORKING.md` (item 4.3).
+   - Sugira rodar de novo `founder-launch` (ou pela primeira vez, se o `/kickoff` pulou) para datar a
+     contagem até a abertura com o produto pronto, usando o vídeo do item 2 como peça de divulgação. Ela
+     lê o que já estiver em `founder/`. Só sugere.
 4. Preencha a seção 4 do relatório.
 
 ## Passo 5 — Políticas e conformidade legal (parte 5)
