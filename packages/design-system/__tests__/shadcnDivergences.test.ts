@@ -12,6 +12,8 @@ const PRESSABLE_WITH_RING = /\bpressable\b.*focus-visible:ring-\[3px\]/;
 const SWITCH_TRACK_MUTED = /data-\[state=unchecked\]:bg-muted-foreground\/\d+/;
 const CHECKBOX_BORDER_MUTED = /\bborder-muted-foreground\/\d+/;
 const COLLAPSE_TRANSITIONS = 4;
+const BUTTON_BASE_CLASS = /cva\(\s*"([^"]*)"/;
+const PRESSABLE = /\bpressable\b/;
 
 function source(file: string): string {
     return readFileSync(
@@ -186,5 +188,30 @@ describe("switch.tsx and checkbox.tsx", () => {
                 "`border-muted-foreground/70` (the --input border is 1.4:1 against the card)"
             )
         ).toMatch(CHECKBOX_BORDER_MUTED);
+    });
+});
+
+describe("button.tsx", () => {
+    const button = source("button.tsx");
+    const baseClass = button.match(BUTTON_BASE_CLASS)?.[1] ?? "";
+
+    it("keeps the contract press on every variant", () => {
+        expect(
+            baseClass,
+            restoreHint(
+                "button.tsx",
+                "`pressable` at the start of the cva base class"
+            )
+        ).toMatch(PRESSABLE);
+    });
+
+    it("publishes the variant so the global focus ring can skip the destructive one", () => {
+        expect(
+            button,
+            restoreHint(
+                "button.tsx",
+                "`data-variant={variant}` on the rendered element"
+            )
+        ).toContain("data-variant={variant}");
     });
 });
