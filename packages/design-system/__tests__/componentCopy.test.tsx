@@ -121,7 +121,7 @@ describe.each(locales)(
             const menu = await screen.findByRole("menu");
             expect(
                 within(menu)
-                    .getAllByRole("menuitem")
+                    .getAllByRole("menuitemradio")
                     .map((item) => item.textContent)
             ).toEqual([
                 copy.modeToggle.light,
