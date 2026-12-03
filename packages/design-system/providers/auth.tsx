@@ -10,6 +10,7 @@ export type AuthProviderWithAlertsProps = {
     children: ReactNode;
     resolveDefaultPostLoginPath?: AuthProviderProps["resolveDefaultPostLoginPath"];
     postLoginNavigation?: AuthProviderProps["postLoginNavigation"];
+    postLoginOrigin?: AuthProviderProps["postLoginOrigin"];
     secondFactorPath?: AuthProviderProps["secondFactorPath"];
 };
 
@@ -17,6 +18,7 @@ export function AuthProviderWithAlerts({
     children,
     resolveDefaultPostLoginPath,
     postLoginNavigation,
+    postLoginOrigin,
     secondFactorPath,
 }: AuthProviderWithAlertsProps) {
     const { errorAlert } = useAlert();
@@ -26,6 +28,7 @@ export function AuthProviderWithAlerts({
             getRedirectPath={getRedirectPath}
             onError={(error) => errorAlert(handleClientError(error))}
             postLoginNavigation={postLoginNavigation}
+            postLoginOrigin={postLoginOrigin}
             resolveDefaultPostLoginPath={resolveDefaultPostLoginPath}
             secondFactorPath={secondFactorPath}
         >
