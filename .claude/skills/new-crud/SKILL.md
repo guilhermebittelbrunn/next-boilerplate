@@ -32,7 +32,7 @@ Colocados em `apps/app/app/[locale]/(authenticated)/(<contexto>)/(pages)/<plural
 ## 4. UI no app
 Sob `(pages)/<plural>/`:
 - **Validação do form**: `(validations)/xFormSchema.ts` — schema Zod do formulário (com mensagens do dictionary quando fizer sentido) + `EntityFormValues`-equivalente.
-- **Campos**: `(components)/XFormFields.tsx` usando `HookFormInput/Textarea/Select/Switch/DateInput/RadioGroup` de `@repo/design-system/components/form/hookform`, envoltos em `FormContainer` (1 col mobile / 2 col md+).
+- **Campos**: `(components)/XFormFields.tsx` usando `HookFormInput/Textarea/Select/Switch/DateInput/RadioGroup`, cada um importado do próprio arquivo em `@repo/design-system/components/form/hookform/` (o barrel é reprovado pelo Biome nos apps), envoltos em `FormContainer` (1 col mobile / 2 col md+).
 - **Lista**: `(pages)/(home)/page.tsx` com o `Table` do design system (`searchFields`, `onRefresh`, `refreshLoading`). Coluna `enabled` = `Switch` controlado disparando o toggle. Miniaturas via `ResponsiveImage`.
 - **Criar/editar**: `(pages)/create/page.tsx` e `(pages)/edit/[id]/page.tsx` com `Container` (`contentOnly`, `loadError`), `FormContainer` e `Footer` **dentro** do `<form>`.
 - **Rotas/paths**: registre em `(authenticated)/(<contexto>)/paths.ts` e `routes.tsx`.
