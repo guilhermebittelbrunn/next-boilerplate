@@ -5,13 +5,15 @@ Os critérios vêm da seção 5 do `analyze/plan.md`, um bloco por lote. O `/tes
 Lighthouse). A marca na frente de cada título dá o status final:
 
 - `[x]` passou na parte 1, com o meio no fim do parágrafo;
-- `[x] ✅` passou na parte 2, medido no navegador; a linha "Parte 2" diz o valor e como foi obtido;
+- `[x] ✅` passou no navegador, na parte 2 ou no reteste da parte 3; a linha "Parte 2" ou "Parte 3" diz o valor e
+  como foi obtido;
 - `[ ] ❌` falhou na parte 2; a linha "Parte 2" traz o repro e o arquivo suspeito;
 - `[ ] 🔒` não verificado na parte 2, com o motivo (infraestrutura externa ou estado que não se produz sem editar
   código).
 
-Placar final: 17 critérios passaram na parte 1; dos 48 que dependiam de render, 40 passaram, 1 falhou e 7 ficaram
-sem verificação.
+Placar final: 17 critérios passaram na parte 1; dos 48 que dependiam de render, 41 passaram (o do
+sheet, que falhou na parte 2, passou na parte 3) e 7 ficaram sem verificação. A segunda rodada acrescentou 4
+critérios, todos medidos e aprovados na parte 3.
 
 O usuário dispensou o roteiro manual.
 
@@ -163,13 +165,17 @@ O usuário dispensou o roteiro manual.
   Parte 2: a busca do filtro de usuário em `/pt-br/admin/audit` tem nome acessível "Buscar...", igual ao placeholder. O
   menu de tema do painel marca "Sistema" com `checked=true` e os outros dois com `false`.
 
-- [ ] ❌ **Fechar do sheet com o anel do contrato**
+- [x] ✅ **Fechar do sheet com o anel do contrato**
   A 390 px, abrir a sidebar e dar Tab até o fechar mostra o anel de 3 px; pressionar encolhe.
   Parte 2: a 390 px a sidebar abre como sheet, mas o botão "Fechar" tem `display: none` (a classe `[&>button]:hidden`
   do `SheetContent` em `packages/design-system/components/ui/sidebar.tsx:215`, herdada do shadcn) e Tab circula entre
   os itens do menu sem chegar a ele. Não há outro `Sheet` no app. O anel do `sheet.tsx` existe na classe, mas não há
   tela onde medi-lo. Não é regressão do diff: o critério descreve uma superfície que não existe. Volta ao `/review`
   para decidir entre expor o fechar no sheet da sidebar ou reescrever o critério.
+  Parte 3: depois da correção, a 390 px em `/{locale}/entities`, Enter no gatilho abre o sheet e um Tab leva ao
+  fechar, com `:focus-visible` e anel de 3 px (`--ring` a 70 %): 3,19:1 contra o fundo da sidebar no claro e 4,46:1 no
+  escuro. Com o mouse pressionado, o botão fica em `scale(0.97)`. Enter fecha o sheet e o foco volta ao "Alternar barra
+  lateral". Medido em pt-br, en e es, nos dois temas.
 
 - [x] ✅ **Alvo de toque dos controles pequenos**
   A 390 px, com ponteiro grosso, a área clicável do switch das listas de entidades e de usuários tem pelo menos
@@ -189,6 +195,7 @@ O usuário dispensou o roteiro manual.
   Parte 2: trilho do switch desligado 3,16:1 no claro e 4,23:1 no escuro (em `main`, 1,44:1 e 1,31:1); borda do
   checkbox vazio 3,16:1 e 4,23:1. Borda dos campos de texto, só para a decisão 7: `Textarea` sobre o cartão 1,44:1
   (claro) e 1,43:1 (escuro); busca da tabela sobre o fundo 1,38:1 e 1,52:1.
+  Parte 3: com o `--input` escurecido, a borda dos campos passou a 3:1 (critério próprio em "Segunda rodada", abaixo).
 
 ## Lote 6: contexto de auth estável
 
@@ -441,6 +448,7 @@ O usuário dispensou o roteiro manual.
   idioma". O login depois da troca não cai no destino: com `NEXT_PUBLIC_APP_URL`, a landing faz
   `location.replace("/pt-br/account")` na própria origem e mostra a 404. Defeito registrado no `report.md`; o critério
   deste lote, que é sobre a query, continua de pé.
+  Parte 3: o login depois da troca para English cai em `http://localhost:3000/pt-br/account?tab=profile`, autenticado.
 
 - [x] **Menu da landing marca a página e fecha quando o foco sai**
   Em `/pricing`, o item "Preços" tem `aria-current="page"`. A 390 px, com o menu aberto, o foco que sai do último item
@@ -537,8 +545,54 @@ O usuário dispensou o roteiro manual.
   onboarding do painel; o cadastro em `/en/sign-up` cria `qa-ui-ux-design-review-web@example.com` e leva ao onboarding.
   Com sessão aberta, `/pt-br/sign-in` da landing manda para `http://localhost:3000/pt-br`. Quando a URL traz
   `?redirect=`, o destino não vai para o painel: ver o defeito no `report.md`.
+  Parte 3: o defeito do `?redirect=` está corrigido; ver "Login da landing com `redirect` chega ao painel" em "Segunda
+  rodada", abaixo.
 
 - [x] **Contato sem sessão**
   `/pt-br/contact` renderiza e envia sem `AuthProvider`; o campo de e-mail começa vazio. Meio:
   `contactFormSubmission.test.tsx` ("renders with the email empty and no auth provider mounted") e a rota `●` no
   build. O envio real com sessão aberta no painel é da parte 2.
+
+## Segunda rodada: defeitos do `/test`
+
+Critérios dos três itens que o usuário decidiu depois da parte 2 e do ajuste do `Select` pedido no `/review`. Todos
+medidos na parte 3, no navegador, contra o emulador.
+
+- [x] ✅ **Login da landing com `redirect` chega ao painel**
+  Com `NEXT_PUBLIC_APP_URL` definido na landing, entrar por `/{locale}/sign-in` sem `redirect` leva à home do painel
+  autenticado; com `?redirect=` saneado, leva a esse caminho na origem do painel, mesmo depois de trocar o idioma da
+  entrada. Um `redirect` que aponte para outro host (`//evil.com`, `https://evil.com`, `/\evil.com`) é descartado e o
+  login cai na home do painel, nunca fora dele. Meio: `postLoginOrigin.test.ts` (helper e provedor),
+  `clientLayoutPostLogin.test.tsx` e o navegador.
+  Parte 3: build de produção da landing com `NEXT_PUBLIC_APP_URL=http://localhost:3000` e painel em dev. Sem
+  `redirect`, o login vai para `http://localhost:3000/pt-br` com o painel "Olá" carregado. Com
+  `?redirect=%2Fpt-br%2Faccount`, vai para `http://localhost:3000/pt-br/account?tab=profile` ("Minha conta"); trocando
+  para English antes de entrar, o mesmo destino. Com `%2F%2Fevil.com`, `https%3A%2F%2Fevil.com` e `%2F%5Cevil.com`, os
+  três terminam em `http://localhost:3000/pt-br`.
+
+- [x] ✅ **Fechar do sheet mobile da sidebar visível e alcançável**
+  A 390 px, o sheet da sidebar mostra o botão de fechar no canto, com rótulo para leitor de tela traduzido ("Fechar",
+  "Close", "Cerrar"), alcançável por Tab, com anel de foco do contrato, e Enter fecha devolvendo o foco ao gatilho. O
+  nome da marca não passa por baixo do X, mesmo longo. Meio: `shadcnDivergences.test.ts` (guarda de fonte) e o
+  navegador.
+  Parte 3: medido nos três idiomas e nos dois temas. O ícone, a 70 % de opacidade, fica em 6,16:1 (claro) e 9,01:1
+  (escuro) contra o fundo da sidebar; o anel, em 3,19:1 e 4,46:1. O cabeçalho ganhou 40 px de recuo à direita: com um
+  nome de marca trocado no DOM por um texto de 53 caracteres, ele termina com reticências em x = 243 px, e o X começa em
+  x = 255 px. O botão tem 16 × 16 px; nenhum outro alvo fica a menos de 24 px dele.
+
+- [x] ✅ **Borda dos campos com 3:1**
+  Em claro e em escuro, a borda de `Input`, `Textarea`, `Select` e da busca das listas tem pelo menos 3:1 contra o
+  cartão e contra o fundo da página. Meio: `themeContrast.test.ts` (tokens) e o navegador.
+  Parte 3: em `/pt-br/entities/create`, a borda do nome, do "Tipo" e da descrição fica em 3,37:1 contra o cartão no
+  claro e 3,29:1 no escuro; contra o fundo da página, 3,22:1 e 3,51:1. A busca de `/pt-br/entities`, que fica sobre o
+  fundo, mede 3,22:1 (claro) e 3,51:1 (escuro). O cálculo do `/review` previa 3,36, 3,29, 3,22 e 3,50; a diferença é de
+  arredondamento. Foco (borda na cor do `--ring`, 6,44:1 e 7,29:1, e anel de 3 px em 3,48:1 e 4,08:1) e
+  `aria-invalid` (borda no `--destructive`, 6,38:1 e 6,28:1, com "Informe o nome.") seguem como antes.
+
+- [x] ✅ **Placeholder do `Select` sob o mouse no escuro**
+  No escuro, o texto do `Select` vazio continua com pelo menos 4,5:1 quando o mouse está sobre o campo. Meio:
+  `shadcnDivergences.test.ts` (guarda de `dark:hover:bg-input/30`) e o navegador.
+  Parte 3: nenhuma tela do app deixa um `Select` vazio (todos têm valor padrão), então o estado foi produzido
+  acrescentando `data-placeholder` ao gatilho real de "Todos os níveis" em `/pt-br/admin/audit`, o que aplica a mesma
+  classe do placeholder. O fundo sob o mouse passa a `--input` a 30 % e o texto fica em 5,45:1 (6,12:1 parado); no
+  claro, 6,02:1. O `/review` previa 5,41:1.

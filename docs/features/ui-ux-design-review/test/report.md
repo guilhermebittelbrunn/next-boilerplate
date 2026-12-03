@@ -581,3 +581,178 @@ Os dois defeitos e a medição da borda dos campos voltam ao `/review` com estas
 
 Depois das correções, o `/test` mede de novo só estes três itens e o que eles tocam: o login da landing com e sem
 `redirect`, o sheet a 390 px pelo teclado e o contraste da borda dos campos nos dois temas.
+
+## Parte 3: reteste da segunda rodada
+
+Data: 2026-12-03. Branch `fix/ui-ux-design-review`, 45 commits, em dia com o remoto e com o working tree limpo no
+início. Escopo: os 11 commits de `2de459fa..HEAD`. Esta parte não criou branch, não commitou e não fez push; deixa
+alterados só os dois arquivos do `test/` e o `STATE.md`.
+
+### Suítes
+
+JDK 21 exportado à mão (`export JAVA_HOME=$(/usr/libexec/java_home -v 21)`), `java -version` em `21.0.13.1`.
+
+| Comando | Resultado |
+|---|---|
+| `pnpm turbo run lint typecheck test test:emulator --continue` | 28 de 31 tarefas, 19 do cache, 5m40s. `//#lint`, todos os `typecheck` e o `api#test:emulator` (16 arquivos, 348 testes) passaram. Falharam `app#test`, `api#test` e `web#test`, só por carga: dois testes do `googleSignInProfile.test.ts` e um do `securityPolicySources.test.ts` estouraram os 20 s, e a `web` teve "Timeout starting forks runner" com os 426 testes passando |
+| `pnpm turbo run test --filter=app --filter=api --filter=web --concurrency=1` | 13 de 13 tarefas, 3m28s. `app` 201 arquivos e 1792 testes, `api` 167 e 2595, `web` 46 e 426, `@repo/design-system` 22 e 309, `@repo/auth` 19 e 266, tudo passando |
+| `pnpm e2e` | 44 de 44 em 5,4 min (projetos `setup`, `chromium` e `mobile` a 390 × 844), incluindo `signIn`, `crossAppSignOut`, `landing` e `signUp` |
+
+Sem `--force`. A paridade de i18n não rodou à parte porque a rodada não tocou o `@repo/internationalization`; o
+pacote passou dentro da segunda linha (8 arquivos, 74 testes).
+
+### Ambiente
+
+O mesmo jeito da parte 2: as variáveis de cada app saíram do `buildStackEnv` de `apps/e2e/support/stackEnv.ts`
+(executado com `jiti`), o seed foi o `apps/api/scripts/seed-emulator.mjs` e tudo apontou para o emulador do projeto
+`demo-next-boilerplate`. A landing recebeu por cima `NEXT_PUBLIC_APP_URL=http://localhost:3000` e
+`NEXT_PUBLIC_WEB_URL=http://localhost:3001`. Nenhuma credencial real.
+
+| Serviço | Como subiu | Porta |
+|---|---|---|
+| Emulador (Auth, Firestore, Storage) | `pnpm emulators` | 9099, 8080, 9199, 4001, 4400, 4500, 9150 |
+| `api` | `next dev` | 3002 |
+| `app` | `next dev` | 3000 |
+| `web` | `next build` com as variáveis acima + `next start` | 3001 |
+
+As portas 3000, 3001, 3002, 9099, 8080, 4001 e 9199 estavam livres antes. Nada do usuário foi reaproveitado. As
+contas usadas foram as do seed (`user@example.com` e `admin@example.com`); a senha é a do seed e não está aqui.
+
+### 1. Login da landing com e sem `redirect`
+
+Veredito: **confirmado**.
+
+| Entrada (landing, build de produção) | Onde terminou |
+|---|---|
+| `/pt-br/sign-in`, sem `redirect` | `http://localhost:3000/pt-br`, título "Painel do usuário", "Olá" e o menu do perfil |
+| `/pt-br/sign-in?redirect=%2Fpt-br%2Faccount` | `http://localhost:3000/pt-br/account?tab=profile`, "Minha conta" |
+| mesma URL, trocando para English antes (`/en/sign-in?redirect=%2Fpt-br%2Faccount`, botão "Sign In") | `http://localhost:3000/pt-br/account?tab=profile`, `lang="pt-br"` |
+| `?redirect=%2F%2Fevil.com` | `http://localhost:3000/pt-br` |
+| `?redirect=https%3A%2F%2Fevil.com` | `http://localhost:3000/pt-br` |
+| `?redirect=%2F%5Cevil.com` | `http://localhost:3000/pt-br` |
+
+Nenhum caso saiu do host do painel.
+
+### 2. Fechar do sheet da sidebar a 390 px
+
+Veredito: **confirmado**. O critério que falhou na parte 2 passa.
+
+Em `/{locale}/entities` a 390 × 844, com foco no "Alternar barra lateral" e Enter, o sheet abre e um Tab leva ao
+fechar. Valores por tema, iguais nos três idiomas:
+
+| | Claro | Escuro |
+|---|---|---|
+| Rótulo (`.sr-only`) | "Fechar" / "Close" / "Cerrar" | "Fechar" / "Close" / "Cerrar" |
+| `:focus-visible` e anel | sim, 3 px, `--ring` a 70 % | sim, 3 px, `--ring` a 70 % |
+| Anel contra o fundo da sidebar | 3,19:1 | 4,46:1 |
+| Ícone (70 % de opacidade) contra o fundo | 6,16:1 | 9,01:1 |
+| Enter | fecha; foco no `sidebar-trigger` | fecha; foco no `sidebar-trigger` |
+
+Com o mouse pressionado sobre o X, o `transform` fica em `matrix(0.97, 0, 0, 0.97, 0, 0)`; ao soltar, o sheet fecha e
+o foco volta ao gatilho. O cabeçalho tem `padding-right: 40px`. Com a marca trocada no DOM por um nome de 53
+caracteres, o texto corta com reticências em x = 243 px e o X começa em x = 255 px, sem sobreposição. O botão mede 16 ×
+16 px; o cabeçalho ao lado não é clicável, então a exceção de espaçamento do WCAG 2.5.8 vale.
+
+### 3. Contraste renderizado da borda `--input` e hover do `Select`
+
+Veredito: **confirmado**, com diferença de arredondamento em relação ao cálculo do `/review`.
+
+A medida compõe as camadas de fundo reais do elemento (cores computadas, desenhadas num canvas) e calcula a razão do
+WCAG.
+
+| Onde | Claro | Escuro | Previsto pelo `/review` |
+|---|---|---|---|
+| `/pt-br/entities/create`, nome, "Tipo" e descrição, contra o cartão | 3,37:1 | 3,29:1 | 3,36 / 3,29 |
+| os mesmos, contra o fundo da página | 3,22:1 | 3,51:1 | 3,22 / 3,50 |
+| busca de `/pt-br/entities` (fica sobre o fundo) | 3,22:1 | 3,51:1 | 3,22 / 3,50 |
+
+No escuro, a borda contra o preenchimento do próprio campo (`bg-input/20` sobre o cartão) fica em 2,75:1. O limite que
+conta para o WCAG 1.4.11 é o de fora, contra o cartão, e esse passa.
+
+Placeholder do `Select` sob o mouse, no escuro: nenhuma tela do app deixa um `Select` vazio (o "Tipo" da entidade
+começa em "Cliente", os filtros da auditoria em "Todos os…"). O estado foi produzido acrescentando `data-placeholder`
+ao gatilho real de "Todos os níveis" em `/pt-br/admin/audit`, o que liga a mesma classe `text-muted-foreground` que o
+placeholder usa. Parado, sobre `--input` a 20 %: 6,12:1. Sob o mouse, sobre `--input` a 30 %: **5,45:1** (previsto
+5,41:1). No claro, sob o mouse: 6,02:1.
+
+### 4. Campos sem regressão e o peso do contorno
+
+Veredito dos campos: **sem regressão**.
+
+| Estado | Claro | Escuro |
+|---|---|---|
+| Foco por Tab no nome | borda na cor do `--ring`, 6,44:1 contra o cartão; anel de 3 px a 70 %, 3,48:1 | borda 7,29:1; anel 4,08:1 |
+| `aria-invalid` (Salvar com o nome vazio) | borda no `--destructive`, 6,38:1; "Informe o nome." | borda 6,28:1 |
+| Botão `outline` ("Escolher imagem", "Voltar", "Reiniciar playground") | 3,14 a 3,37:1 conforme o fundo | 3,09 a 3,51:1 |
+| `Toggle` `outline` ("Contorno", "Pequeno") | 3,14:1 | 3,09:1 |
+| Separador do `ButtonGroup` (1 × 32 px) | 3,14:1 | 3,09:1 |
+
+**Veredito do contorno: não ficou pesado no botão `outline` nem no `Toggle`.** No formulário de entidade, "Escolher
+imagem" e "Voltar" têm o mesmo contorno dos campos ao lado, e o conjunto lê como um sistema só; no playground, o
+`Toggle` "Contorno" fica no mesmo peso de um campo. Não recomendo token próprio para esses dois.
+
+A exceção é o `ButtonGroup` do playground. "Anterior" e "Próxima" (botões `outline`) e os dois separadores estão a
+cerca de 3,1:1, mas o miolo "Página 1" é um `ButtonGroupText` com `border` comum (`--border`) e fica a 1,20:1 (claro) e
+1,17:1 (escuro). O grupo deixou de ler como uma peça: as pontas aparecem contornadas e o meio quase some. Antes da
+rodada, tudo estava perto de 1,2 a 1,4:1 e o grupo era uniforme. Não bloqueia: o `ButtonGroup` só existe no
+playground. Recomendação, fora desta feature: o `ButtonGroupText` usar `border-input`, como os botões do grupo, em vez
+de criar um token novo.
+
+### 5. `impeccable`
+
+Lançador funcionando; só `detect`, que é leitura. A landing foi lida por URL e o painel por CDP, na sessão
+autenticada do `agent-browser`.
+
+| Tela | Viewport | Achados |
+|---|---|---|
+| Entrada da landing (`/pt-br/sign-in`) | 1280 × 800 e 390 × 844 | `overused-font` (Geist, a fonte do contrato) |
+| Formulário (`/pt-br/entities/create`) | 1280 × 800 | `overused-font` e 1 `nested-cards` (o `SidebarInset` arredondado em volta do cartão, o mesmo da parte 2) |
+| Sheet mobile aberto (`/pt-br/entities`) | 390 × 844 | `overused-font` |
+
+Nenhum P0 ou P1. As notas da parte 2 não mudam nessas telas, com uma ressalva em acessibilidade: o que a segura em 3
+continua sendo o anel vermelho do campo inválido (sugestão da parte 2, fora desta rodada); a borda dos campos e o
+fechar do sheet, que também pesavam, foram resolvidos e medidos acima.
+
+`sloplint` estático em `sidebar.tsx`, `select.tsx`, `native-select.tsx` e `clientLayout.tsx`: 4 FAIL, todos
+anteriores à rodada. São os três 10a da largura da sidebar (dispensados no plano) e um 27 no `select.tsx:61`
+(`animate-in` do conteúdo, coberto pela regra global de movimento reduzido).
+
+### "Verificar no `/test`" da segunda rodada
+
+| Item | Veredito |
+|---|---|
+| 1. Login da landing chega ao painel autenticado, com e sem `redirect`, com troca de idioma e com `//evil.com` | Confirmado |
+| 2. Fechar do sheet a 390 px: Tab, anel, Enter, foco de volta, três idiomas, dois temas, marca fora do X | Confirmado |
+| 3. Borda dos campos 3,36/3,29 contra o cartão e 3,22/3,50 contra o fundo | Confirmado: 3,37/3,29 e 3,22/3,51 |
+| 4. Campos sem regressão; peso do `ButtonGroup` e do `Toggle` | Confirmado sem regressão; contorno aceito no botão e no toggle; `ButtonGroup` com miolo desigual (sugestão) |
+| 5. Hover do `Select` vazio no escuro, 5,41:1 | Confirmado: 5,45:1, com o estado vazio produzido por atributo |
+
+### Lacunas
+
+| Lacuna | Veredito |
+|---|---|
+| Login da landing com `?redirect=` medido só em unidade | Fechada no navegador |
+| Visibilidade do fechar do sheet só por guarda de fonte | Fechada no navegador |
+| `Select` vazio real no app | Continua aberta: nenhuma tela produz o estado; medido com `data-placeholder` no gatilho real |
+| Profiler da renovação, link por e-mail, AVIF dos avatares, regra do Biome sem teste (parte 2) | Continuam abertas como estavam; a rodada não mexe nelas |
+
+### Defeitos
+
+Nenhum. Sugestão P3 nova: o miolo do `ButtonGroup` (`ButtonGroupText`) com `border-input`, descrita no item 4.
+
+### Estado de dev alterado
+
+Só no emulador, que foi derrubado no fim: sessões das contas do seed. Nenhuma conta criada, nada em projeto Firebase
+real, nada para o `docs/PRE-PRODUCTION.md`. O `apps/web/.next` agora é o build desta parte, com `NEXT_PUBLIC_APP_URL`;
+um `pnpm --filter web build` comum o substitui. Prints em `test/e2e/r3-*.png` (descartados pelo `.gitignore`).
+
+### Teardown
+
+Encerrados por PID: `web` (`next start`), `app` e `api` (`next dev`) e o emulador (SIGINT no `firebase-tools`, que
+derrubou o Java do Firestore). Depois, nenhuma escuta em 3000, 3001, 3002, 9099, 8080, 4001, 9199, 4400, 4500 e 9150.
+As sessões `qa-uiux` e `qa-uiux-admin` do `agent-browser` foram fechadas, e também a sessão `default`, que tinha
+ficado com a aba do primeiro login desta parte.
+
+Incidente: havia outra sessão do Claude na máquina usando o `agent-browser`. No começo desta parte, um `agent-browser
+close --all` pode ter fechado um navegador dela, e o primeiro login rodou na sessão `default`, compartilhada. Daí em
+diante, tudo rodou em sessões isoladas (`--session`). Nenhuma medida deste relatório veio da sessão compartilhada.

@@ -5,7 +5,7 @@ task: -
 spec: ui-ux-design-review
 branch: fix/ui-ux-design-review
 epic: -
-updated: 2026-12-03 14:24
+updated: 2026-12-03 14:59
 ---
 
 # Pipeline — Revisão de UI/UX e performance do front-end do core
@@ -15,7 +15,7 @@ updated: 2026-12-03 14:24
 | analyze | done    | 2026-12-02 21:36 | analyze/plan.md | 155 achados de quatro frentes e três skills consolidados em 128 (19 graves, 40 médios, 69 baixos). Corte B escolhido: 18 lotes, cerca de 150 arquivos, 14 a 16 dias. Lote 0 tira o `"use server"` do dicionário; lotes 1 a 16 corrigem graves e médios de design system, painel e landing (anel de foco a 70 %, bundle do painel sem o barrel, cascata, estados de erro, termos no cadastro, robôs de IA liberados); lote 17, por último, deixa a landing estática e sem Firebase para o visitante, com consentimento lido no navegador. Baixos viram T8 a T19; dicionário por idioma vira spec sugerida. Sem perguntas pendentes. |
 | develop | done | 2026-12-03 09:20 | develop/handoff.md | Lotes 0 a 17 implementados em três blocos; no último, a landing saiu estática nos três idiomas (home, legais, contato e cadastro), o Firebase ficou só em entrada e cadastro, o consentimento passou a ser lido no navegador e a home caiu de 387 para 336 KB gzip. |
 | review  | done | 2026-12-03 14:24 | review/review.md | Segunda rodada, com os defeitos do `/test`: o login da landing com `?redirect=` passa a carregar o destino saneado na origem do painel, o fechar do sheet mobile da sidebar ficou visível e alcançável por Tab, e o `--input` foi a 3,36:1 (claro) e 3,29:1 (escuro) contra o cartão. O usuário mandou corrigir o hover do `Select` vazio no escuro (de 4,22:1 para 5,41:1 com `bg-input/30`), manteve o contorno `outline` para o `/test` julgar e aprovou o plano de 11 commits em cima dos 34 da primeira rodada. |
-| test    | blocked | 2026-12-03 12:07 | test/report.md | Parte 2 no navegador (emulador): 40 dos 48 critérios de render passaram, 1 falhou e 7 ficaram sem verificação por infraestrutura externa ou estado não produzível. Volta ao `/review` por dois itens de baixa severidade: o login da landing com `?redirect=` cai na 404 da própria landing (P2, `packages/auth/provider.tsx:513-519`) e o fechar do sheet da sidebar, que o critério manda medir, está escondido (P3, preexistente). Nenhum P0/P1. Lighthouse mobile da home 78 → 84 e de preços 76 → 89; anel de foco de 1,88:1 para 3,35:1. |
+| test    | done | 2026-12-03 14:59 | test/report.md | Parte 3, reteste da segunda rodada no navegador (emulador): login da landing com e sem `redirect` termina no painel e nunca fora dele, o fechar do sheet mobile passa nos três idiomas e dois temas (critério antes ❌), borda dos campos a 3,37/3,29:1 contra o cartão e hover do `Select` no escuro a 5,45:1. Suítes verdes (três tarefas repetidas em série por timeout de carga) e E2E 44 de 44. Contorno do `outline` e do `Toggle` aceito; miolo do `ButtonGroup` desigual fica como sugestão P3. |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
@@ -35,3 +35,4 @@ updated: 2026-12-03 14:24
 - 2026-12-03: parte 2 de 2 do `/test` (navegador, `impeccable`, `sloplint`, Lighthouse), contra o emulador e com a nota "antes" medida numa worktree temporária de `main`, já removida. Detalhes, defeitos e sugestões na seção "Parte 2" do `test/report.md`; status final de cada critério em `test/criterios-aceite.md`.
 - 2026-12-03: o `/test` ficou `blocked` por dois defeitos (P2 redirect relativo da landing, P3 "Fechar" escondido no sheet mobile) e pela borda `--input` medida a 1,44:1. O usuário decidiu: prefixar o redirect com a origem do painel, expor o botão "Fechar" com guarda e escurecer o `--input` até 3:1 nesta feature. Os três voltam ao `/review`; depois o `/test` mede de novo só esses itens.
 - 2026-12-03: segunda rodada do `/review`, sobre os três itens decididos depois do `/test`. Correções, contraste calculado do `--input`, lista "Verificar no `/test`" e o plano de 11 commits estão na seção "Segunda rodada" do `review/review.md`. O `review` volta a `in-progress` até os commits serem aprovados; o `test` continua `blocked` até a nova medição.
+- 2026-12-03: parte 3 do `/test`, só os itens da segunda rodada. Os quatro critérios novos e o do sheet passaram no navegador; nenhum defeito. O `test` fecha como `done`. Valores, veredito do contorno e teardown na seção "Parte 3" do `test/report.md`.
