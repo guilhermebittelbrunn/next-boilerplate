@@ -515,3 +515,212 @@ Commits realizados em 2026-12-03 09:57, na branch `fix/ui-ux-design-review`, dep
 34. `b96c64c1` docs(features): ui-ux-design-review
 
 Envio ao remoto: com a aprovação do usuário, `git push -u origin fix/ui-ux-design-review`. O registro dos commits e o `review = done` entraram por emenda no commit 34, antes do envio.
+
+## Segunda rodada (defeitos do `/test`)
+
+Data: 2026-12-03. Branch `fix/ui-ux-design-review`, reutilizada. O regex de nome passou na primeira rodada e o nome
+não mudou; a branch está em dia com o remoto e os 34 commits acima não foram reescritos. Esta rodada corrige os três
+itens que o usuário decidiu depois do `/test` e revisa o que o `/test` deixou no working tree.
+
+### O que o `/test` deixou no working tree
+
+| Arquivo | Veredito |
+|---|---|
+| `packages/design-system/__tests__/hitArea.test.ts` (novo) | ✅ Compila o `@utility hit-area` em memória e confere o `::after` só sob `pointer: coarse`. Sem comentário, constantes nomeadas, barato. |
+| `packages/design-system/__tests__/shadcnDivergences.test.ts` (+2 casos do `button.tsx`) | ✅ Guarda de `pressable` na classe base do `cva` e de `data-variant={variant}`. |
+| `apps/web/__tests__/clientLayoutPostLogin.test.tsx` (novo) | ✅ Mantido; ganhou a asserção do `postLoginOrigin` nesta rodada. |
+| `apps/web/__tests__/languageSwitcherQuery.test.tsx` (novo) | ✅ O único comentário é um `biome-ignore` com motivo, igual ao do `globalErrorLocale.test.tsx`. |
+| `apps/web/__tests__/signInFormRedirect.test.tsx` (+1 caso) | ✅ `vi.unstubAllGlobals()` no `afterEach` desfaz o `location` trocado. |
+| `packages/CLAUDE.md` (linha do `button.tsx`) | ✅ Bate com as guardas novas. |
+| `docs/features/ui-ux-design-review/test/` | ✅ Varrido: só e-mails `@example.com` do emulador e o ID fictício `G-TEST000000`; nenhuma senha, token ou e-mail real. Os prints de `test/e2e/` estão no `.gitignore` (`git status --ignored` mostra `!! test/e2e/`) e não entram no commit. |
+
+### Achados
+
+| Severidade | Onde | Problema | Ação |
+|---|---|---|---|
+| 🟡 | `packages/auth/provider.tsx:521-527` | No modo `full-page`, um `redirect` relativo saneado era carregado na origem atual. Na landing isso dá a 404 da própria landing (P2 do `/test`). | Corrigido: prop `postLoginOrigin` e helper `onPostLoginOrigin`. |
+| 🟡 | `packages/design-system/components/ui/sidebar.tsx:215` | `[&>button]:hidden` escondia o fechar do sheet mobile, e o Tab não chegava nele (P3, critério ❌). | Corrigido: classe removida, divergência registrada e guardada. |
+| 🟡 | `packages/design-system/styles/globals.css:34,90` | `--input` a 1,44:1 (claro) e 1,43:1 (escuro) contra `--card`. | Corrigido: token escurecido, teste de contraste cobra o `--input`. |
+| 🟡 | `select.tsx:39`, `native-select.tsx:17` (`dark:hover:bg-input/50`) | Com o `--input` novo, o placeholder do `Select` vazio sob o mouse no escuro cai de 6,23:1 para 4,22:1, abaixo de 4,5:1. Só no hover. | Corrigido por decisão do usuário: `dark:hover:bg-input/30` nos dois arquivos, com guarda. |
+| 🟢 | `packages/auth/redirect.ts:59` | `onPostLoginOrigin` devolve sem mudança o que não começa com `/`. Hoje nenhuma entrada não confiável chega assim (o `redirect` passa antes pelo `postAuthRedirectTarget`; o resto vem da própria app), mas um chamador futuro que passe valor cru herdaria o risco. | Registrado; o docstring diz de onde a entrada pode vir. |
+| 🟢 | `packages/CLAUDE.md`, linha do `switch.tsx` | O motivo citava o `--input` a 1,4:1, valor que deixou de existir. | Corrigido: passa a falar do `bg-input` do registro. |
+
+### Correções aplicadas
+
+- `packages/auth/redirect.ts`: novo `onPostLoginOrigin(destination, origin)`. Prefixa a origem só em caminho que
+  começa com uma `/`, por concatenação de string, então o host é sempre o configurado. Sem origem, devolve o destino
+  como veio.
+- `packages/auth/provider.tsx`: prop `postLoginOrigin` no `AuthProvider`. No ramo `full-page` do `completeSignIn`, o
+  destino passa por `onPostLoginOrigin` depois do saneador. O modo `client` não muda.
+- `packages/design-system/providers/auth.tsx`: o `AuthProviderWithAlerts` repassa `postLoginOrigin`.
+- `apps/web/app/[locale]/clientLayout.tsx`: passa `postLoginOrigin={env.NEXT_PUBLIC_APP_URL}`. Sem a variável, nada
+  muda (navegação cliente, origem atual).
+- `packages/design-system/components/ui/sidebar.tsx:215`: tira `[&>button]:hidden` do `SheetContent` mobile e põe
+  `[&_[data-sidebar=header]]:pr-10`, para um nome de marca longo não passar por baixo do X. O botão é o fechar do
+  `sheet.tsx`: `pressable`, anel de 3 px (a regra global leva ao `--ring` a 70 %) e rótulo `components.dialog.close`,
+  que já existe nos três idiomas. Nenhuma chave nova.
+- `packages/design-system/styles/globals.css`: `--input` de `oklch(0.88 0.008 264)` para `oklch(0.64 0.014 264)` no
+  claro e de `oklch(0.32 0.014 264)` para `oklch(0.52 0.014 264)` no escuro.
+- `packages/design-system/__tests__/themeContrast.test.ts`: o `--input` entra nos pares não textuais (3:1) contra
+  `--card`, `--background` e `--popover`, nos dois temas.
+- `packages/design-system/__tests__/shadcnDivergences.test.ts`: caso novo no `sidebar.tsx`, que reprova a volta do
+  `[&>button]:hidden` e a perda do recuo do cabeçalho.
+- `packages/CLAUDE.md`: linha nova do `sidebar.tsx` na tabela de divergências; motivo do `switch.tsx` atualizado.
+- `packages/design-system/components/ui/select/components/select.tsx:39` e `native-select.tsx:17`:
+  `dark:hover:bg-input/50` virou `dark:hover:bg-input/30`. Guarda nova no `shadcnDivergences.test.ts` e linha na tabela
+  de divergências do `packages/CLAUDE.md`.
+- `docs/DESIGN.md`: a linha de `--input` na tabela de tokens passa a exigir 3:1 contra `--card` e `--background`, e o
+  parágrafo do `themeContrast.test.ts` cita a borda.
+
+### Contraste do `--input`
+
+Calculado com a mesma conversão OKLab → sRGB do `themeContrast.test.ts`:
+
+| Tema | Valor | `--card` | `--background` | `--popover` | `--sidebar` | `--muted` |
+|---|---|---|---|---|---|---|
+| claro, antes | `oklch(0.88 0.008 264)` | 1,44 | 1,37 | 1,44 | 1,32 | 1,26 |
+| claro, depois | `oklch(0.64 0.014 264)` | 3,36 | 3,22 | 3,36 | 3,08 | 2,95 |
+| escuro, antes | `oklch(0.32 0.014 264)` | 1,43 | 1,52 | 1,35 | 1,56 | 1,26 |
+| escuro, depois | `oklch(0.52 0.014 264)` | 3,29 | 3,50 | 3,10 | 3,59 | 2,90 |
+
+`--muted` fica abaixo de 3:1 nos dois temas; nenhum campo do repo fica sobre `bg-muted`, então o teste não cobra
+esse par.
+
+O escuro também pinta o fundo dos campos com `bg-input` translúcido, que clareia junto com o token. Sobre o cartão:
+
+| Fundo | Placeholder (`--muted-foreground`), antes → depois | Texto, antes → depois |
+|---|---|---|
+| `bg-input/20` (input, textarea, select, combobox, OTP, botão `outline`) | 6,89 → 6,06 | 15,45 → 13,58 |
+| `bg-input/30` (rádio, checkbox, aba ativa) | 6,68 → 5,41 | 14,96 → 12,13 |
+| `bg-input/50` (hover de `select` e `native-select` com o valor do registro) | 6,23 → 4,22 | 13,97 → 9,46 |
+| `bg-input/30` (hover de `select` e `native-select`, valor adotado) | 6,23 → 5,41 | 13,97 → 12,13 |
+
+### Raio de impacto
+
+- `postLoginOrigin` é prop opcional nova: o `apps/app` não passa e não muda. Consumidores do `AuthProvider`: os
+  provedores do `app` e da `web`, pelo `AuthProviderWithAlerts`.
+- `--input` atinge todo componente com `border-input` ou `bg-input`: `input`, `textarea`, `select`, `native-select`,
+  `combobox`, `input-otp`, `input-group`, `calendar`, `radio-group`, a busca do `table`, o botão `outline`, o `toggle`
+  `outline`, o separador do `button-group` e a aba ativa no escuro. Onde fica mais pesado: o botão `outline` e o
+  `toggle` ganham contorno tão marcado quanto o dos campos, e o separador do `button-group` (uma linha de 1 px) fica
+  bem visível. No app, `ButtonGroup`, `InputGroup` e `Toggle` só aparecem no playground; o `NativeSelect` está no
+  `AccountTabs`; o botão `outline` está nas telas de entrada (app e landing), no convite e nos painéis da conta
+  (segundo fator, cobrança, métodos de entrada, privacidade, códigos de recuperação). O rádio, que estava a 1,44:1,
+  passa a 3:1 de graça.
+- O `sheet.tsx` não mudou; só o sheet mobile da sidebar deixa de esconder o fechar. O `SidebarTrigger` fica fora do
+  sheet, coberto pelo fundo enquanto ele está aberto, então os dois não competem.
+
+### Segurança (orientação, `security-audit`)
+
+Fronteira: o `?redirect=` vem de um link que um terceiro pode montar, e a vítima entra com a própria conta. O valor
+passa primeiro pelo `postAuthRedirectTarget`, que só aceita caminho relativo com prefixo de idioma e recusa `//`,
+URL absoluta, `javascript:` e as formas com `\`, tab e `..` que o parser de URL transformaria em host. O que sobra é
+concatenado a uma origem que vem do build (`NEXT_PUBLIC_APP_URL`), nunca da requisição. O
+`packages/auth/__tests__/postLoginOrigin.test.ts` cobre `//evil.com`, `https://evil.com`, `javascript:alert(1)`,
+`/\evil.com`, `/pt-br/../\evil.com` e `\\evil.com`: todos caem no início do painel, com host `app.example.com`. Sem
+achado confirmado.
+
+### `web-design-guidelines` e `sloplint`
+
+- O fechar é um `<button>` do Radix com texto para leitor de tela, anel visível em `:focus-visible` e sem
+  `outline-none` sem substituto. O ícone tem 16 px; nenhum outro alvo fica a menos de 24 px dele (o cabeçalho da
+  sidebar não é clicável), o que atende a exceção de espaçamento do WCAG 2.5.8.
+- `sloplint` estático no `sidebar.tsx`: 3 FAIL da regra 10a (`transition-[width]` e afins nas linhas 251, 262 e 511),
+  os mesmos dispensados na seção 3.3 do plano. Nada novo.
+
+### Gates
+
+| Gate | Resultado |
+|---|---|
+| `pnpm turbo run typecheck` em `@repo/design-system`, `@repo/auth`, `app`, `web` | 4 de 4 sem erro |
+| `pnpm check` | 1385 arquivos, sem erro |
+| `pnpm turbo run test --filter=@repo/design-system --filter=@repo/auth` | design-system 307, auth 266, internationalization 74, shared 125, todos passando |
+| `apps/app` `postLoginFullPageNavigation.test.tsx` | 8 de 8 (2 casos novos) |
+| `apps/web` `clientLayoutPostLogin`, `languageSwitcherQuery`, `signInFormRedirect` | 14 de 14 |
+| Paridade de i18n | Não se aplica: nenhuma chave nova |
+
+### Lacunas de teste
+
+- Login da landing com `?redirect=`: fechada nesta rodada em unidade (helper) e no provedor (`replace` recebe
+  `https://app.example.com/en/account`). Falta a medição no navegador.
+- Fechar do sheet mobile: a guarda é de fonte; o jsdom não aplica a classe do Tailwind, então a visibilidade fica
+  para o `/test`.
+- As lacunas da parte 2 do `report.md` (profiler da renovação, link por e-mail, AVIF dos avatares, regra do Biome sem
+  teste) continuam abertas como estavam; esta rodada não mexe nelas.
+
+### Verificar no `/test`
+
+1. **Login da landing chega ao painel autenticado.** Com `NEXT_PUBLIC_APP_URL=http://localhost:3000` na web (build de
+   produção), entrar por `/pt-br/sign-in` sem `redirect` leva a `http://localhost:3000/pt-br` com sessão; por
+   `/pt-br/sign-in?redirect=%2Fpt-br%2Faccount` leva a `http://localhost:3000/pt-br/account`; trocar para English antes
+   de entrar mantém o destino. Com `?redirect=%2F%2Fevil.com`, cai em `http://localhost:3000/pt-br`.
+2. **Fechar do sheet a 390 px.** Abrir a sidebar pelo gatilho, dar Tab até o X, ver o anel de 3 px, Enter fecha e o
+   foco volta ao gatilho. Nos três idiomas (rótulo "Fechar", "Close", "Cerrar") e nos dois temas. Conferir que o nome
+   da marca não passa por baixo do X.
+3. **Contraste renderizado da borda dos campos** em `/pt-br/entities/create` e na busca de uma lista, claro e escuro:
+   esperado 3,36:1 e 3,29:1 contra o cartão, 3,22:1 e 3,50:1 contra o fundo.
+4. **Campos sem regressão**: foco (borda `--ring` e anel), `aria-invalid` (borda vermelha) e o botão `outline` nos dois
+   temas. Olhar o separador do `ButtonGroup` e o `Toggle` no playground, onde o contorno ficou mais pesado.
+5. **Hover do `Select` vazio no escuro**: medir o placeholder sobre o `bg-input/30`. Esperado 5,41:1 pelo cálculo.
+
+### Decisões do usuário (segunda rodada)
+
+1. **Placeholder do `Select` sob o mouse no escuro.** O usuário mandou corrigir. O hover do `select.tsx` e do
+   `native-select.tsx` passou de `bg-input/50` para `bg-input/30`, e o placeholder sobre esse fundo voltou a 5,41:1
+   (texto digitado em 12,13:1). As duas mudanças são divergências do shadcn, guardadas no `shadcnDivergences.test.ts`
+   e listadas no `packages/CLAUDE.md`. A alternativa descartada era aceitar os 4,22:1 por acontecer só no hover.
+2. **Contorno do botão `outline`, do `toggle` e do separador do `button-group`.** O usuário decidiu manter o valor
+   novo do `--input` e julgar o peso na medição do `/test` (item 4 de "Verificar no `/test`"). Se ficar pesado, a saída
+   é um token próprio para contorno de botão, em outra feature.
+3. O usuário aprovou o plano de commits abaixo para o orquestrador executar.
+
+### Plano de commits da segunda rodada
+
+Em cima dos 34 commits já enviados, sem reescrever histórico.
+
+1. `fix(auth): load the post-login redirect on the panel origin` — `packages/auth/redirect.ts`,
+   `packages/auth/provider.tsx`, `packages/auth/__tests__/postLoginOrigin.test.ts`
+2. `fix(design-system): pass the post-login origin through the alerting auth provider` —
+   `packages/design-system/providers/auth.tsx`
+3. `fix(design-system): darken the field border token to 3:1` — `packages/design-system/styles/globals.css`,
+   `packages/design-system/__tests__/themeContrast.test.ts`,
+   `packages/design-system/components/ui/select/components/select.tsx`,
+   `packages/design-system/components/ui/native-select.tsx`, `packages/design-system/__tests__/shadcnDivergences.test.ts`
+   (só o trecho do `select.tsx and native-select.tsx`, por `git add -p` com `nnnyn`)
+4. `fix(design-system): show the close button of the mobile sidebar sheet` —
+   `packages/design-system/components/ui/sidebar.tsx`, `packages/design-system/__tests__/shadcnDivergences.test.ts`
+   (só os trechos do `MOBILE_SHEET_CLASS` e do caso do sidebar, por `git add -p` com `nyyn`)
+5. `test(design-system): cover the touch hit area and the button press guards` —
+   `packages/design-system/__tests__/hitArea.test.ts`, o restante de
+   `packages/design-system/__tests__/shadcnDivergences.test.ts`
+6. `docs(design-system): list the mobile sheet close, the select hover and the button guards as shadcn divergences` —
+   `packages/CLAUDE.md`
+7. `fix(web): send the landing sign-in redirect to the panel` — `apps/web/app/[locale]/clientLayout.tsx`,
+   `apps/web/__tests__/clientLayoutPostLogin.test.tsx`
+8. `test(web): cover the language switcher query and the signed-in visitor redirect` —
+   `apps/web/__tests__/languageSwitcherQuery.test.tsx`, `apps/web/__tests__/signInFormRedirect.test.tsx`
+9. `test(app): cover the post-login origin in full-page navigation` —
+   `apps/app/__tests__/postLoginFullPageNavigation.test.tsx`
+10. `docs: require 3:1 for the field border in the design contract` — `docs/DESIGN.md`
+11. `docs(features): ui-ux-design-review` — `docs/features/ui-ux-design-review/test/`,
+    `docs/features/ui-ux-design-review/review/review.md`, `docs/features/ui-ux-design-review/STATE.md`
+
+Commits realizados nesta rodada: _(o orquestrador preenche)_
+
+### Commits da segunda rodada
+
+Feitos em 2026-12-03 14:24 na branch `fix/ui-ux-design-review`, com o plano aprovado pelo usuário para execução direta. Cada commit foi conferido contra a lista do plano com `git show`. O `shadcnDivergences.test.ts` foi dividido por hunk: a guarda do select entrou no commit 3, a do sheet mobile no 4 e as do botão no 5, o que foi conferido no conteúdo de cada commit.
+
+1. `745899a5` fix(auth): load the post-login redirect on the panel origin
+2. `04d79208` fix(design-system): pass the post-login origin through the alerting auth provider
+3. `7f79f334` fix(design-system): darken the field border token to 3:1
+4. `17401233` fix(design-system): show the close button of the mobile sidebar sheet
+5. `7d22ac23` test(design-system): cover the touch hit area and the button press guards
+6. `40b73143` docs(design-system): list the mobile sheet close, the select hover and the button guards as shadcn divergences
+7. `c5832b7d` fix(web): send the landing sign-in redirect to the panel
+8. `e2c2cbea` test(web): cover the language switcher query and the signed-in visitor redirect
+9. `55f86cb3` test(app): cover the post-login origin in full-page navigation
+10. `6ac95f99` docs: require 3:1 for the field border in the design contract
+11. `2121e6f7` docs(features): ui-ux-design-review
+
+Envio ao remoto: com a aprovação do usuário, `git push` para `origin/fix/ui-ux-design-review`. Este registro entrou por emenda no commit `docs(features)` antes do envio.
