@@ -2,15 +2,24 @@
 
 import { GoogleAnalytics } from "@next/third-parties/google";
 import { CookieConsent } from "@repo/design-system/components/ui/cookie-consent";
-import { setCookie } from "@repo/shared/utils";
+import { getCookie, setCookie } from "@repo/shared/utils";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
 import {
+    type ReactNode,
+    useCallback,
+    useMemo,
+    useState,
+    useSyncExternalStore,
+} from "react";
+import {
+    buildConsentModeBootstrapScript,
     buildConsentModeDefaultsScript,
     CONSENT_COOKIE_NAME,
     CONSENT_COOKIE_TTL_SECONDS,
-    type ConsentBootstrap,
+    type ConsentConfig,
     type ConsentDecision,
+    type ConsentSnapshot,
+    parseConsent,
     serializeConsent,
 } from "./consent";
 import {
@@ -25,7 +34,11 @@ import {
 
 type AnalyticsProviderProps = {
     readonly children: ReactNode;
-    readonly consent: ConsentBootstrap;
+    /**
+     * Sem `snapshot` (página estática), o cookie é lido no navegador depois da hidratação;
+     * até lá nem banner nem medição aparecem.
+     */
+    readonly consent: ConsentConfig & { snapshot?: ConsentSnapshot };
     readonly locale: string;
     readonly privacyPolicyHref?: string | null;
 };
@@ -53,6 +66,14 @@ const ConsentModeDefaults = ({ script }: { readonly script: string }) => (
     <script dangerouslySetInnerHTML={{ __html: script }} />
 );
 
+function ignoreCookieChanges() {
+    return function stopIgnoring(): void {
+        // O cookie só muda pela decisão tomada neste provider, que já atualiza o estado.
+    };
+}
+const readConsentCookie = () => getCookie(CONSENT_COOKIE_NAME) ?? "";
+const consentCookieUnknown = () => null;
+
 function pushConsentUpdate(decision: ConsentDecision) {
     (window as WindowWithGtag).gtag?.("consent", "update", {
         ...DENIED_ADVERTISING_SIGNALS,
@@ -67,12 +88,25 @@ export const AnalyticsProvider = ({
     privacyPolicyHref = null,
 }: AnalyticsProviderProps) => {
     const { consentable, cookieDomain, gaMeasurementId, secure } = consent;
-    const [snapshot, setSnapshot] = useState(consent.snapshot);
+    const [answered, setAnswered] = useState<ConsentSnapshot | null>(
+        consent.snapshot ?? null
+    );
+    const consentCookie = useSyncExternalStore(
+        ignoreCookieChanges,
+        readConsentCookie,
+        consentCookieUnknown
+    );
+    const snapshot =
+        answered ??
+        (consentCookie === null ? null : parseConsent(consentCookie));
     const [preferencesOpen, setPreferencesOpen] = useState(false);
     // Derivado do estado servido, não do estado vivo: o script inline só roda no parse
     // do documento, e reescrevê-lo depois de uma decisão não o executaria de novo.
     const consentModeDefaults = useMemo(
-        () => buildConsentModeDefaultsScript(consent.snapshot),
+        () =>
+            consent.snapshot
+                ? buildConsentModeDefaultsScript(consent.snapshot)
+                : buildConsentModeBootstrapScript(),
         [consent.snapshot]
     );
 
@@ -85,7 +119,7 @@ export const AnalyticsProvider = ({
                 { domain: cookieDomain ?? undefined, secure }
             );
             pushConsentUpdate(decision);
-            setSnapshot({ decided: true, ...decision });
+            setAnswered({ decided: true, ...decision });
             setPreferencesOpen(false);
         },
         [cookieDomain, secure]
@@ -99,7 +133,7 @@ export const AnalyticsProvider = ({
         [consentable]
     );
 
-    const measuring = snapshot.decided && snapshot.analytics;
+    const measuring = Boolean(snapshot?.decided && snapshot.analytics);
     const trackEvent = useCallback<TrackAnalyticsEvent>(
         (name, params) => {
             sendAnalyticsEvent(
@@ -131,8 +165,8 @@ export const AnalyticsProvider = ({
                 <GoogleAnalytics gaId={gaMeasurementId} />
             )}
             <CookieConsent
-                analyticsGranted={snapshot.analytics}
-                bannerOpen={!snapshot.decided}
+                analyticsGranted={snapshot?.analytics ?? false}
+                bannerOpen={snapshot !== null && !snapshot.decided}
                 locale={locale}
                 onAcceptAll={() => decide({ analytics: true })}
                 onPreferencesOpenChange={setPreferencesOpen}
