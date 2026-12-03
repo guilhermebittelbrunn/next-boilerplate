@@ -21,6 +21,7 @@ const ALLOWED_BOTS = [
     "CATEGORY:SEARCH_ENGINE",
     "CATEGORY:PREVIEW",
     "CATEGORY:MONITOR",
+    "CATEGORY:AI",
 ];
 
 function makeRequest(path: string, method = "GET") {
