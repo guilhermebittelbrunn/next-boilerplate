@@ -27,6 +27,7 @@ import {
     useCallback,
     useContext,
     useEffect,
+    useMemo,
     useRef,
     useState,
 } from "react";
@@ -45,10 +46,13 @@ import {
     type UserDTO,
 } from "./types";
 
-type AuthContextType = {
+type AuthStateContextType = {
     user: UserDTO | null;
     accessToken: string | null;
     loading: boolean;
+};
+
+type AuthActionsContextType = {
     signIn: UseMutationResult<UserCredential, Error, SignInDTO>;
     signInWithGoogle: UseMutationResult<UserCredential, Error, void, unknown>;
     /** Reports no error itself: the page shows the refusal where the link was opened. */
@@ -65,7 +69,34 @@ type AuthContextType = {
     completeSecondFactor: () => Promise<void>;
 };
 
-const AuthContext = createContext<AuthContextType>({} as AuthContextType);
+type AuthContextType = AuthStateContextType & AuthActionsContextType;
+
+const AuthStateContext = createContext<AuthStateContextType>(
+    {} as AuthStateContextType
+);
+const AuthActionsContext = createContext<AuthActionsContextType>(
+    {} as AuthActionsContextType
+);
+
+/**
+ * `useMutation` spreads a new object on every render even when nothing changed, which would
+ * hand every consumer of the actions a new context value. Every field of the result moves with
+ * one of these four, and `mutate`/`mutateAsync`/`reset` are already stable.
+ */
+function useStableMutation<TData, TError, TVariables, TOnMutateResult>(
+    mutation: UseMutationResult<TData, TError, TVariables, TOnMutateResult>
+): UseMutationResult<TData, TError, TVariables, TOnMutateResult> {
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the dependencies are the fields that change the result, not the object rebuilt on every render.
+    return useMemo(
+        () => mutation,
+        [
+            mutation.status,
+            mutation.submittedAt,
+            mutation.failureCount,
+            mutation.isPaused,
+        ]
+    );
+}
 
 const UNAUTHORIZED_STATUS = 401;
 const SESSION_EXPIRED_CODE = "AUTH_SESSION_EXPIRED";
@@ -525,6 +556,15 @@ export function AuthProvider({
         await completeSignIn(token);
     };
 
+    const completeSecondFactorRef = useRef(completeSecondFactor);
+    useEffect(() => {
+        completeSecondFactorRef.current = completeSecondFactor;
+    });
+    const stableCompleteSecondFactor = useCallback(
+        () => completeSecondFactorRef.current(),
+        []
+    );
+
     const signInMutation = useMutation({
         mutationFn: signIn,
         onError: (error) =>
@@ -557,30 +597,54 @@ export function AuthProvider({
         },
     });
 
+    const stableSignIn = useStableMutation(signInMutation);
+    const stableSignInWithGoogle = useStableMutation(signInWithGoogleMutation);
+    const stableSignInWithEmailLink = useStableMutation(
+        signInWithEmailLinkMutation
+    );
+    const stableSignOut = useStableMutation(signOutMutation);
+
+    const stateValue = useMemo<AuthStateContextType>(
+        () => ({ user, loading, accessToken }),
+        [user, loading, accessToken]
+    );
+    const actionsValue = useMemo<AuthActionsContextType>(
+        () => ({
+            signIn: stableSignIn,
+            signInWithGoogle: stableSignInWithGoogle,
+            signInWithEmailLink: stableSignInWithEmailLink,
+            signOut: stableSignOut,
+            completeSecondFactor: stableCompleteSecondFactor,
+        }),
+        [
+            stableSignIn,
+            stableSignInWithGoogle,
+            stableSignInWithEmailLink,
+            stableSignOut,
+            stableCompleteSecondFactor,
+        ]
+    );
+
     return (
-        <AuthContext.Provider
-            value={{
-                user,
-                loading,
-                accessToken,
-                signIn: signInMutation,
-                signInWithGoogle: signInWithGoogleMutation,
-                signInWithEmailLink: signInWithEmailLinkMutation,
-                signOut: signOutMutation,
-                completeSecondFactor,
-            }}
-        >
-            {children}
-        </AuthContext.Provider>
+        <AuthStateContext.Provider value={stateValue}>
+            <AuthActionsContext.Provider value={actionsValue}>
+                {children}
+            </AuthActionsContext.Provider>
+        </AuthStateContext.Provider>
     );
 }
 
-export default function useAuth() {
-    const context = useContext(AuthContext);
+/**
+ * Sign-in, sign-out and second-factor actions without the session state: a component that
+ * only calls them does not re-render when the token is renewed or the user changes.
+ */
+export function useAuthActions(): AuthActionsContextType {
+    return useContext(AuthActionsContext);
+}
 
-    if (!context) {
-        throw new Error("useAuth must be used within an AuthProvider");
-    }
+export default function useAuth(): AuthContextType {
+    const state = useContext(AuthStateContext);
+    const actions = useContext(AuthActionsContext);
 
-    return context;
+    return useMemo(() => ({ ...state, ...actions }), [state, actions]);
 }
