@@ -159,9 +159,13 @@ Estas regras já estão aplicadas no `@repo/design-system`. Componente novo segu
   carrega dados. A landing tem uma entrada única no hero, no carregamento.
 - **`prefers-reduced-motion`.** O `globals.css` zera deslocamento e escala e mantém só opacidade
   curta. Não crie animação que ignore isso.
-- **Foco visível sempre.** `focus-visible:ring-[3px] ring-ring/40` no padrão. `outline-none` só com
-  essa troca. Barra fixa não cobre o campo focado (ver `data-sticky-action-bar` no
-  [`apps/app/CLAUDE.md`](../apps/app/CLAUDE.md)).
+- **Foco visível sempre.** `focus-visible:ring-[3px]` no padrão. A cor do anel vem do `globals.css`, que
+  leva o `--ring` a 70 % em todo `:focus-visible`: é o mínimo que passa 3:1 contra o cartão e o fundo nos
+  dois temas (WCAG 1.4.11). Não baixe o alfa na classe; um `ring-ring/40` no componente é sobrescrito. Ficam
+  de fora o campo com `aria-invalid` e a variante destrutiva (`data-variant="destructive"` no `Button` e no
+  `Badge`): o anel deles é vermelho, declarado no componente com `ring-destructive/70`, que também passa 3:1. O
+  contorno nativo (`outline-ring`) é sólido. `outline-none` só com essa troca. Barra fixa não cobre o campo
+  focado (ver `data-sticky-action-bar` no [`apps/app/CLAUDE.md`](../apps/app/CLAUDE.md)).
 
 ### Bibliotecas (escolhas fixas)
 
