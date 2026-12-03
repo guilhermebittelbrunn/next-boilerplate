@@ -27,9 +27,10 @@ vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
     useAuthRequestPanel: () => ({ isImpersonating: false }),
 }));
 
-vi.mock("@repo/auth/provider", () => ({
-    default: () => ({ signOut: { mutate: signOutMutateMock } }),
-}));
+vi.mock("@repo/auth/provider", () => {
+    const useAuthMock = () => ({ signOut: { mutate: signOutMutateMock } });
+    return { default: useAuthMock, useAuthActions: useAuthMock };
+});
 
 vi.mock("@repo/auth/client", () => ({
     linkProvider: vi.fn(),

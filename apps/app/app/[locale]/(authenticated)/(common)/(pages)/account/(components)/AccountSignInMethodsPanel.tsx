@@ -1,6 +1,6 @@
 "use client";
 
-import useAuth from "@repo/auth/provider";
+import { useAuthActions } from "@repo/auth/provider";
 import { GOOGLE_PROVIDER_ID, isSocialProviderId } from "@repo/auth/providers";
 import {
     AlertDialog,
@@ -42,7 +42,7 @@ export function AccountSignInMethodsPanel({
 }: AccountSignInMethodsPanelProps) {
     const { dictionary } = getDictionary();
     const { isImpersonating } = useAuthRequestPanel();
-    const { signOut } = useAuth();
+    const { signOut } = useAuthActions();
     const { linkProviderMutation, unlinkMutation } = useSignInMethodMutations();
     const enabledSocialProviders = useEnabledSocialProviders();
     const methodsCopy =

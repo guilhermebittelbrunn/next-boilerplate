@@ -15,15 +15,14 @@ const { completeMock } = vi.hoisted(() => ({ completeMock: vi.fn() }));
 
 vi.mock("@repo/auth/provider", async () => {
     const { useMutation } = await import("@tanstack/react-query");
-    return {
-        default: () => ({
-            loading: false,
-            user: null,
-            signInWithEmailLink: useMutation({
-                mutationFn: (variables: unknown) => completeMock(variables),
-            }),
+    const useAuthMock = () => ({
+        loading: false,
+        user: null,
+        signInWithEmailLink: useMutation({
+            mutationFn: (variables: unknown) => completeMock(variables),
         }),
-    };
+    });
+    return { default: useAuthMock, useAuthActions: useAuthMock };
 });
 
 vi.mock("@repo/seo/metadata", () => ({

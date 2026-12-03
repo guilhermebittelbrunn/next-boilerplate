@@ -31,9 +31,10 @@ vi.mock("@/shared/lib/client", () => ({
     },
 }));
 
-vi.mock("@repo/auth/provider", () => ({
-    default: () => ({ signOut: { mutate: signOutMutateMock } }),
-}));
+vi.mock("@repo/auth/provider", () => {
+    const useAuthMock = () => ({ signOut: { mutate: signOutMutateMock } });
+    return { default: useAuthMock, useAuthActions: useAuthMock };
+});
 
 vi.mock("@repo/design-system/hooks/useAlert", () => ({
     default: () => ({
