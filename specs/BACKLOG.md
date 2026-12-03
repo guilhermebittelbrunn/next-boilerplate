@@ -5,7 +5,7 @@ abre com um bloco **Resumo** (o quê, por quê, status e próximo passo). Como a
 A evidência por trás desta fila (conferência de entregas, gates, achados, deriva) está no
 [registro de auditoria](reference/AUDIT.md).
 
-**Situação em 2026-12-02 (auditoria pós-PR #88):** 0 `approved` · 3 `proposed` · 0 `in-progress` · 1 `deferred` · 0
+**Situação em 2026-12-02 (auditoria pós-PR #88):** 0 `approved` · 3 `proposed` · 1 `in-progress` (`ui-ux-design-review`, aprovada depois da auditoria) · 1 `deferred` · 0
 `rejected` · 54 entregues (uma aguarda merge). A PR #88 levou para `main` (`7e250fa`) treze tarefas diretas da fila de 2026-12-01 e metade da
 11. O CI passou nos seis jobs no SHA de merge, e o código de cada tarefa foi conferido em `main`. Nenhuma spec viva tem
 parte do corte no código. As duas descobertas de 2026-11-29 e o que elas descartaram estão no
@@ -13,7 +13,10 @@ parte do corte no código. As duas descobertas de 2026-11-29 e o que elas descar
 
 ## Ordem recomendada
 
-Só specs `approved`, em ordem de valor contra esforço. A fila está vazia desde a PR #85. A próxima sai da triagem das
+Só specs `approved`, em ordem de valor contra esforço.
+
+A fila está vazia desde a PR #85. `ui-ux-design-review`, aprovada em 2026-12-02 por pedido direto, já está em
+andamento (abaixo). A próxima sai da triagem das
 `proposed` abaixo; se você aprovar uma só, a recomendação é `client-error-reporting` (P, sem serviço novo, liga ao coletor
 que já existe), e depois `firebase-rules-deploy-ci`. O porquê está no
 [`AUDIT.md`](reference/AUDIT.md#ordem-recomendada).
@@ -28,7 +31,9 @@ que já existe), e depois `firebase-rules-deploy-ci`. O porquê está no
 
 ## Em andamento
 
-Nenhuma.
+- [`ui-ux-design-review`](features/ui-ux-design-review.md): revisão visual e de UI/UX das telas do core com as skills
+  de design, corrigindo os achados graves. Feature
+  [`ui-ux-design-review`](../docs/features/ui-ux-design-review/STATE.md), `/analyze` concluído em 2026-12-02.
 
 ## Adiadas
 
