@@ -149,6 +149,18 @@ describe("Pricing — planos do catálogo", () => {
         expect(html).not.toContain(pricingCopy.emptyTitle);
     });
 
+    it("nomeia cada CTA de plano com o plano e deixa o contato como ação secundária", async () => {
+        const html = await renderPricing("en");
+        const pricingCopy = globalTranslations.en.apps.web.pages.pricing;
+
+        expect(html).toContain(
+            `${pricingCopy.choosePlan} <span class="sr-only">Pro</span>`
+        );
+        expect(html).toContain(
+            `${pricingCopy.choosePlan} <span class="sr-only">Business</span>`
+        );
+    });
+
     it("tem um único h1 com o título da página", async () => {
         const html = await renderPricing("en");
 
