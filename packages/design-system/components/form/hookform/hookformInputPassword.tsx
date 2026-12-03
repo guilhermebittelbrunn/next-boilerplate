@@ -1,4 +1,5 @@
 import { Button } from "@base-ui/react";
+import { cn } from "@repo/design-system/lib/utils";
 import { getDictionary } from "@repo/internationalization/client";
 import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { useState } from "react";
@@ -76,9 +77,10 @@ export function HookFormInputPassword<T extends FieldValues>(
                             <FormControl>
                                 <Input
                                     aria-required={required}
-                                    className={
-                                        errorMessage ? "border-destructive" : ""
-                                    }
+                                    className={cn(
+                                        "pr-10",
+                                        errorMessage && "border-destructive"
+                                    )}
                                     placeholder="••••••••"
                                     readOnly={formState.isSubmitting}
                                     {...field}

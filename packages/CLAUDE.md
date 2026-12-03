@@ -19,6 +19,27 @@ Regras de escopo para os pacotes compartilhados `@repo/*`. O Claude carrega este
 - Visual e movimento seguem [`docs/DESIGN.md`](../docs/DESIGN.md): tokens de `styles/globals.css` (cor, `shadow-card`/`shadow-popover`/`shadow-overlay`, `ease-out`/`ease-drawer`, `--duration-*`), utilitário `pressable` em todo clicável, superfície flutuante com origem no gatilho, nunca `transition-all`. Mexeu em cor, rode o teste de contraste (`pnpm --filter @repo/design-system test`).
 - Bibliotecas fixas: toast é Sonner (via `useAlert()`), menus/diálogos são Radix/Base UI, drawer é Vaul, paleta de comandos é cmdk, gráfico é recharts. antd e react-toastify saíram do stack; não volte com eles. Lib nova passa pela skill `pick-ui-library`.
 
+### Divergências do shadcn
+
+`pnpm bump-ui` sobrescreve todo arquivo de `components/ui/` que tem nome de componente do registro do shadcn. As
+correções abaixo moram dentro desses arquivos e voltariam ao texto do upstream sem aviso. Por isso cada uma tem uma
+guarda em `__tests__/shadcnDivergences.test.ts`, que lê o arquivo e falha nomeando o que restaurar. Depois de um
+`bump-ui`, rode `pnpm --filter @repo/design-system test` e reaplique o que a guarda apontar. Correção que cabe no
+`globals.css` (movimento reduzido, cor do anel de foco, `hit-area`) vai para lá e não entra nesta lista.
+
+| Arquivo | O que diverge | Por quê | Guarda |
+|---|---|---|---|
+| `sidebar.tsx` | `motion-reduce:transition-none` nas quatro transições do recolher, `ease-(--ease-in-out)` no lugar de `ease-linear`, `motion-reduce:active:scale-100` no botão do menu, `TooltipProvider` com `delayDuration={400} skipDelayDuration={300}` | movimento reduzido (WCAG 2.3.3); o `TooltipProvider` do registro começa em 0 ms e anularia o atraso do provedor raiz | `shadcnDivergences.test.ts` |
+| `tabs.tsx` | `TabsContent` com `rounded-md focus-visible:ring-[3px]` | o painel da aba recebe foco por Tab e precisa de indicador (WCAG 2.4.7) | `shadcnDivergences.test.ts` |
+| `label.tsx` | `Label` próprio com as props `invalid` e `required`, cor por token e asterisco com `aria-hidden` | sete inputs compostos passam `invalid`/`required`; o leitor de tela não deve ler "asterisco" | `shadcnDivergences.test.ts`, `label.test.tsx` |
+| `sheet.tsx` | fechar com `pressable` e `focus-visible:ring-[3px]` | anel e press do contrato (`docs/DESIGN.md` §4) | `shadcnDivergences.test.ts` |
+| `switch.tsx` | trilho desligado em `bg-muted-foreground/70` | o `--input` fica a 1,4:1 contra o cartão; 70 % passa 3:1 nos dois temas (WCAG 1.4.11) | `shadcnDivergences.test.ts`, `themeContrast.test.ts` |
+| `checkbox.tsx` | borda vazia em `border-muted-foreground/70` | mesmo motivo do switch | `shadcnDivergences.test.ts`, `themeContrast.test.ts` |
+| `button.tsx` | `pressable` e a prop `loading` com `Spinner` | press do contrato e estado de envio | `button.test.tsx` (só o `loading`) |
+| `button.tsx`, `badge.tsx` | variante destrutiva com `focus-visible:ring-destructive/70` | a regra global do anel exclui `data-variant="destructive"`; os 20 a 40 % do registro ficam abaixo de 3:1 | `themeContrast.test.ts` |
+| `sidebar.tsx`, `dialog.tsx`, `sheet.tsx`, `sonner.tsx`, `spinner.tsx` | textos de UI lidos do dicionário | regra de i18n do repo | `componentCopy.test.tsx` |
+| `table.tsx` | o arquivo inteiro é um `DataTable` próprio salvo com o nome `table` do registro | risco conhecido: um `bump-ui` troca o arquivo todo; renomear fica fora desta lista | `tablePagination.test.tsx` (parcial) |
+
 ### Inputs compostos (`components/ui/`)
 
 - **Nomes**: `TextareaInput`, `RadioGroupInput`, `DateInput` — **sem** prefixo `Labeled`. `RadioGroupInput` exporta **`RadioOption`** (`value` + `label`) no mesmo módulo.
