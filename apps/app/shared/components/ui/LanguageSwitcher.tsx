@@ -11,13 +11,13 @@ import { cn } from "@repo/design-system/lib/utils";
 import { getDictionary } from "@repo/internationalization/client";
 import { locales } from "@repo/internationalization/utils";
 import { setCookie } from "@repo/shared/utils";
-import { Check } from "lucide-react";
+import { Check, Languages } from "lucide-react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 
 const languages = [
-    { label: "Português", value: "pt-br", flag: "🇧🇷" },
-    { label: "English", value: "en", flag: "🇬🇧" },
-    { label: "Español", value: "es", flag: "🇪🇸" },
+    { label: "Português", value: "pt-br" },
+    { label: "English", value: "en" },
+    { label: "Español", value: "es" },
 ];
 
 const LOCALE_COOKIE_TTL_DAYS = 180;
@@ -65,20 +65,22 @@ export const LanguageSwitcher = ({
                 <Button
                     {...trigger}
                     className={cn(
-                        "bg shrink-0 rounded-full text-foreground",
+                        "shrink-0 rounded-full text-foreground",
                         icon && "m-0 h-9 w-9 bg-sidebar-border p-0",
                         trigger.className
                     )}
                     size={trigger.size ?? "sm"}
                     variant={trigger.variant ?? "ghost"}
                 >
-                    <span className="text-lg">{currentLanguage.flag}</span>
+                    <Languages aria-hidden="true" className="size-4" />
                     {!icon && showLabel && (
-                        <span className="hidden md:inline">
+                        <span
+                            className="hidden md:inline"
+                            lang={currentLanguage.value}
+                        >
                             {currentLanguage.label}
                         </span>
                     )}
-                    {/* <Languages className="h-4 w-4 md:hidden" /> */}
                     <span className="sr-only">
                         {languageSwitcherCopy.trigger}
                     </span>
@@ -91,17 +93,14 @@ export const LanguageSwitcher = ({
                             lang.value as (typeof locales)[number]
                         )
                     )
-                    .map(({ label, value, flag }) => (
+                    .map(({ label, value }) => (
                         <DropdownMenuItem
                             className="cursor-pointer"
                             key={value}
                             onClick={() => switchLanguage(value)}
                         >
                             <div className="flex w-full items-center justify-between gap-2">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-lg">{flag}</span>
-                                    <span>{label}</span>
-                                </div>
+                                <span lang={value}>{label}</span>
                                 {value === currentLocale && (
                                     <Check className="h-4 w-4 text-primary" />
                                 )}

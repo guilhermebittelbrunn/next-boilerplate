@@ -6,14 +6,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProfileKind } from "@/shared/lib/authRequestHeaders";
 
 const {
-    isMobileMock,
     listUsersMock,
     panelMock,
     reloadMock,
     setImpersonatedUserMock,
     setPanelEnvironmentMock,
 } = vi.hoisted(() => ({
-    isMobileMock: vi.fn(),
     listUsersMock: vi.fn(),
     panelMock: vi.fn(),
     reloadMock: vi.fn(),
@@ -28,19 +26,14 @@ vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
     useAuthRequestPanel: () => panelMock(),
 }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ locale: "pt-br" }) }));
-vi.mock("@repo/design-system/hooks/useMobile", () => ({
-    useIsMobile: () => isMobileMock(),
-}));
-vi.mock("@repo/design-system/components/ui/dropdown-menu", () => {
+vi.mock("@repo/design-system/components/ui/popover", () => {
     const Passthrough = ({ children }: { children?: ReactNode }) => (
-        <div>{children}</div>
+        <div data-testid="popover">{children}</div>
     );
     return {
-        DropdownMenu: Passthrough,
-        DropdownMenuContent: Passthrough,
-        DropdownMenuLabel: Passthrough,
-        DropdownMenuSeparator: () => null,
-        DropdownMenuTrigger: Passthrough,
+        Popover: Passthrough,
+        PopoverContent: Passthrough,
+        PopoverTrigger: Passthrough,
     };
 });
 vi.mock("@repo/internationalization/client", () => {
@@ -60,6 +53,10 @@ vi.mock("@repo/internationalization/client", () => {
         getDictionaryForLocale: () => response,
     };
 });
+vi.mock(
+    "@repo/design-system/components/ui/select",
+    () => import("@repo/design-system/components/ui")
+);
 vi.mock("@repo/design-system/components/ui", () => ({
     Select: ({
         options,
@@ -123,13 +120,19 @@ function givenPanel(panel: {
     });
 }
 
+const selectsIn = (root: Element | null) =>
+    Array.from(
+        root?.querySelectorAll<HTMLElement>('[data-testid="select"]') ?? []
+    );
+
 function renderControls() {
     const { container } = render(<PanelNavbarControls />);
+    const [mobileLayout, desktopLayout] = Array.from(container.children);
     return {
         container,
-        selects: Array.from(
-            container.querySelectorAll<HTMLElement>('[data-testid="select"]')
-        ),
+        mobileLayout,
+        mobileSelects: selectsIn(mobileLayout ?? null),
+        selects: selectsIn(desktopLayout ?? null),
     };
 }
 
@@ -142,8 +145,6 @@ function pickOption(root: HTMLElement, value: string) {
 }
 
 beforeEach(() => {
-    isMobileMock.mockReset();
-    isMobileMock.mockReturnValue(false);
     listUsersMock.mockReset();
     panelMock.mockReset();
     reloadMock.mockReset();
@@ -258,8 +259,8 @@ describe("PanelNavbarControls", () => {
             impersonatedLabel: "Alice",
         });
 
-        const { container } = renderControls();
-        pickOption(container, "uid-bruno");
+        const { selects } = renderControls();
+        pickOption(selects[1], "uid-bruno");
 
         expect(setImpersonatedUserMock).toHaveBeenCalledWith(
             "uid-bruno",
@@ -284,8 +285,7 @@ describe("PanelNavbarControls", () => {
         expect(reloadMock).not.toHaveBeenCalled();
     });
 
-    it("names the environment switcher inside the mobile menu", () => {
-        isMobileMock.mockReturnValue(true);
+    it("names both pickers after their role, in both layouts", () => {
         givenPanel({
             profileKind: "admin",
             panelRequestRole: UserRoleLevel.COMMON,
@@ -293,12 +293,45 @@ describe("PanelNavbarControls", () => {
             impersonatedLabel: "Alice",
         });
 
-        const { selects } = renderControls();
+        const { mobileSelects, selects } = renderControls();
 
-        expect(selects).toHaveLength(2);
-        expect(selects[0].getAttribute("data-aria-label")).toBe("Ambiente");
-        expect(selects[1].getAttribute("data-placeholder")).toBe(
-            "Selecione o usuário"
-        );
+        for (const layout of [mobileSelects, selects]) {
+            expect(layout).toHaveLength(2);
+            expect(layout[0].getAttribute("data-aria-label")).toBe("Ambiente");
+            expect(layout[1].getAttribute("data-aria-label")).toBe(
+                "Atuando como"
+            );
+            expect(layout[1].getAttribute("data-placeholder")).toBe(
+                "Selecione o usuário"
+            );
+        }
+    });
+
+    it("swaps the layouts by breakpoint class instead of measuring the viewport", () => {
+        givenPanel({
+            profileKind: "admin",
+            panelRequestRole: UserRoleLevel.ADMIN,
+        });
+
+        const { container } = renderControls();
+        const [mobileLayout, desktopLayout] = Array.from(container.children);
+
+        expect(mobileLayout.className).toContain("md:hidden");
+        expect(desktopLayout.className).toContain("hidden");
+        expect(desktopLayout.className).toContain("md:flex");
+    });
+
+    it("shows the impersonated user on the compact trigger", () => {
+        givenPanel({
+            profileKind: "admin",
+            panelRequestRole: UserRoleLevel.COMMON,
+            impersonatedFirebaseUid: "uid-bruno",
+            impersonatedLabel: "Bruno",
+        });
+
+        const { mobileLayout } = renderControls();
+        const trigger = mobileLayout.querySelector("button");
+
+        expect(trigger?.textContent).toContain("Bruno");
     });
 });

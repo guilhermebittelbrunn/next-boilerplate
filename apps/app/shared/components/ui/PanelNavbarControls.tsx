@@ -1,16 +1,13 @@
 "use client";
 
 import { UserRoleLevel } from "@repo/auth/types";
-import { Select } from "@repo/design-system/components/ui";
 import { Button } from "@repo/design-system/components/ui/button";
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@repo/design-system/components/ui/dropdown-menu";
-import { useIsMobile } from "@repo/design-system/hooks/useMobile";
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@repo/design-system/components/ui/popover";
+import { Select } from "@repo/design-system/components/ui/select";
 import { getDictionaryForLocale } from "@repo/internationalization/client";
 import { UserType, type UserWithAuthDTO } from "@repo/sdk/src/types";
 import { ChevronDownIcon, ShieldCheckIcon, UserIcon } from "lucide-react";
@@ -26,7 +23,6 @@ import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext"
 const REFERENCE_ID_PREVIEW_LENGTH = 8;
 
 export default function PanelNavbarControls() {
-    const isMobile = useIsMobile();
     const params = useParams();
     const locale = typeof params.locale === "string" ? params.locale : "pt-br";
     const { dictionary } = getDictionaryForLocale(locale);
@@ -187,33 +183,44 @@ export default function PanelNavbarControls() {
             (option) => option.value === panelRequestRole
         ) ?? environmentOptions[0];
 
-    if (isMobile) {
-        return (
-            <div className="flex items-center gap-2 pl-2">
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
+    const impersonatedTriggerLabel =
+        panelRequestRole === UserRoleLevel.COMMON
+            ? labelForUid(impersonatedFirebaseUid)
+            : null;
+
+    // Both layouts are rendered and swapped by CSS breakpoint, so the server HTML already
+    // matches the viewport and nothing flips after hydration.
+    return (
+        <>
+            <div className="flex min-w-0 items-center gap-2 pl-2 md:hidden">
+                <Popover>
+                    <PopoverTrigger asChild>
                         <Button
-                            className="h-9 max-w-full justify-between gap-2 bg-sidebar-border px-3"
+                            className="h-9 max-w-[55vw] justify-between gap-2 bg-sidebar-border px-3"
                             type="button"
                             variant="ghost"
                         >
                             <span className="inline-flex min-w-0 items-center gap-2">
                                 {currentEnvironmentOption?.icon}
                                 <span className="truncate">
-                                    {currentEnvironmentOption?.label}
+                                    {impersonatedTriggerLabel ??
+                                        currentEnvironmentOption?.label}
                                 </span>
                             </span>
-                            <ChevronDownIcon className="size-4 opacity-60" />
+                            <ChevronDownIcon
+                                aria-hidden="true"
+                                className="size-4 opacity-60"
+                            />
                         </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent
+                    </PopoverTrigger>
+                    <PopoverContent
                         align="start"
-                        className="w-[min(92vw,24rem)] p-3"
+                        className="flex w-[min(92vw,24rem)] flex-col gap-4 p-3"
                     >
-                        <DropdownMenuLabel className="px-0">
-                            {navbarCopy.environmentLabel}
-                        </DropdownMenuLabel>
-                        <div className="mt-2">
+                        <div className="flex flex-col gap-2">
+                            <p className="font-medium text-sm">
+                                {navbarCopy.environmentLabel}
+                            </p>
                             <Select
                                 aria-label={navbarCopy.environmentLabel}
                                 disabled={environmentDisabled}
@@ -225,61 +232,53 @@ export default function PanelNavbarControls() {
                             />
                         </div>
                         {showImpersonationSelect ? (
-                            <div className="mt-4">
-                                <DropdownMenuSeparator />
-                                <DropdownMenuLabel className="px-0">
-                                    {navbarCopy.selectUserPlaceholder}
-                                </DropdownMenuLabel>
-                                <div className="mt-2">
-                                    <Select
-                                        disabled={loadingCommonUsers}
-                                        onValueChange={
-                                            handleImpersonatedUserChange
-                                        }
-                                        options={selectOptions}
-                                        placeholder={
-                                            navbarCopy.selectUserPlaceholder
-                                        }
-                                        triggerClassName="w-full"
-                                        value={
-                                            impersonatedFirebaseUid ?? undefined
-                                        }
-                                    />
-                                </div>
+                            <div className="flex flex-col gap-2 border-t pt-4">
+                                <p className="font-medium text-sm">
+                                    {navbarCopy.actingAsUserLabel}
+                                </p>
+                                <Select
+                                    aria-label={navbarCopy.actingAsUserLabel}
+                                    disabled={loadingCommonUsers}
+                                    onValueChange={handleImpersonatedUserChange}
+                                    options={selectOptions}
+                                    placeholder={
+                                        navbarCopy.selectUserPlaceholder
+                                    }
+                                    triggerClassName="w-full"
+                                    value={impersonatedFirebaseUid ?? undefined}
+                                />
                             </div>
                         ) : null}
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                    </PopoverContent>
+                </Popover>
             </div>
-        );
-    }
 
-    // Fixed widths, never content-driven: the trigger defaults to `w-fit`, so a long
-    // display name used to stretch the navbar until the layout broke on narrow viewports
-    // with the sidebar open. The value line-clamps inside the fixed box, and the open list
-    // truncates each option with the full name on hover.
-    return (
-        <div className="flex min-w-0 items-center gap-2 pl-2">
-            <Select
-                aria-label={navbarCopy.environmentLabel}
-                disabled={environmentDisabled}
-                onValueChange={handleEnvironmentChange}
-                options={environmentOptions}
-                searchable={false}
-                triggerClassName="w-[11rem] shrink-0"
-                value={panelRequestRole}
-            />
-
-            {showImpersonationSelect ? (
+            {/* Fixed widths, never content-driven: the trigger defaults to `w-fit`, so a long
+                display name used to stretch the navbar until the layout broke on narrow
+                viewports with the sidebar open. */}
+            <div className="hidden min-w-0 items-center gap-2 pl-2 md:flex">
                 <Select
-                    disabled={loadingCommonUsers}
-                    onValueChange={handleImpersonatedUserChange}
-                    options={selectOptions}
-                    placeholder={navbarCopy.selectUserPlaceholder}
-                    triggerClassName="w-[15rem] max-w-[45vw]"
-                    value={impersonatedFirebaseUid ?? undefined}
+                    aria-label={navbarCopy.environmentLabel}
+                    disabled={environmentDisabled}
+                    onValueChange={handleEnvironmentChange}
+                    options={environmentOptions}
+                    searchable={false}
+                    triggerClassName="w-[11rem] shrink-0"
+                    value={panelRequestRole}
                 />
-            ) : null}
-        </div>
+
+                {showImpersonationSelect ? (
+                    <Select
+                        aria-label={navbarCopy.actingAsUserLabel}
+                        disabled={loadingCommonUsers}
+                        onValueChange={handleImpersonatedUserChange}
+                        options={selectOptions}
+                        placeholder={navbarCopy.selectUserPlaceholder}
+                        triggerClassName="w-[15rem] max-w-[45vw]"
+                        value={impersonatedFirebaseUid ?? undefined}
+                    />
+                ) : null}
+            </div>
+        </>
     );
 }
