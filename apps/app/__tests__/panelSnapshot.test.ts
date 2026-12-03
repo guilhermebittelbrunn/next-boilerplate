@@ -154,3 +154,47 @@ describe("resolvePanelSnapshot", () => {
         expect(await isImpersonating()).toBe(false);
     });
 });
+
+describe("isImpersonating without the impersonation cookies", () => {
+    it.each([
+        ["no panel cookies", {}],
+        [
+            "the admin panel with a stale target",
+            {
+                [PANEL_ROLE_COOKIE]: UserRoleLevel.ADMIN,
+                [IMPERSONATE_UID_COOKIE]: "uid-alice",
+            },
+        ],
+        [
+            "the common panel without a target",
+            { [PANEL_ROLE_COOKIE]: UserRoleLevel.COMMON },
+        ],
+    ])("answers false without asking the API (%s)", async (_case, values) => {
+        givenCookies(values);
+
+        const { isImpersonating, mayBeImpersonating } =
+            await loadPanelSnapshot();
+
+        expect(await mayBeImpersonating()).toBe(false);
+        expect(await isImpersonating()).toBe(false);
+        expect(getAppSessionUserMock).not.toHaveBeenCalled();
+    });
+
+    it("confirms with the session when both cookies are present", async () => {
+        getAppSessionUserMock.mockResolvedValue({
+            uid: "uid-root",
+            type: "admin",
+        });
+        givenCookies({
+            [PANEL_ROLE_COOKIE]: UserRoleLevel.COMMON,
+            [IMPERSONATE_UID_COOKIE]: "uid-alice",
+        });
+
+        const { isImpersonating, mayBeImpersonating } =
+            await loadPanelSnapshot();
+
+        expect(await mayBeImpersonating()).toBe(true);
+        expect(await isImpersonating()).toBe(true);
+        expect(getAppSessionUserMock).toHaveBeenCalledTimes(1);
+    });
+});
