@@ -38,7 +38,7 @@ import {
     type SignInMethod,
 } from "./last-sign-in-method";
 import { GOOGLE_PROVIDER_ID } from "./providers";
-import { postAuthRedirectTarget } from "./redirect";
+import { onPostLoginOrigin, postAuthRedirectTarget } from "./redirect";
 import {
     type EmailLinkSignInDTO,
     SECOND_FACTOR_REQUIRED_CODE,
@@ -212,6 +212,12 @@ export type AuthProviderProps = {
      */
     postLoginNavigation?: "client" | "full-page";
     /**
+     * Origin of the front-end that owns the signed-in area, when it is not this one (e.g.
+     * the landing hands over to the panel). In `full-page` mode a relative destination,
+     * including a sanitized `redirect`, is loaded on this origin instead of the current one.
+     */
+    postLoginOrigin?: string;
+    /**
      * Where a sign-in that still owes the account's second factor goes to answer it (e.g.
      * `/${locale}/sign-in/second-factor`). Without it the sign-in is undone and the person
      * is told to use the front-end that has the challenge.
@@ -224,6 +230,7 @@ export function AuthProvider({
     getRedirectPath,
     resolveDefaultPostLoginPath,
     postLoginNavigation = "client",
+    postLoginOrigin,
     secondFactorPath,
 }: AuthProviderProps): ReactElement {
     const { errorAlert, successAlert } = useAlert();
@@ -514,7 +521,9 @@ export function AuthProvider({
         const destination =
             await resolvePostLoginPath(token).catch(redirectPath);
         if (postLoginNavigation === "full-page") {
-            window.location.replace(destination);
+            window.location.replace(
+                onPostLoginOrigin(destination, postLoginOrigin)
+            );
             return;
         }
         router.push(destination);

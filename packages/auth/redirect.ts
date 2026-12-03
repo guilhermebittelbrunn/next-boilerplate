@@ -44,3 +44,27 @@ export function postAuthRedirectTarget(
         ? path
         : fallback;
 }
+
+const TRAILING_SLASHES = /\/+$/;
+
+/**
+ * Places a same-origin destination on another front-end's origin, for a sign-in screen
+ * that hands the session over to a different app (the landing sending to the panel).
+ *
+ * Only a path that starts with a single `/` is prefixed, and by string concatenation, so
+ * the host is always the configured one. Absolute URLs and anything else pass through
+ * untouched: the sanitized `redirect` never produces them, and the defaults come from the
+ * app itself.
+ */
+export function onPostLoginOrigin(
+    destination: string,
+    origin: string | undefined
+): string {
+    if (!origin) {
+        return destination;
+    }
+    if (!destination.startsWith("/") || destination.startsWith("//")) {
+        return destination;
+    }
+    return `${origin.replace(TRAILING_SLASHES, "")}${destination}`;
+}
