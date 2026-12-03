@@ -236,9 +236,10 @@ describe("web SignInFormClient redirect", () => {
             screen.getByRole("button", { name: signInCopy.form.submit })
         );
         await waitFor(() => expect(signInMutateMock).toHaveBeenCalledTimes(1));
-        expect(signInMutateMock.mock.calls[0]).toEqual([
-            { email: VALID_EMAIL, password: VALID_PASSWORD },
-        ]);
+        expect(signInMutateMock.mock.calls[0]?.[0]).toEqual({
+            email: VALID_EMAIL,
+            password: VALID_PASSWORD,
+        });
 
         fireEvent.click(
             screen.getByRole("button", { name: signInCopy.googleSignIn })

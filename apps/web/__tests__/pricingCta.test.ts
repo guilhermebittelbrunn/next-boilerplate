@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { resolvePlanCtaHref } from "@/shared/lib/pricingCta";
+import {
+    resolvePanelHomeHref,
+    resolvePlanCtaHref,
+    resolveSignUpHref,
+} from "@/shared/lib/pricingCta";
 
 describe("resolvePlanCtaHref", () => {
     it("leva ao cadastro do app com a aba billing e o plano dentro do redirect", () => {
@@ -51,5 +55,39 @@ describe("resolvePlanCtaHref", () => {
                 priceId: "price_pro",
             })
         ).toBe("/es/sign-up");
+    });
+});
+
+describe("resolveSignUpHref", () => {
+    it("opens the panel sign-up when the panel URL is configured", () => {
+        expect(
+            resolveSignUpHref({
+                appUrl: "https://app.example.com/",
+                locale: "es",
+            })
+        ).toBe("https://app.example.com/es/sign-up");
+    });
+
+    it("falls back to the landing sign-up without the panel URL", () => {
+        expect(resolveSignUpHref({ appUrl: undefined, locale: "en" })).toBe(
+            "/en/sign-up"
+        );
+    });
+});
+
+describe("resolvePanelHomeHref", () => {
+    it("points at the panel home in the same language", () => {
+        expect(
+            resolvePanelHomeHref({
+                appUrl: "https://app.example.com",
+                locale: "pt-br",
+            })
+        ).toBe("https://app.example.com/pt-br");
+    });
+
+    it("is null without the panel URL", () => {
+        expect(
+            resolvePanelHomeHref({ appUrl: undefined, locale: "pt-br" })
+        ).toBeNull();
     });
 });
