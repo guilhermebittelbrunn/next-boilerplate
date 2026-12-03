@@ -40,6 +40,7 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
             postLoginNavigation={
                 env.NEXT_PUBLIC_APP_URL ? "full-page" : "client"
             }
+            postLoginOrigin={env.NEXT_PUBLIC_APP_URL}
             resolveDefaultPostLoginPath={resolvePanelHome}
         >
             <AuthorizationHeaderSync>{children}</AuthorizationHeaderSync>
