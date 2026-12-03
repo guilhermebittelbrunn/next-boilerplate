@@ -124,6 +124,24 @@ describe("sheet.tsx", () => {
     });
 });
 
+describe("select.tsx and native-select.tsx", () => {
+    it.each(["select/components/select.tsx", "native-select.tsx"])(
+        "keeps the dark hover fill light enough for the placeholder: %s",
+        (file) => {
+            const text = source(file);
+
+            expect(
+                text,
+                restoreHint(
+                    file,
+                    "`dark:hover:bg-input/30` (the registry's /50)"
+                )
+            ).toContain("dark:hover:bg-input/30");
+            expect(text).not.toContain("dark:hover:bg-input/50");
+        }
+    );
+});
+
 describe("switch.tsx and checkbox.tsx", () => {
     it("paints the unchecked switch track with muted-foreground", () => {
         expect(

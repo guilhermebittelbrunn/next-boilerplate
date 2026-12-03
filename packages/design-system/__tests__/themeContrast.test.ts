@@ -311,6 +311,13 @@ const checkboxBorderAlpha = readAlpha(
 );
 
 const nonTextPairs = (["light", "dark"] as const).flatMap((theme) => [
+    ...(["card", "background", "popover"] as const).map((base) => ({
+        theme,
+        what: "field border",
+        token: "input",
+        alpha: 1,
+        base,
+    })),
     {
         theme,
         what: "focus ring",
