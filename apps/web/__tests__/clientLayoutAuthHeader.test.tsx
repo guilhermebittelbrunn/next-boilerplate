@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { authState, removeHeaderMock, setAuthorizationHeaderMock } = vi.hoisted(
@@ -12,6 +13,10 @@ const { authState, removeHeaderMock, setAuthorizationHeaderMock } = vi.hoisted(
 
 vi.mock("@repo/auth/provider", () => ({
     default: () => ({ accessToken: authState.accessToken }),
+}));
+
+vi.mock("@repo/design-system/providers/auth", () => ({
+    AuthProviderWithAlerts: ({ children }: { children: ReactNode }) => children,
 }));
 
 vi.mock("@/shared/lib/client", () => ({

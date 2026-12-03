@@ -1,10 +1,6 @@
 import type { ReactNode } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
-const { getDictionaryMock } = vi.hoisted(() => ({
-    getDictionaryMock: vi.fn(),
-}));
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@repo/auth/provider", () => ({
     default: () => ({
@@ -37,10 +33,6 @@ vi.mock("@repo/analytics/consent-context", () => ({
     useCookieConsent: () => ({ available: false, openPreferences: vi.fn() }),
 }));
 
-vi.mock("@repo/internationalization/server", () => ({
-    getDictionary: () => getDictionaryMock(),
-}));
-
 vi.mock("next/navigation", () => ({
     useParams: () => ({ locale: "en" }),
     usePathname: () => "/en",
@@ -58,9 +50,6 @@ vi.mock("next/link", () => ({
 }));
 
 const { LocaleProvider } = await import("@repo/internationalization/client");
-const { globalTranslations } = await import(
-    "@repo/internationalization/translations/global"
-);
 const { Header } = await import("@/app/[locale]/components/header");
 const { Footer } = await import("@/app/[locale]/components/footer");
 const { buildLocaleMetadata } = await import("@/shared/lib/seo");
@@ -77,15 +66,8 @@ function renderHeader(): string {
 }
 
 async function renderFooter(): Promise<string> {
-    return renderToStaticMarkup(await Footer());
+    return renderToStaticMarkup(await Footer({ locale: "en" }));
 }
-
-beforeEach(() => {
-    getDictionaryMock.mockResolvedValue({
-        dictionary: globalTranslations.en,
-        locale: "en",
-    });
-});
 
 afterEach(() => {
     vi.unstubAllEnvs();

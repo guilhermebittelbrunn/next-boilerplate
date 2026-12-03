@@ -6,14 +6,15 @@ import {
 } from "@repo/design-system/components/ui/accordion";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
-import { getDictionary } from "@repo/internationalization/server";
+import { getTranslations } from "@repo/internationalization/server";
+import type { Locale } from "@repo/internationalization/utils";
 import { JsonLd } from "@repo/seo/json-ld";
 import { faqPageSchema } from "@repo/seo/schema";
 import Link from "next/link";
 import { pageContainer } from "@/shared/lib/layout";
 
-export const FAQ = async () => {
-    const { dictionary, locale } = await getDictionary();
+export const FAQ = async ({ locale }: { readonly locale: Locale }) => {
+    const dictionary = await getTranslations(locale);
     const faqCopy = dictionary.apps.web.pages.faq;
 
     return (

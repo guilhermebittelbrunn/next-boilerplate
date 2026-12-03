@@ -1,11 +1,12 @@
 import { cn } from "@repo/design-system/lib/utils";
-import { getDictionary } from "@repo/internationalization/server";
+import { getTranslations } from "@repo/internationalization/server";
+import type { Locale } from "@repo/internationalization/utils";
 import { pageContainer } from "@/shared/lib/layout";
 
 const STEP_NUMBER_DIGITS = 2;
 
-export const Steps = async () => {
-    const { dictionary } = await getDictionary();
+export const Steps = async ({ locale }: { readonly locale: Locale }) => {
+    const dictionary = await getTranslations(locale);
     const stepsCopy = dictionary.apps.web.pages.home.steps;
 
     return (

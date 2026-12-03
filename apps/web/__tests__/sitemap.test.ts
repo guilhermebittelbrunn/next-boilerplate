@@ -7,7 +7,10 @@ const { getDictionaryMock } = vi.hoisted(() => ({
     getDictionaryMock: vi.fn(),
 }));
 
-vi.mock("@repo/internationalization/server", () => ({
+vi.mock("@repo/internationalization/server", async (importOriginal) => ({
+    ...(await importOriginal<
+        typeof import("@repo/internationalization/server")
+    >()),
     getDictionary: () => getDictionaryMock(),
 }));
 
@@ -30,7 +33,11 @@ const LOCALE_DIR = join(__dirname, "../app/[locale]");
 
 const NON_INDEXABLE_PAGES: Record<
     string,
-    () => Promise<{ generateMetadata: () => Promise<Metadata> }>
+    () => Promise<{
+        generateMetadata: (props: {
+            params: Promise<{ locale: string }>;
+        }) => Promise<Metadata>;
+    }>
 > = {
     "/sign-in": () => import("@/app/[locale]/sign-in/page"),
     "/sign-up": () => import("@/app/[locale]/sign-up/page"),
@@ -104,7 +111,9 @@ describe("landing sitemap", () => {
             });
             const page = await NON_INDEXABLE_PAGES[path]();
 
-            const metadata = await page.generateMetadata();
+            const metadata = await page.generateMetadata({
+                params: Promise.resolve({ locale: "pt-br" }),
+            });
 
             expect(metadata.robots).toMatchObject({ index: false });
             expect(

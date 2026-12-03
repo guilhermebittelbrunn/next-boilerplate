@@ -1,12 +1,14 @@
 import { buttonVariants } from "@repo/design-system/components/ui/button";
-import { getDictionary } from "@repo/internationalization/server";
+import { getTranslations } from "@repo/internationalization/server";
+import type { Locale } from "@repo/internationalization/utils";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { env } from "@/env";
 import { pageContainer } from "@/shared/lib/layout";
+import { resolveSignUpHref } from "@/shared/lib/pricingCta";
 
-export const CTA = async () => {
-    const { dictionary, locale } = await getDictionary();
+export const CTA = async ({ locale }: { readonly locale: Locale }) => {
+    const dictionary = await getTranslations(locale);
     const ctaCopy = dictionary.apps.web.pages.cta;
 
     return (
@@ -27,9 +29,10 @@ export const CTA = async () => {
                     <div className="flex shrink-0 flex-wrap items-center gap-3">
                         <Link
                             className={buttonVariants({ size: "lg" })}
-                            href={
-                                env.NEXT_PUBLIC_APP_URL || `/${locale}/sign-up`
-                            }
+                            href={resolveSignUpHref({
+                                appUrl: env.NEXT_PUBLIC_APP_URL,
+                                locale,
+                            })}
                         >
                             {ctaCopy.secondaryCta}
                             <ArrowRight aria-hidden="true" />

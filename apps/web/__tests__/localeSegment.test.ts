@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { notFoundMock, getDictionaryMock } = vi.hoisted(() => ({
+const { notFoundMock, getTranslationsMock } = vi.hoisted(() => ({
     notFoundMock: vi.fn(() => {
         throw new Error("NEXT_NOT_FOUND");
     }),
-    getDictionaryMock: vi.fn(),
+    getTranslationsMock: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ notFound: () => notFoundMock() }));
 
 vi.mock("@repo/internationalization/server", () => ({
-    getDictionary: () => getDictionaryMock(),
+    getTranslations: (locale: string) => getTranslationsMock(locale),
 }));
 
 const { ensureSupportedLocale } = await import("@/shared/lib/localeSegment");
@@ -26,11 +26,8 @@ const { globalTranslations } = await import(
 
 beforeEach(() => {
     notFoundMock.mockClear();
-    getDictionaryMock.mockReset();
-    getDictionaryMock.mockResolvedValue({
-        dictionary: globalTranslations["pt-br"],
-        locale: "pt-br",
-    });
+    getTranslationsMock.mockReset();
+    getTranslationsMock.mockResolvedValue(globalTranslations["pt-br"]);
 });
 
 describe("ensureSupportedLocale", () => {
@@ -67,7 +64,7 @@ describe("home metadata", () => {
             await expect(homeMetadata(segment)).rejects.toThrow(
                 "NEXT_NOT_FOUND"
             );
-            expect(getDictionaryMock).not.toHaveBeenCalled();
+            expect(getTranslationsMock).not.toHaveBeenCalled();
         }
     );
 
@@ -87,7 +84,7 @@ describe("home page", () => {
         "answers 404 for %j before reading the dictionary",
         async (segment) => {
             await expect(renderHome(segment)).rejects.toThrow("NEXT_NOT_FOUND");
-            expect(getDictionaryMock).not.toHaveBeenCalled();
+            expect(getTranslationsMock).not.toHaveBeenCalled();
         }
     );
 
@@ -95,6 +92,6 @@ describe("home page", () => {
         await expect(renderHome("pt-br")).resolves.toBeTruthy();
 
         expect(notFoundMock).not.toHaveBeenCalled();
-        expect(getDictionaryMock).toHaveBeenCalledOnce();
+        expect(getTranslationsMock).toHaveBeenCalledWith("pt-br");
     });
 });

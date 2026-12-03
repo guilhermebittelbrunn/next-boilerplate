@@ -1,13 +1,17 @@
+"use client";
+
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
-import { getDictionary } from "@repo/internationalization/server";
+import { getDictionary } from "@repo/internationalization/client";
 import { getBrand } from "@repo/next-config/brand";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { pageContainer } from "@/shared/lib/layout";
 
-export default async function NotFound() {
-    const { dictionary, locale } = await getDictionary();
+// A client component on purpose: Next renders this boundary with every page of the segment,
+// and reading the request on the server here would make the whole landing dynamic.
+export default function NotFound() {
+    const { dictionary, locale } = getDictionary();
     const notFoundCopy = dictionary.apps.web.pages.notFound;
 
     // A 404 thrown by a page is mounted in the browser, not in the server HTML, so the

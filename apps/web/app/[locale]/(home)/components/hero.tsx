@@ -1,14 +1,16 @@
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
-import { getDictionary } from "@repo/internationalization/server";
+import { getTranslations } from "@repo/internationalization/server";
+import type { Locale } from "@repo/internationalization/utils";
 import { ArrowRight, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { env } from "@/env";
 import { pageContainer } from "@/shared/lib/layout";
+import { resolveSignUpHref } from "@/shared/lib/pricingCta";
 import { ProductPreview } from "./product-preview";
 
-export const Hero = async () => {
-    const { dictionary, locale } = await getDictionary();
+export const Hero = async ({ locale }: { readonly locale: Locale }) => {
+    const dictionary = await getTranslations(locale);
     const homeCopy = dictionary.apps.web.pages.home;
     const ctaCopy = dictionary.apps.web.pages.cta;
 
@@ -33,9 +35,10 @@ export const Hero = async () => {
                     <div className="flex flex-wrap items-center gap-3">
                         <Link
                             className={buttonVariants({ size: "lg" })}
-                            href={
-                                env.NEXT_PUBLIC_APP_URL || `/${locale}/sign-up`
-                            }
+                            href={resolveSignUpHref({
+                                appUrl: env.NEXT_PUBLIC_APP_URL,
+                                locale,
+                            })}
                         >
                             {ctaCopy.secondaryCta}
                             <ArrowRight aria-hidden="true" />
@@ -58,7 +61,7 @@ export const Hero = async () => {
                         {homeCopy.hero.fact}
                     </p>
                 </div>
-                <ProductPreview />
+                <ProductPreview locale={locale} />
             </div>
         </section>
     );

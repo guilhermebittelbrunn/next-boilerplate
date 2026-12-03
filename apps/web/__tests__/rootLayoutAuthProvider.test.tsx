@@ -1,4 +1,5 @@
 import { themeColor } from "@repo/design-system/lib/themeColor";
+import { locales } from "@repo/internationalization/utils";
 import type { ReactElement, ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -7,24 +8,23 @@ const { authProviderMounts } = vi.hoisted(() => ({
     authProviderMounts: { count: 0 },
 }));
 
-vi.mock("@repo/auth/provider", () => ({
-    AuthProvider: ({ children }: { children: ReactNode }) => {
+vi.mock("@repo/design-system/providers/auth", () => ({
+    AuthProviderWithAlerts: ({ children }: { children: ReactNode }) => {
         authProviderMounts.count += 1;
         return children;
     },
-    default: () => ({ user: null, loading: false }),
+}));
+
+vi.mock("@repo/auth/provider", () => ({
+    default: () => ({ accessToken: null }),
 }));
 
 vi.mock("@repo/analytics/server", () => ({
-    resolveConsentBootstrap: async () => ({}),
+    resolveConsentConfig: () => ({}),
 }));
 
 vi.mock("@repo/analytics/provider", () => ({
     AnalyticsProvider: ({ children }: { children: ReactNode }) => children,
-}));
-
-vi.mock("@repo/internationalization/server", () => ({
-    getDictionary: async () => ({ locale: "pt-br" }),
 }));
 
 vi.mock("@repo/internationalization/client", () => ({
@@ -39,10 +39,6 @@ vi.mock("../app/shared/providers/QueryProvider", () => ({
     QueryProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
-vi.mock("../app/[locale]/clientLayout", () => ({
-    default: ({ children }: { children: ReactNode }) => children,
-}));
-
 vi.mock("../app/[locale]/components/header", () => ({
     Header: () => null,
 }));
@@ -51,23 +47,55 @@ vi.mock("../app/[locale]/components/footer", () => ({
     Footer: () => null,
 }));
 
-const { default: RootLayout, viewport } = await import("@/app/[locale]/layout");
+vi.mock("@/shared/lib/client", () => ({
+    apiClient: { removeHeader: vi.fn(), setAuthorizationHeader: vi.fn() },
+}));
+
+const {
+    default: RootLayout,
+    generateStaticParams,
+    viewport,
+} = await import("@/app/[locale]/layout");
+const { default: SignInLayout } = await import("@/app/[locale]/sign-in/layout");
+const { default: SignUpLayout } = await import("@/app/[locale]/sign-up/layout");
 
 type ElementWithChildren = ReactElement<{ children?: ReactNode }>;
 
 describe("landing root layout", () => {
-    it("mounts a single AuthProvider, the one inside DesignSystemProvider", async () => {
+    it("mounts no AuthProvider, so the landing ships without the Firebase session", async () => {
         const html = (await RootLayout({
             children: <p>landing page</p>,
-            params: Promise.resolve({ locale: "pt-br" }),
-        })) as ElementWithChildren;
-        const body = html.props.children as ElementWithChildren;
+            params: Promise.resolve({ locale: "en" }),
+        })) as ReactElement<{ lang: string; children: ElementWithChildren }>;
+        const body = html.props.children;
 
         authProviderMounts.count = 0;
         const markup = renderToString(body.props.children);
 
         expect(markup).toContain("landing page");
+        expect(html.props.lang).toBe("en");
+        expect(authProviderMounts.count).toBe(0);
+    });
+
+    it.each([
+        ["sign-in", SignInLayout],
+        ["sign-up", SignUpLayout],
+    ])("mounts the AuthProvider in the %s segment", (_segment, Layout) => {
+        authProviderMounts.count = 0;
+        const markup = renderToString(
+            <Layout>
+                <p>form</p>
+            </Layout>
+        );
+
+        expect(markup).toContain("form");
         expect(authProviderMounts.count).toBe(1);
+    });
+
+    it("prerenders every supported locale", () => {
+        expect(generateStaticParams()).toEqual(
+            locales.map((locale) => ({ locale }))
+        );
     });
 
     it("publishes the design system theme-color for light and dark", () => {

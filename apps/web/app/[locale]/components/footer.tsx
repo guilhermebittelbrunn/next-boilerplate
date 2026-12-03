@@ -1,5 +1,6 @@
 import { cn } from "@repo/design-system/lib/utils";
-import { getDictionary } from "@repo/internationalization/server";
+import { getTranslations } from "@repo/internationalization/server";
+import type { Locale } from "@repo/internationalization/utils";
 import { getBrand } from "@repo/next-config/brand";
 import Link from "next/link";
 import { env } from "@/env";
@@ -14,8 +15,8 @@ const externalLinkProps = (href: string) =>
         ? { rel: "noopener noreferrer", target: "_blank" }
         : {};
 
-export async function Footer() {
-    const { dictionary, locale } = await getDictionary();
+export async function Footer({ locale }: { readonly locale: Locale }) {
+    const dictionary = await getTranslations(locale);
     const appName = getBrand().name;
     const headerCopy = dictionary.components.header;
     const legal = dictionary.apps.web.pages.legal;

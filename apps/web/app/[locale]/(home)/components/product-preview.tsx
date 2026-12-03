@@ -1,6 +1,7 @@
 import { Badge } from "@repo/design-system/components/ui/badge";
 import { cn } from "@repo/design-system/lib/utils";
-import { getDictionary } from "@repo/internationalization/server";
+import { getTranslations } from "@repo/internationalization/server";
+import type { Locale } from "@repo/internationalization/utils";
 import { Check, Plus } from "lucide-react";
 
 const LOCAL_APPS = [
@@ -13,8 +14,12 @@ const LOCAL_APPS = [
 const ACTIVE_NAV_INDEX = 1;
 const INACTIVE_ROW_INDEX = 3;
 
-export const ProductPreview = async () => {
-    const { dictionary } = await getDictionary();
+export const ProductPreview = async ({
+    locale,
+}: {
+    readonly locale: Locale;
+}) => {
+    const dictionary = await getTranslations(locale);
     const previewCopy = dictionary.apps.web.pages.home.hero.preview;
 
     return (

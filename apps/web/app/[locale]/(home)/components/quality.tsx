@@ -1,9 +1,10 @@
 import { cn } from "@repo/design-system/lib/utils";
-import { getDictionary } from "@repo/internationalization/server";
+import { getTranslations } from "@repo/internationalization/server";
+import type { Locale } from "@repo/internationalization/utils";
 import { pageContainer } from "@/shared/lib/layout";
 
-export const Quality = async () => {
-    const { dictionary } = await getDictionary();
+export const Quality = async ({ locale }: { readonly locale: Locale }) => {
+    const dictionary = await getTranslations(locale);
     const qualityCopy = dictionary.apps.web.pages.home.quality;
 
     return (

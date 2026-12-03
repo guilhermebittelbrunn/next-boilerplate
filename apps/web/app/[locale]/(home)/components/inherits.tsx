@@ -1,6 +1,7 @@
 import { Badge } from "@repo/design-system/components/ui/badge";
 import { cn } from "@repo/design-system/lib/utils";
-import { getDictionary } from "@repo/internationalization/server";
+import { getTranslations } from "@repo/internationalization/server";
+import type { Locale } from "@repo/internationalization/utils";
 import { Check } from "lucide-react";
 import { pageContainer } from "@/shared/lib/layout";
 
@@ -8,8 +9,8 @@ const tile = "flex flex-col gap-4 rounded-xl bg-card p-6 shadow-card sm:p-8";
 const tileTitle = "font-semibold text-xl tracking-tight";
 const tileText = "max-w-[56ch] text-muted-foreground leading-relaxed";
 
-export const Inherits = async () => {
-    const { dictionary } = await getDictionary();
+export const Inherits = async ({ locale }: { readonly locale: Locale }) => {
+    const dictionary = await getTranslations(locale);
     const inheritsCopy = dictionary.apps.web.pages.home.inherits;
 
     return (
