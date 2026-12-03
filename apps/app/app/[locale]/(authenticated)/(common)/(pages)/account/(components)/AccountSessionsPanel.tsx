@@ -1,6 +1,5 @@
 "use client";
 
-import { Table } from "@repo/design-system/components/ui";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -14,10 +13,12 @@ import {
 } from "@repo/design-system/components/ui/alert-dialog";
 import { Badge } from "@repo/design-system/components/ui/badge";
 import { Button } from "@repo/design-system/components/ui/button";
+import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
 import type { AccountSessionDTO } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
@@ -128,17 +129,25 @@ export function AccountSessionsPanel() {
             description={sessionsCopy.description}
             title={sessionsCopy.title}
         >
-            <Table<AccountSessionDTO>
-                columns={columns}
-                dataSource={listLoadError ? [] : sessions}
-                loading={isLoading}
-                locale={{ emptyText: listLoadError ?? sessionsCopy.empty }}
-                onRefresh={() => refetch()}
-                pagination={false}
-                refreshLoading={isFetching}
-                rowKey={(row) => row.id}
-                variant="flush"
-            />
+            {listLoadError ? (
+                <LoadErrorState
+                    message={listLoadError}
+                    onRetry={() => refetch()}
+                    retrying={isFetching}
+                />
+            ) : (
+                <Table<AccountSessionDTO>
+                    columns={columns}
+                    dataSource={sessions}
+                    loading={isLoading}
+                    locale={{ emptyText: sessionsCopy.empty }}
+                    onRefresh={() => refetch()}
+                    pagination={false}
+                    refreshLoading={isFetching}
+                    rowKey={(row) => row.id}
+                    variant="flush"
+                />
+            )}
             <div className="flex flex-col gap-3 border-border border-t pt-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                 <p className="max-w-prose text-pretty text-muted-foreground text-sm">
                     {sessionsCopy.revokeOthersDescription}

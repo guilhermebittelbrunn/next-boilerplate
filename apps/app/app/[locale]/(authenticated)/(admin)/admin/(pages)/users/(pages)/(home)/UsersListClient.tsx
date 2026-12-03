@@ -1,13 +1,11 @@
 "use client";
 
 import useAuth from "@repo/auth/provider";
-import {
-    ActionsMenu,
-    AddButton,
-    Table,
-} from "@repo/design-system/components/ui";
+import { ActionsMenu } from "@repo/design-system/components/ui/action-menu";
+import { AddButton } from "@repo/design-system/components/ui/add-button";
 import { Badge } from "@repo/design-system/components/ui/badge";
 import { Switch } from "@repo/design-system/components/ui/switch";
+import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
 import { UserType, type UserWithAuthDTO } from "@repo/sdk/src/types";
 import { useRouter } from "next/navigation";
@@ -21,7 +19,13 @@ import { ADMIN_ROUTES } from "../../../../paths";
 import { useUserCrud } from "../../(hooks)/useUserCrud";
 
 export function UsersListClient() {
-    const { data: users, isLoading, refetch, isFetching } = useListUsers();
+    const {
+        data: users,
+        isLoading,
+        isError,
+        refetch,
+        isFetching,
+    } = useListUsers();
     const router = useRouter();
     const { dictionary, locale } = getDictionary();
     const formatDateTime = useFormatDisplayDateTime();
@@ -101,7 +105,9 @@ export function UsersListClient() {
                         {value}
                     </span>
                 ) : (
-                    <span className="text-muted-foreground">—</span>
+                    <span className="sr-only">
+                        {adminUsersList.missingName}
+                    </span>
                 ),
         },
         {
@@ -136,6 +142,7 @@ export function UsersListClient() {
                             record.displayName ?? record.email ?? ""
                         )}
                         checked={!value}
+                        className="hit-area"
                         disabled={
                             isOwnRow(record) ||
                             (toggleUserStatusMutation.isPending &&
@@ -218,7 +225,15 @@ export function UsersListClient() {
                         title={routes.users.list.label}
                     />
                 }
+                loadError={
+                    isError
+                        ? dictionary.apps.app.pages.admin.users.messages
+                              .listLoadError
+                        : null
+                }
                 loading={isLoading}
+                onRetry={() => refetch()}
+                retrying={isFetching}
             >
                 <div className="flex w-full flex-col gap-6">
                     <Table<UserWithAuthDTO>

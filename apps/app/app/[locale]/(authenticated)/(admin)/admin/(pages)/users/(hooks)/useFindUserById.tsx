@@ -13,11 +13,12 @@ export async function findUserById(
 }
 
 export function useFindUserById(id: string | undefined) {
-    const { data, isLoading, isError } = useAuthorizedQuery({
-        queryKey: queryKeys.users.detail(id ?? ""),
-        queryFn: () => findUserById(id),
-        enabled: Boolean(id),
-    });
+    const { data, isLoading, isError, isFetching, refetch } =
+        useAuthorizedQuery({
+            queryKey: queryKeys.users.detail(id ?? ""),
+            queryFn: () => findUserById(id),
+            enabled: Boolean(id),
+        });
 
-    return { data, isLoading, isError };
+    return { data, isLoading, isError, isFetching, refetch };
 }

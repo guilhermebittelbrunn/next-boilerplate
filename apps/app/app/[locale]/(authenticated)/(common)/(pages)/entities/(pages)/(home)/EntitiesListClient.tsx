@@ -1,12 +1,10 @@
 "use client";
 
-import {
-    ActionsMenu,
-    AddButton,
-    Table,
-} from "@repo/design-system/components/ui";
+import { ActionsMenu } from "@repo/design-system/components/ui/action-menu";
+import { AddButton } from "@repo/design-system/components/ui/add-button";
 import { Badge } from "@repo/design-system/components/ui/badge";
 import { Switch } from "@repo/design-system/components/ui/switch";
+import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
 import { type EntityDTO, EntityType } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
@@ -115,6 +113,7 @@ export function EntitiesListClient() {
                             record.name
                         )}
                         checked={value}
+                        className="hit-area"
                         disabled={
                             isImpersonating ||
                             (toggleEntityStatusMutation.isPending &&
@@ -180,6 +179,8 @@ export function EntitiesListClient() {
                 }
                 loadError={listLoadError}
                 loading={isLoading}
+                onRetry={() => refetch()}
+                retrying={isFetching}
             >
                 <div className="flex w-full flex-col gap-6">
                     <ImpersonationReadOnlyNotice />

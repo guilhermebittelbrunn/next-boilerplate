@@ -13,7 +13,13 @@ export function AdminAccountClient() {
     const { dictionary, locale } = getDictionary();
     const routes = ADMIN_ROUTES(dictionary, locale);
     const accountCopy = dictionary.apps.app.pages.common.account;
-    const { data: account, isLoading, isError } = useMyAccount();
+    const {
+        data: account,
+        isLoading,
+        isError,
+        isFetching,
+        refetch,
+    } = useMyAccount();
 
     return (
         <>
@@ -33,6 +39,8 @@ export function AdminAccountClient() {
                 }
                 loadError={isError ? accountCopy.messages.loadError : null}
                 loading={isLoading}
+                onRetry={() => refetch()}
+                retrying={isFetching}
                 width="narrow"
             >
                 <Suspense fallback={null}>

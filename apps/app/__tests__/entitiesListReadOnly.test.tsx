@@ -41,6 +41,18 @@ vi.mock(
  * `Switch` and the real handlers are exercised, and `ActionsMenu` mirrors the contract of
  * the shared component — an item only exists when its handler was provided.
  */
+vi.mock(
+    "@repo/design-system/components/ui/add-button",
+    () => import("@repo/design-system/components/ui")
+);
+vi.mock(
+    "@repo/design-system/components/ui/action-menu",
+    () => import("@repo/design-system/components/ui")
+);
+vi.mock(
+    "@repo/design-system/components/ui/table",
+    () => import("@repo/design-system/components/ui")
+);
 vi.mock("@repo/design-system/components/ui", () => ({
     AddButton: ({
         disabled,

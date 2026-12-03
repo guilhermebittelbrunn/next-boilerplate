@@ -33,6 +33,18 @@ vi.mock(
     })
 );
 
+vi.mock(
+    "@repo/design-system/components/ui/add-button",
+    () => import("@repo/design-system/components/ui")
+);
+vi.mock(
+    "@repo/design-system/components/ui/action-menu",
+    () => import("@repo/design-system/components/ui")
+);
+vi.mock(
+    "@repo/design-system/components/ui/table",
+    () => import("@repo/design-system/components/ui")
+);
 vi.mock("@repo/design-system/components/ui", () => ({
     AddButton: () => <button type="button">add</button>,
     ActionsMenu: () => <div />,
@@ -137,6 +149,27 @@ beforeEach(() => {
     cleanup();
     listUsersMock.mockReset();
     givenLocale("pt-br");
+});
+
+describe("name column without a name", () => {
+    it.each([
+        ["pt-br", "Não informado"],
+        ["en", "Not provided"],
+        ["es", "No informado"],
+    ])(
+        "tells screen readers the name is missing in %s, with no dash",
+        (locale, text) => {
+            givenLocale(locale);
+            givenUsers([user({ displayName: null })]);
+
+            render(<UsersListClient />);
+
+            const cell = screen.getByTestId("cell-displayName");
+            expect(cell.textContent).toBe(text);
+            expect(cell.querySelector(".sr-only")?.textContent).toBe(text);
+            expect(cell.textContent).not.toContain("\u2014");
+        }
+    );
 });
 
 describe("last access column", () => {

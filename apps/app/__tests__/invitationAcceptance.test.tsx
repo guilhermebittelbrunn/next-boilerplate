@@ -27,14 +27,15 @@ const {
     errorAlertMock: vi.fn(),
 }));
 
-vi.mock("@repo/auth/provider", () => ({
-    default: () => ({
+vi.mock("@repo/auth/provider", () => {
+    const useAuthMock = () => ({
         signOut: {
             mutate: (...args: unknown[]) => signOutMock(...args),
             isPending: false,
         },
-    }),
-}));
+    });
+    return { default: useAuthMock, useAuthActions: useAuthMock };
+});
 
 vi.mock("next/navigation", () => ({
     useParams: () => ({ locale: "pt-br" }),
@@ -280,5 +281,27 @@ describe("InvitationAcceptance", () => {
         });
 
         await waitFor(() => expect(acceptMock).toHaveBeenCalledTimes(2));
+    });
+
+    it("offers a retry instead of the invalid card when the API never answered", async () => {
+        const retryLabel = globalTranslations["pt-br"].components.button.retry;
+        previewMock.mockRejectedValueOnce(
+            Object.assign(new Error("Network Error"), { isAxiosError: true })
+        );
+        renderAcceptance(TOKEN);
+
+        expect(
+            await screen.findByRole("heading", {
+                name: invitationCopy.loadErrorTitle,
+            })
+        ).toBeTruthy();
+        expect(screen.queryByText(invitationCopy.invalidTitle)).toBeNull();
+
+        fireEvent.click(screen.getByRole("button", { name: retryLabel }));
+
+        expect(
+            await screen.findByText(invitationCopy.title, { exact: false })
+        ).toBeTruthy();
+        expect(previewMock).toHaveBeenCalledTimes(2);
     });
 });

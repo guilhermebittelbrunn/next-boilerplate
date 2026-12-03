@@ -18,7 +18,13 @@ export function OrganizationClient() {
     const { dictionary, locale } = getDictionary();
     const routes = COMMON_ROUTES(dictionary, locale);
     const organizationCopy = dictionary.apps.app.pages.common.organization;
-    const { data: organization, isLoading, error } = useOrganization();
+    const {
+        data: organization,
+        isLoading,
+        error,
+        isFetching,
+        refetch,
+    } = useOrganization();
 
     const loadError = error
         ? handleClientError(new FormattedError(error, locale))
@@ -42,6 +48,8 @@ export function OrganizationClient() {
                 }
                 loadError={loadError}
                 loading={isLoading}
+                onRetry={() => refetch()}
+                retrying={isFetching}
                 width="narrow"
             >
                 <div className="flex w-full flex-col gap-6">

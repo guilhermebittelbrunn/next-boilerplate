@@ -16,6 +16,7 @@ import {
     formatPlanPrice,
 } from "@repo/shared/utils/helpers/formatPlanPrice";
 import { useSearchParams } from "next/navigation";
+import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
 import { useListOneTimeProducts } from "../(hooks)/useListOneTimeProducts";
 import { useListPurchases } from "../(hooks)/useListPurchases";
@@ -124,15 +125,22 @@ function PurchaseHistory({
             <h4 className="font-medium text-sm">
                 {purchasesCopy.historyTitle}
             </h4>
-            <Table<PurchaseRow>
-                columns={purchaseColumns(purchasesCopy, locale)}
-                dataSource={purchases as PurchaseRow[]}
-                locale={failed ? { emptyText: loadError } : undefined}
-                onRefresh={onRefresh}
-                pagination={false}
-                refreshLoading={refreshing}
-                rowKey="id"
-            />
+            {failed ? (
+                <LoadErrorState
+                    message={loadError}
+                    onRetry={onRefresh}
+                    retrying={refreshing}
+                />
+            ) : (
+                <Table<PurchaseRow>
+                    columns={purchaseColumns(purchasesCopy, locale)}
+                    dataSource={purchases as PurchaseRow[]}
+                    onRefresh={onRefresh}
+                    pagination={false}
+                    refreshLoading={refreshing}
+                    rowKey="id"
+                />
+            )}
         </div>
     );
 }
