@@ -1,7 +1,7 @@
 ---
 id: ui-ux-design-review
 title: Revisão de UI/UX e performance do front-end do core
-status: in-progress
+status: done
 value: alto
 effort: G
 audience: produto
@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [packages/design-system/styles/globals.css, apps/app/app/styles.css, "apps/web/app/[locale]/styles.css"]
 feature: ui-ux-design-review
-updated: 2026-12-02
+updated: 2026-12-03
 ---
 
 # Revisão de UI/UX e performance do front-end do core
@@ -21,10 +21,10 @@ updated: 2026-12-02
 >   (`vercel-react-best-practices`), registrar os achados por severidade e corrigir os que entrarem no corte.
 > - **Por quê:** todo fork nasce com estas telas. Um defeito de acessibilidade ou um tique visual no design system
 >   se repete em cada produto, e ninguém olhou o conjunto desde que o contrato de `docs/DESIGN.md` foi escrito.
-> - **Status:** `in-progress` · valor alto · esforço G · produto
-> - **Próximo passo:** `/develop`. O plano consolidado (128 achados, corte B em 18 lotes, com a landing estática e a
->   correção de segurança do i18n) está em
->   [`docs/features/ui-ux-design-review/analyze/plan.md`](../../docs/features/ui-ux-design-review/analyze/plan.md).
+> - **Status:** `done` em 2026-12-03 · valor alto · esforço G · produto
+> - **Próximo passo:** nenhum nesta spec; a PR está pendente de merge. Os achados baixos estão nas tarefas diretas do
+>   `specs/BACKLOG.md`, e o dicionário por idioma no cliente espera uma spec própria. O plano (128 achados, corte B
+>   em 18 lotes) está em [`analyze/plan.md`](analyze/plan.md).
 
 ## Ampliação de escopo (2026-12-02)
 
@@ -76,22 +76,22 @@ herdado por todo fork, que costuma trocar a marca (seção 6 do contrato) sem re
 
 ## Proposta — corte de MVP
 
-- [ ] Levantamento das superfícies (painel comum, admin, autenticação, landing, design system) com `hallmark audit`,
+- [x] Levantamento das superfícies (painel comum, admin, autenticação, landing, design system) com `hallmark audit`,
       `impeccable audit` e `critique`, `web-design-guidelines` e o gate da seção 5 do contrato. Cada achado sai com
       `arquivo:linha`, severidade e a regra violada, no plano da feature.
-- [ ] Correção dos achados graves (acessibilidade, movimento sem `prefers-reduced-motion`, transição de layout,
+- [x] Correção dos achados graves (acessibilidade, movimento sem `prefers-reduced-motion`, transição de layout,
       ícone sem rótulo, foco) no design system e nos componentes compartilhados de `apps/app/shared/components/ui/`.
-- [ ] Seletor de idioma sem bandeira, nos três idiomas.
-- [ ] Passada do `/test` com `agent-browser` e `impeccable audit` nas telas tocadas: claro, escuro, 390 px e 1440 px,
+- [x] Seletor de idioma sem bandeira, nos três idiomas.
+- [x] Passada do `/test` com `agent-browser` e `impeccable audit` nas telas tocadas: claro, escuro, 390 px e 1440 px,
       nos três idiomas, com a nota de cada dimensão antes e depois.
-- [ ] Pente fino de performance do front-end com `vercel-react-best-practices`: fronteira entre Server e Client
+- [x] Pente fino de performance do front-end com `vercel-react-best-practices`: fronteira entre Server e Client
       Components, cascata de requisições, `next/image` e `next/font`, import dinâmico, re-render e configuração do
       React Query. Cada achado com `arquivo:linha` e o efeito esperado (bytes a menos, requisição a menos, render a
       menos).
-- [ ] Segunda passada de UI/UX com as skills que faltaram na primeira: direção visual (`frontend-design`,
+- [x] Segunda passada de UI/UX com as skills que faltaram na primeira: direção visual (`frontend-design`,
       `ui-ux-pro-max`, `design-taste-frontend-v1`), movimento (`find-animation-opportunities`, `review-animations`,
       `animation-performance`), toque (`mobile-native`), feedback (`ask-sonner`) e pior caso (`break-ui`).
-- [ ] Corte decidido em 2026-12-02, com os 128 achados consolidados (19 graves, 40 médios, 69 baixos): entram os
+- [x] Corte decidido em 2026-12-02, com os 128 achados consolidados (19 graves, 40 médios, 69 baixos): entram os
       graves e os médios (opção B), a landing estática sem o Firebase Auth em toda visita, e a remoção do
       `"use server"` de `packages/internationalization/server.ts`. Os baixos viram tarefas diretas no `BACKLOG.md`, e
       o dicionário inteiro no cliente vira spec própria.
@@ -136,3 +136,47 @@ herdado por todo fork, que costuma trocar a marca (seção 6 do contrato) sem re
 
 Nenhuma. A divergência com o shadcn foi decidida no `/analyze` (2026-12-02): correção no primitivo, vigiada por um
 teste de guarda e listada em `packages/CLAUDE.md`. As outras decisões estão no plano.
+
+## Conferência da entrega
+
+Conferida em 2026-12-03 no working tree da branch `fix/ui-ux-design-review` (45 commits sobre `main`), pelo código. O
+`test/report.md` serviu de pista para saber onde olhar, não de prova.
+
+| Item do corte | Evidência |
+|---|---|
+| Levantamento com `arquivo:linha`, severidade e regra | `analyze/plan.md` §3 (tabela de 128 achados: 19 graves, 40 médios, 69 baixos) e os relatórios `analyze/sweep-*.md` das quatro frentes |
+| Graves de acessibilidade, movimento e foco no design system e na `apps/app` | `packages/design-system/styles/globals.css:277` (anel a 70 % em `:focus-visible`) e `:294` (bloco de `prefers-reduced-motion`); `motion-reduce` em `sidebar.tsx:254`, `:265`, `:443`, `:512`, `responsive-image.tsx:45` e `apps/app/shared/components/ui/LoadErrorState.tsx:46`; guarda em `packages/design-system/__tests__/shadcnDivergences.test.ts`, com a tabela em `packages/CLAUDE.md` (seção "Divergências do shadcn") |
+| Seletor de idioma sem bandeira | `apps/app/shared/components/ui/LanguageSwitcher.tsx:18-20` (nome do idioma, sem emoji) |
+| Pente fino de performance | barrels do design system e do `hookform` proibidos em `biome.jsonc:64-74`; contexto de auth separado em estado e ações em `packages/auth/provider.tsx:650` (`useAuthActions`); AVIF em `packages/next-config/index.ts:8`; limites de erro com shell em `apps/app/app/[locale]/(authenticated)/(common)/(pages)/error.tsx` e no equivalente do admin |
+| Segunda passada de UI/UX com as skills que faltaram | `analyze/plan.md` §0.2 e os lotes 5, 10, 11, 13 e 16 aplicados (por exemplo, atraso do tooltip em `sidebar.tsx:155` e foco no título do sucesso do contato em `apps/web/app/[locale]/contact/components/contact-form-client.tsx:64-69`) |
+| `"use server"` fora do dicionário do servidor | `packages/internationalization/server.ts:1` (`import "server-only"`) |
+| Landing estática e sem Firebase Auth em toda visita | `apps/web/app/[locale]/layout.tsx:25` (`generateStaticParams` dos três idiomas); `AuthProviderWithAlerts` só em `clientLayout.tsx`, usado apenas por `sign-in/layout.tsx` e `sign-up/layout.tsx` |
+| Médios da landing | aviso de termos em `apps/web/app/[locale]/sign-up/components/sign-up-form-client.tsx:188-202`; robôs de IA liberados em `apps/web/proxy.ts:98`, documentado em `docs/SETUP.md:142` |
+| Correções da segunda rodada | login da landing termina no painel pela origem dele (`apps/web/app/[locale]/clientLayout.tsx:35-43` e `sign-in-form-client.tsx:70-85`); o sheet mobile da sidebar mantém o "Fechar" do `Sheet` com espaço reservado no cabeçalho (`sidebar.tsx:215`); `--input` em `globals.css:34` (claro) e `:90` (escuro) |
+| Passada do `/test` | `test/report.md`, partes 1 a 3 |
+
+**Placar do `/test`.** 17 critérios passaram na parte 1. Dos 48 que dependiam de render, 41 passaram no navegador (o
+do sheet falhou na parte 2 e passou na parte 3) e 7 ficaram sem verificação (`🔒`). Os 4 critérios da segunda rodada
+passaram. Suítes verdes, E2E 44 de 44. Primeira carga da home da landing de 387 para 336 KB gzip; Lighthouse mobile da
+home de 78 para 84.
+
+**Os 7 critérios `🔒` não deixam o corte incompleto.** Em todos o código está no lugar; o que faltou foi o gatilho
+para observar no navegador: o atraso do primeiro tooltip mediu 418 ms contra 400 ms configurados, perto demais para
+cravar; a renovação de token só acontece de hora em hora; o retry respondeu rápido demais para capturar o ícone; o
+emulador não tem avatar que passe pelo otimizador de imagem (AVIF e miniatura); não há como forçar erro de render
+sem editar código; e o sucesso do contato exige a Resend (`RESEND_TOKEN`), já listada no `docs/PRE-PRODUCTION.md`.
+
+**Deriva.** Uma, da spec, não da implementação: o Resumo da primeira versão citava a transição de `width`, `left` e
+`padding` da sidebar como violação a corrigir. A decisão 2 do plano manteve a animação de recolher, desligada só com
+`motion-reduce`, e dispensou a regra 10a da `hallmark` nessas classes. O `sloplint` ainda aponta os três FAIL
+dispensados. Outra mudança de rumo, já decidida pelo usuário depois do `/test`: o `--input` foi escurecido até 3:1
+nesta feature, em vez de virar tarefa (decisão 7 do plano).
+
+**Pendências de infra.** Nenhuma nova. O sucesso do contato depende da Resend, que já está no
+`docs/PRE-PRODUCTION.md`.
+
+**Fica para depois.** Os baixos (T8 a T19 do plano, §7.1), a figura do hero (§7.2) e as sugestões P2/P3 do `/test`
+entraram como tarefas diretas no `specs/BACKLOG.md`. O dicionário por idioma no cliente (§7.3) entrou como spec a
+escrever.
+
+Branch: `fix/ui-ux-design-review`. PR: pendente de merge.

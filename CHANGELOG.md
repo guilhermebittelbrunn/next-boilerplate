@@ -32,6 +32,20 @@ tag é sempre manual.
 
 - Indicação do último método de login usado ([`last-used-sign-in-method`](docs/features/last-used-sign-in-method/spec.md))
 
+### Corrigido
+
+- Revisão de UI/UX e performance do front-end do core ([`ui-ux-design-review`](docs/features/ui-ux-design-review/spec.md))
+
+### O que o fork precisa fazer
+
+- O `biome.jsonc` passou a proibir, em `apps/**`, o import pelos barrels
+  `@repo/design-system/components/ui` e `@repo/design-system/components/form/hookform`: eles levavam
+  bibliotecas pesadas para toda rota. Depois do merge, o `pnpm check` reprova cada import desses que o fork
+  tiver nas telas próprias. Troque pelo arquivo do componente (por exemplo,
+  `@repo/design-system/components/ui/button`). Os testes em `__tests__` continuam liberados.
+- O cadastro da landing virou página estática: defina `NEXT_PUBLIC_API_URL` no ambiente do build da `web`,
+  senão a página sai com o aviso de cadastro indisponível no lugar do formulário.
+
 ## [1.0.0] - 2026-11-30
 
 Primeira versão do core. Reúne as 53 specs entregues até aqui, agrupadas por área. O detalhe de cada uma

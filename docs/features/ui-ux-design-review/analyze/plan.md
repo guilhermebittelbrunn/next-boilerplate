@@ -1,6 +1,6 @@
 # Plano: revisão de UI/UX e performance do front-end do core
 
-Spec de origem: `specs/features/ui-ux-design-review.md`, com a ampliação de escopo de 2026-12-02. O problema, a
+Spec de origem: [`ui-ux-design-review`](../spec.md), com a ampliação de escopo de 2026-12-02. O problema, a
 evidência e o corte de MVP vêm dela. Este plano junta as duas passadas do `/analyze`: a primeira (achados G# e M#,
 lotes 1 a 5 originais, decisões da seção 10) e o pente fino em quatro frentes, cujos relatórios completos ficam como
 anexos:
