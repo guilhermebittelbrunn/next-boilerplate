@@ -11,7 +11,9 @@ import { getDictionary } from "@repo/internationalization/client";
 import { locales } from "@repo/internationalization/utils";
 import { setCookie } from "@repo/shared/utils";
 import { Check, Languages } from "lucide-react";
+import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
+import type { MouseEvent } from "react";
 
 const languages = [
     { label: "Português", value: "pt-br", code: "PT" },
@@ -23,35 +25,41 @@ const LOCALE_COOKIE_TTL_DAYS = 180;
 const SECONDS_IN_A_DAY = 60 * 60 * 24;
 const LOCALE_COOKIE_TTL_SECONDS = LOCALE_COOKIE_TTL_DAYS * SECONDS_IN_A_DAY;
 
+const opensInPlace = (event: MouseEvent<HTMLAnchorElement>) =>
+    event.button === 0 &&
+    !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+
 type LanguageSwitcherProps = {
-    showLabel?: boolean;
+    /** `xl`: the code below 1280 px and the full name from there, decided by CSS. */
+    label?: "full" | "xl";
 };
 
-export const LanguageSwitcher = ({
-    showLabel = true,
-}: LanguageSwitcherProps) => {
+export const LanguageSwitcher = ({ label = "full" }: LanguageSwitcherProps) => {
     const { dictionary } = getDictionary();
     const languageSwitcherCopy = dictionary.components.languageSwitcher;
     const router = useRouter();
     const pathname = usePathname();
     const params = useParams();
     const currentLocale = (params.locale as string) || "pt-br";
-    const availableLocales = locales;
-
-    const switchLanguage = (newLocale: string) => {
-        // Get the current path without the locale
-        const pathWithoutLocale =
-            pathname.replace(`/${currentLocale}`, "") || "/";
-
-        // Build the new path with the selected locale
-        setCookie("x-locale", newLocale, LOCALE_COOKIE_TTL_SECONDS);
-        const newPath = `/${newLocale}${pathWithoutLocale}`;
-
-        router.push(newPath);
-    };
+    const pathWithoutLocale = pathname.startsWith(`/${currentLocale}`)
+        ? pathname.slice(currentLocale.length + 1)
+        : pathname;
 
     const currentLanguage =
         languages.find((lang) => lang.value === currentLocale) || languages[0];
+
+    // The query is read at click time: reading it during render would take the static
+    // pages of the landing out of prerendering.
+    const followLanguageLink =
+        (href: string, locale: string) =>
+        (event: MouseEvent<HTMLAnchorElement>) => {
+            setCookie("x-locale", locale, LOCALE_COOKIE_TTL_SECONDS);
+            if (!opensInPlace(event)) {
+                return;
+            }
+            event.preventDefault();
+            router.push(`${href}${window.location.search}`);
+        };
 
     return (
         <DropdownMenu>
@@ -62,14 +70,18 @@ export const LanguageSwitcher = ({
                     variant="ghost"
                 >
                     <Languages aria-hidden="true" className="size-4" />
-                    <span
-                        aria-hidden="true"
-                        className={showLabel ? "text-sm" : "font-mono text-xs"}
-                    >
-                        {showLabel
-                            ? currentLanguage.label
-                            : currentLanguage.code}
-                    </span>
+                    {label === "xl" ? (
+                        <>
+                            <span className="font-mono text-xs xl:hidden">
+                                {currentLanguage.code}
+                            </span>
+                            <span className="hidden text-sm xl:inline">
+                                {currentLanguage.label}
+                            </span>
+                        </>
+                    ) : (
+                        <span className="text-sm">{currentLanguage.label}</span>
+                    )}
                     <span className="sr-only">
                         {languageSwitcherCopy.trigger}
                     </span>
@@ -78,29 +90,37 @@ export const LanguageSwitcher = ({
             <DropdownMenuContent align="end">
                 {languages
                     .filter((lang) =>
-                        availableLocales.includes(
-                            lang.value as (typeof locales)[number]
-                        )
+                        locales.includes(lang.value as (typeof locales)[number])
                     )
-                    .map(({ label, value, code }) => (
-                        <DropdownMenuItem
-                            className="cursor-pointer"
-                            key={value}
-                            onClick={() => switchLanguage(value)}
-                        >
-                            <div className="flex w-full items-center justify-between gap-2">
-                                <div className="flex items-center gap-2">
-                                    <span className="w-5 font-mono text-muted-foreground text-xs">
-                                        {code}
+                    .map(({ label: name, value, code }) => {
+                        const href = `/${value}${pathWithoutLocale}`;
+                        const selected = value === currentLocale;
+                        return (
+                            <DropdownMenuItem asChild key={value}>
+                                <Link
+                                    aria-checked={selected}
+                                    className="flex w-full cursor-pointer items-center justify-between gap-2"
+                                    href={href}
+                                    hrefLang={value}
+                                    onClick={followLanguageLink(href, value)}
+                                    role="menuitemradio"
+                                >
+                                    <span className="flex items-center gap-2">
+                                        <span
+                                            aria-hidden="true"
+                                            className="w-5 font-mono text-muted-foreground text-xs"
+                                        >
+                                            {code}
+                                        </span>
+                                        <span lang={value}>{name}</span>
                                     </span>
-                                    <span lang={value}>{label}</span>
-                                </div>
-                                {value === currentLocale && (
-                                    <Check className="h-4 w-4 text-primary" />
-                                )}
-                            </div>
-                        </DropdownMenuItem>
-                    ))}
+                                    {selected ? (
+                                        <Check className="size-4 text-primary" />
+                                    ) : null}
+                                </Link>
+                            </DropdownMenuItem>
+                        );
+                    })}
             </DropdownMenuContent>
         </DropdownMenu>
     );

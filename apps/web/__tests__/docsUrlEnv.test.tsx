@@ -4,9 +4,8 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { params, getDictionaryMock } = vi.hoisted(() => ({
+const { params } = vi.hoisted(() => ({
     params: { locale: "pt-br" } as Record<string, string>,
-    getDictionaryMock: vi.fn(),
 }));
 
 vi.mock("@repo/auth/provider", () => ({
@@ -33,10 +32,6 @@ vi.mock("@repo/analytics/consent-context", () => ({
     useCookieConsent: () => ({ available: false, openPreferences: vi.fn() }),
 }));
 
-vi.mock("@repo/internationalization/server", () => ({
-    getDictionary: () => getDictionaryMock(),
-}));
-
 vi.mock("next/navigation", () => ({
     useParams: () => params,
     usePathname: () => `/${params.locale}`,
@@ -61,10 +56,6 @@ const TAG = /<[^>]*>/g;
 
 async function loadSurfaces(locale: Locale) {
     params.locale = locale;
-    getDictionaryMock.mockResolvedValue({
-        dictionary: globalTranslations[locale],
-        locale,
-    });
 
     const { env } = await import("@/env");
     const { LocaleProvider } = await import(
@@ -80,7 +71,7 @@ async function loadSurfaces(locale: Locale) {
                 <Header />
             </LocaleProvider>
         ),
-        footer: renderToStaticMarkup(await Footer()),
+        footer: renderToStaticMarkup(await Footer({ locale })),
     };
 }
 
@@ -147,7 +138,7 @@ describe("NEXT_PUBLIC_DOCS_URL no env tipado da web", () => {
         expect(env.NEXT_PUBLIC_DOCS_URL).toBeUndefined();
         expect(header).not.toContain(DOCS_HREF);
         expect(footer).not.toContain(DOCS_HREF);
-        expect(header).toContain("lg:hidden");
-        expect(header).not.toContain("xl:hidden");
+        expect(header).toContain("flex shrink-0 lg:hidden");
+        expect(header).not.toContain("flex shrink-0 xl:hidden");
     });
 });
