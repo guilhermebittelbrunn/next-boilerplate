@@ -3,11 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ANALYTICS_EVENT } from "@repo/analytics/events";
 import { useAnalyticsEvent } from "@repo/analytics/events-context";
-import useAuth from "@repo/auth/provider";
-import {
-    HookFormInput,
-    HookFormTextarea,
-} from "@repo/design-system/components/form/hookform";
+import { HookFormInput } from "@repo/design-system/components/form/hookform/hookformInput";
+import { HookFormTextarea } from "@repo/design-system/components/form/hookform/hookformTextarea";
 import { Button } from "@repo/design-system/components/ui/button";
 import { Form } from "@repo/design-system/components/ui/form";
 import useAlert from "@repo/design-system/hooks/useAlert";
@@ -34,7 +31,6 @@ export const ContactFormClient = ({ available }: ContactFormClientProps) => {
     const { dictionary, locale } = getDictionary();
     const contactCopy = dictionary.apps.web.pages.contact;
     const { errorAlert } = useAlert();
-    const { user } = useAuth();
     const trackEvent = useAnalyticsEvent();
 
     const schema = useMemo(
@@ -46,26 +42,31 @@ export const ContactFormClient = ({ available }: ContactFormClientProps) => {
         defaultValues: { name: "", email: "", message: "" },
     });
 
-    const accountEmail = user?.email;
-    useEffect(() => {
-        if (accountEmail && !form.getValues("email")) {
-            form.setValue("email", accountEmail);
-        }
-    }, [accountEmail, form]);
-
     // `isPending` only changes on the next render, so two submits fired in the same
     // task would both read it as false and send the message twice.
     const sendingRef = useRef(false);
     const sendMessage = useMutation({
         mutationFn: (values: ContactFormValues) =>
             apiClient.contact.send({ ...values, locale }),
-        onError: (error) =>
-            errorAlert(handleClientError(new FormattedError(error, locale))),
+        onError: (error) => {
+            const message = handleClientError(
+                new FormattedError(error, locale)
+            );
+            errorAlert(message);
+            form.setError("root", { message });
+        },
         onSuccess: () => trackEvent(ANALYTICS_EVENT.generateLead),
         onSettled: () => {
             sendingRef.current = false;
         },
     });
+
+    const sentTitleRef = useRef<HTMLSpanElement>(null);
+    useEffect(() => {
+        if (sendMessage.isSuccess) {
+            sentTitleRef.current?.focus();
+        }
+    }, [sendMessage.isSuccess]);
 
     const onSubmit = (values: ContactFormValues) => {
         if (sendingRef.current) {
@@ -92,7 +93,11 @@ export const ContactFormClient = ({ available }: ContactFormClientProps) => {
         if (sendMessage.isSuccess) {
             return (
                 <output className="flex flex-col gap-2">
-                    <span className="font-semibold text-lg tracking-tight">
+                    <span
+                        className="font-semibold text-lg tracking-tight"
+                        ref={sentTitleRef}
+                        tabIndex={-1}
+                    >
                         {contactCopy.hero.sent.title}
                     </span>
                     <span className="text-muted-foreground text-sm">
@@ -131,6 +136,11 @@ export const ContactFormClient = ({ available }: ContactFormClientProps) => {
                         placeholder={contactCopy.hero.form.messagePlaceholder}
                         rows={6}
                     />
+                    {form.formState.errors.root?.message ? (
+                        <p className="text-destructive text-sm" role="alert">
+                            {form.formState.errors.root.message}
+                        </p>
+                    ) : null}
                     <Button
                         className="w-full"
                         disabled={sendMessage.isPending}
