@@ -310,6 +310,12 @@ brag-output*/
 /founder/
 # Logs das execuções agendadas do /cycle
 .claude/cycle-logs/
+# Estado local das skills hallmark e impeccable (pre-flight, log de rotação, config, capturas).
+# O contrato de design do repo é docs/DESIGN.md; nada disso substitui ele.
+/.hallmark/
+/.impeccable/
+# Binário do motor do impeccable, baixado no primeiro uso e conferido pelo SHA-256 da skill
+.claude/skills/impeccable/scripts/bin/
 
 # Firebase emulators — debug logs and the downloaded JAR/UI cache
 firebase-debug.log

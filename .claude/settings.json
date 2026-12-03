@@ -13,6 +13,8 @@
       "Bash(pnpm exec biome:*)",
       "Bash(turbo:*)",
       "Bash(npx ultracite:*)",
+      "Bash(node .claude/skills/hallmark/scripts/sloplint.mjs:*)",
+      "Bash(.claude/skills/impeccable/scripts/impeccable:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
       "Bash(git log:*)",
