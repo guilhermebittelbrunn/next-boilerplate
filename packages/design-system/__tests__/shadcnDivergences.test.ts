@@ -32,6 +32,8 @@ function functionBody(text: string, name: string): string {
 const restoreHint = (file: string, what: string) =>
     `components/ui/${file} lost a local fix after a shadcn overwrite: restore ${what}`;
 
+const MOBILE_SHEET_CLASS = /data-mobile="true"\s+className="([^"]*)"/;
+
 describe("sidebar.tsx", () => {
     const sidebar = source("sidebar.tsx");
     const transitionLines = sidebar
@@ -73,6 +75,29 @@ describe("sidebar.tsx", () => {
         ).toContain(
             "<TooltipProvider delayDuration={400} skipDelayDuration={300}>"
         );
+    });
+
+    it("keeps the close button of the mobile sheet reachable", () => {
+        const mobileSheet = sidebar.match(MOBILE_SHEET_CLASS)?.[1] ?? "";
+
+        expect(
+            mobileSheet,
+            restoreHint("sidebar.tsx", "the mobile `SheetContent` class")
+        ).toContain("w-(--sidebar-width)");
+        expect(
+            mobileSheet,
+            restoreHint(
+                "sidebar.tsx",
+                "the visible close button: drop `[&>button]:hidden` from the mobile `SheetContent`"
+            )
+        ).not.toContain("[&>button]:hidden");
+        expect(
+            mobileSheet,
+            restoreHint(
+                "sidebar.tsx",
+                "`[&_[data-sidebar=header]]:pr-10`, which keeps the header clear of the close button"
+            )
+        ).toContain("[&_[data-sidebar=header]]:pr-10");
     });
 });
 
