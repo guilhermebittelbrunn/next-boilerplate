@@ -13,8 +13,6 @@ export const headerTranslations = {
         googleSignIn: "Continuar com Google",
         orContinueWith: "Ou continue com",
         noAccount: "Não tem uma conta? ",
-        signOut: "Sair",
-        goToPanel: "Ir para o painel",
         menu: "Menu",
     },
     en: {
@@ -31,8 +29,6 @@ export const headerTranslations = {
         googleSignIn: "Continue with Google",
         orContinueWith: "Or continue with",
         noAccount: "Don't have an account? ",
-        signOut: "Sign Out",
-        goToPanel: "Go to panel",
         menu: "Menu",
     },
     es: {
@@ -49,8 +45,6 @@ export const headerTranslations = {
         googleSignIn: "Continuar con Google",
         orContinueWith: "O continuar con",
         noAccount: "No tienes una cuenta? ",
-        signOut: "Cerrar sesión",
-        goToPanel: "Ir al panel",
         menu: "Menú",
     },
 };
