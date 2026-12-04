@@ -95,10 +95,16 @@ A descrição e os comentários quase sempre apontam para o material que **é a 
    real** — já existe no DTO do SDK? precisa de campo novo no documento? precisa de tela de
    configuração/upload que ainda não existe? Nunca conclua "é só refatorar" sem checar a infraestrutura
    de suporte.
-8. **Se a tarefa envolve UI nova ou reformulada**, considere acionar a skill `brainstorming` (design antes
-   de implementar) e registre a direção visual no plano seguindo [`docs/DESIGN.md`](../../docs/DESIGN.md):
+8. **Se a tarefa envolve UI nova ou reformulada**, acione a skill `brainstorming` (design antes
+   de implementar), `frontend-design` e `ui-ux-pro-max` para a direção e os padrões da categoria,
+   `design-taste-frontend-v1` para fixar variação, movimento e densidade, e `find-animation-opportunities`
+   para decidir no plano o que anima e o que não anima. Se a tarefa traz componente ou biblioteca nova,
+   `pick-ui-library`; se mexe em toast ou confirmação, `ask-sonner`. `design-taste-frontend-v1` e `pick-ui-library` não carregam pela Skill tool (`disable-model-invocation`): leia o `SKILL.md` delas em `.claude/skills/` e siga o procedimento. No plano, anote o que cada uma
+   decidiu e a direção visual, seguindo [`docs/DESIGN.md`](../../docs/DESIGN.md):
    o propósito da superfície (operar, persuadir, ler), o elemento que vence a tela, os estados obrigatórios
-   e, quando houver chave do ThinkUI ou do Uizze, a referência real que resolveu a decisão (skill `thinkui`). O fluxo a percorrer com `agent-browser` é
+   e, quando houver chave do ThinkUI ou do Uizze, a referência real que resolveu a decisão (skill `thinkui`).
+   Diga no plano quais telas ou componentes são **novos** (o `/develop` passa por eles com a `hallmark`,
+   escopo de tela de app ou de componente) e quais telas o `/test` audita com `/impeccable audit`. O fluxo a percorrer com `agent-browser` é
    **encomendado** aqui (§8 do guia) e executado pelo `analista-qa` no `/test`; preveja nos critérios.
 
 ## Épicos (tarefas com subtarefas)

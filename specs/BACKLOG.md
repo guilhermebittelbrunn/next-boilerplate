@@ -6,14 +6,17 @@ A evidência por trás desta fila (conferência de entregas, gates, achados, der
 [registro de auditoria](reference/AUDIT.md).
 
 **Situação em 2026-12-02 (auditoria pós-PR #88):** 0 `approved` · 3 `proposed` · 0 `in-progress` · 1 `deferred` · 0
-`rejected` · 54 entregues (uma aguarda merge). A PR #88 levou para `main` (`7e250fa`) treze tarefas diretas da fila de 2026-12-01 e metade da
+`rejected` · 55 entregues (duas aguardam merge; `ui-ux-design-review` foi fechada na branch em 2026-12-03). A PR #88 levou para `main` (`7e250fa`) treze tarefas diretas da fila de 2026-12-01 e metade da
 11. O CI passou nos seis jobs no SHA de merge, e o código de cada tarefa foi conferido em `main`. Nenhuma spec viva tem
 parte do corte no código. As duas descobertas de 2026-11-29 e o que elas descartaram estão no
 [`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
 
 ## Ordem recomendada
 
-Só specs `approved`, em ordem de valor contra esforço. A fila está vazia desde a PR #85. A próxima sai da triagem das
+Só specs `approved`, em ordem de valor contra esforço.
+
+A fila está vazia desde a PR #85. `ui-ux-design-review`, aprovada em 2026-12-02 por pedido direto, foi entregue e
+aguarda merge (em Entregues). A próxima sai da triagem das
 `proposed` abaixo; se você aprovar uma só, a recomendação é `client-error-reporting` (P, sem serviço novo, liga ao coletor
 que já existe), e depois `firebase-rules-deploy-ci`. O porquê está no
 [`AUDIT.md`](reference/AUDIT.md#ordem-recomendada).
@@ -84,7 +87,33 @@ infra, e pede navegador no `/test`:
 11. No cabeçalho da landing em 320 px, em espanhol, afastar o botão "Registrarse" do ícone do menu, em que ele hoje
     encosta.
 
-Fora as tarefas 10 e 11, a fila fica vazia até o merge. O escopo com arquivos, o critério de pronto e as
+Tarefas novas, deixadas por [`ui-ux-design-review`](../docs/features/ui-ux-design-review/spec.md) (aguarda merge).
+São os achados baixos do plano, com o escopo de cada uma na
+[§7.1 do plano](../docs/features/ui-ux-design-review/analyze/plan.md#71-tarefas-diretas-para-o-backlogmd-esforço-p),
+mais as sugestões do `/test`. Todas P, sem aprovação nem infra; as de tela pedem navegador no `/test`:
+
+12. T8, design system: hover e envio iguais entre os campos, `aria-labelledby` no `Select` horizontal, `id` no
+    `useAlert`.
+13. T9, design system: sombra do botão, véu dos overlays e lista do `Select` em token.
+14. T10, design system: `motion-reduce` nos chevrons e no switch, `ease-out` e saída curta nos overlays.
+15. T11, primitivos sem consumidor e dependências: rótulos do `combobox` e do `command`, `date-fns` e ícones fora da
+    landing.
+16. T12, tabelas e listas do painel: links no lugar de `router.push`, filtros da auditoria na URL, e-mail que quebra.
+17. T13, shell do painel: "Sair" com estado pendente, iniciais e marca por classe, `theme-color` pelo tema.
+18. T14, títulos que quebram: `leading-tight`, `truncate` no badge, `text-balance` na landing.
+19. T15, cabeçalho da landing no celular: marca longa, painel mobile com rolagem, `svh` na entrada e no cadastro.
+20. T16, formulários e copy da landing: `spellCheck`, rótulos únicos, "Esqueci minha senha" sob o campo.
+21. T17, SEO e conteúdo da landing: `x-default` no sitemap, cor das legais em token, preço em Geist Mono.
+22. T18, performance fina: Geist Mono sem preload, cache do catálogo de preços, `next/dynamic` no banner de cookies.
+23. T19, pequenos: "Buscar…" com reticência de um caractere no `Select`, fallback de iniciais no avatar.
+24. Figura do hero com a captura real do produto (`showcase.jpg` com `next/image`), no lugar do `product-preview.tsx`.
+25. `ButtonGroupText` com `border-input`, como os botões do grupo: hoje o miolo do grupo some (1,2:1).
+26. Anel do campo inválido a 3:1: `ring-destructive/20` e `/40` medem 1,4:1 e 1,96:1.
+27. Erro 503 com código desconhecido aparece em inglês ("503 - Service Unavailable") no painel em português.
+28. O erro de e-mail já usado no cadastro da landing termina com "(Error code: <uuid>)" sem rótulo traduzido.
+29. Depois de "Atualizar" no estado de erro, o foco cai no `body`.
+
+Fora das tarefas 10 em diante, a fila fica vazia até o merge. O escopo com arquivos, o critério de pronto e as
 dependências estão na [fila do `AUDIT.md`](reference/AUDIT.md#a-fila-para-uma-rodada-autônoma). A evidência está nos
 achados das rodadas de [2026-12-01](reference/AUDIT.md#-achados-da-pr-88-2026-12-01) e
 [2026-12-02](reference/AUDIT.md#-achados-da-rodada-fixcycle-backlog-2026-12-02).
@@ -92,6 +121,9 @@ achados das rodadas de [2026-12-01](reference/AUDIT.md#-achados-da-pr-88-2026-12
 ## Precisam de decisão
 
 1. As três `proposed` esperam a sua triagem. Sem nenhuma `approved`, o `/cycle` só roda tarefas diretas.
+2. Spec a escrever: dicionário por idioma e por app no cliente. Hoje o cliente recebe os três idiomas de todos os
+   apps; o ganho estimado é de ~45 KB gzip na landing e ~40 KB no painel, e mexe em mais de 130 chamadores. Saiu do
+   corte de `ui-ux-design-review` (§7.3 do plano). Recomendação: rodar `/spec` com essa ideia depois do merge.
 
 Três perguntas que se repetiam saíram desta lista e ficaram registradas, com a recomendação, nas
 [decisões estacionadas](reference/AUDIT.md#decisões-estacionadas-51): a tag `v1.0.0`, que ainda não existe (E23); se
@@ -101,7 +133,7 @@ voltam a esta página até você mexer.
 ## Entregues
 
 <details>
-<summary>54 specs entregues e arquivadas junto da feature que as implementou</summary>
+<summary>55 specs entregues e arquivadas junto da feature que as implementou</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -159,6 +191,7 @@ voltam a esta página até você mexer.
 | `account-activity-history` | 2026-11-30 (PR #85) | [spec](../docs/features/account-activity-history/spec.md) |
 | `core-versioning-fork-updates` | 2026-11-30 (PR #85) | [spec](../docs/features/core-versioning-fork-updates/spec.md) |
 | `last-used-sign-in-method` | 2026-12-02 (triagem resolvida por pedido direto seu em 2026-12-02; aguarda merge) | [spec](../docs/features/last-used-sign-in-method/spec.md) |
+| `ui-ux-design-review` | 2026-12-03 (aguardando merge) | [spec](../docs/features/ui-ux-design-review/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
@@ -167,5 +200,5 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 
 ---
 
-`approved` 0 · `proposed` 3 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 54. Última
+`approved` 0 · `proposed` 3 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 55. Última
 auditoria: 2026-12-02, pós-PR #88, no [registro de auditoria](reference/AUDIT.md).

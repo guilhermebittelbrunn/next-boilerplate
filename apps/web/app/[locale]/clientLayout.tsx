@@ -1,14 +1,17 @@
 "use client";
 
 import useAuth from "@repo/auth/provider";
-import { useEffect } from "react";
+import { AuthProviderWithAlerts } from "@repo/design-system/providers/auth";
+import { type ReactNode, useEffect } from "react";
+import { env } from "@/env";
 import { apiClient } from "@/shared/lib/client";
+import { resolvePanelHomeHref } from "@/shared/lib/pricingCta";
 
 type ClientLayoutProps = {
-    children: React.ReactNode;
+    children: ReactNode;
 };
 
-export default function ClientLayout({ children }: ClientLayoutProps) {
+function AuthorizationHeaderSync({ children }: ClientLayoutProps) {
     const { accessToken } = useAuth();
 
     useEffect(() => {
@@ -20,4 +23,27 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
     }, [accessToken]);
 
     return <div>{children}</div>;
+}
+
+/**
+ * The Firebase session only exists in the sign-in and sign-up segments, so the rest of the
+ * landing ships without it. A signed-in visitor is sent to the panel when there is one.
+ */
+export default function ClientLayout({ children }: ClientLayoutProps) {
+    const resolvePanelHome = ({ locale }: { locale: string }) =>
+        Promise.resolve(
+            resolvePanelHomeHref({ appUrl: env.NEXT_PUBLIC_APP_URL, locale })
+        );
+
+    return (
+        <AuthProviderWithAlerts
+            postLoginNavigation={
+                env.NEXT_PUBLIC_APP_URL ? "full-page" : "client"
+            }
+            postLoginOrigin={env.NEXT_PUBLIC_APP_URL}
+            resolveDefaultPostLoginPath={resolvePanelHome}
+        >
+            <AuthorizationHeaderSync>{children}</AuthorizationHeaderSync>
+        </AuthProviderWithAlerts>
+    );
 }

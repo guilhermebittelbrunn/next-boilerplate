@@ -275,3 +275,14 @@ Catálogo completo em [`AI-WORKFLOW.md`](AI-WORKFLOW.md). As que o fluxo aciona 
 | `brainstorming` | antes do `/develop`, quando a tarefa cria UI nova |
 | `/payments-flow` | `/develop`, em tarefas de assinatura |
 | `/security-review` | após o `/review`, em mudanças de auth/pagamento/dados |
+| `ponytail` | `/develop` — menor mudança completa; atalho deliberado vai para o handoff, não para comentário |
+| `hallmark` | `/develop` — tela ou componente novo, com `docs/DESIGN.md` como sistema travado e `sloplint` estático |
+| demais skills de design (`anti-ui-slop`, `emil-design-eng`, `break-ui`, `web-design-guidelines`, `thinkui-anti-slop`, `frontend-design`, `ui-ux-pro-max`, `design-taste-frontend-v1`, movimento, `ask-sonner`, `pick-ui-library`, `mobile-native`) | da `/analyze` ao `/test`, cada uma no seu gatilho; a tabela por etapa está na seção 1 de `DESIGN.md` |
+| `seo-audit` · `ai-seo` · `copywriting` | `/develop`, `/review` e `/test` quando o diff toca a `apps/web` |
+| `improve-animations` | `/deliver`, sobre o produto inteiro |
+| `founder-*` | `/kickoff` (o pacote inteiro); `founder-launch` de novo no `/deliver` |
+| `vercel-react-best-practices` | `/develop` e `/review` |
+| `thinkui` | `/analyze`, quando uma decisão de layout pede evidência |
+| `security-audit` | `/review` — modo de orientação, focado no diff; auditoria completa só no `/deliver`, com confirmação |
+| `impeccable` | `/test` — `audit`/`critique` das telas do diff, medidos com `agent-browser` |
+| `/market-research` · `spec-audit` | `/spec` e `/cycle` |

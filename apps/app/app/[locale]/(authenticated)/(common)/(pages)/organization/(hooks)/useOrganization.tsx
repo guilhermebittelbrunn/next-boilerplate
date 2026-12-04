@@ -8,10 +8,10 @@ export function fetchOrganization(): Promise<OrganizationDTO> {
 }
 
 export function useOrganization() {
-    const { data, isLoading, error } = useAuthorizedQuery({
+    const { data, isLoading, error, isFetching, refetch } = useAuthorizedQuery({
         queryKey: queryKeys.organization.detail(),
         queryFn: fetchOrganization,
     });
 
-    return { data, isLoading, error };
+    return { data, isLoading, error, isFetching, refetch };
 }

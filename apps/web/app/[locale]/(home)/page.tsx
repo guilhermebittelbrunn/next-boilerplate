@@ -1,4 +1,4 @@
-import { getDictionary } from "@repo/internationalization/server";
+import { getTranslations } from "@repo/internationalization/server";
 import { getBrand } from "@repo/next-config/brand";
 import { JsonLd } from "@repo/seo/json-ld";
 import { organizationSchema, websiteSchema } from "@repo/seo/schema";
@@ -19,8 +19,8 @@ type HomeProps = {
 export const generateMetadata = async ({
     params,
 }: HomeProps): Promise<Metadata> => {
-    ensureSupportedLocale((await params).locale);
-    const { dictionary, locale } = await getDictionary();
+    const locale = ensureSupportedLocale((await params).locale);
+    const dictionary = await getTranslations(locale);
     return buildLocaleMetadata({
         meta: dictionary.apps.web.pages.home.meta,
         locale,
@@ -29,8 +29,8 @@ export const generateMetadata = async ({
 };
 
 export default async function Home({ params }: HomeProps) {
-    ensureSupportedLocale((await params).locale);
-    const { dictionary } = await getDictionary();
+    const locale = ensureSupportedLocale((await params).locale);
+    const dictionary = await getTranslations(locale);
     const baseUrl = getWebBaseUrl();
     const brand = getBrand();
 
@@ -40,7 +40,8 @@ export default async function Home({ params }: HomeProps) {
                 code={organizationSchema({
                     name: brand.name,
                     url: baseUrl,
-                    logo: brand.logoUrl ?? `${baseUrl}/icon.png`,
+                    // Next serves the icon of the `[locale]` segment once, under `/-/`.
+                    logo: brand.logoUrl ?? `${baseUrl}/-/icon.png`,
                 })}
             />
             <JsonLd
@@ -51,12 +52,12 @@ export default async function Home({ params }: HomeProps) {
                         dictionary.apps.web.pages.home.meta.description,
                 })}
             />
-            <Hero />
-            <Steps />
-            <Inherits />
-            <Quality />
-            <FAQ />
-            <CTA />
+            <Hero locale={locale} />
+            <Steps locale={locale} />
+            <Inherits locale={locale} />
+            <Quality locale={locale} />
+            <FAQ locale={locale} />
+            <CTA locale={locale} />
         </>
     );
 }

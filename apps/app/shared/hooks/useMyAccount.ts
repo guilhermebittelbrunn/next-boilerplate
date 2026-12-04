@@ -12,11 +12,12 @@ type MyAccountQueryOptions = {
 };
 
 export function useMyAccount({ refetchOnMount }: MyAccountQueryOptions = {}) {
-    const { data, isLoading, isError } = useAuthorizedQuery({
-        queryKey: queryKeys.account.me(),
-        queryFn: fetchMyAccount,
-        refetchOnMount,
-    });
+    const { data, isLoading, isError, isFetching, refetch } =
+        useAuthorizedQuery({
+            queryKey: queryKeys.account.me(),
+            queryFn: fetchMyAccount,
+            refetchOnMount,
+        });
 
-    return { data, isLoading, isError };
+    return { data, isLoading, isError, isFetching, refetch };
 }

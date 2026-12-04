@@ -1,10 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-    HookFormImageUpload,
-    HookFormInput,
-} from "@repo/design-system/components/form/hookform";
+import { HookFormImageUpload } from "@repo/design-system/components/form/hookform/hookformImageUpload";
+import { HookFormInput } from "@repo/design-system/components/form/hookform/hookformInput";
 import { Button } from "@repo/design-system/components/ui/button";
 import { Form } from "@repo/design-system/components/ui/form";
 import { Input } from "@repo/design-system/components/ui/input";

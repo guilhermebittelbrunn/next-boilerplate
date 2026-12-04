@@ -61,11 +61,12 @@ const {
     signOutMutateMock: vi.fn(),
 }));
 
-vi.mock("@repo/auth/provider", () => ({
-    default: () => ({
+vi.mock("@repo/auth/provider", () => {
+    const useAuthMock = () => ({
         signOut: { mutate: signOutMutateMock, isPending: false },
-    }),
-}));
+    });
+    return { default: useAuthMock, useAuthActions: useAuthMock };
+});
 
 vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
     useAuthRequestPanel: () => panelMock(),

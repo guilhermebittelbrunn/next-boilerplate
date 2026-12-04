@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
     authState,
+    envMock,
     pushMock,
     signInMutateMock,
     googleSignInMutateMock,
@@ -24,6 +25,7 @@ const {
         user: null as { id: string } | null,
         loading: false,
     },
+    envMock: { NEXT_PUBLIC_APP_URL: undefined as string | undefined },
     pushMock: vi.fn(),
     signInMutateMock: vi.fn(),
     googleSignInMutateMock: vi.fn(),
@@ -31,6 +33,8 @@ const {
     setAuthorizationHeaderMock: vi.fn(),
     trackEventMock: vi.fn(),
 }));
+
+vi.mock("@/env", () => ({ env: envMock }));
 
 vi.mock("@repo/analytics/events-context", () => ({
     useAnalyticsEvent: () => trackEventMock,
@@ -104,10 +108,12 @@ beforeEach(() => {
     vi.clearAllMocks();
     authState.user = null;
     authState.loading = false;
+    envMock.NEXT_PUBLIC_APP_URL = undefined;
 });
 
 afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
 });
 
 describe("web SignInFormClient redirect", () => {
@@ -117,6 +123,18 @@ describe("web SignInFormClient redirect", () => {
         render(tree());
 
         expect(pushMock).toHaveBeenCalledWith("/en");
+    });
+
+    it("sends a visitor who arrives already signed in to the panel home when the panel is configured", () => {
+        const assignMock = vi.fn();
+        vi.stubGlobal("location", { ...window.location, assign: assignMock });
+        envMock.NEXT_PUBLIC_APP_URL = "https://app.example.com/";
+        authState.user = SIGNED_IN_USER;
+
+        render(tree());
+
+        expect(assignMock).toHaveBeenCalledWith("https://app.example.com/en");
+        expect(pushMock).not.toHaveBeenCalled();
     });
 
     it("stays on the form while nobody is signed in", () => {
@@ -236,9 +254,10 @@ describe("web SignInFormClient redirect", () => {
             screen.getByRole("button", { name: signInCopy.form.submit })
         );
         await waitFor(() => expect(signInMutateMock).toHaveBeenCalledTimes(1));
-        expect(signInMutateMock.mock.calls[0]).toEqual([
-            { email: VALID_EMAIL, password: VALID_PASSWORD },
-        ]);
+        expect(signInMutateMock.mock.calls[0]?.[0]).toEqual({
+            email: VALID_EMAIL,
+            password: VALID_PASSWORD,
+        });
 
         fireEvent.click(
             screen.getByRole("button", { name: signInCopy.googleSignIn })

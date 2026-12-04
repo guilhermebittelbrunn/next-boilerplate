@@ -55,6 +55,9 @@ describe("NotFoundPage home action", () => {
         expect(links[0].textContent).toBe("Go to home");
         expect(container.querySelector("button")).toBeNull();
         expect(homePathMock).toHaveBeenCalledWith("en");
+        expect(container.querySelector("h1")?.textContent).toBe(
+            "Page not found"
+        );
     });
 
     it("keeps the icon and the label inside one wrapper so the large size keeps its padding", async () => {

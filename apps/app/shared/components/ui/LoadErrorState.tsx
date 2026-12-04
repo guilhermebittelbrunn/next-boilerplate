@@ -41,7 +41,10 @@ export function LoadErrorState({
                 >
                     <RotateCwIcon
                         aria-hidden="true"
-                        className={cn(retrying && "animate-spin")}
+                        className={cn(
+                            retrying &&
+                                "animate-spin motion-reduce:[animation-duration:3s]"
+                        )}
                     />
                     {dictionary.components.button.retry}
                 </Button>

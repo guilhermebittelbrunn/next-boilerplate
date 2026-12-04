@@ -155,7 +155,8 @@ Acione o **`revisor-codigo`**. Ele aplica o [`review-checklist.md`](../../docs/r
 
 Ele roda **só os gates estáticos** — `pnpm check`, `typecheck`, paridade de i18n, **sem `--force`** (o
 cache do turbo vale: ~300 ms contra ~50 s, mesmo número). Não sobe app, não dirige `agent-browser`, não
-tira screenshot.
+tira screenshot. A skill `security-audit` entra em modo de orientação, focada no diff; a auditoria
+completa dela nunca roda dentro do `/cycle`.
 
 Duas instruções que só existem no modo loop:
 
@@ -181,7 +182,8 @@ Acione o **`analista-qa`**: critérios de aceite no formato §9.1, testes dos wo
   mede, ou o critério fica 🔒. Lacuna de teste herdada do `review.md` sai com veredito — fechada, aberta
   ou fora de escopo —, nunca copiada adiante.
 - **Uma passada de browser, bem feita.** É a única da rodada, então ela cobre o fluxo inteiro, os estados
-  de erro e vazio, light + dark + mobile, nos 3 idiomas. ⚠️ `agent-browser` **estritamente em sequência**
+  de erro e vazio, light + dark + mobile, nos 3 idiomas, com o `/impeccable audit` das telas do diff.
+  ⚠️ `agent-browser` **estritamente em sequência**
   (chamadas concorrentes travam o daemon e o screenshot sai da aba errada). Diff sem superfície de runtime
   — só teste, documentação, `specs/`, tooling — não abre browser nenhum; registre o motivo no `report.md`.
 - **Teste no nível mais barato que prova o comportamento.** Rodada sem ninguém olhando é onde nasce o

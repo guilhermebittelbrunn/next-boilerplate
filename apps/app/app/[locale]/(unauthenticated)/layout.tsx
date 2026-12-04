@@ -3,10 +3,10 @@ import {
     AvatarFallback,
     AvatarImage,
 } from "@repo/design-system/components/ui/avatar";
-import { ModeToggle } from "@repo/design-system/components/ui/mode-toggle";
 import { getBrand } from "@repo/next-config/brand";
 import { CommandIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { PreferenceControls } from "@/shared/components/ui/PreferenceControls";
 import { AuthBrandPanel } from "./components/AuthBrandPanel";
 
 type AuthLayoutProps = {
@@ -34,7 +34,7 @@ const AuthLayout = ({ children }: AuthLayoutProps) => {
                             {brand.name}
                         </span>
                     </div>
-                    <ModeToggle />
+                    <PreferenceControls />
                 </header>
                 <main className="flex flex-1 items-center justify-center py-10 sm:py-16">
                     <div className="w-full max-w-[420px]">{children}</div>

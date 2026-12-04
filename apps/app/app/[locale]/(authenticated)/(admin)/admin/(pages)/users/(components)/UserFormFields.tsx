@@ -1,10 +1,8 @@
 "use client";
 
-import {
-    HookFormInput,
-    HookFormInputPassword,
-    HookFormSelect,
-} from "@repo/design-system/components/form/hookform";
+import { HookFormInput } from "@repo/design-system/components/form/hookform/hookformInput";
+import { HookFormInputPassword } from "@repo/design-system/components/form/hookform/hookformInputPassword";
+import { HookFormSelect } from "@repo/design-system/components/form/hookform/hookformSelect";
 import { getDictionary } from "@repo/internationalization/client";
 import { UserType } from "@repo/sdk/src/types";
 

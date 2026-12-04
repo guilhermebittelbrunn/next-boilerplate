@@ -1,8 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import useAuth from "@repo/auth/provider";
-import { HookFormInputPassword } from "@repo/design-system/components/form/hookform";
+import { useAuthActions } from "@repo/auth/provider";
+import { HookFormInputPassword } from "@repo/design-system/components/form/hookform/hookformInputPassword";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
 import type { AccountDTO } from "@repo/sdk/src/types";
@@ -31,7 +31,7 @@ export function AccountPasswordSetForm({
 }: AccountPasswordSetFormProps) {
     const { dictionary } = getDictionary();
     const { isImpersonating } = useAuthRequestPanel();
-    const { signOut } = useAuth();
+    const { signOut } = useAuthActions();
     const accountSecurity = dictionary.apps.app.pages.common.account.security;
     const setPasswordCopy = accountSecurity.setPassword;
     const providerId = firstLinkedSocialProvider(account);

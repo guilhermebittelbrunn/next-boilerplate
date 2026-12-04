@@ -8,7 +8,8 @@ import { Button } from "./button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "./dropdown-menu";
 
@@ -19,7 +20,7 @@ type ModeToggleProps = {
 };
 
 export const ModeToggle = ({ triggerProps }: ModeToggleProps) => {
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const { dictionary } = getDictionary();
   const modeToggleCopy = dictionary.components.modeToggle;
   const trigger = triggerProps ?? {};
@@ -33,17 +34,19 @@ export const ModeToggle = ({ triggerProps }: ModeToggleProps) => {
           size={trigger.size ?? "icon"}
           variant={trigger.variant ?? "ghost"}
         >
-          <SunIcon className="dark:-rotate-90 h-[1.2rem] w-[1.2rem] rotate-0 scale-100 transition-transform duration-200 ease-out dark:scale-0" />
-          <MoonIcon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-0 transition-transform duration-200 ease-out dark:rotate-0 dark:scale-100" />
+          <SunIcon className="dark:-rotate-90 h-[1.2rem] w-[1.2rem] rotate-0 scale-100 opacity-100 transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none dark:scale-75 dark:opacity-0" />
+          <MoonIcon className="absolute h-[1.2rem] w-[1.2rem] rotate-90 scale-75 opacity-0 transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none dark:rotate-0 dark:scale-100 dark:opacity-100" />
           <span className="sr-only">{modeToggleCopy.trigger}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        {themeValues.map((value) => (
-          <DropdownMenuItem key={value} onClick={() => setTheme(value)}>
-            {modeToggleCopy[value]}
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuRadioGroup onValueChange={setTheme} value={theme}>
+          {themeValues.map((value) => (
+            <DropdownMenuRadioItem key={value} value={value}>
+              {modeToggleCopy[value]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

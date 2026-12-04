@@ -302,6 +302,7 @@ export function Select({
                         <div className="relative">
                             <SearchIcon className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-3 size-4 text-muted-foreground" />
                             <Input
+                                aria-label={resolvedSearchPlaceholder}
                                 className="h-10 rounded-none border-0 bg-transparent pr-3 pl-9 shadow-none focus-visible:border-0 focus-visible:ring-0"
                                 onBlur={() => {
                                     if (!(open && searchable)) {

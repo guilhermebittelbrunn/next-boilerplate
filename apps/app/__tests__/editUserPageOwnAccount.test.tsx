@@ -40,8 +40,8 @@ vi.mock(
     })
 );
 
-const { default: EditUserPage } = await import(
-    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(pages)/edit/[id]/page"
+const { EditUserClient: EditUserPage } = await import(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(pages)/edit/[id]/EditUserClient"
 );
 const { globalTranslations } = await import(
     "@repo/internationalization/translations/global"

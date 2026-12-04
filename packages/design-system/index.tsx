@@ -1,45 +1,15 @@
 "use client";
 
-import { AuthProvider, type AuthProviderProps } from "@repo/auth/provider";
-import { getDictionary } from "@repo/internationalization/client";
-import { handleClientError } from "@repo/shared/utils";
-import type { ComponentProps, ReactNode } from "react";
-import { Toaster } from "./components/ui/sonner";
-import { TooltipProvider } from "./components/ui/tooltip";
-import { useAlert } from "./hooks/useAlert";
-import { ThemeProvider } from "./providers/theme";
+import type { ComponentProps } from "react";
+import {
+    AuthProviderWithAlerts,
+    type AuthProviderWithAlertsProps,
+} from "./providers/auth";
+import { DesignSystemBaseProvider } from "./providers/base";
+import type { ThemeProvider } from "./providers/theme";
 
-type DesignSystemProviderProperties = ComponentProps<typeof ThemeProvider> & {
-    resolveDefaultPostLoginPath?: AuthProviderProps["resolveDefaultPostLoginPath"];
-    postLoginNavigation?: AuthProviderProps["postLoginNavigation"];
-    secondFactorPath?: AuthProviderProps["secondFactorPath"];
-};
-
-function AuthProviderWithAlerts({
-    children,
-    resolveDefaultPostLoginPath,
-    postLoginNavigation,
-    secondFactorPath,
-}: {
-    children: ReactNode;
-    resolveDefaultPostLoginPath?: AuthProviderProps["resolveDefaultPostLoginPath"];
-    postLoginNavigation?: AuthProviderProps["postLoginNavigation"];
-    secondFactorPath?: AuthProviderProps["secondFactorPath"];
-}) {
-    const { errorAlert } = useAlert();
-    const getRedirectPath = () => `/${getDictionary().locale}`;
-    return (
-        <AuthProvider
-            getRedirectPath={getRedirectPath}
-            onError={(error) => errorAlert(handleClientError(error))}
-            postLoginNavigation={postLoginNavigation}
-            resolveDefaultPostLoginPath={resolveDefaultPostLoginPath}
-            secondFactorPath={secondFactorPath}
-        >
-            {children}
-        </AuthProvider>
-    );
-}
+type DesignSystemProviderProperties = ComponentProps<typeof ThemeProvider> &
+    Omit<AuthProviderWithAlertsProps, "children">;
 
 export const DesignSystemProvider = ({
     children,
@@ -48,16 +18,13 @@ export const DesignSystemProvider = ({
     secondFactorPath,
     ...properties
 }: DesignSystemProviderProperties) => (
-    <ThemeProvider {...properties}>
+    <DesignSystemBaseProvider {...properties}>
         <AuthProviderWithAlerts
             postLoginNavigation={postLoginNavigation}
             resolveDefaultPostLoginPath={resolveDefaultPostLoginPath}
             secondFactorPath={secondFactorPath}
         >
-            <TooltipProvider delayDuration={400} skipDelayDuration={300}>
-                {children}
-            </TooltipProvider>
-            <Toaster />
+            {children}
         </AuthProviderWithAlerts>
-    </ThemeProvider>
+    </DesignSystemBaseProvider>
 );

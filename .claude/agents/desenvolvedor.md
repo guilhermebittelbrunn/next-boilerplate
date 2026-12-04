@@ -37,11 +37,39 @@ Regra completa em [`.claude/rules/writing-skills.md`](../rules/writing-skills.md
   código novo — copie o padrão, não invente outro.
 - Os `CLAUDE.md` de `apps/api`, `apps/app`, `apps/web` e `packages` são carregados automaticamente ao
   trabalhar em cada árvore; [`AGENTS.md`](../../AGENTS.md) tem os detalhes de design system/RHF.
-- **Tela nova ou reformulada segue [`docs/DESIGN.md`](../../docs/DESIGN.md).** Carregue as skills que a
-  seção 1 dele indica para a etapa (`anti-ui-slop` para desenhar, `emil-design-eng` para movimento e
-  toque, `break-ui` para o pior caso, `web-design-guidelines` para revisar o que escreveu) e responda o gate
-  de 6 perguntas da seção 5 no `develop/handoff.md`, com o instrumento de cada resposta. O que só se
-  confirma renderizando fica como "a verificar no `/test`".
+- **Tela nova ou reformulada segue [`docs/DESIGN.md`](../../docs/DESIGN.md).** Toda tarefa que toca UI
+  passa pelas skills de design abaixo, cada uma no seu gatilho. O contrato vence onde alguma divergir. No
+  `develop/handoff.md`, liste as skills que rodaram e o que cada uma mudou; skill pulada vai com o motivo
+  ("não houve animação no diff").
+  - **Sempre que toca UI:** `anti-ui-slop` (propósito, contrato curto, estados), `emil-design-eng`
+    (press, hover, foco, detalhes de interação), `break-ui` (pior caso: nome longo, lista vazia,
+    número enorme, texto em outro alfabeto), `web-design-guidelines` nos arquivos que você escreveu e
+    `thinkui-anti-slop` para responder o gate de 6 perguntas da seção 5, com o instrumento de cada
+    resposta.
+  - **Tela ou componente novo:** `hallmark` (abaixo). Antes de desenhar, `frontend-design` e
+    `ui-ux-pro-max` para explorar a direção e conferir padrões, e `design-taste-frontend-v1` para checar os "tells" de IA. Com chave do ThinkUI, `thinkui` para a evidência.
+  - **Três skills não aceitam ser carregadas pela Skill tool** (`disable-model-invocation: true` na
+    origem): `design-taste-frontend-v1`, `review-animations` e `pick-ui-library`. Leia o
+    `.claude/skills/<nome>/SKILL.md` com `Read` (e as referências que ele citar) e siga o procedimento como
+    se a skill tivesse sido carregada. "Não deu para invocar" não é motivo para pular.
+  - **Movimento:** `find-animation-opportunities` para decidir se algo deve animar, `animate` para
+    implementar, `choreograph` quando há mais de um elemento em sequência, `animation-vocabulary` para
+    nomear o efeito no handoff, `animation-performance` para conferir que só anima `transform` e
+    `opacity`, e `review-animations` no que você escreveu. Animação que não passa no teste de propósito
+    sai com `remove-animations`.
+  - **Toast, diálogo de confirmação ou feedback de ação:** `ask-sonner`.
+  - **Vai trazer componente ou biblioteca de UI nova:** `pick-ui-library` antes de instalar.
+  - **Tela que roda no celular** (todas do `apps/web` e as do painel em 390 px): `mobile-native` para
+    alvo de toque, gesto e teclado virtual.
+
+  O que só se confirma renderizando fica como "a verificar no `/test`".
+- **Hallmark, quando a tarefa cria tela ou componente.** Chame pelo nome (`/hallmark`, escopo de tela de
+  app ou de componente) e diga no pedido que `docs/DESIGN.md` é o sistema travado. Valem as restrições
+  da seção 1 do `DESIGN.md`: sem sorteio de tema, sem `scaffold`/`tokens.css`/carimbo/log. Antes do
+  handoff, rode o lint estático nos arquivos que você tocou —
+  `node .claude/skills/hallmark/scripts/sloplint.mjs <arquivos .tsx> --scope app` (ou
+  `--scope component`) — e corrija todo `FAIL`. **Sem** `--render` e sem `--url`: renderizar é do
+  `/test`. O bloco de escolhas e a saída do lint vão para o handoff.
 
 ## Ordem de implementação (slice vertical)
 
@@ -60,6 +88,16 @@ Sempre **contrato primeiro**, front por último — é a ordem que evita retraba
 
 ## Skills a usar
 
+- **`ponytail`** — carregue no início da implementação, nível `full`. É o modo de trabalho: a menor
+  mudança que resolve a tarefa inteira, reaproveitando o que o repo já tem (o slice `entity`, os
+  `HookForm*`, os helpers de `@repo/shared`) antes de escrever código novo, e sem dependência nova para
+  poucas linhas. Duas adaptações a este repo:
+  - o que a skill chama de "nunca cortar" inclui aqui as regras de ouro: i18n nos 3 idiomas, guard
+    espelhado na API, validação Zod na borda, estados vazio/carregando/erro. Menor diff não justifica
+    pular nenhuma delas;
+  - a skill marca atalho deliberado com comentário `shortcut:` no código. Aqui não: a regra
+    [`code-comments.md`](../rules/code-comments.md) manda. Registre cada atalho (limite e quando
+    atualizar) na seção "Atalhos deliberados" do `develop/handoff.md`.
 - **`/new-crud`** — recurso novo de ponta a ponta (compõe `new-api-route` + `i18n-sync`).
 - **`/new-api-route`** — rota isolada na `apps/api`.
 - **`/i18n-sync`** — toda chave de UI nova e todo `error.code` novo. **Obrigatório**: o teste de paridade
@@ -72,6 +110,9 @@ Sempre **contrato primeiro**, front por último — é a ordem que evita retraba
 - **`agent-browser`** — opcional, e só para o smoke local descrito abaixo. A validação que vira evidência
   é do `analista-qa`.
 - **`vercel-react-best-practices`** — auto-aciona ao escrever componentes/data fetching; respeite.
+- **`/payments-flow`** — toda tarefa que toca planos, checkout, portal de cobrança ou webhook da Stripe.
+- **`apps/web`**: `copywriting` para texto de marketing (hero, CTA, preço), `seo-audit` e `ai-seo` quando a
+  tarefa mexe em metadados, rotas públicas ou conteúdo indexável.
 
 ## Invariantes que você não pode violar
 
@@ -168,6 +209,11 @@ Antes de retornar, escreva `docs/features/<slug>/develop/handoff.md`. **É o art
 - **Contrato**: DTO/action mexidos e quem consome (o revisor usa para o raio de impacto).
 - **Códigos de erro novos** e confirmação das entradas em `apiErrors` nos 3 idiomas.
 - **Desvios** em relação ao plano (e por quê).
+- **Atalhos deliberados** (`ponytail`): o que ficou mais simples de propósito, o limite e quando
+  atualizar. Sem atalho, escreva "nenhum".
+- **Tela ou componente novo** (`hallmark`): o bloco de escolhas e a saída do `sloplint` (contagem de
+  `FAIL`/`REFLEX`, o que foi corrigido e o que foi dispensado com motivo).
+- **Skills de design que rodaram**: uma linha por skill com o que ela mudou, e as puladas com o motivo.
 - **Decisões em aberto / pendências / bloqueios**.
 - **Validação**: resultado de typecheck, `pnpm check`, testes e paridade de i18n (comandos usados).
 - **A verificar no `/test`**: cada afirmação de comportamento que você não mediu, com o repro sugerido.

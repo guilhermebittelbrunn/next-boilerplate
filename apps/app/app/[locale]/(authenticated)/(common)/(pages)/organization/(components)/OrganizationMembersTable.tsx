@@ -1,13 +1,15 @@
 "use client";
 
-import { ActionsMenu, Table } from "@repo/design-system/components/ui";
+import { ActionsMenu } from "@repo/design-system/components/ui/action-menu";
 import { Badge } from "@repo/design-system/components/ui/badge";
+import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
 import type { OrganizationMemberDTO } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { CrownIcon } from "lucide-react";
 import { useRef, useState } from "react";
+import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
@@ -138,18 +140,26 @@ export function OrganizationMembersTable({
             title={membersCopy.title}
             titleRef={titleRef}
         >
-            <Table<OrganizationMemberDTO>
-                columns={columns}
-                dataSource={loadError ? [] : members}
-                loading={isLoading}
-                locale={{ emptyText: loadError ?? membersCopy.emptyText }}
-                onRefresh={() => refetch()}
-                pagination={false}
-                refreshLoading={isFetching}
-                rowKey={(row) => row.userId}
-                searchFields={["displayName", "email"]}
-                searchPlaceholder={membersCopy.searchPlaceholder}
-            />
+            {loadError ? (
+                <LoadErrorState
+                    message={loadError}
+                    onRetry={() => refetch()}
+                    retrying={isFetching}
+                />
+            ) : (
+                <Table<OrganizationMemberDTO>
+                    columns={columns}
+                    dataSource={members}
+                    loading={isLoading}
+                    locale={{ emptyText: membersCopy.emptyText }}
+                    onRefresh={() => refetch()}
+                    pagination={false}
+                    refreshLoading={isFetching}
+                    rowKey={(row) => row.userId}
+                    searchFields={["displayName", "email"]}
+                    searchPlaceholder={membersCopy.searchPlaceholder}
+                />
+            )}
             <TransferOwnershipDialog
                 member={transferTarget}
                 onConfirm={(member) => transferOwnershipMutation.mutate(member)}

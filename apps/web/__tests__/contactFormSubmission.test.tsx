@@ -12,14 +12,9 @@ import {
 import { AxiosError, AxiosHeaders } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { authState, sendContactMock, errorAlertMock } = vi.hoisted(() => ({
-    authState: { user: null as { email: string | null } | null },
+const { sendContactMock, errorAlertMock } = vi.hoisted(() => ({
     sendContactMock: vi.fn(),
     errorAlertMock: vi.fn(),
-}));
-
-vi.mock("@repo/auth/provider", () => ({
-    default: () => ({ loading: false, user: authState.user }),
 }));
 
 vi.mock("@repo/design-system/hooks/useAlert", () => ({
@@ -49,8 +44,7 @@ const { ContactFormClient } = await import(
 );
 
 const contactCopy = globalTranslations["pt-br"].apps.web.pages.contact;
-const ACCOUNT_EMAIL = "qa-contact-support@example.com";
-const TYPED_EMAIL = "outro-endereco@example.com";
+const TYPED_EMAIL = "pessoa@example.com";
 const SERVICE_UNAVAILABLE_STATUS = 503;
 
 function ContactFormHarness() {
@@ -65,18 +59,11 @@ function renderForm() {
     const queryClient = new QueryClient({
         defaultOptions: { mutations: { retry: false } },
     });
-    const view = render(
+    render(
         <QueryClientProvider client={queryClient}>
             <ContactFormHarness />
         </QueryClientProvider>
     );
-    const rerender = () =>
-        view.rerender(
-            <QueryClientProvider client={queryClient}>
-                <ContactFormHarness />
-            </QueryClientProvider>
-        );
-    return { rerender };
 }
 
 function field(label: string) {
@@ -88,6 +75,9 @@ function field(label: string) {
 function fillAndSubmit() {
     fireEvent.change(field(contactCopy.hero.form.name), {
         target: { value: "Ana Souza" },
+    });
+    fireEvent.change(field(contactCopy.hero.form.email), {
+        target: { value: TYPED_EMAIL },
     });
     fireEvent.change(field(contactCopy.hero.form.message), {
         target: { value: "Quero falar sobre o plano Enterprise." },
@@ -111,33 +101,16 @@ function unavailableError(): AxiosError {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    authState.user = null;
     sendContactMock.mockResolvedValue({ sent: true });
 });
 
 afterEach(cleanup);
 
-describe("contact form with the shared session", () => {
-    it("fills the email with the account's once the session arrives", () => {
-        const { rerender } = renderForm();
+describe("contact form without a session", () => {
+    it("renders with the email empty and no auth provider mounted", () => {
+        renderForm();
+
         expect(field(contactCopy.hero.form.email).value).toBe("");
-
-        authState.user = { email: ACCOUNT_EMAIL };
-        rerender();
-
-        expect(field(contactCopy.hero.form.email).value).toBe(ACCOUNT_EMAIL);
-    });
-
-    it("keeps what the person already typed", () => {
-        const { rerender } = renderForm();
-        fireEvent.change(field(contactCopy.hero.form.email), {
-            target: { value: TYPED_EMAIL },
-        });
-
-        authState.user = { email: ACCOUNT_EMAIL };
-        rerender();
-
-        expect(field(contactCopy.hero.form.email).value).toBe(TYPED_EMAIL);
     });
 });
 
@@ -162,24 +135,25 @@ describe("contact form submission", () => {
     });
 
     it("swaps the form for the confirmation once the API accepts", async () => {
-        authState.user = { email: ACCOUNT_EMAIL };
         renderForm();
 
         fillAndSubmit();
 
         expect(await screen.findByRole("status")).toBeTruthy();
         expect(screen.getByText(contactCopy.hero.sent.title)).toBeTruthy();
+        expect(document.activeElement?.textContent).toBe(
+            contactCopy.hero.sent.title
+        );
         expect(screen.queryByRole("textbox")).toBeNull();
         expect(sendContactMock).toHaveBeenCalledWith({
             name: "Ana Souza",
-            email: ACCOUNT_EMAIL,
+            email: TYPED_EMAIL,
             message: "Quero falar sobre o plano Enterprise.",
             locale: "pt-br",
         });
     });
 
     it("keeps every field filled when the API refuses", async () => {
-        authState.user = { email: ACCOUNT_EMAIL };
         sendContactMock.mockRejectedValue(unavailableError());
         renderForm();
 
@@ -192,8 +166,12 @@ describe("contact form submission", () => {
             )
         );
         expect(screen.queryByRole("status")).toBeNull();
+        expect(screen.getByRole("alert").textContent).toBe(
+            globalTranslations["pt-br"].packages.utils.apiErrors
+                .CONTACT_UNAVAILABLE
+        );
         expect(field(contactCopy.hero.form.name).value).toBe("Ana Souza");
-        expect(field(contactCopy.hero.form.email).value).toBe(ACCOUNT_EMAIL);
+        expect(field(contactCopy.hero.form.email).value).toBe(TYPED_EMAIL);
         expect(field(contactCopy.hero.form.message).value).toBe(
             "Quero falar sobre o plano Enterprise."
         );
@@ -206,7 +184,6 @@ describe("contact form submission", () => {
                 resolveSend = resolve;
             })
         );
-        authState.user = { email: ACCOUNT_EMAIL };
         renderForm();
 
         fillAndSubmit();
@@ -231,10 +208,12 @@ describe("contact form submission", () => {
 
     it("sends once when the form is submitted twice in the same task", async () => {
         sendContactMock.mockReturnValue(new Promise(vi.fn()));
-        authState.user = { email: ACCOUNT_EMAIL };
         renderForm();
         fireEvent.change(field(contactCopy.hero.form.name), {
             target: { value: "Ana Souza" },
+        });
+        fireEvent.change(field(contactCopy.hero.form.email), {
+            target: { value: TYPED_EMAIL },
         });
         fireEvent.change(field(contactCopy.hero.form.message), {
             target: { value: "Quero falar sobre o plano Enterprise." },
@@ -254,7 +233,6 @@ describe("contact form submission", () => {
     });
 
     it("lets the person send again after the API refuses", async () => {
-        authState.user = { email: ACCOUNT_EMAIL };
         sendContactMock.mockRejectedValueOnce(unavailableError());
         renderForm();
 

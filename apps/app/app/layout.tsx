@@ -76,6 +76,7 @@ export default async function RootLayout({ children }: RootLayoutProps) {
                     ? preferredTheme
                     : undefined
             )}
+            data-scroll-behavior="smooth"
             lang={locale || "pt-br"}
             suppressHydrationWarning
         >

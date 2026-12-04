@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { HookFormSelect } from "@repo/design-system/components/form/hookform";
+import { HookFormSelect } from "@repo/design-system/components/form/hookform/hookformSelect";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
 import { useMemo } from "react";

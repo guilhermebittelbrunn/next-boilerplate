@@ -1,6 +1,6 @@
 "use client";
 
-import useAuth from "@repo/auth/provider";
+import { useAuthActions } from "@repo/auth/provider";
 import { AlertDialogFooter } from "@repo/design-system/components/ui/alert-dialog";
 import { Button } from "@repo/design-system/components/ui/button";
 import { getDictionary } from "@repo/internationalization/client";
@@ -21,7 +21,7 @@ export function AccountRecentSignInNotice({
     onCancel,
 }: AccountRecentSignInNoticeProps) {
     const { dictionary, locale } = getDictionary();
-    const { signOut } = useAuth();
+    const { signOut } = useAuthActions();
     const secondFactorCopy =
         dictionary.apps.app.pages.common.account.security.secondFactor;
 

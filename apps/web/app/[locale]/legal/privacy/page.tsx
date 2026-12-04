@@ -1,11 +1,19 @@
-import { getDictionary } from "@repo/internationalization/server";
+import { getTranslations } from "@repo/internationalization/server";
 import type { Metadata } from "next";
+import { ensureSupportedLocale } from "@/shared/lib/localeSegment";
 import { resolvePrivacyChannel } from "@/shared/lib/privacyContact";
 import { buildLocaleMetadata } from "@/shared/lib/seo";
 import { LegalDocument } from "../components/legal-document";
 
-export const generateMetadata = async (): Promise<Metadata> => {
-    const { dictionary, locale } = await getDictionary();
+type LocalePageProps = {
+    readonly params: Promise<{ locale: string }>;
+};
+
+export const generateMetadata = async ({
+    params,
+}: LocalePageProps): Promise<Metadata> => {
+    const locale = ensureSupportedLocale((await params).locale);
+    const dictionary = await getTranslations(locale);
     return buildLocaleMetadata({
         meta: dictionary.apps.web.pages.legal.privacy.meta,
         locale,
@@ -13,8 +21,9 @@ export const generateMetadata = async (): Promise<Metadata> => {
     });
 };
 
-export default async function PrivacyPage() {
-    const { dictionary, locale } = await getDictionary();
+export default async function PrivacyPage({ params }: LocalePageProps) {
+    const locale = ensureSupportedLocale((await params).locale);
+    const dictionary = await getTranslations(locale);
     const legalCopy = dictionary.apps.web.pages.legal;
     const channel = resolvePrivacyChannel(locale, legalCopy.contact.formLabel);
 

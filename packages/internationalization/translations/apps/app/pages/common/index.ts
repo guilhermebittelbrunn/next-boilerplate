@@ -4,6 +4,7 @@ import { globalErrorPageTranslations } from "./globalError";
 import { commonHomePageTranslations } from "./home";
 import { notFoundPageTranslations } from "./notFound";
 import { commonOrganizationPageTranslations } from "./organization";
+import { commonPlaygroundPageTranslations } from "./playground";
 import { commonRoutesTranslations } from "./routes";
 
 export const commonTranslations = {
@@ -15,6 +16,7 @@ export const commonTranslations = {
         entities: commonEntitiesPageTranslations["pt-br"],
         account: commonAccountPageTranslations["pt-br"],
         organization: commonOrganizationPageTranslations["pt-br"],
+        playground: commonPlaygroundPageTranslations["pt-br"],
     },
     en: {
         routes: commonRoutesTranslations.en,
@@ -24,6 +26,7 @@ export const commonTranslations = {
         entities: commonEntitiesPageTranslations.en,
         account: commonAccountPageTranslations.en,
         organization: commonOrganizationPageTranslations.en,
+        playground: commonPlaygroundPageTranslations.en,
     },
     es: {
         routes: commonRoutesTranslations.es,
@@ -33,5 +36,6 @@ export const commonTranslations = {
         entities: commonEntitiesPageTranslations.es,
         account: commonAccountPageTranslations.es,
         organization: commonOrganizationPageTranslations.es,
+        playground: commonPlaygroundPageTranslations.es,
     },
 };

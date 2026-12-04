@@ -16,15 +16,18 @@ export function Label({
     return (
         <label
             className={cn(
-                'mb-1.5 block text-sm font-medium',
-                invalid
-                    ? 'text-destructive dark:text-destructive'
-                    : 'text-gray-700 dark:text-gray-400',
+                'block text-sm font-medium',
+                invalid ? 'text-destructive' : 'text-foreground',
                 className
             )}
             {...props}
         >
-            {children} {required && <span className="text-error-500">*</span>}
+            {children}
+            {required ? (
+                <span aria-hidden="true" className="text-destructive">
+                    {' *'}
+                </span>
+            ) : null}
         </label>
     );
 }

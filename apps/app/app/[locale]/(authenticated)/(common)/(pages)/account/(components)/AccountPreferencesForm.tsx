@@ -1,10 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-    HookFormRadioGroup,
-    HookFormSelect,
-} from "@repo/design-system/components/form/hookform";
+import { HookFormRadioGroup } from "@repo/design-system/components/form/hookform/hookformRadioGroup";
+import { HookFormSelect } from "@repo/design-system/components/form/hookform/hookformSelect";
 import { Form } from "@repo/design-system/components/ui/form";
 import type { RadioOption } from "@repo/design-system/components/ui/radio-group-input";
 import { getDictionary } from "@repo/internationalization/client";

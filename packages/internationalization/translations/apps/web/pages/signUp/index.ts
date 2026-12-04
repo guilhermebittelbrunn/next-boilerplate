@@ -20,6 +20,11 @@ export const signUpTranslations = {
             description:
                 "No momento não é possível criar uma conta com e-mail e senha. Tente novamente mais tarde.",
         },
+        termsNotice: {
+            before: "Ao criar a conta, você concorda com os",
+            between: "e a",
+            after: ".",
+        },
         googleSignIn: "Continuar com Google",
         signIn: "Entrar",
         alreadyHaveAccount: "Já tem uma conta? ",
@@ -50,6 +55,11 @@ export const signUpTranslations = {
             description:
                 "You can't create an account with email and password right now. Please try again later.",
         },
+        termsNotice: {
+            before: "By creating an account, you agree to the",
+            between: "and the",
+            after: ".",
+        },
         googleSignIn: "Continue with Google",
         signIn: "Sign In",
         alreadyHaveAccount: "Already have an account? ",
@@ -79,6 +89,11 @@ export const signUpTranslations = {
             title: "Registro por correo no disponible",
             description:
                 "En este momento no es posible crear una cuenta con correo y contraseña. Inténtalo de nuevo más tarde.",
+        },
+        termsNotice: {
+            before: "Al crear la cuenta, aceptas los",
+            between: "y la",
+            after: ".",
         },
         googleSignIn: "Continuar con Google",
         signIn: "Iniciar sesión",

@@ -19,14 +19,14 @@ export function previewInvitation(
  * refused token is an answer, not a transient failure, so it is not retried.
  */
 export function useInvitationPreview(token: string | null) {
-    const { data, isLoading, error } = useQuery({
+    const { data, isLoading, error, isFetching, refetch } = useQuery({
         queryKey: queryKeys.invitation.preview(token ?? ""),
         queryFn: () => previewInvitation(token as string),
         enabled: Boolean(token),
         retry: false,
     });
 
-    return { data, isLoading, error };
+    return { data, isLoading, error, isFetching, refetch };
 }
 
 export function useAcceptInvitation() {

@@ -52,8 +52,8 @@ Regras de escopo para a aplicação do usuário (dashboard, cadastro, **admin** 
 
 ## Campos compostos (design system + RHF)
 
-- Use **`HookFormInput`**, **`HookFormTextarea`**, **`HookFormSelect`**, **`HookFormRadioGroup`**, **`HookFormDateInput`**, **`HookFormSwitch`** de `@repo/design-system/components/form/hookform` em vez de reinventar.
-- **`RadioOption`**: importar de `@repo/design-system/components/ui/radio-group-input` ou do barrel `@repo/design-system/components/ui`.
+- Use **`HookFormInput`**, **`HookFormTextarea`**, **`HookFormSelect`**, **`HookFormRadioGroup`**, **`HookFormDateInput`**, **`HookFormSwitch`** em vez de reinventar, cada um importado do próprio arquivo (`@repo/design-system/components/form/hookform/hookformInput`). O barrel `components/form/hookform` é reprovado pelo `noRestrictedImports` do `biome.jsonc` nos apps: ele leva o calendário e o `input-otp` a todo formulário.
+- **`RadioOption`**: importar de `@repo/design-system/components/ui/radio-group-input` (o barrel `components/ui` é reprovado pelo Biome nos apps).
 - **Labels**: passar strings do dictionary na prop **`label`** quando houver rótulo visível; **`description`** no switch só quando precisar de texto extra (ex.: a11y com `sr-only`).
 - **Erros**: os compostos do design system expõem **`error`** (string); o `HookForm*` liga isso à mensagem do resolver. Não reintroduzir `errorMessage`.
 - Detalhe de implementação (Popover+Calendar no `DateInput`, `Switch` com label opcional, reexports em `index.ts`): **`AGENTS.md`** e [`packages/CLAUDE.md`](../../packages/CLAUDE.md).

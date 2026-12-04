@@ -48,9 +48,11 @@ export default function ResponsiveImage({
             {hasError && (
                 <div className="absolute inset-0 flex items-center justify-center">
                     <svg
+                        aria-label={alt}
                         className="w-6 h-6"
                         fill="none"
                         stroke="currentColor"
+                        role="img"
                         viewBox="0 0 24 24"
                     >
                         <path
@@ -79,7 +81,7 @@ export default function ResponsiveImage({
                         setIsLoading(false);
                         setHasError(true);
                     }}
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                    sizes={`${width}px`}
                 />
             )}
         </div>

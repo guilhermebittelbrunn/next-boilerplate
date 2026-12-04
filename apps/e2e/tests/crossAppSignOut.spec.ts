@@ -4,11 +4,11 @@ import { SEED_ACCOUNTS } from "../support/seedAccounts";
 import { signInThroughForm } from "../support/signIn";
 import { APP_URL, WEB_URL } from "../support/urls";
 
-const headerCopy = ptBr.components.header;
 const profileCopy = ptBr.apps.app.shared.profileDropdown;
-const sessionEndedNotice = ptBr.packages.auth.provider.session.revoked;
+const webSignInCopy = ptBr.apps.web.pages.signIn;
 
 const homePath = `/${LOCALE}`;
+const signInPath = `/${LOCALE}/sign-in`;
 const appSignIn = new RegExp(`^${APP_URL}/${LOCALE}/sign-in`);
 const webSignIn = new RegExp(`^${WEB_URL}/${LOCALE}/sign-in`);
 
@@ -19,42 +19,14 @@ const sessionDeleted = (page: Page, origin: string) =>
             response.url() === `${origin}/api/auth/session`
     );
 
-async function signInOnAppAndOpenLanding(page: Page) {
+// Only the landing's sign-in and sign-up segments load the session; a visitor who already
+// has one is sent on from the sign-in page, to the landing home in this stack.
+async function signInOnAppAndOpenLandingSignIn(page: Page) {
     await signInThroughForm(page, SEED_ACCOUNTS.common);
     await expect(page).toHaveURL(`${APP_URL}${homePath}`);
-    await page.goto(`${WEB_URL}${homePath}`);
-    await expect(
-        page.getByRole("button", { name: headerCopy.signOut })
-    ).toBeVisible();
+    await page.goto(`${WEB_URL}${signInPath}`);
+    await expect(page).toHaveURL(`${WEB_URL}${homePath}`);
 }
-
-test("signing out on the landing ends the session in the app", async ({
-    browser,
-}) => {
-    const context = await browser.newContext();
-    const page = await context.newPage();
-    try {
-        await signInOnAppAndOpenLanding(page);
-
-        const deleted = sessionDeleted(page, WEB_URL);
-        await page.getByRole("button", { name: headerCopy.signOut }).click();
-        expect((await deleted).ok()).toBe(true);
-        await expect(
-            page
-                .getByRole("banner")
-                .getByRole("link", { name: headerCopy.signIn, exact: true })
-        ).toBeVisible();
-
-        await page.goto(`${APP_URL}${homePath}`);
-        await expect(page.getByText(sessionEndedNotice)).toBeVisible();
-        await expect(page).toHaveURL(appSignIn);
-
-        await page.goto(`${APP_URL}${homePath}`);
-        await expect(page).toHaveURL(appSignIn);
-    } finally {
-        await context.close();
-    }
-});
 
 test("signing out in the app ends the session on the landing", async ({
     browser,
@@ -62,7 +34,7 @@ test("signing out in the app ends the session on the landing", async ({
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-        await signInOnAppAndOpenLanding(page);
+        await signInOnAppAndOpenLandingSignIn(page);
 
         await page.goto(`${APP_URL}${homePath}`);
         const signOutItem = page.getByRole("menuitem", {
@@ -79,8 +51,8 @@ test("signing out in the app ends the session on the landing", async ({
         await signOutItem.click();
         expect((await deleted).ok()).toBe(true);
 
-        await page.goto(`${WEB_URL}${homePath}`);
-        await expect(page.getByText(sessionEndedNotice)).toBeVisible();
+        await page.goto(`${WEB_URL}${signInPath}`);
+        await expect(page.getByLabel(webSignInCopy.form.email)).toBeVisible();
         await expect(page).toHaveURL(webSignIn);
 
         await page.goto(`${APP_URL}${homePath}`);

@@ -1,8 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import useAuth from "@repo/auth/provider";
-import { HookFormInputPassword } from "@repo/design-system/components/form/hookform";
+import { useAuthActions } from "@repo/auth/provider";
+import { HookFormInputPassword } from "@repo/design-system/components/form/hookform/hookformInputPassword";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -47,7 +47,7 @@ export function AccountSecurityForm({
 }: AccountSecurityFormProps) {
     const { dictionary } = getDictionary();
     const { isImpersonating } = useAuthRequestPanel();
-    const { signOut } = useAuth();
+    const { signOut } = useAuthActions();
     const accountSecurity = dictionary.apps.app.pages.common.account.security;
     const { changePasswordMutation, revokeSessionsMutation } =
         useAccountMutations();

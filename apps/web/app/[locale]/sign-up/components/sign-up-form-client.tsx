@@ -5,10 +5,8 @@ import { ANALYTICS_EVENT } from "@repo/analytics/events";
 import { useAnalyticsEvent } from "@repo/analytics/events-context";
 import { isNewAccount } from "@repo/auth/client";
 import useAuth from "@repo/auth/provider";
-import {
-    HookFormInput,
-    HookFormInputPassword,
-} from "@repo/design-system/components/form/hookform";
+import { HookFormInput } from "@repo/design-system/components/form/hookform/hookformInput";
+import { HookFormInputPassword } from "@repo/design-system/components/form/hookform/hookformInputPassword";
 import { Button } from "@repo/design-system/components/ui/button";
 import { Form } from "@repo/design-system/components/ui/form";
 import useAlert from "@repo/design-system/hooks/useAlert";
@@ -30,6 +28,8 @@ import {
 } from "../validations/signUp";
 
 const TRAILING_SLASHES = /\/+$/;
+const inlineLinkClassName =
+    "text-primary underline underline-offset-4 hover:decoration-2";
 
 type SignUpFormClientProps = {
     readonly available: boolean;
@@ -38,6 +38,8 @@ type SignUpFormClientProps = {
 export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
     const router = useRouter();
     const { dictionary, locale } = getDictionary();
+    const signUpCopy = dictionary.apps.web.pages.signUp;
+    const legalCopy = dictionary.apps.web.pages.legal;
     const { errorAlert } = useAlert();
     const { signIn, signInWithGoogle, loading: authLoading, user } = useAuth();
     const trackEvent = useAnalyticsEvent();
@@ -46,11 +48,27 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
         ? `${env.NEXT_PUBLIC_APP_URL.replace(TRAILING_SLASHES, "")}/${locale}/confirm-email`
         : null;
 
+    const schema = useMemo(() => buildSignUpSchema(dictionary), [dictionary]);
+
+    const form = useForm<SignUpFormValues>({
+        resolver: zodResolver(schema),
+        defaultValues: {
+            email: "",
+            password: "",
+            confirmPassword: "",
+        },
+    });
+
     const createAccount = useMutation({
         mutationFn: (credentials: SignUpRequest) =>
             apiClient.authApi.signUp({ ...credentials, locale }),
-        onError: (error) =>
-            errorAlert(handleClientError(new FormattedError(error, locale))),
+        onError: (error) => {
+            const message = handleClientError(
+                new FormattedError(error, locale)
+            );
+            errorAlert(message);
+            form.setError("root", { message });
+        },
         onSuccess: (created, credentials) => {
             trackEvent(ANALYTICS_EVENT.signUp, { method: "email" });
             signIn.mutate(
@@ -68,17 +86,6 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
                     },
                 }
             );
-        },
-    });
-
-    const schema = useMemo(() => buildSignUpSchema(dictionary), [dictionary]);
-
-    const form = useForm<SignUpFormValues>({
-        resolver: zodResolver(schema),
-        defaultValues: {
-            email: "",
-            password: "",
-            confirmPassword: "",
         },
     });
 
@@ -135,6 +142,7 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
                                 onSubmit={form.handleSubmit(onSubmit)}
                             >
                                 <HookFormInput
+                                    autoComplete="email"
                                     label={
                                         dictionary.apps.web.pages.signUp.form
                                             .email
@@ -144,10 +152,12 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
                                         dictionary.apps.web.pages.signUp.form
                                             .emailPlaceholder
                                     }
+                                    spellCheck={false}
                                     type="email"
                                 />
 
                                 <HookFormInputPassword
+                                    autoComplete="new-password"
                                     label={
                                         dictionary.apps.web.pages.signUp.form
                                             .password
@@ -161,6 +171,7 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
                                 />
 
                                 <HookFormInputPassword
+                                    autoComplete="new-password"
                                     label={
                                         dictionary.apps.web.pages.signUp.form
                                             .confirmPassword
@@ -173,9 +184,37 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
                                     type="password"
                                 />
 
+                                <p className="text-pretty text-muted-foreground text-xs">
+                                    {signUpCopy.termsNotice.before}{" "}
+                                    <Link
+                                        className={inlineLinkClassName}
+                                        href={`/${locale}/legal/terms`}
+                                    >
+                                        {legalCopy.terms.meta.title}
+                                    </Link>{" "}
+                                    {signUpCopy.termsNotice.between}{" "}
+                                    <Link
+                                        className={inlineLinkClassName}
+                                        href={`/${locale}/legal/privacy`}
+                                    >
+                                        {legalCopy.privacy.meta.title}
+                                    </Link>
+                                    {signUpCopy.termsNotice.after}
+                                </p>
+
+                                {form.formState.errors.root?.message ? (
+                                    <p
+                                        className="text-destructive text-sm"
+                                        role="alert"
+                                    >
+                                        {form.formState.errors.root.message}
+                                    </p>
+                                ) : null}
+
                                 <Button
                                     className="w-full"
                                     disabled={isSubmitting}
+                                    loading={isSubmitting}
                                     type="submit"
                                 >
                                     {
@@ -186,18 +225,16 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
                             </form>
                         </Form>
 
-                        <div className="relative">
-                            <div className="absolute inset-0 flex items-center">
-                                <span className="w-full border-t" />
-                            </div>
-                            <div className="relative flex justify-center text-xs uppercase">
-                                <span className="bg-card px-2 text-muted-foreground">
-                                    {
-                                        dictionary.apps.web.pages.signUp
-                                            .orContinueWith
-                                    }
-                                </span>
-                            </div>
+                        <div className="flex items-center gap-3 text-muted-foreground text-xs">
+                            <span
+                                aria-hidden
+                                className="h-px flex-1 bg-border"
+                            />
+                            <span>{signUpCopy.orContinueWith}</span>
+                            <span
+                                aria-hidden
+                                className="h-px flex-1 bg-border"
+                            />
                         </div>
                     </>
                 ) : (

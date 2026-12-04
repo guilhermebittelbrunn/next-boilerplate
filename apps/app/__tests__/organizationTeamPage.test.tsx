@@ -86,6 +86,14 @@ vi.mock(
  * shows `emptyText` when there is none, and `ActionsMenu` exposes each action as a button,
  * only when its handler was provided, as the shared component does.
  */
+vi.mock(
+    "@repo/design-system/components/ui/action-menu",
+    () => import("@repo/design-system/components/ui")
+);
+vi.mock(
+    "@repo/design-system/components/ui/table",
+    () => import("@repo/design-system/components/ui")
+);
 vi.mock("@repo/design-system/components/ui", () => ({
     ActionsMenu: ({
         onDelete,

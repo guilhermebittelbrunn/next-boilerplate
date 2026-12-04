@@ -11,12 +11,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { authMock, envMock, setThemeMock } = vi.hoisted(() => ({
-    authMock: {
-        user: null as { uid: string } | null,
-        loading: false,
-        signOut: { mutate: vi.fn() },
-    },
+const { envMock, setThemeMock } = vi.hoisted(() => ({
     envMock: {
         NEXT_PUBLIC_APP_URL: undefined as string | undefined,
         NEXT_PUBLIC_DOCS_URL: undefined as string | undefined,
@@ -28,23 +23,7 @@ vi.mock("next-themes", () => ({
     useTheme: () => ({ setTheme: setThemeMock }),
 }));
 
-vi.mock("@repo/auth/provider", () => ({
-    default: () => authMock,
-}));
-
 vi.mock("@/env", () => ({ env: envMock }));
-
-vi.mock("@/shared/lib/client", () => ({
-    apiClient: { removeHeader: vi.fn() },
-}));
-
-vi.mock("@repo/next-config/product-mode", () => ({
-    isSubscriptionMode: () => false,
-}));
-
-vi.mock("@repo/design-system/hooks/useMediaQuery", () => ({
-    useIsLargeDesktop: () => false,
-}));
 
 vi.mock("next/navigation", () => ({
     useParams: () => ({ locale: "pt-br" }),
@@ -71,6 +50,7 @@ const languageSwitcherCopy =
     globalTranslations["pt-br"].components.languageSwitcher;
 const modeToggleCopy = globalTranslations["pt-br"].components.modeToggle;
 const DOCS_URL = "https://docs.example.com";
+const languageTriggerName = new RegExp(languageSwitcherCopy.trigger);
 
 function renderHeader() {
     render(
@@ -96,7 +76,6 @@ function preventNavigation(event: Event) {
 
 beforeEach(() => {
     envMock.NEXT_PUBLIC_DOCS_URL = undefined;
-    authMock.user = null;
     setThemeMock.mockClear();
     document.addEventListener("click", preventNavigation);
     globalThis.ResizeObserver ??= class {
@@ -229,11 +208,11 @@ describe("menu mobile do header da web com clique fora", () => {
 
         const languageTrigger = within(menuArea(menuButton)).getByRole(
             "button",
-            { name: languageSwitcherCopy.trigger }
+            { name: languageTriggerName }
         );
         fireEvent.pointerDown(languageTrigger, { button: 0, ctrlKey: false });
         const englishItem = (await screen.findByText("English")).closest(
-            '[role="menuitem"]'
+            '[role="menuitemradio"]'
         );
         if (!englishItem) {
             throw new Error("language option rendered without a menu item");
@@ -257,7 +236,10 @@ describe("menu mobile do header da web com clique fora", () => {
     });
 });
 
-async function openPanelPicker(menuButton: HTMLElement, triggerName: string) {
+async function openPanelPicker(
+    menuButton: HTMLElement,
+    triggerName: string | RegExp
+) {
     fireEvent.pointerDown(
         within(menuArea(menuButton)).getByRole("button", {
             name: triggerName,
@@ -268,7 +250,9 @@ async function openPanelPicker(menuButton: HTMLElement, triggerName: string) {
 }
 
 async function findPickerItem(label: string) {
-    const item = (await screen.findByText(label)).closest('[role="menuitem"]');
+    const item = (await screen.findByText(label)).closest(
+        '[role="menuitem"], [role="menuitemradio"]'
+    );
     if (!item) {
         throw new Error(
             `picker option "${label}" rendered without a menu item`
@@ -309,7 +293,7 @@ describe("menu mobile do header da web com toque e seletores", () => {
     it("fecha o painel e o seletor de idioma juntos ao tocar fora com o seletor aberto", async () => {
         const menuButton = renderHeader();
         expect(tapMenuButton(menuButton)).toBe("true");
-        await openPanelPicker(menuButton, languageSwitcherCopy.trigger);
+        await openPanelPicker(menuButton, languageTriggerName);
         await new Promise((resolve) => setTimeout(resolve, 0));
 
         fireEvent.pointerDown(document.body, { button: 0 });
@@ -349,8 +333,12 @@ describe("menu mobile do header da web pelo teclado", () => {
     });
 });
 
-function mainContent() {
-    return document.getElementById(MAIN_CONTENT_ID);
+function mainContent(): HTMLElement {
+    const main = document.getElementById(MAIN_CONTENT_ID);
+    if (!main) {
+        throw new Error("main content not rendered");
+    }
+    return main;
 }
 
 function followPanelLink(
@@ -397,20 +385,55 @@ describe("foco depois de seguir um link do menu mobile", () => {
         expect(document.activeElement).toBe(menuButton);
         expect(document.activeElement).not.toBe(mainContent());
     });
+});
 
-    it("devolve o foco ao botão do menu ao sair pelo painel", () => {
-        authMock.user = { uid: "landing-user" };
+describe("menu mobile do header da web quando o foco sai", () => {
+    it("fecha quando o Tab passa do último item do painel", () => {
         const menuButton = renderHeader();
         fireEvent.click(menuButton);
-        const signOutButton = within(menuArea(menuButton)).getByRole("button", {
-            name: headerCopy.signOut,
-        });
-        signOutButton.focus();
 
-        fireEvent.click(signOutButton);
+        fireEvent.focusIn(mainContent());
 
         expect(menuButton.getAttribute("aria-expanded")).toBe("false");
-        expect(document.activeElement).toBe(menuButton);
+    });
+
+    it("continua aberto quando o foco anda dentro do painel", () => {
+        const menuButton = renderHeader();
+        fireEvent.click(menuButton);
+        const area = within(menuArea(menuButton));
+
+        fireEvent.focusIn(area.getByRole("link", { name: headerCopy.contact }));
+
+        expect(menuButton.getAttribute("aria-expanded")).toBe("true");
+    });
+
+    it("continua aberto quando o foco entra no seletor de idioma, num portal", async () => {
+        const menuButton = renderHeader();
+        fireEvent.click(menuButton);
+        const menu = await openPanelPicker(menuButton, languageTriggerName);
+
+        fireEvent.focusIn(menu);
+
+        expect(menuButton.getAttribute("aria-expanded")).toBe("true");
+    });
+});
+
+describe("página atual no menu da web", () => {
+    it("marca o item da página aberta com aria-current", () => {
+        const menuButton = renderHeader();
+        fireEvent.click(menuButton);
+        const area = within(menuArea(menuButton));
+
+        expect(
+            area
+                .getByRole("link", { name: headerCopy.home })
+                .getAttribute("aria-current")
+        ).toBe("page");
+        expect(
+            area
+                .getByRole("link", { name: headerCopy.contact })
+                .getAttribute("aria-current")
+        ).toBeNull();
     });
 });
 

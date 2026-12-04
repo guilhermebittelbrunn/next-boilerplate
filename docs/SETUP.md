@@ -138,6 +138,11 @@ os segredos guardados, então trocá-la invalida o fator de quem já tinha ligad
 ### Arcjet — segurança · pacote `@repo/security` (`packages/security/keys.ts`)
 `ARCJET_KEY` (opcional para dev; recomendado em produção).
 
+Com a `ARCJET_KEY`, a landing bloqueia robôs e deixa passar quatro categorias: buscadores, prévias de link,
+monitoramento e robôs de IA (`CATEGORY:AI`), para a landing poder ser lida e citada por assistentes de IA, como o
+`robots.txt` já permite. Para bloquear os robôs de IA, tire `"CATEGORY:AI"` da lista em `apps/web/proxy.ts` e
+acrescente as regras correspondentes ao `robots.txt`.
+
 ### Coletor de erro (opcional) · `@repo/shared` (`packages/shared/utils/helpers/errorCollector.ts`)
 `SENTRY_DSN` nos três apps: DSN de um coletor compatível com o Sentry (Sentry, GlitchTip). Vazia ou ausente,
 o erro de servidor fica só no stdout, como antes. Preenchida com algo que não é DSN, o envio fica desligado e

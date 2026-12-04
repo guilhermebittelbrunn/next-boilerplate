@@ -13,11 +13,12 @@ export async function findEntityById(
 }
 
 export function useFindEntityById(id: string | undefined) {
-    const { data, isLoading, isError } = useAuthorizedQuery({
-        queryKey: queryKeys.entities.detail(id ?? ""),
-        queryFn: () => findEntityById(id),
-        enabled: Boolean(id),
-    });
+    const { data, isLoading, isError, isFetching, refetch } =
+        useAuthorizedQuery({
+            queryKey: queryKeys.entities.detail(id ?? ""),
+            queryFn: () => findEntityById(id),
+            enabled: Boolean(id),
+        });
 
-    return { data, isLoading, isError };
+    return { data, isLoading, isError, isFetching, refetch };
 }

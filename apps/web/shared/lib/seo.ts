@@ -84,6 +84,8 @@ export function buildLocaleMetadata({
 
     return createMetadata({
         ...meta,
+        // Same origin as the sitemap and JSON-LD, also outside Vercel.
+        metadataBase: new URL(getWebBaseUrl()),
         alternates: {
             canonical: `/${locale}${path}`,
             languages,

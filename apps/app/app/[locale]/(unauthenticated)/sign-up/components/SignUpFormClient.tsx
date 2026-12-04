@@ -6,10 +6,8 @@ import { ANALYTICS_EVENT } from "@repo/analytics/events";
 import { useAnalyticsEvent } from "@repo/analytics/events-context";
 import useAuth from "@repo/auth/provider";
 import type { SocialProviderId } from "@repo/auth/providers";
-import {
-    HookFormInput,
-    HookFormInputPassword,
-} from "@repo/design-system/components/form/hookform";
+import { HookFormInput } from "@repo/design-system/components/form/hookform/hookformInput";
+import { HookFormInputPassword } from "@repo/design-system/components/form/hookform/hookformInputPassword";
 import { Button } from "@repo/design-system/components/ui/button";
 import { Form } from "@repo/design-system/components/ui/form";
 import useAlert from "@repo/design-system/hooks/useAlert";

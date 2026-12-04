@@ -61,6 +61,26 @@
   },
   "overrides": [
     {
+      // Os barrels do design system reexportam tudo, inclusive gráficos, paleta de
+      // comandos, calendário e OTP: um import pelo barrel leva tudo para a rota.
+      "includes": ["apps/**", "!apps/**/__tests__/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@repo/design-system/components/ui": "Importe pelo arquivo do componente (ex.: @repo/design-system/components/ui/select): o barrel leva recharts, cmdk, vaul e react-day-picker para o bundle de toda rota.",
+                  "@repo/design-system/components/form/hookform": "Importe pelo arquivo do campo (ex.: @repo/design-system/components/form/hookform/hookformInput): o barrel leva o calendário (react-day-picker) e o input-otp a todo formulário."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       // Configuração do ferramental de IA: é lida por script, não pela aplicação,
       // e os comentários são metade do valor do arquivo.
       "includes": [".claude/**/*.jsonc"],

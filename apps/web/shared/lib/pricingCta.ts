@@ -30,3 +30,28 @@ export function resolvePlanCtaHref({
     const billingPath = `/${locale}/account?tab=billing&plan=${encodeURIComponent(priceId)}`;
     return `${appUrl.replace(TRAILING_SLASHES, "")}/${locale}/sign-up?redirect=${encodeURIComponent(billingPath)}`;
 }
+
+const panelOrigin = (appUrl: string) => appUrl.replace(TRAILING_SLASHES, "");
+
+/** "Create account" opens the panel's sign-up when the panel is configured, else the landing's. */
+export function resolveSignUpHref({
+    appUrl,
+    locale,
+}: {
+    appUrl: string | undefined;
+    locale: string;
+}): string {
+    return appUrl
+        ? `${panelOrigin(appUrl)}/${locale}/sign-up`
+        : `/${locale}/sign-up`;
+}
+
+export function resolvePanelHomeHref({
+    appUrl,
+    locale,
+}: {
+    appUrl: string | undefined;
+    locale: string;
+}): string | null {
+    return appUrl ? `${panelOrigin(appUrl)}/${locale}` : null;
+}

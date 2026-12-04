@@ -1,5 +1,5 @@
 import { CONSENT_COOKIE_NAME, parseConsent } from "@repo/analytics/consent";
-import useAuth from "@repo/auth/provider";
+import { useAuthActions } from "@repo/auth/provider";
 import useAlert from "@repo/design-system/hooks/useAlert";
 import { getDictionary } from "@repo/internationalization/client";
 import type {
@@ -43,7 +43,7 @@ function saveExportFile(payload: AccountDataExportDTO): void {
 export const useAccountDataRights = () => {
     const { successAlert, errorAlert } = useAlert();
     const { dictionary, locale } = getDictionary();
-    const { signOut } = useAuth();
+    const { signOut } = useAuthActions();
     const accountMessages = dictionary.apps.app.pages.common.account.messages;
 
     const formatClientError = (error: unknown) =>

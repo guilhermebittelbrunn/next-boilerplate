@@ -11,6 +11,13 @@ import {
     CollapsibleTrigger,
 } from "@repo/design-system/components/ui/collapsible";
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuTrigger,
+} from "@repo/design-system/components/ui/dropdown-menu";
+import {
     Sidebar,
     SidebarContent,
     SidebarGroup,
@@ -70,6 +77,7 @@ function NavBranch({
     onItemNavigate: () => void;
 }) {
     const guardNavigation = useGuardedLinkNavigate();
+    const { state, isMobile } = useSidebar();
     const branchActive = item.items.some((subItem) => isActive(subItem.url));
     const [open, setOpen] = useState(branchActive);
     const [wasActive, setWasActive] = useState(branchActive);
@@ -81,6 +89,49 @@ function NavBranch({
         if (branchActive) {
             setOpen(true);
         }
+    }
+
+    // With the sidebar collapsed to icons there is no room for the inline submenu, so
+    // the sub-items open in a menu beside the icon instead.
+    if (state === "collapsed" && !isMobile) {
+        return (
+            <SidebarMenuItem>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <SidebarMenuButton
+                            className={ACTIVE_ITEM_CLASS}
+                            isActive={branchActive}
+                            tooltip={item.title}
+                        >
+                            <item.icon />
+                            <span>{item.title}</span>
+                        </SidebarMenuButton>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" side="right">
+                        <DropdownMenuLabel>{item.title}</DropdownMenuLabel>
+                        {item.items.map((subItem) => {
+                            const subItemActive = isActive(subItem.url);
+                            return (
+                                <DropdownMenuItem asChild key={subItem.title}>
+                                    <Link
+                                        aria-current={
+                                            subItemActive ? "page" : undefined
+                                        }
+                                        href={subItem.url}
+                                        onNavigate={guardNavigation(
+                                            subItem.url,
+                                            onItemNavigate
+                                        )}
+                                    >
+                                        {subItem.title}
+                                    </Link>
+                                </DropdownMenuItem>
+                            );
+                        })}
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </SidebarMenuItem>
+        );
     }
 
     return (

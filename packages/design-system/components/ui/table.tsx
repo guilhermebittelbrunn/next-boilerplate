@@ -311,7 +311,7 @@ export function Table<T extends Record<string, unknown>>({
               />
               <input
                 autoComplete="off"
-                className="h-9 w-full rounded-md border border-input bg-card pr-9 pl-9 text-sm shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 [&::-webkit-search-cancel-button]:appearance-none"
+                className="h-9 w-full rounded-md border border-input bg-card pr-9 pl-9 text-base shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 md:text-sm [&::-webkit-search-cancel-button]:appearance-none"
                 data-slot="table-search"
                 id={searchId}
                 onChange={(event) => updateSearch(event.target.value)}

@@ -20,9 +20,10 @@ vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
     useAuthRequestPanel: () => panelMock(),
 }));
 
-vi.mock("@repo/auth/provider", () => ({
-    default: () => ({ signOut: { mutate: signOutMutateMock } }),
-}));
+vi.mock("@repo/auth/provider", () => {
+    const useAuthMock = () => ({ signOut: { mutate: signOutMutateMock } });
+    return { default: useAuthMock, useAuthActions: useAuthMock };
+});
 
 vi.mock(
     "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/useAccountMutations",

@@ -38,7 +38,13 @@ export function EditEntityClient() {
     const entitiesForm = dictionary.apps.app.pages.common.entities.form;
     const entityMessages = dictionary.apps.app.pages.common.entities.messages;
 
-    const { data: entity, isLoading, isError } = useFindEntityById(id);
+    const {
+        data: entity,
+        isLoading,
+        isError,
+        isFetching,
+        refetch,
+    } = useFindEntityById(id);
     const { updateEntityMutation } = useEntityCrud();
     const { uploadFile, isUploading } = useFileUpload({
         scope: "organization",
@@ -111,6 +117,8 @@ export function EditEntityClient() {
                 header={<PageHeader title={pageTitle} />}
                 loadError={isError ? entityMessages.loadError : null}
                 loading={isLoading && !isError}
+                onRetry={() => refetch()}
+                retrying={isFetching}
                 width="narrow"
             >
                 {entity ? (

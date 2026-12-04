@@ -33,7 +33,16 @@ export function ScrollToTopButton(props: { className?: string }) {
                 "fixed right-4 bottom-4 z-50 h-11 w-11 rounded-full shadow-md",
                 className
             )}
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            onClick={() =>
+                window.scrollTo({
+                    top: 0,
+                    behavior: window.matchMedia(
+                        "(prefers-reduced-motion: reduce)"
+                    ).matches
+                        ? "auto"
+                        : "smooth",
+                })
+            }
             size="icon"
             type="button"
             variant="secondary"

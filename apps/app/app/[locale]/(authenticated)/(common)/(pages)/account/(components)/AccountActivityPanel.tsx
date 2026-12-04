@@ -1,6 +1,6 @@
 "use client";
 
-import { Table } from "@repo/design-system/components/ui";
+import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
 import { type AccountActivityItemDTO, AuditAction } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";

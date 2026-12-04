@@ -33,4 +33,17 @@ describe("LoadErrorState", () => {
         fireEvent.click(button);
         expect(onRetry).not.toHaveBeenCalled();
     });
+
+    it("gira o ícone mais devagar com movimento reduzido enquanto tenta de novo", () => {
+        render(<LoadErrorState message={MESSAGE} onRetry={vi.fn()} retrying />);
+
+        const icon = screen
+            .getByRole("button", { name: retryLabel })
+            .querySelector("svg");
+
+        expect(icon?.getAttribute("class")).toContain("animate-spin");
+        expect(icon?.getAttribute("class")).toContain(
+            "motion-reduce:[animation-duration:3s]"
+        );
+    });
 });

@@ -228,3 +228,19 @@ describe("buildLocaleMetadata indexing", () => {
         expect(metadata.robots).toEqual({ index: false, follow: true });
     });
 });
+
+describe("buildLocaleMetadata metadataBase", () => {
+    it("resolves canonical URLs against the same origin as the sitemap, outside Vercel", () => {
+        vi.stubEnv("NEXT_PUBLIC_WEB_URL", "https://landing.example");
+        vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
+
+        const metadata = buildLocaleMetadata({
+            meta: { title: "Home", description: "Home page" },
+            locale: "en",
+        });
+
+        const metadataBase = metadata.metadataBase as URL;
+        expect(metadataBase.origin).toBe(getWebBaseUrl());
+        expect(metadataBase.origin).toBe("https://landing.example");
+    });
+});

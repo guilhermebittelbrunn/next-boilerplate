@@ -119,6 +119,28 @@ intenção/critério mais profundo. Um foco explícito (slug/caminho/descrição
    quebrar (antes × depois). Mudança em `packages/sdk` ou `packages/design-system` atinge **todos** os
    apps — liste os consumidores.
 3. **Bugs genéricos**: rode a skill nativa `/code-review` (correção/simplificação/eficiência).
+   - **Segurança — skill `security-audit`, sempre, em modo de orientação** (guidance mode). Peça uma
+     revisão focada no diff, não a auditoria completa: o modo completo cria diretório de saída, roda seis
+     fases e só vale com pedido explícito do usuário. Comece pelas fronteiras de confiança que o diff
+     toca: rota da `apps/api` (guard, ownership, `resolveIdFromContext`), `firestore.rules` e
+     `storage.rules`, `packages/auth` (cookie de sessão, impersonação), webhook da Stripe, upload,
+     variável de ambiente nova e dado pessoal (LGPD). Achado só conta com principal afetado, recurso e
+     efeito concretos; o resto é nit ou "Verificar no `/test`". Respeite a regra da skill de não executar
+     código do alvo fora de sandbox: aqui ela só lê. Os gates estáticos do passo 8 continuam seus.
+     Em diff de auth, pagamentos ou dados, rode também `/security-review`.
+   - **Diff de UI** (`apps/app`, `apps/web`, `packages/design-system`): `web-design-guidelines` sobre os
+     arquivos tocados (saída em `arquivo:linha`) e `vercel-react-best-practices` para waterfall, bundle e
+     re-render. Se o handoff traz saída do `sloplint` do `hallmark`, confira que não sobrou `FAIL` e
+     rode você mesmo o lint estático nos `.tsx` do diff
+     (`node .claude/skills/hallmark/scripts/sloplint.mjs <arquivos> --scope app|page|component`, sem
+     `--render`). Confira também que o handoff lista as skills de design que rodaram; skill pulada sem
+     motivo é achado 🟡.
+   - **Diff com movimento** (transição, keyframe, `animate-*`, biblioteca de animação):
+     `review-animations` (não carrega pela Skill tool: leia `.claude/skills/review-animations/SKILL.md` e siga) para curva, duração e propósito, e `animation-performance` para propriedade
+     animada e custo. Animação sem propósito sai com `remove-animations`; o que ela sugerir de melhoria
+     no resto do arquivo vai para "Decisões em aberto", não para o diff.
+   - **Diff na `apps/web`**: `seo-audit` e `ai-seo` nas páginas públicas tocadas, `copywriting` se mudou
+     texto de marketing.
 4. **Convenções do repo**: aplique o
    [`docs/review-checklist.md`](../../docs/review-checklist.md) — **é a fonte única** das invariantes
    (transversal, `apps/api`, `apps/app`, `apps/web`, `packages`, i18n, testes, execução).

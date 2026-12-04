@@ -10,19 +10,20 @@ import {
 } from "@repo/auth/last-sign-in-method";
 import useAuth from "@repo/auth/provider";
 import { GOOGLE_PROVIDER_ID } from "@repo/auth/providers";
-import {
-    HookFormInput,
-    HookFormInputPassword,
-} from "@repo/design-system/components/form/hookform";
+import { HookFormInput } from "@repo/design-system/components/form/hookform/hookformInput";
+import { HookFormInputPassword } from "@repo/design-system/components/form/hookform/hookformInputPassword";
 import { Button } from "@repo/design-system/components/ui/button";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
+import FormattedError from "@repo/shared/utils/helpers/formattedError";
+import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { FcGoogle } from "react-icons/fc";
 import { env } from "@/env";
+import { resolvePanelHomeHref } from "@/shared/lib/pricingCta";
 import {
     buildSignInSchema,
     type SignInFormValues,
@@ -66,11 +67,21 @@ export const SignInFormClient = ({
     }, [user]);
 
     // A sign-in started on this screen is navigated by the auth provider, which honours
-    // `?redirect=`; only a visitor who arrives already signed in is sent home from here.
+    // `?redirect=`; only a visitor who arrives already signed in is sent on from here. The
+    // landing keeps no session outside this segment, so that visitor goes to the panel.
     useEffect(() => {
-        if (!authLoading && user && !signInStartedHereRef.current) {
-            router.push(`/${locale}`);
+        if (authLoading || !user || signInStartedHereRef.current) {
+            return;
         }
+        const panelHome = resolvePanelHomeHref({
+            appUrl: env.NEXT_PUBLIC_APP_URL,
+            locale,
+        });
+        if (panelHome) {
+            window.location.assign(panelHome);
+            return;
+        }
+        router.push(`/${locale}`);
     }, [user, authLoading, router, locale]);
 
     if (user && !authLoading) {
@@ -95,20 +106,36 @@ export const SignInFormClient = ({
                         noValidate
                         onSubmit={form.handleSubmit((data) => {
                             signInStartedHereRef.current = true;
-                            signIn.mutate({ ...data });
+                            signIn.mutate(
+                                { ...data },
+                                {
+                                    onError: (error) =>
+                                        form.setError("root", {
+                                            message: handleClientError(
+                                                new FormattedError(
+                                                    error,
+                                                    locale
+                                                )
+                                            ),
+                                        }),
+                                }
+                            );
                         })}
                     >
                         <HookFormInput
+                            autoComplete="email"
                             label={dictionary.apps.web.pages.signIn.form.email}
                             name="email"
                             placeholder={
                                 dictionary.apps.web.pages.signIn.form
                                     .emailPlaceholder
                             }
+                            spellCheck={false}
                             type="email"
                         />
 
                         <HookFormInputPassword
+                            autoComplete="current-password"
                             label={
                                 dictionary.apps.web.pages.signIn.form.password
                             }
@@ -118,6 +145,15 @@ export const SignInFormClient = ({
                                     .passwordPlaceholder
                             }
                         />
+
+                        {form.formState.errors.root?.message ? (
+                            <p
+                                className="text-destructive text-sm"
+                                role="alert"
+                            >
+                                {form.formState.errors.root.message}
+                            </p>
+                        ) : null}
 
                         <Button
                             className="relative w-full"
@@ -133,15 +169,12 @@ export const SignInFormClient = ({
                     </form>
                 </Form>
 
-                <div className="relative">
-                    <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t" />
-                    </div>
-                    <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-card px-2 text-muted-foreground">
-                            {dictionary.apps.web.pages.signIn.orContinueWith}
-                        </span>
-                    </div>
+                <div className="flex items-center gap-3 text-muted-foreground text-xs">
+                    <span aria-hidden className="h-px flex-1 bg-border" />
+                    <span>
+                        {dictionary.apps.web.pages.signIn.orContinueWith}
+                    </span>
+                    <span aria-hidden className="h-px flex-1 bg-border" />
                 </div>
 
                 <Button

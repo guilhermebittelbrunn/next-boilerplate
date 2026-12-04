@@ -113,7 +113,9 @@ Enforcement server-side: o layout `(common)` do app redireciona comum→web no `
 > `isSubscriptionMode()`), e `apps/web/app/[locale]/(authenticated)/layout.tsx` não existe. O que o modo
 > `simple` faz hoje é esconder a cobrança: a aba e o item da barra lateral no app
 > (`(common)/routes.tsx:67`, `account/(components)/accountTabRouting.ts:15`), o `/pricing` da web e as rotas `payments/*` da API.
-> Também tira o link "Ir para o painel" do header da web (`apps/web/app/[locale]/components/header/index.tsx:38`).
+> O header da web não mostra mais estado de sessão (nem "Ir para o painel", nem "Sair"): a landing é estática e o
+> Firebase só carrega em `sign-in` e `sign-up`. Quem entra por ali vai ao painel sempre que `NEXT_PUBLIC_APP_URL`
+> existe, nos dois modos (`apps/web/app/[locale]/clientLayout.tsx`).
 > O usuário comum que chega ao painel por URL continua entrando. Registrado como achado em `specs/reference/AUDIT.md`.
 
 ## Fallback: domínios registráveis distintos

@@ -19,6 +19,7 @@ let nextConfig: NextConfig = {
         root: monorepoRoot,
     },
     images: {
+        ...config.images,
         remotePatterns: [
             {
                 protocol: "https",

@@ -107,7 +107,7 @@ Pacote: `packages/design-system/`. Caminho base: `packages/design-system/compone
 
 ### Novos componentes em `components/ui`
 
-- Sempre **reexportar** componentes e tipos novos em **`packages/design-system/components/ui/index.ts`** para consumo via barrel (`@repo/design-system/components/ui`).
+- Sempre **reexportar** componentes e tipos novos em **`packages/design-system/components/ui/index.ts`** (os testes do pacote usam o barrel). Nos apps, importe pelo arquivo do componente (`@repo/design-system/components/ui/select`): o `noRestrictedImports` do `biome.jsonc` reprova o barrel em `apps/**`, porque ele leva recharts, cmdk, vaul e react-day-picker para toda rota.
 
 ### Variantes `HookForm*`
 

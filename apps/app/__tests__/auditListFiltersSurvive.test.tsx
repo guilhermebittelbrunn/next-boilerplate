@@ -31,6 +31,10 @@ vi.mock(
     })
 );
 
+vi.mock(
+    "@repo/design-system/components/ui/table",
+    () => import("@repo/design-system/components/ui")
+);
 vi.mock("@repo/design-system/components/ui", () => ({
     Table: ({ columns }: { columns: ColumnProbe[] }) => {
         tableProps.columns = columns;

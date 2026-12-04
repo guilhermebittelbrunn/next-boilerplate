@@ -22,13 +22,16 @@ export type ConsentSnapshot = ConsentDecision & {
 
 export const NO_CONSENT: ConsentSnapshot = { decided: false, analytics: false };
 
-export type ConsentBootstrap = {
-    snapshot: ConsentSnapshot;
+export type ConsentConfig = {
     /** Falso quando não há medição configurada: não há o que consentir. */
     consentable: boolean;
     gaMeasurementId: string | null;
     cookieDomain: string | null;
     secure: boolean;
+};
+
+export type ConsentBootstrap = ConsentConfig & {
+    snapshot: ConsentSnapshot;
 };
 
 export function serializeConsent(decision: ConsentDecision): string {
@@ -93,6 +96,41 @@ export function buildConsentModeDefaultsScript(
         `'analytics_storage':'${analyticsStorage}'`,
         waitForUpdate,
         "});",
+    ].join("");
+}
+
+/**
+ * Versão do script acima para página estática, que não tem o cookie no servidor: o próprio
+ * script lê `document.cookie` no parse do documento e aplica as regras do `parseConsent`.
+ * O `consentBootstrapScript.test.ts` roda este texto contra os casos do `parseConsent`.
+ */
+export function buildConsentModeBootstrapScript(): string {
+    return [
+        "window.dataLayer=window.dataLayer||[];",
+        "function gtag(){dataLayer.push(arguments);}",
+        "(function(){",
+        "var d=false,a=false;",
+        `var p='${CONSENT_COOKIE_NAME}=';`,
+        "var c=document.cookie.split(';');",
+        "for(var i=0;i<c.length;i++){",
+        "var e=c[i].replace(/^\\s+/,'');",
+        "if(e.indexOf(p)!==0){continue;}",
+        "var r=e.slice(p.length),s=r.indexOf(':');",
+        `if(s<0||r.slice(0,s)!=='${CONSENT_COOKIE_VERSION}'||!r.slice(s+1)){break;}`,
+        "var q=r.slice(s+1).split(',');",
+        "for(var j=0;j<q.length;j++){",
+        "var kv=q[j].split('=');",
+        "if(kv[0]!=='analytics'){continue;}",
+        "if(kv[1]==='granted'||kv[1]==='denied'){d=true;a=kv[1]==='granted';}",
+        "break;",
+        "}",
+        "break;",
+        "}",
+        "var o={'ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied',",
+        "'analytics_storage':d&&a?'granted':'denied'};",
+        "if(!d){o.wait_for_update=500;}",
+        "gtag('consent','default',o);",
+        "})();",
     ].join("");
 }
 

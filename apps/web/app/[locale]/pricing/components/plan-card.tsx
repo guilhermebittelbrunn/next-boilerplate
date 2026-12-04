@@ -70,13 +70,10 @@ export function PlanCard({
             </CardContent>
             <CardFooter>
                 <Link
-                    className={cn(
-                        buttonVariants({ size: "lg", variant: "outline" }),
-                        "w-full"
-                    )}
+                    className={cn(buttonVariants({ size: "lg" }), "w-full")}
                     href={ctaHref}
                 >
-                    {ctaLabel}
+                    {ctaLabel} <span className="sr-only">{plan.name}</span>
                     <ArrowRight aria-hidden />
                 </Link>
             </CardFooter>

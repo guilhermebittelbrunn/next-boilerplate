@@ -39,9 +39,21 @@ const ACCOUNT_TAB_COUNT = 5;
 /** O modo simple não cobra assinatura, então a seção billing sai. */
 const SIMPLE_MODE_TAB_COUNT = 4;
 
-const { searchParamsMock, panelPropsMock } = vi.hoisted(() => ({
-    searchParamsMock: vi.fn(() => new URLSearchParams("")),
-    panelPropsMock: vi.fn(),
+const { searchParamsMock, panelPropsMock, unsavedChangesMock } = vi.hoisted(
+    () => ({
+        searchParamsMock: vi.fn(() => new URLSearchParams("")),
+        panelPropsMock: vi.fn(),
+        unsavedChangesMock: vi.fn(
+            (): {
+                isBlocking: boolean;
+                requestNavigation: (href: string) => void;
+            } | null => null
+        ),
+    })
+);
+
+vi.mock("@/shared/providers/UnsavedChangesProvider", () => ({
+    useUnsavedChangesContext: () => unsavedChangesMock(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -131,6 +143,8 @@ afterEach(() => {
     replaceStateSpy.mockRestore();
     useUrl("");
     panelPropsMock.mockReset();
+    unsavedChangesMock.mockReset();
+    unsavedChangesMock.mockReturnValue(null);
 });
 
 const selectedTab = () =>
@@ -225,6 +239,41 @@ describe("AccountTabs — a seção acompanha a URL", () => {
         );
 
         expect(lastReplacedUrl()).toBe("/pt-br/account?tab=preferences");
+    });
+
+    it("com edição não salva, pede confirmação em vez de trocar de seção", async () => {
+        const requestNavigation = vi.fn();
+        unsavedChangesMock.mockReturnValue({
+            isBlocking: true,
+            requestNavigation,
+        });
+        useUrl("tab=profile");
+        const AccountTabs = await loadAccountTabs();
+        render(<AccountTabs account={undefined} />);
+        replaceStateSpy.mockClear();
+
+        act(() => {
+            fireEvent.mouseDown(
+                screen.getByRole("tab", { name: TAB_LABELS.security }),
+                { button: 0, ctrlKey: false }
+            );
+        });
+        fireEvent.change(
+            screen.getByRole("combobox", { name: SECTION_NAV_LABEL }),
+            { target: { value: "preferences" } }
+        );
+
+        // Radix reports the tab change on press and again on focus; both ask for it.
+        expect(
+            new Set(requestNavigation.mock.calls.map(([href]) => href))
+        ).toEqual(
+            new Set([
+                "/pt-br/account?tab=security",
+                "/pt-br/account?tab=preferences",
+            ])
+        );
+        expect(replaceStateSpy).not.toHaveBeenCalled();
+        expect(selectedTab()?.textContent).toBe(TAB_LABELS.profile);
     });
 
     it("normaliza a URL sem tab para ?tab=profile", async () => {

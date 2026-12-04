@@ -1,3 +1,4 @@
+import { UserRoleLevel } from "@repo/auth/types";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { getAppSessionUser } from "@/lib/server/authSession";
@@ -8,6 +9,7 @@ import {
     normalizePanelSnapshot,
     PANEL_ROLE_COOKIE,
     type PanelSnapshot,
+    parsePanelRole,
 } from "@/shared/lib/panelState";
 
 /**
@@ -40,6 +42,20 @@ export const resolvePanelSnapshot = cache(async (): Promise<PanelSnapshot> => {
 });
 
 /**
+ * Impersonation needs both the common-panel role cookie and the target cookie. Without
+ * them the answer is `false` without asking the API, so pages start their prefetch in
+ * parallel with the layout's session lookup instead of after it.
+ */
+export async function mayBeImpersonating(): Promise<boolean> {
+    const cookieStore = await cookies();
+    return (
+        parsePanelRole(cookieStore.get(PANEL_ROLE_COOKIE)?.value) ===
+            UserRoleLevel.COMMON &&
+        Boolean(cookieStore.get(IMPERSONATE_UID_COOKIE)?.value)
+    );
+}
+
+/**
  * Whether an admin is currently acting as a common user.
  *
  * RSC prefetch only carries the Bearer token (the API would resolve the actor as
@@ -47,5 +63,8 @@ export const resolvePanelSnapshot = cache(async (): Promise<PanelSnapshot> => {
  * fetch with the impersonation headers — avoiding a wrong-user flash.
  */
 export async function isImpersonating(): Promise<boolean> {
+    if (!(await mayBeImpersonating())) {
+        return false;
+    }
     return isImpersonatingSnapshot(await resolvePanelSnapshot());
 }

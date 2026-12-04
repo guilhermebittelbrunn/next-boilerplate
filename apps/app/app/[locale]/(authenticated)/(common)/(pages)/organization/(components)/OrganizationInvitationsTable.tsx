@@ -1,12 +1,14 @@
 "use client";
 
-import { ActionsMenu, Table } from "@repo/design-system/components/ui";
+import { ActionsMenu } from "@repo/design-system/components/ui/action-menu";
 import { Badge } from "@repo/design-system/components/ui/badge";
+import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
 import type { OrganizationInvitationDTO } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { SendIcon } from "lucide-react";
+import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
@@ -103,18 +105,26 @@ export function OrganizationInvitationsTable() {
             surface={false}
             title={invitationsCopy.title}
         >
-            <Table<OrganizationInvitationDTO>
-                columns={columns}
-                dataSource={loadError ? [] : invitations}
-                loading={isLoading}
-                locale={{ emptyText: loadError ?? invitationsCopy.emptyText }}
-                onRefresh={() => refetch()}
-                pagination={false}
-                refreshLoading={isFetching}
-                rowKey={(row) => row.id}
-                searchFields={["email"]}
-                searchPlaceholder={invitationsCopy.searchPlaceholder}
-            />
+            {loadError ? (
+                <LoadErrorState
+                    message={loadError}
+                    onRetry={() => refetch()}
+                    retrying={isFetching}
+                />
+            ) : (
+                <Table<OrganizationInvitationDTO>
+                    columns={columns}
+                    dataSource={invitations}
+                    loading={isLoading}
+                    locale={{ emptyText: invitationsCopy.emptyText }}
+                    onRefresh={() => refetch()}
+                    pagination={false}
+                    refreshLoading={isFetching}
+                    rowKey={(row) => row.id}
+                    searchFields={["email"]}
+                    searchPlaceholder={invitationsCopy.searchPlaceholder}
+                />
+            )}
         </SettingsSection>
     );
 }

@@ -13,7 +13,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <>
         {label && (
-          <Label htmlFor={props.id} invalid={Boolean(error)}>
+          <Label className="mb-2" htmlFor={props.id} invalid={Boolean(error)}>
             {label}
           </Label>
         )}

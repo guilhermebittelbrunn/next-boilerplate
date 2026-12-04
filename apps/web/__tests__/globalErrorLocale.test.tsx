@@ -83,6 +83,11 @@ describe("landing global error screen", () => {
         expect(html).toContain(`lang="${locale}"`);
         expect(html).toContain(copy.title);
         expect(html).toContain(copy.retry);
+        expect(html).toContain(copy.description);
+        expect(html).toContain(
+            globalTranslations[locale].apps.web.pages.notFound.goHome
+        );
+        expect(html).toContain(`href="/${locale}"`);
     });
 
     it("falls back to the default locale without a cookie", () => {

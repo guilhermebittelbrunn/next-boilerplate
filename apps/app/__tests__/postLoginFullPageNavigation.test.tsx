@@ -222,6 +222,33 @@ describe("navegação depois do login com postLoginNavigation", () => {
         expect(pushMock).not.toHaveBeenCalled();
     });
 
+    it("com postLoginOrigin, carrega o redirect saneado na origem do painel", async () => {
+        window.location.search = "?redirect=%2Fen%2Faccount";
+        const getAuth = renderProvider({
+            postLoginNavigation: "full-page",
+            postLoginOrigin: "https://app.example.com/",
+            resolveDefaultPostLoginPath: async () => DESTINATION,
+        });
+
+        await signInWithPassword(getAuth());
+
+        expect(replaceMock).toHaveBeenCalledWith(
+            "https://app.example.com/en/account"
+        );
+    });
+
+    it("com postLoginOrigin, um redirect para outro host cai no início do painel", async () => {
+        window.location.search = "?redirect=%2F%2Fevil.com";
+        const getAuth = renderProvider({
+            postLoginNavigation: "full-page",
+            postLoginOrigin: "https://app.example.com/",
+        });
+
+        await signInWithPassword(getAuth());
+
+        expect(replaceMock).toHaveBeenCalledWith("https://app.example.com/en");
+    });
+
     it("não navega de jeito nenhum quando a sessão é recusada", async () => {
         const getAuth = renderProvider({ postLoginNavigation: "full-page" });
         fetchMock.mockResolvedValue(jsonResponse(STATUS_INTERNAL_ERROR));

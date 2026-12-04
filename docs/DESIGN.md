@@ -5,7 +5,7 @@ ser dada como pronta. Vale para o `apps/app` (painel), para o `apps/web` (landin
 `@repo/design-system`. Todo fork herda o contrato; o que muda de um produto para outro é a marca
 (seção 6), não as regras.
 
-As regras saíram de seis skills versionadas em `.claude/skills/`. A seção 1 diz qual skill usar em
+As regras saíram de oito fontes de skills versionadas em `.claude/skills/`. A seção 1 diz qual skill usar em
 cada etapa. As seções 2 a 5 são o que já foi decidido a partir delas, para ninguém precisar reabrir
 a decisão a cada tela.
 
@@ -16,13 +16,44 @@ a decisão a cada tela.
 | Antes de desenhar: posicionamento, nome, voz, promessa | `founder-brand` (e o resto do pacote `founder-*`) | Para quem é, o que promete, qual o tom. Alimenta o `/kickoff` e a copy da landing. |
 | Uma decisão de layout precisa de evidência | `thinkui` (MCP pago, opcional) | Como produtos reais resolveram aquele mesmo problema (paywall, estado vazio, tabela densa). |
 | Desenhar ou redesenhar uma tela | `anti-ui-slop` (Uizze) | O roteiro: ler o que existe, escolher o propósito da superfície, escrever o contrato curto, cobrir os estados, renderizar e olhar. |
+| Criar tela ou componente novo | `hallmark` (Together AI) | O piso que não se negocia (tokens, foco, `prefers-reduced-motion`, nada de número inventado), o escopo de tela de app (densidade, quatro estados por região, acento só na ação principal) e os oito estados de todo componente interativo. O `sloplint` dela confere o `.tsx` sem subir nada. Roda chamada por nome (`/hallmark`), sempre com este documento como sistema travado (veja abaixo). |
+| Auditar a tela pronta, no `/test` | `impeccable` (`/impeccable audit`, `/impeccable critique`) | Nota de 0 a 4 em acessibilidade, performance, tema, responsivo e anti-padrões, com achado por severidade. Só relata; quem corrige é o `/review`. A medição que depende de tela renderizada é feita com `agent-browser`. |
 | Corrigir o viés genérico de IA | `design-taste-frontend-v1` (Taste Skill) | Os três mostradores (variação, movimento, densidade) e a lista de "tells" proibidos. Só roda chamada por nome (`/design-taste-frontend-v1`); os mostradores e as proibições que valem aqui já estão na seção 2 e na seção 4. |
-| Movimento, toque, polimento | `emil-design-eng`, `animate`, `choreograph`, `review-animations`, `improve-animations`, `remove-animations`, `animation-performance`, `break-ui`, `mobile-native`, `ask-sonner`, `pick-ui-library` (Emil Kowalski) | Se algo anima, com que curva e duração, como reage ao toque, qual lib usar. |
+| Movimento, toque, polimento | `emil-design-eng`, `find-animation-opportunities`, `animate`, `choreograph`, `animation-vocabulary`, `review-animations`, `improve-animations`, `remove-animations`, `animation-performance`, `break-ui`, `mobile-native`, `ask-sonner`, `pick-ui-library` (Emil Kowalski) | Se algo anima, com que curva e duração, como reage ao toque, qual lib usar. Quem roda cada uma está na tabela abaixo. |
 | Revisar o código de UI | `web-design-guidelines` (Vercel) | Acessibilidade, foco, formulários, tipografia, i18n, hidratação. Saída em `arquivo:linha`. |
 | Fechar a tela | `thinkui-anti-slop` (gate) | Seis perguntas respondidas em uma linha cada (seção 5). |
 
-`frontend-design` e `ui-ux-pro-max`, que já estavam no repositório, continuam úteis para explorar
-direções e consultar paletas. Onde uma delas divergir deste documento, vale este documento.
+`frontend-design` e `ui-ux-pro-max`, que já estavam no repositório, exploram direções e consultam
+paletas e padrões. Onde uma delas divergir deste documento, vale este documento.
+
+`design-taste-frontend-v1`, `review-animations` e `pick-ui-library` vêm da origem com
+`disable-model-invocation: true`: a Skill tool recusa carregá-las sem o usuário digitar o comando. Os agents
+leem o `SKILL.md` delas com `Read` e seguem o procedimento; o arquivo da skill não foi alterado.
+
+Em que etapa do pipeline cada skill de design roda (o agent dono está entre parênteses):
+
+| Etapa | Skills |
+|-------|--------|
+| `/analyze` (`planejador-tarefa`) | `brainstorming`, `frontend-design`, `ui-ux-pro-max`, `design-taste-frontend-v1`, `thinkui`, `find-animation-opportunities`, `pick-ui-library`, `ask-sonner` |
+| `/develop` (`desenvolvedor`) | sempre em UI: `anti-ui-slop`, `emil-design-eng`, `break-ui`, `web-design-guidelines`, `thinkui-anti-slop`; tela ou componente novo: `hallmark`, `frontend-design`, `ui-ux-pro-max`, `design-taste-frontend-v1`; movimento: `find-animation-opportunities`, `animate`, `choreograph`, `animation-vocabulary`, `animation-performance`, `review-animations`, `remove-animations`; por gatilho: `ask-sonner`, `pick-ui-library`, `mobile-native` |
+| `/review` (`revisor-codigo`) | `web-design-guidelines`, `vercel-react-best-practices`, `sloplint` do `hallmark`; com movimento: `review-animations`, `animation-performance`, `remove-animations`; na landing: `seo-audit`, `ai-seo`, `copywriting` |
+| `/test` (`analista-qa`) | `impeccable` (`audit`, `critique`), `sloplint` renderizado, `mobile-native`, `animation-performance`, `review-animations`, `break-ui` como lista de casos; na landing: `seo-audit`, `ai-seo` |
+| `/deliver` | `impeccable` no produto inteiro, `improve-animations`, `seo-audit`, `ai-seo` |
+| `/kickoff` | o pacote `founder-*` inteiro, antes do prompt de design |
+
+`hallmark` e `impeccable` procuram um `DESIGN.md` (e o `impeccable`, um `PRODUCT.md`) na raiz do
+projeto. Aqui o contrato mora em `docs/DESIGN.md` e o produto em `docs/product/`: aponte os dois
+caminhos no pedido. Neste repositório as duas skills trabalham dentro do sistema que já existe:
+
+- **Hallmark**: não sorteia tema, não roda o `scaffold`, não cria `tokens.css`, não escreve o carimbo
+  na primeira linha do CSS e não grava o log. O piso dela vale; o item 15 (carimbo) fica dispensado,
+  porque o estilo aqui é Tailwind com os tokens do `@repo/design-system`. O bloco de escolhas (Picks)
+  vai para o `develop/handoff.md`. Onde o piso dela e este documento divergirem, vale este documento.
+- **Impeccable**: só os comandos de leitura (`audit`, `critique`). `init`, `document`, `extract`,
+  `hooks` e `live` gravam `PRODUCT.md`, `DESIGN.md` próprio, hooks ou configuração no projeto e ficam
+  fora do pipeline. Na primeira execução o lançador baixa o motor do GitHub Releases do projeto e
+  confere o SHA-256 contra `scripts/engine-checksums.txt`; sem rede, a skill segue lendo o código
+  direto, como ela mesma prevê.
 
 Procedência e licença de cada uma estão em [`AI-WORKFLOW.md`](AI-WORKFLOW.md#baixadas-da-comunidade-design).
 
@@ -79,11 +110,11 @@ Tudo mora em `packages/design-system/styles/globals.css`. Componente usa o token
 | Ação e marca | `--primary`, `--primary-foreground`, `--ring` | Botão principal, link, foco, item ativo do menu, série 1 dos gráficos. |
 | Hover neutro | `--accent`, `--secondary`, `--muted` | Fundo de hover, botão secundário, cabeçalho de tabela. |
 | Semânticas | `--destructive`, `--success`, `--warning` | Erro, sucesso, atenção. Sempre acompanhadas de ícone ou texto, nunca só a cor. |
-| Linhas | `--border`, `--input` | Divisórias e borda de campo. |
+| Linhas | `--border`, `--input` | `--border` divide superfícies e pode ser discreto. `--input` desenha a borda de campo, de botão `outline`, de rádio e de calendário, e fica em 3:1 ou mais contra `--card` e `--background` nos dois temas (WCAG 1.4.11), porque é a borda que diz onde o controle está. |
 | Gráficos | `--chart-1` a `--chart-5` | Cobalto, azul-petróleo, âmbar, grafite e rosa. Sem violeta. |
 
 `packages/design-system/__tests__/themeContrast.test.ts` reprova o build se um par de texto ficar
-abaixo de 4,5:1 nos dois temas. Mexeu em cor, rode `pnpm --filter @repo/design-system test`.
+abaixo de 4,5:1 ou a borda `--input` abaixo de 3:1 nos dois temas. Mexeu em cor, rode `pnpm --filter @repo/design-system test`.
 
 ### Forma e elevação
 
@@ -128,9 +159,13 @@ Estas regras já estão aplicadas no `@repo/design-system`. Componente novo segu
   carrega dados. A landing tem uma entrada única no hero, no carregamento.
 - **`prefers-reduced-motion`.** O `globals.css` zera deslocamento e escala e mantém só opacidade
   curta. Não crie animação que ignore isso.
-- **Foco visível sempre.** `focus-visible:ring-[3px] ring-ring/40` no padrão. `outline-none` só com
-  essa troca. Barra fixa não cobre o campo focado (ver `data-sticky-action-bar` no
-  [`apps/app/CLAUDE.md`](../apps/app/CLAUDE.md)).
+- **Foco visível sempre.** `focus-visible:ring-[3px]` no padrão. A cor do anel vem do `globals.css`, que
+  leva o `--ring` a 70 % em todo `:focus-visible`: é o mínimo que passa 3:1 contra o cartão e o fundo nos
+  dois temas (WCAG 1.4.11). Não baixe o alfa na classe; um `ring-ring/40` no componente é sobrescrito. Ficam
+  de fora o campo com `aria-invalid` e a variante destrutiva (`data-variant="destructive"` no `Button` e no
+  `Badge`): o anel deles é vermelho, declarado no componente com `ring-destructive/70`, que também passa 3:1. O
+  contorno nativo (`outline-ring`) é sólido. `outline-none` só com essa troca. Barra fixa não cobre o campo
+  focado (ver `data-sticky-action-bar` no [`apps/app/CLAUDE.md`](../apps/app/CLAUDE.md)).
 
 ### Bibliotecas (escolhas fixas)
 

@@ -1,9 +1,13 @@
 "use client";
 
 import "./styles.css";
-import { Button } from "@repo/design-system/components/ui/button";
+import {
+    Button,
+    buttonVariants,
+} from "@repo/design-system/components/ui/button";
 import {
     Card,
+    CardDescription,
     CardFooter,
     CardHeader,
 } from "@repo/design-system/components/ui/card";
@@ -28,14 +32,17 @@ const GlobalError = ({ reset }: GlobalErrorProperties) => {
         <html className={fonts} lang={locale} suppressHydrationWarning>
             <body>
                 <ThemeProvider>
-                    <main className="flex min-h-screen w-full items-center justify-center bg-muted/30 p-6 md:p-10">
-                        <Card className="w-full max-w-md border-border/80 shadow-sm">
-                            <CardHeader className="items-center py-10 text-center">
-                                <h1 className="font-semibold text-xl tracking-tight">
+                    <main className="flex min-h-dvh w-full items-center justify-center bg-muted/30 p-6 md:p-10">
+                        <Card className="w-full max-w-md">
+                            <CardHeader className="items-center gap-2 pt-10 text-center">
+                                <h1 className="text-balance font-semibold text-xl tracking-tight">
                                     {globalErrorCopy.title}
                                 </h1>
+                                <CardDescription className="text-pretty">
+                                    {globalErrorCopy.description}
+                                </CardDescription>
                             </CardHeader>
-                            <CardFooter className="flex flex-col gap-3 pb-8">
+                            <CardFooter className="flex flex-col gap-3 pb-8 sm:flex-row sm:justify-center">
                                 <Button
                                     className="w-full sm:w-auto"
                                     onClick={() => reset()}
@@ -43,6 +50,17 @@ const GlobalError = ({ reset }: GlobalErrorProperties) => {
                                 >
                                     {globalErrorCopy.retry}
                                 </Button>
+                                {/* A plain anchor on purpose: the root layout is gone, so a full load rebuilds it. */}
+                                <a
+                                    className={buttonVariants({
+                                        className: "w-full sm:w-auto",
+                                        size: "lg",
+                                        variant: "outline",
+                                    })}
+                                    href={`/${locale}`}
+                                >
+                                    {globalErrorCopy.goHome}
+                                </a>
                             </CardFooter>
                         </Card>
                     </main>

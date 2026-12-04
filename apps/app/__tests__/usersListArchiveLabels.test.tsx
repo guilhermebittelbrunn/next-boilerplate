@@ -35,6 +35,18 @@ vi.mock(
     })
 );
 
+vi.mock(
+    "@repo/design-system/components/ui/add-button",
+    () => import("@repo/design-system/components/ui")
+);
+vi.mock(
+    "@repo/design-system/components/ui/action-menu",
+    () => import("@repo/design-system/components/ui")
+);
+vi.mock(
+    "@repo/design-system/components/ui/table",
+    () => import("@repo/design-system/components/ui")
+);
 vi.mock("@repo/design-system/components/ui", () => ({
     AddButton: () => <button type="button">add</button>,
     ActionsMenu: (props: Record<string, unknown>) => {

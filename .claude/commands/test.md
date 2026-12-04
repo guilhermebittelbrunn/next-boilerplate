@@ -79,6 +79,9 @@ conteúdo no prompt. Peça para, **na mesma execução**:
   teste foi criado), **aberta** (fica como follow-up, com o motivo) ou **fora de escopo** (com a razão).
   Copiar a lacuna adiante sem veredito é o que a faz atravessar o pipeline inteira sem dono;
 - **Validação executável** dirigindo o app com `agent-browser`, quando houver fluxo de usuário (Passo 4);
+- **`/impeccable audit`** (e `critique` em tela nova) nas telas do diff, na mesma passada: a skill
+  aponta, o `agent-browser` mede o que depende de tela renderizada. Só os comandos de leitura;
+  P0/P1 confirmado volta ao `/review`;
 - **Gravar os artefatos**: `test/criterios-aceite.md` e `test/report.md` são **entregáveis obrigatórios do
   pipeline**, escritos direto com a ferramenta `Write`. A diretriz genérica de "não criar arquivo de
   relatório" **não se aplica a eles** — ela já bloqueou a gravação em 5 features, que terminaram sem

@@ -1,7 +1,16 @@
 import { DEFAULT_BRAND_NAME } from "@repo/next-config/brand";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import AuthLayout from "@/app/[locale]/(unauthenticated)/layout";
+
+vi.mock("next/navigation", () => ({
+    useParams: () => ({ locale: "pt-br" }),
+    usePathname: () => "/pt-br/sign-in",
+    useRouter: () => ({ push: vi.fn() }),
+}));
+
+const { default: AuthLayout } = await import(
+    "@/app/[locale]/(unauthenticated)/layout"
+);
 
 const renderPanel = () =>
     render(
@@ -15,12 +24,22 @@ beforeEach(() => {
     vi.stubEnv("NEXT_PUBLIC_APP_LOGO_URL", "");
 });
 
+const LANGUAGE_TRIGGER = /Trocar idioma/;
+const THEME_TRIGGER = /tema/i;
+
 afterEach(() => {
     cleanup();
     vi.unstubAllEnvs();
 });
 
 describe("brand panel on the sign-in screens", () => {
+    it("puts the language switcher next to the theme toggle", () => {
+        const { getByRole } = renderPanel();
+
+        expect(getByRole("button", { name: LANGUAGE_TRIGGER })).toBeTruthy();
+        expect(getByRole("button", { name: THEME_TRIGGER })).toBeTruthy();
+    });
+
     it("shows the neutral name and the generic icon when nothing is configured", () => {
         const { container } = renderPanel();
 

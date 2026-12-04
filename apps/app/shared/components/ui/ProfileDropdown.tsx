@@ -7,6 +7,7 @@ import {
     AvatarFallback,
     AvatarImage,
 } from "@repo/design-system/components/ui/avatar";
+import { Button } from "@repo/design-system/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -55,18 +56,23 @@ export default function ProfileDropdown({
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger aria-label={profileDropdown.triggerLabel}>
-                <div className="flex w-full max-w-56 items-center gap-3 truncate">
-                    <Avatar className="h-9 w-9">
+            <DropdownMenuTrigger asChild>
+                <Button
+                    aria-label={profileDropdown.triggerLabel}
+                    className="h-auto max-w-56 gap-3 rounded-full p-0 md:py-0.5 md:pr-3 md:pl-0.5"
+                    type="button"
+                    variant="ghost"
+                >
+                    <Avatar className="size-9">
                         {avatarSrc ? (
                             <AvatarImage alt="" src={avatarSrc} />
                         ) : null}
                         <AvatarFallback>{initials}</AvatarFallback>
                     </Avatar>
-                    <span className="hidden truncate md:inline">
+                    <span className="hidden min-w-0 truncate md:block">
                         {displayName?.split(" ")[0] ?? email?.split("@")[0]}
                     </span>
-                </div>
+                </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
                 <DropdownMenuGroup className="gap-0 truncate">

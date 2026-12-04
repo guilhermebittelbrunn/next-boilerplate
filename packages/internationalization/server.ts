@@ -1,4 +1,4 @@
-"use server";
+import "server-only";
 
 import { cookies, headers } from "next/headers";
 import { globalTranslations } from "./translations/global";
@@ -16,9 +16,11 @@ function isSupportedLocale(value: string | null): value is Locale {
     return value !== null && locales.includes(value as Locale);
 }
 
-// biome-ignore lint/suspicious/useAwait: módulo "use server": o Next exige que toda função exportada seja async, mesmo quando o corpo é síncrono.
+// biome-ignore lint/suspicious/useAwait: os chamadores já fazem `await`; manter a assinatura async evita mexer em todos eles.
 export async function getTranslations(locale: Locale) {
-    return globalTranslations[locale];
+    return globalTranslations[
+        isSupportedLocale(locale) ? locale : resolveLocale(undefined)
+    ];
 }
 
 export async function getDictionary(): Promise<IGetDictionaryResponse> {

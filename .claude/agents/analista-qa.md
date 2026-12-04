@@ -208,6 +208,30 @@ bundle resolve, **não** que o fluxo funciona. A ferramenta padrão deste repo �
 3. **Dirija o app de fato**: navegue, preencha campos, submeta, dispare as ações e **observe o resultado**.
    Capture evidência do estado final e **leia-a** — confirme o comportamento, não só o boot.
 4. Confira **light + dark + mobile** e o contrato de [`docs/DESIGN.md`](../../docs/DESIGN.md): estados vazio/carregando/erro com conteúdo real, foco visível ao navegar por Tab, press e hover respondendo, nada se mexendo com o scroll, `prefers-reduced-motion` respeitado. Escreva no `report.md` qual elemento vence cada tela (pergunta 5 do gate).
+4.1. **Impeccable nas telas do diff.** Rode `/impeccable audit <rota ou arquivo>` em cada tela que o diff
+   toca, apontando `docs/DESIGN.md` como contrato e `docs/product/` como contexto de produto. Ela dá nota
+   de 0 a 4 em acessibilidade, performance, tema, responsivo e anti-padrões, com achado por severidade
+   (P0–P3). Em tela nova ou reformulada, rode também `/impeccable critique`. Regras:
+   - **a skill audita, você mede.** Achado que depende de tela renderizada (contraste no dark, alvo de
+     toque no mobile, overflow em 375 px, foco perdido) é conferido com o `agent-browser` nesta mesma
+     passada e vai para o `report.md` com o valor medido. Achado só de leitura entra como tal;
+   - só `audit` e `critique`. Nada de `init`, `document`, `extract`, `hooks`, `live` nem `polish`: eles
+     gravam arquivo no projeto ou mudam código, e corrigir é do `/review`;
+   - P0/P1 que você confirmou é defeito e volta ao `/review`, como qualquer outro. P2/P3 vão para
+     "Sugestões de design" no `report.md`, sem bloquear;
+   - se o lançador falhar (sem rede para baixar o motor na primeira vez), siga o fallback da própria
+     skill (ler o código direto) e registre isso no relatório.
+4.2. **As outras lentes da mesma passada**, todas medidas com o `agent-browser`:
+   - `mobile-native` como roteiro da passada em 390 px: alvo de toque, teclado virtual cobrindo campo,
+     gesto, área segura;
+   - `animation-performance` e `review-animations` (não carrega pela Skill tool: leia `.claude/skills/review-animations/SKILL.md` e siga) quando a tela anima: confira que a animação respeita
+     `prefers-reduced-motion` e não trava (anime, observe, anote a duração medida);
+   - o `sloplint` do `hallmark` em modo renderizado, com o app de pé:
+     `node .claude/skills/hallmark/scripts/sloplint.mjs <arquivos do diff> --scope app|page|component --url http://localhost:<porta>/<rota>`.
+     Os FAIL que só aparecem renderizados (contraste, overflow) vão para o `report.md` com o valor;
+   - `break-ui` como lista de casos: alimente a tela pela própria UI com nome longo, e-mail sem quebra,
+     lista vazia e número grande, e anote o que quebrou. Não edite código de produto para isso;
+   - diff na `apps/web`: `seo-audit` e `ai-seo` nas páginas públicas tocadas, lendo o HTML servido.
 5. **Screenshot é instrumento, não entregável.** Salve em `docs/features/<slug>/test/e2e/` com nomes
    ordenados (`01-login.png`, `02-lista-vazia.png`, `03-form-invalido.png`, `05-dark-mobile.png`) — mas
    saiba que o `.gitignore` descarta essa pasta (`docs/features/**/test/e2e/`). Eles servem para **você
@@ -254,6 +278,8 @@ testar**:
   **derrubado** (e o número/comportamento real) ou **🔒 não verificável**.
 - **Evidências e2e**: o que foi observado, **em palavras** (valor medido, rótulo exato, status, contraste).
   Cite os caminhos em `test/e2e/` como apoio, sabendo que o `.gitignore` os descarta — o texto é a prova.
+- **Impeccable**: a nota de cada dimensão por tela, os P0/P1 com o veredito da medição (confirmado ou
+  derrubado) e os P2/P3 em "Sugestões de design".
 - **Ambiente do e2e**: o que você subiu, o que reutilizou do usuário e a confirmação de que as portas
   foram liberadas.
 - **O que falta testar / lacunas**: para cada lacuna que o `handoff.md` ou o `review.md` já listava, diga

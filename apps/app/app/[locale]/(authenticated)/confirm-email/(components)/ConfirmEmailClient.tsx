@@ -1,8 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import useAuth from "@repo/auth/provider";
-import { HookFormInputOTP } from "@repo/design-system/components/form/hookform";
+import { useAuthActions } from "@repo/auth/provider";
+import { HookFormInputOTP } from "@repo/design-system/components/form/hookform/hookformInputOtp";
 import { Button } from "@repo/design-system/components/ui/button";
 import { Card } from "@repo/design-system/components/ui/card";
 import { Form } from "@repo/design-system/components/ui/form";
@@ -16,6 +16,7 @@ import { useForm } from "react-hook-form";
 import { Footer } from "@/shared/components/ui/Footer";
 import { FormSkeleton } from "@/shared/components/ui/FormSkeleton";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
+import { PreferenceControls } from "@/shared/components/ui/PreferenceControls";
 import {
     useEmailVerificationCodeMutations,
     useEmailVerificationCodeStatus,
@@ -73,7 +74,7 @@ export function ConfirmEmailClient({
     const codeCopy = dictionary.apps.app.pages.emailVerification.code;
     const sendLimitMessage =
         dictionary.packages.utils.apiErrors.EMAIL_VERIFICATION_CODE_SEND_LIMIT;
-    const { signOut } = useAuth();
+    const { signOut } = useAuthActions();
     const {
         data: status,
         isLoading,
@@ -263,10 +264,13 @@ export function ConfirmEmailClient({
     return (
         <main className="flex min-h-dvh w-full items-center justify-center bg-background px-4 py-10 sm:px-8">
             <div className="flex w-full max-w-[440px] flex-col gap-6">
-                <header className="flex flex-col gap-1">
-                    <h1 className="text-balance font-semibold text-base tracking-tight">
-                        {codeCopy.title}
-                    </h1>
+                <header className="flex items-start justify-between gap-4">
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <h1 className="text-balance font-semibold text-base tracking-tight">
+                            {codeCopy.title}
+                        </h1>
+                    </div>
+                    <PreferenceControls />
                 </header>
                 <Card className="gap-6 p-6 sm:p-8">{renderBody()}</Card>
                 {dataRights}

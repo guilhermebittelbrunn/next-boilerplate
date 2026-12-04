@@ -6,6 +6,7 @@ export const adminUsersPageTranslations = {
             selfStatusLocked: "Você não pode desativar a sua própria conta.",
             refresh: "Atualizar",
             empty: "Nenhum usuário encontrado.",
+            missingName: "Não informado",
             columns: {
                 photo: "Foto",
                 name: "Nome",
@@ -57,6 +58,7 @@ export const adminUsersPageTranslations = {
             updated: "Usuário atualizado com sucesso.",
             deleted: "Usuário arquivado com sucesso.",
             loadError: "Não foi possível carregar o usuário.",
+            listLoadError: "Não foi possível carregar os usuários.",
         },
     },
     en: {
@@ -66,6 +68,7 @@ export const adminUsersPageTranslations = {
             selfStatusLocked: "You can't disable your own account.",
             refresh: "Refresh",
             empty: "No users found.",
+            missingName: "Not provided",
             columns: {
                 photo: "Photo",
                 name: "Name",
@@ -116,6 +119,7 @@ export const adminUsersPageTranslations = {
             updated: "User updated successfully.",
             deleted: "User archived successfully.",
             loadError: "Could not load the user.",
+            listLoadError: "Could not load the users.",
         },
     },
     es: {
@@ -125,6 +129,7 @@ export const adminUsersPageTranslations = {
             selfStatusLocked: "No puedes desactivar tu propia cuenta.",
             refresh: "Actualizar",
             empty: "No se encontraron usuarios.",
+            missingName: "No informado",
             columns: {
                 photo: "Foto",
                 name: "Nombre",
@@ -175,6 +180,7 @@ export const adminUsersPageTranslations = {
             updated: "Usuario actualizado correctamente.",
             deleted: "Usuario archivado correctamente.",
             loadError: "No se pudo cargar el usuario.",
+            listLoadError: "No se pudieron cargar los usuarios.",
         },
     },
 };

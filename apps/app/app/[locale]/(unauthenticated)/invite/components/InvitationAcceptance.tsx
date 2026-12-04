@@ -1,6 +1,6 @@
 "use client";
 
-import useAuth from "@repo/auth/provider";
+import { useAuthActions } from "@repo/auth/provider";
 import { Button } from "@repo/design-system/components/ui/button";
 import useAlert from "@repo/design-system/hooks/useAlert";
 import { getDictionary } from "@repo/internationalization/client";
@@ -9,13 +9,14 @@ import { handleClientError } from "@repo/shared/utils/helpers/handleClientError"
 import { useQueryClient } from "@tanstack/react-query";
 import {
     ClockIcon,
+    CloudOffIcon,
     InfoIcon,
     Link2OffIcon,
     UserRoundXIcon,
     UsersIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { withRedirectQuery } from "@/shared/lib/authRedirectLink";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
@@ -37,6 +38,75 @@ type InvitationAcceptanceProps = {
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
+type InvitationPreviewFailureProps = {
+    readonly error: unknown;
+    readonly goToSignIn: ReactNode;
+    readonly onRetry: () => void;
+    readonly retrying: boolean;
+};
+
+function InvitationPreviewFailure({
+    error,
+    goToSignIn,
+    onRetry,
+    retrying,
+}: InvitationPreviewFailureProps) {
+    const { dictionary, locale } = getDictionary();
+    const invitationCopy = dictionary.apps.app.pages.invitation;
+    const code = apiErrorCodeOf(error);
+    // No `error.code` means the API never answered (offline, timeout, gateway):
+    // the token may be fine, so offer a retry instead of calling it invalid.
+    if (error && !code) {
+        return (
+            <AuthCard
+                description={invitationCopy.loadErrorBody}
+                icon={CloudOffIcon}
+                title={invitationCopy.loadErrorTitle}
+                tone="warning"
+            >
+                <Button
+                    className="w-full"
+                    loading={retrying}
+                    onClick={onRetry}
+                    type="button"
+                    variant="outline"
+                >
+                    {dictionary.components.button.retry}
+                </Button>
+            </AuthCard>
+        );
+    }
+    if (code === "ORGANIZATION_INVITATION_EXPIRED") {
+        return (
+            <AuthCard
+                description={invitationCopy.expiredBody}
+                icon={ClockIcon}
+                title={invitationCopy.expiredTitle}
+                tone="warning"
+            >
+                {goToSignIn}
+            </AuthCard>
+        );
+    }
+    const isRefusedToken =
+        code === "ORGANIZATION_INVITATION_INVALID" ||
+        code === "VALIDATION_FAILED";
+    return (
+        <AuthCard
+            description={
+                isRefusedToken
+                    ? invitationCopy.invalidBody
+                    : handleClientError(new FormattedError(error, locale))
+            }
+            icon={Link2OffIcon}
+            title={invitationCopy.invalidTitle}
+            tone="warning"
+        >
+            {goToSignIn}
+        </AuthCard>
+    );
+}
+
 export function InvitationAcceptance({
     token,
     signedInEmail,
@@ -46,7 +116,7 @@ export function InvitationAcceptance({
     const router = useRouter();
     const queryClient = useQueryClient();
     const { successAlert, errorAlert } = useAlert();
-    const { signOut } = useAuth();
+    const { signOut } = useAuthActions();
     const formatDateTime = useFormatDisplayDateTime();
     const sdkAuthorized = usePanelState((state) => state.sdkAuthorized);
     const preview = useInvitationPreview(token);
@@ -83,37 +153,13 @@ export function InvitationAcceptance({
     }
 
     if (preview.error || !preview.data) {
-        const code = apiErrorCodeOf(preview.error);
-        if (code === "ORGANIZATION_INVITATION_EXPIRED") {
-            return (
-                <AuthCard
-                    description={invitationCopy.expiredBody}
-                    icon={ClockIcon}
-                    title={invitationCopy.expiredTitle}
-                    tone="warning"
-                >
-                    {goToSignIn}
-                </AuthCard>
-            );
-        }
-        const isRefusedToken =
-            code === "ORGANIZATION_INVITATION_INVALID" ||
-            code === "VALIDATION_FAILED";
         return (
-            <AuthCard
-                description={
-                    isRefusedToken
-                        ? invitationCopy.invalidBody
-                        : handleClientError(
-                              new FormattedError(preview.error, locale)
-                          )
-                }
-                icon={Link2OffIcon}
-                title={invitationCopy.invalidTitle}
-                tone="warning"
-            >
-                {goToSignIn}
-            </AuthCard>
+            <InvitationPreviewFailure
+                error={preview.error}
+                goToSignIn={goToSignIn}
+                onRetry={() => preview.refetch()}
+                retrying={preview.isFetching}
+            />
         );
     }
 

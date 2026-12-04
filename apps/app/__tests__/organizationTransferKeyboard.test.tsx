@@ -78,6 +78,14 @@ vi.mock(
  * two hand the same Enter press to each other. Only the `Table` is replaced, by a renderer
  * that runs each column per row.
  */
+vi.mock(
+    "@repo/design-system/components/ui/action-menu",
+    () => import("@repo/design-system/components/ui")
+);
+vi.mock(
+    "@repo/design-system/components/ui/table",
+    () => import("@repo/design-system/components/ui")
+);
 vi.mock("@repo/design-system/components/ui", async () => {
     const { ActionsMenu } = await vi.importActual<
         typeof import("@repo/design-system/components/ui/action-menu")

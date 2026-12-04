@@ -1,8 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import useAuth from "@repo/auth/provider";
-import { HookFormInput } from "@repo/design-system/components/form/hookform";
+import { useAuthActions } from "@repo/auth/provider";
+import { HookFormInput } from "@repo/design-system/components/form/hookform/hookformInput";
 import { Button } from "@repo/design-system/components/ui/button";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
@@ -38,7 +38,7 @@ export function EmailLinkCompletion({ oobCode }: EmailLinkCompletionProps) {
     const { dictionary, locale } = getDictionary();
     const emailLinkCopy = dictionary.apps.app.pages.emailLinkSignIn;
     const completeCopy = emailLinkCopy.complete;
-    const { signInWithEmailLink } = useAuth();
+    const { signInWithEmailLink } = useAuthActions();
     const { mutate } = signInWithEmailLink;
     const [remembered, setRemembered] = useState<RememberedEmail>({
         status: "reading",
