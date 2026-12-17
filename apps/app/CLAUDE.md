@@ -96,7 +96,7 @@ Regras de escopo para a aplicação do usuário (dashboard, cadastro, **admin** 
 
 ## 404
 
-- UI de rota não encontrada: **`NotFoundPage`** (RSC) + `app/not-found.tsx` (não há `not-found` sob `[locale]`); textos em `apps.app.pages.common.notFound`; botão "início" com `href` resolvido no servidor (`resolveNotFoundHomePath`: comum → `/{locale}`, admin → `/{locale}/admin`).
+- UI de rota não encontrada: **`NotFoundPage`** (RSC) + `app/not-found.tsx` (não há `not-found` sob `[locale]`); textos em `apps.app.pages.common.notFound`; botão "início" com `href` resolvido no servidor (`resolveNotFoundHomePath`: comum → `commonHomePath(locale)`, que é `/{locale}` no `split` e `/{locale}/dashboard` no `single`; admin → `/{locale}/admin`).
 
 ## Visual e movimento
 
