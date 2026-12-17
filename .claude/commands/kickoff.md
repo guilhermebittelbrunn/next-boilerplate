@@ -11,8 +11,8 @@ Entrada: **$ARGUMENTS**
 Você é o orquestrador do **kickoff de um fork**: a pessoa acabou de criar o repositório do produto e tem uma
 ideia. O kickoff tem duas metades:
 
-1. **Visual, no navegador.** `pnpm kickoff` abre um formulário em `http://localhost:3010` com seis etapas
-   (Produto, Recursos e regras, Domínio, Telas, Marca, Revisar) e uma pré-visualização ao vivo: o
+1. **Visual, no navegador.** `pnpm kickoff` abre um formulário em `http://localhost:3010` com sete etapas
+   (Produto, Mercado e preço, Recursos e regras, Domínio, Telas, Marca, Revisar) e uma pré-visualização ao vivo: o
    diagrama das entidades, a galeria de telas e a paleta aplicada nos temas claro e escuro. O botão Salvar
    grava `docs/product/kickoff.json` e quatro documentos gerados a partir dele: `PRODUCT.md`, `DOMAIN.md`,
    `SCREENS.md` e `DESIGN-PROMPT.md`. O design de cada tela (PNG, JPG, WebP ou HTML exportado) é arrastado
@@ -21,7 +21,10 @@ ideia. O kickoff tem duas metades:
    do produto.
 
 Código do formulário: [`scripts/kickoff/`](../../scripts/kickoff/). O `kickoff.json` é a fonte; os `.md` são
-regenerados a cada salvamento (`pnpm kickoff:render` regenera sem abrir o navegador).
+regenerados a cada salvamento (`pnpm kickoff:render` regenera sem abrir o navegador). O formato do
+`kickoff.json` é o contrato [`scripts/kickoff/kickoff.schema.json`](../../scripts/kickoff/kickoff.schema.json)
+(versão 2): o servidor e o `kickoff:render` recusam arquivo fora dele e dizem o caminho do campo, e um arquivo
+da versão 1 é migrado ao abrir.
 
 ## Regras de escrita
 
@@ -45,11 +48,15 @@ subagent.
 Confira, e transforme o que faltar em perguntas (no máximo quatro por rodada, cada uma com a sua
 recomendação como primeira opção):
 
-- produto: nome, frase, problema, público, como cobra e o que fica fora do MVP;
+- produto: nome, frase, problema, público e o que fica fora do MVP;
+- mercado e preço: `monetization.models` vazio ou sem nenhum plano em `monetization.plans`; `product.pricing`
+  ainda com texto livre (proponha os planos a partir dele e, com o "sim", apague o texto); `credits` ou
+  `freemium` dependem das specs `usage-credits` e `plan-usage-limits` enquanto não forem entregues; `ads` não
+  tem suporte no core; `validation.verdict` igual a `stop` ou `pivot` merece uma pergunta antes de gerar specs;
 - domínio: entidade sem papel, relação apontando para entidade que não existe, regra de negócio que cita algo
   que não é entidade;
 - telas: entidade sem tela de lista ou formulário, tela sem rota, tela sem estado de erro;
-- recursos: modo `simple` com tela no painel do usuário, cobrança descrita sem o recurso de assinaturas ligado,
+- recursos: modo `simple` com tela no painel do usuário, modelo `subscription`, `one_time` ou `credits` sem `features.payments` ligado,
   organizações citadas nas regras sem o recurso ligado.
 
 ### Completar o domínio
@@ -85,7 +92,9 @@ Grave as respostas **no `kickoff.json`** (nunca só nos `.md`, que são regenera
    os planos da Stripe), `founder-cfo` (custos e margem), `founder-marketing` (posicionamento e canais,
    que alimentam a copy da landing), `founder-ops`, `founder-launch` (o teste barato com lista de espera ou
    pré-venda e a contagem até abrir) e, por último, `founder-plan`, que junta tudo. Traga
-   para o `kickoff.json` a promessa, a voz, o brief de cor e tipo, os planos e o preço. Se `PRODUCT.md` já
+   para o `kickoff.json` a promessa, a voz, o brief de cor e tipo, os planos em `monetization.plans`
+   (`unitAmount` na menor unidade da moeda, como na Stripe: `4990` em BRL é R$ 49,90) e as palavras-chave em
+   `market.keywords`. Se `PRODUCT.md` já
    responde uma etapa, pule a skill correspondente e diga qual. Só sugere: quem decide rodar é a pessoa.
 1. Se alguma tela não tem design anexado, mostre o caminho do `docs/product/DESIGN-PROMPT.md` e explique o
    ciclo: copiar o prompt (botão "Copiar prompt de design" na etapa Revisar), colar no Claude Design,
@@ -111,14 +120,16 @@ Grave as respostas **no `kickoff.json`** (nunca só nos `.md`, que são regenera
 
 Monte, a partir do `PRODUCT.md`, a lista do que configurar seguindo o
 [`FORKING.md`](../../docs/FORKING.md) §3 e §8: `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_LOGO_URL`,
-`NEXT_PUBLIC_PRODUCT_MODE`, `NEXT_PUBLIC_DEFAULT_LOCALE` e as variáveis de cada recurso ligado. Mostre como
-lista; **não grave `.env`** (pode conter segredo e é por ambiente).
+`NEXT_PUBLIC_PRODUCT_MODE`, `NEXT_PUBLIC_DEFAULT_LOCALE` (vem de `product.defaultLocale`) e as variáveis de
+cada recurso ligado. Mostre como lista; **não grave `.env`** (pode conter segredo e é por ambiente). Idiomas
+fora de `market.launchLocales` podem sair do seletor da landing, mas é decisão do fork: só liste.
 
 ## Passo 4 — Specs do MVP
 
 Acione o subagent **`estrategista-produto`** no modo **spec dirigida**, com:
 
 - os quatro documentos de `docs/product/` e as anotações de design do Passo 2;
+- `market.countries` e `market.keywords` para as specs de landing e SEO, e `monetization` para a de preços;
 - a instrução explícita de que **isto é um fork**: specs do domínio do produto são esperadas aqui (a regra
   "genérico no core" vale só para o repositório do boilerplate);
 - o corte: **uma spec por módulo** (uma entidade com as telas dela, ou um fluxo que atravessa entidades), mais
