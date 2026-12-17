@@ -282,6 +282,22 @@ describe("navegação depois do login com postLoginNavigation", () => {
             "full-page"
         );
     });
+
+    it("a app entrega a home do layout ao provider (fallback pós-login e destino do sign-out)", () => {
+        render(
+            <AppDesignProvider>
+                <p>panel</p>
+            </AppDesignProvider>
+        );
+        const homePath = designSystemProps.current?.homePath as (
+            locale: string
+        ) => string;
+
+        expect(homePath("en")).toBe("/en");
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+        expect(homePath("en")).toBe("/en/dashboard");
+        vi.unstubAllEnvs();
+    });
 });
 
 describe("corrida entre a tela de login e o provider", () => {

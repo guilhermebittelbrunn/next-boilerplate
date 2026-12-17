@@ -4,6 +4,7 @@ import { postAuthRedirectTarget } from "@repo/auth/redirect";
 import { UserType } from "@repo/sdk/src/types";
 import { setCookie } from "@repo/shared/utils";
 import { apiClient } from "@/shared/lib/client";
+import { commonHomePath } from "@/shared/lib/localePath";
 import {
     PREFERENCE_COOKIE_TTL_SECONDS,
     seedThemeIfUnset,
@@ -94,7 +95,7 @@ function destinationForAccount(
     }
 
     return account.preferredLocale && account.preferredLocale !== locale
-        ? `/${account.preferredLocale}`
+        ? commonHomePath(account.preferredLocale)
         : null;
 }
 

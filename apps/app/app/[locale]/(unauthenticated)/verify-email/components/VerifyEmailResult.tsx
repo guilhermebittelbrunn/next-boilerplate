@@ -3,6 +3,7 @@
 import { getDictionary } from "@repo/internationalization/client";
 import { CircleAlertIcon, CircleCheckIcon, Link2OffIcon } from "lucide-react";
 import { useEmailVerification } from "@/shared/hooks/useEmailVerification";
+import { commonHomePath } from "@/shared/lib/localePath";
 import { AuthActionLink } from "../../components/AuthActionLink";
 import { AuthCard } from "../../components/AuthCard";
 import { AuthPending } from "../../components/AuthPending";
@@ -22,7 +23,7 @@ export function VerifyEmailResult({ oobCode }: VerifyEmailResultProps) {
     );
 
     const panelLink = (
-        <AuthActionLink href={`/${locale}`}>
+        <AuthActionLink href={commonHomePath(locale)}>
             {emailVerificationCopy.goToPanel}
         </AuthActionLink>
     );
