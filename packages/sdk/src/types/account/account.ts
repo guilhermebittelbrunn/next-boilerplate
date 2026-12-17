@@ -3,6 +3,7 @@ import type { EntityDTO } from "../entity/entity";
 import type { NotificationDTO } from "../notification/notification";
 import type { OrganizationMembershipDTO } from "../organization/organization";
 import type { CheckoutPaymentStateDTO } from "../payments/checkout-payment";
+import type { CreditEntryDTO } from "../payments/credits";
 import type { SubscriptionStateDTO } from "../payments/payments";
 import type {
     EntitlementsStateDTO,
@@ -164,6 +165,11 @@ export type AccountDataExportDTO = {
     notifications: { items: NotificationDTO[]; truncated: boolean };
     /** Present only for someone who ever checked out a one-off purchase. */
     purchases?: { items: PurchaseDTO[]; truncated: boolean };
+    /** Present only for someone who ever held or moved credits. */
+    credits?: {
+        balance: number;
+        entries: { items: CreditEntryDTO[]; truncated: boolean };
+    };
     /** The organization the subject belongs to now, and their role in it. */
     membership: OrganizationMembershipDTO | null;
 };
