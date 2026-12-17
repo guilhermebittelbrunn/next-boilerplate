@@ -8,6 +8,7 @@ import { notFoundTranslations } from "./notFound";
 import { pricingTranslations } from "./pricing";
 import { signInTranslations } from "./signIn";
 import { signUpTranslations } from "./signUp";
+import { waitlistTranslations } from "./waitlist";
 
 export const pagesTranslations = {
     "pt-br": {
@@ -21,6 +22,7 @@ export const pagesTranslations = {
         legal: legalTranslations["pt-br"],
         error: errorTranslations["pt-br"],
         notFound: notFoundTranslations["pt-br"],
+        waitlist: waitlistTranslations["pt-br"],
     },
     en: {
         contact: contactTranslations.en,
@@ -33,6 +35,7 @@ export const pagesTranslations = {
         legal: legalTranslations.en,
         error: errorTranslations.en,
         notFound: notFoundTranslations.en,
+        waitlist: waitlistTranslations.en,
     },
     es: {
         contact: contactTranslations.es,
@@ -45,5 +48,6 @@ export const pagesTranslations = {
         legal: legalTranslations.es,
         error: errorTranslations.es,
         notFound: notFoundTranslations.es,
+        waitlist: waitlistTranslations.es,
     },
 };

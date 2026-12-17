@@ -74,6 +74,17 @@ export const emailTranslations = {
             ignoreNote:
                 "Se você não criou uma conta, ignore este e-mail — nada será alterado.",
         },
+        waitlistConfirmation: {
+            subject: "Você está na lista de espera de {brand}",
+            preview: "Avisamos por e-mail quando {brand} abrir",
+            title: "Você está na lista",
+            body: "Guardamos seu e-mail para avisar quando {brand} abrir. Não mandamos mais nada até lá.",
+            leaveNote:
+                "Mudou de ideia? Use o botão abaixo para sair da lista. Seu e-mail é apagado na hora.",
+            cta: "Sair da lista",
+            footerNote:
+                "Você recebeu este e-mail porque entrou na lista de espera de {brand}.",
+        },
         contact: {
             subject: "Nova mensagem do formulário de contato",
             preview: "Nova mensagem de {name}",
@@ -159,6 +170,17 @@ export const emailTranslations = {
             ignoreNote:
                 "If you did not create an account, ignore this email — nothing will change.",
         },
+        waitlistConfirmation: {
+            subject: "You're on the {brand} waitlist",
+            preview: "We'll email you when {brand} opens",
+            title: "You're on the list",
+            body: "We saved your email to let you know when {brand} opens. We won't send anything else until then.",
+            leaveNote:
+                "Changed your mind? Use the button below to leave the list. Your email is deleted right away.",
+            cta: "Leave the list",
+            footerNote:
+                "You received this email because you joined the {brand} waitlist.",
+        },
         contact: {
             subject: "New message from the contact form",
             preview: "New message from {name}",
@@ -242,6 +264,17 @@ export const emailTranslations = {
             expiry: "El código es válido por {minutes} minutos.",
             ignoreNote:
                 "Si no creaste una cuenta, ignora este correo — no se cambiará nada.",
+        },
+        waitlistConfirmation: {
+            subject: "Estás en la lista de espera de {brand}",
+            preview: "Te avisaremos por correo cuando {brand} abra",
+            title: "Estás en la lista",
+            body: "Guardamos tu correo para avisarte cuando {brand} abra. No enviaremos nada más hasta entonces.",
+            leaveNote:
+                "¿Cambiaste de idea? Usa el botón de abajo para salir de la lista. Tu correo se borra en el acto.",
+            cta: "Salir de la lista",
+            footerNote:
+                "Recibiste este correo porque te uniste a la lista de espera de {brand}.",
         },
         contact: {
             subject: "Nuevo mensaje del formulario de contacto",

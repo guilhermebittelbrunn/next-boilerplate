@@ -16,6 +16,32 @@ export const adminHomePageTranslations = {
                 hint: "Perfis que operam o painel comum.",
             },
         },
+        waitlist: {
+            title: "Lista de espera",
+            description:
+                "Quem pediu o aviso de lançamento na landing. Exporte a lista para enviar o aviso.",
+            closedNotice:
+                "A lista está fechada para novas inscrições. Quem já entrou continua aqui até sair ou até a lista ser apagada.",
+            metrics: {
+                total: {
+                    label: "Inscritos",
+                    hint: "E-mails na lista agora. Quem saiu pelo link não conta.",
+                },
+                last7Days: {
+                    label: "Últimos 7 dias",
+                    hint: "Inscrições feitas nos últimos 7 dias.",
+                },
+            },
+            export: {
+                button: "Exportar CSV",
+                columns: {
+                    email: "E-mail",
+                    locale: "Idioma",
+                    source: "Origem",
+                    createdAt: "Data de inscrição",
+                },
+            },
+        },
         activity: {
             title: "Atividade",
             description: "Quem acessou o painel e há quanto tempo.",
@@ -113,6 +139,32 @@ export const adminHomePageTranslations = {
                 hint: "Profiles that operate the common panel.",
             },
         },
+        waitlist: {
+            title: "Waitlist",
+            description:
+                "People who asked for the launch notice on the landing. Export the list to send the notice.",
+            closedNotice:
+                "The list is closed to new sign-ups. Whoever joined stays here until they leave or the list is deleted.",
+            metrics: {
+                total: {
+                    label: "Sign-ups",
+                    hint: "Emails on the list right now. People who left through the link are not counted.",
+                },
+                last7Days: {
+                    label: "Last 7 days",
+                    hint: "Sign-ups made in the last 7 days.",
+                },
+            },
+            export: {
+                button: "Export CSV",
+                columns: {
+                    email: "Email",
+                    locale: "Language",
+                    source: "Source",
+                    createdAt: "Signed up at",
+                },
+            },
+        },
         activity: {
             title: "Activity",
             description: "Who signed in to the panel, and how long ago.",
@@ -208,6 +260,32 @@ export const adminHomePageTranslations = {
             common: {
                 label: "Usuarios comunes",
                 hint: "Perfiles que operan el panel común.",
+            },
+        },
+        waitlist: {
+            title: "Lista de espera",
+            description:
+                "Quienes pidieron el aviso de lanzamiento en la landing. Exporta la lista para enviar el aviso.",
+            closedNotice:
+                "La lista está cerrada a nuevas inscripciones. Quien ya se unió sigue aquí hasta que salga o se borre la lista.",
+            metrics: {
+                total: {
+                    label: "Inscritos",
+                    hint: "Correos en la lista ahora. Quien salió por el enlace no cuenta.",
+                },
+                last7Days: {
+                    label: "Últimos 7 días",
+                    hint: "Inscripciones hechas en los últimos 7 días.",
+                },
+            },
+            export: {
+                button: "Exportar CSV",
+                columns: {
+                    email: "Correo electrónico",
+                    locale: "Idioma",
+                    source: "Origen",
+                    createdAt: "Fecha de inscripción",
+                },
             },
         },
         activity: {
