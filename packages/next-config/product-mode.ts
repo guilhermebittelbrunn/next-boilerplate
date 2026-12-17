@@ -1,13 +1,14 @@
 /**
- * Product navigation/auth model — a single typed switch every fork sets once.
+ * Billing switch — a single typed flag every fork sets once.
  *
- * - `subscription`: the user operates inside the **app** panel (e.g. a SaaS with
- *   billing); the admin manages users/dashboard in the panel.
- * - `simple`: the user operates inside **web** (e.g. ad-supported), reaching areas
- *   from the web navbar; the panel is **admin-only**.
+ * - `subscription`: plans, checkout and the billing tab are on.
+ * - `simple`: billing is hidden; the product has no paid plans.
+ *
+ * It does not decide where the user operates or which domain serves what: that is
+ * `NEXT_PUBLIC_APP_LAYOUT` (`getAppLayout()` in `./app-layout`).
  *
  * Read from `NEXT_PUBLIC_PRODUCT_MODE` (inlined at build, safe on client + server).
- * Defaults to `subscription`. UIs per mode are layered on top of this flag.
+ * Defaults to `subscription`.
  */
 export type ProductMode = "subscription" | "simple";
 
@@ -19,7 +20,7 @@ export function getProductMode(): ProductMode {
         : DEFAULT_PRODUCT_MODE;
 }
 
-/** True when the app panel is the user's operational area (vs. admin-only). */
+/** True when plans and checkout are on. */
 export function isSubscriptionMode(): boolean {
     return getProductMode() === "subscription";
 }

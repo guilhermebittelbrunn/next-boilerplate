@@ -26,9 +26,16 @@ export const keys = () =>
             /** Default locale (e.g. pt-br). Used when URL has no locale; all dictionary consumers respect this. */
             NEXT_PUBLIC_DEFAULT_LOCALE: z.string().optional(),
             /**
-             * Product navigation/auth model. `subscription`: users operate in the app
-             * panel (admin manages users); `simple`: users operate inside web, panel is
-             * admin-only. Defaults to `subscription`. See `getProductMode()`.
+             * How the two front-ends share the address bar. `split`: landing and panel on
+             * their own domains. `single`: the landing domain also serves the panel,
+             * rewriting its paths to the app deployment. Defaults to `split`. See
+             * `getAppLayout()`.
+             */
+            NEXT_PUBLIC_APP_LAYOUT: z.enum(["split", "single"]).optional(),
+            /**
+             * Billing switch. `subscription` turns plans and checkout on; `simple` hides
+             * them. Navigation does not depend on it. Defaults to `subscription`. See
+             * `getProductMode()`.
              */
             NEXT_PUBLIC_PRODUCT_MODE: z
                 .enum(["subscription", "simple"])
@@ -64,6 +71,8 @@ export const keys = () =>
             NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
             NEXT_PUBLIC_DOCS_URL: process.env.NEXT_PUBLIC_DOCS_URL,
             NEXT_PUBLIC_DEFAULT_LOCALE: process.env.NEXT_PUBLIC_DEFAULT_LOCALE,
+            NEXT_PUBLIC_APP_LAYOUT:
+                process.env.NEXT_PUBLIC_APP_LAYOUT || undefined,
             NEXT_PUBLIC_PRODUCT_MODE: process.env.NEXT_PUBLIC_PRODUCT_MODE,
             NEXT_PUBLIC_PRIVACY_CONTACT:
                 process.env.NEXT_PUBLIC_PRIVACY_CONTACT,
