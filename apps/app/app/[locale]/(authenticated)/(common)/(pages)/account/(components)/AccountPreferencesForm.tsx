@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { HookFormRadioGroup } from "@repo/design-system/components/form/hookform/hookformRadioGroup";
 import { HookFormSelect } from "@repo/design-system/components/form/hookform/hookformSelect";
+import { HookFormSwitch } from "@repo/design-system/components/form/hookform/hookformSwitch";
 import { Form } from "@repo/design-system/components/ui/form";
 import type { RadioOption } from "@repo/design-system/components/ui/radio-group-input";
 import { getDictionary } from "@repo/internationalization/client";
@@ -57,7 +58,11 @@ export function AccountPreferencesForm({
 
     const form = useForm<AccountPreferencesFormValues>({
         resolver: zodResolver(schema),
-        defaultValues: { theme: "system", locale: "pt-br" },
+        defaultValues: {
+            theme: "system",
+            locale: "pt-br",
+            reengagementEmails: true,
+        },
     });
     useUnsavedChangesGuard(form.formState.isDirty);
 
@@ -66,6 +71,8 @@ export function AccountPreferencesForm({
             form.reset({
                 theme: account.preferences.theme,
                 locale: account.preferences.locale,
+                reengagementEmails:
+                    account.preferences.reengagementEmails !== false,
             });
         }
     }, [account, form]);
@@ -132,6 +139,25 @@ export function AccountPreferencesForm({
                                 searchable={false}
                             />
                         </div>
+                        {account?.reengagementEmailsAvailable ? (
+                            <div className="col-span-1 flex flex-col gap-1 md:col-span-2">
+                                <HookFormSwitch
+                                    description={
+                                        accountPreferences.reengagementEmailsHint
+                                    }
+                                    label={
+                                        accountPreferences.reengagementEmails
+                                    }
+                                    name="reengagementEmails"
+                                />
+                                <p
+                                    aria-hidden="true"
+                                    className="text-muted-foreground text-sm"
+                                >
+                                    {accountPreferences.reengagementEmailsHint}
+                                </p>
+                            </div>
+                        ) : null}
                     </FormContainer>
                     <Footer
                         confirmLabel={accountPreferences.save}
