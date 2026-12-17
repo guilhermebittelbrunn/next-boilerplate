@@ -100,6 +100,15 @@ const PRODUCT: OneTimeProductDTO = {
     features: ["Relatórios"],
     unitAmount: 29_900,
     currency: "brl",
+    credits: null,
+};
+
+const PACK: OneTimeProductDTO = {
+    ...PRODUCT,
+    priceId: "price_pack",
+    productId: "prod_pack",
+    name: "Pacote de créditos",
+    credits: 100,
 };
 
 function purchase(overrides: Partial<PurchaseDTO> = {}): PurchaseDTO {
@@ -154,6 +163,21 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("AccountPurchasesSection — modo degradado", () => {
+    it("pacote de créditos fica fora da grade de compras únicas", () => {
+        withData([PACK], []);
+
+        const { container } = render(
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
+        );
+
+        expect(container.innerHTML).toBe("");
+        expect(screen.queryByText(PACK.name)).toBeNull();
+    });
+
     it("sem produto avulso e sem compra, não renderiza nada", () => {
         withData([], []);
 

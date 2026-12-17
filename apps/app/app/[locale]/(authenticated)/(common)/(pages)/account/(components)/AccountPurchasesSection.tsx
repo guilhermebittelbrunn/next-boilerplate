@@ -192,7 +192,9 @@ export function AccountPurchasesSection({
         confirmable && canConfirm && !purchases.isLoading
     );
 
-    const productList = products.data?.enabled ? products.data.products : [];
+    const productList = products.data?.enabled
+        ? products.data.products.filter((product) => product.credits === null)
+        : [];
     const loading = products.isLoading || purchases.isLoading;
     const hasContent = productList.length > 0 || purchaseList.length > 0;
 
