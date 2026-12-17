@@ -1,5 +1,6 @@
 import type {
     BillingActivationDTO,
+    BillingFunnelMonthDTO,
     BillingPlanCountDTO,
     BillingRevenueByCurrencyDTO,
     BillingSubscriberDTO,
@@ -11,6 +12,7 @@ import {
     paidInvoiceRepository,
 } from "../repositories/paid-invoice.repository";
 import { planLabelRepository } from "../repositories/plan-label.repository";
+import { purchaseRepository } from "../repositories/purchase.repository";
 import { subscriptionActivationRepository } from "../repositories/subscription-activation.repository";
 import {
     type LivePlanCount,
@@ -30,6 +32,34 @@ export function utcMonthRange(now: Date): { start: Date; end: Date } {
     return {
         start: new Date(Date.UTC(year, month, 1)),
         end: new Date(Date.UTC(year, month + 1, 1)),
+    };
+}
+
+export function previousUtcMonthRange(now: Date): { start: Date; end: Date } {
+    return utcMonthRange(
+        new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
+    );
+}
+
+async function countFunnelMonth(range: {
+    start: Date;
+    end: Date;
+}): Promise<BillingFunnelMonthDTO> {
+    const [signUps, newSubscriptions, oneTimePurchases] = await Promise.all([
+        userRepository.countCreatedBetween(range.start, range.end),
+        subscriptionActivationRepository.countActivatedBetween(
+            range.start,
+            range.end
+        ),
+        purchaseRepository.countPaidBetween(range.start, range.end),
+    ]);
+
+    return {
+        periodStart: range.start.toISOString(),
+        periodEnd: range.end.toISOString(),
+        signUps,
+        newSubscriptions,
+        oneTimePurchases,
     };
 }
 
@@ -119,15 +149,21 @@ export async function buildBillingSummary(
 ): Promise<BillingSummaryDataDTO> {
     const month = utcMonthRange(now);
 
-    const [activations, planCounts, monthRows, trackingSince] =
-        await Promise.all([
-            subscriptionActivationRepository.listRecent(
-                RECENT_ACTIVATIONS_LIMIT
-            ),
-            userRepository.countLiveSubscriptionsByPrice(),
-            paidInvoiceRepository.listPaidBetween(month.start, month.end),
-            paidInvoiceRepository.firstPaidAt(),
-        ]);
+    const [
+        activations,
+        planCounts,
+        monthRows,
+        trackingSince,
+        currentFunnel,
+        previousFunnel,
+    ] = await Promise.all([
+        subscriptionActivationRepository.listRecent(RECENT_ACTIVATIONS_LIMIT),
+        userRepository.countLiveSubscriptionsByPrice(),
+        paidInvoiceRepository.listPaidBetween(month.start, month.end),
+        paidInvoiceRepository.firstPaidAt(),
+        countFunnelMonth(month),
+        countFunnelMonth(previousUtcMonthRange(now)),
+    ]);
 
     const priceIds = [...planCounts, ...activations]
         .map((row) => row.priceId)
@@ -151,5 +187,6 @@ export async function buildBillingSummary(
             byCurrency: sumByCurrency(monthRows),
             trackingSince,
         },
+        conversion: { current: currentFunnel, previous: previousFunnel },
     };
 }

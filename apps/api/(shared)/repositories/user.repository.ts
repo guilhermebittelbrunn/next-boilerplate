@@ -279,6 +279,16 @@ class UserRepository extends BaseRepository<UserDTO> {
         return { total, byType: { admin, common } };
     }
 
+    /** Soft-deleted profiles count: filtering them would need a composite index. */
+    countCreatedBetween(start: Date, end: Date): Promise<number> {
+        return this.countQuery(
+            this.db
+                .collection(this.table)
+                .where("createdAt", ">=", start)
+                .where("createdAt", "<", end)
+        );
+    }
+
     /**
      * A profile that was never stamped has no `lastAccessAt` field, and Firestore leaves a
      * document out of every index that covers a field it does not carry. The `never` bucket

@@ -79,6 +79,16 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
         super(db, "purchase");
     }
 
+    /** `paidAt` is set once, when the status first turns `paid`, and kept after a refund. */
+    countPaidBetween(start: Date, end: Date): Promise<number> {
+        return this.countQuery(
+            this.db
+                .collection(this.table)
+                .where("paidAt", ">=", start)
+                .where("paidAt", "<", end)
+        );
+    }
+
     private byOwner(userId: string) {
         return this.db.collection(this.table).where("userId", "==", userId);
     }
