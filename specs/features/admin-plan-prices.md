@@ -21,7 +21,8 @@ updated: 2026-12-17
 > - **Por quê:** hoje mudar preço exige entrar no Dashboard da Stripe. Quem opera vários produtos pequenos quer
 >   ajustar o preço onde já acompanha usuários e acessos.
 > - **Status:** `proposed` · valor alto · esforço M · produto
-> - **Próximo passo:** aguardando triagem; depois `/analyze admin-plan-prices`
+> - **Próximo passo:** aguardando triagem; depois `/analyze admin-plan-prices`, numa branch a partir de `main`: não
+>   depende de `app-layout-single-domain` e não precisa engordar a PR dela.
 
 ## Problema
 

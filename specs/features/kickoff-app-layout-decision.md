@@ -23,7 +23,10 @@ updated: 2026-12-17
 >   depois de as specs estarem escritas obriga a refazê-las. Hoje o formulário chama de "onde o usuário opera" um campo
 >   que só liga ou desliga a cobrança.
 > - **Status:** `proposed` · valor alto · esforço M · dx
-> - **Próximo passo:** aguardando triagem; depois `/analyze kickoff-app-layout-decision`
+> - **Próximo passo:** aguardando triagem; depois `/analyze kickoff-app-layout-decision`. A dependência
+>   (`app-layout-single-domain`) está no código da branch `feat/app-layout-single-domain` e chega a `main` com o merge
+>   dela. Continua esperando [`kickoff-market-fields`](kickoff-market-fields.md) fechar, porque as duas mexem nos mesmos
+>   arquivos do kickoff.
 
 ## Problema
 
@@ -37,8 +40,12 @@ decidir a navegação e na prática só controla a cobrança.
 ## O que já existe no repo
 
 - `scripts/kickoff/kickoff.schema.json:21-24`: `product.mode` (`subscription` | `simple`), descrito como "Decide
-  navegação, não cobrança". O código só usa o valor para esconder a cobrança (ver
-  [`app-layout-single-domain`](../../docs/features/app-layout-single-domain/spec.md)).
+  navegação, não cobrança". O código diz o contrário: `packages/next-config/product-mode.ts:1-12` chama o modo de
+  interruptor da cobrança e manda a navegação para `NEXT_PUBLIC_APP_LAYOUT` (`packages/next-config/app-layout.ts:13-25`),
+  desde [`app-layout-single-domain`](../../docs/features/app-layout-single-domain/spec.md). A descrição do schema é o que
+  o segundo item do corte corrige.
+- `docs/FORKING.md` §5, "Um domínio só" (`:397-451`), e `docs/PRE-PRODUCTION.md` §25 (`:1092-1131`): o passo a passo e a
+  lista de infra do `single`. São os destinos para onde o Passo 3 aponta.
 - `scripts/kickoff/public/app.js:339-347`: o formulário apresenta o campo como "Onde o usuário opera", com as opções
   "No painel" e "Na landing; painel só do admin". A pré-visualização imprime `NEXT_PUBLIC_PRODUCT_MODE` na lista de
   variáveis a configurar (`:656`).

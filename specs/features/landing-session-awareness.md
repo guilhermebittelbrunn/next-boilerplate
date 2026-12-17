@@ -22,7 +22,10 @@ updated: 2026-12-17
 > - **Por quê:** hoje a landing é estática e não sabe da sessão: quem volta a ela parece deslogado e precisa entrar de
 >   novo para chegar ao painel. E o painel não tem nenhum link para o site.
 > - **Status:** `proposed` · valor médio · esforço M · produto
-> - **Próximo passo:** aguardando triagem; depois `/analyze landing-session-awareness`
+> - **Próximo passo:** aguardando triagem; depois `/analyze landing-session-awareness`. A dependência
+>   (`app-layout-single-domain`) está no código da branch `feat/app-layout-single-domain` e chega a `main` com o merge
+>   dela. Melhor depois de [`single-layout-top-navigation`](../../docs/features/single-layout-top-navigation/spec.md): o "Voltar ao site" do
+>   `single` entra direto no cabeçalho que aquela spec cria.
 
 ## Problema
 
@@ -33,13 +36,21 @@ landing e área logada dividem o domínio, essa quebra fica ainda mais visível.
 
 ## O que já existe no repo
 
-- `apps/web/app/[locale]/components/header/index.tsx:68-76`: o cabeçalho monta os itens fixos (início, preços,
-  contato, documentação); os CTAs de entrar e criar conta são calculados em `:61-63` e desenhados em `:226-241` (no
-  painel móvel, `:301-306`). Não lê sessão.
-- `docs/AUTH-SSO.md:116-118`: a landing é estática e o Firebase só carrega em `sign-in` e `sign-up`, de propósito,
-  pela performance medida no `pnpm lighthouse` (`docs/SETUP.md`, seção "Lighthouse da landing").
-- `apps/web/app/api/auth/session` e `apps/app/app/api/auth/session`: rotas de sessão de cada app.
-- `apps/web/shared/lib/pricingCta.ts:49`: `resolvePanelHomeHref`, que já calcula o destino "ir para o painel".
+- `apps/web/app/[locale]/components/header/index.tsx:69-77`: o cabeçalho monta os itens fixos (início, preços,
+  contato, documentação); os CTAs de entrar e criar conta são calculados em `:62-64` e desenhados em `:221-242` (no
+  painel móvel, `:295-308`). Não lê sessão. Os links para o painel já passam por `ZoneLink`
+  (`apps/web/shared/components/ZoneLink.tsx`), que no `single` troca o `next/link` por `<a>` nos caminhos da zona do
+  app; o avatar e o botão novos seguem o mesmo componente.
+- `apps/web/app/[locale]/clientLayout.tsx:28-31`: a sessão do Firebase só existe nos segmentos `sign-in` e `sign-up`, e
+  o resto da landing sai sem ela, de propósito, pela performance medida no `pnpm lighthouse` (`docs/SETUP.md`, seção
+  "Lighthouse da landing"). O `docs/AUTH-SSO.md` deixou de repetir essa regra quando a seção "Arranjo dos apps"
+  (`:97-136`) entrou.
+- `apps/web/app/api/auth/session` e `apps/app/app/api/auth/session`: rotas de sessão de cada app, as duas só com `POST`
+  e `DELETE`. No `single`, `/api/auth/*` é reescrito para a zona do app (`APP_ZONE_PATH_PREFIXES`,
+  `packages/next-config/app-layout.ts:59-62`), então uma checagem feita pela landing na própria origem chega à rota do
+  app, com o cookie do domínio público.
+- `apps/web/shared/lib/pricingCta.ts:63-74`: `resolvePanelHomeHref`, que já calcula o destino "ir para o painel":
+  `/{locale}/dashboard` no `single` e `NEXT_PUBLIC_APP_URL/{locale}` no `split`.
 - `apps/app/shared/components/ui/ProfileDropdown.tsx` e `Navbar.tsx`: menu do avatar e barra do painel, onde entram os
   links de volta ao site.
 - **Lacuna:** a landing não sabe se há sessão, e o painel e o admin não têm link para o site.

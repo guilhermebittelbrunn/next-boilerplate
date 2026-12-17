@@ -21,7 +21,8 @@ updated: 2026-12-17
 > - **Por quê:** no suporte, o admin chega à pessoa pela lista de usuários, mas hoje precisa trocar o Ambiente e
 >   procurar o nome no seletor do topo. O atalho leva direto, sem regra nova.
 > - **Status:** `proposed` · valor médio · esforço P · produto
-> - **Próximo passo:** aguardando triagem; depois `/analyze admin-user-view-shortcut`
+> - **Próximo passo:** aguardando triagem; depois `/analyze admin-user-view-shortcut`, numa branch a partir de `main`:
+>   não depende de `app-layout-single-domain` e não precisa engordar a PR dela.
 
 ## Problema
 
@@ -39,6 +40,11 @@ cresce.
   `setImpersonatedUser` grava o alvo e entra no painel comum.
 - `apps/api/(shared)/lib/auth-request-context.ts:72`: a API só aceita alvo do tipo comum
   (`AUTH_REQUEST_IMPERSONATION_TARGET_INVALID`).
+- `apps/app/shared/lib/localePath.ts:22-24`: `commonHomePath` dá a home comum dos dois modos, e o layout do admin já
+  manda o admin que atua como outra pessoa para ela (`(admin)/admin/layout.tsx:47-49`). Os dois vieram com
+  [`app-layout-single-domain`](../../docs/features/app-layout-single-domain/spec.md), na branch
+  `feat/app-layout-single-domain`; enquanto a PR dela não entra em `main`, uma branch nova a partir de `main` só tem o
+  `/{locale}` do `split`.
 - `docs/AUTH-PANEL.md` §5: escolher um alvo é a intenção de entrar no painel comum, trocar de sujeito limpa o cache, e
   a impersonação é somente leitura. O atalho segue as mesmas regras.
 - **Lacuna:** a lista de usuários não leva à impersonação.
@@ -52,8 +58,7 @@ cresce.
 
 - [ ] O menu de ações de cada usuário comum tem "Ver conta". Linhas de admin não têm a ação.
 - [ ] A ação grava o alvo pelo mesmo caminho do seletor (`setImpersonatedUser`) e abre a home do usuário: `/{locale}`
-      em `split`, `/{locale}/dashboard` em `single` quando [`app-layout-single-domain`](../../docs/features/app-layout-single-domain/spec.md)
-      estiver entregue.
+      em `split`, `/{locale}/dashboard` em `single`.
 - [ ] Ao chegar, o seletor "Atuando como" mostra a pessoa escolhida, e o aviso de somente leitura aparece nas telas com
       ação, como hoje.
 - [ ] O acesso entra na auditoria como qualquer impersonação (o evento `impersonation.session` que já existe).

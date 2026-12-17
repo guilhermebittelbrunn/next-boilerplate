@@ -50,6 +50,10 @@ mudança no formato quebra em silêncio quem gera o arquivo fora daqui.
 - `.claude/commands/kickoff.md:81-89`: sugere rodar as skills `founder-*` e trazer promessa, voz, planos e preço ao
   `kickoff.json`, sem campo onde guardá-los.
 - `packages/next-config/product-mode.ts:12-25`: `mode` decide navegação (painel × landing), não o modelo de cobrança.
+  *Nota da auditoria de 2026-12-17:* deixou de valer na branch de `app-layout-single-domain`. O comentário do arquivo
+  (`:1-12`) passou a tratar `mode` só como interruptor da cobrança, e a navegação foi para `NEXT_PUBLIC_APP_LAYOUT`. A
+  descrição de `product.mode` no `kickoff.schema.json:23` ainda diz o contrário; a correção está no corte de
+  [`kickoff-app-layout-decision`](kickoff-app-layout-decision.md).
 - **Lacuna:** campos estruturados de mercado e monetização, e um contrato de formato com versão e migração.
 
 ## Evidência de mercado
