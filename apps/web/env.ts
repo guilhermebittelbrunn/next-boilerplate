@@ -20,6 +20,9 @@ export const env = createEnv({
         // hand an empty string through instead of reading it as absent.
         NEXT_PUBLIC_APP_URL: z.string().optional(),
         NEXT_PUBLIC_DOCS_URL: z.string().optional(),
+        // "true" swaps every sign-up call to action for the waitlist form. Anything else,
+        // empty included, keeps the landing as it was. Must match the API's value.
+        NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED: z.string().optional(),
     },
     runtimeEnv: {
         NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:
@@ -30,5 +33,7 @@ export const env = createEnv({
         NEXT_PUBLIC_PRIVACY_CONTACT: process.env.NEXT_PUBLIC_PRIVACY_CONTACT,
         NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL || undefined,
         NEXT_PUBLIC_DOCS_URL: process.env.NEXT_PUBLIC_DOCS_URL || undefined,
+        NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED:
+            process.env.NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED || undefined,
     },
 });
