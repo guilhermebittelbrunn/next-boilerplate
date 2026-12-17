@@ -8,12 +8,14 @@ import {
     PopoverTrigger,
 } from "@repo/design-system/components/ui/popover";
 import { Select } from "@repo/design-system/components/ui/select";
+import { cn } from "@repo/design-system/lib/utils";
 import { getDictionaryForLocale } from "@repo/internationalization/client";
 import { UserType, type UserWithAuthDTO } from "@repo/sdk/src/types";
 import { ChevronDownIcon, ShieldCheckIcon, UserIcon } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo } from "react";
 import { useListUsers } from "@/shared/hooks/useListUsers";
+import { commonAreaLabel } from "@/shared/lib/commonAreaLabel";
 import {
     shouldRenderImpersonationPicker,
     shouldRenderPanelControls,
@@ -22,7 +24,14 @@ import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext"
 
 const REFERENCE_ID_PREVIEW_LENGTH = 8;
 
-export default function PanelNavbarControls() {
+type PanelNavbarControlsProps = {
+    /** Only the popover trigger, at every width: for bars that also carry navigation links. */
+    compact?: boolean;
+};
+
+export default function PanelNavbarControls({
+    compact = false,
+}: PanelNavbarControlsProps) {
     const params = useParams();
     const locale = typeof params.locale === "string" ? params.locale : "pt-br";
     const { dictionary } = getDictionaryForLocale(locale);
@@ -54,11 +63,11 @@ export default function PanelNavbarControls() {
             },
             {
                 value: UserRoleLevel.COMMON,
-                label: navbarCopy.environmentCommon,
+                label: commonAreaLabel(navbarCopy),
                 icon: <UserIcon className="size-4" />,
             },
         ],
-        [navbarCopy.environmentAdmin, navbarCopy.environmentCommon]
+        [navbarCopy]
     );
 
     const { data: commonUsers, isLoading: loadingCommonUsers } = useListUsers({
@@ -192,11 +201,21 @@ export default function PanelNavbarControls() {
     // matches the viewport and nothing flips after hydration.
     return (
         <>
-            <div className="flex min-w-0 items-center gap-2 pl-2 md:hidden">
+            <div
+                className={cn(
+                    "flex min-w-0 items-center gap-2 pl-2",
+                    !compact && "md:hidden"
+                )}
+            >
                 <Popover>
                     <PopoverTrigger asChild>
                         <Button
-                            className="h-9 max-w-[55vw] justify-between gap-2 bg-sidebar-border px-3"
+                            className={cn(
+                                "h-9 justify-between gap-2 bg-sidebar-border px-3",
+                                compact
+                                    ? "max-w-[min(40vw,16rem)]"
+                                    : "max-w-[55vw]"
+                            )}
                             type="button"
                             variant="ghost"
                         >
@@ -256,29 +275,31 @@ export default function PanelNavbarControls() {
             {/* Fixed widths, never content-driven: the trigger defaults to `w-fit`, so a long
                 display name used to stretch the navbar until the layout broke on narrow
                 viewports with the sidebar open. */}
-            <div className="hidden min-w-0 items-center gap-2 pl-2 md:flex">
-                <Select
-                    aria-label={navbarCopy.environmentLabel}
-                    disabled={environmentDisabled}
-                    onValueChange={handleEnvironmentChange}
-                    options={environmentOptions}
-                    searchable={false}
-                    triggerClassName="w-[11rem] shrink-0"
-                    value={panelRequestRole}
-                />
-
-                {showImpersonationSelect ? (
+            {compact ? null : (
+                <div className="hidden min-w-0 items-center gap-2 pl-2 md:flex">
                     <Select
-                        aria-label={navbarCopy.actingAsUserLabel}
-                        disabled={loadingCommonUsers}
-                        onValueChange={handleImpersonatedUserChange}
-                        options={selectOptions}
-                        placeholder={navbarCopy.selectUserPlaceholder}
-                        triggerClassName="w-[15rem] max-w-[45vw]"
-                        value={impersonatedFirebaseUid ?? undefined}
+                        aria-label={navbarCopy.environmentLabel}
+                        disabled={environmentDisabled}
+                        onValueChange={handleEnvironmentChange}
+                        options={environmentOptions}
+                        searchable={false}
+                        triggerClassName="w-[11rem] shrink-0"
+                        value={panelRequestRole}
                     />
-                ) : null}
-            </div>
+
+                    {showImpersonationSelect ? (
+                        <Select
+                            aria-label={navbarCopy.actingAsUserLabel}
+                            disabled={loadingCommonUsers}
+                            onValueChange={handleImpersonatedUserChange}
+                            options={selectOptions}
+                            placeholder={navbarCopy.selectUserPlaceholder}
+                            triggerClassName="w-[15rem] max-w-[45vw]"
+                            value={impersonatedFirebaseUid ?? undefined}
+                        />
+                    ) : null}
+                </div>
+            )}
         </>
     );
 }
