@@ -4,8 +4,11 @@ import {
     buildDesignPrompt,
     buildDocuments,
     buildDomainDoc,
+    buildProductDoc,
     buildScreensDoc,
     createEmptyKickoff,
+    currencyDigits,
+    formatPrice,
     inferMentions,
     normalizeKickoff,
     slugify,
@@ -21,6 +24,17 @@ const SCREEN_FIELDS = /Dados: data e hora, valor\./;
 const SIDEBAR_TOKEN = /--sidebar-ring/;
 const IMPLIED_RELATION = /agendamento \}o\.\.o\{ profissional : "a confirmar"/;
 const PROPOSED_BY_KICKOFF = /a propor pelo `\/kickoff`/;
+const MARKET_SECTION = /## Mercado e monetização/;
+const PRO_PLAN_ROW =
+    /\| Pro \| R\$\s49,90 \| por mês \| Agenda ilimitada; Lembretes \|/;
+const KEYWORDS_LINE = /- \*\*en:\*\* salon booking, online booking/;
+const VERDICT_LINE = /Veredito: \*\*seguir\*\* em 2026-12-04\. Lista com 40\./;
+const COUNTRIES_ROW = /\| Países \| Brasil \(BR\), Portugal \(PT\) \|/;
+const LEGACY_PRICING =
+    /### Cobrança \(texto livre, formato antigo\)\n\nR\$ 49\/mês/;
+const LEGACY_PRICING_TITLE = /formato antigo/;
+const LAUNCH_LOCALES_PROMPT = /Idiomas de lançamento: pt-br \(padrão\), en/;
+const CURRENCY_SPACE = /\s/u;
 const ROLE_LINE = /\*\*Papel no sistema:\*\* Horário que o cliente marca/;
 
 const sampleKickoff = () => {
@@ -190,5 +204,128 @@ describe("entities described only by name and role", () => {
             entities: [{ id: "e", name: "A", description: "Antigo" }],
         });
         assert.equal(kickoff.entities[0].role, "Antigo");
+    });
+});
+
+const v1Kickoff = () => ({
+    product: {
+        name: "Agendaí",
+        pricing: "R$ 49/mês por unidade",
+        competitors: "Trinks\nAvec",
+        defaultLocale: "en",
+    },
+    entities: [{ id: "e", name: "A", role: "B" }],
+});
+
+describe("version 2 migration", () => {
+    it("opens a v1 file without losing data", () => {
+        const kickoff = normalizeKickoff(v1Kickoff());
+        assert.equal(kickoff.version, 2);
+        assert.deepEqual(kickoff.market.launchLocales, ["en"]);
+        assert.equal(kickoff.product.pricing, "R$ 49/mês por unidade");
+        assert.equal(kickoff.product.competitors, "Trinks\nAvec");
+        assert.deepEqual(kickoff.monetization, { models: [], plans: [] });
+    });
+
+    it("adds the default locale to the launch locales", () => {
+        const kickoff = normalizeKickoff({
+            product: { defaultLocale: "es" },
+            market: { launchLocales: ["en"] },
+        });
+        assert.deepEqual(kickoff.market.launchLocales, ["es", "en"]);
+    });
+
+    it("upper-cases and dedupes countries", () => {
+        const kickoff = normalizeKickoff({
+            market: { countries: ["br", " pt", "BR", ""] },
+        });
+        assert.deepEqual(kickoff.market.countries, ["BR", "PT"]);
+    });
+
+    it("turns monetization models and plans that are not arrays into empty lists", () => {
+        const kickoff = normalizeKickoff({
+            monetization: { models: "subscription", plans: { name: "Pro" } },
+        });
+        assert.deepEqual(kickoff.monetization, { models: [], plans: [] });
+        assert.doesNotThrow(() => buildProductDoc(kickoff));
+    });
+});
+
+const marketKickoff = () => {
+    const kickoff = createEmptyKickoff();
+    kickoff.market = {
+        countries: ["BR", "PT"],
+        launchLocales: ["pt-br", "en"],
+        keywords: {
+            "pt-br": ["agenda para salão"],
+            en: ["salon booking", "online booking"],
+            es: [],
+        },
+    };
+    kickoff.monetization = {
+        models: ["subscription", "credits"],
+        plans: [
+            {
+                name: "Pro",
+                unitAmount: 4990,
+                currency: "BRL",
+                interval: "month",
+                includes: ["Agenda ilimitada", "Lembretes"],
+            },
+        ],
+    };
+    kickoff.validation = {
+        verdict: "go",
+        decidedAt: "2026-12-04",
+        reason: "Lista com 40.",
+    };
+    return kickoff;
+};
+
+describe("market and monetization in the documents", () => {
+    it("adds its own section to PRODUCT.md", () => {
+        const doc = buildProductDoc(marketKickoff());
+        assert.match(doc, MARKET_SECTION);
+        assert.match(doc, COUNTRIES_ROW);
+        assert.match(doc, PRO_PLAN_ROW);
+        assert.match(doc, KEYWORDS_LINE);
+        assert.match(doc, VERDICT_LINE);
+        assert.doesNotMatch(doc, LEGACY_PRICING_TITLE);
+    });
+
+    it("keeps the free-text pricing visible while it has text", () => {
+        const kickoff = marketKickoff();
+        kickoff.product.pricing = "R$ 49/mês";
+        assert.match(buildProductDoc(kickoff), LEGACY_PRICING);
+    });
+
+    it("cites the launch locales in the design prompt", () => {
+        assert.match(buildDesignPrompt(marketKickoff()), LAUNCH_LOCALES_PROMPT);
+    });
+
+    it("formats prices in the currency's minor unit", () => {
+        assert.equal(
+            formatPrice({ unitAmount: 4990, currency: "BRL" }).replace(
+                CURRENCY_SPACE,
+                " "
+            ),
+            "R$ 49,90"
+        );
+        assert.equal(
+            formatPrice({ unitAmount: 4990, currency: "CLP" }).replace(
+                CURRENCY_SPACE,
+                " "
+            ),
+            "CLP 4.990"
+        );
+    });
+
+    it("falls back to two decimals and a raw price when the currency is malformed", () => {
+        assert.equal(currencyDigits("R$"), 2);
+        assert.equal(currencyDigits("CLP"), 0);
+        assert.equal(
+            formatPrice({ unitAmount: 4990, currency: "R$" }),
+            "4990 R$"
+        );
     });
 });

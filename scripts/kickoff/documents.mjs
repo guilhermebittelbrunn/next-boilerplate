@@ -1,7 +1,81 @@
 // Pure module: runs in Node (the kickoff server writes the files) and in the
 // browser (the page previews the same text before saving). No Node imports.
 
-export const KICKOFF_VERSION = 1;
+export const KICKOFF_VERSION = 2;
+
+export const LOCALES = ["pt-br", "en", "es"];
+
+export const MONETIZATION_MODELS = {
+    subscription: "Assinatura",
+    one_time: "Pagamento único",
+    credits: "Créditos",
+    freemium: "Freemium com limites",
+    ads: "Anúncios",
+};
+
+export const PLAN_INTERVALS = {
+    month: "por mês",
+    year: "por ano",
+    one_time: "pagamento único",
+};
+
+export const CURRENCIES = [
+    "BRL",
+    "USD",
+    "EUR",
+    "GBP",
+    "CAD",
+    "AUD",
+    "MXN",
+    "ARS",
+    "CLP",
+    "COP",
+    "PEN",
+    "UYU",
+];
+
+export const VALIDATION_VERDICTS = {
+    "": "não decidido",
+    go: "seguir",
+    pivot: "pivotar",
+    stop: "parar",
+};
+
+const LOCALE_CURRENCY = { "pt-br": "BRL", en: "USD", es: "EUR" };
+
+const DEFAULT_CURRENCY_DIGITS = 2;
+
+// A hand-edited file can carry a malformed currency, and Intl throws on it; the form and
+// the preview still have to render so the person can fix the field.
+export const currencyDigits = (currency) => {
+    try {
+        return new Intl.NumberFormat("en", {
+            style: "currency",
+            currency,
+        }).resolvedOptions().maximumFractionDigits;
+    } catch {
+        return DEFAULT_CURRENCY_DIGITS;
+    }
+};
+
+export const formatPrice = ({ unitAmount, currency }) => {
+    try {
+        return new Intl.NumberFormat("pt-BR", {
+            style: "currency",
+            currency,
+        }).format(unitAmount / 10 ** currencyDigits(currency));
+    } catch {
+        return `${unitAmount} ${currency}`;
+    }
+};
+
+export const createEmptyPlan = (defaultLocale) => ({
+    name: "",
+    unitAmount: 0,
+    currency: LOCALE_CURRENCY[defaultLocale] ?? "USD",
+    interval: "month",
+    includes: [],
+});
 
 export const PRODUCT_DIR = "docs/product";
 
@@ -129,6 +203,13 @@ export const createEmptyKickoff = () => ({
         references: "",
         logoUrl: "",
     },
+    market: {
+        countries: [],
+        launchLocales: ["pt-br"],
+        keywords: { "pt-br": [], en: [], es: [] },
+    },
+    monetization: { models: [], plans: [] },
+    validation: { verdict: "", decidedAt: "", reason: "" },
 });
 
 const RADIUS_REM = { none: "0rem", sm: "0.375rem", md: "0.625rem", lg: "1rem" };
@@ -153,6 +234,9 @@ const text = (value, fallback = "_a definir_") => {
     return trimmed === "" ? fallback : trimmed;
 };
 
+const arrayOr = (value, fallback = []) =>
+    Array.isArray(value) ? value : fallback;
+
 const cell = (value) =>
     text(value, "").replaceAll("|", "\\|").replaceAll("\n", " ");
 
@@ -171,6 +255,77 @@ const header = (title, productName) =>
     `# ${title}: ${text(productName, "produto sem nome")}\n\n` +
     "> Gerado pelo kickoff (`pnpm kickoff`) a partir de `kickoff.json`. Edite pelo formulário; " +
     "mudanças feitas direto neste arquivo se perdem no próximo salvamento.\n";
+
+const countryName = (code) => {
+    try {
+        return new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(code);
+    } catch {
+        return code;
+    }
+};
+
+export const launchLocalesLine = ({ product, market }) =>
+    market.launchLocales
+        .map((locale) =>
+            locale === product.defaultLocale ? `${locale} (padrão)` : locale
+        )
+        .join(", ");
+
+const modelsLine = (models) =>
+    models.map((model) => MONETIZATION_MODELS[model] ?? model).join(", ");
+
+const buildMarketSection = ({ product, market, monetization, validation }) => {
+    const countries =
+        market.countries
+            .map((code) => `${countryName(code)} (${code})`)
+            .join(", ") || "_a definir_";
+    const planRows = monetization.plans
+        .map(
+            (plan) =>
+                `| ${cell(plan.name) || "_sem nome_"} | ${formatPrice(plan)} | ${PLAN_INTERVALS[plan.interval] ?? plan.interval} | ${cell(arrayOr(plan.includes).join("; "))} |`
+        )
+        .join("\n");
+    const keywordLines = market.launchLocales
+        .filter((locale) => arrayOr(market.keywords[locale]).length > 0)
+        .map(
+            (locale) =>
+                `- **${locale}:** ${market.keywords[locale].map((keyword) => text(keyword, "")).join(", ")}`
+        )
+        .join("\n");
+    const verdict = validation.verdict
+        ? `Veredito: **${VALIDATION_VERDICTS[validation.verdict] ?? validation.verdict}**${validation.decidedAt ? ` em ${validation.decidedAt}` : ""}.${validation.reason ? ` ${text(validation.reason, "").replaceAll("\n", " ")}` : ""}`
+        : "Veredito: _não decidido_.";
+    const legacyPricing = text(product.pricing, "")
+        ? `\n### Cobrança (texto livre, formato antigo)\n\n${text(product.pricing)}\n`
+        : "";
+
+    return `## Mercado e monetização
+
+| | |
+|---|---|
+| Países | ${countries} |
+| Idiomas de lançamento | ${launchLocalesLine({ product, market })} |
+| Modelos de cobrança | ${modelsLine(monetization.models) || "_a definir_"} |
+
+### Planos
+
+${
+    planRows
+        ? `| Plano | Preço | Cobrança | O que libera |
+|-------|-------|----------|--------------|
+${planRows}`
+        : "_Nenhum plano definido._"
+}
+
+### Palavras-chave
+
+${keywordLines || "_nenhuma informada_"}
+
+### Validação
+
+${verdict}
+${legacyPricing}`;
+};
 
 export const buildProductDoc = (kickoff) => {
     const { product, features, roles, rules } = kickoff;
@@ -193,7 +348,7 @@ export const buildProductDoc = (kickoff) => {
 | Para quem | ${cell(product.audience) || "_a definir_"} |
 | Proposta de valor | ${cell(product.valueProposition) || "_a definir_"} |
 | Modo do produto | \`${product.mode}\` (\`NEXT_PUBLIC_PRODUCT_MODE\`) |
-| Cobrança | ${cell(product.pricing) || "_a definir_"} |
+| Cobrança | ${modelsLine(kickoff.monetization.models) || "_a definir_"} |
 | Métrica de sucesso | ${cell(product.successMetric) || "_a definir_"} |
 | Idioma padrão | \`${product.defaultLocale}\` (\`NEXT_PUBLIC_DEFAULT_LOCALE\`) |
 
@@ -205,6 +360,7 @@ ${bulletLines(product.outOfScope) || "_a definir_"}
 
 ${bulletLines(product.competitors) || "_nenhum informado_"}
 
+${buildMarketSection(kickoff)}
 ## Recursos do core usados
 
 | Recurso | Ligado | Configuração |
@@ -493,7 +649,8 @@ Você vai desenhar as telas do MVP de "${text(product.name, "produto sem nome")}
   com ilustração leve e um botão de criar.
 - Celular primeiro: cada tela em 390 px e em 1440 px. Alvos de toque com pelo menos 24 px.
 - Acessibilidade WCAG 2.2 AA: contraste de 4,5:1 no texto, foco visível, nada que dependa só de cor.
-- Os textos existem em três idiomas; deixe folga de 30% na largura para inglês e espanhol.
+- Idiomas de lançamento: ${launchLocalesLine(kickoff)} (o seletor do cabeçalho continua com pt-br, en e es).
+  Deixe folga de 30% na largura para inglês e espanhol.
 
 ## Contrato de design do repositório (docs/DESIGN.md, obrigatório)
 - Um acento só: a cor principal é o --primary; neutros de croma baixo na mesma matiz. Sem violeta,
@@ -528,14 +685,43 @@ export const buildDocuments = (kickoff) => ({
     "DESIGN-PROMPT.md": buildDesignPrompt(kickoff),
 });
 
+const normalizeMarket = (source, empty, product) => {
+    const market = { ...empty, ...source };
+    const launchLocales = arrayOr(source?.launchLocales);
+    const withDefault = launchLocales.includes(product.defaultLocale)
+        ? launchLocales
+        : [product.defaultLocale, ...launchLocales];
+    const countries = arrayOr(market.countries)
+        .map((code) => String(code).trim().toUpperCase())
+        .filter(Boolean);
+    return {
+        ...market,
+        countries: [...new Set(countries)],
+        launchLocales: withDefault,
+        keywords: { ...empty.keywords, ...market.keywords },
+    };
+};
+
 export const normalizeKickoff = (input) => {
     const empty = createEmptyKickoff();
     const source = input && typeof input === "object" ? input : {};
+    const product = { ...empty.product, ...source.product };
+    const sourceVersion = Number.isInteger(source.version) ? source.version : 1;
     return {
         ...empty,
         ...source,
-        version: KICKOFF_VERSION,
-        product: { ...empty.product, ...source.product },
+        // A file from a newer format keeps its number so validation refuses it instead of
+        // silently downgrading it.
+        version: Math.max(sourceVersion, KICKOFF_VERSION),
+        product,
+        market: normalizeMarket(source.market, empty.market, product),
+        monetization: {
+            ...empty.monetization,
+            ...source.monetization,
+            models: arrayOr(source.monetization?.models),
+            plans: arrayOr(source.monetization?.plans),
+        },
+        validation: { ...empty.validation, ...source.validation },
         features: { ...empty.features, ...source.features },
         brand: { ...empty.brand, ...source.brand },
         roles: Array.isArray(source.roles) ? source.roles : empty.roles,
