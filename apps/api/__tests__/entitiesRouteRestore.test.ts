@@ -10,17 +10,25 @@ const {
     findByReferenceIdMock,
     findIncludingDeletedMock,
     restoreMock,
+    restoreWithinLimitMock,
     resolveMembershipMock,
+    isBillingEnabledMock,
+    envMock,
 } = vi.hoisted(() => ({
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     findIncludingDeletedMock: vi.fn(),
     restoreMock: vi.fn(),
+    restoreWithinLimitMock: vi.fn(),
     resolveMembershipMock: vi.fn(),
+    isBillingEnabledMock: vi.fn(),
+    envMock: { ENTITY_FREE_LIMIT: undefined as string | undefined },
 }));
 
-vi.mock("@/(shared)/lib/billing", () => ({ isBillingEnabled: () => false }));
-vi.mock("@/env", () => ({ env: {} }));
+vi.mock("@/(shared)/lib/billing", () => ({
+    isBillingEnabled: () => isBillingEnabledMock(),
+}));
+vi.mock("@/env", () => ({ env: envMock }));
 
 vi.mock("@/(shared)/lib/audit-recorder", () => ({
     recordAuditEvent: vi.fn(),
@@ -49,6 +57,8 @@ vi.mock("@/(shared)/repositories/entity.repository", () => ({
         findInOrganizationIncludingDeleted: (...args: unknown[]) =>
             findIncludingDeletedMock(...args),
         restore: (...args: unknown[]) => restoreMock(...args),
+        restoreInOrganizationWithinLimit: (...args: unknown[]) =>
+            restoreWithinLimitMock(...args),
     },
 }));
 
@@ -103,6 +113,7 @@ function asMember(): NextRequest {
 }
 
 const idContext = { params: { id: ENTITY_ID } };
+const FREE_LIMIT = 3;
 
 beforeEach(() => {
     for (const mock of [
@@ -110,10 +121,14 @@ beforeEach(() => {
         findByReferenceIdMock,
         findIncludingDeletedMock,
         restoreMock,
+        restoreWithinLimitMock,
         resolveMembershipMock,
+        isBillingEnabledMock,
     ]) {
         mock.mockReset();
     }
+    envMock.ENTITY_FREE_LIMIT = undefined;
+    isBillingEnabledMock.mockReturnValue(false);
 
     resolveApiActorMock.mockResolvedValue({ uid: MEMBER_UID });
     findByReferenceIdMock.mockResolvedValue(MEMBER_PROFILE);
@@ -169,5 +184,71 @@ describe("POST /entities/[id]/restore", () => {
         expect(await response.json()).toEqual({
             error: { code: "ENTITY_NOT_FOUND" },
         });
+    });
+});
+
+describe("POST /entities/[id]/restore — plan limit", () => {
+    beforeEach(() => {
+        envMock.ENTITY_FREE_LIMIT = String(FREE_LIMIT);
+        isBillingEnabledMock.mockReturnValue(true);
+    });
+
+    it("restores inside the limit of the subject's organization", async () => {
+        restoreWithinLimitMock.mockResolvedValue("restored");
+
+        const response = await RESTORE(asMember(), idContext);
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(await response.json()).toEqual({ data: { id: ENTITY_ID } });
+        expect(restoreWithinLimitMock).toHaveBeenCalledWith(
+            ENTITY_ID,
+            ORGANIZATION_ID,
+            FREE_LIMIT
+        );
+        expect(restoreMock).not.toHaveBeenCalled();
+    });
+
+    it("refuses with PLAN_LIMIT_REACHED when the organization is at the limit", async () => {
+        restoreWithinLimitMock.mockResolvedValue("limit-reached");
+
+        const response = await RESTORE(asMember(), idContext);
+
+        expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+        expect(await response.json()).toEqual({
+            error: { code: "PLAN_LIMIT_REACHED" },
+        });
+    });
+
+    it("answers 404 when the document disappears inside the transaction", async () => {
+        restoreWithinLimitMock.mockResolvedValue("not-found");
+
+        const response = await RESTORE(asMember(), idContext);
+
+        expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
+        expect(await response.json()).toEqual({
+            error: { code: "ENTITY_NOT_FOUND" },
+        });
+    });
+
+    it("does not count an already active record", async () => {
+        findIncludingDeletedMock.mockResolvedValue(ACTIVE_RECORD);
+
+        const response = await RESTORE(asMember(), idContext);
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(restoreWithinLimitMock).not.toHaveBeenCalled();
+    });
+
+    it("keeps the plain restore for a live subscription", async () => {
+        findByReferenceIdMock.mockResolvedValue({
+            ...MEMBER_PROFILE,
+            subscription: { status: "active" },
+        });
+
+        const response = await RESTORE(asMember(), idContext);
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(restoreMock).toHaveBeenCalledWith(ENTITY_ID);
+        expect(restoreWithinLimitMock).not.toHaveBeenCalled();
     });
 });
