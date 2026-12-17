@@ -155,6 +155,16 @@ de UI sobrevivem.
    admin assina o ato como ele mesmo. A UI espelha a regra: `isImpersonating` do
    `useAuthRequestPanel()` desabilita as ações mutantes e o `ImpersonationReadOnlyNotice`
    (`apps/app/shared/components/ui/`) explica o motivo nas telas que as têm.
+10. **Ir ao site encerra a impersonação.** O link "Ver o site"/"Voltar ao site" (`useSiteLink`) devolve o
+    admin ao painel admin. No `split` isso acontece no clique, com `setPanelEnvironment(ADMIN)`, enquanto a
+    landing abre em outra aba. No `single` a landing ocupa a mesma aba, e a navegação pode ser cancelada pelo
+    aviso de formulário alterado; por isso o clique só arma `leaveImpersonation()` para o `pagehide`
+    (`apps/app/shared/lib/leaveOnPageHide.ts`). Se a pessoa ficar na página, nada muda, e a próxima interação
+    com ela desarma a saída. Se a página voltar pelo bfcache depois de sair, a aba vai ao `/admin`. Clique
+    com Ctrl, Cmd ou Shift no `single` abre a landing em outra aba e mantém o documento, então segue o
+    caminho do `split`.
+    A landing sempre mostra o admin como ele mesmo, e o "Área admin" dela leva ao `/admin`, que mandaria
+    de volta para a área comum quem ainda estivesse personificando (`(admin)/admin/layout.tsx`).
 
 ### Um dono só para os headers de auth
 

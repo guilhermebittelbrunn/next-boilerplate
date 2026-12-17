@@ -21,6 +21,7 @@ Peças (todas genéricas em `@repo/auth`):
 - `createSessionCookie` / `getUserFromSessionCookie` / `revokeUserSessions` ([packages/auth/server.ts](../packages/auth/server.ts)).
 - Helper de cookie + CSRF same-origin ([packages/auth/session.ts](../packages/auth/session.ts)) e os handlers de rota ([packages/auth/session-routes.ts](../packages/auth/session-routes.ts)), re-expostos por cada app em `app/api/auth/{session,custom-token}/route.ts`.
 - **Bootstrap por custom token** no provider ([packages/auth/provider.tsx](../packages/auth/provider.tsx)): ao abrir o 2º app com cookie válido mas sem sessão de client, ele busca `POST /api/auth/custom-token` → `signInWithCustomToken` → o client passa a emitir ID tokens. Sem redirect.
+- **Leitura da sessão sem Firebase** (`GET /api/auth/session`, `sessionSummaryGET`): a landing pergunta quem está logado depois que a página fica ociosa, sem carregar o client SDK. A rota passa pela mesma checagem de origem, lê o cookie e, só se ele existir, pergunta à API por `GET /auth/me` (papel e e-mail) e `GET /account` (nome e avatar), com o cookie como Bearer ([packages/sdk/src/client/sessionSummary.ts](../packages/sdk/src/client/sessionSummary.ts)). Visitante, cookie recusado ou API fora do ar respondem `200 { "data": null }`, nunca 401, para não gerar erro no console de quem só visita. Toda resposta sai com `Cache-Control: private, no-store` e `Vary: Cookie`, e a leitura nunca apaga o cookie.
 - API aceita as duas credenciais via `resolveApiActor` ([apps/api/(shared)/lib/resolve-api-actor.ts](<../apps/api/(shared)/lib/resolve-api-actor.ts>)).
 
 ## Cookie: dev vs prod
@@ -109,6 +110,8 @@ vale `split`.
 | Links da landing para o painel | `next/link` com `NEXT_PUBLIC_APP_URL` | `<a>` com caminho relativo (`ZoneLink`) |
 | Build files do painel | `/_next/*` no domínio do painel | `/app-static/_next/*` no domínio único |
 | Navegação da área comum | barra lateral + `Navbar` | cabeçalho de site (`TopNavbar`); o `/admin` mantém a barra lateral nos dois |
+| Cabeçalho da landing com sessão | `GET /api/auth/session` da `apps/web` | o mesmo caminho, respondido pela `apps/app` através do rewrite |
+| Link do painel para o site | "Ver o site", em aba nova | "Voltar ao site", na mesma aba |
 
 No `single`, a `apps/web` é a zona principal (multi-zones do Next) e reescreve em `beforeFiles` para `APP_ZONE_URL`,
 variável só de servidor lida no build: os segmentos de `APP_ZONE_LOCALE_SEGMENTS` depois do locale

@@ -385,6 +385,10 @@ o mesmo do `pnpm e2e`, a menos que `CHROME_PATH` aponte para outro navegador. A 
 métrica, nos limiares da [parte 3 da entrega](delivery/03-product-quality.md#34-desempenho-pagespeed),
 sai no terminal e em `apps/e2e/lighthouse-results/summary.md`, junto dos JSON brutos (pasta fora do Git).
 
+A medição é de visitante, que é o caso do tráfego da landing. O cabeçalho lê a sessão com uma requisição
+`GET /api/auth/session` depois que a página fica ociosa; sem cookie ela responde `200 { "data": null }` sem
+chamar a API, então não gera erro de console nem muda o layout.
+
 É medição, não gate: pontuação abaixo da meta termina com código 0. O código 1 fica para erro de execução,
 como página que o Lighthouse não conseguiu medir, build ausente ou porta ocupada (use `--port`). O Lighthouse
 13 exige Node 22.19 ou mais novo, e o repositório fixa `22.12.0` no `.nvmrc`; por isso a versão fica em 12.8.2.
