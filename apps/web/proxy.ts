@@ -6,6 +6,11 @@ import {
     locales,
     resolveLocale,
 } from "@repo/internationalization/utils";
+import {
+    buildAppZoneRewrites,
+    isAppZonePath,
+    isSingleLayout,
+} from "@repo/next-config/app-layout";
 import { getBrandLogoOrigin } from "@repo/next-config/brand";
 import { secure } from "@repo/security";
 import {
@@ -54,6 +59,13 @@ const securityOptions = buildBrowserAppOptions({
  * the real origins in the console without taking the site down while they are found.
  */
 const REPORT_ONLY = true;
+
+// Without a usable APP_ZONE_URL there is no rewrite, and the landing serves these paths
+// itself (its own sign-in, its 404), so they keep the landing's headers.
+const rewritesToAppZone = (pathname: string) =>
+    isSingleLayout() &&
+    isAppZonePath(pathname) &&
+    buildAppZoneRewrites(process.env.APP_ZONE_URL).length > 0;
 
 export const config = {
     // matcher tells Next.js which routes to run the proxy on. This runs on all
@@ -107,6 +119,11 @@ const arcjetMiddleware = async (request: NextRequest) => {
 
 export default async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
+    // Rewritten to the app deployment, which answers with its own headers, locale
+    // cookie and bot check; doing it here too would duplicate them on the response.
+    if (rewritesToAppZone(pathname)) {
+        return NextResponse.next();
+    }
     if (ROOT_NOT_FOUND_PATHS.has(pathname)) {
         return applySecurityHeaders(
             rewriteToDefaultLocale(request),
