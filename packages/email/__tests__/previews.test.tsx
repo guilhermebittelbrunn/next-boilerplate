@@ -9,6 +9,7 @@ import {
     contactPreviewData,
     emailChangeNoticePreviewData,
     verificationCodePreviewData,
+    waitlistConfirmationPreviewData,
     welcomePreviewData,
 } from "../preview-data";
 import ActionLinkEmail from "../templates/action-link";
@@ -22,9 +23,12 @@ import EmailChangeNoticeEmailEn from "../templates/previews/email-change-notice.
 import EmailChangeNoticeEmailEs from "../templates/previews/email-change-notice.es";
 import VerificationCodeEmailEn from "../templates/previews/verification-code.en";
 import VerificationCodeEmailEs from "../templates/previews/verification-code.es";
+import WaitlistConfirmationEmailEn from "../templates/previews/waitlist-confirmation.en";
+import WaitlistConfirmationEmailEs from "../templates/previews/waitlist-confirmation.es";
 import WelcomeEmailEn from "../templates/previews/welcome.en";
 import WelcomeEmailEs from "../templates/previews/welcome.es";
 import VerificationCodeEmail from "../templates/verification-code";
+import WaitlistConfirmationEmail from "../templates/waitlist-confirmation";
 import WelcomeEmail from "../templates/welcome";
 
 const distinctiveCopy = {
@@ -40,6 +44,8 @@ const distinctiveCopy = {
         emailCopy(locale).emailChangeNotice.advice,
     "verification-code": (locale: Locale) =>
         emailCopy(locale).verificationCode.body,
+    "waitlist-confirmation": (locale: Locale) =>
+        emailCopy(locale).waitlistConfirmation.leaveNote,
 };
 
 type PreviewEntry = {
@@ -49,6 +55,27 @@ type PreviewEntry = {
 };
 
 const previews: PreviewEntry[] = [
+    {
+        template: "waitlist-confirmation",
+        locale: "pt-br",
+        html: () =>
+            render(
+                <WaitlistConfirmationEmail
+                    data={waitlistConfirmationPreviewData}
+                    locale="pt-br"
+                />
+            ),
+    },
+    {
+        template: "waitlist-confirmation",
+        locale: "en",
+        html: () => render(<WaitlistConfirmationEmailEn />),
+    },
+    {
+        template: "waitlist-confirmation",
+        locale: "es",
+        html: () => render(<WaitlistConfirmationEmailEs />),
+    },
     {
         template: "welcome",
         locale: "pt-br",
