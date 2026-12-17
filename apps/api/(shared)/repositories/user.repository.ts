@@ -10,6 +10,7 @@ import type {
     UserSummaryDTO,
 } from "@repo/sdk/src/types";
 import { LIVE_SUBSCRIPTION_STATUSES, UserType } from "@repo/sdk/src/types";
+import { FieldPath } from "firebase-admin/firestore";
 import db from "../infra/database";
 import {
     ACTIVE_WINDOW_DAYS,
@@ -236,6 +237,120 @@ class UserRepository extends BaseRepository<UserDTO> {
             .collection(this.table)
             .doc(id)
             .update({ lastAccessAt: at });
+    }
+
+    /**
+     * Moves the welcome email from "pending" to "sent" inside a transaction, so two
+     * confirmations racing on the same account send it once. Written with a dotted path
+     * and without `updatedAt`: recording a delivery is not an edit of the profile.
+     */
+    claimWelcomeEmail(id: string): Promise<boolean> {
+        const ref = this.db.collection(this.table).doc(id);
+
+        return this.db.runTransaction(async (transaction) => {
+            const snapshot = await transaction.get(ref);
+            if (snapshot.data()?.lifecycleEmails?.welcome !== "pending") {
+                return false;
+            }
+            transaction.update(ref, { "lifecycleEmails.welcome": "sent" });
+            return true;
+        });
+    }
+
+    async releaseWelcomeEmail(id: string): Promise<void> {
+        await this.db
+            .collection(this.table)
+            .doc(id)
+            .update({ "lifecycleEmails.welcome": "pending" });
+    }
+
+    /**
+     * One page of live profiles whose last access falls in `[from, to)`, oldest first.
+     * Served by the existing `(deletedAt, lastAccessAt)` index.
+     */
+    async listReengagementCandidates(input: {
+        from: Date;
+        to: Date;
+        startAfterId: string | null;
+        startAfterAccess: Date | null;
+        limit: number;
+    }): Promise<UserDTO[]> {
+        let query = this.db
+            .collection(this.table)
+            .where("deletedAt", "==", null)
+            .where("lastAccessAt", ">=", input.from)
+            .where("lastAccessAt", "<", input.to)
+            .orderBy("lastAccessAt")
+            .orderBy(FieldPath.documentId())
+            .select(
+                "type",
+                "reference_id",
+                "preferences",
+                "lifecycleEmails",
+                "lastAccessAt"
+            );
+
+        if (input.startAfterId && input.startAfterAccess) {
+            query = query.startAfter(
+                input.startAfterAccess,
+                input.startAfterId
+            );
+        }
+
+        const snapshot = await query.limit(input.limit).get();
+        return snapshot.docs.map((docSnap) =>
+            this.toDTO(docSnap.id, docSnap.data())
+        );
+    }
+
+    /**
+     * Re-reads the profile and repeats the eligibility rule before stamping the send, so two
+     * overlapping runs of the job do not email the same person twice. Answers the previous
+     * stamp, which `releaseReengagementEmail` puts back when the send fails, or `false`
+     * when the profile is no longer due. `isDue` may run more than once when Firestore
+     * retries the transaction.
+     */
+    claimReengagementEmail(
+        id: string,
+        now: Date,
+        isDue: (profile: UserDTO) => boolean
+    ): Promise<{ previous: unknown } | false> {
+        const ref = this.db.collection(this.table).doc(id);
+
+        return this.db.runTransaction(async (transaction) => {
+            const snapshot = await transaction.get(ref);
+            if (!snapshot.exists) {
+                return false;
+            }
+            const profile = this.toDTO(snapshot.id, snapshot.data() ?? {});
+            if (profile.deletedAt || !isDue(profile)) {
+                return false;
+            }
+            const previous =
+                snapshot.data()?.lifecycleEmails?.reengagementSentAt ?? null;
+            transaction.update(ref, {
+                "lifecycleEmails.reengagementSentAt": now,
+            });
+            return { previous };
+        });
+    }
+
+    async releaseReengagementEmail(
+        id: string,
+        previous: unknown
+    ): Promise<void> {
+        await this.db
+            .collection(this.table)
+            .doc(id)
+            .update({ "lifecycleEmails.reengagementSentAt": previous ?? null });
+    }
+
+    /** Dotted path: the rest of the preferences map stays as stored. */
+    async setReengagementEmails(id: string, enabled: boolean): Promise<void> {
+        await this.db.collection(this.table).doc(id).update({
+            "preferences.reengagementEmails": enabled,
+            updatedAt: new Date(),
+        });
     }
 
     /**

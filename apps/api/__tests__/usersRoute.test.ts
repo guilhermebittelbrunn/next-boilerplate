@@ -327,6 +327,15 @@ describe("POST /users leaves a trail", () => {
         getAuthMock.mockReturnValue({ deleteUser: deleteUserMock });
     });
 
+    it("creates the profile without the welcome email marker", async () => {
+        await POST(createRequest(body));
+
+        expect(createMock).toHaveBeenCalledWith({
+            reference_id: NEW_UID,
+            type: UserType.COMMON,
+        });
+    });
+
     it("records user.create with the admin as actor and the new profile as target", async () => {
         const response = await POST(createRequest(body));
 
