@@ -37,6 +37,7 @@ Sob `(pages)/<plural>/`:
 - **Criar/editar**: `(pages)/create/page.tsx` e `(pages)/edit/[id]/page.tsx` com `Container` (`contentOnly`, `loadError`), `FormContainer` e `Footer` **dentro** do `<form>`.
 - **Rotas/paths**: registre em `(authenticated)/(<contexto>)/paths.ts` e `routes.tsx`.
 - **Título da aba**: as três telas (lista, criar, editar) entram em `PANEL_PAGE_TITLES` (`apps/app/shared/lib/panelTitles.ts`), reaproveitando os rótulos de rota do `paths.ts`, e exportam `generateMetadata = panelPageMetadata("/<plural>")` (e `/<plural>/create`, `/<plural>/edit/[id]`). Página com `"use client"` leva o export num `layout.tsx` irmão que só devolve `children`. Sem isso, `apps/app/__tests__/panelTitles.test.ts` reprova o CRUD novo.
+- **Zona do `single`**: se o recurso cria um segmento novo logo abaixo de `apps/app/app/[locale]` (ex.: `/<plural>`), acrescente-o a `APP_ZONE_LOCALE_SEGMENTS` em `packages/next-config/app-layout.ts`. Sem isso, no arranjo `single` a landing responde 404 nesse caminho, e `apps/app/__tests__/appZoneContract.test.ts` reprova o CRUD novo.
 - **Textos**: tudo via dictionary — ver passo 5.
 
 ## 5. Traduções
@@ -71,4 +72,5 @@ packages/internationalization/translations/packages/shared/utils.ts   # apiError
 - [ ] Zero string de UI literal; chaves nos 3 idiomas; `apiErrors` cobertos.
 - [ ] Hooks seguem `useListX`/`useFindXById`; toggle via `setQueryData`.
 - [ ] Design system usado (HookForm*/Table/Footer/FormContainer/Container); sem primitivos duplicados.
+- [ ] Segmento novo do app listado em `APP_ZONE_LOCALE_SEGMENTS` (o `appZoneContract.test.ts` cobra).
 - [ ] `pnpm check` + typechecks passam.
