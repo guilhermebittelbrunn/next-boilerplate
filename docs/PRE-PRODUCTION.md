@@ -1016,6 +1016,28 @@ Identity Toolkit direto (`accounts:update`, `accounts:delete`) e trocar a senha 
 Fechar isso exige o TOTP nativo do Identity Platform ou blocking functions; avalie se o fork guarda algo que
 justifique o upgrade.
 
+### 22. Lista de espera da landing — só se o fork liga
+
+Numerado depois dos demais pelo mesmo motivo do item 12. Só é bloqueador para o fork que define
+`NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED="true"`. Com a variável vazia, que é como o `.env.example` vem, a landing
+fica como antes e `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE`.
+
+- [ ] `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED="true"` na `apps/api` **e** na `apps/web`, seguido de um deploy novo
+      de cada uma: a variável é `NEXT_PUBLIC_*` e entra no build. Ligada só na `web`, o formulário aparece e o envio
+      mostra o erro traduzido de `WAITLIST_UNAVAILABLE`.
+- [ ] Itens 3 (Resend com domínio verificado) e `NEXT_PUBLIC_WEB_URL` na `apps/api`, com o domínio real da
+      landing. Sem eles, a inscrição é gravada e respondida com sucesso, mas o e-mail com o link de saída não sai, e
+      quem quiser sair depende do canal de privacidade.
+- [ ] Item 8 (`ARCJET_KEY`). Sem ele, `POST /waitlist` e `POST /waitlist/leave` ficam sem limite por IP, e cada
+      inscrição nova gasta um envio da Resend. O campo-isca do formulário e o id por e-mail continuam valendo.
+- [ ] No lançamento: exportar o CSV na home do admin, mandar o aviso e apagar a coleção `waitlistEntry`
+      (`firebase firestore:delete waitlistEntry --recursive --project=<project-id>`). É a regra de retenção do
+      registro 13 da [`ROPA.md`](ROPA.md).
+
+Nenhum índice composto nem regra nova do Firestore: as contagens e a exportação usam índices de campo único, e a
+coleção fica fechada ao cliente pela negação padrão. ⛔ O envio real do e-mail de confirmação e o clique no link
+dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
+
 ---
 
 ## ⚠️ Fortemente recomendados

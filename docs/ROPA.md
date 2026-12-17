@@ -208,7 +208,22 @@ Existe só com `SENTRY_DSN` definida e válida. Sem ela, o erro fica só no log 
 | Processo, finalidade e hipótese legal | Processo: monitoramento de erro. Finalidade: avisar quem opera o produto de falha no servidor. Hipótese sugerida: legítimo interesse (art. 7º, IX). `[FORK]` confirmar. |
 | Observações | Onde está no código: `packages/shared/utils/helpers/errorCollector.ts`, `packages/shared/utils/helpers/requestErrorReporter.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`. Transferência: depende da região do projeto no coletor ([`SUBPROCESSORS.md`](SUBPROCESSORS.md), linha 10). |
 
-### 13. `[FORK]` Dados do domínio do produto
+### 13. Lista de espera da landing (opcional)
+
+Existe só com `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED="true"` na `apps/api` e na `apps/web`. Desligada, a landing não
+mostra o formulário e `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE`; a saída pelo link continua aceita.
+
+| Bloco | Conteúdo |
+|---|---|
+| Categorias de titulares | Visitantes da landing que pedem o aviso de lançamento. |
+| Dados pessoais | E-mail. Outros: idioma da página, origem (`home` ou `pricing`), versão do texto de consentimento aceito e data da inscrição. |
+| Compartilhamento | Resend, que entrega o e-mail de confirmação com o link de saída. O admin do fork exporta a lista em CSV (e-mail, idioma, origem, data) para mandar o aviso. |
+| Medidas de segurança | Coleção `waitlistEntry`, fechada ao cliente pela negação padrão das rules; só a API escreve e lê. O id do documento é o hash do e-mail, então a mesma pessoa não vira duas linhas, e a resposta é igual para e-mail novo e repetido. O token de saída é guardado só como hash. `POST /waitlist` e `POST /waitlist/leave` estão no rate limit estrito do proxy (vale com `ARCJET_KEY`), e o formulário tem um campo-isca contra robôs. A rota não registra e-mail nem token em log, e o evento `generate_lead` sai sem dado pessoal. O CSV neutraliza célula que começaria uma fórmula. |
+| Período de armazenamento | Até a pessoa sair pelo link do e-mail, quando o documento é apagado na hora, ou até o lançamento ou a desistência do produto, quando a regra é exportar, mandar o aviso e apagar a coleção inteira (procedimento em [`FORKING.md`](FORKING.md), "Ligar a lista de espera"). `[FORK]` registrar a data em que a coleção foi apagada. |
+| Processo, finalidade e hipótese legal | Processo: lista de espera de lançamento. Finalidade: avisar por e-mail quando o produto abrir. Hipótese: consentimento (art. 7º, I), dado pela caixa desmarcada por padrão; a prova é o par `consentVersion` + `createdAt` do documento (art. 8º, § 2º) e a revogação é o link de saída (art. 8º, § 5º). |
+| Observações | Onde está no código: `apps/api/app/(routes)/waitlist/` (inscrição, saída, resumo e exportação), `apps/api/(shared)/repositories/waitlist-entry.repository.ts`, `apps/api/(shared)/lib/waitlist.ts`, `apps/web/app/[locale]/components/waitlist/` (formulário) e `apps/web/app/[locale]/waitlist/leave/` (saída). Transferência: dados da conta Resend nos Estados Unidos. `[FORK]` citar a lista na política de privacidade. |
+
+### 14. `[FORK]` Dados do domínio do produto
 
 O recurso `entity` do boilerplate é exemplo e sai quando o fork o substitui pelo domínio real. Ele pertence à
 organização (`organizationId`) e guarda quem o criou (`userId`); o registro 11 descreve o que a exclusão faz com ele.

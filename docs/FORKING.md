@@ -557,6 +557,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma | Onboarding ligado |
 | `NEXT_PUBLIC_DEFAULT_LOCALE` | app, web | opcional | Idioma quando a URL não traz prefixo | `pt-br` |
 | `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` | api, app | opcional | `"true"` liga membros e convites: a página "Equipe" e o aceite em `/invite`. Mesmo valor nas duas. Ver "Ligar membros e convites" abaixo | Produto B2C: nenhuma tela nova, rotas de membros em 404 |
+| `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` | api, web | opcional | `"true"` troca o "Criar conta" da landing pelo formulário da lista de espera e abre `POST /waitlist`. Mesmo valor nas duas. Ver "Ligar a lista de espera" abaixo | Landing como antes; `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE` |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | web | recomendada | Endereço publicado como canal de privacidade nas páginas legais | As páginas apontam para o formulário de `/contact` |
 
 ### Marca e SEO
@@ -643,6 +644,29 @@ O dono não sai, não é removido e não exclui a conta enquanto houver membros.
 propriedade a um membro, pelo item "Tornar dono" da tabela da equipe, e passa a membro.
 Desligar a variável depois de ter membros não desfaz a equipe; remova os membros antes. Pendências de
 infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 16.
+
+### Ligar a lista de espera
+
+Para um produto que ainda não abriu, a landing pode juntar e-mails em vez de cadastrar contas:
+
+1. Defina `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED="true"` na `apps/api` e na `apps/web` e refaça o deploy das
+   duas. O hero da home e o `/pricing` mostram o formulário (e-mail e caixa de consentimento desmarcada); o header
+   diz "Entrar na lista" e os botões de plano levam ao formulário. A página `/sign-up` continua no ar, só sai dos
+   chamados. Ligar só a web deixa o formulário respondendo "A lista de espera não está aberta no momento".
+2. Configure a Resend e `NEXT_PUBLIC_WEB_URL` na `apps/api`. Cada inscrição nova recebe um e-mail com o link para
+   sair (`/<idioma>/waitlist/leave`). Sem os dois, a inscrição é gravada e o e-mail não sai, e a pessoa só consegue
+   sair pelo canal de privacidade.
+3. Defina `ARCJET_KEY` (seção 7.3). Cada inscrição nova gasta um envio da Resend, e o formulário é público.
+4. O texto da caixa de consentimento tem versão. Se mudar `apps.web.pages.waitlist.form.consent` em
+   `packages/internationalization`, troque também `WAITLIST_CONSENT_VERSION` em `apps/api/(shared)/lib/waitlist.ts`,
+   no mesmo commit: é ela que diz qual texto cada inscrito aceitou.
+5. No lançamento: exporte o CSV na home do admin, mande o aviso, apague a coleção `waitlistEntry` (console do
+   Firebase ou `firebase firestore:delete waitlistEntry --recursive`) e desligue a variável. A saída pelo link
+   continua funcionando com a variável desligada.
+
+Para pré-venda, crie um Payment Link no painel da Stripe e troque o `href` do botão do CTA final da home
+(`apps/web/app/[locale]/(home)/components/cta.tsx`) por ele. Não há código de cobrança para isso no core: o
+pagamento acontece na página da Stripe e a conciliação é manual até o produto abrir.
 
 ### Avisar o usuário: um tipo de notificação novo
 
