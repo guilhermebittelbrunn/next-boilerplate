@@ -93,5 +93,9 @@ export const queryKeys = {
         purchases: () => [...queryKeys.payments.all, "purchases"] as const,
         summary: () => [...queryKeys.payments.all, "summary"] as const,
     },
+    waitlist: {
+        all: ["waitlist"] as const,
+        summary: () => [...queryKeys.waitlist.all, "summary"] as const,
+    },
     health: () => ["health"] as const,
 } as const;

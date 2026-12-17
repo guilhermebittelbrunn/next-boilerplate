@@ -13,6 +13,7 @@ import { ADMIN_ROUTES } from "../../paths";
 import { useUserSummary } from "../(hooks)/useUserSummary";
 import { BillingInsightsSection } from "./BillingInsightsSection";
 import { UserActivitySection } from "./UserActivitySection";
+import { WaitlistSection } from "./WaitlistSection";
 
 export function AdminHomeClient() {
     const {
@@ -87,6 +88,7 @@ export function AdminHomeClient() {
                             locale={locale}
                         />
                     )}
+                    <WaitlistSection />
                     <UserActivitySection />
                     <BillingInsightsSection />
                 </div>

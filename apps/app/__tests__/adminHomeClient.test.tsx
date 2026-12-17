@@ -38,6 +38,14 @@ vi.mock(
     })
 );
 
+// The waitlist block is covered by `waitlistSection.test.tsx`.
+vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/(components)/WaitlistSection",
+    () => ({
+        WaitlistSection: () => <div data-testid="waitlist-section" />,
+    })
+);
+
 const { AdminHomeClient } = await import(
     "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/(components)/AdminHomeClient"
 );
