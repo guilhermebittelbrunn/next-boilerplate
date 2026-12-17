@@ -60,6 +60,10 @@ vi.mock("@/(shared)/lib/organization-membership", () => ({
         resolveMembershipMock(...args),
 }));
 
+vi.mock("@/(shared)/repositories/credit.repository", () => ({
+    creditRepository: { debit: vi.fn(), reverseDebit: vi.fn() },
+}));
+
 vi.mock("@/(shared)/repositories/entity.repository", () => ({
     entityRepository: {
         listByOrganization: (...args: unknown[]) =>

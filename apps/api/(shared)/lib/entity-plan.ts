@@ -14,3 +14,12 @@ export function entityFreeLimit(): number | null {
     const parsed = Number(raw);
     return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
 }
+
+export function entityCreditCost(): number | null {
+    const raw = env.ENTITY_CREDIT_COST;
+    if (!raw) {
+        return null;
+    }
+    const parsed = Number(raw);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}

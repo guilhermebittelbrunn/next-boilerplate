@@ -48,6 +48,9 @@ export const env = createEnv({
         // tier while billing is on; a live subscription lifts the cap. Empty or malformed
         // leaves it off.
         ENTITY_FREE_LIMIT: z.string().optional(),
+        // A whole number from 1 up is what creating an entity debits from the person's
+        // credit balance while billing is on. Empty or malformed charges nothing.
+        ENTITY_CREDIT_COST: z.string().optional(),
         // Shared secret the scheduler sends as "Authorization: Bearer <secret>". Empty keeps
         // every scheduled route answering 503 CRON_NOT_CONFIGURED.
         CRON_SECRET: z.string().optional(),
@@ -104,6 +107,7 @@ export const env = createEnv({
         BILLING_PROMOTION_CODES_ENABLED:
             process.env.BILLING_PROMOTION_CODES_ENABLED || undefined,
         ENTITY_FREE_LIMIT: process.env.ENTITY_FREE_LIMIT || undefined,
+        ENTITY_CREDIT_COST: process.env.ENTITY_CREDIT_COST || undefined,
         CRON_SECRET: process.env.CRON_SECRET || undefined,
         REENGAGEMENT_EMAILS_ENABLED:
             process.env.REENGAGEMENT_EMAILS_ENABLED || undefined,
