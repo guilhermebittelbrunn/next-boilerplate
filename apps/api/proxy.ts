@@ -67,6 +67,7 @@ const securityOptions = buildApiOptions();
  * `/waitlist` is public too, and every new address costs one confirmation email. Only its
  * POST counts. `/waitlist/leave` is public and consumes a token. Without `ARCJET_KEY` the
  * honeypot field and the one-document-per-address id are all that is left.
+ * `/email-preferences/unsubscribe` is public and consumes a token for the same reason.
  *
  * Organization invitations: `/organization/invitations` sends an email on every accepted
  * POST and counts only the POST, since the owner's table reads it after every change.
@@ -109,6 +110,7 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/contact",
     "/waitlist",
     "/waitlist/leave",
+    "/email-preferences/unsubscribe",
     "/organization/invitations",
     "/invitations/preview",
     "/invitations/accept",
