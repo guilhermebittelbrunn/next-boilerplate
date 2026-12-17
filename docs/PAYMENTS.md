@@ -27,7 +27,7 @@ tudo lido de coleções que o webhook alimenta.
 | Pagamento assíncrono | `apps/api/(shared)/lib/checkout-payment-state.ts` | Estado da sessão paga com Boleto/Pix, regra de ordem e recusa de checkout enquanto está pendente. Ver "Pagamento assíncrono". |
 | Moeda e imposto | `apps/api/(shared)/lib/billing-currency.ts`, `isAutomaticTaxEnabled` em `billing.ts` | Opt-in por env. Ver "Moeda por região" e "Impostos (Stripe Tax)". |
 | Webhook | `apps/api/app/(routes)/webhooks/payments/route.ts` | Verifica a assinatura, deduplica por `event.id`, reconcilia o perfil (assinatura e recursos do plano) e registra faturas pagas. |
-| Acesso por plano | `apps/api/app/(guards)/plan.ts`, `(shared)/lib/plan-access.ts`, `apps/app/shared/components/ui/PlanGate.tsx` | `requirePlanApi` recusa na API quem não tem assinatura viva ou o recurso pedido; `PlanGate` antecipa a mesma decisão na tela. Ver "Acesso por plano". |
+| Acesso por plano | `apps/api/app/(guards)/plan.ts`, `(shared)/lib/plan-access.ts`, `(shared)/lib/plan-limits.ts`, `apps/app/shared/components/ui/PlanGate.tsx` | `requirePlanApi` recusa na API quem não tem assinatura viva ou o recurso pedido; `PlanGate` antecipa a mesma decisão na tela. `plan-limits.ts` declara quantos registros cada plano mantém. Ver "Acesso por plano" e "Limites por plano". |
 | UI | `apps/app/.../account/(components)/AccountBillingPanel.tsx` | Planos, plano atual, badge de status, avisos de retorno do checkout, card de pagamento pendente e alerta de pagamento que falhou. |
 | UI admin | `apps/app/.../admin/(pages)/(components)/BillingInsightsSection.tsx` | Seção de cobrança da home do admin: recebido no mês, planos mais vendidos, contratações recentes. |
 | Web | `apps/web/app/[locale]/pricing/`, `apps/web/shared/lib/planCatalog.ts`, `pricingCta.ts` | `/pricing` monta um card por plano do catálogo público; o botão de cada um leva ao cadastro da app com o plano no `redirect`. |
@@ -487,6 +487,61 @@ segundos, até o evento de recursos chegar.
   a partir do próximo ciclo (comportamento documentado pela Stripe). Fork que não cadastra recursos usa só o
   gate por status: o gate por recurso nega todo mundo, porque a lista fica vazia.
 
+## Limites por plano
+
+O gate de recurso responde "pode ou não pode". O limite responde "quantos": o plano gratuito mantém 3
+registros, o assinante 20, quem tem o recurso `pro-records` 100. A criação acima do teto volta
+403 `PLAN_LIMIT_REACHED`.
+
+**Onde declarar.** Em `planLimits()`, no arquivo `apps/api/(shared)/lib/plan-limits.ts`. Cada recurso
+limitado ganha uma entrada:
+
+```ts
+entity: { free: 3, subscribed: 20, features: { "pro-records": 100, "unlimited-records": null } }
+```
+
+As chaves de `features` são os `lookup_key` dos recursos da Stripe, os mesmos que o `requirePlanApi` usa.
+`null` é ilimitado. Recurso sem entrada no mapa não tem teto.
+
+**Qual teto vale para a pessoa.** Entram as camadas que ela tem, e vence a mais generosa:
+
+| Camada | Vale quando |
+|--------|-------------|
+| `free` | sempre |
+| `subscribed` | há assinatura viva |
+| `features[chave]` | a chave está nos recursos da assinatura viva ou em `purchasedFeatures` (compra avulsa) |
+
+Se alguma camada que vale for `null`, não há teto. Com a cobrança desligada (`planAccess.enforced` falso,
+que inclui o modo `simple`), nenhum teto é imposto.
+
+**Ordem e escopo.** O gate de recurso roda primeiro: quem não tem o recurso exigido recebe
+`PLAN_FEATURE_REQUIRED`, nunca `PLAN_LIMIT_REACHED`. A contagem é dos registros ativos da organização
+(`deletedAt == null`), e o plano é o de quem cria. Numa organização com membros, um membro sem assinatura
+pode ser barrado pela contagem da organização mesmo que o dono assine. O inverso também vale: um membro
+assinante cria acima do teto numa organização cujo dono está no gratuito, e o dono passa a ver "5 de 3".
+Cobrança por organização está fora do corte.
+
+**Restaurar conta como criar.** Desfazer uma exclusão passa pela mesma checagem, senão o teto se contornaria
+com criar, excluir, criar e restaurar.
+
+**Rebaixamento.** Quem cai de 100 para 3 continua com os 100 registros. O teto só impede criar e restaurar;
+não apaga nem esconde nada.
+
+**Corrida.** A contagem e a gravação rodam na mesma transação do Firestore (`createWithinLimit` e
+`restoreWithinLimit` no `BaseRepository`), então dois cliques com uma vaga não passam os dois. O teste
+`apps/api/__tests__/entityPlanLimit.emulator.test.ts` prova isso contra o emulador. Cada criação com teto
+custa uma agregação `count()` a mais. Se a criação ficar frequente num escopo grande, o caminho é um
+documento-contador, que precisa acompanhar criar, excluir, restaurar e o expurgo de conta.
+
+**Na tela.** `GET /entities/usage` devolve `{ limit, used }`, ou `{ limit: null, used: null }` sem contar
+nada quando não há teto. A lista de entidades mostra "2 de 3" no cabeçalho e, no teto, desabilita "Adicionar"
+e mostra o convite do `PlanGate` (`PlanGateInvite` com `PLAN_LIMIT_REACHED`). Quem abre `/entities/create`
+direto recebe a recusa da API traduzida no toast.
+
+**Demonstração.** `ENTITY_FREE_LIMIT`, só na `apps/api`: um inteiro a partir de 0 vira o teto do gratuito
+para `entity`, e assinatura viva remove o teto. Vazia ou malformada, nada muda. O fork que quer freemium de
+verdade declara os próprios tetos em `planLimits()` em vez de usar a variável.
+
 ## Exclusão e exportação de conta
 
 - O passo `billing` do expurgo roda **primeiro**. Com assinatura viva ou `incomplete`, cancela na Stripe
@@ -527,7 +582,8 @@ desde que o portal esteja configurado para permitir a edição dos dados do clie
 Teste grátis sem cartão, aviso próprio antes do fim do teste, cupom aplicado automaticamente por link ou
 campanha, downgrade proporcional, reembolso e faturas em UI própria; MRR, churn e receita líquida de
 reembolso no resumo do admin; importar faturas anteriores ao cadastro de `invoice.paid`; bloquear acesso em
-`past_due`, `unpaid` ou `paused`; cotas, metering e créditos; assento por membro; tela de administração de
+`past_due`, `unpaid` ou `paused`; cotas por período, metering e créditos; teto lido da metadata da Stripe;
+comparação de limites na `/pricing`; assento por membro; tela de administração de
 recursos por plano; cobrança por organização; nome e descrição de plano traduzidos (vêm da
 Stripe num idioma só). Na compra avulsa: créditos, carrinho com vários itens, compra sem conta, cupom,
 reembolso pela UI, receita avulsa na home do admin, estorno parcial e disputa (só registram), Payment Links

@@ -647,6 +647,8 @@ para quem vende assinatura; quem não vende pula inteiro.
 - [ ] Conferir na conta Stripe se o Entitlements tem custo: a documentação lida em 2026-09-30 não fala em preço
 - [ ] Opcional, só para ver a demonstração do gate: `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` com o mesmo valor na
       `apps/api` e na `apps/app`
+- [ ] Opcional, só para ver a demonstração do limite por plano: `ENTITY_FREE_LIMIT` na `apps/api` (ex.: `3`). É
+      demonstração; o fork declara os tetos reais em `planLimits()`, em `apps/api/(shared)/lib/plan-limits.ts`
 - [ ] `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` na `apps/api` (Vercel)
 - [ ] `NEXT_PUBLIC_APP_URL` na `apps/api` e na `apps/web`; `NEXT_PUBLIC_PRODUCT_MODE` igual nos três apps
 - [ ] Opcional: TTL do Firestore em `paymentEvent.expiresAt`, e em nenhuma outra coleção de cobrança
