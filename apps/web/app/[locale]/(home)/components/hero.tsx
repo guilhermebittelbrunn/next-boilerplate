@@ -6,7 +6,9 @@ import { ArrowRight, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { env } from "@/env";
 import { pageContainer } from "@/shared/lib/layout";
+import { isPrelaunchMode } from "@/shared/lib/prelaunch";
 import { resolveSignUpHref } from "@/shared/lib/pricingCta";
+import { WaitlistForm } from "../../components/waitlist/waitlist-form";
 import { ProductPreview } from "./product-preview";
 
 export const Hero = async ({ locale }: { readonly locale: Locale }) => {
@@ -32,27 +34,31 @@ export const Hero = async ({ locale }: { readonly locale: Locale }) => {
                     <p className="max-w-[52ch] text-lg text-muted-foreground leading-relaxed">
                         {homeCopy.hero.description}
                     </p>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Link
-                            className={buttonVariants({ size: "lg" })}
-                            href={resolveSignUpHref({
-                                appUrl: env.NEXT_PUBLIC_APP_URL,
-                                locale,
-                            })}
-                        >
-                            {ctaCopy.secondaryCta}
-                            <ArrowRight aria-hidden="true" />
-                        </Link>
-                        <Link
-                            className={buttonVariants({
-                                size: "lg",
-                                variant: "ghost",
-                            })}
-                            href={`/${locale}/contact`}
-                        >
-                            {ctaCopy.primaryCta}
-                        </Link>
-                    </div>
+                    {isPrelaunchMode() ? (
+                        <WaitlistForm source="home" />
+                    ) : (
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Link
+                                className={buttonVariants({ size: "lg" })}
+                                href={resolveSignUpHref({
+                                    appUrl: env.NEXT_PUBLIC_APP_URL,
+                                    locale,
+                                })}
+                            >
+                                {ctaCopy.secondaryCta}
+                                <ArrowRight aria-hidden="true" />
+                            </Link>
+                            <Link
+                                className={buttonVariants({
+                                    size: "lg",
+                                    variant: "ghost",
+                                })}
+                                href={`/${locale}/contact`}
+                            >
+                                {ctaCopy.primaryCta}
+                            </Link>
+                        </div>
+                    )}
                     <p className="flex max-w-[52ch] items-start gap-2 text-muted-foreground text-sm">
                         <WifiOff
                             aria-hidden="true"

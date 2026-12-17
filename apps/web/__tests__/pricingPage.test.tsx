@@ -8,6 +8,9 @@ const { getDictionaryMock, loadPlanCatalogMock, headersMock, envMock } =
         headersMock: vi.fn(),
         envMock: {
             NEXT_PUBLIC_APP_URL: "http://localhost:3000" as string | undefined,
+            NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED: undefined as
+                | string
+                | undefined,
         },
     }));
 
@@ -37,6 +40,12 @@ vi.mock("next/link", () => ({
     ),
 }));
 
+vi.mock("@/app/[locale]/components/waitlist/waitlist-form", () => ({
+    WaitlistForm: ({ source }: { source: string }) => (
+        <form data-waitlist-source={source} />
+    ),
+}));
+
 const { globalTranslations } = await import(
     "@repo/internationalization/translations/global"
 );
@@ -44,6 +53,7 @@ const { default: Pricing } = await import("@/app/[locale]/pricing/page");
 
 const SIGN_UP_HREF = /href="([^"]*\/sign-up\?redirect=[^"]*)"/g;
 const ANY_DIGIT = /\d/;
+const WAITLIST_ANCHOR_HREF = /href="#waitlist"/g;
 
 const PRO_PLAN = {
     priceId: "price_qa_pro",
@@ -103,6 +113,7 @@ function collectStrings(value: unknown): string[] {
 beforeEach(() => {
     vi.unstubAllEnvs();
     envMock.NEXT_PUBLIC_APP_URL = "http://localhost:3000";
+    envMock.NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED = undefined;
     loadPlanCatalogMock.mockResolvedValue([PRO_PLAN, BUSINESS_PLAN]);
     givenCountryHeader(null);
     givenDictionary("en");
@@ -228,4 +239,23 @@ describe("Pricing — cópia do dicionário", () => {
             }
         }
     );
+});
+
+describe("Pricing — pré-lançamento", () => {
+    it("sem a lista de espera, não mostra o formulário", async () => {
+        const html = await renderPricing("en");
+
+        expect(html).not.toContain("data-waitlist-source");
+        expect(signUpHrefs(html)).toHaveLength(2);
+    });
+
+    it("com a lista de espera, mostra o formulário e leva os planos até ele", async () => {
+        envMock.NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED = "true";
+
+        const html = await renderPricing("en");
+
+        expect(html).toContain('data-waitlist-source="pricing"');
+        expect(signUpHrefs(html)).toEqual([]);
+        expect(html.match(WAITLIST_ANCHOR_HREF)).toHaveLength(2);
+    });
 });

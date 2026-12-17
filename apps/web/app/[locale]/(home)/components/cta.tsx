@@ -5,11 +5,14 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { env } from "@/env";
 import { pageContainer } from "@/shared/lib/layout";
+import { isPrelaunchMode, WAITLIST_ANCHOR_ID } from "@/shared/lib/prelaunch";
 import { resolveSignUpHref } from "@/shared/lib/pricingCta";
 
 export const CTA = async ({ locale }: { readonly locale: Locale }) => {
     const dictionary = await getTranslations(locale);
     const ctaCopy = dictionary.apps.web.pages.cta;
+    const prelaunch = isPrelaunchMode();
+    const prelaunchCopy = dictionary.apps.web.pages.waitlist.cta;
 
     return (
         <section aria-labelledby="cta-title" className="pb-20 lg:pb-28">
@@ -20,21 +23,29 @@ export const CTA = async ({ locale }: { readonly locale: Locale }) => {
                             className="max-w-[24ch] font-semibold text-3xl tracking-tight md:text-4xl"
                             id="cta-title"
                         >
-                            {ctaCopy.title}
+                            {prelaunch ? prelaunchCopy.title : ctaCopy.title}
                         </h2>
                         <p className="max-w-[52ch] text-muted-foreground leading-relaxed">
-                            {ctaCopy.description}
+                            {prelaunch
+                                ? prelaunchCopy.description
+                                : ctaCopy.description}
                         </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-3">
                         <Link
                             className={buttonVariants({ size: "lg" })}
-                            href={resolveSignUpHref({
-                                appUrl: env.NEXT_PUBLIC_APP_URL,
-                                locale,
-                            })}
+                            href={
+                                prelaunch
+                                    ? `#${WAITLIST_ANCHOR_ID}`
+                                    : resolveSignUpHref({
+                                          appUrl: env.NEXT_PUBLIC_APP_URL,
+                                          locale,
+                                      })
+                            }
                         >
-                            {ctaCopy.secondaryCta}
+                            {prelaunch
+                                ? prelaunchCopy.button
+                                : ctaCopy.secondaryCta}
                             <ArrowRight aria-hidden="true" />
                         </Link>
                         <Link
