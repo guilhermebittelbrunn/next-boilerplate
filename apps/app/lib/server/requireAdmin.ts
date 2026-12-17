@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { AppSessionUser } from "@/lib/server/authSession";
 import { getAppSessionUser } from "@/lib/server/authSession";
+import { commonHomePath } from "@/shared/lib/localePath";
 
 export type { AppSessionUser } from "@/lib/server/authSession";
 
@@ -15,7 +16,7 @@ export async function requireAdmin(locale: string): Promise<AppSessionUser> {
         redirect(`/${locale}/sign-in`);
     }
     if (user.type !== "admin") {
-        redirect(`/${locale}`);
+        redirect(commonHomePath(locale));
     }
     return user;
 }

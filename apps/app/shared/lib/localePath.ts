@@ -1,4 +1,5 @@
 import { locales } from "@repo/internationalization/utils";
+import { commonHomeSuffix } from "@repo/next-config/app-layout";
 
 /**
  * Prefixes an app path with `/${locale}` when it is not already locale-prefixed.
@@ -13,7 +14,18 @@ export function withLocalePath(locale: string, path: string): string {
         return normalized;
     }
     if (normalized === "/") {
-        return `/${locale}`;
+        return `/${locale}${commonHomeSuffix()}`;
     }
     return `/${locale}${normalized}`;
+}
+
+/** The common panel home: `/{locale}` in the `split` layout, `/{locale}/dashboard` in `single`. */
+export const commonHomePath = (locale: string): string =>
+    withLocalePath(locale, "/");
+
+/** True for the common home of any locale in the current layout, trailing slash tolerated. */
+export function isCommonHomePath(path: string): boolean {
+    const trimmed =
+        path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+    return locales.some((locale) => trimmed === commonHomePath(locale));
 }
