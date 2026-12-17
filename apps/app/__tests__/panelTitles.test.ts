@@ -19,7 +19,7 @@ const PANEL_AREAS = [
         prefix: ["admin"],
     },
 ];
-const AREA_HOME_ROUTES = new Set(["/", "/admin"]);
+const AREA_HOME_ROUTES = new Set(["/", "/dashboard", "/admin"]);
 
 type PanelPageFolder = { route: string; dir: string };
 
