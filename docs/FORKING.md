@@ -73,11 +73,37 @@ Um arquivo da versão 1 é migrado ao abrir e gravado na versão atual sem perde
 contra o mesmo schema.
 
 Na etapa Revisar, "Copiar prompt de design" leva o prompt para o Claude Design. Quando as telas voltarem,
-arraste cada uma para o quadro dela na etapa Telas. Depois rode **`/kickoff`** no Claude Code: ele pergunta o
-que ficou faltando e gera as specs do MVP em `specs/features/`, já na ordem de dependência. A partir daí o
-fluxo é o de sempre (`/analyze`, ou `/cycle`).
+arraste cada uma para o quadro dela na etapa Telas. Depois rode **`/kickoff`** (com ou sem dossiê) no Claude
+Code: ele pergunta o que ficou faltando e gera as specs do MVP em `specs/features/`, já na ordem de
+dependência. A partir daí o fluxo é o de sempre (`/analyze`, ou `/cycle`).
 
 `pnpm kickoff:render` regenera os `.md` sem abrir o navegador. O formulário escuta só em `127.0.0.1`.
+
+### Duas entradas: do zero ou com dossiê
+
+- **Do zero.** `pnpm kickoff`, preencher, salvar, `/kickoff`.
+- **Com dossiê.** A ideia foi validada antes do fork e chega com os arquivos abaixo. Copie para o fork e rode
+  `/kickoff`: ele reconhece o dossiê, não pergunta o que já está respondido, não sugere de novo as skills
+  `founder-*` que já rodaram e oferece versionar `founder/`.
+
+```
+<raiz do fork>/
+  docs/product/
+    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v2)
+    PRODUCT.md, DOMAIN.md, SCREENS.md, DESIGN-PROMPT.md   ← gerados (pnpm kickoff:render)
+    screens/             ← design por tela (PNG, JPG, WebP, HTML)
+    research/            ← opcional; pesquisa do produto em .md, nome livre
+  founder/               ← opcional; saída das skills founder-*
+```
+
+Há dossiê quando o `kickoff.json` existe e há pelo menos um arquivo em `docs/product/research/` ou em `founder/`.
+Sem o `kickoff.json`, o `/kickoff` oferece o formulário primeiro. Em `research/`, cada afirmação com URL e um
+`collected: AAAA-MM-DD` no frontmatter vira evidência citável; sem fonte, a spec marca a afirmação como "não
+confirmado".
+
+Os nomes `docs/product/research/` e `founder/` são contrato com quem gera o dossiê fora deste repositório: mudar
+um deles aqui quebra a importação lá. `founder/numbers.json` e `founder/cfo.md` têm custo e margem do negócio;
+versione `founder/` só em repositório privado.
 
 ## 1. Criar o repositório do produto
 
