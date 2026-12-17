@@ -1,4 +1,8 @@
-import type { AccountDTO, UserPreferences } from "@repo/sdk/src/types";
+import type {
+    AccountDTO,
+    ResolvedUserPreferences,
+    UserPreferences,
+} from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { isAbsoluteHttpUrl } from "./entity-photo";
 import {
@@ -7,12 +11,17 @@ import {
     signReadUrl,
 } from "./storage";
 
-const DEFAULT_PREFERENCES: UserPreferences = {
+const DEFAULT_PREFERENCES: ResolvedUserPreferences = {
     theme: "system",
     locale: "pt-br",
+    reengagementEmails: true,
 };
 
-export function resolvePreferences(raw: unknown): UserPreferences {
+/**
+ * An absent `reengagementEmails` reads as subscribed: every reminder carries an unsubscribe
+ * link. A fork that chooses consent as its legal basis flips this to `=== true`.
+ */
+export function resolvePreferences(raw: unknown): ResolvedUserPreferences {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
         return { ...DEFAULT_PREFERENCES };
     }
@@ -20,6 +29,7 @@ export function resolvePreferences(raw: unknown): UserPreferences {
     return {
         theme: stored.theme ?? DEFAULT_PREFERENCES.theme,
         locale: stored.locale ?? DEFAULT_PREFERENCES.locale,
+        reengagementEmails: stored.reengagementEmails !== false,
     };
 }
 
@@ -53,7 +63,7 @@ async function resolveAvatarUrl(avatar: string | null): Promise<string | null> {
  */
 export async function withAvatarUrl(
     merged: Record<string, unknown>
-): Promise<Omit<AccountDTO, "planAccess">> {
+): Promise<Omit<AccountDTO, "planAccess" | "reengagementEmailsAvailable">> {
     const avatar =
         typeof merged.avatar === "string" && merged.avatar
             ? merged.avatar
@@ -62,7 +72,10 @@ export async function withAvatarUrl(
         typeof merged.phone === "string" && merged.phone ? merged.phone : null;
 
     return {
-        ...(merged as unknown as Omit<AccountDTO, "planAccess">),
+        ...(merged as unknown as Omit<
+            AccountDTO,
+            "planAccess" | "reengagementEmailsAvailable"
+        >),
         phone,
         avatar,
         avatarUrl: await resolveAvatarUrl(avatar),

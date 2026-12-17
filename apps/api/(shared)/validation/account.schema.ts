@@ -22,6 +22,7 @@ const preferencesSchema = z
     .object({
         theme: themeSchema,
         locale: localeSchema,
+        reengagementEmails: z.boolean(),
     })
     .strict()
     .partial();

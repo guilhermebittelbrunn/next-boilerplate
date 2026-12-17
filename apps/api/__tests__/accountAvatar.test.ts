@@ -59,6 +59,7 @@ describe("withAvatarUrl", () => {
         expect(account.preferences).toEqual({
             theme: "system",
             locale: "pt-br",
+            reengagementEmails: true,
         });
         expect(account.avatar).toBeNull();
         expect(account.avatarUrl).toBeNull();
@@ -77,7 +78,11 @@ describe("withAvatarUrl", () => {
 
         expect(account.avatar).toBe(OWN_OBJECT);
         expect(account.avatarUrl).toBeNull();
-        expect(account.preferences).toEqual({ theme: "dark", locale: "pt-br" });
+        expect(account.preferences).toEqual({
+            theme: "dark",
+            locale: "pt-br",
+            reengagementEmails: true,
+        });
         expect(signReadUrlMock).not.toHaveBeenCalled();
     });
 
