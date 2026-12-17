@@ -25,7 +25,9 @@ const {
     purgeVerificationCodeMock,
     purgeSecondFactorMock,
     purgePurchasesMock,
+    purgeUnsubscribeTokensMock,
 } = vi.hoisted(() => ({
+    purgeUnsubscribeTokensMock: vi.fn(),
     purgePurchasesMock: vi.fn(),
     isStorageConfiguredMock: vi.fn(),
     deleteObjectsByPrefixMock: vi.fn(),
@@ -165,6 +167,15 @@ vi.mock("@/(shared)/repositories/purchase.repository", () => ({
         purgeAllByUserId: (...args: unknown[]) => {
             calls.push("purchases");
             return purgePurchasesMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/email-unsubscribe-token.repository", () => ({
+    emailUnsubscribeTokenRepository: {
+        purgeByUserId: (...args: unknown[]) => {
+            calls.push("unsubscribeTokens");
+            return purgeUnsubscribeTokensMock(...args);
         },
     },
 }));
@@ -342,12 +353,20 @@ describe("runAccountErasure", () => {
             "sessions",
             "notifications",
             "purchases",
+            "unsubscribeTokens",
             "profile",
             "verificationCode",
             "secondFactor",
             "revokeSessions",
             "authAccount",
         ]);
+    });
+
+    it("apaga os links de descadastro do titular pelo id do perfil, junto do perfil", async () => {
+        const report = await runAccountErasure(INPUT);
+
+        expect(purgeUnsubscribeTokensMock).toHaveBeenCalledWith("profile-1");
+        expect(statusOf(report, "profile")?.status).toBe("done");
     });
 
     it("apaga o desafio do código de confirmação pelo uid, junto da conta de Auth", async () => {
