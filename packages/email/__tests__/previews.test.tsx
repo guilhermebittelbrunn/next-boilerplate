@@ -8,6 +8,7 @@ import {
     actionLinkPreviewData,
     contactPreviewData,
     emailChangeNoticePreviewData,
+    reengagementPreviewData,
     verificationCodePreviewData,
     waitlistConfirmationPreviewData,
     welcomePreviewData,
@@ -21,12 +22,15 @@ import ContactEmailEn from "../templates/previews/contact.en";
 import ContactEmailEs from "../templates/previews/contact.es";
 import EmailChangeNoticeEmailEn from "../templates/previews/email-change-notice.en";
 import EmailChangeNoticeEmailEs from "../templates/previews/email-change-notice.es";
+import ReengagementEmailEn from "../templates/previews/reengagement.en";
+import ReengagementEmailEs from "../templates/previews/reengagement.es";
 import VerificationCodeEmailEn from "../templates/previews/verification-code.en";
 import VerificationCodeEmailEs from "../templates/previews/verification-code.es";
 import WaitlistConfirmationEmailEn from "../templates/previews/waitlist-confirmation.en";
 import WaitlistConfirmationEmailEs from "../templates/previews/waitlist-confirmation.es";
 import WelcomeEmailEn from "../templates/previews/welcome.en";
 import WelcomeEmailEs from "../templates/previews/welcome.es";
+import ReengagementEmail from "../templates/reengagement";
 import VerificationCodeEmail from "../templates/verification-code";
 import WaitlistConfirmationEmail from "../templates/waitlist-confirmation";
 import WelcomeEmail from "../templates/welcome";
@@ -46,6 +50,8 @@ const distinctiveCopy = {
         emailCopy(locale).verificationCode.body,
     "waitlist-confirmation": (locale: Locale) =>
         emailCopy(locale).waitlistConfirmation.leaveNote,
+    reengagement: (locale: Locale) =>
+        emailCopy(locale).reengagement.unsubscribeNote,
 };
 
 type PreviewEntry = {
@@ -55,6 +61,27 @@ type PreviewEntry = {
 };
 
 const previews: PreviewEntry[] = [
+    {
+        template: "reengagement",
+        locale: "pt-br",
+        html: () =>
+            render(
+                <ReengagementEmail
+                    data={reengagementPreviewData}
+                    locale="pt-br"
+                />
+            ),
+    },
+    {
+        template: "reengagement",
+        locale: "en",
+        html: () => render(<ReengagementEmailEn />),
+    },
+    {
+        template: "reengagement",
+        locale: "es",
+        html: () => render(<ReengagementEmailEs />),
+    },
     {
         template: "waitlist-confirmation",
         locale: "pt-br",

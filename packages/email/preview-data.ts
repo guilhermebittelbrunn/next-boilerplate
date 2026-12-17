@@ -1,6 +1,7 @@
 import type { ActionLinkData } from "./templates/action-link";
 import type { ContactData } from "./templates/contact";
 import type { EmailChangeNoticeData } from "./templates/email-change-notice";
+import type { ReengagementData } from "./templates/reengagement";
 import type { VerificationCodeData } from "./templates/verification-code";
 import type { WaitlistConfirmationData } from "./templates/waitlist-confirmation";
 import type { WelcomeData } from "./templates/welcome";
@@ -35,4 +36,11 @@ export const verificationCodePreviewData: VerificationCodeData = {
 
 export const waitlistConfirmationPreviewData: WaitlistConfirmationData = {
     leaveUrl: "https://example.com/pt-br/waitlist/leave?token=example-token",
+};
+
+export const reengagementPreviewData: ReengagementData = {
+    name: "Jane Smith",
+    appUrl: "https://app.example.com/pt-br",
+    unsubscribeUrl:
+        "https://example.com/pt-br/email-preferences/unsubscribe?token=example-token",
 };
