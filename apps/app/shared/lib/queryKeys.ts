@@ -51,6 +51,7 @@ export const queryKeys = {
         all: ["entities"] as const,
         list: () => [...queryKeys.entities.all, "list"] as const,
         summary: () => [...queryKeys.entities.all, "summary"] as const,
+        usage: () => [...queryKeys.entities.all, "usage"] as const,
         detail: (id: string) =>
             [...queryKeys.entities.all, "detail", id] as const,
     },
