@@ -38,6 +38,7 @@ tag é sempre manual.
 - E-mails de boas-vindas e de reengajamento, com descadastro, e os avisos de cobrança da Stripe ligados ([`lifecycle-emails`](docs/features/lifecycle-emails/spec.md))
 - Créditos por uso, com compra de pacote, débito atômico na API e extrato ([`usage-credits`](docs/features/usage-credits/spec.md))
 - Modo de uso com um domínio só (flag split/single) ([`app-layout-single-domain`](docs/features/app-layout-single-domain/spec.md))
+- Área logada com cabeçalho de site no modo single ([`single-layout-top-navigation`](docs/features/single-layout-top-navigation/spec.md))
 
 ### Corrigido
 

@@ -88,7 +88,7 @@ que nunca existiu, e o achado está estacionado no registro de auditoria desde 2
 ### Fora do corte
 
 - Cabeçalho da área logada no lugar da barra lateral em `single`: é
-  [`single-layout-top-navigation`](../../../specs/features/single-layout-top-navigation.md).
+  [`single-layout-top-navigation`](../single-layout-top-navigation/spec.md).
 - Landing que mostra a sessão e os links de volta ao site: é
   [`landing-session-awareness`](../../../specs/features/landing-session-awareness.md).
 - Um deploy só. Cada zona continua com o próprio projeto na Vercel; fundir os apps foi descartado nesta decisão.
