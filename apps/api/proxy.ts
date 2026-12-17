@@ -64,6 +64,10 @@ const securityOptions = buildApiOptions();
  * inbox, billed by the provider. The visitor's browser calls it, so the address counted
  * is the visitor's.
  *
+ * `/waitlist` is public too, and every new address costs one confirmation email. Only its
+ * POST counts. `/waitlist/leave` is public and consumes a token. Without `ARCJET_KEY` the
+ * honeypot field and the one-document-per-address id are all that is left.
+ *
  * Organization invitations: `/organization/invitations` sends an email on every accepted
  * POST and counts only the POST, since the owner's table reads it after every change.
  * `/invitations/preview` is public and answers whether a token is live, `/invitations/accept`
@@ -103,6 +107,8 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/account/second-factor/disable",
     "/account/second-factor/recovery-codes",
     "/contact",
+    "/waitlist",
+    "/waitlist/leave",
     "/organization/invitations",
     "/invitations/preview",
     "/invitations/accept",
@@ -115,6 +121,7 @@ const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/organization/invitations", ["POST"]],
     ["/auth/email-verification/code", ["POST"]],
     ["/auth/sign-in/provider", ["POST"]],
+    ["/waitlist", ["POST"]],
 ]);
 
 /** Stripe retries from a handful of addresses; a 429 here is a lost event. */
