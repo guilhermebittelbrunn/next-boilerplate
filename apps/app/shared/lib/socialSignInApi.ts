@@ -88,7 +88,10 @@ async function exchangeForApiSession(
         throw sessionNotEstablishedError();
     }
 
-    const { user } = await apiClient.authApi.signInWithProvider({ idToken });
+    const { user } = await apiClient.authApi.signInWithProvider({
+        idToken,
+        locale: getDictionary().locale,
+    });
 
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const sessionRes = await fetch(`${origin}/api/auth/session`, {
