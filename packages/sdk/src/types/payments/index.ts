@@ -2,4 +2,5 @@
 export * from "./checkout-payment";
 export * from "./payments";
 export * from "./plan-access";
+export * from "./plan-limit";
 export * from "./purchase";
