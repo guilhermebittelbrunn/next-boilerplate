@@ -1066,6 +1066,29 @@ Nenhuma regra nova do Firestore: a coleção `emailUnsubscribeToken` fica fechad
 ⛔ O envio real do boas-vindas e do lembrete para uma caixa de entrada e o disparo pela Vercel ainda não rodaram em
 nenhum ambiente.
 
+### 24. Créditos por uso — só se o fork vende pacote de créditos
+
+Numerado depois dos demais pelo mesmo motivo do item 12. Sem produto com a metadata `credits` na Stripe, a aba de
+cobrança fica como antes e `GET /payments/credits` responde saldo 0. Com `ENTITY_CREDIT_COST` vazia, criar `entity`
+não debita nada. Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Créditos por uso".
+
+- [ ] Item 12 (Stripe) pronto, com os eventos da compra avulsa assinados no webhook (`checkout.session.completed`,
+      `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`).
+      Nenhum evento novo.
+- [ ] Produto com preço One-off e Metadata `credits` = inteiro de 1 a 1 000 000 no Dashboard. Valor que não é
+      inteiro tira o produto do catálogo em vez de vendê-lo como compra comum.
+- [ ] Índice composto `creditEntry (userId ASC, createdAt DESC)` publicado
+      (`npx -y firebase-tools@latest deploy --only firestore:indexes`). Sem ele, o extrato responde
+      `503 PAGINATION_INDEX_MISSING` e a seção mostra o erro; o saldo continua aparecendo. O emulador não cobra o
+      índice, então nenhum teste local pega a falta.
+- [ ] Termos de uso com a regra de reembolso e de validade dos créditos. O core não expira crédito, e o estorno
+      total pode deixar o saldo negativo. Se o enquadramento de crédito pré-pago de uso interno pede algo além disso
+      na regulação brasileira, não foi confirmado.
+
+Nenhuma regra nova do Firestore: `creditBalance` e `creditEntry` ficam fechadas ao cliente pela negação padrão.
+⛔ Compra real de pacote, reentrega de evento e estorno pelo Dashboard ainda não rodaram contra uma conta Stripe de
+teste; o que roda hoje é o emulador do Firestore.
+
 ---
 
 ## ⚠️ Fortemente recomendados

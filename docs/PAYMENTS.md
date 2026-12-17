@@ -432,7 +432,8 @@ Fork sem preço avulso e conta sem compra veem a aba exatamente como antes: a se
 - **Checkout:** `POST /payments/purchases` com `{ priceId, locale? }`. Assinatura viva não impede. Recusa
   pagamento assíncrono pendente (409 `PAYMENTS_CHECKOUT_PAYMENT_PENDING`, o mesmo slot da assinatura), preço
   inexistente, recorrente, inativo, de valor livre ou de produto arquivado (404 `PAYMENTS_PRODUCT_NOT_FOUND`) e produto já
-  comprado e não estornado (409 `PAYMENTS_PURCHASE_ALREADY_OWNED`). Os recursos que a compra libera são as
+  comprado e não estornado (409 `PAYMENTS_PURCHASE_ALREADY_OWNED`; pacote de créditos fica fora dessa
+  recusa, ver "Créditos por uso"). Os recursos que a compra libera são as
   Features ligadas ao produto no Dashboard (`products.listFeatures`), lidas aqui e congeladas nos metadados
   da sessão (`purchasePriceId`, `purchaseProductId`, `purchaseProductName`, `purchaseFeatures`). Se a lista
   passar de 500 caracteres, o limite da Stripe por valor de metadado, a rota responde 503
@@ -551,6 +552,76 @@ direto recebe a recusa da API traduzida no toast.
 para `entity`, e assinatura viva remove o teto. Vazia ou malformada, nada muda. O fork que quer freemium de
 verdade declara os próprios tetos em `planLimits()` em vez de usar a variável.
 
+## Créditos por uso
+
+Um produto avulso com a metadata `credits=<inteiro>` no Dashboard da Stripe vira **pacote de créditos**. A
+pessoa compra quantas vezes quiser; cada pagamento confirmado soma os créditos a um saldo, e a API desconta
+desse saldo quando a ação custa crédito. O saldo é da pessoa (`ctx.subjectProfile.id`), não da organização.
+
+**Marcar o pacote.** No produto, Metadata → `credits` = um inteiro de 1 a 1 000 000. Vazio ou ausente, o
+produto continua sendo compra avulsa comum. Qualquer outro valor (`abc`, `0`, `1.5`) tira o produto do
+catálogo e a compra dele responde 404 `PAYMENTS_PRODUCT_NOT_FOUND`: um erro de digitação venderia acesso
+vitalício no lugar de créditos. A rota de compra congela o número na sessão (`purchaseCredits`) e a compra
+grava `credits`. Pacote não entra em `purchaseAccess.productIds`, então a recusa
+`PAYMENTS_PURCHASE_ALREADY_OWNED` não vale para ele. As Features ligadas ao produto continuam liberadas
+como numa compra comum.
+
+**Dados.** `creditBalance/{profileId}` guarda `balance`; sem documento, o saldo é 0. `creditEntry` é o
+extrato, um lançamento por movimento, sempre gravado na mesma transação que muda o saldo:
+
+| Movimento | `kind` | Id | Quando |
+|-----------|--------|----|--------|
+| Compra paga | `purchase` (+) | `purchase_<sessionId>` | compra sai de ausente ou `pending` para `paid` |
+| Estorno total | `refund` (−) | `refund_<sessionId>` | compra sai de `paid` para `refunded`; o saldo pode ficar negativo |
+| Uso | `debit` (−) | automático | `chargeCredits` com saldo suficiente |
+| Devolução de uso | `reversal` (+) | `reversal_<debitId>` | a ação que debitou não aconteceu |
+
+O crédito da compra mora dentro da transação de `purchaseRepository.applyTransition`, que já decide pela
+máquina de estados da compra. Por isso a reentrega do webhook, a confirmação na volta do checkout e duas
+chegadas simultâneas somam uma vez só. Estorno antes do pagamento (marcador em `purchaseRefund`) nunca
+credita. Estorno parcial continua só registrado e não mexe no saldo.
+
+**Cobrar uma ação.** Na rota, depois da validação e do guard:
+
+```ts
+const charged = await chargeCredits(
+    ctx.subjectProfile.id,
+    creditChargeOf(COST, "reportExport"),
+    () => callPaidProvider(input) // devolve null quando a ação não aconteceu
+);
+if (!charged.ok) {
+    return insufficientCredits(); // 402 CREDITS_INSUFFICIENT
+}
+```
+
+`chargeCredits` debita antes e devolve o débito se a ação lançar erro ou responder `null`. É o desenho que
+serve a uma chamada externa paga, que não cabe numa transação do Firestore, e nunca deixa gastar além do
+saldo: a comparação acontece dentro da transação do débito. `creditChargeOf` responde `null` (nada é
+cobrado) com a cobrança desligada ou sem custo. O motivo (`reportExport`) é uma chave estável; o app traduz
+as conhecidas em `billing.credits.reasons` e mostra "Uso" para as outras. Saldo negativo recusa qualquer
+débito até um pacote novo cobrir a diferença.
+
+**Leitura.** `GET /payments/credits` devolve `{ balance }` e `GET /payments/credits/entries` o extrato
+paginado (`limit`, `cursor`), do mais novo para o mais antigo. As duas usam `requireCommonPanelApi`, leem só
+o Firestore e respondem com a cobrança desligada também. Personificando, o admin lê o saldo e o extrato do
+sujeito e não compra. O extrato precisa do índice composto `creditEntry (userId ASC, createdAt DESC)` de
+`firestore.indexes.json`; sem ele, a rota responde 503 `PAGINATION_INDEX_MISSING` e a seção mostra o erro
+com "Tentar de novo".
+
+**Na tela.** A aba de cobrança ganha a seção "Créditos" acima das compras únicas: saldo, pacotes à venda e
+extrato. A seção não é montada sem pacote à venda, com saldo 0 e extrato vazio, e os pacotes não aparecem na
+grade de compras únicas. O histórico de compras continua listando cada pacote comprado, como recibo.
+
+**Demonstração.** `ENTITY_CREDIT_COST`, só na `apps/api`: um inteiro a partir de 1 é debitado a cada
+`entity` criada, com o motivo `entityCreate`. Vazia ou malformada, nada muda. A ordem das recusas é
+validação, plano exigido, saldo, teto do plano; quem bate no teto com saldo tem o débito devolvido e recebe
+403 `PLAN_LIMIT_REACHED`, e o extrato mostra o par débito e devolução. Restaurar uma `entity` não debita.
+
+**Limites.** Todo débito de uma pessoa disputa o mesmo documento de saldo. O Firestore sustenta cerca de
+uma escrita por segundo por documento de forma contínua, e a transação do Admin SDK tenta de novo em
+contenção; rajadas maiores ficam mais lentas. Acima disso o fork precisa fatiar o saldo. Termos de
+reembolso e validade dos créditos são decisão do fork: o core não expira crédito.
+
 ## Exclusão e exportação de conta
 
 - O passo `billing` do expurgo roda **primeiro**. Com assinatura viva ou `incomplete`, cancela na Stripe
@@ -571,11 +642,13 @@ verdade declara os próprios tetos em `planLimits()` em vez de usar a variável.
   `account.stripeCustomerId`, com `null`
   quando não existem. `planAccess` fica fora: descreve o ambiente, não um dado do titular. Quem tem compra
   avulsa recebe também `account.purchaseAccess` e a seção `purchases` (`items`, `truncated`); sem compra, o
-  arquivo é o mesmo de antes.
+  arquivo é o mesmo de antes. Quem tem saldo diferente de 0 ou algum lançamento de crédito recebe a seção
+  `credits` (`balance`, `entries`).
 - O expurgo ganha o passo `purchases`, depois de `notifications` e antes de `profile`, que apaga as compras
   do titular sem chamar a Stripe: compra paga não tem nada a cancelar e o comprovante fica na Stripe. Um
   Boleto de compra que compense depois do expurgo não acha perfil (`webhook-profile-not-found`): o dinheiro
   entra sem acesso e o reembolso é manual, pelo painel.
+- O passo `credits`, logo depois de `purchases`, apaga o extrato e o documento de saldo do titular.
 
 ## Troca de e-mail do titular
 
@@ -664,10 +737,12 @@ das faturas. Para um fork em validação, leia ali.
 Teste grátis sem cartão, aviso próprio antes do fim do teste, cupom aplicado automaticamente por link ou
 campanha, downgrade proporcional, reembolso e faturas em UI própria; MRR, churn e receita líquida de
 reembolso no resumo do admin; importar faturas anteriores ao cadastro de `invoice.paid`; bloquear acesso em
-`past_due`, `unpaid` ou `paused`; cotas por período, metering e créditos; teto lido da metadata da Stripe;
+`past_due`, `unpaid` ou `paused`; cotas por período e metering; créditos mensais da assinatura e recarga na
+renovação, expiração de crédito, crédito concedido pelo admin, saldo por organização e Stripe Meters; teto
+lido da metadata da Stripe;
 comparação de limites na `/pricing`; assento por membro; tela de administração de
 recursos por plano; cobrança por organização; nome e descrição de plano traduzidos (vêm da
-Stripe num idioma só). Na compra avulsa: créditos, carrinho com vários itens, compra sem conta, cupom,
+Stripe num idioma só). Na compra avulsa: quantidade escolhida no checkout, carrinho com vários itens, compra sem conta, cupom,
 reembolso pela UI, receita avulsa na home do admin (a contagem de compras pagas aparece no cartão de
 conversão; o valor não), estorno parcial e disputa (só registram), Payment Links
 criados no Dashboard e produto avulso na landing.
