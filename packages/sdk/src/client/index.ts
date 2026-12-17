@@ -12,6 +12,7 @@ import NotificationActions from "../actions/notification/action";
 import OrganizationActions from "../actions/organization/action";
 import PaymentsActions from "../actions/payments/action";
 import UserActions from "../actions/user/user/action";
+import WaitlistActions from "../actions/waitlist/action";
 import BaseClient, { type Config } from "./base";
 
 export class Client extends BaseClient {
@@ -26,6 +27,7 @@ export class Client extends BaseClient {
     contact!: ContactActions;
     notification!: NotificationActions;
     organization!: OrganizationActions;
+    waitlist!: WaitlistActions;
 
     constructor(config: Config) {
         super(config);
@@ -40,6 +42,7 @@ export class Client extends BaseClient {
         this.contact = new ContactActions(this);
         this.notification = new NotificationActions(this);
         this.organization = new OrganizationActions(this);
+        this.waitlist = new WaitlistActions(this);
     }
 
     get isAdminContext(): boolean {

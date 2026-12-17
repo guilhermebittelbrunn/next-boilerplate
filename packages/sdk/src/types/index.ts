@@ -9,3 +9,4 @@ export * from "./organization";
 export * from "./pagination";
 export * from "./payments";
 export * from "./user";
+export * from "./waitlist";
