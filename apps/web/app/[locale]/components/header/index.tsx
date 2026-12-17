@@ -24,6 +24,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { env } from "@/env";
+import { ZoneLink } from "@/shared/components/ZoneLink";
 import { MAIN_CONTENT_ID, pageContainer } from "@/shared/lib/layout";
 import { isPrelaunchMode, waitlistHref } from "@/shared/lib/prelaunch";
 import { resolveSignUpHref } from "@/shared/lib/pricingCta";
@@ -217,7 +218,7 @@ export const Header = () => {
                         <ModeToggle />
                     </div>
                     <div className="flex flex-row items-center gap-2">
-                        <Link
+                        <ZoneLink
                             className={cn(
                                 buttonVariants({
                                     variant: "ghost",
@@ -228,8 +229,8 @@ export const Header = () => {
                             href={`/${locale}/sign-in`}
                         >
                             {headerCopy.signIn}
-                        </Link>
-                        <Link
+                        </ZoneLink>
+                        <ZoneLink
                             className={buttonVariants({
                                 size: "sm",
                             })}
@@ -238,7 +239,7 @@ export const Header = () => {
                             {prelaunch
                                 ? headerCopy.joinWaitlist
                                 : headerCopy.signUp}
-                        </Link>
+                        </ZoneLink>
                     </div>
                 </div>
 
@@ -291,7 +292,7 @@ export const Header = () => {
                                         {item.title}
                                     </Link>
                                 ))}
-                                <Link
+                                <ZoneLink
                                     className={cn(
                                         buttonVariants({
                                             variant: "outline",
@@ -304,7 +305,7 @@ export const Header = () => {
                                     )}
                                 >
                                     {headerCopy.signIn}
-                                </Link>
+                                </ZoneLink>
                                 <div className="mt-3 flex items-center gap-1 md:hidden">
                                     <LanguageSwitcher />
                                     <ModeToggle />

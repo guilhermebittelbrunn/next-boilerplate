@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     resolvePanelHomeHref,
     resolvePlanCtaHref,
@@ -89,5 +89,59 @@ describe("resolvePanelHomeHref", () => {
         expect(
             resolvePanelHomeHref({ appUrl: undefined, locale: "pt-br" })
         ).toBeNull();
+    });
+});
+
+describe("CTAs no layout single", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    const single = () => vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+
+    it("o CTA de plano com assinatura é relativo e preserva o redirect para a cobrança", () => {
+        single();
+        const href = resolvePlanCtaHref({
+            appUrl: "https://app.example.com",
+            locale: "en",
+            subscriptionMode: true,
+            priceId: "price_pro",
+        });
+
+        expect(href).toBe(
+            "/en/sign-up?redirect=%2Fen%2Faccount%3Ftab%3Dbilling%26plan%3Dprice_pro"
+        );
+    });
+
+    it("o CTA de plano sem assinatura vai ao cadastro relativo", () => {
+        single();
+
+        expect(
+            resolvePlanCtaHref({
+                appUrl: "https://app.example.com",
+                locale: "es",
+                subscriptionMode: false,
+                priceId: "price_pro",
+            })
+        ).toBe("/es/sign-up");
+    });
+
+    it("criar conta é relativo mesmo com a URL do app configurada", () => {
+        single();
+
+        expect(
+            resolveSignUpHref({
+                appUrl: "https://app.example.com",
+                locale: "pt-br",
+            })
+        ).toBe("/pt-br/sign-up");
+    });
+
+    it("a home do painel é /{locale}/dashboard, mesmo sem a URL do app", () => {
+        single();
+
+        expect(resolvePanelHomeHref({ appUrl: undefined, locale: "en" })).toBe(
+            "/en/dashboard"
+        );
     });
 });

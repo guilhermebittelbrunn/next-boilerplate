@@ -4,6 +4,7 @@ import type { Locale } from "@repo/internationalization/utils";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { env } from "@/env";
+import { ZoneLink } from "@/shared/components/ZoneLink";
 import { pageContainer } from "@/shared/lib/layout";
 import { isPrelaunchMode, WAITLIST_ANCHOR_ID } from "@/shared/lib/prelaunch";
 import { resolveSignUpHref } from "@/shared/lib/pricingCta";
@@ -32,7 +33,7 @@ export const CTA = async ({ locale }: { readonly locale: Locale }) => {
                         </p>
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center gap-3">
-                        <Link
+                        <ZoneLink
                             className={buttonVariants({ size: "lg" })}
                             href={
                                 prelaunch
@@ -47,7 +48,7 @@ export const CTA = async ({ locale }: { readonly locale: Locale }) => {
                                 ? prelaunchCopy.button
                                 : ctaCopy.secondaryCta}
                             <ArrowRight aria-hidden="true" />
-                        </Link>
+                        </ZoneLink>
                         <Link
                             className={buttonVariants({
                                 size: "lg",
