@@ -51,7 +51,7 @@ Antes de configurar serviços, descreva o produto. O kickoff tem uma parte visua
 pnpm kickoff          # abre http://localhost:3010
 ```
 
-O formulário tem seis etapas: Produto, Recursos e regras, Domínio, Telas, Marca e Revisar. No Domínio, cada
+O formulário tem sete etapas: Produto, Mercado e preço, Recursos e regras, Domínio, Telas, Marca e Revisar. No Domínio, cada
 entidade pede só o nome e o papel no sistema; campos, tipos e relações são opcionais, e o `/kickoff` os propõe. Ao lado de cada
 uma há uma pré-visualização que muda enquanto você digita: o diagrama das entidades e relações, a galeria de
 telas e a paleta aplicada nos temas claro e escuro. O Salvar (ou `⌘S`) grava em `docs/product/`:
@@ -59,11 +59,18 @@ telas e a paleta aplicada nos temas claro e escuro. O Salvar (ou `⌘S`) grava e
 | Arquivo | Conteúdo |
 |---------|----------|
 | `kickoff.json` | A fonte de tudo. Os `.md` abaixo são regenerados a partir dele a cada salvamento |
-| `PRODUCT.md` | Ideia, público, cobrança, recursos do core ligados, papéis e regras de negócio |
+| `PRODUCT.md` | Ideia, público, mercado e monetização (países, idiomas, planos, palavras-chave, veredito), recursos do core ligados, papéis e regras de negócio |
 | `DOMAIN.md` | Entidades, campos, relações (com diagrama mermaid) e fluxos |
 | `SCREENS.md` | Cada tela com rota, painel, objetivo, estados e o design anexado |
 | `DESIGN-PROMPT.md` | O prompt de estilização para o Claude Design, com as restrições do design system do repo |
 | `screens/` | O design de cada tela, arrastado para o quadro dela no formulário (PNG, JPG, WebP ou HTML) |
+
+O formato do `kickoff.json` é um contrato publicado em
+[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 2).
+Um arquivo da versão 1 é migrado ao abrir e gravado na versão atual sem perder campo. O formulário e o
+`pnpm kickoff:render` recusam arquivo fora do schema e dizem qual campo está errado
+(`monetization.plans.0.currency: valor fora da lista`). Quem gera o arquivo fora deste repositório valida
+contra o mesmo schema.
 
 Na etapa Revisar, "Copiar prompt de design" leva o prompt para o Claude Design. Quando as telas voltarem,
 arraste cada uma para o quadro dela na etapa Telas. Depois rode **`/kickoff`** no Claude Code: ele pergunta o

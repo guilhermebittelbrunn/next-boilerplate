@@ -298,11 +298,12 @@ o produto, e o `/kickoff` no Claude Code transforma o que foi salvo nas specs do
 pnpm kickoff        # abre http://localhost:3010
 ```
 
-O formulário tem seis etapas, cada uma com uma pré-visualização que muda enquanto você digita:
+O formulário tem sete etapas, cada uma com uma pré-visualização que muda enquanto você digita:
 
 | | Etapa | O que você preenche | O que aparece ao lado |
 |---|-------|---------------------|-----------------------|
-| 💡 | Produto | Nome, frase, problema, público, cobrança, métrica, o que fica fora do MVP | Como a landing apresentaria a ideia |
+| 💡 | Produto | Nome, frase, problema, público, métrica, o que fica fora do MVP | Como a landing apresentaria a ideia |
+| 💰 | Mercado e preço | Países, idiomas de lançamento e o padrão, modelos de cobrança, planos (preço, moeda, intervalo, o que libera), palavras-chave por idioma e o veredito da validação | Os planos com preço formatado, os modelos e o veredito |
 | 🧩 | Recursos e regras | Modo do produto, recursos do core ligados (assinaturas, organizações, upload…), papéis e regras de negócio | Os recursos ligados e as variáveis de ambiente que eles pedem |
 | 🗄️ | Domínio | O nome e o papel de cada entidade, em português. Campos, tipos e relações são opcionais: o `/kickoff` propõe e você confirma | O diagrama, com as entidades que um papel menciona já ligadas |
 | 🖼️ | Telas | Rota, painel, entidade, objetivo e estados de cada tela. "Sugerir a partir das entidades" cria as de lista e formulário | A galeria de telas: arraste o design (PNG, JPG, WebP ou HTML) para o quadro de cada uma |
@@ -313,8 +314,8 @@ O formulário tem seis etapas, cada uma com uma pré-visualização que muda enq
 
 | Arquivo | Conteúdo |
 |---------|----------|
-| `kickoff.json` | A fonte de tudo; os `.md` são regenerados a partir dele |
-| `PRODUCT.md` | Ideia, público, cobrança, recursos ligados, papéis e regras |
+| `kickoff.json` | A fonte de tudo; os `.md` são regenerados a partir dele. Formato em `scripts/kickoff/kickoff.schema.json` |
+| `PRODUCT.md` | Ideia, público, mercado e monetização, recursos ligados, papéis e regras |
 | `DOMAIN.md` | Entidades, campos, relações (diagrama mermaid) e fluxos |
 | `SCREENS.md` | Cada tela com rota, painel, objetivo, estados e o design anexado |
 | `DESIGN-PROMPT.md` | O prompt de estilização para o Claude Design, com as restrições do design system do repo |
