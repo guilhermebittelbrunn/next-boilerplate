@@ -42,6 +42,8 @@ const NON_INDEXABLE_PAGES: Record<
     "/sign-in": () => import("@/app/[locale]/sign-in/page"),
     "/sign-up": () => import("@/app/[locale]/sign-up/page"),
     "/waitlist/leave": () => import("@/app/[locale]/waitlist/leave/page"),
+    "/email-preferences/unsubscribe": () =>
+        import("@/app/[locale]/email-preferences/unsubscribe/page"),
 };
 
 /**
