@@ -1309,11 +1309,16 @@ no domínio de produção, e abri-la responde um PNG de 1200 × 630.
       `app` da Vercel, em produção
 - [ ] `sign_up` e `generate_lead` recebidos pelo menos uma vez e marcados como eventos principais (key
       events) na propriedade
+- [ ] Se o fork vende (modo `subscription` com a Stripe configurada): `begin_checkout` e `purchase`
+      recebidos, `purchase` marcado como evento principal (o GA4 costuma trazê-lo marcado; confira) e uma
+      compra de teste conferida no DebugView com `transaction_id`, `value` e `currency`
 - [ ] Eventos de conversão do próprio produto, se o fork criou algum, marcados da mesma forma
 
 O core já dispara os dois eventos, e só com o consentimento do visitante: `sign_up` (parâmetro `method`,
 `email` ou `google`) quando uma conta é criada pela app ou pela landing, e `generate_lead` quando a API aceita
-uma mensagem do formulário de contato. O que falta é do lado do Google. Sem marcar os eventos como
+uma mensagem do formulário de contato. Com a cobrança ligada, saem mais dois: `begin_checkout` quando a
+sessão de checkout da Stripe é criada e `purchase` quando a volta do checkout confirma o pagamento (detalhes
+em [`PAYMENTS.md`](PAYMENTS.md), "Métricas do funil"). O que falta é do lado do Google. Sem marcar os eventos como
 principais, o GA4 os guarda como eventos comuns, e os relatórios de conversão e as campanhas não os
 enxergam. É o passo 4 do item 3.8 da [etapa de entrega](delivery/03-product-quality.md).
 
@@ -1345,6 +1350,12 @@ como conversão.
 JSON.stringify(window.dataLayer.map((entry) => Array.from(entry)))
 // [..., ["event","sign_up",{"method":"email"}]]
 ```
+
+Para a compra, assine um plano com o cartão de teste `4242 4242 4242 4242` (exige `stripe listen` ou o
+webhook de staging) e leia a fila na página de volta, `/account?tab=billing&checkout=success`: deve haver um
+`["event","purchase",{"transaction_id":"cs_test_…","value":…,"currency":"BRL",…}]`. Recarregar a página não
+gera um segundo. O `begin_checkout` sai logo antes da navegação para a Stripe, que zera a fila; para ele,
+use o DebugView.
 
 Recusando o banner, a entrada não aparece. O cadastro na app termina num carregamento completo da página,
 que zera a fila: ali, confira pelo DebugView do GA4. Na propriedade, Relatórios → Tempo real mostra os

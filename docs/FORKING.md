@@ -488,15 +488,17 @@ bloqueio funcionando fora da Vercel, suba com `ARCJET_ENV=development`.
 definido, o banner de consentimento de cookies aparece e nenhuma tag carrega antes da escolha do visitante.
 Revise a seção de cookies da política de privacidade: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 7.
 
-O core já manda dois eventos de conversão ao GA4, `sign_up` (cadastro, com o parâmetro `method`) e
-`generate_lead` (mensagem de contato aceita). Para os eventos do seu produto, use o mesmo hook num componente
+O core já manda quatro eventos de conversão ao GA4: `sign_up` (cadastro, com o parâmetro `method`),
+`generate_lead` (mensagem de contato aceita), `begin_checkout` (sessão de checkout criada) e `purchase`
+(pagamento confirmado na volta do checkout, com o valor cobrado pela Stripe). Os dois últimos só existem com
+a cobrança ligada; ver "Métricas do funil" em [`PAYMENTS.md`](PAYMENTS.md). Para os eventos do seu produto, use o mesmo hook num componente
 cliente que esteja abaixo do `AnalyticsProvider` (os layouts raiz de `app` e `web` já o montam):
 
 ```tsx
 import { useAnalyticsEvent } from "@repo/analytics/events-context";
 
 const trackEvent = useAnalyticsEvent();
-trackEvent("purchase", { currency: "BRL", value: 49.9 });
+trackEvent("share", { content_type: "report" });
 ```
 
 O `trackEvent` só envia quando o visitante aceitou a medição e há um id do GA configurado; em qualquer outro

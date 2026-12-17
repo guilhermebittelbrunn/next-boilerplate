@@ -18,11 +18,11 @@ tudo lido de coleções que o webhook alimenta.
 |--------|------|-----------|
 | Config | `packages/payments/keys.ts` | `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET`, string vazia lida como ausência. Chave com prefixo errado (`pk_` no lugar de `sk_`) falha a validação: o `next build` da API sai com erro e, em runtime, toda requisição responde 500 com `Invalid environment variables` no log. |
 | Cliente | `packages/payments/index.ts` | `getStripe()` (devolve `null` sem chave), `getWebhookSecret()` e `isPaymentsConfigured()` (as duas chaves ou nada). |
-| Contrato | `packages/sdk/src/types/payments/`, `actions/payments/action.ts` | `PlanDTO`, `SubscriptionState`, `LIVE_SUBSCRIPTION_STATUSES`, `BillingSummaryDTO`, `PlanAccessDTO`, `planAccessDenial`; `apiClient.payments.listPlans()`, `.listCatalog()`, `.createCheckout()`, `.confirmCheckout()`, `.openPortal()`, `.summary()`. |
+| Contrato | `packages/sdk/src/types/payments/`, `actions/payments/action.ts` | `PlanDTO`, `SubscriptionState`, `LIVE_SUBSCRIPTION_STATUSES`, `BillingSummaryDTO` (com `conversion`), `CheckoutConfirmationDTO` (com `amountTotal`, `currency` e `priceId`), `PlanAccessDTO`, `planAccessDenial`; `apiClient.payments.listPlans()`, `.listCatalog()`, `.createCheckout()`, `.confirmCheckout()`, `.openPortal()`, `.summary()`. |
 | Rotas | `apps/api/app/(routes)/payments/{plans,checkout,checkout/confirm,portal}` | Catálogo, sessão de checkout, confirmação da volta do checkout e sessão de portal, todas com `requireCommonPanelApi`. |
 | Sincronização | `apps/api/(shared)/lib/billing-sync.ts` | Grava assinatura, recursos, pagamento pendente e compra avulsa no perfil. Usada pelo webhook e pela confirmação da volta. Ver "Confirmação na volta do checkout". |
 | Catálogo público | `apps/api/app/(routes)/payments/catalog`, `(shared)/lib/plan-catalog-cache.ts` | `GET /payments/catalog` sem guard, com o contrato de `GET /payments/plans` e cache de uma hora na memória do processo. Ver "Página de preços da landing". |
-| Resumo do admin | `apps/api/app/(routes)/payments/summary`, `(shared)/lib/billing-summary.ts` | `GET /payments/summary` com `requireAdminApi`: receita do mês por moeda, planos vigentes e contratações recentes. Nunca chama a Stripe. |
+| Resumo do admin | `apps/api/app/(routes)/payments/summary`, `(shared)/lib/billing-summary.ts` | `GET /payments/summary` com `requireAdminApi`: receita do mês por moeda, planos vigentes, contratações recentes e as contagens do funil (cadastros, novas assinaturas e compras avulsas no mês corrente e no anterior). Nunca chama a Stripe. Ver "Métricas do funil". |
 | Lógica | `apps/api/(shared)/lib/billing.ts`, `billing-state.ts`, `plan-label.ts` | Fala com a Stripe; converte assinatura, fatura e preço em snapshot/DTO/registro; decide se um evento pode sobrescrever o estado gravado; mantém o cache de nomes de plano. |
 | Pagamento assíncrono | `apps/api/(shared)/lib/checkout-payment-state.ts` | Estado da sessão paga com Boleto/Pix, regra de ordem e recusa de checkout enquanto está pendente. Ver "Pagamento assíncrono". |
 | Moeda e imposto | `apps/api/(shared)/lib/billing-currency.ts`, `isAutomaticTaxEnabled` em `billing.ts` | Opt-in por env. Ver "Moeda por região" e "Impostos (Stripe Tax)". |
@@ -283,7 +283,9 @@ Os códigos novos têm tradução nos 3 idiomas em `apiErrors`.
 O `success_url` da assinatura termina em `&session_id={CHECKOUT_SESSION_ID}`, que a Stripe troca pelo id da
 sessão. A volta da compra avulsa já trazia o id. Ao voltar, a aba de cobrança (ou a seção de compras) chama
 `POST /payments/checkout/confirm` com `{ sessionId }` uma vez por id, e a API grava o que a sessão prova sem
-esperar o webhook. Em desenvolvimento sem `stripe listen`, é isso que libera o plano.
+esperar o webhook. Em desenvolvimento sem `stripe listen`, é isso que libera o plano. Com a medição de analytics
+ligada, a chamada também acontece quando o webhook já atualizou a conta, uma vez por sessão, para buscar o
+valor cobrado.
 
 - **Entrada:** `sessionId` com prefixo `cs_` e até 255 caracteres; fora disso, 400 `VALIDATION_FAILED` sem
   chamar a Stripe. O id só diz qual sessão pedir. Tudo que é gravado vem de
@@ -291,7 +293,11 @@ esperar o webhook. Em desenvolvimento sem `stripe listen`, é isso que libera o 
 - **Dono:** o `customer` da sessão tem de ser o `stripeCustomerId` de quem chama. Sessão inexistente, de
   outro customer, perfil sem customer ou sessão em modo `setup` recebem o mesmo 404
   `PAYMENTS_CHECKOUT_SESSION_NOT_FOUND`, para a resposta não dizer se um id existe.
-- **Sessão aberta ou expirada:** 200 com `{ mode, sessionStatus, paymentStatus }` e nada gravado.
+- **Resposta:** `{ mode, sessionStatus, paymentStatus, amountTotal, currency, priceId }`. `amountTotal` vem na
+  menor unidade da moeda, com imposto quando cobrado; `priceId` é o do primeiro item da assinatura expandida
+  ou, na compra avulsa, o da metadata da sessão. A app usa esses campos para o evento `purchase` (ver
+  "Métricas do funil").
+- **Sessão aberta ou expirada:** 200 com a mesma resposta e nada gravado.
 - **Sessão completa:** as mesmas funções do webhook (`billing-sync.ts`) gravam a assinatura, os recursos (só
   quando a Stripe devolve ao menos um; o resumo de recursos é calculado de forma assíncrona e pode vir vazio
   logo após o pagamento), o `checkoutPayment` pendente de quem pagou com Boleto, Pix ou débito, e a compra
@@ -577,6 +583,79 @@ de cobrança seguem para o endereço antigo. O titular muda o endereço de cobra
 desde que o portal esteja configurado para permitir a edição dos dados do cliente (ver
 `docs/PRE-PRODUCTION.md` §12).
 
+## Métricas do funil
+
+O dono de um fork decide se mantém o produto olhando três números: quantos visitaram, quantos se cadastraram
+e quantos pagaram. O core mede cada um num lugar diferente, e esta seção diz onde.
+
+### Eventos no Google Analytics
+
+Com `NEXT_PUBLIC_GA_MEASUREMENT_ID` configurado e o consentimento de medição aceito, a app envia:
+
+| Evento | Quando sai | Parâmetros |
+|--------|------------|------------|
+| `begin_checkout` | A API criou a sessão de checkout (assinatura ou compra avulsa), logo antes de a página ir para a Stripe. Recusa da API (já assina, produto já comprado) não envia. | `items: [{ item_id: <price id>, item_category: "subscription" \| "one_time", quantity: 1 }]`, sem `value` |
+| `purchase` | A volta do checkout confirmou a sessão com `status = complete` e `payment_status = paid`. | `transaction_id` (id da sessão da Stripe), `value` (unidade maior da moeda, imposto incluído), `currency` (maiúscula), `items` com o preço |
+
+O `begin_checkout` vai sem `value` porque o preço de lista pode diferir do cobrado (moeda regional, cupom).
+O valor do `purchase` vem da resposta de `POST /payments/checkout/confirm`, que passou a devolver
+`amountTotal`, `currency` e `priceId` da sessão. Nenhum dos dois leva e-mail, nome, `profileId` ou
+`customerId`.
+
+O `purchase` **não** sai quando:
+
+- o visitante recusou a medição ou o GA não está configurado (a app se comporta como antes);
+- o checkout terminou sem cobrança: teste grátis ou cupom de 100 % (`no_payment_required`);
+- o pagamento ficou pendente (Boleto, Pix): a compensação chega só pelo webhook, e o envio pelo servidor
+  (Measurement Protocol) está fora do corte;
+- a pessoa fechou a aba antes da volta do checkout;
+- quem está na tela é um admin personificando a conta.
+
+**Uma vez por sessão.** Depois de enviar, a app grava `analytics:transaction:<id da sessão>` no
+`localStorage`, e recarregar a URL de volta ou abri-la noutra aba não gera outro `purchase`. A sessão sem
+compra a enviar (teste grátis, Boleto pendente) também é marcada, senão cada recarga da URL de volta
+consultaria a Stripe de novo. O marcador só é gravado com a medição ligada, ou seja, com consentimento.
+
+**Webhook antes da volta.** É comum o `checkout.session.completed` chegar antes de a pessoa voltar. Antes,
+a confirmação da volta só rodava enquanto a conta não refletia a compra. Agora ela roda também com a conta já
+atualizada, desde que a medição esteja ligada e a sessão ainda não tenha sido medida. A chamada é
+idempotente (mesmas funções do webhook), e o custo é uma leitura à Stripe na primeira volta de quem aceitou a
+medição.
+
+### Exploração de funil no GA4
+
+Em Explorar → Exploração de funil, monte os passos `page_view` → `sign_up` → `begin_checkout` →
+`purchase`. Dois cuidados ao ler:
+
+- o GA4 só conta quem aceitou a medição, então os números absolutos ficam abaixo dos reais; use a exploração
+  para comparar taxas entre períodos, não para contar clientes;
+- a receita de referência é a da Stripe, não a do GA4.
+
+### Cartão de conversão na home do admin
+
+A seção de cobrança da home do admin abre com um cartão de conversão: valores do mês corrente e, abaixo de
+cada um, o do mês anterior, sempre em UTC.
+
+| Número | Conta | Observação |
+|--------|-------|------------|
+| Cadastros | Perfis em `user` com `createdAt` no mês | Inclui conta desativada (soft delete) e admin: filtrar exigiria índice composto. Conta apagada pelo direito de exclusão sai da contagem, então o número de um mês passado pode cair. |
+| Novas assinaturas | Documentos em `subscriptionActivation` com `activatedAt` no mês | Primeira fatura paga (`billing_reason = subscription_create`). Início de teste grátis conta. |
+| Compras avulsas | Documentos em `purchase` com `paidAt` no mês | Compra reembolsada depois continua no mês em que foi paga. Some com a exclusão da conta, como o cadastro. |
+| Conversão | Novas assinaturas ÷ cadastros do mesmo mês | "—" sem cadastro no mês. Pode passar de 100 %: quem se cadastrou num mês e assinou no seguinte entra só no numerador. Compras avulsas ficam fora da razão. |
+
+As três contagens usam `count()` em campo único, servidas pelo índice automático; não há índice novo. São
+seis agregações a mais no `GET /payments/summary` (três números, dois meses), em paralelo com as leituras
+que já existiam. O cartão aparece mesmo sem venda alguma, acima da orientação de primeiro uso: muitos
+cadastros e nenhuma assinatura é justamente o dado que decide congelar um fork. Com a cobrança desligada ou
+no modo `simple`, a seção inteira some.
+
+### Churn, MRR e coortes na Stripe
+
+O core não calcula churn, MRR, conversão de teste nem retenção por coorte. O Dashboard da Stripe já mostra
+esses números em Billing → visão geral de análise
+([Billing analytics](https://docs.stripe.com/billing/subscriptions/analytics)), com a mesma fonte de verdade
+das faturas. Para um fork em validação, leia ali.
+
 ## Fora do corte
 
 Teste grátis sem cartão, aviso próprio antes do fim do teste, cupom aplicado automaticamente por link ou
@@ -586,7 +665,8 @@ reembolso no resumo do admin; importar faturas anteriores ao cadastro de `invoic
 comparação de limites na `/pricing`; assento por membro; tela de administração de
 recursos por plano; cobrança por organização; nome e descrição de plano traduzidos (vêm da
 Stripe num idioma só). Na compra avulsa: créditos, carrinho com vários itens, compra sem conta, cupom,
-reembolso pela UI, receita avulsa na home do admin, estorno parcial e disputa (só registram), Payment Links
+reembolso pela UI, receita avulsa na home do admin (a contagem de compras pagas aparece no cartão de
+conversão; o valor não), estorno parcial e disputa (só registram), Payment Links
 criados no Dashboard e produto avulso na landing.
 
 Reembolso programático, se um fork precisar: `stripe.refunds.create({ payment_intent })` numa rota com
