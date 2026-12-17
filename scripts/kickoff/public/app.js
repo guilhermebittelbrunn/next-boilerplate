@@ -2,14 +2,22 @@ import {
     ACCESS_LEVELS,
     buildDocuments,
     CORE_FEATURES,
+    CURRENCIES,
     createEmptyKickoff,
+    createEmptyPlan,
+    currencyDigits,
     FIELD_TYPES,
+    formatPrice,
     inferMentions,
+    launchLocalesLine,
+    MONETIZATION_MODELS,
     normalizeKickoff,
     PANELS,
+    PLAN_INTERVALS,
     radiusToRem,
     STYLE_PRESETS,
     slugify,
+    VALIDATION_VERDICTS,
 } from "/documents.mjs";
 
 const DRAFT_KEY = "kickoff:draft";
@@ -33,6 +41,11 @@ const STEPS = [
         id: "product",
         label: "Produto",
         hint: "Como a landing apresentaria a ideia",
+    },
+    {
+        id: "market",
+        label: "Mercado e preço",
+        hint: "Países, idiomas, como cobra e o veredito",
     },
     {
         id: "features",
@@ -78,6 +91,15 @@ const RADII = [
     ["md", "Médio"],
     ["lg", "Grande"],
 ];
+const LOCALE_LABELS = { "pt-br": "Português", en: "Inglês", es: "Espanhol" };
+const MODEL_HINTS = {
+    subscription: "Planos mensais ou anuais pela Stripe, já no core.",
+    one_time: "Compra avulsa pela Stripe.",
+    credits: "Saldo consumido por uso. Depende da spec usage-credits.",
+    freemium:
+        "Plano grátis com limites de uso. Depende da spec plan-usage-limits.",
+    ads: "O core não tem anúncios; fica a cargo do fork.",
+};
 const RELATION_KINDS = [
     ["1-n", "tem muitos"],
     ["n-1", "pertence a"],
@@ -94,6 +116,7 @@ const state = {
     savedKickoff: null,
     openDetails: new Set(),
     cacheBuster: Date.now(),
+    saveIssues: [],
 };
 
 const byId = (id) => document.getElementById(id);
@@ -168,21 +191,130 @@ const renderProductForm = () =>
             ${textareaField({ path: "product.problem", label: "Problema", placeholder: "Qual dor existe hoje, para quem, e o que acontece se nada mudar" })}
             ${textareaField({ path: "product.audience", label: "Para quem", placeholder: "Quem usa, quem paga, tamanho do cliente" })}
             ${textareaField({ path: "product.valueProposition", label: "Proposta de valor", placeholder: "Por que escolheriam este produto" })}
-            ${inputField({ path: "product.pricing", label: "Como cobra", placeholder: "Ex.: R$ 49/mês por unidade, 14 dias grátis" })}
             ${inputField({ path: "product.successMetric", label: "Métrica de sucesso", placeholder: "Ex.: 20 salões pagantes em 60 dias" })}
-            ${selectField({
-                path: "product.defaultLocale",
-                label: "Idioma padrão",
-                pairs: [
-                    ["pt-br", "Português"],
-                    ["en", "Inglês"],
-                    ["es", "Espanhol"],
-                ],
-            })}
             ${textareaField({ path: "product.outOfScope", label: "Fora do MVP", hint: "Uma linha por item.", placeholder: "App nativo\nIntegração com WhatsApp" })}
             ${textareaField({ path: "product.competitors", label: "Concorrentes e referências", hint: "Uma linha por item." })}
         </div>`
     );
+
+const listField = ({
+    path,
+    label,
+    separator = "\n",
+    hint = "",
+    placeholder = "",
+}) => {
+    const value = (getAt(path) ?? []).join(separator === "," ? ", " : "\n");
+    const control =
+        separator === ","
+            ? `<input data-list-path="${path}" data-separator="," value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" />`
+            : `<textarea data-list-path="${path}" placeholder="${escapeHtml(placeholder)}">${escapeHtml(value)}</textarea>`;
+    return `<label class="field wide"><span>${label}</span>${control}${hint ? `<small>${hint}</small>` : ""}</label>`;
+};
+
+const choiceChips = ({ path, pairs, rerender = false, locked = "" }) =>
+    `<div class="chip-list">${pairs
+        .map(
+            ([value, label]) =>
+                `<label class="row"><input type="checkbox" data-choice-path="${path}" value="${escapeHtml(value)}"${getAt(path).includes(value) ? " checked" : ""}${value === locked ? " disabled" : ""}${rerender ? " data-rerender" : ""} /> ${escapeHtml(label)}</label>`
+        )
+        .join("")}</div>`;
+
+const priceInput = (plan, index) => {
+    const digits = currencyDigits(plan.currency);
+    return `<label class="field"><span>Preço</span>
+        <input data-money-path="monetization.plans.${index}.unitAmount" data-currency="${escapeHtml(plan.currency)}" type="number" min="0" inputmode="decimal" step="${1 / 10 ** digits}" value="${plan.unitAmount / 10 ** digits}" /></label>`;
+};
+
+const renderPlan = (plan, index) => `<div class="item">
+    <div class="item-header">
+        <strong>${escapeHtml(plan.name) || "Novo plano"}</strong>
+        ${actionButton("remove-plan", "Remover", `data-index="${index}"`, "danger")}
+    </div>
+    <div class="grid">
+        ${inputField({ path: `monetization.plans.${index}.name`, label: "Nome", placeholder: "Pro" })}
+        ${priceInput(plan, index)}
+        ${selectField({ path: `monetization.plans.${index}.currency`, label: "Moeda", pairs: CURRENCIES.map((currency) => [currency, currency]), rerender: true })}
+        ${selectField({ path: `monetization.plans.${index}.interval`, label: "Cobrança", pairs: Object.entries(PLAN_INTERVALS) })}
+        ${listField({ path: `monetization.plans.${index}.includes`, label: "O que libera", hint: "Um item por linha.", placeholder: "Agenda ilimitada\nLembretes por e-mail" })}
+    </div>
+</div>`;
+
+const legacyPricingField = () =>
+    state.kickoff.product.pricing
+        ? inputField({
+              path: "product.pricing",
+              label: "Cobrança (texto livre, formato antigo)",
+              hint: "Passe para os planos acima e apague este texto.",
+              wide: true,
+          })
+        : "";
+
+const renderMarketForm = () => {
+    const { market, monetization } = state.kickoff;
+    const modelToggles = Object.entries(MONETIZATION_MODELS)
+        .map(
+            ([model, label]) => `<label class="toggle">
+            <input type="checkbox" data-choice-path="monetization.models" value="${model}"${monetization.models.includes(model) ? " checked" : ""} />
+            <span>${escapeHtml(label)}<small>${escapeHtml(MODEL_HINTS[model])}</small></span>
+        </label>`
+        )
+        .join("");
+    const keywordFields = market.launchLocales
+        .map((locale) =>
+            listField({
+                path: `market.keywords.${locale}`,
+                label: `Palavras-chave (${LOCALE_LABELS[locale] ?? escapeHtml(locale)})`,
+                hint: "Uma por linha.",
+            })
+        )
+        .join("");
+    return (
+        panel(
+            "Mercado",
+            "Onde e em que idiomas o produto lança.",
+            `<div class="grid">
+                ${listField({ path: "market.countries", label: "Países", separator: ",", hint: "Código de duas letras, separados por vírgula.", placeholder: "BR, PT" })}
+                <div class="field wide"><span>Idiomas de lançamento</span>${choiceChips({ path: "market.launchLocales", pairs: Object.entries(LOCALE_LABELS), rerender: true, locked: state.kickoff.product.defaultLocale })}<small>O idioma padrão fica sempre marcado.</small></div>
+                ${selectField({
+                    path: "product.defaultLocale",
+                    label: "Idioma padrão",
+                    rerender: true,
+                    pairs: market.launchLocales.map((locale) => [
+                        locale,
+                        LOCALE_LABELS[locale] ?? locale,
+                    ]),
+                })}
+            </div>`
+        ) +
+        panel(
+            "Monetização",
+            "Como o produto cobra. O modo da etapa Recursos decide a navegação, não a cobrança.",
+            `<div class="grid">${modelToggles}</div>`
+        ) +
+        panel(
+            "Planos",
+            "Nome, preço e o que cada plano libera.",
+            `<div class="form-column">${monetization.plans.map(renderPlan).join("") || '<div class="empty">Nenhum plano ainda.</div>'}
+                <div class="row">${actionButton("add-plan", "+ Plano", "", "primary")}</div>
+                ${legacyPricingField()}</div>`
+        ) +
+        panel(
+            "Palavras-chave",
+            "Os termos que o público busca, por idioma de lançamento.",
+            `<div class="grid">${keywordFields}</div>`
+        ) +
+        panel(
+            "Validação",
+            "O veredito do teste da ideia. O texto longo fica no dossiê.",
+            `<div class="grid">
+                ${selectField({ path: "validation.verdict", label: "Veredito", pairs: Object.entries(VALIDATION_VERDICTS) })}
+                ${inputField({ path: "validation.decidedAt", label: "Data", type: "date" })}
+                ${inputField({ path: "validation.reason", label: "Justificativa", wide: true, placeholder: "Lista de espera com 40 inscritos em 10 dias" })}
+            </div>`
+        )
+    );
+};
 
 const renderRoles = () =>
     state.kickoff.roles
@@ -423,6 +555,7 @@ const renderReviewForm = () =>
 
 const FORMS = {
     product: renderProductForm,
+    market: renderMarketForm,
     features: renderFeaturesForm,
     domain: renderDomainForm,
     screens: renderScreensForm,
@@ -480,6 +613,25 @@ const previewProduct = () => {
             </div>
         </div>
         <div class="preview-card"><strong>Situação</strong>${checklistHtml()}</div>`;
+};
+
+const chips = (labels) =>
+    labels
+        .map((label) => `<span class="chip">${escapeHtml(label)}</span>`)
+        .join("") || '<span class="empty">Nenhum</span>';
+
+const previewMarket = () => {
+    const { market, monetization, validation, product } = state.kickoff;
+    const plans = monetization.plans
+        .map(
+            (plan) =>
+                `<li><strong>${escapeHtml(plan.name) || "Novo plano"}</strong> · ${escapeHtml(formatPrice(plan))} ${escapeHtml(PLAN_INTERVALS[plan.interval] ?? plan.interval)}</li>`
+        )
+        .join("");
+    return `<div class="preview-card"><strong>Planos</strong>${plans ? `<ul>${plans}</ul>` : '<div class="empty">Nenhum plano ainda.</div>'}</div>
+    <div class="preview-card"><strong>Modelos de cobrança</strong><div class="chip-list" style="margin-top:.5rem">${chips(monetization.models.map((model) => MONETIZATION_MODELS[model] ?? model))}</div></div>
+    <div class="preview-card"><strong>Mercado</strong><p>${escapeHtml(launchLocalesLine({ product, market }))}</p><div class="chip-list">${chips(market.countries)}</div></div>
+    <div class="preview-card"><strong>Veredito</strong><p>${escapeHtml(VALIDATION_VERDICTS[validation.verdict] ?? validation.verdict)}${validation.decidedAt ? ` · ${escapeHtml(validation.decidedAt)}` : ""}</p></div>`;
 };
 
 const previewFeatures = () => {
@@ -748,6 +900,7 @@ const previewReview = () => {
 
 const PREVIEWS = {
     product: previewProduct,
+    market: previewMarket,
     features: previewFeatures,
     domain: previewDomain,
     screens: previewScreens,
@@ -760,6 +913,7 @@ const PREVIEWS = {
 const stepDone = {
     product: () =>
         Boolean(state.kickoff.product.name && state.kickoff.product.problem),
+    market: () => state.kickoff.monetization.models.length > 0,
     features: () => true,
     domain: () => state.kickoff.entities.length > 0,
     screens: () => state.kickoff.screens.length > 0,
@@ -801,8 +955,16 @@ const draftNotice = () =>
         </div>`
         : "";
 
+const saveIssuesNotice = () =>
+    state.saveIssues.length > 0
+        ? `<div class="callout" role="alert"><strong>O arquivo não foi salvo. Corrija:</strong>
+            <ul>${state.saveIssues.map((issue) => `<li><code>${escapeHtml(issue.path)}</code>: ${escapeHtml(issue.message)}</li>`).join("")}</ul>
+        </div>`
+        : "";
+
 const renderForm = () => {
-    byId("form").innerHTML = draftNotice() + FORMS[state.step]();
+    byId("form").innerHTML =
+        saveIssuesNotice() + draftNotice() + FORMS[state.step]();
     renderPreview();
 };
 
@@ -828,10 +990,24 @@ const save = async () => {
         body: JSON.stringify(state.kickoff),
     });
     if (!response.ok) {
+        const { error } = await response.json().catch(() => ({}));
+        if (error?.code === "INVALID_KICKOFF") {
+            state.saveIssues = error.issues;
+            setStatus(
+                `Não salvo: ${error.issues.length} campo(s) inválido(s)`,
+                "dirty"
+            );
+            renderForm();
+            return;
+        }
         setStatus("Falha ao salvar. Veja o terminal do kickoff.", "dirty");
         return;
     }
     const { written } = await response.json();
+    if (state.saveIssues.length > 0) {
+        state.saveIssues = [];
+        renderForm();
+    }
     state.dirty = false;
     state.savedKickoff = null;
     localStorage.removeItem(DRAFT_KEY);
@@ -981,6 +1157,12 @@ const ACTIONS = {
     "remove-screen": (button) =>
         state.kickoff.screens.splice(indexOf(button), 1),
     "suggest-screens": suggestScreens,
+    "add-plan": () =>
+        state.kickoff.monetization.plans.push(
+            createEmptyPlan(state.kickoff.product.defaultLocale)
+        ),
+    "remove-plan": (button) =>
+        state.kickoff.monetization.plans.splice(indexOf(button), 1),
 };
 
 const VIEW_ACTIONS = {
@@ -1056,6 +1238,28 @@ const handleInput = (event) => {
         screen.states = target.checked
             ? [...screen.states, target.value]
             : screen.states.filter((name) => name !== target.value);
+    } else if (target.dataset.choicePath) {
+        const current = getAt(target.dataset.choicePath);
+        setAt(
+            target.dataset.choicePath,
+            target.checked
+                ? [...current, target.value]
+                : current.filter((value) => value !== target.value)
+        );
+    } else if (target.dataset.listPath) {
+        setAt(
+            target.dataset.listPath,
+            target.value
+                .split(target.dataset.separator ?? "\n")
+                .map((item) => item.trim())
+                .filter(Boolean)
+        );
+    } else if (target.dataset.moneyPath) {
+        const digits = currencyDigits(target.dataset.currency);
+        setAt(
+            target.dataset.moneyPath,
+            Math.round(Number(target.value) * 10 ** digits)
+        );
     } else if (target.dataset.path) {
         setAt(
             target.dataset.path,
@@ -1068,16 +1272,34 @@ const handleInput = (event) => {
     renderPreview();
 };
 
+const FOCUS_ATTRIBUTES = {
+    path: "data-path",
+    moneyPath: "data-money-path",
+    listPath: "data-list-path",
+    choicePath: "data-choice-path",
+};
+
+const focusSelector = (element) => {
+    const key = Object.keys(FOCUS_ATTRIBUTES).find(
+        (name) => element?.dataset?.[name]
+    );
+    if (!key) {
+        return null;
+    }
+    const field = `[${FOCUS_ATTRIBUTES[key]}="${CSS.escape(element.dataset[key])}"]`;
+    return key === "choicePath"
+        ? `${field}[value="${CSS.escape(element.value)}"]`
+        : field;
+};
+
 // Renaming an entity or a screen changes the selects that list them. The form is
 // rebuilt after the focus has moved, and the focus is put back on the same field.
 const rerenderKeepingFocus = () => {
     setTimeout(() => {
-        const path = document.activeElement?.dataset?.path;
+        const selector = focusSelector(document.activeElement);
         renderForm();
-        if (path) {
-            document
-                .querySelector(`[data-path="${CSS.escape(path)}"]`)
-                ?.focus();
+        if (selector) {
+            document.querySelector(selector)?.focus();
         }
     }, 0);
 };
