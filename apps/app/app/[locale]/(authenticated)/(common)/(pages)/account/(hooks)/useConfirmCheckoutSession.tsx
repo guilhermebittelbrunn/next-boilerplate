@@ -54,6 +54,9 @@ export function useConfirmCheckoutSession(
             queryClient.invalidateQueries({
                 queryKey: queryKeys.payments.purchases(),
             });
+            queryClient.invalidateQueries({
+                queryKey: queryKeys.payments.credits(),
+            });
         },
     });
 

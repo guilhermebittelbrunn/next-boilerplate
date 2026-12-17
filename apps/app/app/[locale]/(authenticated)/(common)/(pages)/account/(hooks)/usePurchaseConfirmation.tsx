@@ -23,6 +23,9 @@ export function usePurchaseConfirmation(waiting: boolean): void {
             queryClient.invalidateQueries({
                 queryKey: queryKeys.payments.purchases(),
             });
+            queryClient.invalidateQueries({
+                queryKey: queryKeys.payments.credits(),
+            });
             queryClient.invalidateQueries({ queryKey: queryKeys.account.me() });
             if (attempts >= POLL_MAX_ATTEMPTS) {
                 window.clearInterval(timer);

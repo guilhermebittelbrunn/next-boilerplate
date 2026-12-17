@@ -68,6 +68,9 @@ export const useEntityCrud = () => {
             await queryClient.invalidateQueries({
                 queryKey: queryKeys.entities.usage(),
             });
+            queryClient.invalidateQueries({
+                queryKey: queryKeys.payments.credits(),
+            });
             successAlert(messages.created);
         },
         onError: (error) => errorAlert(formatClientError(error)),
