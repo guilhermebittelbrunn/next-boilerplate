@@ -48,6 +48,15 @@ export const env = createEnv({
         // tier while billing is on; a live subscription lifts the cap. Empty or malformed
         // leaves it off.
         ENTITY_FREE_LIMIT: z.string().optional(),
+        // Shared secret the scheduler sends as "Authorization: Bearer <secret>". Empty keeps
+        // every scheduled route answering 503 CRON_NOT_CONFIGURED.
+        CRON_SECRET: z.string().optional(),
+        // "true" lets the daily job email people past the inactivity limit. Anything else,
+        // empty included, keeps it off.
+        REENGAGEMENT_EMAILS_ENABLED: z.string().optional(),
+        // Whole number of days without signing in before the reminder. Empty or malformed
+        // means 30.
+        REENGAGEMENT_INACTIVE_DAYS: z.string().optional(),
     },
     // Base of the links the account action emails carry. Redeclared here even though
     // `core()` already provides it: `skipValidation` makes createEnv answer with this
@@ -95,6 +104,11 @@ export const env = createEnv({
         BILLING_PROMOTION_CODES_ENABLED:
             process.env.BILLING_PROMOTION_CODES_ENABLED || undefined,
         ENTITY_FREE_LIMIT: process.env.ENTITY_FREE_LIMIT || undefined,
+        CRON_SECRET: process.env.CRON_SECRET || undefined,
+        REENGAGEMENT_EMAILS_ENABLED:
+            process.env.REENGAGEMENT_EMAILS_ENABLED || undefined,
+        REENGAGEMENT_INACTIVE_DAYS:
+            process.env.REENGAGEMENT_INACTIVE_DAYS || undefined,
         NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
         NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE:
             process.env.NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE || undefined,
