@@ -140,9 +140,31 @@ export function toPlanDTO(price: Stripe.Price): PlanDTO | null {
     };
 }
 
+export const CREDITS_PER_PACK_MAX = 1_000_000;
+
+/**
+ * Whole credits from 1 to `CREDITS_PER_PACK_MAX`; `undefined` for anything else that is
+ * not blank. Blank or absent is `null`: an ordinary product, not a pack.
+ */
+export function parseCreditsMetadata(
+    value: string | null | undefined
+): number | null | undefined {
+    const raw = value?.trim();
+    if (!raw) {
+        return null;
+    }
+    const parsed = Number(raw);
+    const wholeNumber = Number.isInteger(parsed) && String(parsed) === raw;
+    return wholeNumber && parsed >= 1 && parsed <= CREDITS_PER_PACK_MAX
+        ? parsed
+        : undefined;
+}
+
 /**
  * `null` for a recurring price, for a product that is archived or deleted, and for a
  * pay-what-you-want price: there the buyer sets the amount paid for lifetime access.
+ * Also `null` for a pack whose `credits` metadata is not a whole number: sold as an
+ * ordinary product, a typo would grant lifetime access instead of credits.
  */
 export function toOneTimeProductDTO(
     price: Stripe.Price
@@ -160,6 +182,11 @@ export function toOneTimeProductDTO(
         return null;
     }
 
+    const credits = parseCreditsMetadata(product.metadata?.credits);
+    if (credits === undefined) {
+        return null;
+    }
+
     return {
         priceId: price.id,
         productId: product.id,
@@ -173,6 +200,7 @@ export function toOneTimeProductDTO(
         ...(price.currency_options
             ? { currencyOptions: toCurrencyOptions(price) }
             : {}),
+        credits,
     };
 }
 

@@ -7,7 +7,12 @@ const { getFirestoreAdmin } = await import("@repo/auth/server");
 const { purchaseRepository } = await import(
     "@/(shared)/repositories/purchase.repository"
 );
+const { creditRepository } = await import(
+    "@/(shared)/repositories/credit.repository"
+);
 
+const PACK_CREDITS = 100;
+const SPENT = 30;
 const RUN_ID = randomUUID();
 const ROUNDS = 4;
 const RACE_TIMEOUT_MS = 60_000;
@@ -34,6 +39,7 @@ function paidRecord(input: {
     paymentIntentId: string;
     productId: string;
     feature: string;
+    credits?: number;
 }) {
     usedIntents.push(input.paymentIntentId);
     return {
@@ -44,6 +50,7 @@ function paidRecord(input: {
         productId: input.productId,
         productName: input.productId,
         features: [input.feature],
+        credits: input.credits ?? null,
         amountTotal: 4900,
         currency: "brl",
         status: "paid" as const,
@@ -61,6 +68,9 @@ const readAccess = async (userId: string) =>
 
 afterAll(async () => {
     await Promise.all([
+        ...usedUserIds.map((userId) =>
+            creditRepository.purgeAllByUserId(userId)
+        ),
         ...usedUserIds.flatMap((userId) => [
             db().collection("user").doc(userId).delete(),
             db()
@@ -190,5 +200,103 @@ describe("compra avulsa contra o emulador do Firestore", () => {
         expect(items[0]?.paidAt).toBe(record.eventAt.toISOString());
         expect(items[0]?.createdAt).toBe(record.eventAt.toISOString());
         expect(items[0]?.refundedAt).toBeNull();
+    });
+
+    it(
+        "o mesmo pagamento de pacote chegando duas vezes ao mesmo tempo soma os créditos uma vez",
+        async () => {
+            for (let round = 0; round < ROUNDS; round += 1) {
+                const userId = await newProfile(`pack-twice-${round}`);
+                const record = paidRecord({
+                    userId,
+                    sessionId: `cs_pack_twice_${round}_${RUN_ID}`,
+                    paymentIntentId: `pi_pack_twice_${round}_${RUN_ID}`,
+                    productId: "prod_pack",
+                    feature: "pack",
+                    credits: PACK_CREDITS,
+                });
+
+                const outcomes = await Promise.all([
+                    purchaseRepository.applyTransition(record),
+                    purchaseRepository.applyTransition({ ...record }),
+                ]);
+
+                expect(outcomes.sort(), `rodada ${round}`).toEqual([
+                    "applied",
+                    "skipped",
+                ]);
+                expect(await creditRepository.getBalance(userId)).toBe(
+                    PACK_CREDITS
+                );
+                expect((await readAccess(userId))?.productIds).toEqual([]);
+            }
+        },
+        RACE_TIMEOUT_MS
+    );
+
+    it("estorno total depois de gastar deixa o saldo negativo e lança o estorno", async () => {
+        const userId = await newProfile("pack-refund");
+        const record = paidRecord({
+            userId,
+            sessionId: `cs_pack_refund_${RUN_ID}`,
+            paymentIntentId: `pi_pack_refund_${RUN_ID}`,
+            productId: "prod_pack",
+            feature: "pack",
+            credits: PACK_CREDITS,
+        });
+        await purchaseRepository.applyTransition(record);
+        await creditRepository.debit({
+            userId,
+            amount: SPENT,
+            reason: "entityCreate",
+        });
+
+        await expect(
+            purchaseRepository.markRefunded(record.paymentIntentId, new Date())
+        ).resolves.toBe("applied");
+
+        expect(await creditRepository.getBalance(userId)).toBe(-SPENT);
+        const { items } = await creditRepository.listByUserId(
+            userId,
+            LIST_LIMIT
+        );
+        expect(
+            items.map(({ id, kind, amount, balanceAfter }) => ({
+                id,
+                kind,
+                amount,
+                balanceAfter,
+            }))
+        ).toContainEqual({
+            id: `refund_${record.id}`,
+            kind: "refund",
+            amount: -PACK_CREDITS,
+            balanceAfter: -SPENT,
+        });
+        expect((await readPurchase(record.id))?.credits).toBe(PACK_CREDITS);
+    });
+
+    it("estorno que chega antes do pagamento do pacote nunca credita", async () => {
+        const userId = await newProfile("pack-refund-first");
+        const record = paidRecord({
+            userId,
+            sessionId: `cs_pack_refund_first_${RUN_ID}`,
+            paymentIntentId: `pi_pack_refund_first_${RUN_ID}`,
+            productId: "prod_pack",
+            feature: "pack",
+            credits: PACK_CREDITS,
+        });
+
+        await purchaseRepository.markRefunded(
+            record.paymentIntentId,
+            new Date()
+        );
+        await purchaseRepository.applyTransition(record);
+
+        expect((await readPurchase(record.id))?.status).toBe("refunded");
+        expect(await creditRepository.getBalance(userId)).toBe(0);
+        expect(
+            (await creditRepository.listByUserId(userId, LIST_LIMIT)).items
+        ).toEqual([]);
     });
 });

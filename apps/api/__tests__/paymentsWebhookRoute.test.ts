@@ -2073,6 +2073,7 @@ describe("POST /webhooks/payments — compra avulsa", () => {
             productId: "prod_life",
             productName: "Lifetime",
             features: ["reports"],
+            credits: null,
             amountTotal: 29_900,
             currency: "brl",
             status: "paid",

@@ -125,6 +125,7 @@ export const POST = requireCommonPanelApi(async (req, ctx) => {
             productId: product.productId,
             productName: product.name,
             features,
+            credits: product.credits,
             profileId: ctx.subjectProfile.id,
             locale,
             currency,

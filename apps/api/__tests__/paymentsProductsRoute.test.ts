@@ -186,6 +186,7 @@ describe("GET /payments/products", () => {
                 features: ["Relatórios"],
                 unitAmount: SMALL_AMOUNT,
                 currency: "brl",
+                credits: null,
             },
             {
                 priceId: "price_big",
@@ -195,7 +196,46 @@ describe("GET /payments/products", () => {
                 features: ["Relatórios"],
                 unitAmount: BIG_AMOUNT,
                 currency: "brl",
+                credits: null,
             },
+        ]);
+    });
+
+    it("pacote de créditos: lê credits da metadata e esconde o que não é inteiro positivo", async () => {
+        const pack = (id: string, credits: string) =>
+            oneTimePrice(id, SMALL_AMOUNT, {
+                product: {
+                    id: `prod_${id}`,
+                    active: true,
+                    name: id,
+                    description: null,
+                    metadata: { credits },
+                },
+            });
+        pricesListMock.mockResolvedValue({
+            data: [
+                pack("price_pack", "100"),
+                pack("price_blank", " "),
+                pack("price_typo", "abc"),
+                pack("price_zero", "0"),
+                pack("price_fraction", "1.5"),
+                pack("price_huge", "1000001"),
+            ],
+        });
+
+        const response = await GET(request());
+        const body = (await response.json()) as {
+            data: { products: { priceId: string; credits: number | null }[] };
+        };
+
+        expect(
+            body.data.products.map(({ priceId, credits }) => ({
+                priceId,
+                credits,
+            }))
+        ).toEqual([
+            { priceId: "price_pack", credits: 100 },
+            { priceId: "price_blank", credits: null },
         ]);
     });
 

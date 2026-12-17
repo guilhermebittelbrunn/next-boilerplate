@@ -134,6 +134,7 @@ function record(overrides: Partial<PurchaseRecord> = {}): PurchaseRecord {
         productId: "prod_1",
         productName: "Lifetime",
         features: ["reports"],
+        credits: null,
         amountTotal: 29_900,
         currency: "brl",
         status: "paid",

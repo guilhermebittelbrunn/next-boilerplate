@@ -392,6 +392,7 @@ describe("syncCheckoutSession — compra avulsa", () => {
             productId: "prod_life",
             productName: "Acesso vitalício",
             features: ["reports"],
+            credits: null,
             amountTotal: 29_900,
             currency: "brl",
             status: "paid",
