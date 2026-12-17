@@ -19,6 +19,11 @@ export const appSharedTranslations = {
                 description:
                     "O seu plano atual não inclui este recurso. Veja os planos que incluem.",
             },
+            limitReached: {
+                title: "Limite do plano atingido",
+                description:
+                    "Você chegou ao máximo que o seu plano permite. Mude de plano para criar mais.",
+            },
             viewPlans: "Ver planos",
         },
         notifications: notificationsTranslations["pt-br"],
@@ -41,6 +46,11 @@ export const appSharedTranslations = {
                 description:
                     "Your current plan does not include this feature. See the plans that do.",
             },
+            limitReached: {
+                title: "Plan limit reached",
+                description:
+                    "You've reached the most your plan allows. Change plans to create more.",
+            },
             viewPlans: "View plans",
         },
         notifications: notificationsTranslations.en,
@@ -62,6 +72,11 @@ export const appSharedTranslations = {
                 title: "Fuera de tu plan",
                 description:
                     "Tu plan actual no incluye esta función. Mira los planes que la incluyen.",
+            },
+            limitReached: {
+                title: "Límite del plan alcanzado",
+                description:
+                    "Llegaste al máximo que permite tu plan. Cambia de plan para crear más.",
             },
             viewPlans: "Ver planes",
         },

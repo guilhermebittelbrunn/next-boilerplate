@@ -52,10 +52,19 @@ const { globalTranslations } = await import(
 const accountPreferences =
     globalTranslations["pt-br"].apps.app.pages.common.account.preferences;
 
-function accountWith(locale: "pt-br" | "en" | "es", theme: "light" | "dark") {
+function accountWith(
+    locale: "pt-br" | "en" | "es",
+    theme: "light" | "dark",
+    extra: { reengagementEmails?: boolean; available?: boolean } = {}
+) {
     return {
         id: "account-1",
-        preferences: { theme, locale },
+        preferences: {
+            theme,
+            locale,
+            reengagementEmails: extra.reengagementEmails ?? true,
+        },
+        reengagementEmailsAvailable: extra.available ?? false,
     } as unknown as AccountDTO;
 }
 
@@ -104,7 +113,79 @@ describe("AccountPreferencesForm", () => {
             expect(updatePreferencesMutateMock).toHaveBeenCalledTimes(1);
         });
         expect(updatePreferencesMutateMock.mock.calls[0]?.[0]).toEqual({
-            preferences: { theme: "light", locale: "es" },
+            preferences: {
+                theme: "light",
+                locale: "es",
+                reengagementEmails: true,
+            },
+        });
+    });
+
+    it("esconde o switch de e-mails de retorno quando o ambiente não manda esses e-mails", async () => {
+        render(
+            <AccountPreferencesForm account={accountWith("pt-br", "dark")} />
+        );
+
+        await waitFor(() => {
+            expect(
+                screen.getByRole("radio", {
+                    name: accountPreferences.themeOptions.dark,
+                })
+            ).toBeTruthy();
+        });
+        expect(
+            screen.queryByRole("switch", {
+                name: accountPreferences.reengagementEmails,
+            })
+        ).toBeNull();
+    });
+
+    it("mostra o estado gravado e envia o desligamento junto das outras preferências", async () => {
+        render(
+            <AccountPreferencesForm
+                account={accountWith("pt-br", "dark", { available: true })}
+            />
+        );
+
+        const toggle = await screen.findByRole("switch", {
+            name: accountPreferences.reengagementEmails,
+        });
+        await waitFor(() => {
+            expect(toggle.getAttribute("aria-checked")).toBe("true");
+        });
+
+        fireEvent.click(toggle);
+        fireEvent.click(
+            screen.getByRole("button", { name: accountPreferences.save })
+        );
+
+        await waitFor(() => {
+            expect(updatePreferencesMutateMock).toHaveBeenCalledTimes(1);
+        });
+        expect(updatePreferencesMutateMock.mock.calls[0]?.[0]).toEqual({
+            preferences: {
+                theme: "dark",
+                locale: "pt-br",
+                reengagementEmails: false,
+            },
+        });
+    });
+
+    it("mostra desligado quem já saiu pelo link do e-mail", async () => {
+        render(
+            <AccountPreferencesForm
+                account={accountWith("pt-br", "dark", {
+                    available: true,
+                    reengagementEmails: false,
+                })}
+            />
+        );
+
+        const toggle = await screen.findByRole("switch", {
+            name: accountPreferences.reengagementEmails,
+        });
+        await waitFor(() => {
+            expect(toggle.getAttribute("aria-checked")).toBe("false");
         });
     });
 

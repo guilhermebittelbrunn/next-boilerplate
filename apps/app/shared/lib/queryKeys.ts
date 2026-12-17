@@ -51,6 +51,7 @@ export const queryKeys = {
         all: ["entities"] as const,
         list: () => [...queryKeys.entities.all, "list"] as const,
         summary: () => [...queryKeys.entities.all, "summary"] as const,
+        usage: () => [...queryKeys.entities.all, "usage"] as const,
         detail: (id: string) =>
             [...queryKeys.entities.all, "detail", id] as const,
     },
@@ -91,7 +92,14 @@ export const queryKeys = {
         products: (locale: string) =>
             [...queryKeys.payments.all, "products", locale] as const,
         purchases: () => [...queryKeys.payments.all, "purchases"] as const,
+        credits: () => [...queryKeys.payments.all, "credits"] as const,
+        creditEntries: () =>
+            [...queryKeys.payments.all, "credits", "entries"] as const,
         summary: () => [...queryKeys.payments.all, "summary"] as const,
+    },
+    waitlist: {
+        all: ["waitlist"] as const,
+        summary: () => [...queryKeys.waitlist.all, "summary"] as const,
     },
     health: () => ["health"] as const,
 } as const;

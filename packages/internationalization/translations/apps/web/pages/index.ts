@@ -1,5 +1,6 @@
 import { contactTranslations } from "./contact/contact";
 import { ctaTranslations } from "./cta";
+import { emailPreferencesTranslations } from "./emailPreferences";
 import { errorTranslations } from "./error";
 import { faqTranslations } from "./faq";
 import { homeTranslations } from "./home/home";
@@ -8,6 +9,7 @@ import { notFoundTranslations } from "./notFound";
 import { pricingTranslations } from "./pricing";
 import { signInTranslations } from "./signIn";
 import { signUpTranslations } from "./signUp";
+import { waitlistTranslations } from "./waitlist";
 
 export const pagesTranslations = {
     "pt-br": {
@@ -21,6 +23,8 @@ export const pagesTranslations = {
         legal: legalTranslations["pt-br"],
         error: errorTranslations["pt-br"],
         notFound: notFoundTranslations["pt-br"],
+        waitlist: waitlistTranslations["pt-br"],
+        emailPreferences: emailPreferencesTranslations["pt-br"],
     },
     en: {
         contact: contactTranslations.en,
@@ -33,6 +37,8 @@ export const pagesTranslations = {
         legal: legalTranslations.en,
         error: errorTranslations.en,
         notFound: notFoundTranslations.en,
+        waitlist: waitlistTranslations.en,
+        emailPreferences: emailPreferencesTranslations.en,
     },
     es: {
         contact: contactTranslations.es,
@@ -45,5 +51,7 @@ export const pagesTranslations = {
         legal: legalTranslations.es,
         error: errorTranslations.es,
         notFound: notFoundTranslations.es,
+        waitlist: waitlistTranslations.es,
+        emailPreferences: emailPreferencesTranslations.es,
     },
 };

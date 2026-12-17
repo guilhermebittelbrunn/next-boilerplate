@@ -13,7 +13,9 @@ const {
     getMergedUserByFirestoreDocIdMock,
     deleteObjectQuietlyMock,
     isBillingEnabledMock,
+    reengagementEmailsAvailableMock,
 } = vi.hoisted(() => ({
+    reengagementEmailsAvailableMock: vi.fn(),
     isBillingEnabledMock: vi.fn(),
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
@@ -25,6 +27,10 @@ const {
 
 vi.mock("@/(shared)/lib/billing", () => ({
     isBillingEnabled: () => isBillingEnabledMock(),
+}));
+
+vi.mock("@/(shared)/lib/lifecycle-emails", () => ({
+    reengagementEmailsAvailable: () => reengagementEmailsAvailableMock(),
 }));
 
 vi.mock("@/(shared)/lib/audit-recorder", () => ({
@@ -112,10 +118,12 @@ describe("/account", () => {
             getMergedUserByFirestoreDocIdMock,
             deleteObjectQuietlyMock,
             isBillingEnabledMock,
+            reengagementEmailsAvailableMock,
         ]) {
             mock.mockReset();
         }
         isBillingEnabledMock.mockReturnValue(false);
+        reengagementEmailsAvailableMock.mockReturnValue(false);
         resolveApiActorMock.mockResolvedValue({
             uid: OWNER_UID,
             email: "owner@example.com",
@@ -141,8 +149,65 @@ describe("/account", () => {
         expect(body.data.preferences).toEqual({
             theme: "system",
             locale: "pt-br",
+            reengagementEmails: true,
         });
         expect(body.data.avatarUrl).toBeNull();
+        expect(body.data.reengagementEmailsAvailable).toBe(false);
+    });
+
+    it("reports re-engagement emails as available while the deployment sends them", async () => {
+        reengagementEmailsAvailableMock.mockReturnValue(true);
+
+        const response = await GET(request("GET"));
+        const body = (await response.json()) as {
+            data: Record<string, unknown>;
+        };
+
+        expect(body.data.reengagementEmailsAvailable).toBe(true);
+    });
+
+    it("reads a stored opt-out as unsubscribed", async () => {
+        getMergedUserByFirestoreDocIdMock.mockResolvedValue({
+            uid: OWNER_UID,
+            preferences: { theme: "dark", reengagementEmails: false },
+        });
+
+        const response = await GET(request("GET"));
+        const body = (await response.json()) as {
+            data: { preferences: Record<string, unknown> };
+        };
+
+        expect(body.data.preferences.reengagementEmails).toBe(false);
+    });
+
+    it("accepts turning re-engagement emails off, keeping the rest of the map", async () => {
+        findByReferenceIdMock.mockResolvedValue({
+            ...OWNER_PROFILE,
+            preferences: { theme: "dark", locale: "es" },
+        });
+
+        const response = await PUT(
+            request("PUT", { preferences: { reengagementEmails: false } })
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(updateMock).toHaveBeenCalledWith({
+            id: OWNER_PROFILE.id,
+            preferences: {
+                theme: "dark",
+                locale: "es",
+                reengagementEmails: false,
+            },
+        });
+    });
+
+    it("refuses a non-boolean re-engagement preference", async () => {
+        const response = await PUT(
+            request("PUT", { preferences: { reengagementEmails: "no" } })
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(updateMock).not.toHaveBeenCalled();
     });
 
     it("writes to the profile derived from the token, never to an id in the body", async () => {
@@ -201,7 +266,11 @@ describe("/account", () => {
 
         expect(updateMock).toHaveBeenCalledWith({
             id: OWNER_PROFILE.id,
-            preferences: { theme: "light", locale: "es" },
+            preferences: {
+                theme: "light",
+                locale: "es",
+                reengagementEmails: true,
+            },
         });
     });
 
@@ -576,7 +645,11 @@ describe("/account — admin acting on their own account", () => {
         expect(updateMock).toHaveBeenCalledWith({
             id: ADMIN_PROFILE.id,
             phone: "+55 11 90000-0000",
-            preferences: { theme: "dark", locale: "en" },
+            preferences: {
+                theme: "dark",
+                locale: "en",
+                reengagementEmails: true,
+            },
         });
         expect(updateUserMock).toHaveBeenCalledWith(ADMIN_UID, {
             displayName: "Ana Admin",

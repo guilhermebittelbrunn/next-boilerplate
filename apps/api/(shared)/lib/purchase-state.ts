@@ -1,5 +1,6 @@
 import type { Stripe } from "@repo/payments";
 import type { PurchaseStatus } from "@repo/sdk/src/types";
+import { parseCreditsMetadata } from "./billing-state";
 
 const MS_PER_SECOND = 1000;
 
@@ -20,6 +21,8 @@ export type PurchaseMetadata = {
     productId: string;
     productName: string;
     features: string[];
+    /** Credits the pack adds when paid; `null` for a product bought once. */
+    credits: number | null;
 };
 
 /** What the webhook writes for one event of one purchase. */
@@ -31,6 +34,7 @@ export type PurchaseRecord = {
     productId: string;
     productName: string;
     features: string[];
+    credits: number | null;
     amountTotal: number | null;
     currency: string | null;
     status: PurchaseStatus;
@@ -67,6 +71,7 @@ export function readPurchaseMetadata(
                     .filter(Boolean)
             ),
         ].sort(),
+        credits: parseCreditsMetadata(metadata.purchaseCredits) ?? null,
     };
 }
 
@@ -93,6 +98,7 @@ export function toPurchaseRecord(input: {
         productId: metadata.productId,
         productName: metadata.productName,
         features: metadata.features,
+        credits: metadata.credits,
         amountTotal: session.amount_total ?? null,
         currency: session.currency ?? null,
         status: input.status,
@@ -135,9 +141,17 @@ export function decidePurchaseWrite(
 const sortedUnique = (values: string[]): string[] =>
     [...new Set(values)].sort();
 
-/** Only a paid purchase grants anything; a refunded one gives it back. */
+/**
+ * Only a paid purchase grants anything; a refunded one gives it back. A credit pack stays
+ * out of `productIds`, so it can be bought again.
+ */
 export function toPurchaseAccess(
-    purchases: { status: unknown; productId: unknown; features: unknown }[]
+    purchases: {
+        status: unknown;
+        productId: unknown;
+        features: unknown;
+        credits?: unknown;
+    }[]
 ): { features: string[]; productIds: string[] } {
     const paid = purchases.filter((purchase) => purchase.status === "paid");
 
@@ -154,6 +168,7 @@ export function toPurchaseAccess(
         ),
         productIds: sortedUnique(
             paid
+                .filter((purchase) => !isCreditPack(purchase.credits))
                 .map((purchase) => purchase.productId)
                 .filter(
                     (productId): productId is string =>
@@ -161,4 +176,32 @@ export function toPurchaseAccess(
                 )
         ),
     };
+}
+
+const isCreditPack = (credits: unknown): credits is number =>
+    typeof credits === "number" && credits > 0;
+
+export type CreditDelta = { kind: "purchase" | "refund"; amount: number };
+
+/**
+ * Runs inside the purchase transaction, after `decidePurchaseWrite` let the write through,
+ * so a repeated `paid` never reaches it. Credits land once on the way to `paid` and leave
+ * once on `paid → refunded`; a refund before any payment never credited anything.
+ */
+export function creditDeltaOf(
+    storedStatus: unknown,
+    next: PurchaseStatus,
+    credits: number | null
+): CreditDelta | null {
+    if (!isCreditPack(credits)) {
+        return null;
+    }
+    const wasPaid = storedStatus === "paid";
+    if (next === "paid" && !wasPaid) {
+        return { kind: "purchase", amount: credits };
+    }
+    if (next === "refunded" && wasPaid) {
+        return { kind: "refund", amount: -credits };
+    }
+    return null;
 }

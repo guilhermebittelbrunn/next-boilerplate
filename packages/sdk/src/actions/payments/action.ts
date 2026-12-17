@@ -6,8 +6,12 @@ import type {
     ConfirmCheckoutRequest,
     CreateCheckoutRequest,
     CreatePurchaseRequest,
+    CreditBalanceDTO,
+    CreditEntryDTO,
     ListPlansQuery,
     OpenPortalRequest,
+    PageDTO,
+    PageQuery,
     PaymentPlansDTO,
     PaymentProductsDTO,
     PaymentRedirectDTO,
@@ -125,6 +129,32 @@ export default class PaymentsActions {
             url: "/payments/purchases",
             method: "POST",
             data: body,
+        });
+
+        return data.data;
+    }
+
+    async getCreditBalance(): Promise<CreditBalanceDTO> {
+        const { data } = await this.client.request<Response<CreditBalanceDTO>>({
+            url: "/payments/credits",
+            method: "GET",
+        });
+
+        return data.data;
+    }
+
+    async listCreditEntries(
+        query?: PageQuery
+    ): Promise<PageDTO<CreditEntryDTO>> {
+        const { data } = await this.client.request<
+            Response<PageDTO<CreditEntryDTO>>
+        >({
+            url: "/payments/credits/entries",
+            method: "GET",
+            params: {
+                ...(query?.limit ? { limit: query.limit } : {}),
+                ...(query?.cursor ? { cursor: query.cursor } : {}),
+            },
         });
 
         return data.data;

@@ -20,12 +20,18 @@ export default async function EntitiesListPage() {
     if (!(await isImpersonating())) {
         const client = await getServerApiClient("common");
         if (client) {
-            await queryClient.prefetchInfiniteQuery({
-                queryKey: queryKeys.entities.list(),
-                queryFn: () =>
-                    client.entity.list({ limit: ENTITIES_PAGE_SIZE }),
-                initialPageParam: null as string | null,
-            });
+            await Promise.all([
+                queryClient.prefetchInfiniteQuery({
+                    queryKey: queryKeys.entities.list(),
+                    queryFn: () =>
+                        client.entity.list({ limit: ENTITIES_PAGE_SIZE }),
+                    initialPageParam: null as string | null,
+                }),
+                queryClient.prefetchQuery({
+                    queryKey: queryKeys.entities.usage(),
+                    queryFn: () => client.entity.usage(),
+                }),
+            ]);
         }
     }
 

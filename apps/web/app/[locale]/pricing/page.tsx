@@ -7,8 +7,10 @@ import { headers } from "next/headers";
 import { env } from "@/env";
 import { pageContainer } from "@/shared/lib/layout";
 import { loadPlanCatalog } from "@/shared/lib/planCatalog";
+import { isPrelaunchMode, WAITLIST_ANCHOR_ID } from "@/shared/lib/prelaunch";
 import { resolvePlanCtaHref } from "@/shared/lib/pricingCta";
 import { buildLocaleMetadata } from "@/shared/lib/seo";
+import { WaitlistForm } from "../components/waitlist/waitlist-form";
 import { ContactPlanCard } from "./components/contact-plan-card";
 import { PlanCard } from "./components/plan-card";
 import { PricingEmptyState } from "./components/pricing-empty-state";
@@ -41,6 +43,7 @@ const Pricing = async ({ params }: PricingProps) => {
     ]);
     const pricingCopy = dictionary.apps.web.pages.pricing;
     const subscriptionMode = isSubscriptionMode();
+    const prelaunch = isPrelaunchMode();
 
     return (
         <div className={cn(pageContainer, "py-16 md:py-24")}>
@@ -53,16 +56,26 @@ const Pricing = async ({ params }: PricingProps) => {
                         {pricingCopy.description}
                     </p>
                 </header>
+                {prelaunch ? (
+                    <WaitlistForm
+                        className="max-w-xl rounded-xl bg-card p-6 shadow-card sm:p-8"
+                        source="pricing"
+                    />
+                ) : null}
                 <div className="grid w-full items-stretch gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {plans.length > 0 ? (
                         plans.map((plan) => (
                             <PlanCard
-                                ctaHref={resolvePlanCtaHref({
-                                    appUrl: env.NEXT_PUBLIC_APP_URL,
-                                    locale,
-                                    subscriptionMode,
-                                    priceId: plan.priceId,
-                                })}
+                                ctaHref={
+                                    prelaunch
+                                        ? `#${WAITLIST_ANCHOR_ID}`
+                                        : resolvePlanCtaHref({
+                                              appUrl: env.NEXT_PUBLIC_APP_URL,
+                                              locale,
+                                              subscriptionMode,
+                                              priceId: plan.priceId,
+                                          })
+                                }
                                 ctaLabel={pricingCopy.choosePlan}
                                 key={plan.priceId}
                                 locale={locale}

@@ -322,6 +322,49 @@ describe("POST /payments/purchases — sessão", () => {
     });
 });
 
+describe("POST /payments/purchases — pacote de créditos", () => {
+    it("congela os créditos do pacote nos metadados da sessão", async () => {
+        pricesRetrieveMock.mockResolvedValue(
+            oneTimePrice({
+                product: {
+                    id: "prod_pack",
+                    active: true,
+                    name: "100 credits",
+                    metadata: { credits: "100" },
+                },
+            })
+        );
+
+        const response = await POST(postRequest());
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        const params = checkoutCreateMock.mock.calls[0]?.[0];
+        expect(params.metadata.purchaseCredits).toBe("100");
+        expect(params.line_items).toEqual([
+            { price: "price_life", quantity: 1 },
+        ]);
+    });
+
+    it("pacote com credits inválido não é vendido → 404", async () => {
+        pricesRetrieveMock.mockResolvedValue(
+            oneTimePrice({
+                product: {
+                    id: "prod_pack",
+                    active: true,
+                    name: "Pack",
+                    metadata: { credits: "abc" },
+                },
+            })
+        );
+
+        const response = await POST(postRequest());
+
+        expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
+        expect(await codeOf(response)).toBe("PAYMENTS_PRODUCT_NOT_FOUND");
+        expect(checkoutCreateMock).not.toHaveBeenCalled();
+    });
+});
+
 describe("POST /payments/purchases — recusas no servidor", () => {
     it("já comprado → 409, sem abrir sessão", async () => {
         withProfile({

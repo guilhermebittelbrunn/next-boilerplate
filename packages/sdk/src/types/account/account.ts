@@ -3,13 +3,18 @@ import type { EntityDTO } from "../entity/entity";
 import type { NotificationDTO } from "../notification/notification";
 import type { OrganizationMembershipDTO } from "../organization/organization";
 import type { CheckoutPaymentStateDTO } from "../payments/checkout-payment";
+import type { CreditEntryDTO } from "../payments/credits";
 import type { SubscriptionStateDTO } from "../payments/payments";
 import type {
     EntitlementsStateDTO,
     PlanAccessDTO,
 } from "../payments/plan-access";
 import type { PurchaseAccessStateDTO, PurchaseDTO } from "../payments/purchase";
-import type { UserPreferences, UserWithAuthDTO } from "../user/user";
+import type {
+    ResolvedUserPreferences,
+    UserPreferences,
+    UserWithAuthDTO,
+} from "../user/user";
 
 export type AccountDTO = Omit<
     UserWithAuthDTO,
@@ -18,13 +23,15 @@ export type AccountDTO = Omit<
     phone: string | null;
     avatar: string | null;
     avatarUrl: string | null;
-    preferences: UserPreferences;
+    preferences: ResolvedUserPreferences;
     subscription?: SubscriptionStateDTO | null;
     entitlements?: EntitlementsStateDTO | null;
     checkoutPayment?: CheckoutPaymentStateDTO | null;
     purchaseAccess?: PurchaseAccessStateDTO | null;
     /** Computed on every request from the profile and the environment; never stored. */
     planAccess: PlanAccessDTO;
+    /** Computed on every request: true while this deployment sends re-engagement emails. */
+    reengagementEmailsAvailable: boolean;
 };
 
 export type UpdateAccountRequest = {
@@ -33,6 +40,11 @@ export type UpdateAccountRequest = {
     avatar?: string | null;
     preferences?: Partial<UserPreferences>;
 };
+
+/** The token from the re-engagement email is the credential: no session needed. */
+export type UnsubscribeEmailsRequest = { token: string };
+
+export type EmailsUnsubscribed = { unsubscribed: true };
 
 export type ChangePasswordRequest = {
     currentPassword: string;
@@ -142,7 +154,10 @@ export type AccountDataExportDTO = {
     generatedAt: string;
     format: { name: "account-data-export"; version: 1 };
     subject: { profileId: string; uid: string };
-    account: Omit<AccountDTO, "avatarUrl" | "planAccess">;
+    account: Omit<
+        AccountDTO,
+        "avatarUrl" | "planAccess" | "reengagementEmailsAvailable"
+    >;
     records: { entities: EntityDTO[]; truncated: boolean };
     auditEvents: { items: AccountDataExportRecord[]; truncated: boolean };
     storageObjects: { path: string }[];
@@ -150,6 +165,11 @@ export type AccountDataExportDTO = {
     notifications: { items: NotificationDTO[]; truncated: boolean };
     /** Present only for someone who ever checked out a one-off purchase. */
     purchases?: { items: PurchaseDTO[]; truncated: boolean };
+    /** Present only for someone who ever held or moved credits. */
+    credits?: {
+        balance: number;
+        entries: { items: CreditEntryDTO[]; truncated: boolean };
+    };
     /** The organization the subject belongs to now, and their role in it. */
     membership: OrganizationMembershipDTO | null;
 };

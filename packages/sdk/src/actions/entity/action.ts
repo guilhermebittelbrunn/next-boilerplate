@@ -6,6 +6,7 @@ import type {
     EntitySummaryDTO,
     PageDTO,
     PageQuery,
+    PlanUsageDTO,
     UpdateEntityRequest,
 } from "../../types";
 
@@ -33,6 +34,15 @@ export default class EntityActions {
     async summary(): Promise<EntitySummaryDTO> {
         const { data } = await this.client.request<Response<EntitySummaryDTO>>({
             url: "/entities/summary",
+            method: "GET",
+        });
+
+        return data.data;
+    }
+
+    async usage(): Promise<PlanUsageDTO> {
+        const { data } = await this.client.request<Response<PlanUsageDTO>>({
+            url: "/entities/usage",
             method: "GET",
         });
 

@@ -10,6 +10,7 @@ import {
     isUsablePhotoReference,
     normalizePhotoReference,
 } from "@/(shared)/lib/entity-photo";
+import { reengagementEmailsAvailable } from "@/(shared)/lib/lifecycle-emails";
 import { omitUndefined } from "@/(shared)/lib/omit-undefined";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { toPlanAccess } from "@/(shared)/lib/plan-access";
@@ -30,6 +31,7 @@ const toAccountResponse = async (
 ): Promise<AccountDTO> => ({
     ...(await withAvatarUrl(merged)),
     planAccess: toPlanAccess(merged),
+    reengagementEmailsAvailable: reengagementEmailsAvailable(),
 });
 
 type AvatarResolution =

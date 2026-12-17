@@ -29,6 +29,7 @@ import {
 import { type GtagEventCommand, sendAnalyticsEvent } from "./events";
 import {
     AnalyticsEventsContext,
+    AnalyticsMeasuringContext,
     type TrackAnalyticsEvent,
 } from "./events-context";
 
@@ -135,14 +136,13 @@ export const AnalyticsProvider = ({
 
     const measuring = Boolean(snapshot?.decided && snapshot.analytics);
     const trackEvent = useCallback<TrackAnalyticsEvent>(
-        (name, params) => {
+        (name, params) =>
             sendAnalyticsEvent(
                 window as WindowWithGtag,
                 { measuring, gaMeasurementId },
                 name,
                 params
-            );
-        },
+            ),
         [measuring, gaMeasurementId]
     );
 
@@ -157,7 +157,11 @@ export const AnalyticsProvider = ({
     return (
         <CookieConsentContext.Provider value={controls}>
             <AnalyticsEventsContext.Provider value={trackEvent}>
-                {children}
+                <AnalyticsMeasuringContext.Provider
+                    value={Boolean(measuring && gaMeasurementId)}
+                >
+                    {children}
+                </AnalyticsMeasuringContext.Provider>
             </AnalyticsEventsContext.Provider>
             <ConsentModeDefaults script={consentModeDefaults} />
             {measuring && <VercelAnalytics />}

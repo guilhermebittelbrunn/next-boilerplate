@@ -91,6 +91,22 @@ const SUMMARY = {
         byCurrency: [{ currency: "brl", amountPaid: 5800, invoiceCount: 2 }],
         trackingSince: "2026-08-30T09:12:00.000Z",
     },
+    conversion: {
+        current: {
+            periodStart: "2026-09-01T00:00:00.000Z",
+            periodEnd: "2026-10-01T00:00:00.000Z",
+            signUps: 42,
+            newSubscriptions: 5,
+            oneTimePurchases: 2,
+        },
+        previous: {
+            periodStart: "2026-08-01T00:00:00.000Z",
+            periodEnd: "2026-09-01T00:00:00.000Z",
+            signUps: 37,
+            newSubscriptions: 3,
+            oneTimePurchases: 0,
+        },
+    },
 };
 
 function summaryRequest(uid = ADMIN_UID): NextRequest {

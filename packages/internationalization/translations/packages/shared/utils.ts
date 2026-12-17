@@ -117,6 +117,10 @@ export const sharedUtilsTranslations = {
                 "Não foi possível processar o evento de pagamento.",
             PLAN_SUBSCRIPTION_REQUIRED: "Esta ação exige uma assinatura ativa.",
             PLAN_FEATURE_REQUIRED: "O seu plano não inclui este recurso.",
+            PLAN_LIMIT_REACHED:
+                "Você atingiu o limite do seu plano. Mude de plano para continuar.",
+            CREDITS_INSUFFICIENT:
+                "Você não tem créditos suficientes. Compre um pacote na aba Cobrança da sua conta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este passo não pode ser pulado.",
             ONBOARDING_STEP_OUT_OF_ORDER:
                 "Seu progresso mudou em outra aba. Atualizamos para o passo certo.",
@@ -149,6 +153,15 @@ export const sharedUtilsTranslations = {
                 "Não foi possível enviar o e-mail agora. Tente de novo em instantes.",
             CONTACT_UNAVAILABLE:
                 "O canal de contato não está disponível no momento.",
+            WAITLIST_UNAVAILABLE:
+                "A lista de espera não está aberta no momento.",
+            CRON_NOT_CONFIGURED:
+                "A tarefa agendada não está configurada neste ambiente.",
+            CRON_UNAUTHORIZED: "Chamada da tarefa agendada sem autorização.",
+            REENGAGEMENT_UNAVAILABLE:
+                "Os e-mails de retorno não estão ligados neste ambiente.",
+            EMAIL_UNSUBSCRIBE_LINK_INVALID:
+                "Este link de descadastro não vale mais. Desligue os lembretes nas preferências da conta.",
             AUTH_OOB_CODE_INVALID: "Este link não é válido. Peça um novo.",
             AUTH_OOB_CODE_EXPIRED: "Este link expirou. Peça um novo.",
             AUTH_EMAIL_LINK_DISABLED: "Entrar por link não está disponível.",
@@ -344,6 +357,10 @@ export const sharedUtilsTranslations = {
             PLAN_SUBSCRIPTION_REQUIRED:
                 "This action requires an active subscription.",
             PLAN_FEATURE_REQUIRED: "Your plan does not include this feature.",
+            PLAN_LIMIT_REACHED:
+                "You've reached your plan's limit. Change plans to keep going.",
+            CREDITS_INSUFFICIENT:
+                "You don't have enough credits. Buy a pack in the Billing tab of your account.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "This step cannot be skipped.",
             ONBOARDING_STEP_OUT_OF_ORDER:
                 "Your progress changed in another tab. We moved you to the right step.",
@@ -373,6 +390,14 @@ export const sharedUtilsTranslations = {
                 "The email could not be sent right now. Try again shortly.",
             CONTACT_UNAVAILABLE:
                 "The contact channel is not available right now.",
+            WAITLIST_UNAVAILABLE: "The waitlist is not open right now.",
+            CRON_NOT_CONFIGURED:
+                "The scheduled job is not configured in this environment.",
+            CRON_UNAUTHORIZED: "Scheduled job call without authorization.",
+            REENGAGEMENT_UNAVAILABLE:
+                "Re-engagement emails are not turned on in this environment.",
+            EMAIL_UNSUBSCRIBE_LINK_INVALID:
+                "This unsubscribe link no longer works. Turn the reminders off in your account preferences.",
             AUTH_OOB_CODE_INVALID: "This link is not valid. Request a new one.",
             AUTH_OOB_CODE_EXPIRED: "This link has expired. Request a new one.",
             AUTH_EMAIL_LINK_DISABLED: "Sign-in by email link is not available.",
@@ -574,6 +599,10 @@ export const sharedUtilsTranslations = {
             PLAN_SUBSCRIPTION_REQUIRED:
                 "Esta acción requiere una suscripción activa.",
             PLAN_FEATURE_REQUIRED: "Tu plan no incluye esta función.",
+            PLAN_LIMIT_REACHED:
+                "Alcanzaste el límite de tu plan. Cambia de plan para continuar.",
+            CREDITS_INSUFFICIENT:
+                "No tienes créditos suficientes. Compra un paquete en la pestaña Facturación de tu cuenta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este paso no se puede omitir.",
             ONBOARDING_STEP_OUT_OF_ORDER:
                 "Tu progreso cambió en otra pestaña. Te llevamos al paso correcto.",
@@ -606,6 +635,16 @@ export const sharedUtilsTranslations = {
                 "No se pudo enviar el correo ahora. Inténtalo de nuevo en unos momentos.",
             CONTACT_UNAVAILABLE:
                 "El canal de contacto no está disponible en este momento.",
+            WAITLIST_UNAVAILABLE:
+                "La lista de espera no está abierta en este momento.",
+            CRON_NOT_CONFIGURED:
+                "La tarea programada no está configurada en este entorno.",
+            CRON_UNAUTHORIZED:
+                "Llamada a la tarea programada sin autorización.",
+            REENGAGEMENT_UNAVAILABLE:
+                "Los correos de regreso no están activados en este entorno.",
+            EMAIL_UNSUBSCRIBE_LINK_INVALID:
+                "Este enlace de baja ya no sirve. Desactiva los recordatorios en las preferencias de la cuenta.",
             AUTH_OOB_CODE_INVALID:
                 "Este enlace no es válido. Solicita uno nuevo.",
             AUTH_OOB_CODE_EXPIRED:

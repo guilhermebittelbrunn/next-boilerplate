@@ -55,6 +55,7 @@ export const accountLocaleValues = ["pt-br", "en", "es"] as const;
 export type AccountPreferencesFormValues = {
     theme: (typeof accountThemeValues)[number];
     locale: (typeof accountLocaleValues)[number];
+    reengagementEmails: boolean;
 };
 
 export function buildAccountProfileSchema(dictionary: Dictionary) {
@@ -127,5 +128,6 @@ export function buildAccountPreferencesSchema() {
     return z.object({
         theme: z.enum(accountThemeValues),
         locale: z.enum(accountLocaleValues),
+        reengagementEmails: z.boolean(),
     });
 }

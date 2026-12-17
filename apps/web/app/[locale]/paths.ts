@@ -8,6 +8,8 @@ export const WEB_PATHS = {
     home: ROOT_PATH,
     pricing: "/pricing",
     contact: "/contact",
+    waitlistLeave: "/waitlist/leave",
+    emailUnsubscribe: "/email-preferences/unsubscribe",
     legal: {
         privacy: "/legal/privacy",
         terms: "/legal/terms",

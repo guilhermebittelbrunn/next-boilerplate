@@ -8,11 +8,33 @@ export function toBcp47Locale(locale: string): string {
     return BCP47_BY_LOCALE[locale] ?? "en";
 }
 
+function currencyFormatter(
+    bcp47Locale: string,
+    currency: string
+): Intl.NumberFormat | null {
+    try {
+        return new Intl.NumberFormat(bcp47Locale, {
+            style: "currency",
+            currency: currency.toUpperCase(),
+        });
+    } catch {
+        return null;
+    }
+}
+
+const minorUnitExponent = (formatter: Intl.NumberFormat): number =>
+    formatter.resolvedOptions().maximumFractionDigits ?? 2;
+
 /**
  * Stripe sends amounts in the smallest unit of the currency, and that unit is not always
  * a hundredth: JPY has none. The exponent comes from the formatter itself, so a
  * zero-decimal currency is never divided by 100.
  */
+export function toMajorUnits(amount: number, currency: string): number | null {
+    const formatter = currencyFormatter("en", currency);
+    return formatter ? amount / 10 ** minorUnitExponent(formatter) : null;
+}
+
 export function formatPlanPrice(
     unitAmount: number | null,
     currency: string | null,
@@ -22,18 +44,11 @@ export function formatPlanPrice(
         return null;
     }
 
-    let formatter: Intl.NumberFormat;
-    try {
-        formatter = new Intl.NumberFormat(toBcp47Locale(locale), {
-            style: "currency",
-            currency: currency.toUpperCase(),
-        });
-    } catch {
+    const formatter = currencyFormatter(toBcp47Locale(locale), currency);
+    if (!formatter) {
         return null;
     }
-
-    const exponent = formatter.resolvedOptions().maximumFractionDigits ?? 2;
-    return formatter.format(unitAmount / 10 ** exponent);
+    return formatter.format(unitAmount / 10 ** minorUnitExponent(formatter));
 }
 
 type PlanInterval = "day" | "week" | "month" | "year";

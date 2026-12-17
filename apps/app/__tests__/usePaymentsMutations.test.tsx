@@ -2,20 +2,36 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { usePaymentsMutations } from "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/usePaymentsMutations";
+import {
+    useIsPurchaseRedirecting,
+    usePaymentsMutations,
+} from "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/usePaymentsMutations";
 
-const { createCheckoutMock, openPortalMock, errorAlertMock, assignMock } =
-    vi.hoisted(() => ({
-        createCheckoutMock: vi.fn(),
-        openPortalMock: vi.fn(),
-        errorAlertMock: vi.fn(),
-        assignMock: vi.fn(),
-    }));
+const {
+    createCheckoutMock,
+    createPurchaseMock,
+    openPortalMock,
+    errorAlertMock,
+    assignMock,
+    trackEventMock,
+} = vi.hoisted(() => ({
+    createCheckoutMock: vi.fn(),
+    createPurchaseMock: vi.fn(),
+    openPortalMock: vi.fn(),
+    errorAlertMock: vi.fn(),
+    assignMock: vi.fn(),
+    trackEventMock: vi.fn(),
+}));
+
+vi.mock("@repo/analytics/events-context", () => ({
+    useAnalyticsEvent: () => trackEventMock,
+}));
 
 vi.mock("@/shared/lib/client", () => ({
     apiClient: {
         payments: {
             createCheckout: (...args: unknown[]) => createCheckoutMock(...args),
+            createPurchase: (...args: unknown[]) => createPurchaseMock(...args),
             openPortal: (...args: unknown[]) => openPortalMock(...args),
         },
     },
@@ -114,6 +130,65 @@ describe("usePaymentsMutations — checkout", () => {
     });
 });
 
+describe("usePaymentsMutations — begin_checkout", () => {
+    it("envia begin_checkout da assinatura antes de navegar", async () => {
+        createCheckoutMock.mockResolvedValue({ url: "https://stripe.test/a" });
+        const { result } = renderHook(() => usePaymentsMutations(), {
+            wrapper,
+        });
+
+        result.current.checkoutMutation.mutate({ priceId: "price_pro" });
+
+        await waitFor(() => expect(assignMock).toHaveBeenCalled());
+        expect(trackEventMock).toHaveBeenCalledWith("begin_checkout", {
+            items: [
+                {
+                    item_id: "price_pro",
+                    item_category: "subscription",
+                    quantity: 1,
+                },
+            ],
+        });
+        expect(trackEventMock.mock.invocationCallOrder[0]).toBeLessThan(
+            assignMock.mock.invocationCallOrder[0] ?? 0
+        );
+    });
+
+    it("envia begin_checkout da compra avulsa", async () => {
+        createPurchaseMock.mockResolvedValue({ url: "https://stripe.test/b" });
+        const { result } = renderHook(() => usePaymentsMutations(), {
+            wrapper,
+        });
+
+        result.current.purchaseMutation.mutate({ priceId: "price_report" });
+
+        await waitFor(() => expect(assignMock).toHaveBeenCalled());
+        expect(trackEventMock).toHaveBeenCalledWith("begin_checkout", {
+            items: [
+                {
+                    item_id: "price_report",
+                    item_category: "one_time",
+                    quantity: 1,
+                },
+            ],
+        });
+    });
+
+    it("não envia nada quando a API recusa a sessão", async () => {
+        createCheckoutMock.mockRejectedValue({
+            code: "PAYMENTS_NOT_CONFIGURED",
+        });
+        const { result } = renderHook(() => usePaymentsMutations(), {
+            wrapper,
+        });
+
+        result.current.checkoutMutation.mutate({ priceId: "price_pro" });
+
+        await waitFor(() => expect(errorAlertMock).toHaveBeenCalled());
+        expect(trackEventMock).not.toHaveBeenCalled();
+    });
+});
+
 describe("usePaymentsMutations — portal", () => {
     it("abre o portal no idioma da tela", async () => {
         openPortalMock.mockResolvedValue({
@@ -149,5 +224,60 @@ describe("usePaymentsMutations — portal", () => {
             )
         );
         expect(assignMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("useIsPurchaseRedirecting", () => {
+    it("uma compra iniciada por outra instância do hook trava as demais até a navegação", async () => {
+        const pending: { resolve?: (value: { url: string }) => void } = {};
+        createPurchaseMock.mockReturnValue(
+            new Promise((resolve) => {
+                pending.resolve = resolve;
+            })
+        );
+        const { result } = renderHook(
+            () => ({
+                creditsSection: usePaymentsMutations(),
+                purchasesSection: usePaymentsMutations(),
+                redirecting: useIsPurchaseRedirecting(),
+            }),
+            { wrapper }
+        );
+
+        expect(result.current.redirecting).toBe(false);
+
+        result.current.creditsSection.purchaseMutation.mutate({
+            priceId: "price_pack",
+        });
+
+        await waitFor(() => expect(result.current.redirecting).toBe(true));
+        expect(result.current.purchasesSection.purchaseMutation.isPending).toBe(
+            false
+        );
+
+        pending.resolve?.({ url: "https://checkout.stripe.com/c/pay/cs_pack" });
+
+        await waitFor(() => expect(assignMock).toHaveBeenCalled());
+        expect(result.current.redirecting).toBe(true);
+    });
+
+    it("compra recusada destrava", async () => {
+        createPurchaseMock.mockRejectedValue({
+            code: "PAYMENTS_PRODUCT_NOT_FOUND",
+        });
+        const { result } = renderHook(
+            () => ({
+                mutations: usePaymentsMutations(),
+                redirecting: useIsPurchaseRedirecting(),
+            }),
+            { wrapper }
+        );
+
+        result.current.mutations.purchaseMutation.mutate({
+            priceId: "price_pack",
+        });
+
+        await waitFor(() => expect(errorAlertMock).toHaveBeenCalled());
+        expect(result.current.redirecting).toBe(false);
     });
 });

@@ -13,9 +13,11 @@ const {
     confirmSessionMock,
     searchParamsMock,
     purchasesSectionMock,
+    creditsSectionMock,
 } = vi.hoisted(() => ({
     confirmSessionMock: vi.fn(),
     purchasesSectionMock: vi.fn(),
+    creditsSectionMock: vi.fn(),
     panelMock: vi.fn(),
     listPlansMock: vi.fn(),
     checkoutMutateMock: vi.fn(),
@@ -27,9 +29,21 @@ const {
             variables: undefined as { priceId: string } | undefined,
         },
         portal: { isPending: false, isSuccess: false },
+        purchaseRedirecting: false,
     },
     confirmationMock: vi.fn(),
     searchParamsMock: vi.fn(),
+}));
+
+const { measuringState } = vi.hoisted(() => ({
+    measuringState: { value: false },
+}));
+
+vi.mock("@repo/analytics/events-context", async (importOriginal) => ({
+    ...(await importOriginal<
+        typeof import("@repo/analytics/events-context")
+    >()),
+    useAnalyticsMeasuring: () => measuringState.value,
 }));
 
 vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
@@ -78,6 +92,17 @@ vi.mock(
                 ...mutationsState.portal,
             },
         }),
+        useIsPurchaseRedirecting: () => mutationsState.purchaseRedirecting,
+    })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountCreditsSection",
+    () => ({
+        AccountCreditsSection: (props: unknown) => {
+            creditsSectionMock(props);
+            return null;
+        },
     })
 );
 
@@ -154,12 +179,15 @@ function catalog(plans = [PRO_PLAN, BUSINESS_PLAN]) {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    measuringState.value = false;
+    window.localStorage.clear();
     mutationsState.checkout = {
         isPending: false,
         isSuccess: false,
         variables: undefined,
     };
     mutationsState.portal = { isPending: false, isSuccess: false };
+    mutationsState.purchaseRedirecting = false;
     panelMock.mockReturnValue({ isImpersonating: false });
     searchParamsMock.mockReturnValue(new URLSearchParams("tab=billing"));
     catalog();
@@ -678,6 +706,53 @@ describe("AccountBillingPanel — volta do checkout", () => {
         expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_9", false);
     });
 
+    it("com a assinatura já viva e medindo, pede a confirmação para medir a compra", () => {
+        measuringState.value = true;
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&checkout=success&session_id=cs_9")
+        );
+
+        render(
+            <AccountBillingPanel
+                account={accountWith({ subscription: subscription() })}
+            />
+        );
+
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_9", true);
+    });
+
+    it("medindo, sessão já medida não pede a confirmação de novo", () => {
+        measuringState.value = true;
+        window.localStorage.setItem("analytics:transaction:cs_9", "1");
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&checkout=success&session_id=cs_9")
+        );
+
+        render(
+            <AccountBillingPanel
+                account={accountWith({ subscription: subscription() })}
+            />
+        );
+
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_9", false);
+    });
+
+    it("medindo e personificando, não pede a confirmação", () => {
+        measuringState.value = true;
+        panelMock.mockReturnValue({ isImpersonating: true });
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&checkout=success&session_id=cs_9")
+        );
+
+        render(
+            <AccountBillingPanel
+                account={accountWith({ subscription: subscription() })}
+            />
+        );
+
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_9", false);
+    });
+
     it("com a conta ainda carregando, espera para pedir a confirmação", () => {
         searchParamsMock.mockReturnValue(
             new URLSearchParams("tab=billing&checkout=success&session_id=cs_9")
@@ -1029,6 +1104,52 @@ describe("AccountBillingPanel — compras avulsas", () => {
         });
     });
 
+    it("créditos e compras recebem o mesmo disabled", () => {
+        render(<AccountBillingPanel account={accountWith()} />);
+
+        expect(creditsSectionMock).toHaveBeenLastCalledWith({
+            disabled: false,
+        });
+        expect(purchasesSectionMock).toHaveBeenLastCalledWith(
+            expect.objectContaining({ disabled: false })
+        );
+    });
+
+    it("uma compra a caminho da Stripe, de qualquer seção, trava as duas seções e os planos", () => {
+        mutationsState.purchaseRedirecting = true;
+
+        render(<AccountBillingPanel account={accountWith()} />);
+
+        expect(creditsSectionMock).toHaveBeenLastCalledWith({
+            disabled: true,
+        });
+        expect(purchasesSectionMock).toHaveBeenLastCalledWith(
+            expect.objectContaining({ disabled: true })
+        );
+        for (const button of screen.getAllByRole("button", {
+            name: billingCopy.subscribe,
+        })) {
+            expect((button as HTMLButtonElement).disabled).toBe(true);
+        }
+    });
+
+    it("com o catálogo de planos em erro, créditos e compras continuam montados", () => {
+        listPlansMock.mockReturnValue({
+            data: undefined,
+            isLoading: false,
+            isError: true,
+        });
+
+        render(<AccountBillingPanel account={accountWith()} />);
+
+        expect(creditsSectionMock).toHaveBeenLastCalledWith({
+            disabled: false,
+        });
+        expect(purchasesSectionMock).toHaveBeenLastCalledWith(
+            expect.objectContaining({ disabled: false })
+        );
+    });
+
     it("com a cobrança desligada, a seção não é montada", () => {
         listPlansMock.mockReturnValue({
             data: { enabled: false, plans: [] },
@@ -1039,6 +1160,7 @@ describe("AccountBillingPanel — compras avulsas", () => {
         render(<AccountBillingPanel account={accountWith()} />);
 
         expect(purchasesSectionMock).not.toHaveBeenCalled();
+        expect(creditsSectionMock).not.toHaveBeenCalled();
     });
 
     it("repassa os produtos comprados e trava a compra com pagamento pendente", () => {

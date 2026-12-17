@@ -174,31 +174,91 @@ export class BaseRepository<DTO> {
         return doc ? this.toDTO(doc.id, doc.raw) : null;
     }
 
-    async create(data: CreateRequest<DTO>): Promise<DTO> {
-        // A record that was never edited must read as untouched, so both stamps share one
-        // instant: two `new Date()` calls can straddle a millisecond and make `updatedAt`
-        // look newer than `createdAt` on a document nobody has updated.
+    /**
+     * A record that was never edited must read as untouched, so both stamps share one
+     * instant: two `new Date()` calls can straddle a millisecond and make `updatedAt`
+     * look newer than `createdAt` on a document nobody has updated.
+     */
+    private stampNew(data: CreateRequest<DTO>): DocumentData {
         const createdAt = new Date();
-        const dataToCreate = {
+        return {
             ...data,
             createdAt,
             updatedAt: createdAt,
             deletedAt: null,
         } as DocumentData;
+    }
 
-        const docRef = await this.db.collection(this.table).add(dataToCreate);
-
-        const created = {
-            ...dataToCreate,
-            id: docRef.id,
-        } as DTO;
-
+    private toCreatedDTO(id: string, stamped: DocumentData): DTO {
+        const created = { ...stamped, id } as DTO;
         if (this.rowMapper) {
             return this.rowMapper.toDTO(
                 created as unknown as FirestoreDocumentRow
             );
         }
         return created;
+    }
+
+    async create(data: CreateRequest<DTO>): Promise<DTO> {
+        const stamped = this.stampNew(data);
+        const docRef = await this.db.collection(this.table).add(stamped);
+        return this.toCreatedDTO(docRef.id, stamped);
+    }
+
+    /**
+     * Counts `scope` and writes in one transaction, so two concurrent requests for the
+     * last free slot cannot both pass the count. `scope` must already exclude
+     * soft-deleted records. Answers `null` when the scope is at or over `limit`.
+     */
+    protected async createWithinLimit(
+        scope: Query,
+        limit: number,
+        data: CreateRequest<DTO>
+    ): Promise<DTO | null> {
+        const ref = this.db.collection(this.table).doc();
+        const stamped = this.stampNew(data);
+
+        const created = await this.db.runTransaction(async (tx) => {
+            const counted = await tx.get(scope.count());
+            if (counted.data().count >= limit) {
+                return false;
+            }
+            tx.create(ref, stamped);
+            return true;
+        });
+
+        return created ? this.toCreatedDTO(ref.id, stamped) : null;
+    }
+
+    /**
+     * Same guarantee as `createWithinLimit`: bringing a record back counts like creating
+     * one. An already active record is answered as restored without counting.
+     */
+    protected async restoreWithinLimit(
+        id: string,
+        scope: Query,
+        limit: number
+    ): Promise<"restored" | "limit-reached" | "not-found"> {
+        if (!isUsableDocumentId(id)) {
+            return "not-found";
+        }
+        const ref = this.db.collection(this.table).doc(id);
+
+        return await this.db.runTransaction(async (tx) => {
+            const snap = await tx.get(ref);
+            if (!snap.exists) {
+                return "not-found";
+            }
+            if (snap.get("deletedAt") == null) {
+                return "restored";
+            }
+            const counted = await tx.get(scope.count());
+            if (counted.data().count >= limit) {
+                return "limit-reached";
+            }
+            tx.update(ref, { deletedAt: null, updatedAt: new Date() });
+            return "restored";
+        });
     }
 
     async createBulk(data: CreateRequest<DTO>[]): Promise<DTO[]> {

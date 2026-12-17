@@ -44,6 +44,22 @@ export const env = createEnv({
         // "true" shows the promotion code field in subscription checkout. Anything else,
         // empty included, keeps it off.
         BILLING_PROMOTION_CODES_ENABLED: z.string().optional(),
+        // A whole number from 0 up caps how many entities an organization keeps on the free
+        // tier while billing is on; a live subscription lifts the cap. Empty or malformed
+        // leaves it off.
+        ENTITY_FREE_LIMIT: z.string().optional(),
+        // A whole number from 1 up is what creating an entity debits from the person's
+        // credit balance while billing is on. Empty or malformed charges nothing.
+        ENTITY_CREDIT_COST: z.string().optional(),
+        // Shared secret the scheduler sends as "Authorization: Bearer <secret>". Empty keeps
+        // every scheduled route answering 503 CRON_NOT_CONFIGURED.
+        CRON_SECRET: z.string().optional(),
+        // "true" lets the daily job email people past the inactivity limit. Anything else,
+        // empty included, keeps it off.
+        REENGAGEMENT_EMAILS_ENABLED: z.string().optional(),
+        // Whole number of days without signing in before the reminder. Empty or malformed
+        // means 30.
+        REENGAGEMENT_INACTIVE_DAYS: z.string().optional(),
     },
     // Base of the links the account action emails carry. Redeclared here even though
     // `core()` already provides it: `skipValidation` makes createEnv answer with this
@@ -60,6 +76,12 @@ export const env = createEnv({
         // "true" turns on organization members and invitations. Anything else, empty
         // included, keeps the routes answering 404. Must match the app's value.
         NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED: z.string().optional(),
+        // "true" opens the landing's waitlist for sign-ups. Anything else, empty included,
+        // keeps POST /waitlist answering 503. Must match the web's value.
+        NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED: z.string().optional(),
+        // Base of the leave link in the waitlist confirmation email. Redeclared for the
+        // same `skipValidation` reason as NEXT_PUBLIC_APP_URL above.
+        NEXT_PUBLIC_WEB_URL: z.url().optional(),
     },
     runtimeEnv: {
         FIREBASE_ADMIN_PROJECT_ID: process.env.FIREBASE_ADMIN_PROJECT_ID,
@@ -84,11 +106,21 @@ export const env = createEnv({
             process.env.BILLING_AUTOMATIC_TAX_ENABLED || undefined,
         BILLING_PROMOTION_CODES_ENABLED:
             process.env.BILLING_PROMOTION_CODES_ENABLED || undefined,
+        ENTITY_FREE_LIMIT: process.env.ENTITY_FREE_LIMIT || undefined,
+        ENTITY_CREDIT_COST: process.env.ENTITY_CREDIT_COST || undefined,
+        CRON_SECRET: process.env.CRON_SECRET || undefined,
+        REENGAGEMENT_EMAILS_ENABLED:
+            process.env.REENGAGEMENT_EMAILS_ENABLED || undefined,
+        REENGAGEMENT_INACTIVE_DAYS:
+            process.env.REENGAGEMENT_INACTIVE_DAYS || undefined,
         NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
         NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE:
             process.env.NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE || undefined,
         NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED:
             process.env.NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED || undefined,
+        NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED:
+            process.env.NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED || undefined,
+        NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL || undefined,
     },
     skipValidation: process.env.NODE_ENV === "development",
 });

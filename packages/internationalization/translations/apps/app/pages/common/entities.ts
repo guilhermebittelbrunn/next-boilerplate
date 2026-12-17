@@ -3,6 +3,7 @@ export const commonEntitiesPageTranslations = {
         list: {
             searchPlaceholder: "Buscar por nome ou descrição",
             enabledToggle: "Entidade ativa: {name}",
+            usage: "{used} de {limit} entidades no seu plano",
             empty: "Nenhuma entidade cadastrada.",
             columns: {
                 photo: "Foto",
@@ -87,6 +88,7 @@ export const commonEntitiesPageTranslations = {
         list: {
             searchPlaceholder: "Search by name or description",
             enabledToggle: "Entity enabled: {name}",
+            usage: "{used} of {limit} entities on your plan",
             empty: "No entities yet.",
             columns: {
                 photo: "Photo",
@@ -171,6 +173,7 @@ export const commonEntitiesPageTranslations = {
         list: {
             searchPlaceholder: "Buscar por nombre o descripción",
             enabledToggle: "Entidad activa: {name}",
+            usage: "{used} de {limit} entidades en tu plan",
             empty: "No hay entidades registradas.",
             columns: {
                 photo: "Foto",

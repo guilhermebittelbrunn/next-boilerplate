@@ -2,11 +2,13 @@ import type { PurchaseDTO, PurchaseStatus } from "@repo/sdk/src/types";
 import { normalizeFirestoreInstant } from "@repo/shared/utils";
 import db from "../infra/database";
 import {
+    creditDeltaOf,
     decidePurchaseWrite,
     type PurchaseRecord,
     toPurchaseAccess,
 } from "../lib/purchase-state";
 import { BaseRepository } from "./base.repository";
+import { balanceOf, creditRepository } from "./credit.repository";
 
 const USER_TABLE = "user";
 const REFUND_MARKER_TABLE = "purchaseRefund";
@@ -53,6 +55,7 @@ function toStoredPurchase(
         productId: record.productId,
         productName: record.productName,
         features: record.features,
+        credits: record.credits,
         amountTotal: record.amountTotal,
         currency: record.currency,
         status,
@@ -79,6 +82,16 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
         super(db, "purchase");
     }
 
+    /** `paidAt` is set once, when the status first turns `paid`, and kept after a refund. */
+    countPaidBetween(start: Date, end: Date): Promise<number> {
+        return this.countQuery(
+            this.db
+                .collection(this.table)
+                .where("paidAt", ">=", start)
+                .where("paidAt", "<", end)
+        );
+    }
+
     private byOwner(userId: string) {
         return this.db.collection(this.table).where("userId", "==", userId);
     }
@@ -91,17 +104,21 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
                   .collection(REFUND_MARKER_TABLE)
                   .doc(record.paymentIntentId)
             : null;
+        const balanceRef = record.credits
+            ? creditRepository.balanceRef(record.userId)
+            : null;
 
         return this.db.runTransaction(async (transaction) => {
             // Firestore requires every read of a transaction before its first write. Reading
             // the owner's purchases here serializes two purchases landing at once, so the
             // summary never drops a product.
-            const [purchaseSnap, userSnap, ownedSnap, markerSnap] =
+            const [purchaseSnap, userSnap, ownedSnap, markerSnap, balanceSnap] =
                 await Promise.all([
                     transaction.get(purchaseRef),
                     transaction.get(userRef),
                     transaction.get(this.byOwner(record.userId)),
                     markerRef ? transaction.get(markerRef) : null,
+                    balanceRef ? transaction.get(balanceRef) : null,
                 ]);
 
             if (!userSnap.exists) {
@@ -133,6 +150,7 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
                 status: row.status,
                 productId: row.productId,
                 features: row.features,
+                credits: row.credits,
             }));
 
             const now = new Date();
@@ -141,6 +159,24 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
                 purchaseAccess: { ...toPurchaseAccess(merged), updatedAt: now },
                 updatedAt: now,
             });
+
+            const creditDelta = creditDeltaOf(
+                stored?.status,
+                nextStatus,
+                record.credits
+            );
+            if (creditDelta) {
+                creditRepository.stageEntry(transaction, {
+                    userId: record.userId,
+                    currentBalance: balanceOf(balanceSnap),
+                    entryId: `${creditDelta.kind}_${record.id}`,
+                    kind: creditDelta.kind,
+                    amount: creditDelta.amount,
+                    reason: null,
+                    purchaseId: record.id,
+                    at: record.eventAt,
+                });
+            }
             return "applied";
         });
     }
@@ -190,6 +226,7 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
                           typeof feature === "string"
                   )
                 : [],
+            credits: typeof row.credits === "number" ? row.credits : null,
             amountTotal:
                 typeof row.amountTotal === "number" ? row.amountTotal : null,
             currency: nullableString(row.currency),

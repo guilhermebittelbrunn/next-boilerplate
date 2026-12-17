@@ -90,6 +90,7 @@ export async function POST(req: Request) {
     try {
         await createDefaultUserProfile(uid, undefined, {
             requestId: requestIdFrom(req),
+            locale: parsed.value.locale,
         });
     } catch {
         const requestId = requestIdFrom(req);

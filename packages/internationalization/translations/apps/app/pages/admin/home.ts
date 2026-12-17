@@ -16,6 +16,32 @@ export const adminHomePageTranslations = {
                 hint: "Perfis que operam o painel comum.",
             },
         },
+        waitlist: {
+            title: "Lista de espera",
+            description:
+                "Quem pediu o aviso de lançamento na landing. Exporte a lista para enviar o aviso.",
+            closedNotice:
+                "A lista está fechada para novas inscrições. Quem já entrou continua aqui até sair ou até a lista ser apagada.",
+            metrics: {
+                total: {
+                    label: "Inscritos",
+                    hint: "E-mails na lista agora. Quem saiu pelo link não conta.",
+                },
+                last7Days: {
+                    label: "Últimos 7 dias",
+                    hint: "Inscrições feitas nos últimos 7 dias.",
+                },
+            },
+            export: {
+                button: "Exportar CSV",
+                columns: {
+                    email: "E-mail",
+                    locale: "Idioma",
+                    source: "Origem",
+                    createdAt: "Data de inscrição",
+                },
+            },
+        },
         activity: {
             title: "Atividade",
             description: "Quem acessou o painel e há quanto tempo.",
@@ -57,6 +83,19 @@ export const adminHomePageTranslations = {
             },
             missingInvoiceEvent:
                 "Há assinaturas vigentes, mas nenhuma fatura paga foi registrada. Confira se o evento invoice.paid está cadastrado no endpoint do webhook da Stripe.",
+            conversion: {
+                title: "Conversão em {month}",
+                description:
+                    "Cadastros do mês contra novas assinaturas, em UTC. O denominador é cadastro, não visita: visitas e o funil completo ficam no Google Analytics.",
+                signUps: "Cadastros",
+                newSubscriptions: "Novas assinaturas",
+                newSubscriptionsNote:
+                    "Novas assinaturas contam a primeira fatura paga; o início de um teste grátis também conta.",
+                oneTimePurchases: "Compras avulsas",
+                rate: "Conversão",
+                rateEmpty: "Sem cadastro no mês.",
+                previous: "Em {month}: {value}",
+            },
             revenue: {
                 title: "Recebido em {month}",
                 criteria:
@@ -113,6 +152,32 @@ export const adminHomePageTranslations = {
                 hint: "Profiles that operate the common panel.",
             },
         },
+        waitlist: {
+            title: "Waitlist",
+            description:
+                "People who asked for the launch notice on the landing. Export the list to send the notice.",
+            closedNotice:
+                "The list is closed to new sign-ups. Whoever joined stays here until they leave or the list is deleted.",
+            metrics: {
+                total: {
+                    label: "Sign-ups",
+                    hint: "Emails on the list right now. People who left through the link are not counted.",
+                },
+                last7Days: {
+                    label: "Last 7 days",
+                    hint: "Sign-ups made in the last 7 days.",
+                },
+            },
+            export: {
+                button: "Export CSV",
+                columns: {
+                    email: "Email",
+                    locale: "Language",
+                    source: "Source",
+                    createdAt: "Signed up at",
+                },
+            },
+        },
         activity: {
             title: "Activity",
             description: "Who signed in to the panel, and how long ago.",
@@ -154,6 +219,19 @@ export const adminHomePageTranslations = {
             },
             missingInvoiceEvent:
                 "There are live subscriptions, but no paid invoice has been recorded. Check that the invoice.paid event is registered on the Stripe webhook endpoint.",
+            conversion: {
+                title: "Conversion in {month}",
+                description:
+                    "Sign-ups this month against new subscriptions, in UTC. The denominator is sign-ups, not visits: visits and the full funnel live in Google Analytics.",
+                signUps: "Sign-ups",
+                newSubscriptions: "New subscriptions",
+                newSubscriptionsNote:
+                    "New subscriptions count the first paid invoice; a free trial start counts too.",
+                oneTimePurchases: "One-off purchases",
+                rate: "Conversion",
+                rateEmpty: "No sign-ups this month.",
+                previous: "In {month}: {value}",
+            },
             revenue: {
                 title: "Received in {month}",
                 criteria:
@@ -210,6 +288,32 @@ export const adminHomePageTranslations = {
                 hint: "Perfiles que operan el panel común.",
             },
         },
+        waitlist: {
+            title: "Lista de espera",
+            description:
+                "Quienes pidieron el aviso de lanzamiento en la landing. Exporta la lista para enviar el aviso.",
+            closedNotice:
+                "La lista está cerrada a nuevas inscripciones. Quien ya se unió sigue aquí hasta que salga o se borre la lista.",
+            metrics: {
+                total: {
+                    label: "Inscritos",
+                    hint: "Correos en la lista ahora. Quien salió por el enlace no cuenta.",
+                },
+                last7Days: {
+                    label: "Últimos 7 días",
+                    hint: "Inscripciones hechas en los últimos 7 días.",
+                },
+            },
+            export: {
+                button: "Exportar CSV",
+                columns: {
+                    email: "Correo electrónico",
+                    locale: "Idioma",
+                    source: "Origen",
+                    createdAt: "Fecha de inscripción",
+                },
+            },
+        },
         activity: {
             title: "Actividad",
             description: "Quién accedió al panel y hace cuánto tiempo.",
@@ -251,6 +355,19 @@ export const adminHomePageTranslations = {
             },
             missingInvoiceEvent:
                 "Hay suscripciones vigentes, pero no se ha registrado ninguna factura pagada. Comprueba que el evento invoice.paid esté registrado en el endpoint del webhook de Stripe.",
+            conversion: {
+                title: "Conversión en {month}",
+                description:
+                    "Registros del mes frente a nuevas suscripciones, en UTC. El denominador es el registro, no la visita: las visitas y el embudo completo están en Google Analytics.",
+                signUps: "Registros",
+                newSubscriptions: "Nuevas suscripciones",
+                newSubscriptionsNote:
+                    "Las nuevas suscripciones cuentan la primera factura pagada; el inicio de una prueba gratuita también cuenta.",
+                oneTimePurchases: "Compras únicas",
+                rate: "Conversión",
+                rateEmpty: "Sin registros este mes.",
+                previous: "En {month}: {value}",
+            },
             revenue: {
                 title: "Recibido en {month}",
                 criteria:

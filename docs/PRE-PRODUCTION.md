@@ -639,6 +639,10 @@ para quem vende assinatura; quem não vende pula inteiro.
 
 - [ ] Produtos e preços **recorrentes** criados no Dashboard da Stripe
 - [ ] Customer Portal configurado (cancelamento, troca de plano, cartão; reembolso conforme a lei)
+- [ ] E-mails de cobrança da Stripe ligados em Settings → Billing → Customer emails (pagamento falho, fim de
+      teste grátis 7 dias antes, renovação, cartão vencendo), com o link apontando para o Customer Portal. O core
+      não manda e-mail próprio para esses casos. Só têm efeito em modo live: na sandbox a Stripe envia apenas para
+      membros do time
 - [ ] Endpoint `https://<api>/webhooks/payments` registrado na versão `2025-09-30.clover`, com os dez eventos
       (inclui `invoice.paid`, `entitlements.active_entitlement_summary.updated`, os dois
       `checkout.session.async_payment_*`, `invoice.payment_failed` e `mandate.updated`)
@@ -647,6 +651,8 @@ para quem vende assinatura; quem não vende pula inteiro.
 - [ ] Conferir na conta Stripe se o Entitlements tem custo: a documentação lida em 2026-09-30 não fala em preço
 - [ ] Opcional, só para ver a demonstração do gate: `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` com o mesmo valor na
       `apps/api` e na `apps/app`
+- [ ] Opcional, só para ver a demonstração do limite por plano: `ENTITY_FREE_LIMIT` na `apps/api` (ex.: `3`). É
+      demonstração; o fork declara os tetos reais em `planLimits()`, em `apps/api/(shared)/lib/plan-limits.ts`
 - [ ] `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` na `apps/api` (Vercel)
 - [ ] `NEXT_PUBLIC_APP_URL` na `apps/api` e na `apps/web`; `NEXT_PUBLIC_PRODUCT_MODE` igual nos três apps
 - [ ] Opcional: TTL do Firestore em `paymentEvent.expiresAt`, e em nenhuma outra coleção de cobrança
@@ -1016,6 +1022,73 @@ Identity Toolkit direto (`accounts:update`, `accounts:delete`) e trocar a senha 
 Fechar isso exige o TOTP nativo do Identity Platform ou blocking functions; avalie se o fork guarda algo que
 justifique o upgrade.
 
+### 22. Lista de espera da landing — só se o fork liga
+
+Numerado depois dos demais pelo mesmo motivo do item 12. Só é bloqueador para o fork que define
+`NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED="true"`. Com a variável vazia, que é como o `.env.example` vem, a landing
+fica como antes e `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE`.
+
+- [ ] `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED="true"` na `apps/api` **e** na `apps/web`, seguido de um deploy novo
+      de cada uma: a variável é `NEXT_PUBLIC_*` e entra no build. Ligada só na `web`, o formulário aparece e o envio
+      mostra o erro traduzido de `WAITLIST_UNAVAILABLE`.
+- [ ] Itens 3 (Resend com domínio verificado) e `NEXT_PUBLIC_WEB_URL` na `apps/api`, com o domínio real da
+      landing. Sem eles, a inscrição é gravada e respondida com sucesso, mas o e-mail com o link de saída não sai, e
+      quem quiser sair depende do canal de privacidade.
+- [ ] Item 8 (`ARCJET_KEY`). Sem ele, `POST /waitlist` e `POST /waitlist/leave` ficam sem limite por IP, e cada
+      inscrição nova gasta um envio da Resend. O campo-isca do formulário e o id por e-mail continuam valendo.
+- [ ] No lançamento: exportar o CSV na home do admin, mandar o aviso e apagar a coleção `waitlistEntry`
+      (`firebase firestore:delete waitlistEntry --recursive --project=<project-id>`). É a regra de retenção do
+      registro 13 da [`ROPA.md`](ROPA.md).
+
+Nenhum índice composto nem regra nova do Firestore: as contagens e a exportação usam índices de campo único, e a
+coleção fica fechada ao cliente pela negação padrão. ⛔ O envio real do e-mail de confirmação e o clique no link
+dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
+
+### 23. E-mail de retorno a inativos — só se o fork liga
+
+Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
+uma vez por dia em todo fork que faz deploy da `api` na Vercel. Enquanto `CRON_SECRET` não existe, a rota responde
+`503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
+não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
+
+- [ ] Base legal registrada no registro 14 da [`ROPA.md`](ROPA.md) antes de ligar.
+- [ ] `CRON_SECRET` (`openssl rand -hex 32`) na `apps/api` da Vercel.
+- [ ] Item 3 (domínio verificado na Resend), `NEXT_PUBLIC_APP_URL` e `NEXT_PUBLIC_WEB_URL` na `apps/api`.
+- [ ] Índice composto `user (deletedAt ASC, lastAccessAt ASC)` publicado. Já está em `firestore.indexes.json` e é o
+      mesmo do resumo de atividade do admin; nenhum índice novo.
+- [ ] `REENGAGEMENT_EMAILS_ENABLED="true"` na `apps/api`, depois de olhar o volume de inativos na home do admin.
+- [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com
+      `-H "Authorization: Bearer <segredo>"`, `200` com `{ "data": { "scanned", "sent", "failed", "skipped" } }`.
+- [ ] Quando o volume passar de alguns milhares de e-mails por dia: cabeçalho `List-Unsubscribe` de um clique
+      (RFC 8058), que Gmail e Yahoo exigem de remetentes de volume alto. Hoje o descadastro é só pelo link no corpo.
+
+Nenhuma regra nova do Firestore: a coleção `emailUnsubscribeToken` fica fechada ao cliente pela negação padrão.
+⛔ O envio real do boas-vindas e do lembrete para uma caixa de entrada e o disparo pela Vercel ainda não rodaram em
+nenhum ambiente.
+
+### 24. Créditos por uso — só se o fork vende pacote de créditos
+
+Numerado depois dos demais pelo mesmo motivo do item 12. Sem produto com a metadata `credits` na Stripe, a aba de
+cobrança fica como antes e `GET /payments/credits` responde saldo 0. Com `ENTITY_CREDIT_COST` vazia, criar `entity`
+não debita nada. Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Créditos por uso".
+
+- [ ] Item 12 (Stripe) pronto, com os eventos da compra avulsa assinados no webhook (`checkout.session.completed`,
+      `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`).
+      Nenhum evento novo.
+- [ ] Produto com preço One-off e Metadata `credits` = inteiro de 1 a 1 000 000 no Dashboard. Valor que não é
+      inteiro tira o produto do catálogo em vez de vendê-lo como compra comum.
+- [ ] Índice composto `creditEntry (userId ASC, createdAt DESC)` publicado
+      (`npx -y firebase-tools@latest deploy --only firestore:indexes`). Sem ele, o extrato responde
+      `503 PAGINATION_INDEX_MISSING` e a seção mostra o erro; o saldo continua aparecendo. O emulador não cobra o
+      índice, então nenhum teste local pega a falta.
+- [ ] Termos de uso com a regra de reembolso e de validade dos créditos. O core não expira crédito, e o estorno
+      total pode deixar o saldo negativo. Se o enquadramento de crédito pré-pago de uso interno pede algo além disso
+      na regulação brasileira, não foi confirmado.
+
+Nenhuma regra nova do Firestore: `creditBalance` e `creditEntry` ficam fechadas ao cliente pela negação padrão.
+⛔ Compra real de pacote, reentrega de evento e estorno pelo Dashboard ainda não rodaram contra uma conta Stripe de
+teste; o que roda hoje é o emulador do Firestore.
+
 ---
 
 ## ⚠️ Fortemente recomendados
@@ -1285,11 +1358,16 @@ no domínio de produção, e abri-la responde um PNG de 1200 × 630.
       `app` da Vercel, em produção
 - [ ] `sign_up` e `generate_lead` recebidos pelo menos uma vez e marcados como eventos principais (key
       events) na propriedade
+- [ ] Se o fork vende (modo `subscription` com a Stripe configurada): `begin_checkout` e `purchase`
+      recebidos, `purchase` marcado como evento principal (o GA4 costuma trazê-lo marcado; confira) e uma
+      compra de teste conferida no DebugView com `transaction_id`, `value` e `currency`
 - [ ] Eventos de conversão do próprio produto, se o fork criou algum, marcados da mesma forma
 
 O core já dispara os dois eventos, e só com o consentimento do visitante: `sign_up` (parâmetro `method`,
 `email` ou `google`) quando uma conta é criada pela app ou pela landing, e `generate_lead` quando a API aceita
-uma mensagem do formulário de contato. O que falta é do lado do Google. Sem marcar os eventos como
+uma mensagem do formulário de contato. Com a cobrança ligada, saem mais dois: `begin_checkout` quando a
+sessão de checkout da Stripe é criada e `purchase` quando a volta do checkout confirma o pagamento (detalhes
+em [`PAYMENTS.md`](PAYMENTS.md), "Métricas do funil"). O que falta é do lado do Google. Sem marcar os eventos como
 principais, o GA4 os guarda como eventos comuns, e os relatórios de conversão e as campanhas não os
 enxergam. É o passo 4 do item 3.8 da [etapa de entrega](delivery/03-product-quality.md).
 
@@ -1322,6 +1400,12 @@ JSON.stringify(window.dataLayer.map((entry) => Array.from(entry)))
 // [..., ["event","sign_up",{"method":"email"}]]
 ```
 
+Para a compra, assine um plano com o cartão de teste `4242 4242 4242 4242` (exige `stripe listen` ou o
+webhook de staging) e leia a fila na página de volta, `/account?tab=billing&checkout=success`: deve haver um
+`["event","purchase",{"transaction_id":"cs_test_…","value":…,"currency":"BRL",…}]`. Recarregar a página não
+gera um segundo. O `begin_checkout` sai logo antes da navegação para a Stripe, que zera a fila; para ele,
+use o DebugView.
+
 Recusando o banner, a entrada não aparece. O cadastro na app termina num carregamento completo da página,
 que zera a fila: ali, confira pelo DebugView do GA4. Na propriedade, Relatórios → Tempo real mostra os
 eventos chegando, e Administrador → Eventos mostra a chave "evento principal" ligada nos dois.
@@ -1340,7 +1424,8 @@ estado de cada um (contados no `STEPS_AFTER_BILLING` do arquivo, mais o `billing
 apagam de verdade no boilerplate como ele vem: os registros de `entity` da organização de casa do titular e
 os dele ainda sem carimbo de organização (`entities`), o vínculo dele, os vínculos, os convites e o documento da
 organização de casa e os convites enviados ao e-mail dele (`organization`), os rótulos pessoais na trilha de auditoria (`auditTrail`), os registros de
-sessão (`sessions`), as notificações do sino (`notifications`), o documento de perfil (`profile`) e a conta no
+sessão (`sessions`), as notificações do sino (`notifications`), o documento de perfil e os links de descadastro de e-mail
+(`profile`) e a conta no
 Firebase Auth (`authAccount`), que é o que libera o e-mail para um novo cadastro. Os outros dois dependem de
 infra do fork:
 

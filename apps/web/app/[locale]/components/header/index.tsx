@@ -25,6 +25,7 @@ import { usePathname } from "next/navigation";
 import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { env } from "@/env";
 import { MAIN_CONTENT_ID, pageContainer } from "@/shared/lib/layout";
+import { isPrelaunchMode, waitlistHref } from "@/shared/lib/prelaunch";
 import { resolveSignUpHref } from "@/shared/lib/pricingCta";
 import { WEB_PATHS } from "../../paths";
 import { LanguageSwitcher } from "./language-switcher";
@@ -56,10 +57,10 @@ export const Header = () => {
     const menuButtonRef = useRef<HTMLButtonElement>(null);
     const pointerStartedInsideMenu = useRef(false);
 
-    const signUpHref = resolveSignUpHref({
-        appUrl: env.NEXT_PUBLIC_APP_URL,
-        locale,
-    });
+    const prelaunch = isPrelaunchMode();
+    const primaryHref = prelaunch
+        ? waitlistHref(locale)
+        : resolveSignUpHref({ appUrl: env.NEXT_PUBLIC_APP_URL, locale });
 
     const docsUrl = env.NEXT_PUBLIC_DOCS_URL;
     const fullBar = FULL_BAR_FROM[docsUrl ? "xl" : "lg"];
@@ -232,9 +233,11 @@ export const Header = () => {
                             className={buttonVariants({
                                 size: "sm",
                             })}
-                            href={signUpHref}
+                            href={primaryHref}
                         >
-                            {headerCopy.signUp}
+                            {prelaunch
+                                ? headerCopy.joinWaitlist
+                                : headerCopy.signUp}
                         </Link>
                     </div>
                 </div>

@@ -2,6 +2,7 @@ import { AuditAction } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
+import { after } from "next/server";
 import { recordAccountLifecycleEvent } from "@/(shared)/lib/audit-recorder";
 import {
     IdentityToolkitError,
@@ -9,6 +10,7 @@ import {
     identityCheckOobCode,
     type ToolkitApplyOob,
 } from "@/(shared)/lib/firebase-identity-toolkit";
+import { deliverWelcomeEmailOnce } from "@/(shared)/lib/lifecycle-email-delivery";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import {
     mapOobActionMessageToCode,
@@ -97,14 +99,14 @@ export async function POST(req: Request) {
     const requestId = requestIdFrom(req);
     await recordEmailVerified(applied, requestId);
 
-    if (applied.localId) {
-        await emailVerificationCodeRepository
-            .purgeByUid(applied.localId)
-            .catch(() =>
-                logEvent("auth", "verification-code-purge-failed", {
-                    requestId,
-                })
-            );
+    const uid = applied.localId;
+    if (uid) {
+        await emailVerificationCodeRepository.purgeByUid(uid).catch(() =>
+            logEvent("auth", "verification-code-purge-failed", {
+                requestId,
+            })
+        );
+        after(() => deliverWelcomeEmailOnce({ uid, requestId }));
     }
 
     return Response.json({ data: { confirmed: true } });

@@ -82,6 +82,30 @@ Uma ideia específica chegou. Mesmo rigor, escopo estreito:
    ofereça a versão genérica correspondente, se existir.
 5. Escreva/atualize a spec + o `BACKLOG.md`.
 
+### 2.1 Spec dirigida num fork (chamada pelo `/kickoff`)
+
+O `/kickoff` aciona este modo com os documentos de `docs/product/`. Aqui as specs do domínio do produto são
+esperadas: a regra "genérico no core" não vale num fork.
+
+Quando o prompt traz um dossiê (`docs/product/research/`, `founder/`):
+
+1. Leia os arquivos que servem a cada spec antes de pesquisar:
+
+   | Spec | Arquivos |
+   |------|----------|
+   | landing / copy | `founder/marketing.md`, `founder/brand.md`, `founder/offer.md`, `docs/product/research/**/*.md` |
+   | SEO | `docs/product/research/**/*.md`, `founder/competitors.md`, `market.keywords` do `kickoff.json` |
+   | preços | `founder/pricing.md`, `founder/offer.md`, `founder/cfo.md`, `monetization` do `kickoff.json` |
+   | marca | `founder/brand.md` |
+
+2. Cite o caminho do arquivo na seção "Evidência de mercado" da spec. Só pesquise na web o que o dossiê não cobre.
+3. Afirmação do dossiê sem URL e data entra como "não confirmado (dossiê, sem fonte)".
+4. Não copie custo, margem, CAC, LTV nem receita de `founder/` para a spec nem para o `specs/BACKLOG.md`: cite o
+   arquivo. Preço de plano pode entrar, porque vai para a landing de qualquer jeito.
+5. Não grave spec cujo id ou seção de `SCREENS.md` já exista na lista de specs que o `/kickoff` passou. Devolva as
+   colisões numa seção própria do retorno. A exceção é o `/kickoff` pedir, nomeando a spec, que você atualize o
+   arquivo existente: aí edite esse arquivo, sem criar outro.
+
 ### 3. Reconciliação (`/spec --sync`)
 
 Fechar o loop: o backlog tem de refletir o código.

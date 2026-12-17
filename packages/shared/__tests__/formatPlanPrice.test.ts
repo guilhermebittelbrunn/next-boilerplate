@@ -3,6 +3,7 @@ import {
     describePlanPrice,
     formatPeriodEnd,
     formatPlanPrice,
+    toMajorUnits,
 } from "../utils/helpers/formatPlanPrice";
 
 const COPY = {
@@ -18,7 +19,9 @@ const COPY = {
 
 const BRL_29 = 2900;
 const USD_19_99 = 1999;
+const BRL_49_90 = 4990;
 const JPY_500 = 500;
+const CENTS = 100;
 
 /** Intl separates the currency symbol with a no-break space; the assertions read plain text. */
 const plain = (value: string | null) => value?.replace(/\s/g, " ") ?? null;
@@ -126,5 +129,20 @@ describe("formatPeriodEnd", () => {
 
     it("devolve null para uma data inválida", () => {
         expect(formatPeriodEnd("not-a-date", "en")).toBeNull();
+    });
+});
+
+describe("toMajorUnits", () => {
+    it("divides a two-decimal currency by 100, whatever the case of the code", () => {
+        expect(toMajorUnits(BRL_49_90, "brl")).toBe(BRL_49_90 / CENTS);
+        expect(toMajorUnits(USD_19_99, "USD")).toBe(USD_19_99 / CENTS);
+    });
+
+    it("keeps a zero-decimal currency as is", () => {
+        expect(toMajorUnits(JPY_500, "jpy")).toBe(JPY_500);
+    });
+
+    it("returns null for a code Intl does not accept", () => {
+        expect(toMajorUnits(BRL_29, "not-a-currency")).toBeNull();
     });
 });

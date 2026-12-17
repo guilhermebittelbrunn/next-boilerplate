@@ -21,6 +21,10 @@ vi.mock("@/(shared)/lib/billing", () => ({
     isBillingEnabled: () => true,
 }));
 
+vi.mock("@/(shared)/lib/lifecycle-emails", () => ({
+    reengagementEmailsAvailable: () => false,
+}));
+
 vi.mock("@/(shared)/lib/audit-recorder", () => ({
     recordAuditEvent: vi.fn(),
     recordImpersonationSession: vi.fn(),

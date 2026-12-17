@@ -36,6 +36,8 @@ export type AuthAccountCreated = {
 /** `idToken` is the Firebase ID token the provider popup produced, not the provider's own token. */
 export type SocialSignInRequest = {
     idToken: string;
+    /** Language of the lifecycle emails when this sign-in creates the account. */
+    locale?: string;
 };
 
 /** The session stays the client's own Firebase session; the API only resolves the profile. */

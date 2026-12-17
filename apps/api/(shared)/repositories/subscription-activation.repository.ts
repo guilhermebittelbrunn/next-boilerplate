@@ -46,6 +46,15 @@ class SubscriptionActivationRepository extends BaseRepository<SubscriptionActiva
         }
     }
 
+    countActivatedBetween(start: Date, end: Date): Promise<number> {
+        return this.countQuery(
+            this.db
+                .collection(this.table)
+                .where("activatedAt", ">=", start)
+                .where("activatedAt", "<", end)
+        );
+    }
+
     async listRecent(limit: number): Promise<SubscriptionActivationRow[]> {
         const snapshot = await this.db
             .collection(this.table)

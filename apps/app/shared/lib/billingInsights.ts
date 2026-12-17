@@ -1,4 +1,8 @@
-import type { BillingPlanCountDTO, PlanInterval } from "@repo/sdk/src/types";
+import type {
+    BillingFunnelMonthDTO,
+    BillingPlanCountDTO,
+    PlanInterval,
+} from "@repo/sdk/src/types";
 import { toBcp47Locale } from "@repo/shared/utils/helpers/formatPlanPrice";
 
 /** The design system ships five chart colours, and the axis never hides a label. */
@@ -141,4 +145,14 @@ export function formatUtcMonth(iso: string, locale: string): string | null {
 
 export function formatUtcDate(iso: string, locale: string): string | null {
     return formatUtc(iso, locale, { dateStyle: "medium" });
+}
+
+/**
+ * New subscriptions over sign-ups of the same month. It can pass 1: someone who signed up
+ * last month and subscribed this month counts only in this month's numerator.
+ */
+export function conversionRate(
+    month: Pick<BillingFunnelMonthDTO, "signUps" | "newSubscriptions">
+): number | null {
+    return month.signUps === 0 ? null : month.newSubscriptions / month.signUps;
 }

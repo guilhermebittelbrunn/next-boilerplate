@@ -1,4 +1,5 @@
 import { getAuthInstance } from "@repo/auth/server";
+import type { Locale } from "@repo/internationalization/utils";
 import { AuditAction, type UserDTO, UserType } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import type { UserRecord } from "firebase-admin/auth";
@@ -14,7 +15,8 @@ import { adminAuthErrorReason } from "./toolkit-error-codes";
 export const USER_COLLECTION = "user";
 
 export async function getMergedUserByUid(
-    uid: string
+    uid: string,
+    options: { locale?: Locale } = {}
 ): Promise<Record<string, unknown> | null> {
     const authInstance = getAuthInstance();
     let userRecord: UserRecord;
@@ -23,7 +25,7 @@ export async function getMergedUserByUid(
     } catch {
         return null;
     }
-    const profile = await findOrCreateProfile(uid);
+    const profile = await findOrCreateProfile(uid, options.locale);
     if (!profile) {
         return null;
     }
@@ -36,7 +38,10 @@ export async function getMergedUserByUid(
  * must not hand it a fresh profile. Accounts archived while still enabled in Firebase
  * Auth are disabled here, on their first contact; a failure is retried on the next one.
  */
-async function findOrCreateProfile(uid: string): Promise<UserDTO | null> {
+async function findOrCreateProfile(
+    uid: string,
+    locale: Locale | undefined
+): Promise<UserDTO | null> {
     const profile = await userRepository.findByReferenceId(uid);
     if (profile) {
         return profile;
@@ -51,7 +56,7 @@ async function findOrCreateProfile(uid: string): Promise<UserDTO | null> {
         return null;
     }
 
-    return createDefaultUserProfile(uid);
+    return createDefaultUserProfile(uid, undefined, { locale });
 }
 
 /**
@@ -62,12 +67,16 @@ async function findOrCreateProfile(uid: string): Promise<UserDTO | null> {
 export async function createDefaultUserProfile(
     uid: string,
     dto?: Partial<UserDTO>,
-    options: { requestId?: string | null } = {}
+    options: { requestId?: string | null; locale?: Locale } = {}
 ): Promise<UserDTO> {
     const defaultProps = {
         type: UserType.COMMON,
         reference_id: uid,
         onboarding: initialOnboardingState(),
+        lifecycleEmails: {
+            welcome: "pending" as const,
+            ...(options.locale ? { locale: options.locale } : {}),
+        },
         ...dto,
     };
 

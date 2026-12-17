@@ -22,6 +22,7 @@ import { useListOneTimeProducts } from "../(hooks)/useListOneTimeProducts";
 import { useListPurchases } from "../(hooks)/useListPurchases";
 import { usePaymentsMutations } from "../(hooks)/usePaymentsMutations";
 import { usePurchaseConfirmation } from "../(hooks)/usePurchaseConfirmation";
+import { useShouldConfirmCheckoutReturn } from "../(hooks)/useShouldConfirmCheckoutReturn";
 import { BillingProductCard } from "./BillingProductCard";
 
 const STATUS_BADGE: Record<
@@ -179,13 +180,21 @@ export function AccountPurchasesSection({
         Boolean(returnedSessionId) &&
         !purchaseList.some((purchase) => purchase.id === returnedSessionId);
 
+    const confirmable = useShouldConfirmCheckoutReturn({
+        returnedWithSuccess: purchaseOutcome === "success",
+        sessionId: returnedSessionId,
+        awaiting: awaitingPurchase,
+    });
+
     usePurchaseConfirmation(awaitingPurchase);
     useConfirmCheckoutSession(
         returnedSessionId,
-        awaitingPurchase && canConfirm && !purchases.isLoading
+        confirmable && canConfirm && !purchases.isLoading
     );
 
-    const productList = products.data?.enabled ? products.data.products : [];
+    const productList = products.data?.enabled
+        ? products.data.products.filter((product) => product.credits === null)
+        : [];
     const loading = products.isLoading || purchases.isLoading;
     const hasContent = productList.length > 0 || purchaseList.length > 0;
 

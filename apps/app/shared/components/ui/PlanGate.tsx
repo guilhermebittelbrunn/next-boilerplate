@@ -10,6 +10,7 @@ import {
 } from "@repo/design-system/components/ui/card";
 import { getDictionary } from "@repo/internationalization/client";
 import {
+    type PLAN_LIMIT_REACHED,
     type PlanAccessDenial,
     type PlanRequirement,
     planAccessDenial,
@@ -55,13 +56,16 @@ export function PlanGate({
     return denial ? <PlanGateInvite denial={denial} /> : children;
 }
 
-function PlanGateInvite({ denial }: { denial: PlanAccessDenial }) {
+type PlanInviteReason = PlanAccessDenial | typeof PLAN_LIMIT_REACHED;
+
+export function PlanGateInvite({ denial }: { denial: PlanInviteReason }) {
     const { dictionary, locale } = getDictionary();
     const planGateCopy = dictionary.apps.app.shared.planGate;
-    const inviteCopy =
-        denial === "PLAN_FEATURE_REQUIRED"
-            ? planGateCopy.featureRequired
-            : planGateCopy.subscriptionRequired;
+    const inviteCopy = {
+        PLAN_FEATURE_REQUIRED: planGateCopy.featureRequired,
+        PLAN_SUBSCRIPTION_REQUIRED: planGateCopy.subscriptionRequired,
+        PLAN_LIMIT_REACHED: planGateCopy.limitReached,
+    }[denial];
 
     return (
         <Card>

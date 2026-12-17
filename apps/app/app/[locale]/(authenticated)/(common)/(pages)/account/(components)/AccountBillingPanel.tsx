@@ -35,8 +35,13 @@ import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext"
 import { useCheckoutConfirmation } from "../(hooks)/useCheckoutConfirmation";
 import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
 import { useListPlans } from "../(hooks)/useListPlans";
-import { usePaymentsMutations } from "../(hooks)/usePaymentsMutations";
+import {
+    useIsPurchaseRedirecting,
+    usePaymentsMutations,
+} from "../(hooks)/usePaymentsMutations";
+import { useShouldConfirmCheckoutReturn } from "../(hooks)/useShouldConfirmCheckoutReturn";
 import { AccountBillingPlaceholder } from "./AccountBillingPlaceholder";
+import { AccountCreditsSection } from "./AccountCreditsSection";
 import { AccountPurchasesSection } from "./AccountPurchasesSection";
 import { BillingPlanCard, type PlanEmphasis } from "./BillingPlanCard";
 
@@ -379,43 +384,50 @@ function useCheckoutReturn({
     awaiting,
     accountLoaded,
     canConfirm,
+    checkoutOutcome,
     sessionId,
 }: {
     awaiting: boolean;
     accountLoaded: boolean;
     canConfirm: boolean;
+    checkoutOutcome: string | null;
     sessionId: string | null;
 }) {
     useCheckoutConfirmation(awaiting);
+    const confirmable = useShouldConfirmCheckoutReturn({
+        returnedWithSuccess: checkoutOutcome === "success",
+        sessionId,
+        awaiting,
+    });
     useConfirmCheckoutSession(
         sessionId,
-        awaiting && accountLoaded && canConfirm
+        confirmable && accountLoaded && canConfirm
     );
 }
 
 /** A pending payment holds the account's only slot, so buying waits for it like subscribing. */
 function PurchasesSlot({
     account,
-    billingEnabled,
     actionsDisabled,
     canConfirm,
     paymentPending,
 }: {
     account: AccountDTO | undefined;
-    billingEnabled: boolean;
     actionsDisabled: boolean;
     canConfirm: boolean;
     paymentPending: boolean;
 }) {
-    if (!billingEnabled) {
-        return null;
-    }
     return (
-        <AccountPurchasesSection
-            canConfirm={canConfirm}
-            disabled={actionsDisabled || paymentPending}
-            ownedProductIds={account?.purchaseAccess?.productIds ?? []}
-        />
+        <>
+            <AccountCreditsSection
+                disabled={actionsDisabled || paymentPending}
+            />
+            <AccountPurchasesSection
+                canConfirm={canConfirm}
+                disabled={actionsDisabled || paymentPending}
+                ownedProductIds={account?.purchaseAccess?.productIds ?? []}
+            />
+        </>
     );
 }
 
@@ -436,6 +448,7 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
     const chosenPriceId = searchParams.get("plan");
     const { data: catalog, isError } = useListPlans(locale);
     const { checkoutMutation, portalMutation } = usePaymentsMutations();
+    const purchaseRedirecting = useIsPurchaseRedirecting();
 
     const {
         liveSubscription,
@@ -450,6 +463,7 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
         awaiting: awaitingConfirmation,
         accountLoaded: account !== undefined,
         canConfirm: !isImpersonating,
+        checkoutOutcome,
         sessionId: searchParams.get("session_id"),
     });
 
@@ -471,7 +485,8 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
         isImpersonating ||
         awaitingConfirmation ||
         checkoutRedirecting ||
-        portalRedirecting;
+        portalRedirecting ||
+        purchaseRedirecting;
     const plans = catalog?.plans ?? [];
 
     return (
@@ -525,10 +540,12 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
                     }
                 />
             ) : null}
+            {/* Reached with billing on or with the plan catalog failing: the balance and the
+                purchase history come from the API, not from the provider, and a debit still
+                applies while Stripe is down. */}
             <PurchasesSlot
                 account={account}
                 actionsDisabled={actionsDisabled}
-                billingEnabled={catalog?.enabled === true}
                 canConfirm={!isImpersonating}
                 paymentPending={paymentPending}
             />

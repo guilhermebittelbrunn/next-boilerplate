@@ -2,6 +2,7 @@ import type { Stripe } from "@repo/payments";
 import type { PurchaseStatus } from "@repo/sdk/src/types";
 import { describe, expect, it } from "vitest";
 import {
+    creditDeltaOf,
     decidePurchaseWrite,
     purchaseStatusOf,
     readPurchaseMetadata,
@@ -11,6 +12,7 @@ import {
 
 const STATUSES: PurchaseStatus[] = ["pending", "paid", "failed", "refunded"];
 
+const PACK_CREDITS = 100;
 const EVENT_SECONDS = 1_700_000_000;
 const MS_PER_SECOND = 1000;
 
@@ -88,7 +90,24 @@ describe("readPurchaseMetadata", () => {
             productId: "prod_1",
             productName: "Lifetime",
             features: ["exports", "reports"],
+            credits: null,
         });
+    });
+
+    it("lê os créditos do pacote e ignora valor que não é inteiro positivo", () => {
+        const withCredits = (purchaseCredits: string) =>
+            readPurchaseMetadata({
+                metadata: {
+                    purchasePriceId: "price_1",
+                    purchaseProductId: "prod_1",
+                    purchaseCredits,
+                },
+            })?.credits;
+
+        expect(withCredits(String(PACK_CREDITS))).toBe(PACK_CREDITS);
+        expect(withCredits("abc")).toBeNull();
+        expect(withCredits("0")).toBeNull();
+        expect(withCredits("1.5")).toBeNull();
     });
 
     it("sem recursos anexados, a lista é vazia", () => {
@@ -122,6 +141,7 @@ describe("toPurchaseRecord", () => {
                     productId: "prod_1",
                     productName: "Lifetime",
                     features: ["reports"],
+                    credits: 100,
                 },
                 userId: "p1",
                 status: "paid",
@@ -135,6 +155,7 @@ describe("toPurchaseRecord", () => {
             productId: "prod_1",
             productName: "Lifetime",
             features: ["reports"],
+            credits: 100,
             amountTotal: 29_900,
             currency: "brl",
             status: "paid",
@@ -158,5 +179,42 @@ describe("toPurchaseAccess", () => {
 
     it("nenhuma compra paga = nada liberado", () => {
         expect(toPurchaseAccess([])).toEqual({ features: [], productIds: [] });
+    });
+
+    it("pacote de créditos pago fica fora de productIds, para poder ser comprado de novo", () => {
+        expect(
+            toPurchaseAccess([
+                {
+                    status: "paid",
+                    productId: "prod_pack",
+                    features: ["x"],
+                    credits: 100,
+                },
+                {
+                    status: "paid",
+                    productId: "prod_a",
+                    features: [],
+                    credits: null,
+                },
+            ])
+        ).toEqual({ features: ["x"], productIds: ["prod_a"] });
+    });
+});
+
+describe("creditDeltaOf", () => {
+    it.each([
+        [undefined, "paid", { kind: "purchase", amount: 100 }],
+        ["pending", "paid", { kind: "purchase", amount: 100 }],
+        ["paid", "refunded", { kind: "refund", amount: -100 }],
+        [undefined, "refunded", null],
+        ["pending", "refunded", null],
+        ["pending", "failed", null],
+        [undefined, "pending", null],
+    ] as const)("%s → %s", (stored, next, expected) => {
+        expect(creditDeltaOf(stored, next, PACK_CREDITS)).toEqual(expected);
+    });
+
+    it("produto comum não lança crédito", () => {
+        expect(creditDeltaOf(undefined, "paid", null)).toBeNull();
     });
 });

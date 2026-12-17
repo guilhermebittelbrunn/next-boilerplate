@@ -8,13 +8,17 @@ import {
     actionLinkPreviewData,
     contactPreviewData,
     emailChangeNoticePreviewData,
+    reengagementPreviewData,
     verificationCodePreviewData,
+    waitlistConfirmationPreviewData,
     welcomePreviewData,
 } from "../preview-data";
 import { actionLinkEmail } from "../templates/action-link";
 import { contactEmail } from "../templates/contact";
 import { emailChangeNoticeEmail } from "../templates/email-change-notice";
+import { reengagementEmail } from "../templates/reengagement";
 import { verificationCodeEmail } from "../templates/verification-code";
+import { waitlistConfirmationEmail } from "../templates/waitlist-confirmation";
 import { welcomeEmail } from "../templates/welcome";
 
 const templates = [
@@ -23,6 +27,11 @@ const templates = [
     { template: contactEmail, data: contactPreviewData },
     { template: emailChangeNoticeEmail, data: emailChangeNoticePreviewData },
     { template: verificationCodeEmail, data: verificationCodePreviewData },
+    {
+        template: waitlistConfirmationEmail,
+        data: waitlistConfirmationPreviewData,
+    },
+    { template: reengagementEmail, data: reengagementPreviewData },
 ] as const;
 
 const renderFor = (
@@ -430,4 +439,63 @@ describe("with a configured brand", () => {
             expect(html).not.toContain(SUPPORT);
         }
     );
+});
+
+describe("waitlist-confirmation template", () => {
+    const entry = templates[5];
+
+    it.each(locales)(
+        "in %s carries the leave link and explains the email by the sign-up",
+        async (locale) => {
+            const html = await renderFor(entry, locale);
+            const copy = emailCopy(locale).waitlistConfirmation;
+
+            expect(html).toContain(waitlistConfirmationPreviewData.leaveUrl);
+            expect(html).toContain(copy.cta);
+            expect(html).toContain(
+                interpolate(copy.footerNote, { brand: getBrand().name })
+            );
+            expect(html).not.toContain(accountFooter(locale));
+        }
+    );
+
+    it("resolves the subject from the dictionary", () => {
+        expect(
+            waitlistConfirmationEmail.subject(emailCopy("en"), entry.data)
+        ).toBe(
+            interpolate(emailCopy("en").waitlistConfirmation.subject, {
+                brand: getBrand().name,
+            })
+        );
+    });
+});
+
+describe("reengagement template", () => {
+    const entry = templates[6];
+
+    it.each(locales)(
+        "in %s carries the way back, the unsubscribe link and the reason for the email",
+        async (locale) => {
+            const html = await renderFor(entry, locale);
+            const copy = emailCopy(locale).reengagement;
+            const brand = getBrand().name;
+
+            expect(html).toContain(reengagementPreviewData.appUrl);
+            expect(html).toContain(
+                reengagementPreviewData.unsubscribeUrl.replaceAll("&", "&amp;")
+            );
+            expect(html).toContain(copy.unsubscribeLink);
+            expect(html).toContain(interpolate(copy.cta, { brand }));
+            expect(html).toContain(interpolate(copy.footerNote, { brand }));
+            expect(html).not.toContain(accountFooter(locale));
+        }
+    );
+
+    it("resolves the subject from the dictionary", () => {
+        expect(reengagementEmail.subject(emailCopy("en"), entry.data)).toBe(
+            interpolate(emailCopy("en").reengagement.subject, {
+                brand: getBrand().name,
+            })
+        );
+    });
 });

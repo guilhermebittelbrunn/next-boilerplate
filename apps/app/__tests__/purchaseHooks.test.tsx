@@ -176,13 +176,15 @@ describe("useListPurchases", () => {
 });
 
 describe("usePurchaseConfirmation", () => {
+    const INVALIDATIONS_PER_TICK = 3;
+
     function spyInvalidate() {
         return vi
             .spyOn(queryClient, "invalidateQueries")
             .mockResolvedValue(undefined);
     }
 
-    it("relê compras e conta a cada 3 s enquanto espera", () => {
+    it("relê compras, créditos e conta a cada 3 s enquanto espera", () => {
         vi.useFakeTimers();
         const invalidate = spyInvalidate();
         renderHook(() => usePurchaseConfirmation(true), { wrapper });
@@ -193,9 +195,12 @@ describe("usePurchaseConfirmation", () => {
             queryKey: queryKeys.payments.purchases(),
         });
         expect(invalidate).toHaveBeenCalledWith({
+            queryKey: queryKeys.payments.credits(),
+        });
+        expect(invalidate).toHaveBeenCalledWith({
             queryKey: queryKeys.account.me(),
         });
-        expect(invalidate).toHaveBeenCalledTimes(2);
+        expect(invalidate).toHaveBeenCalledTimes(INVALIDATIONS_PER_TICK);
     });
 
     it("desiste depois de dez tentativas", () => {
@@ -205,7 +210,9 @@ describe("usePurchaseConfirmation", () => {
 
         vi.advanceTimersByTime(POLL_INTERVAL_MS * WELL_PAST_THE_LIMIT);
 
-        expect(invalidate).toHaveBeenCalledTimes(POLL_MAX_ATTEMPTS * 2);
+        expect(invalidate).toHaveBeenCalledTimes(
+            POLL_MAX_ATTEMPTS * INVALIDATIONS_PER_TICK
+        );
     });
 
     it("não relê nada quando não está esperando", () => {
@@ -230,6 +237,6 @@ describe("usePurchaseConfirmation", () => {
         rerender({ waiting: false });
         vi.advanceTimersByTime(POLL_INTERVAL_MS * A_FEW_TICKS);
 
-        expect(invalidate).toHaveBeenCalledTimes(2);
+        expect(invalidate).toHaveBeenCalledTimes(INVALIDATIONS_PER_TICK);
     });
 });

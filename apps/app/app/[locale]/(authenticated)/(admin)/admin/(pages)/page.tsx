@@ -24,6 +24,10 @@ export default async function AdminHome() {
                     queryKey: queryKeys.users.activitySummary(),
                     queryFn: () => client.user.activitySummary(),
                 }),
+                queryClient.prefetchQuery({
+                    queryKey: queryKeys.waitlist.summary(),
+                    queryFn: () => client.waitlist.summary(),
+                }),
                 ...(isSubscriptionMode()
                     ? [
                           queryClient.prefetchQuery({

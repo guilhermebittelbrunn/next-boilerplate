@@ -2,6 +2,7 @@ import type { BillingPlanCountDTO } from "@repo/sdk/src/types";
 import { describe, expect, it } from "vitest";
 import {
     buildPlanChartEntries,
+    conversionRate,
     describePlanInterval,
     formatUtcDate,
     formatUtcMonth,
@@ -195,5 +196,25 @@ describe("formatUtcMonth e formatUtcDate", () => {
 
     it("data inválida não vira texto", () => {
         expect(formatUtcDate("not-a-date", "en")).toBeNull();
+    });
+});
+
+describe("conversionRate", () => {
+    it("divide novas assinaturas por cadastros", () => {
+        const signUps = 3;
+        expect(conversionRate({ signUps, newSubscriptions: 1 })).toBe(
+            1 / signUps
+        );
+    });
+
+    it("sem cadastro no mês, não há razão", () => {
+        expect(conversionRate({ signUps: 0, newSubscriptions: 2 })).toBeNull();
+    });
+
+    it("passa de 100% quando quem assina se cadastrou no mês anterior", () => {
+        const aboveOne = 1.5;
+        expect(conversionRate({ signUps: 2, newSubscriptions: 3 })).toBe(
+            aboveOne
+        );
     });
 });

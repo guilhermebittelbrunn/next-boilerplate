@@ -9,6 +9,7 @@ import db from "../infra/database";
 import { entityMapper } from "../mappers/entity.mapper";
 import {
     BaseRepository,
+    type CreateRequest,
     type PageRequest,
     type RepositoryPage,
 } from "./base.repository";
@@ -68,6 +69,41 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         }
         const row = await this.findByIdIncludingDeleted(id);
         return row && row.organizationId === organizationId ? row : null;
+    }
+
+    private activeInOrganization(organizationId: string): Query {
+        return this.inOrganization(organizationId).where(
+            "deletedAt",
+            "==",
+            null
+        );
+    }
+
+    countActiveInOrganization(organizationId: string): Promise<number> {
+        return this.countQuery(this.activeInOrganization(organizationId));
+    }
+
+    createInOrganizationWithinLimit(
+        data: CreateRequest<EntityDTO>,
+        limit: number
+    ): Promise<EntityDTO | null> {
+        return this.createWithinLimit(
+            this.activeInOrganization(data.organizationId),
+            limit,
+            data
+        );
+    }
+
+    restoreInOrganizationWithinLimit(
+        id: string,
+        organizationId: string,
+        limit: number
+    ): Promise<"restored" | "limit-reached" | "not-found"> {
+        return this.restoreWithinLimit(
+            id,
+            this.activeInOrganization(organizationId),
+            limit
+        );
     }
 
     listByOrganization(

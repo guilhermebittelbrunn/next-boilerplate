@@ -102,7 +102,7 @@ describe("POST /auth/sign-up", () => {
         });
     });
 
-    it("creates the profile with the onboarding pending at the first step", async () => {
+    it("creates the profile with the onboarding and the welcome email pending", async () => {
         await POST(signUpRequest());
 
         expect(createMock).toHaveBeenCalledTimes(1);
@@ -110,6 +110,7 @@ describe("POST /auth/sign-up", () => {
             reference_id: UID,
             type: UserType.COMMON,
             onboarding: { step: "profile", completedAt: null },
+            lifecycleEmails: { welcome: "pending" },
         });
     });
 
@@ -302,5 +303,32 @@ describe("POST /auth/sign-up", () => {
         expect(logged).not.toContain(EMAIL);
         expect(logged).not.toContain(ACCEPTED_PASSWORD);
         warnSpy.mockRestore();
+    });
+});
+
+describe("POST /auth/sign-up — idioma dos e-mails de ciclo de vida", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        createUserMock.mockResolvedValue({ uid: UID });
+        createMock.mockImplementation((data: Record<string, unknown>) =>
+            Promise.resolve({ id: "profile-1", ...data })
+        );
+    });
+
+    it("guarda o idioma da tela de cadastro junto do marcador de boas-vindas", async () => {
+        await POST(
+            signUpRequest({
+                email: EMAIL,
+                password: ACCEPTED_PASSWORD,
+                locale: "en",
+            })
+        );
+
+        expect(createMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                lifecycleEmails: { welcome: "pending", locale: "en" },
+            })
+        );
+        expect(createMock.mock.calls[0][0]).not.toHaveProperty("preferences");
     });
 });

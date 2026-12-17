@@ -23,6 +23,8 @@ export type OneTimeProductDTO = {
     unitAmount: number | null;
     currency: string;
     currencyOptions?: PlanCurrencyOptionDTO[];
+    /** Credits a pack adds to the balance on each purchase; `null` for a product bought once. */
+    credits: number | null;
 };
 
 /** `enabled: false` means billing is switched off in this environment, not that it failed. */

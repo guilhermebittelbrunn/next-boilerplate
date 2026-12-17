@@ -56,6 +56,63 @@ Até 2026-11-24 este conteúdo morava dentro do próprio `specs/BACKLOG.md`. O h
 > 2026-11-19, pós-PR #63 (versão em `388a453`); e mais de cinquenta rodadas desde a semeadura de 2026-08-21. Até
 > 2026-11-24 o texto de cada rodada morava em `specs/BACKLOG.md` (`git log -- specs/BACKLOG.md`).
 
+## Spec dirigida de 2026-12-04 (portfólio de forks)
+
+Pedido direto do usuário: o core passa a ser a base de um portfólio de apps pequenos, cada um validado antes de ser
+construído, num repositório de prototipação separado que entrega ao fork um `kickoff.json`, `screens/`, `research/` e
+`founder/`. Os comandos desse repositório ficaram fora; entrou só o que o core precisa. Pesquisa em
+[`research/portfolio-validation-and-monetization.md`](research/portfolio-validation-and-monetization.md). Nenhuma spec
+desta rodada tem parte do corte no código; o inventário de cada uma está na seção "O que já existe no repo".
+
+### Descartes reabertos com argumento novo
+
+| tema | descarte anterior | por que reabriu | spec |
+|------|-------------------|-----------------|------|
+| Waitlist / captura de lead | 2/10, "decisão do fork" | num portfólio, toda ideia valida antes de construir; a lista vira a primeira tarefa de todo fork. Prevalência não mudou | [`prelaunch-waitlist`](../../docs/features/prelaunch-waitlist/spec.md) |
+| Metering / limites de uso / créditos | 2/10, fora do corte de `plan-entitlements` | o plano pede créditos e freemium como modelos de primeira classe; `one-time-purchase` entregou checkout e webhook reaproveitáveis | [`usage-credits`](../../docs/features/usage-credits/spec.md), [`plan-usage-limits`](../../docs/features/plan-usage-limits/spec.md) |
+| Eventos de produto além de `sign_up` e `generate_lead` | "o funil depende do produto de cada fork" | o evento de pagamento não depende de domínio; só ele entrou | [`conversion-funnel-metrics`](../../docs/features/conversion-funnel-metrics/spec.md) |
+| Jobs agendados · preferências de e-mail e descadastro | "infra sem consumidor"; "o core só manda transacional" | o e-mail de retorno a inativos é o consumidor do job e não é transacional | [`lifecycle-emails`](../../docs/features/lifecycle-emails/spec.md) |
+
+### Avaliadas e não especificadas
+
+| tema | por que ficou de fora |
+|------|------------------------|
+| Pré-venda na landing antes do app | exige checkout sem conta e resgate no cadastro, ou cartão salvo e cobrança adiada (modo `setup`); nenhuma referência do painel entrega. **Decisão do usuário na triagem de 2026-12-04:** fica fora de `prelaunch-waitlist`, o caminho documentado é um Payment Link da Stripe, e vira spec própria só quando um fork medir que a lista de espera não basta |
+| Churn, MRR e coortes calculados no admin | a Stripe Billing analytics já calcula, com exportação; `conversion-funnel-metrics` só documenta onde ler |
+| E-mails próprios de pagamento falho, fim de trial e cartão vencendo | a Stripe manda configurado no Dashboard; `lifecycle-emails` só manda ligar |
+| Base de ajuda / FAQ gerada do produto | a landing já tem FAQ com JSON-LD (`apps/web/app/[locale]/(home)/components/faq.tsx:16-60`), editado pelo dicionário, e o link opcional `NEXT_PUBLIC_DOCS_URL`; conteúdo é trabalho de cada fork, e blog/CMS já está descartado como decisão de fork |
+| `INCIDENT-RESPONSE` | já existe em `docs/INCIDENT-RESPONSE.md` |
+| Anúncios (AdSense) | servir anúncio no EEE, Reino Unido e Suíça exige CMP certificada pelo Google com TCF, já descartada por arrastar serviço pago; o Consent Mode do core nega os sinais de anúncio (`packages/analytics/consent.ts:80`, `:93-95`). O modo `simple` existe para o fork que quiser pôr a tag |
+| Comandos do repositório de prototipação (ideia, triagem, mercado, preço, SEO, marca, decisão, `/graduate`) | fora do escopo do core por decisão do usuário |
+
+### Triagem do usuário (2026-12-04)
+
+As sete specs passaram a `approved`. As decisões estão na seção "Decisões" de cada spec; em resumo: pré-venda fora da
+lista de espera (Payment Link da Stripe documentado); contrato do kickoff em JSON Schema versionado; `founder/`
+versionado no fork, com aviso de repositório privado; lista de espera sem confirmação dupla obrigatória e ligada por
+variável opcional; créditos da pessoa, recusa `402`, saldo negativo no estorno; tetos do freemium em arquivo no código
+com os `lookup_key` da Stripe, recusa `403`; reengajamento desligado por padrão, 30 dias, base legal registrada pelo
+fork na ROPA. Seguem não confirmados, e nos riscos das specs: se o legítimo interesse serve ao reengajamento e se
+crédito pré-pago de uso interno tem exigência da regulação brasileira de pagamentos.
+
+### Ordem da triagem de 2026-12-04
+
+| # | spec | `depends_on` | `contends_on` | com quem disputa |
+|---|------|--------------|---------------|------------------|
+| 1 | `kickoff-market-fields` | — | `scripts/kickoff/documents.mjs`, `scripts/kickoff/public/app.js` | ninguém |
+| 1 | `prelaunch-waitlist` | — | `packages/sdk/src/client/index.ts`, `apps/web/env.ts`, `firestore.indexes.json` | `usage-credits` (barril do SDK) |
+| 3 | `kickoff-dossier-import` | `kickoff-market-fields` | `.claude/commands/kickoff.md`, `.claude/agents/estrategista-produto.md`, `.gitignore` | ninguém |
+| 4 | `plan-usage-limits` | — | `apps/api/(shared)/lib/plan-access.ts`, `packages/sdk/src/types/payments/plan-access.ts`, `PlanGate.tsx` | ninguém |
+| 5 | `conversion-funnel-metrics` | — | `packages/analytics/events.ts`, `apps/api/(shared)/lib/billing-summary.ts` | ninguém |
+| 6 | `lifecycle-emails` | — | `apps/api/vercel.json`, `apps/api/env.ts`, `packages/sdk/src/types/user/user.ts` | ninguém |
+| 7 | `usage-credits` | — | webhook de pagamentos, `apps/api/(shared)/lib/billing.ts`, `packages/sdk/src/client/index.ts` | `prelaunch-waitlist` (barril do SDK) |
+
+Critério: valor contra esforço, e `depends_on` respeitado. As duas de valor alto vêm primeiro e não disputam arquivo
+entre si. `kickoff-dossier-import` só depois de `kickoff-market-fields`, porque lê o formato novo. Entre as médio · M, a
+de freemium vem antes porque completa um modelo de monetização que o core já tem pela metade; funil e e-mails não
+dependem de nada e podem rodar em paralelo com ela. `usage-credits` fecha a fila por ser G e mexer no checkout e no
+webhook; ela e `prelaunch-waitlist` alteram o barril do SDK e não devem rodar ao mesmo tempo.
+
 ## Descoberta de 2026-11-29
 
 Rodada de descoberta do `/spec` (sem argumento), na branch `guilhermebittelbrunn/spec-backlog-discovery`, sobre
@@ -133,7 +190,7 @@ o bloqueio em `past_due`, o reembolso e as faturas seguem descartados pelo motiv
 | CSP bloqueante na landing | `apps/web/proxy.ts:55` (`REPORT_ONLY = true`) | Decisão documentada no código e no `PRE-PRODUCTION.md` §10; é passo de pré-produção do fork. |
 | CodeQL ou outro SAST no CI | só gitleaks e `pnpm audit` em `ci.yml` | O CodeQL em repositório privado depende do GitHub Advanced Security, pago; prevalência entre starters não medida. |
 | Comando `doctor` de ambiente | nenhum script em `package.json` | Sem prevalência levantada; o `SETUP.md` e a validação de env já cobrem o principal. |
-| Eventos de produto além de `sign_up` e `generate_lead` | `packages/analytics/events.ts:1-4` | Analytics plugado está em 6/10 e já existe; o funil depende do produto de cada fork. |
+| Eventos de produto além de `sign_up` e `generate_lead` | `packages/analytics/events.ts:1-4` | Analytics plugado está em 6/10 e já existe; o funil depende do produto de cada fork. **Reaberta em 2026-12-04**, só para o evento de pagamento, como [`conversion-funnel-metrics`](../../docs/features/conversion-funnel-metrics/spec.md). |
 | Histórico de segurança visível para a própria pessoa | `audit-events` é só do admin | Prevalência não medida; vizinho dos avisos por e-mail, descartados como ASVS nível 3. **Reaberta na descoberta de produto do mesmo dia** como [`account-activity-history`](../../docs/features/account-activity-history/spec.md), com a prevalência medida (1 de 4). |
 
 ### Descoberta de produto de 2026-11-29
@@ -3610,8 +3667,8 @@ Descartadas de propósito, com o motivo. Reabrir exige argumento novo.
 | 🆕 2026-10-16 **Exemplo de IA (chat, integração com LLM)** | 2 de 4 páginas lidas (Supastarter, Open SaaS) | Arrasta chave e custo por uso de um provedor pago para todo fork, e o caso de uso é do produto. Moda com vida útil incerta; fica com o fork. |
 | 🆕 2026-10-22 **Link por e-mail para conta só Google ou com e-mail não confirmado** | — | Fora da entrega de [`magic-link-sign-in`](../../docs/features/magic-link-sign-in/spec.md) (D1 e Q1 do plano): concluir o link tira a senha da conta não confirmada e acrescenta um provedor sem senha à conta só Google, e a área de conta passaria a pedir uma senha que não existe. Servir esse público pede um marcador no perfil e mudança em seis arquivos da área de conta, esforço M. Reabrir quando um fork medir que o público não confirmado pesa. |
 | 🆕 2026-10-16 **Passkeys · código de acesso por e-mail (OTP)** | 2/10 (Makerkit com os dois desligados por padrão; Supastarter com passkeys) | Passkeys já estão fora do corte de [`account-security-mfa`](../../docs/features/account-security-mfa/spec.md). Suporte nativo no Firebase a nenhum dos dois foi confirmado nesta rodada; o login sem senha ficou com [`magic-link-sign-in`](../../docs/features/magic-link-sign-in/spec.md), entregue pela PR #56. |
-| 🆕 2026-10-16 **Preferências de fuso horário e de e-mail · descadastro (unsubscribe)** | não medido | O fuso já é detectado no navegador e vai em cookie (`DisplayTimeZoneProvider.tsx:37-51`). O core só manda e-mail transacional, que não pede descadastro; o fork que mandar e-mail de marketing traz o mecanismo junto. |
-| 🆕 **Jobs agendados (Vercel Cron) para expurgo e retenção** | — | Avaliado em 2026-09-26. Não há job concreto que o core precise rodar: o expurgo da trilha depende do prazo de retenção (E5) e o TTL de `paymentEvent` já é nativo do Firestore. Infra sem consumidor vira código morto. Reabrir quando E5 for decidida. |
+| 🆕 2026-10-16 **Preferências de fuso horário e de e-mail · descadastro (unsubscribe)** | não medido | O fuso já é detectado no navegador e vai em cookie (`DisplayTimeZoneProvider.tsx:37-51`). O core só manda e-mail transacional, que não pede descadastro; o fork que mandar e-mail de marketing traz o mecanismo junto. **Descadastro reaberto em 2026-12-04** dentro de [`lifecycle-emails`](../../docs/features/lifecycle-emails/spec.md). |
+| 🆕 **Jobs agendados (Vercel Cron) para expurgo e retenção** | — | Avaliado em 2026-09-26. Não há job concreto que o core precise rodar: o expurgo da trilha depende do prazo de retenção (E5) e o TTL de `paymentEvent` já é nativo do Firestore. Infra sem consumidor vira código morto. Reabrir quando E5 for decidida. **Reaberta em 2026-12-04** com consumidor: o e-mail de retorno a inativos de [`lifecycle-emails`](../../docs/features/lifecycle-emails/spec.md). |
 | 🆕 **Exportar tabelas do admin em CSV** | não medido | Avaliado em 2026-09-26. Nenhuma tabela exporta hoje e nenhuma referência do painel foi verificada. Sem prevalência, é decisão de fork. |
 | 🆕 **Aceite de termos e privacidade registrado no cadastro** | não medido | Avaliado em 2026-09-26. O aviso de privacidade é dever de informação (LGPD art. 9º), não consentimento; aceite de termos é decisão contratual de cada fork. Um link para os dois documentos junto ao botão de cadastro é achado P, não spec. |
 | 🆕 **Avisos de segurança por e-mail (senha trocada, sessões encerradas, login novo)** | — | Avaliado em 2026-09-26. É o requisito 6.3.7 da ASVS 5.0.0, **nível 3** (6.3.5, login suspeito, também é nível 3). O aviso ao endereço antigo entrou em [`account-email-change`](../../docs/features/account-email-change/spec.md), entregue pela PR #33, por ser barato; o resto espera pedido. |
@@ -3643,10 +3700,10 @@ Descartadas de propósito, com o motivo. Reabrir exige argumento novo.
 | **Registro auditável de consentimento no servidor** | — | Fora do corte de `cookie-consent`. A escolha vai no arquivo de exportação, lida do cookie do navegador (`useAccountDataRights.tsx:23-36`); prova no servidor segue inexistente. |
 | **CMP certificada · TCF do IAB · geolocalização do visitante** | — | Arrastam serviço pago para todo fork. |
 | Command palette (⌘K) | 2/10 | Valor estético. |
-| Metering / limites de uso / créditos | 2/10 | Fora do corte de `plan-entitlements`, entregue em 2026-10-04 com o gate por status e por recurso, sem contagem de uso. |
+| Metering / limites de uso / créditos | 2/10 | Fora do corte de `plan-entitlements`, entregue em 2026-10-04 com o gate por status e por recurso, sem contagem de uso. **Reaberta em 2026-12-04** como [`usage-credits`](../../docs/features/usage-credits/spec.md) e [`plan-usage-limits`](../../docs/features/plan-usage-limits/spec.md). |
 | Feature flags | 2/10 | Variável de ambiente basta num MVP; `ONBOARDING_ENABLED` é o exemplo mais recente. |
 | Firebase App Check | — | Exige configuração de projeto por fork. |
-| Waitlist / captura de lead | 2/10 | Decisão do fork. |
+| Waitlist / captura de lead | 2/10 | Decisão do fork. **Reaberta em 2026-12-04** como [`prelaunch-waitlist`](../../docs/features/prelaunch-waitlist/spec.md) (ver [spec dirigida de 2026-12-04](#spec-dirigida-de-2026-12-04-portfólio-de-forks)). |
 | **Migrar a listagem de usuários para o cursor** | — | O N+1 de `userRepository.list()` vem primeiro. |
 | **Detector de teste instável no CI** | — | O primeiro caso foi consertado na PR #22. Em 2026-09-28 apareceu um segundo, de causa diferente, só local (`useListAuditEvents.test.tsx`, 2 falhas em 61 execuções locais até 2026-11-19, pós-PR #63; ver achados), e o CI passou. Em 2026-10-19 apareceu um terceiro, também só local e sob carga (`actionMenu.test.tsx`, 3 execuções com falha em 17 até a auditoria pós-PR #63, as duas novas com load acima de 48; ver achados da tarefa `admin-archive-access-revocation`). Na mesma auditoria, `securityPolicySources.test.ts` da `apps/app` e o arranque do pool do Vitest em `@repo/auth` e `api` também estouraram o tempo sob carga, e passaram em sequência. Na auditoria de 2026-11-23, pós-PR #64 (load de 22 a 55), o `actionMenu.test.tsx` caiu em mais três execuções, quatro arquivos da `apps/app` caíram por tempo (`securityPolicySources`, `accountSecurityForm`, `auditFiltersDateInput` e `signInEmailLinkEntry`, este o primeiro a cair perto dos 2 s, pela espera do `findBy`, duas vezes em quatro), o pool da `apps/app` morreu com `EPIPE`, e o arranque do pool falhou em `@repo/internationalization`, `web` e `api`; todos passaram em outra execução. Na auditoria de 2026-11-23, pós-PR #71 (load de 12 a 15), nenhum arquivo caiu. Na pós-PR #72 (load de 11 a 25), também nenhum, nem na pós-PR #73. O `/test` da PR #71 registrou o primeiro E2E instável, `organizationOwnership.spec.ts`, que estourou o tempo sob `next dev` local em três execuções, inclusive em `main`, e passou no CI (ver achados); passou de novo no CI da PR #72. O critério de reabertura era um segundo *flake* **no CI**, e ele foi atingido em 2026-11-24, na execução de merge da PR #73 (`gh run 45311956449`): o mesmo `organizationOwnership.spec.ts` reprovou na primeira tentativa, por contraste num estado transitório, passou na segunda, e o `failOnFlakyTests: isCi` (`apps/e2e/playwright.config.ts:36`, desde a PR #26) reprovou o job. **Reavaliada em 2026-11-23, pós-PR #73: segue sem spec**, porque o detector já existe para o E2E: o Playwright retenta uma vez no CI e reprova o job quando a segunda tentativa passa, que foi o que tornou este caso visível. Falta só para o Vitest, onde nenhum *flake* chegou ao CI. **Pós-PR #74 (2026-11-24):** o teste foi consertado pela PR #74, e o `e2e` da execução de merge passou com 45 testes e nenhum instável. Nesta auditoria, a primeira execução da linha de gates, com outros processos na máquina, caiu no `e2e#test` do Vitest com `Timeout starting forks runner` (os 38 testes passaram), o mesmo padrão de arranque do pool sob carga; a segunda execução, com `--concurrency=4`, é a que vale (ver Gates). |
 | Provedor de e-mail plugável · rastreio de abertura/clique | — | Fora do corte de `transactional-emails`. |

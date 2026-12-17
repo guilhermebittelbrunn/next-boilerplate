@@ -100,10 +100,25 @@ describe("signInWithProviderViaApi", () => {
             expect(signInWithProviderMock).toHaveBeenCalledWith(providerId);
             expect(signInWithProviderApiMock).toHaveBeenCalledWith({
                 idToken: FIREBASE_ID_TOKEN,
+                locale: "pt-br",
             });
             expect(result).toEqual({
                 idToken: FIREBASE_ID_TOKEN,
                 user: { uid: "social-uid" },
+            });
+        }
+    );
+
+    it.each(["en", "es"])(
+        "manda à API o idioma da tela (%s), que vira o idioma dos e-mails da conta nova",
+        async (locale) => {
+            setCookie("x-locale", locale, ONE_HOUR_IN_SECONDS);
+
+            await signInWithProviderViaApi("google.com");
+
+            expect(signInWithProviderApiMock).toHaveBeenCalledWith({
+                idToken: FIREBASE_ID_TOKEN,
+                locale,
             });
         }
     );

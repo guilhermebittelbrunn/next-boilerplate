@@ -7,7 +7,7 @@ import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { isBillingEnabled } from "./billing";
 import { isLiveSubscription } from "./billing-state";
 
-type PlanHolder = {
+export type PlanHolder = {
     subscription?: unknown;
     entitlements?: unknown;
     purchaseAccess?: unknown;

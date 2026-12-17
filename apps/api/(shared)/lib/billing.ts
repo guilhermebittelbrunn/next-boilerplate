@@ -333,6 +333,7 @@ export async function createPurchaseCheckoutSession(
         productId: string;
         productName: string;
         features: string[];
+        credits: number | null;
         profileId: string;
         locale: Locale;
         currency?: string;
@@ -357,6 +358,9 @@ export async function createPurchaseCheckoutSession(
                 PURCHASE_PRODUCT_NAME_MAX
             ),
             purchaseFeatures,
+            ...(input.credits
+                ? { purchaseCredits: String(input.credits) }
+                : {}),
         },
         payment_intent_data: { metadata: { profileId: input.profileId } },
         success_url: purchaseReturnUrl(input.locale, "success"),

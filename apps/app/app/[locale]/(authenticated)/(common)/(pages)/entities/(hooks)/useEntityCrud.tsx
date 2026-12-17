@@ -65,6 +65,12 @@ export const useEntityCrud = () => {
             await queryClient.invalidateQueries({
                 queryKey: queryKeys.entities.summary(),
             });
+            await queryClient.invalidateQueries({
+                queryKey: queryKeys.entities.usage(),
+            });
+            queryClient.invalidateQueries({
+                queryKey: queryKeys.payments.credits(),
+            });
             successAlert(messages.created);
         },
         onError: (error) => errorAlert(formatClientError(error)),
@@ -195,6 +201,9 @@ export const useEntityCrud = () => {
             await queryClient.invalidateQueries({
                 queryKey: queryKeys.entities.summary(),
             });
+            await queryClient.invalidateQueries({
+                queryKey: queryKeys.entities.usage(),
+            });
             successAlert(messages.restored);
         },
         onError: (error) => errorAlert(formatClientError(error)),
@@ -214,6 +223,9 @@ export const useEntityCrud = () => {
             });
             await queryClient.invalidateQueries({
                 queryKey: queryKeys.entities.summary(),
+            });
+            await queryClient.invalidateQueries({
+                queryKey: queryKeys.entities.usage(),
             });
             successAlert(messages.deleted, {
                 action: {

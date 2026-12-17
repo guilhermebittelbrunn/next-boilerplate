@@ -24,6 +24,23 @@ type BillingProductCardProps = {
     onBuy: (priceId: string) => void;
 };
 
+type CreditsCopy = ReturnType<
+    typeof getDictionary
+>["dictionary"]["apps"]["app"]["pages"]["common"]["account"]["billing"]["credits"];
+
+export function formatPackCredits(
+    credits: number,
+    creditsCopy: CreditsCopy,
+    locale: string
+): string {
+    return credits === 1
+        ? creditsCopy.packCreditsOne
+        : creditsCopy.packCredits.replace(
+              "{count}",
+              new Intl.NumberFormat(locale).format(credits)
+          );
+}
+
 export function BillingProductCard({
     product,
     owned,
@@ -32,13 +49,22 @@ export function BillingProductCard({
     onBuy,
 }: BillingProductCardProps) {
     const { dictionary, locale } = getDictionary();
-    const purchasesCopy =
-        dictionary.apps.app.pages.common.account.billing.purchases;
+    const billingCopy = dictionary.apps.app.pages.common.account.billing;
+    const purchasesCopy = billingCopy.purchases;
+    const creditsCopy = billingCopy.credits;
+    const isPack = product.credits !== null;
     const priceLabel = formatPlanPrice(
         product.unitAmount,
         product.currency,
         locale
     );
+
+    let buyLabel = purchasesCopy.buy;
+    if (isPack) {
+        buyLabel = creditsCopy.buyPack;
+    } else if (owned) {
+        buyLabel = purchasesCopy.owned;
+    }
 
     return (
         <Card className="h-full">
@@ -60,7 +86,13 @@ export function BillingProductCard({
                             {priceLabel}
                         </p>
                         <p className="text-muted-foreground text-sm">
-                            {purchasesCopy.oneTimeLabel}
+                            {isPack
+                                ? formatPackCredits(
+                                      product.credits ?? 0,
+                                      creditsCopy,
+                                      locale
+                                  )
+                                : purchasesCopy.oneTimeLabel}
                         </p>
                     </div>
                 ) : null}
@@ -90,7 +122,7 @@ export function BillingProductCard({
                     type="button"
                     variant="outline"
                 >
-                    {owned ? purchasesCopy.owned : purchasesCopy.buy}
+                    {buyLabel}
                 </Button>
             </CardFooter>
         </Card>

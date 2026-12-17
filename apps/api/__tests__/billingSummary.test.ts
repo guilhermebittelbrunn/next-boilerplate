@@ -7,6 +7,9 @@ const {
     listPaidBetweenMock,
     firstPaidAtMock,
     findByPriceIdsMock,
+    countCreatedMock,
+    countActivatedMock,
+    countPaidMock,
 } = vi.hoisted(() => ({
     listRecentMock: vi.fn(),
     countLiveMock: vi.fn(),
@@ -14,11 +17,16 @@ const {
     listPaidBetweenMock: vi.fn(),
     firstPaidAtMock: vi.fn(),
     findByPriceIdsMock: vi.fn(),
+    countCreatedMock: vi.fn(),
+    countActivatedMock: vi.fn(),
+    countPaidMock: vi.fn(),
 }));
 
 vi.mock("@/(shared)/repositories/subscription-activation.repository", () => ({
     subscriptionActivationRepository: {
         listRecent: (...args: unknown[]) => listRecentMock(...args),
+        countActivatedBetween: (...args: unknown[]) =>
+            countActivatedMock(...args),
     },
 }));
 
@@ -28,6 +36,13 @@ vi.mock("@/(shared)/repositories/user.repository", () => ({
             countLiveMock(...args),
         identifyByStripeCustomerIds: (...args: unknown[]) =>
             identifyMock(...args),
+        countCreatedBetween: (...args: unknown[]) => countCreatedMock(...args),
+    },
+}));
+
+vi.mock("@/(shared)/repositories/purchase.repository", () => ({
+    purchaseRepository: {
+        countPaidBetween: (...args: unknown[]) => countPaidMock(...args),
     },
 }));
 
@@ -46,6 +61,7 @@ vi.mock("@/(shared)/repositories/plan-label.repository", () => ({
 
 const {
     buildBillingSummary,
+    previousUtcMonthRange,
     RECENT_ACTIVATIONS_LIMIT,
     rankPlanCounts,
     sumByCurrency,
@@ -63,6 +79,21 @@ const PRO_LABEL = {
 const BASIC_COUNT = 3;
 const PRO_COUNT = 12;
 const EXPECTED_RECENT_LIMIT = 5;
+type FunnelCounts = {
+    signUps: number;
+    newSubscriptions: number;
+    oneTimePurchases: number;
+};
+const SEPTEMBER_FUNNEL: FunnelCounts = {
+    signUps: 42,
+    newSubscriptions: 5,
+    oneTimePurchases: 2,
+};
+const AUGUST_FUNNEL: FunnelCounts = {
+    signUps: 37,
+    newSubscriptions: 3,
+    oneTimePurchases: 0,
+};
 
 function planCount(priceId: string | null, count: number) {
     return {
@@ -82,9 +113,15 @@ beforeEach(() => {
         listPaidBetweenMock,
         firstPaidAtMock,
         findByPriceIdsMock,
+        countCreatedMock,
+        countActivatedMock,
+        countPaidMock,
     ]) {
         mock.mockReset();
     }
+    countCreatedMock.mockResolvedValue(0);
+    countActivatedMock.mockResolvedValue(0);
+    countPaidMock.mockResolvedValue(0);
     listRecentMock.mockResolvedValue([]);
     countLiveMock.mockResolvedValue([]);
     identifyMock.mockResolvedValue(new Map());
@@ -118,6 +155,26 @@ describe("utcMonthRange", () => {
         const { end } = utcMonthRange(new Date("2028-02-29T23:59:59.999Z"));
 
         expect(end).toEqual(new Date("2028-03-01T00:00:00.000Z"));
+    });
+});
+
+describe("previousUtcMonthRange", () => {
+    it("volta de janeiro para dezembro do ano anterior", () => {
+        expect(
+            previousUtcMonthRange(new Date("2027-01-01T00:00:00.000Z"))
+        ).toEqual({
+            start: new Date("2026-12-01T00:00:00.000Z"),
+            end: new Date("2027-01-01T00:00:00.000Z"),
+        });
+    });
+
+    it("de março, devolve o fevereiro bissexto inteiro", () => {
+        expect(
+            previousUtcMonthRange(new Date("2028-03-31T23:59:59.999Z"))
+        ).toEqual({
+            start: new Date("2028-02-01T00:00:00.000Z"),
+            end: new Date("2028-03-01T00:00:00.000Z"),
+        });
     });
 });
 
@@ -279,5 +336,52 @@ describe("buildBillingSummary", () => {
         });
         expect(summary.recentActivations[0]?.subscriber).toBeNull();
         expect(summary.plans).toHaveLength(1);
+    });
+
+    it("conta cadastros, novas assinaturas e compras avulsas no mês corrente e no anterior", async () => {
+        const counts: Record<string, FunnelCounts> = {
+            "2026-09-01T00:00:00.000Z": SEPTEMBER_FUNNEL,
+            "2026-08-01T00:00:00.000Z": AUGUST_FUNNEL,
+        };
+        const byStart =
+            (field: keyof FunnelCounts) =>
+            (start: Date): Promise<number | undefined> =>
+                Promise.resolve(counts[start.toISOString()]?.[field]);
+        countCreatedMock.mockImplementation(byStart("signUps"));
+        countActivatedMock.mockImplementation(byStart("newSubscriptions"));
+        countPaidMock.mockImplementation(byStart("oneTimePurchases"));
+
+        const summary = await buildBillingSummary(
+            new Date("2026-09-25T12:00:00.000Z")
+        );
+
+        for (const mock of [
+            countCreatedMock,
+            countActivatedMock,
+            countPaidMock,
+        ]) {
+            expect(mock.mock.calls).toEqual([
+                [
+                    new Date("2026-09-01T00:00:00.000Z"),
+                    new Date("2026-10-01T00:00:00.000Z"),
+                ],
+                [
+                    new Date("2026-08-01T00:00:00.000Z"),
+                    new Date("2026-09-01T00:00:00.000Z"),
+                ],
+            ]);
+        }
+        expect(summary.conversion).toEqual({
+            current: {
+                periodStart: "2026-09-01T00:00:00.000Z",
+                periodEnd: "2026-10-01T00:00:00.000Z",
+                ...SEPTEMBER_FUNNEL,
+            },
+            previous: {
+                periodStart: "2026-08-01T00:00:00.000Z",
+                periodEnd: "2026-09-01T00:00:00.000Z",
+                ...AUGUST_FUNNEL,
+            },
+        });
     });
 });

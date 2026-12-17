@@ -51,7 +51,7 @@ Antes de configurar serviços, descreva o produto. O kickoff tem uma parte visua
 pnpm kickoff          # abre http://localhost:3010
 ```
 
-O formulário tem seis etapas: Produto, Recursos e regras, Domínio, Telas, Marca e Revisar. No Domínio, cada
+O formulário tem sete etapas: Produto, Mercado e preço, Recursos e regras, Domínio, Telas, Marca e Revisar. No Domínio, cada
 entidade pede só o nome e o papel no sistema; campos, tipos e relações são opcionais, e o `/kickoff` os propõe. Ao lado de cada
 uma há uma pré-visualização que muda enquanto você digita: o diagrama das entidades e relações, a galeria de
 telas e a paleta aplicada nos temas claro e escuro. O Salvar (ou `⌘S`) grava em `docs/product/`:
@@ -59,18 +59,51 @@ telas e a paleta aplicada nos temas claro e escuro. O Salvar (ou `⌘S`) grava e
 | Arquivo | Conteúdo |
 |---------|----------|
 | `kickoff.json` | A fonte de tudo. Os `.md` abaixo são regenerados a partir dele a cada salvamento |
-| `PRODUCT.md` | Ideia, público, cobrança, recursos do core ligados, papéis e regras de negócio |
+| `PRODUCT.md` | Ideia, público, mercado e monetização (países, idiomas, planos, palavras-chave, veredito), recursos do core ligados, papéis e regras de negócio |
 | `DOMAIN.md` | Entidades, campos, relações (com diagrama mermaid) e fluxos |
 | `SCREENS.md` | Cada tela com rota, painel, objetivo, estados e o design anexado |
 | `DESIGN-PROMPT.md` | O prompt de estilização para o Claude Design, com as restrições do design system do repo |
 | `screens/` | O design de cada tela, arrastado para o quadro dela no formulário (PNG, JPG, WebP ou HTML) |
 
+O formato do `kickoff.json` é um contrato publicado em
+[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 2).
+Um arquivo da versão 1 é migrado ao abrir e gravado na versão atual sem perder campo. O formulário e o
+`pnpm kickoff:render` recusam arquivo fora do schema e dizem qual campo está errado
+(`monetization.plans.0.currency: valor fora da lista`). Quem gera o arquivo fora deste repositório valida
+contra o mesmo schema.
+
 Na etapa Revisar, "Copiar prompt de design" leva o prompt para o Claude Design. Quando as telas voltarem,
-arraste cada uma para o quadro dela na etapa Telas. Depois rode **`/kickoff`** no Claude Code: ele pergunta o
-que ficou faltando e gera as specs do MVP em `specs/features/`, já na ordem de dependência. A partir daí o
-fluxo é o de sempre (`/analyze`, ou `/cycle`).
+arraste cada uma para o quadro dela na etapa Telas. Depois rode **`/kickoff`** (com ou sem dossiê) no Claude
+Code: ele pergunta o que ficou faltando e gera as specs do MVP em `specs/features/`, já na ordem de
+dependência. A partir daí o fluxo é o de sempre (`/analyze`, ou `/cycle`).
 
 `pnpm kickoff:render` regenera os `.md` sem abrir o navegador. O formulário escuta só em `127.0.0.1`.
+
+### Duas entradas: do zero ou com dossiê
+
+- **Do zero.** `pnpm kickoff`, preencher, salvar, `/kickoff`.
+- **Com dossiê.** A ideia foi validada antes do fork e chega com os arquivos abaixo. Copie para o fork e rode
+  `/kickoff`: ele reconhece o dossiê, não pergunta o que já está respondido, não sugere de novo as skills
+  `founder-*` que já rodaram e oferece versionar `founder/`.
+
+```
+<raiz do fork>/
+  docs/product/
+    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v2)
+    PRODUCT.md, DOMAIN.md, SCREENS.md, DESIGN-PROMPT.md   ← gerados (pnpm kickoff:render)
+    screens/             ← design por tela (PNG, JPG, WebP, HTML)
+    research/            ← opcional; pesquisa do produto em .md, nome livre
+  founder/               ← opcional; saída das skills founder-*
+```
+
+Há dossiê quando o `kickoff.json` existe e há pelo menos um arquivo em `docs/product/research/` ou em `founder/`.
+Sem o `kickoff.json`, o `/kickoff` oferece o formulário primeiro. Em `research/`, cada afirmação com URL e um
+`collected: AAAA-MM-DD` no frontmatter vira evidência citável; sem fonte, a spec marca a afirmação como "não
+confirmado".
+
+Os nomes `docs/product/research/` e `founder/` são contrato com quem gera o dossiê fora deste repositório: mudar
+um deles aqui quebra a importação lá. `founder/numbers.json` e `founder/cfo.md` têm custo e margem do negócio;
+versione `founder/` só em repositório privado.
 
 ## 1. Criar o repositório do produto
 
@@ -414,6 +447,12 @@ está. Sem nome configurado, sai o endereço puro.
 Depois de configurar, rode o ciclo real uma vez: pedir redefinição, receber, definir a senha nova e entrar.
 Detalhes: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), itens 3 e 4.
 
+Com a Resend configurada, quem cria a própria conta recebe um e-mail de boas-vindas, uma vez, no idioma da
+tela de cadastro (ou no das preferências, se a pessoa já escolheu um): depois de confirmar o e-mail (por código
+ou por link) ou no primeiro login com Google, GitHub ou Microsoft. Conta criada pelo admin não recebe, nem conta que entra por link de e-mail. Sem a Resend, nada é
+tentado e a confirmação responde como sempre. O e-mail de retorno para quem some fica desligado por padrão; ver
+"Ligar o e-mail de retorno a inativos" abaixo.
+
 ### 7.2 Stripe (assinaturas)
 
 Só se o produto cobra. Sem as chaves, a cobrança fica desligada e o resto funciona: a aba de cobrança mostra
@@ -428,6 +467,10 @@ sozinhos na página de preços, sem editar o dicionário.
    `customer.subscription.updated`, `customer.subscription.deleted` e `invoice.paid`.
 4. `STRIPE_SECRET_KEY` (`sk_…`) e `STRIPE_WEBHOOK_SECRET` (`whsec_…`) **só na `api`**, o único app que as lê.
 5. `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor nos três apps, e diferente de `simple`.
+6. Ligue os e-mails de cobrança da própria Stripe em Settings → Billing → Customer emails: pagamento falho,
+   aviso de fim de teste grátis (7 dias antes), aviso de renovação e cartão vencendo. Aponte o link desses
+   e-mails para o Customer Portal. O core não manda e-mail próprio para esses casos. Na sandbox a Stripe só
+   envia para membros do time da conta, então o teste com cliente real fica para o modo live.
 
 Passo a passo, verificação e riscos aceitos: [`PAYMENTS.md`](PAYMENTS.md) e
 [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 12. Para testar localmente:
@@ -455,15 +498,17 @@ bloqueio funcionando fora da Vercel, suba com `ARCJET_ENV=development`.
 definido, o banner de consentimento de cookies aparece e nenhuma tag carrega antes da escolha do visitante.
 Revise a seção de cookies da política de privacidade: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 7.
 
-O core já manda dois eventos de conversão ao GA4, `sign_up` (cadastro, com o parâmetro `method`) e
-`generate_lead` (mensagem de contato aceita). Para os eventos do seu produto, use o mesmo hook num componente
+O core já manda quatro eventos de conversão ao GA4: `sign_up` (cadastro, com o parâmetro `method`),
+`generate_lead` (mensagem de contato aceita), `begin_checkout` (sessão de checkout criada) e `purchase`
+(pagamento confirmado na volta do checkout, com o valor cobrado pela Stripe). Os dois últimos só existem com
+a cobrança ligada; ver "Métricas do funil" em [`PAYMENTS.md`](PAYMENTS.md). Para os eventos do seu produto, use o mesmo hook num componente
 cliente que esteja abaixo do `AnalyticsProvider` (os layouts raiz de `app` e `web` já o montam):
 
 ```tsx
 import { useAnalyticsEvent } from "@repo/analytics/events-context";
 
 const trackEvent = useAnalyticsEvent();
-trackEvent("purchase", { currency: "BRL", value: 49.9 });
+trackEvent("share", { content_type: "report" });
 ```
 
 O `trackEvent` só envia quando o visitante aceitou a medição e há um id do GA configurado; em qualquer outro
@@ -524,6 +569,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma | Onboarding ligado |
 | `NEXT_PUBLIC_DEFAULT_LOCALE` | app, web | opcional | Idioma quando a URL não traz prefixo | `pt-br` |
 | `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` | api, app | opcional | `"true"` liga membros e convites: a página "Equipe" e o aceite em `/invite`. Mesmo valor nas duas. Ver "Ligar membros e convites" abaixo | Produto B2C: nenhuma tela nova, rotas de membros em 404 |
+| `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` | api, web | opcional | `"true"` troca o "Criar conta" da landing pelo formulário da lista de espera e abre `POST /waitlist`. Mesmo valor nas duas. Ver "Ligar a lista de espera" abaixo | Landing como antes; `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE` |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | web | recomendada | Endereço publicado como canal de privacidade nas páginas legais | As páginas apontam para o formulário de `/contact` |
 
 ### Marca e SEO
@@ -541,6 +587,9 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `RESEND_TOKEN` · `RESEND_FROM` | api | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente; o formulário de contato entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
+| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement` | A rota responde `503 CRON_NOT_CONFIGURED` |
+| `REENGAGEMENT_EMAILS_ENABLED` | api | opcional | `"true"` liga o e-mail de retorno a inativos e mostra o switch na aba de preferências. Ver "Ligar o e-mail de retorno a inativos" | Job responde `503 REENGAGEMENT_UNAVAILABLE`; switch oculto |
+| `REENGAGEMENT_INACTIVE_DAYS` | api | opcional | Dias sem entrar até o lembrete (inteiro, 1 ou mais) | 30 dias |
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
@@ -610,6 +659,56 @@ O dono não sai, não é removido e não exclui a conta enquanto houver membros.
 propriedade a um membro, pelo item "Tornar dono" da tabela da equipe, e passa a membro.
 Desligar a variável depois de ter membros não desfaz a equipe; remova os membros antes. Pendências de
 infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 16.
+
+### Ligar a lista de espera
+
+Para um produto que ainda não abriu, a landing pode juntar e-mails em vez de cadastrar contas:
+
+1. Defina `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED="true"` na `apps/api` e na `apps/web` e refaça o deploy das
+   duas. O hero da home e o `/pricing` mostram o formulário (e-mail e caixa de consentimento desmarcada); o header
+   diz "Entrar na lista" e os botões de plano levam ao formulário. A página `/sign-up` continua no ar, só sai dos
+   chamados. Ligar só a web deixa o formulário respondendo "A lista de espera não está aberta no momento".
+2. Configure a Resend e `NEXT_PUBLIC_WEB_URL` na `apps/api`. Cada inscrição nova recebe um e-mail com o link para
+   sair (`/<idioma>/waitlist/leave`). Sem os dois, a inscrição é gravada e o e-mail não sai, e a pessoa só consegue
+   sair pelo canal de privacidade.
+3. Defina `ARCJET_KEY` (seção 7.3). Cada inscrição nova gasta um envio da Resend, e o formulário é público.
+4. O texto da caixa de consentimento tem versão. Se mudar `apps.web.pages.waitlist.form.consent` em
+   `packages/internationalization`, troque também `WAITLIST_CONSENT_VERSION` em `apps/api/(shared)/lib/waitlist.ts`,
+   no mesmo commit: é ela que diz qual texto cada inscrito aceitou.
+5. No lançamento: exporte o CSV na home do admin, mande o aviso, apague a coleção `waitlistEntry` (console do
+   Firebase ou `firebase firestore:delete waitlistEntry --recursive`) e desligue a variável. A saída pelo link
+   continua funcionando com a variável desligada.
+
+Para pré-venda, crie um Payment Link no painel da Stripe e troque o `href` do botão do CTA final da home
+(`apps/web/app/[locale]/(home)/components/cta.tsx`) por ele. Não há código de cobrança para isso no core: o
+pagamento acontece na página da Stripe e a conciliação é manual até o produto abrir.
+
+### Ligar o e-mail de retorno a inativos
+
+Um job diário manda um lembrete a quem passou do limite de dias sem entrar, no máximo um por período de
+inatividade: só volta a receber depois de entrar de novo e sumir outra vez. Todo lembrete leva um link de
+descadastro que funciona sem login (`/<idioma>/email-preferences/unsubscribe` na landing), e a aba de
+preferências da conta mostra e altera a mesma opção.
+
+1. Registre a base legal no registro 14 da [`ROPA.md`](ROPA.md) antes de ligar. Quem nunca mexeu na opção conta
+   como inscrito. Se o fork escolher consentimento em vez de legítimo interesse, troque `!== false` por `=== true`
+   em `resolvePreferences` (`apps/api/(shared)/lib/account-avatar.ts`).
+2. Gere o segredo (`openssl rand -hex 32`) e cadastre `CRON_SECRET` na `apps/api` da Vercel. O
+   `apps/api/vercel.json` já agenda a rota para as 12h UTC, e a Vercel manda o cabeçalho sozinha quando a variável
+   existe. Outro agendador serve, desde que chame `GET /cron/reengagement` com `Authorization: Bearer <segredo>`.
+3. Resend, `NEXT_PUBLIC_APP_URL` e `NEXT_PUBLIC_WEB_URL` na `apps/api`. Sem a URL da landing não há link de
+   descadastro, e a rota responde `503 REENGAGEMENT_UNAVAILABLE` em vez de mandar e-mail sem saída.
+4. `REENGAGEMENT_EMAILS_ENABLED="true"` na `apps/api` e, se quiser, `REENGAGEMENT_INACTIVE_DAYS`.
+
+Cada execução lê só quem cruzou o limite nos últimos 7 dias e manda no máximo 50 e-mails: a Resend gratuita
+permite 100 por dia, divididos com os códigos de login. Quem sobra entra na execução do dia seguinte. Quem já
+estava inativo antes de ligar o job não recebe nada, para não abrir com uma leva de endereços frios. O teto é a
+constante `REENGAGEMENT_MAX_SENDS_PER_RUN` em `apps/api/(shared)/lib/lifecycle-emails.ts`; troque quando pagar a
+Resend.
+
+No modo `simple` o botão do e-mail leva ao painel (`NEXT_PUBLIC_APP_URL`), que lá é só do admin. O fork que usa
+`simple` e liga o job deve trocar esse link para a landing em `apps/api/(shared)/lib/lifecycle-email-delivery.ts`.
+Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 23.
 
 ### Avisar o usuário: um tipo de notificação novo
 

@@ -126,15 +126,33 @@ describe("buildAccountPasswordSchema", () => {
 });
 
 describe("buildAccountPreferencesSchema", () => {
+    const preferencesBase = {
+        theme: "dark",
+        locale: "es",
+        reengagementEmails: true,
+    };
+
     it("only accepts the supported theme and locale", () => {
+        expect(preferencesSchema.safeParse(preferencesBase).success).toBe(true);
         expect(
-            preferencesSchema.safeParse({ theme: "dark", locale: "es" }).success
-        ).toBe(true);
-        expect(
-            preferencesSchema.safeParse({ theme: "neon", locale: "es" }).success
+            preferencesSchema.safeParse({ ...preferencesBase, theme: "neon" })
+                .success
         ).toBe(false);
         expect(
-            preferencesSchema.safeParse({ theme: "dark", locale: "fr" }).success
+            preferencesSchema.safeParse({ ...preferencesBase, locale: "fr" })
+                .success
+        ).toBe(false);
+    });
+
+    it("requires the re-engagement choice as a boolean", () => {
+        expect(
+            preferencesSchema.safeParse({
+                ...preferencesBase,
+                reengagementEmails: false,
+            }).success
+        ).toBe(true);
+        expect(
+            preferencesSchema.safeParse({ theme: "dark", locale: "es" }).success
         ).toBe(false);
     });
 });

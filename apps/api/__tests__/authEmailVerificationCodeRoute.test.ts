@@ -27,6 +27,22 @@ const {
     recordLifecycleMock: vi.fn(),
 }));
 
+const { deliverWelcomeEmailOnceMock, afterTasks } = vi.hoisted(() => ({
+    deliverWelcomeEmailOnceMock: vi.fn(),
+    afterTasks: [] as Array<() => unknown>,
+}));
+
+vi.mock("next/server", () => ({
+    after: (task: () => unknown) => {
+        afterTasks.push(task);
+    },
+}));
+
+vi.mock("@/(shared)/lib/lifecycle-email-delivery", () => ({
+    deliverWelcomeEmailOnce: (...args: unknown[]) =>
+        deliverWelcomeEmailOnceMock(...args),
+}));
+
 vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
     resolveApiActor: (...args: unknown[]) => resolveApiActorMock(...args),
 }));
@@ -434,6 +450,30 @@ describe("POST /auth/email-verification/code/confirm", () => {
             expect(attemptMock).not.toHaveBeenCalled();
         }
     );
+
+    it("schedules the welcome email after the confirmation, without changing the answer", async () => {
+        afterTasks.length = 0;
+        attemptMock.mockResolvedValue({ status: "matched" });
+
+        const response = await confirmRoute.POST(confirmRequest());
+        expect(await response.json()).toEqual({ data: { confirmed: true } });
+        expect(deliverWelcomeEmailOnceMock).not.toHaveBeenCalled();
+
+        await Promise.all(afterTasks.map((task) => task()));
+        expect(deliverWelcomeEmailOnceMock).toHaveBeenCalledWith({
+            uid: UID,
+            requestId: "req-code",
+        });
+    });
+
+    it("schedules no welcome email when the code is refused", async () => {
+        afterTasks.length = 0;
+        attemptMock.mockResolvedValue({ status: "invalid" });
+
+        await confirmRoute.POST(confirmRequest());
+
+        expect(afterTasks).toHaveLength(0);
+    });
 
     it("answers confirmed again for an account already verified, without a second trail entry", async () => {
         resolveApiActorMock.mockResolvedValue(actor(true));

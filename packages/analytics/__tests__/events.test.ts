@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
     ANALYTICS_EVENT,
     type AnalyticsEventGate,
+    markTransactionTracked,
     sendAnalyticsEvent,
+    wasTransactionTracked,
 } from "../events";
 
 const MEASUREMENT_ID = "G-TEST00000";
@@ -16,6 +18,8 @@ describe("ANALYTICS_EVENT", () => {
         expect(ANALYTICS_EVENT).toEqual({
             signUp: "sign_up",
             generateLead: "generate_lead",
+            beginCheckout: "begin_checkout",
+            purchase: "purchase",
         });
     });
 });
@@ -70,5 +74,52 @@ describe("sendAnalyticsEvent", () => {
             sendAnalyticsEvent({}, MEASURING, "generate_lead")
         ).not.toThrow();
         expect(sendAnalyticsEvent({}, MEASURING, "generate_lead")).toBe(false);
+    });
+});
+
+function memoryStorage() {
+    const values = new Map<string, string>();
+    return {
+        values,
+        getItem: (key: string) => values.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+            values.set(key, value);
+        },
+    };
+}
+
+const failingStorage = {
+    getItem: () => {
+        throw new Error("SecurityError");
+    },
+    setItem: () => {
+        throw new Error("QuotaExceededError");
+    },
+};
+
+describe("transaction marker", () => {
+    it("remembers a transaction once it is marked", () => {
+        const storage = memoryStorage();
+
+        expect(wasTransactionTracked(storage, "cs_test_1")).toBe(false);
+        markTransactionTracked(storage, "cs_test_1");
+
+        expect(wasTransactionTracked(storage, "cs_test_1")).toBe(true);
+        expect(wasTransactionTracked(storage, "cs_test_2")).toBe(false);
+        expect([...storage.values.keys()]).toEqual([
+            "analytics:transaction:cs_test_1",
+        ]);
+    });
+
+    it("treats a missing storage as never tracked", () => {
+        expect(wasTransactionTracked(null, "cs_test_1")).toBe(false);
+        expect(() => markTransactionTracked(null, "cs_test_1")).not.toThrow();
+    });
+
+    it("does not throw when the storage refuses access", () => {
+        expect(wasTransactionTracked(failingStorage, "cs_test_1")).toBe(false);
+        expect(() =>
+            markTransactionTracked(failingStorage, "cs_test_1")
+        ).not.toThrow();
     });
 });
