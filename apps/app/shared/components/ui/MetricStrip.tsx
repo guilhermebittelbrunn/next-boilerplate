@@ -5,6 +5,8 @@ export type MetricStripItem = {
     key: string;
     label: string;
     value: number;
+    /** Replaces the integer formatting, for a value such as a percentage or a dash. */
+    displayValue?: string;
     hint?: string;
 };
 
@@ -70,7 +72,8 @@ export function MetricStrip({
                         {loading ? (
                             <Skeleton className="h-8 w-16" />
                         ) : (
-                            numberFormat.format(item.value)
+                            (item.displayValue ??
+                            numberFormat.format(item.value))
                         )}
                     </dd>
                     {item.hint ? (

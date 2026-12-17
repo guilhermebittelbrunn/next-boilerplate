@@ -22,6 +22,7 @@ import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { useBillingSummary } from "../(hooks)/useBillingSummary";
 import { BillingPlansCard } from "./BillingPlansCard";
 import { BillingRevenueCard } from "./BillingRevenueCard";
+import { ConversionFunnelCard } from "./ConversionFunnelCard";
 import { RecentActivationsCard } from "./RecentActivationsCard";
 
 function isWithoutAnySale(summary: BillingSummaryDataDTO): boolean {
@@ -65,6 +66,7 @@ export function BillingInsightsSection() {
         if (isLoading || !summary?.enabled) {
             return (
                 <div className="grid gap-4 lg:grid-cols-2">
+                    <Skeleton className="h-124 w-full rounded-xl lg:col-span-2 lg:h-70" />
                     <Skeleton className="h-44 w-full rounded-xl" />
                     <Skeleton className="h-44 w-full rounded-xl" />
                     <Skeleton className="h-96 w-full rounded-xl lg:col-span-2" />
@@ -72,24 +74,36 @@ export function BillingInsightsSection() {
             );
         }
 
+        const conversionCard = (
+            <ConversionFunnelCard
+                conversion={summary.conversion}
+                copy={billingCopy.conversion}
+                locale={locale}
+            />
+        );
+
         if (isWithoutAnySale(summary)) {
             return (
-                <Empty className="rounded-xl border">
-                    <EmptyHeader className="max-w-md">
-                        <EmptyMedia variant="icon">
-                            <CreditCardIcon aria-hidden="true" />
-                        </EmptyMedia>
-                        <EmptyTitle>{billingCopy.empty.title}</EmptyTitle>
-                        <EmptyDescription className="text-pretty">
-                            {billingCopy.empty.description}
-                        </EmptyDescription>
-                    </EmptyHeader>
-                </Empty>
+                <>
+                    {conversionCard}
+                    <Empty className="rounded-xl border">
+                        <EmptyHeader className="max-w-md">
+                            <EmptyMedia variant="icon">
+                                <CreditCardIcon aria-hidden="true" />
+                            </EmptyMedia>
+                            <EmptyTitle>{billingCopy.empty.title}</EmptyTitle>
+                            <EmptyDescription className="text-pretty">
+                                {billingCopy.empty.description}
+                            </EmptyDescription>
+                        </EmptyHeader>
+                    </Empty>
+                </>
             );
         }
 
         return (
             <>
+                {conversionCard}
                 {summary.plans.length > 0 &&
                     summary.revenue.trackingSince === null && (
                         <Alert>

@@ -45,7 +45,51 @@ const CRITERIA_RE = /Não desconta reembolsos/;
 const NO_CONVERSION_RE = /sem conversão/;
 const PENDING_PAYMENT_RE = /pagamento pendente/;
 
+type FunnelCounts = {
+    signUps: number;
+    newSubscriptions: number;
+    oneTimePurchases: number;
+};
+
+const SEPTEMBER_FUNNEL: FunnelCounts = {
+    signUps: 42,
+    newSubscriptions: 5,
+    oneTimePurchases: 2,
+};
+const AUGUST_FUNNEL: FunnelCounts = {
+    signUps: 37,
+    newSubscriptions: 3,
+    oneTimePurchases: 0,
+};
+const NO_SIGN_UP: FunnelCounts = {
+    signUps: 0,
+    newSubscriptions: 1,
+    oneTimePurchases: 0,
+};
+const NOTHING: FunnelCounts = {
+    signUps: 0,
+    newSubscriptions: 0,
+    oneTimePurchases: 0,
+};
+
 type EnabledSummary = Extract<BillingSummaryDTO, { enabled: true }>;
+
+function funnelMonth(month: string, counts: FunnelCounts) {
+    const start = new Date(`${month}-01T00:00:00.000Z`);
+    const end = new Date(
+        Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1)
+    );
+    return {
+        periodStart: start.toISOString(),
+        periodEnd: end.toISOString(),
+        ...counts,
+    };
+}
+
+function metricCell(label: string): string {
+    const term = screen.getByText(label, { selector: "dt" });
+    return (term.parentElement?.textContent ?? "").replace(/\s/g, " ");
+}
 
 function enabledSummary(
     overrides: Partial<EnabledSummary> = {}
@@ -101,6 +145,10 @@ function enabledSummary(
                 { currency: "brl", amountPaid: 5800, invoiceCount: 2 },
             ],
             trackingSince: "2026-08-30T09:12:00.000Z",
+        },
+        conversion: {
+            current: funnelMonth("2026-09", SEPTEMBER_FUNNEL),
+            previous: funnelMonth("2026-08", AUGUST_FUNNEL),
         },
         ...overrides,
     };
@@ -354,5 +402,69 @@ describe("BillingInsightsSection com dados", () => {
         render(<BillingInsightsSection />);
 
         expect(screen.getByText("ana@example.com")).toBeTruthy();
+    });
+});
+
+describe("BillingInsightsSection, cartão de conversão", () => {
+    it("mostra as três contagens e a conversão do mês, com o mês anterior", () => {
+        render(<BillingInsightsSection />);
+
+        expect(screen.getByText("Conversão em setembro de 2026")).toBeTruthy();
+        expect(metricCell("Cadastros")).toBe(
+            "Cadastros42Em agosto de 2026: 37"
+        );
+        expect(metricCell("Novas assinaturas")).toBe(
+            "Novas assinaturas5Em agosto de 2026: 3"
+        );
+        expect(metricCell("Compras avulsas")).toBe(
+            "Compras avulsas2Em agosto de 2026: 0"
+        );
+        expect(metricCell("Conversão")).toBe(
+            "Conversão11,9%Em agosto de 2026: 8,1%"
+        );
+        expect(normalizedText()).toContain("O denominador é cadastro");
+    });
+
+    it("mostra traço e a explicação sem cadastro no mês", () => {
+        givenBilling({
+            data: enabledSummary({
+                conversion: {
+                    current: funnelMonth("2026-09", NO_SIGN_UP),
+                    previous: funnelMonth("2026-08", NOTHING),
+                },
+            }),
+        });
+
+        render(<BillingInsightsSection />);
+
+        expect(metricCell("Conversão")).toBe(
+            "Conversão—Sem cadastro no mês. Em agosto de 2026: —"
+        );
+    });
+
+    it("aparece acima da orientação quando ainda não houve venda", () => {
+        givenBilling({
+            data: enabledSummary({
+                plans: [],
+                recentActivations: [],
+                revenue: EMPTY_REVENUE,
+            }),
+        });
+
+        render(<BillingInsightsSection />);
+
+        const card = screen.getByText("Conversão em setembro de 2026");
+        const empty = screen.getByText("Nenhuma assinatura ainda");
+        const order = [...document.querySelectorAll("*")];
+        expect(order.indexOf(card)).toBeLessThan(order.indexOf(empty));
+        expect(metricCell("Cadastros")).toContain("42");
+    });
+
+    it("some com a cobrança desligada", () => {
+        givenBilling({ data: { enabled: false } });
+
+        render(<BillingInsightsSection />);
+
+        expect(screen.queryByText("Cadastros")).toBeNull();
     });
 });
