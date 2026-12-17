@@ -6,7 +6,11 @@ import { Badge } from "@repo/design-system/components/ui/badge";
 import { Switch } from "@repo/design-system/components/ui/switch";
 import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
-import { type EntityDTO, EntityType } from "@repo/sdk/src/types";
+import {
+    type EntityDTO,
+    EntityType,
+    PLAN_LIMIT_REACHED,
+} from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { useRouter } from "next/navigation";
@@ -14,11 +18,13 @@ import { Container } from "@/shared/components/ui/Container";
 import { Header } from "@/shared/components/ui/Header";
 import { ImpersonationReadOnlyNotice } from "@/shared/components/ui/ImpersonationReadOnlyNotice";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { PlanGateInvite } from "@/shared/components/ui/PlanGate";
 import { RecordAvatar } from "@/shared/components/ui/RecordAvatar";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { COMMON_ROUTES } from "../../../../paths";
 import { useEntityCrud } from "../../(hooks)/useEntityCrud";
+import { useEntityUsage } from "../../(hooks)/useEntityUsage";
 import { useListEntities } from "../../(hooks)/useListEntities";
 
 export function EntitiesListClient() {
@@ -38,9 +44,18 @@ export function EntitiesListClient() {
     const formatDateTime = useFormatDisplayDateTime();
     const { deleteEntityMutation, toggleEntityStatusMutation } =
         useEntityCrud();
+    const { data: usage } = useEntityUsage();
 
     const routes = COMMON_ROUTES(dictionary, locale);
     const entitiesList = dictionary.apps.app.pages.common.entities.list;
+    const atLimit = usage?.limit != null && usage.used >= usage.limit;
+    const numberFormat = new Intl.NumberFormat(locale);
+    const usageText =
+        usage?.limit != null
+            ? entitiesList.usage
+                  .replace("{used}", numberFormat.format(usage.used))
+                  .replace("{limit}", numberFormat.format(usage.limit))
+            : undefined;
     const listLoadError = listError
         ? handleClientError(new FormattedError(listError, locale))
         : null;
@@ -168,11 +183,18 @@ export function EntitiesListClient() {
                     <PageHeader
                         actions={
                             <AddButton
-                                disabled={isImpersonating}
+                                disabled={isImpersonating || atLimit}
                                 onClick={() =>
                                     router.push(routes.entities.create.url)
                                 }
                             />
+                        }
+                        description={
+                            usageText ? (
+                                <span className="tabular-nums">
+                                    {usageText}
+                                </span>
+                            ) : undefined
                         }
                         title={routes.entities.list.label}
                     />
@@ -184,6 +206,9 @@ export function EntitiesListClient() {
             >
                 <div className="flex w-full flex-col gap-6">
                     <ImpersonationReadOnlyNotice />
+                    {atLimit ? (
+                        <PlanGateInvite denial={PLAN_LIMIT_REACHED} />
+                    ) : null}
                     <Table<EntityDTO>
                         columns={columns}
                         dataSource={entities}

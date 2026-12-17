@@ -3,13 +3,19 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { panelMock, listEntitiesMock, deleteMutateMock, toggleMutateMock } =
-    vi.hoisted(() => ({
-        panelMock: vi.fn(),
-        listEntitiesMock: vi.fn(),
-        deleteMutateMock: vi.fn(),
-        toggleMutateMock: vi.fn(),
-    }));
+const {
+    panelMock,
+    listEntitiesMock,
+    entityUsageMock,
+    deleteMutateMock,
+    toggleMutateMock,
+} = vi.hoisted(() => ({
+    panelMock: vi.fn(),
+    listEntitiesMock: vi.fn(),
+    entityUsageMock: vi.fn(),
+    deleteMutateMock: vi.fn(),
+    toggleMutateMock: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn() }),
@@ -21,6 +27,10 @@ vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
 vi.mock(
     "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useListEntities",
     () => ({ useListEntities: () => listEntitiesMock() })
+);
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityUsage",
+    () => ({ useEntityUsage: () => ({ data: entityUsageMock() }) })
 );
 vi.mock(
     "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityCrud",
@@ -171,6 +181,8 @@ beforeEach(() => {
     cleanup();
     panelMock.mockReset();
     listEntitiesMock.mockReset();
+    entityUsageMock.mockReset();
+    entityUsageMock.mockReturnValue(undefined);
     deleteMutateMock.mockReset();
     toggleMutateMock.mockReset();
     listEntitiesMock.mockReturnValue({
@@ -276,5 +288,58 @@ describe("EntitiesListClient page header", () => {
         expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
         expect(screen.getByTestId("add-entity")).toBeTruthy();
         expect(screen.queryByTestId("table")).toBeNull();
+    });
+});
+
+const USAGE_TEXT = /entidades no seu plano/;
+
+describe("EntitiesListClient against the plan limit", () => {
+    const limitTitle = "Limite do plano atingido";
+
+    it("shows nothing new when no limit applies", () => {
+        givenPanel({ isImpersonating: false });
+        entityUsageMock.mockReturnValue({ limit: null, used: null });
+
+        render(<EntitiesListClient />);
+
+        expect(screen.queryByText(USAGE_TEXT)).toBeNull();
+        expect(screen.queryByText(limitTitle)).toBeNull();
+        expect(isDisabled(screen.getByTestId("add-entity"))).toBe(false);
+    });
+
+    it("shows nothing new while the usage has not loaded", () => {
+        givenPanel({ isImpersonating: false });
+
+        render(<EntitiesListClient />);
+
+        expect(screen.queryByText(USAGE_TEXT)).toBeNull();
+        expect(isDisabled(screen.getByTestId("add-entity"))).toBe(false);
+    });
+
+    it("shows the usage below the limit and keeps creating open", () => {
+        givenPanel({ isImpersonating: false });
+        entityUsageMock.mockReturnValue({ limit: 3, used: 2 });
+
+        render(<EntitiesListClient />);
+
+        expect(screen.getByText("2 de 3 entidades no seu plano")).toBeTruthy();
+        expect(screen.queryByText(limitTitle)).toBeNull();
+        expect(isDisabled(screen.getByTestId("add-entity"))).toBe(false);
+    });
+
+    it("invites to change plans and disables creating at the limit", () => {
+        givenPanel({ isImpersonating: false });
+        entityUsageMock.mockReturnValue({ limit: 3, used: 3 });
+
+        render(<EntitiesListClient />);
+
+        expect(screen.getByText("3 de 3 entidades no seu plano")).toBeTruthy();
+        expect(screen.getByText(limitTitle)).toBeTruthy();
+        expect(
+            screen
+                .getByRole("link", { name: "Ver planos" })
+                .getAttribute("href")
+        ).toContain("/account?tab=billing");
+        expect(isDisabled(screen.getByTestId("add-entity"))).toBe(true);
     });
 });
