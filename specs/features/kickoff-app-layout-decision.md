@@ -44,7 +44,7 @@ decidir a navegação e na prática só controla a cobrança.
   interruptor da cobrança e manda a navegação para `NEXT_PUBLIC_APP_LAYOUT` (`packages/next-config/app-layout.ts:13-25`),
   desde [`app-layout-single-domain`](../../docs/features/app-layout-single-domain/spec.md). A descrição do schema é o que
   o segundo item do corte corrige.
-- `docs/FORKING.md` §5, "Um domínio só" (`:397-451`), e `docs/PRE-PRODUCTION.md` §25 (`:1092-1131`): o passo a passo e a
+- `docs/FORKING.md` §5, "Um domínio só" (`:397-456`), e `docs/PRE-PRODUCTION.md` §25 (`:1092-1131`): o passo a passo e a
   lista de infra do `single`. São os destinos para onde o Passo 3 aponta.
 - `scripts/kickoff/public/app.js:339-347`: o formulário apresenta o campo como "Onde o usuário opera", com as opções
   "No painel" e "Na landing; painel só do admin". A pré-visualização imprime `NEXT_PUBLIC_PRODUCT_MODE` na lista de
@@ -57,6 +57,13 @@ decidir a navegação e na prática só controla a cobrança.
   usuário", mas não pergunta o modo. Passo 3 (`:169-175`): lista as variáveis do fork, sem a flag nova. Passo 4: aciona
   o `estrategista-produto` para escrever as specs, sem dizer em que arranjo as telas vivem.
 - `docs/FORKING.md` §0 e `:68-69`: descreve o kickoff e o contrato do `kickoff.json` (versão 2).
+- A diferença entre os modos na área do usuário já está no código, desde
+  [`single-layout-top-navigation`](../../docs/features/single-layout-top-navigation/spec.md): no `single`, a área comum
+  troca a barra lateral por um cabeçalho de site (`apps/app/shared/components/ui/TopNavbar.tsx`) que mostra até quatro
+  links contando o Início (`TOP_NAV_INLINE_LEAF_LIMIT`, `apps/app/shared/lib/topNavItems.ts:4`); do quinto em diante,
+  os links vão para um menu "Mais". O item Equipe ocupa uma dessas vagas quando organizações estão ligadas
+  (`isOrganizationMembersEnabled()`, `(common)/routes.tsx:39`). O `docs/FORKING.md:404-407` já diz que um fork com
+  muitas telas na área comum pode preferir o `split`. É o critério concreto para a recomendação do Passo 1.
 - **Lacuna:** o fluxo não pergunta o modo de uso, não grava a confirmação e não condiciona as specs a ela.
 
 ## Evidência de mercado
@@ -125,3 +132,6 @@ decidir a navegação e na prática só controla a cobrança.
 
 - Qual o limite de telas do usuário para recomendar `single`? — **recomendação:** até três módulos do usuário, sem
   organizações ligadas; acima disso, `split`. O número é um ponto de partida para revisar com os primeiros forks.
+  *Nota de 2026-12-17:* o número bate com o cabeçalho entregue. Com o Início e até três módulos, todos os links
+  cabem na barra; com organizações ligadas, a Equipe ocupa a quarta vaga e sobram dois módulos antes do "Mais"
+  (`topNavItems.ts:4`, `routes.tsx:39`).

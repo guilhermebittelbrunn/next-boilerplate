@@ -45,6 +45,13 @@ cresce.
   [`app-layout-single-domain`](../../docs/features/app-layout-single-domain/spec.md), na branch
   `feat/app-layout-single-domain`; enquanto a PR dela não entra em `main`, uma branch nova a partir de `main` só tem o
   `/{locale}` do `split`.
+- No `single`, a home onde o atalho chega desenha o cabeçalho de site da área comum
+  (`apps/app/shared/components/ui/TopNavbar.tsx`), e o seletor aparece compacto, só o gatilho do popover
+  (`PanelNavbarControls compact`, `TopNavbar.tsx:275`), com a área chamada "Área do usuário" em vez de "Painel do
+  usuário" (`apps/app/shared/lib/commonAreaLabel.ts:8-11`). Os dois vieram com
+  [`single-layout-top-navigation`](../../docs/features/single-layout-top-navigation/spec.md), na mesma branch. O
+  `setImpersonatedUser` que o atalho chama não mudou (`PanelNavbarControls.tsx:140`), e a lista de usuários fica no
+  `/admin`, que tem barra lateral nos dois modos.
 - `docs/AUTH-PANEL.md` §5: escolher um alvo é a intenção de entrar no painel comum, trocar de sujeito limpa o cache, e
   a impersonação é somente leitura. O atalho segue as mesmas regras.
 - **Lacuna:** a lista de usuários não leva à impersonação.

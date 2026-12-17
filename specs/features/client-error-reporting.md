@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [apps/app/app/global-error.tsx, apps/web/app/global-error.tsx, packages/shared/utils/helpers/errorCollector.ts]
 feature: -
-updated: 2026-11-29
+updated: 2026-12-17
 ---
 
 # Erros do navegador no mesmo coletor dos erros do servidor
@@ -38,6 +38,12 @@ do core imita, faz isso no `global-error`.
 - `packages/shared/utils/helpers/requestErrorReporter.ts:17-24`: limpa a query string do caminho antes de enviar.
 - `apps/app/app/global-error.tsx:25`: recebe só `reset`; o erro não é lido nem enviado. O mesmo arquivo existe na
   landing (`apps/web/app/global-error.tsx`).
+- Na app, o erro de renderização de uma tela do painel não chega ao `global-error.tsx`: as páginas da área comum e do
+  admin têm boundary próprio, `apps/app/app/[locale]/(authenticated)/(common)/(pages)/error.tsx:5-7` e
+  `.../(admin)/admin/(pages)/error.tsx:5-7`. Os dois recebem só `reset` e entregam a tela a
+  `apps/app/shared/components/ui/PageRenderError.tsx`, que também não lê o erro. Entraram com a PR #90, depois de esta
+  spec ser escrita. *Nota de 2026-12-17:* sem eles, o primeiro item do corte cobre só o erro que derruba o layout raiz,
+  e o sinal de pronto "forçar um erro de renderização na app gera um evento" não fecha para uma tela comum.
 - `apps/app/.env.example:26-29`: `SENTRY_DSN` opcional.
 - **Lacuna:** nenhum caminho do navegador até o coletor.
 
@@ -91,3 +97,6 @@ do core imita, faz isso no `global-error`.
 
 - Enviar pelo navegador direto ao DSN (como o SDK do Sentry faz) ou por uma rota da API? — **recomendação:** pela API;
   o DSN fica no servidor e a rota reaproveita o limite de taxa existente.
+- Os dois boundaries por segmento da app entram no corte? — **recomendação:** sim. Eles pegam o caso mais comum, o de
+  uma tela do painel que quebra, e dividem o `PageRenderError`, então o envio fica num lugar só. Se entrarem, o
+  `contends_on` ganha `apps/app/shared/components/ui/PageRenderError.tsx`.
