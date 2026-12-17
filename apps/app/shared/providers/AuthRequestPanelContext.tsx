@@ -44,6 +44,8 @@ export type AuthRequestPanelContextValue = {
         firebaseUid: string | null,
         label?: string | null
     ) => void;
+    /** Drops impersonation without navigating, for a caller about to leave the document. */
+    leaveImpersonation: () => void;
 };
 
 export type InitialPanel = {
@@ -246,6 +248,12 @@ export function useAuthRequestPanel(): AuthRequestPanelContextValue {
         [router, store, switchSubject]
     );
 
+    // Synchronous and without navigation, so it can run while the document unloads: the
+    // next panel request already reaches the server without the impersonation target.
+    const leaveImpersonation = useCallback(() => {
+        store.getState().setPanelRequestRole(UserRoleLevel.ADMIN);
+    }, [store]);
+
     return {
         profileKind,
         panelRequestRole,
@@ -254,5 +262,6 @@ export function useAuthRequestPanel(): AuthRequestPanelContextValue {
         impersonatedLabel,
         setPanelEnvironment,
         setImpersonatedUser,
+        leaveImpersonation,
     };
 }

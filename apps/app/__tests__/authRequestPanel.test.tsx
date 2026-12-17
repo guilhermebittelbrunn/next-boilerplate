@@ -151,4 +151,24 @@ describe("useAuthRequestPanel", () => {
         expect(queryClient.getQueryData(STALE_KEY)).toBeDefined();
         expect(pushMock).not.toHaveBeenCalled();
     });
+
+    /**
+     * The landing is reached by a full document navigation in the same click, so leaving
+     * impersonation must already be in the cookies and must not start a client navigation
+     * of its own that would race the document load.
+     */
+    it("leaves impersonation without navigating and writes it to the cookies", () => {
+        const { result } = renderHook(() => useAuthRequestPanel(), { wrapper });
+
+        result.current.leaveImpersonation();
+
+        expect(panelStore.getState().panelRequestRole).toBe(
+            UserRoleLevel.ADMIN
+        );
+        expect(panelStore.getState().impersonatedFirebaseUid).toBeNull();
+        expect(document.cookie).toContain("bp:panel-request-role=admin");
+        expect(document.cookie).not.toContain("target-1");
+        expect(pushMock).not.toHaveBeenCalled();
+        expect(refreshMock).not.toHaveBeenCalled();
+    });
 });
