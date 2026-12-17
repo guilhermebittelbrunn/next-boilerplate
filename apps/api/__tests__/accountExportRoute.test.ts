@@ -19,8 +19,12 @@ const {
     findAllNotificationsMock,
     findMembershipMock,
     listPurchasesMock,
+    getCreditBalanceMock,
+    listCreditEntriesMock,
 } = vi.hoisted(() => ({
     listPurchasesMock: vi.fn(),
+    getCreditBalanceMock: vi.fn(),
+    listCreditEntriesMock: vi.fn(),
     findMembershipMock: vi.fn(),
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
@@ -80,6 +84,13 @@ vi.mock("@/(shared)/repositories/notification.repository", () => ({
 vi.mock("@/(shared)/repositories/purchase.repository", () => ({
     purchaseRepository: {
         listByUserId: (...args: unknown[]) => listPurchasesMock(...args),
+    },
+}));
+
+vi.mock("@/(shared)/repositories/credit.repository", () => ({
+    creditRepository: {
+        getBalance: (...args: unknown[]) => getCreditBalanceMock(...args),
+        listByUserId: (...args: unknown[]) => listCreditEntriesMock(...args),
     },
 }));
 
@@ -206,10 +217,14 @@ beforeEach(() => {
         findAllNotificationsMock,
         findMembershipMock,
         listPurchasesMock,
+        getCreditBalanceMock,
+        listCreditEntriesMock,
     ]) {
         mock.mockReset();
     }
     listPurchasesMock.mockResolvedValue({ items: [], truncated: false });
+    getCreditBalanceMock.mockResolvedValue(0);
+    listCreditEntriesMock.mockResolvedValue({ items: [], truncated: false });
     findMembershipMock.mockResolvedValue(null);
     resolveApiActorMock.mockResolvedValue({
         uid: OWNER_UID,
@@ -670,7 +685,37 @@ describe("GET /account/export — compras avulsas", () => {
         });
         expect(payload.account.purchaseAccess).toEqual(purchaseAccess);
     });
+
+    it("leva saldo e extrato de créditos de quem já movimentou créditos", async () => {
+        const entry = {
+            id: "purchase_cs_1",
+            kind: "purchase",
+            amount: 100,
+            balanceAfter: 100,
+            reason: null,
+            purchaseId: "cs_1",
+            createdAt: "2026-12-17T10:00:00.000Z",
+        };
+        getCreditBalanceMock.mockResolvedValue(CREDIT_BALANCE);
+        listCreditEntriesMock.mockResolvedValue({
+            items: [entry],
+            truncated: false,
+        });
+
+        const payload = await payloadOf(await exportData(request()));
+
+        expect(listCreditEntriesMock).toHaveBeenCalledWith(
+            "profile-1",
+            EXPORT_MAX_RECORDS
+        );
+        expect(payload.credits).toEqual({
+            balance: CREDIT_BALANCE,
+            entries: { items: [entry], truncated: false },
+        });
+    });
 });
+
+const CREDIT_BALANCE = 100;
 
 describe("GET /account/export — conta que não confirmou o e-mail", () => {
     afterEach(() => {

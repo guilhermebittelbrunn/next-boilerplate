@@ -25,10 +25,12 @@ const {
     purgeVerificationCodeMock,
     purgeSecondFactorMock,
     purgePurchasesMock,
+    purgeCreditsMock,
     purgeUnsubscribeTokensMock,
 } = vi.hoisted(() => ({
     purgeUnsubscribeTokensMock: vi.fn(),
     purgePurchasesMock: vi.fn(),
+    purgeCreditsMock: vi.fn(),
     isStorageConfiguredMock: vi.fn(),
     deleteObjectsByPrefixMock: vi.fn(),
     purgeEntitiesByOrganizationMock: vi.fn(),
@@ -171,6 +173,15 @@ vi.mock("@/(shared)/repositories/purchase.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/credit.repository", () => ({
+    creditRepository: {
+        purgeAllByUserId: (...args: unknown[]) => {
+            calls.push("credits");
+            return purgeCreditsMock(...args);
+        },
+    },
+}));
+
 vi.mock("@/(shared)/repositories/email-unsubscribe-token.repository", () => ({
     emailUnsubscribeTokenRepository: {
         purgeByUserId: (...args: unknown[]) => {
@@ -270,6 +281,7 @@ const PURGED_OBJECTS = 4;
 const PURGED_SESSIONS = 5;
 const PURGED_NOTIFICATIONS = 6;
 const PURGED_PURCHASES = 2;
+const PURGED_CREDIT_ENTRIES = 7;
 
 function statusOf(
     report: Awaited<ReturnType<typeof runAccountErasure>>,
@@ -296,6 +308,7 @@ beforeEach(() => {
         purgeSessionsMock,
         purgeNotificationsMock,
         purgePurchasesMock,
+        purgeCreditsMock,
         purgeProfileMock,
         revokeUserSessionsMock,
         deleteUserMock,
@@ -333,6 +346,7 @@ beforeEach(() => {
     purgeSessionsMock.mockResolvedValue(PURGED_SESSIONS);
     purgeNotificationsMock.mockResolvedValue(PURGED_NOTIFICATIONS);
     purgePurchasesMock.mockResolvedValue(PURGED_PURCHASES);
+    purgeCreditsMock.mockResolvedValue(PURGED_CREDIT_ENTRIES);
     purgeProfileMock.mockResolvedValue(undefined);
     revokeUserSessionsMock.mockResolvedValue(undefined);
     deleteUserMock.mockResolvedValue(undefined);
@@ -353,6 +367,7 @@ describe("runAccountErasure", () => {
             "sessions",
             "notifications",
             "purchases",
+            "credits",
             "unsubscribeTokens",
             "profile",
             "verificationCode",
@@ -395,6 +410,7 @@ describe("runAccountErasure", () => {
             "sessions",
             "notifications",
             "purchases",
+            "credits",
             "profile",
             "authAccount",
         ]);
@@ -430,6 +446,17 @@ describe("runAccountErasure", () => {
             step: "purchases",
             status: "done",
             count: PURGED_PURCHASES,
+        });
+    });
+
+    it("apaga saldo e extrato de créditos do titular pelo id do perfil, depois das compras", async () => {
+        const report = await runAccountErasure(INPUT);
+
+        expect(purgeCreditsMock).toHaveBeenCalledWith("profile-1");
+        expect(statusOf(report, "credits")).toEqual({
+            step: "credits",
+            status: "done",
+            count: PURGED_CREDIT_ENTRIES,
         });
     });
 
