@@ -44,9 +44,10 @@ Regras por escopo (auto-carregadas): `apps/api/CLAUDE.md`, `apps/app/CLAUDE.md`,
       depois? (Este repo existe para gerar MVPs — resista a construir o caso geral.)
 - [ ] Apps impactados: `apps/app` (painel) · `apps/web` (landing) · `apps/api` · `packages/*`.
 - [ ] **Área do painel**: comum (`(common)`), admin (`(admin)/admin`) ou ambas? Muda o guard e o layout.
-- [ ] **Modo de produto**: o comportamento difere entre `NEXT_PUBLIC_PRODUCT_MODE=subscription` e
-      `simple`? (No `simple`, o usuário comum opera na `apps/web` e o painel é admin-only — ver
-      [`AUTH-SSO.md`](AUTH-SSO.md).)
+- [ ] **Cobrança e arranjo dos apps**: o comportamento muda com `NEXT_PUBLIC_PRODUCT_MODE` (`simple`
+      esconde planos e checkout) ou com `NEXT_PUBLIC_APP_LAYOUT` (no `single` a landing e o painel
+      dividem o domínio e a home comum fica em `/{locale}/dashboard`)? Rota nova do painel precisa entrar
+      no contrato das zonas — ver [`AUTH-SSO.md`](AUTH-SSO.md), seção "Arranjo dos apps".
 - [ ] Depende de assinatura/plano ativo? Ver [`PAYMENTS.md`](PAYMENTS.md).
 - [ ] Dependências externas (Firebase, Stripe, Resend, Arcjet) e vars de env novas.
 - [ ] É **genérico** (cabe em `packages/*`) ou **específico do produto** (fica em `apps/*`)? A regra

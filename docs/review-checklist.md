@@ -127,8 +127,10 @@ responsabilidade da revisão e do deploy da Vercel.
 
 - [ ] Landing continua Server Component / estática onde possível; sem `"use client"` desnecessário.
 - [ ] Metadata/SEO (canonical, hreflang, JSON-LD) coerente com o padrão existente.
-- [ ] Roteamento respeita `NEXT_PUBLIC_PRODUCT_MODE` (no `simple` o comum opera na web; no
-      `subscription` é redirecionado ao painel) — ver [`AUTH-SSO.md`](AUTH-SSO.md).
+- [ ] Link da landing para o painel respeita `NEXT_PUBLIC_APP_LAYOUT`: no `single` é caminho relativo
+      com navegação completa (`ZoneLink`), no `split` aponta para `NEXT_PUBLIC_APP_URL`. Rota nova no
+      painel entra em `APP_ZONE_LOCALE_SEGMENTS` — ver [`AUTH-SSO.md`](AUTH-SSO.md), seção "Arranjo dos
+      apps". `NEXT_PUBLIC_PRODUCT_MODE` só liga ou esconde a cobrança.
 
 ## 4. `packages/*`
 

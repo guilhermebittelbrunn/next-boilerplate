@@ -67,17 +67,19 @@ Usado por `apps/app` e `apps/web` (sign-in/sign-up no cliente, sessão).
 | Var | App | Para quê |
 |-----|-----|----------|
 | `NEXT_PUBLIC_API_URL` | `app`, `web`, `api` | Base URL do `@repo/sdk`. Em dev: `http://localhost:3002`. **Sem isto o front não fala com a API**: o login da `app` mostra o formulário e não deixa entrar no painel (`POST /api/auth/session` responde `503` `API_NOT_CONFIGURED`), e a landing mostra o cadastro por e-mail e o contato como indisponíveis. |
-| `NEXT_PUBLIC_APP_URL` | todos | URL do painel. Link "Ir para o painel" (web, modo subscription), redirect comum→painel, e **base das URLs de retorno do Stripe checkout/portal** (api). |
-| `NEXT_PUBLIC_WEB_URL` | todos | URL da web. Redirect do comum → web no modo `simple`. |
+| `NEXT_PUBLIC_APP_URL` | todos | URL pública do painel. Botões "Entrar"/"Criar conta" da landing no `split`, links dos e-mails de conta e **base das URLs de retorno do Stripe checkout/portal** (api). No `single`, é o domínio único. |
+| `NEXT_PUBLIC_WEB_URL` | todos | URL da landing. Links do painel para contato e privacidade; no `single`, também a origem pública que as rotas de sessão do app aceitam. |
+| `APP_ZONE_URL` | `web` | Só com `NEXT_PUBLIC_APP_LAYOUT=single`: URL do deploy da `app`, destino dos rewrites da landing. Só de servidor, lida no build. Em dev: `http://localhost:3000`. Vazia ou inválida: build com aviso e os caminhos do painel em 404. |
 | `NEXT_PUBLIC_DOCS_URL` | `web` | Link de Documentação no header e no footer da landing, em aba nova (opcional; oculto se vazio). Com o link, a barra completa do header aparece a partir de 1280 px. |
 | `CORS_ORIGIN` | `api` | **Lista de origens separada por vírgula** (`https://app.example.com,https://example.com`) autorizadas a chamar a API pelo browser. **Obrigatória em produção**: sem ela (ou com valor vazio) o processo da API imprime `[boot] CORS_ORIGIN is required in production…` e sai com código 1 (`apps/api/instrumentation.ts`). Fora de produção, vazia = `http://localhost:3000,http://localhost:3001`. **Não existe coringa.** Requisição sem header `Origin` (servidor→servidor, prefetch RSC) passa sem cabeçalho de CORS, exceto escrita (`POST`/`PUT`/`PATCH`/`DELETE`) que leva o cookie `access-token` sem `Authorization`: essa recebe `403 AUTH_FORBIDDEN_ORIGIN`. Origem fora da lista também recebe `403 AUTH_FORBIDDEN_ORIGIN`. |
 
 > ⚠️ **Preview deploys**: o domínio efêmero (`*.vercel.app`) não está em `CORS_ORIGIN` e o browser será recusado. Acrescente a origem do preview à variável do ambiente de preview — mesma armadilha dos *Authorized domains* do Firebase.
 
-### Modo de produto e sessão · `@repo/next-config` (`packages/next-config/keys.ts`) + `@repo/auth/session`
+### Arranjo, cobrança e sessão · `@repo/next-config` (`packages/next-config/keys.ts`) + `@repo/auth/session`
 | Var | App | Para quê |
 |-----|-----|----------|
-| `NEXT_PUBLIC_PRODUCT_MODE` | `app`, `web` | `subscription` (usuário opera no painel; assinatura Stripe) \| `simple` (usuário opera na web; painel admin-only). Default `subscription`. Dirige roteamento/navbar/áreas — ver [`docs/AUTH-SSO.md`](AUTH-SSO.md) e [`docs/PAYMENTS.md`](PAYMENTS.md). |
+| `NEXT_PUBLIC_APP_LAYOUT` | `api`, `app`, `web` | `split` (default: landing e painel em domínios próprios) \| `single` (o domínio da landing também serve o painel, home em `/{locale}/dashboard`). Mesmo valor nos três. Ver [`docs/AUTH-SSO.md`](AUTH-SSO.md) e "Um domínio só" em [`docs/FORKING.md`](FORKING.md). |
+| `NEXT_PUBLIC_PRODUCT_MODE` | `api`, `app`, `web` | Interruptor da cobrança: `subscription` (planos e checkout ligados) \| `simple` (cobrança escondida). Default `subscription`. Não muda a navegação. Ver [`docs/PAYMENTS.md`](PAYMENTS.md). |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | `web` | Endereço publicado como canal de privacidade nas páginas legais. Vazio: o canal cai no formulário de `/contact`, que entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL`. |
 | `SESSION_COOKIE_DOMAIN` | `app`, `web` | **Vazio em dev** (cookie host-only em `localhost`, compartilhado entre portas). Em prod: domínio registrável pai (`example.com`) para `app.example.com` + `example.com` compartilharem a sessão. Nunca um public suffix (`vercel.app`). |
 | `SESSION_COOKIE_MAX_AGE_DAYS` | `app`, `web` | Duração da sessão em dias (Firebase: ~0.0035–14). Default 5. |
@@ -162,6 +164,13 @@ pnpm dev         # terminal 2: todos os apps (3000/3001/3002/3003)
 ```
 
 Detalhes, credenciais do seed e como sair do emulador: [Emulador do Firebase](#emulador-do-firebase-caminho-local-padrão).
+
+Isso sobe o arranjo `split` (landing em `3001`, painel em `3000`). Para subir o `single`, com a landing e o painel
+em `localhost:3001`, crie um `.env.local` em cada app com as variáveis da seção "Um domínio só" de
+[`FORKING.md`](FORKING.md) (`NEXT_PUBLIC_APP_LAYOUT=single` nos três, `APP_ZONE_URL=http://localhost:3000` na web,
+`NEXT_PUBLIC_WEB_URL` e `NEXT_PUBLIC_APP_URL` em `http://localhost:3001` no app e `NEXT_PUBLIC_APP_URL` igual na
+api) e rode `pnpm dev`. O hot reload do painel pode não passar pelo `3001`; recarregue a página se ela não
+atualizar sozinha.
 
 ```bash
 pnpm --filter app dev             # só um app

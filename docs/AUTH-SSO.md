@@ -28,6 +28,7 @@ Peças (todas genéricas em `@repo/auth`):
 Regra única, controlada por env:
 - **Dev:** deixe `SESSION_COOKIE_DOMAIN` **vazio**. O cookie fica host-only em `localhost` e o browser **ignora a porta**, então `localhost:3000` e `localhost:3001` já compartilham.
 - **Prod:** `SESSION_COOKIE_DOMAIN=<domínio registrável>` (ex.: `example.com`) → `example.com` + `app.example.com` compartilham. Atributos: `HttpOnly; Secure; SameSite=Lax; Path=/`. Vida útil via `SESSION_COOKIE_MAX_AGE_DAYS` (default 5; 5min–14 dias).
+- **Prod com `NEXT_PUBLIC_APP_LAYOUT=single`:** os dois apps respondem no mesmo domínio, então `SESSION_COOKIE_DOMAIN` pode ficar vazio (cookie host-only no domínio público). Preencher com o domínio registrável também funciona.
 
 ## Renovação e teto absoluto
 
@@ -93,30 +94,46 @@ navegador, mas a API grava a sessão como pendente e responde `401 AUTH_SECOND_F
 só sai de um cookie, e o cookie só existe depois do segundo fator, então a outra front-end herda a sessão já
 liberada.
 
-## Modo de produto
+## Arranjo dos apps (`split` × `single`)
 
-`NEXT_PUBLIC_PRODUCT_MODE` (`subscription` | `simple`, default `subscription`) +
-`getProductMode()`/`isSubscriptionMode()`/`commonUserUsesPanel()` ([packages/next-config/product-mode.ts](../packages/next-config/product-mode.ts)). Lido server+client; define todo o roteamento/navegação:
+`NEXT_PUBLIC_APP_LAYOUT` (`split` | `single`, default `split`, mesmo valor em `api`, `app` e `web`) e
+`getAppLayout()`/`isSingleLayout()` ([packages/next-config/app-layout.ts](../packages/next-config/app-layout.ts))
+decidem como a landing e o painel dividem a barra de endereço. Qualquer valor diferente de `single`, inclusive vazio,
+vale `split`.
 
-| | `subscription` | `simple` |
+| | `split` | `single` |
 |---|---|---|
-| Usuário comum opera em | painel (`apps/app`) | web (`apps/web`) |
-| Painel (`apps/app`) | comum + admin | **só admin** (comum redirecionado p/ web) |
-| Navbar da web (logado) | link "Ir para o painel" | dropdown de **Áreas** (`/dashboard`, scaffold) |
-| Assinatura | "Minha assinatura" no painel (Stripe) | — (monetização simples) |
+| Domínios | landing e painel, cada um no seu | um só, o da landing |
+| Home do usuário comum | `/{locale}` no painel | `/{locale}/dashboard` |
+| Sign-in e sign-up da landing | os da `apps/web` | os da `apps/app` (o rewrite sombreia os da web) |
+| Links da landing para o painel | `next/link` com `NEXT_PUBLIC_APP_URL` | `<a>` com caminho relativo (`ZoneLink`) |
+| Build files do painel | `/_next/*` no domínio do painel | `/app-static/_next/*` no domínio único |
 
-Enforcement server-side: o layout `(common)` do app redireciona comum→web no `simple` ([(common)/layout.tsx](<../apps/app/app/[locale]/(authenticated)/(common)/layout.tsx>)); o grupo `(authenticated)` da web redireciona →app no `subscription` ([(authenticated)/layout.tsx](<../apps/web/app/[locale]/(authenticated)/layout.tsx>), com `requireSession` espelhando `apps/app`). Em `simple`, exige `NEXT_PUBLIC_WEB_URL`/`NEXT_PUBLIC_APP_URL` para os redirects cross-app. Assinatura: ver [docs/PAYMENTS.md](PAYMENTS.md).
+No `single`, a `apps/web` é a zona principal (multi-zones do Next) e reescreve em `beforeFiles` para `APP_ZONE_URL`,
+variável só de servidor lida no build: os segmentos de `APP_ZONE_LOCALE_SEGMENTS` depois do locale
+(`dashboard`, `entities`, `account`, `organization`, `playground`, `admin`, `onboarding`, `confirm-email`,
+`sign-in`, `sign-up`, `forgot-password`, `reset-password`, `verify-email`, `invite`), `/api/auth/*`,
+`/app-static/*` e os ícones da raiz. O resto (`/{locale}`, preços, contato, páginas legais, `robots.txt`,
+`sitemap.xml`, qualquer caminho desconhecido) continua na web. O proxy da web deixa os caminhos da zona do app
+passarem sem cabeçalho, cookie de idioma nem Arcjet; quem responde é o proxy do app, com os cabeçalhos e o
+`noindex` dele.
 
-> ⚠️ **Medido em 2026-09-25: a tabela e o parágrafo acima descrevem um desenho, não o código.** O layout
-> `(common)` não redireciona ninguém por modo de produto (não importa `@repo/next-config/product-mode`),
-> `commonUserUsesPanel()` não é exportado por `packages/next-config/product-mode.ts` (só `getProductMode()` e
-> `isSubscriptionMode()`), e `apps/web/app/[locale]/(authenticated)/layout.tsx` não existe. O que o modo
-> `simple` faz hoje é esconder a cobrança: a aba e o item da barra lateral no app
-> (`(common)/routes.tsx:67`, `account/(components)/accountTabRouting.ts:15`), o `/pricing` da web e as rotas `payments/*` da API.
-> O header da web não mostra mais estado de sessão (nem "Ir para o painel", nem "Sair"): a landing é estática e o
-> Firebase só carrega em `sign-in` e `sign-up`. Quem entra por ali vai ao painel sempre que `NEXT_PUBLIC_APP_URL`
-> existe, nos dois modos (`apps/web/app/[locale]/clientLayout.tsx`).
-> O usuário comum que chega ao painel por URL continua entrando. Registrado como achado em `specs/reference/AUDIT.md`.
+O que muda na sessão:
+
+- **Cookie.** A resposta reescrita grava o `access-token` no domínio público. Com `SESSION_COOKIE_DOMAIN` vazio ele
+  fica host-only nesse domínio; com o domínio registrável preenchido, também funciona.
+- **Origem das rotas de sessão.** Atrás do rewrite, o header `Host` que o app recebe é o endereço do deploy dele, e o
+  `Origin` do navegador é o domínio público. No `single`, `isSameOriginRequest` aceita também o host de
+  `NEXT_PUBLIC_WEB_URL`. A origem aceita sai da configuração do servidor; nenhum header da requisição entra na
+  decisão. No `split` a comparação continua sendo só `Origin` × `Host`.
+- **Custom token.** O login e o painel ficam na mesma origem, então o IndexedDB do Firebase é o mesmo. O bootstrap
+  por `custom-token` continua existindo e só roda quando o cliente perde a sessão com o cookie ainda válido.
+- **Segundo fator.** Todo login passa pela `apps/app`, que é quem trata o segundo fator.
+
+Os pré-requisitos de infra e o passo a passo estão em [FORKING.md](FORKING.md), seção "Um domínio só".
+
+`NEXT_PUBLIC_PRODUCT_MODE` não participa disso: é só o interruptor da cobrança (`simple` esconde planos e
+checkout). Ver [PAYMENTS.md](PAYMENTS.md).
 
 ## Fallback: domínios registráveis distintos
 

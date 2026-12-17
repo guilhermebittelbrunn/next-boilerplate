@@ -173,7 +173,7 @@ real.
 | 🌍 | i18n próprio em pt-br, en e es, sem serviço de terceiros, com teste de paridade entre idiomas |
 | 🎨 | Tema light, dark e system; layout responsivo mobile-first |
 | 🏷️ | Marca configurável por variável de ambiente: nome, logo e e-mail de suporte |
-| 🔀 | Dois modos de produto: `subscription` (o usuário opera no painel) e `simple` (opera na web) |
+| 🔀 | Landing e painel em domínios separados (`split`) ou no mesmo domínio (`single`), por uma variável de ambiente |
 | 🔒 | Firestore e Cloud Storage acessados só pela API, com rules em `deny-all` testadas no emulador |
 | 🧯 | Emuladores do Firebase e seed: o stack inteiro roda offline, sem conta |
 | 🪵 | Log estruturado com request id e sonda de prontidão (`/health/ready`) |
