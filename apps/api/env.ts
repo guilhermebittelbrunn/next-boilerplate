@@ -60,6 +60,12 @@ export const env = createEnv({
         // "true" turns on organization members and invitations. Anything else, empty
         // included, keeps the routes answering 404. Must match the app's value.
         NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED: z.string().optional(),
+        // "true" opens the landing's waitlist for sign-ups. Anything else, empty included,
+        // keeps POST /waitlist answering 503. Must match the web's value.
+        NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED: z.string().optional(),
+        // Base of the leave link in the waitlist confirmation email. Redeclared for the
+        // same `skipValidation` reason as NEXT_PUBLIC_APP_URL above.
+        NEXT_PUBLIC_WEB_URL: z.url().optional(),
     },
     runtimeEnv: {
         FIREBASE_ADMIN_PROJECT_ID: process.env.FIREBASE_ADMIN_PROJECT_ID,
@@ -89,6 +95,9 @@ export const env = createEnv({
             process.env.NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE || undefined,
         NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED:
             process.env.NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED || undefined,
+        NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED:
+            process.env.NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED || undefined,
+        NEXT_PUBLIC_WEB_URL: process.env.NEXT_PUBLIC_WEB_URL || undefined,
     },
     skipValidation: process.env.NODE_ENV === "development",
 });
