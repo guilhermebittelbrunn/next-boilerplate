@@ -1,6 +1,11 @@
-import { sessionDELETE, sessionPOST } from "@repo/auth/session-routes";
+import {
+    sessionDELETE,
+    sessionPOST,
+    sessionSummaryGET,
+} from "@repo/auth/session-routes";
 import { HTTP_STATUS } from "@repo/shared/utils";
 import { sessionAuthority } from "@/lib/server/sessionAuthority";
+import { sessionSummaryReader } from "@/lib/server/sessionSummaryReader";
 import { configuredApiUrl } from "@/shared/lib/apiUrl";
 
 /**
@@ -23,4 +28,8 @@ export function POST(request: Request) {
 
 export function DELETE(request: Request) {
     return sessionDELETE(request, sessionAuthority);
+}
+
+export function GET(request: Request) {
+    return sessionSummaryGET(request, sessionSummaryReader);
 }
