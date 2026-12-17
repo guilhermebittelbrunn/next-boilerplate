@@ -1,6 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { config, withAnalyzer } from "@repo/next-config";
+import {
+    APP_ZONE_ASSET_PREFIX,
+    isSingleLayout,
+} from "@repo/next-config/app-layout";
 import type { NextConfig } from "next";
 
 const monorepoRoot = path.join(
@@ -39,6 +43,34 @@ let nextConfig: NextConfig = {
         ],
     },
 };
+
+const publicHost = (() => {
+    const raw = process.env.NEXT_PUBLIC_WEB_URL?.trim();
+    if (!raw) {
+        return;
+    }
+    try {
+        return new URL(raw).host;
+    } catch {
+        return;
+    }
+})();
+
+if (isSingleLayout()) {
+    nextConfig = {
+        ...nextConfig,
+        assetPrefix: APP_ZONE_ASSET_PREFIX,
+        // The landing owns /_next/image on the shared domain and assetPrefix does not move
+        // the optimizer, so the panel's few remote images load straight from their host.
+        images: { ...nextConfig.images, unoptimized: true },
+        experimental: {
+            ...nextConfig.experimental,
+            serverActions: {
+                allowedOrigins: publicHost ? [publicHost] : [],
+            },
+        },
+    };
+}
 
 if (process.env.ANALYZE === "true") {
     nextConfig = withAnalyzer(nextConfig);
