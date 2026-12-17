@@ -99,7 +99,18 @@ describe("landing policy sources", () => {
             "https://www.googletagmanager.com"
         );
         expect(policy.get("img-src")).not.toContain(
-            "https://lh3.googleusercontent.com"
+            "https://www.googletagmanager.com"
+        );
+    });
+
+    it("lets the signed-in header show the account avatar", async () => {
+        const imgSrc = (await policyWith({})).get("img-src") ?? [];
+
+        expect(imgSrc).toEqual(
+            expect.arrayContaining([
+                "https://lh3.googleusercontent.com",
+                "https://storage.googleapis.com",
+            ])
         );
     });
 });

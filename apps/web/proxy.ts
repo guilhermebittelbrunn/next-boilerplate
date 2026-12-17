@@ -25,6 +25,11 @@ import { env } from "@/env";
 const IDENTITY_TOOLKIT_ORIGIN = "https://identitytoolkit.googleapis.com";
 /** Refreshes the ID token roughly hourly; blocking it kills the session long after sign-in. */
 const SECURE_TOKEN_ORIGIN = "https://securetoken.googleapis.com";
+/** Account avatars in the signed-in header: Google profile photos and uploaded files. */
+const ACCOUNT_AVATAR_ORIGINS = [
+    "https://lh3.googleusercontent.com",
+    "https://storage.googleapis.com",
+];
 
 const firebaseAuthOrigin = env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
     ? `https://${env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}`
@@ -46,7 +51,10 @@ const securityOptions = buildBrowserAppOptions({
         SECURE_TOKEN_ORIGIN,
         ...(authEmulatorOrigin ? [authEmulatorOrigin] : []),
     ],
-    imgSrc: brandLogoOrigin ? [brandLogoOrigin] : [],
+    imgSrc: [
+        ...ACCOUNT_AVATAR_ORIGINS,
+        ...(brandLogoOrigin ? [brandLogoOrigin] : []),
+    ],
     frameSrc: [
         ...(firebaseAuthOrigin ? [firebaseAuthOrigin] : []),
         ...(authEmulatorOrigin ? [authEmulatorOrigin] : []),
