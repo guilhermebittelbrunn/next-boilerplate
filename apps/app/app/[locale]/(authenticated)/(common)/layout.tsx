@@ -1,6 +1,7 @@
 import { SidebarProvider } from "@repo/design-system/components/ui/sidebar";
 import { getTranslations } from "@repo/internationalization/server";
 import { resolveLocale } from "@repo/internationalization/utils";
+import { isSingleLayout } from "@repo/next-config/app-layout";
 import { secure } from "@repo/security";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -13,10 +14,12 @@ import { resolveSidebarDefaultOpen } from "@/lib/server/sidebarState";
 import NotificationsBell from "@/shared/components/notifications/NotificationsBell";
 import { EmailNotVerifiedNotice } from "@/shared/components/ui/EmailNotVerifiedNotice";
 import Navbar from "@/shared/components/ui/Navbar";
+import { commonAreaLabel } from "@/shared/lib/commonAreaLabel";
 import { isImpersonatingSnapshot } from "@/shared/lib/panelState";
 import { panelTitleTemplate } from "@/shared/lib/panelTitles";
 import { UnsavedChangesProvider } from "@/shared/providers/UnsavedChangesProvider";
 import { SidebarCommon } from "./sidebar";
+import { TopNavigationCommon } from "./topNavigation";
 
 type AppLayoutProperties = {
     readonly children: ReactNode;
@@ -31,7 +34,7 @@ export const generateMetadata = async ({
 
     return {
         title: panelTitleTemplate(
-            dictionary.apps.app.pages.navbar.environmentCommon
+            commonAreaLabel(dictionary.apps.app.pages.navbar)
         ),
     };
 };
@@ -66,6 +69,22 @@ const AppLayout = async ({ children, params }: AppLayoutProperties) => {
     const onboardingPath = await resolveOnboardingRedirect(locale);
     if (onboardingPath) {
         redirect(onboardingPath);
+    }
+
+    if (isSingleLayout()) {
+        return (
+            <UnsavedChangesProvider>
+                <div className="flex min-h-svh flex-col bg-background">
+                    <TopNavigationCommon
+                        notifications={<NotificationsBell />}
+                    />
+                    <main className="relative flex w-full flex-1 flex-col">
+                        <EmailNotVerifiedNotice />
+                        {children}
+                    </main>
+                </div>
+            </UnsavedChangesProvider>
+        );
     }
 
     return (

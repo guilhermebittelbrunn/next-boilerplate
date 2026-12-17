@@ -21,6 +21,9 @@ vi.mock("@/shared/components/ui/EmailNotVerifiedNotice", () => ({
 vi.mock("@/app/[locale]/(authenticated)/(common)/sidebar", () => ({
     SidebarCommon: () => null,
 }));
+vi.mock("@/app/[locale]/(authenticated)/(common)/topNavigation", () => ({
+    TopNavigationCommon: () => null,
+}));
 vi.mock("@/app/[locale]/(authenticated)/(admin)/admin/sidebar", () => ({
     SidebarAdmin: () => null,
 }));
