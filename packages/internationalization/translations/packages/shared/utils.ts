@@ -119,6 +119,8 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "O seu plano não inclui este recurso.",
             PLAN_LIMIT_REACHED:
                 "Você atingiu o limite do seu plano. Mude de plano para continuar.",
+            CREDITS_INSUFFICIENT:
+                "Você não tem créditos suficientes. Compre um pacote na aba Cobrança da sua conta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este passo não pode ser pulado.",
             ONBOARDING_STEP_OUT_OF_ORDER:
                 "Seu progresso mudou em outra aba. Atualizamos para o passo certo.",
@@ -357,6 +359,8 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Your plan does not include this feature.",
             PLAN_LIMIT_REACHED:
                 "You've reached your plan's limit. Change plans to keep going.",
+            CREDITS_INSUFFICIENT:
+                "You don't have enough credits. Buy a pack in the Billing tab of your account.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "This step cannot be skipped.",
             ONBOARDING_STEP_OUT_OF_ORDER:
                 "Your progress changed in another tab. We moved you to the right step.",
@@ -597,6 +601,8 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Tu plan no incluye esta función.",
             PLAN_LIMIT_REACHED:
                 "Alcanzaste el límite de tu plan. Cambia de plan para continuar.",
+            CREDITS_INSUFFICIENT:
+                "No tienes créditos suficientes. Compra un paquete en la pestaña Facturación de tu cuenta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este paso no se puede omitir.",
             ONBOARDING_STEP_OUT_OF_ORDER:
                 "Tu progreso cambió en otra pestaña. Te llevamos al paso correcto.",

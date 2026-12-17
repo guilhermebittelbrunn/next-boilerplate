@@ -404,6 +404,34 @@ export const commonAccountPageTranslations = {
                     canceled: "A compra foi cancelada e nada foi cobrado.",
                 },
             },
+            credits: {
+                title: "Créditos",
+                balanceLabel: "Saldo de créditos",
+                negativeHint:
+                    "Seu saldo ficou negativo por causa de um estorno. Compre um pacote para voltar a usar.",
+                packCreditsOne: "1 crédito",
+                packCredits: "{count} créditos",
+                buyPack: "Comprar créditos",
+                historyTitle: "Extrato",
+                historyEmpty: "Nenhuma movimentação ainda.",
+                historyLoadError: "Não foi possível carregar o extrato.",
+                balanceLoadError: "Não foi possível carregar o saldo.",
+                columns: {
+                    date: "Data",
+                    description: "Descrição",
+                    amount: "Créditos",
+                    balanceAfter: "Saldo",
+                },
+                kinds: {
+                    purchase: "Compra de pacote",
+                    debit: "Uso",
+                    reversal: "Devolução de uso",
+                    refund: "Estorno de pacote",
+                },
+                reasons: {
+                    entityCreate: "Criação de registro",
+                },
+            },
         },
         privacy: {
             deadline:
@@ -857,6 +885,34 @@ export const commonAccountPageTranslations = {
                         "We received your purchase. Access is granted as soon as the payment is confirmed.",
                     canceled:
                         "The purchase was canceled and you were not charged.",
+                },
+            },
+            credits: {
+                title: "Credits",
+                balanceLabel: "Credit balance",
+                negativeHint:
+                    "Your balance went negative because of a refund. Buy a pack to keep going.",
+                packCreditsOne: "1 credit",
+                packCredits: "{count} credits",
+                buyPack: "Buy credits",
+                historyTitle: "Statement",
+                historyEmpty: "No activity yet.",
+                historyLoadError: "We couldn't load your statement.",
+                balanceLoadError: "We couldn't load your balance.",
+                columns: {
+                    date: "Date",
+                    description: "Description",
+                    amount: "Credits",
+                    balanceAfter: "Balance",
+                },
+                kinds: {
+                    purchase: "Pack purchase",
+                    debit: "Usage",
+                    reversal: "Usage returned",
+                    refund: "Pack refund",
+                },
+                reasons: {
+                    entityCreate: "Record created",
                 },
             },
         },
@@ -1317,6 +1373,34 @@ export const commonAccountPageTranslations = {
                         "Recibimos tu compra. El acceso se habilita en cuanto se confirme el pago.",
                     canceled:
                         "La compra se canceló y no se realizó ningún cobro.",
+                },
+            },
+            credits: {
+                title: "Créditos",
+                balanceLabel: "Saldo de créditos",
+                negativeHint:
+                    "Tu saldo quedó negativo por un reembolso. Compra un paquete para volver a usarlo.",
+                packCreditsOne: "1 crédito",
+                packCredits: "{count} créditos",
+                buyPack: "Comprar créditos",
+                historyTitle: "Movimientos",
+                historyEmpty: "Todavía no hay movimientos.",
+                historyLoadError: "No pudimos cargar tus movimientos.",
+                balanceLoadError: "No pudimos cargar tu saldo.",
+                columns: {
+                    date: "Fecha",
+                    description: "Descripción",
+                    amount: "Créditos",
+                    balanceAfter: "Saldo",
+                },
+                kinds: {
+                    purchase: "Compra de paquete",
+                    debit: "Uso",
+                    reversal: "Uso devuelto",
+                    refund: "Reembolso de paquete",
+                },
+                reasons: {
+                    entityCreate: "Registro creado",
                 },
             },
         },
