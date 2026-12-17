@@ -447,6 +447,12 @@ está. Sem nome configurado, sai o endereço puro.
 Depois de configurar, rode o ciclo real uma vez: pedir redefinição, receber, definir a senha nova e entrar.
 Detalhes: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), itens 3 e 4.
 
+Com a Resend configurada, quem cria a própria conta recebe um e-mail de boas-vindas, uma vez, no idioma da
+tela de cadastro (ou no das preferências, se a pessoa já escolheu um): depois de confirmar o e-mail (por código
+ou por link) ou no primeiro login com Google, GitHub ou Microsoft. Conta criada pelo admin não recebe, nem conta que entra por link de e-mail. Sem a Resend, nada é
+tentado e a confirmação responde como sempre. O e-mail de retorno para quem some fica desligado por padrão; ver
+"Ligar o e-mail de retorno a inativos" abaixo.
+
 ### 7.2 Stripe (assinaturas)
 
 Só se o produto cobra. Sem as chaves, a cobrança fica desligada e o resto funciona: a aba de cobrança mostra
@@ -461,6 +467,10 @@ sozinhos na página de preços, sem editar o dicionário.
    `customer.subscription.updated`, `customer.subscription.deleted` e `invoice.paid`.
 4. `STRIPE_SECRET_KEY` (`sk_…`) e `STRIPE_WEBHOOK_SECRET` (`whsec_…`) **só na `api`**, o único app que as lê.
 5. `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor nos três apps, e diferente de `simple`.
+6. Ligue os e-mails de cobrança da própria Stripe em Settings → Billing → Customer emails: pagamento falho,
+   aviso de fim de teste grátis (7 dias antes), aviso de renovação e cartão vencendo. Aponte o link desses
+   e-mails para o Customer Portal. O core não manda e-mail próprio para esses casos. Na sandbox a Stripe só
+   envia para membros do time da conta, então o teste com cliente real fica para o modo live.
 
 Passo a passo, verificação e riscos aceitos: [`PAYMENTS.md`](PAYMENTS.md) e
 [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 12. Para testar localmente:
@@ -577,6 +587,9 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `RESEND_TOKEN` · `RESEND_FROM` | api | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente; o formulário de contato entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
+| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement` | A rota responde `503 CRON_NOT_CONFIGURED` |
+| `REENGAGEMENT_EMAILS_ENABLED` | api | opcional | `"true"` liga o e-mail de retorno a inativos e mostra o switch na aba de preferências. Ver "Ligar o e-mail de retorno a inativos" | Job responde `503 REENGAGEMENT_UNAVAILABLE`; switch oculto |
+| `REENGAGEMENT_INACTIVE_DAYS` | api | opcional | Dias sem entrar até o lembrete (inteiro, 1 ou mais) | 30 dias |
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
@@ -669,6 +682,33 @@ Para um produto que ainda não abriu, a landing pode juntar e-mails em vez de ca
 Para pré-venda, crie um Payment Link no painel da Stripe e troque o `href` do botão do CTA final da home
 (`apps/web/app/[locale]/(home)/components/cta.tsx`) por ele. Não há código de cobrança para isso no core: o
 pagamento acontece na página da Stripe e a conciliação é manual até o produto abrir.
+
+### Ligar o e-mail de retorno a inativos
+
+Um job diário manda um lembrete a quem passou do limite de dias sem entrar, no máximo um por período de
+inatividade: só volta a receber depois de entrar de novo e sumir outra vez. Todo lembrete leva um link de
+descadastro que funciona sem login (`/<idioma>/email-preferences/unsubscribe` na landing), e a aba de
+preferências da conta mostra e altera a mesma opção.
+
+1. Registre a base legal no registro 14 da [`ROPA.md`](ROPA.md) antes de ligar. Quem nunca mexeu na opção conta
+   como inscrito. Se o fork escolher consentimento em vez de legítimo interesse, troque `!== false` por `=== true`
+   em `resolvePreferences` (`apps/api/(shared)/lib/account-avatar.ts`).
+2. Gere o segredo (`openssl rand -hex 32`) e cadastre `CRON_SECRET` na `apps/api` da Vercel. O
+   `apps/api/vercel.json` já agenda a rota para as 12h UTC, e a Vercel manda o cabeçalho sozinha quando a variável
+   existe. Outro agendador serve, desde que chame `GET /cron/reengagement` com `Authorization: Bearer <segredo>`.
+3. Resend, `NEXT_PUBLIC_APP_URL` e `NEXT_PUBLIC_WEB_URL` na `apps/api`. Sem a URL da landing não há link de
+   descadastro, e a rota responde `503 REENGAGEMENT_UNAVAILABLE` em vez de mandar e-mail sem saída.
+4. `REENGAGEMENT_EMAILS_ENABLED="true"` na `apps/api` e, se quiser, `REENGAGEMENT_INACTIVE_DAYS`.
+
+Cada execução lê só quem cruzou o limite nos últimos 7 dias e manda no máximo 50 e-mails: a Resend gratuita
+permite 100 por dia, divididos com os códigos de login. Quem sobra entra na execução do dia seguinte. Quem já
+estava inativo antes de ligar o job não recebe nada, para não abrir com uma leva de endereços frios. O teto é a
+constante `REENGAGEMENT_MAX_SENDS_PER_RUN` em `apps/api/(shared)/lib/lifecycle-emails.ts`; troque quando pagar a
+Resend.
+
+No modo `simple` o botão do e-mail leva ao painel (`NEXT_PUBLIC_APP_URL`), que lá é só do admin. O fork que usa
+`simple` e liga o job deve trocar esse link para a landing em `apps/api/(shared)/lib/lifecycle-email-delivery.ts`.
+Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 23.
 
 ### Avisar o usuário: um tipo de notificação novo
 

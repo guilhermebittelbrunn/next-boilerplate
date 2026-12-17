@@ -639,6 +639,10 @@ para quem vende assinatura; quem não vende pula inteiro.
 
 - [ ] Produtos e preços **recorrentes** criados no Dashboard da Stripe
 - [ ] Customer Portal configurado (cancelamento, troca de plano, cartão; reembolso conforme a lei)
+- [ ] E-mails de cobrança da Stripe ligados em Settings → Billing → Customer emails (pagamento falho, fim de
+      teste grátis 7 dias antes, renovação, cartão vencendo), com o link apontando para o Customer Portal. O core
+      não manda e-mail próprio para esses casos. Só têm efeito em modo live: na sandbox a Stripe envia apenas para
+      membros do time
 - [ ] Endpoint `https://<api>/webhooks/payments` registrado na versão `2025-09-30.clover`, com os dez eventos
       (inclui `invoice.paid`, `entitlements.active_entitlement_summary.updated`, os dois
       `checkout.session.async_payment_*`, `invoice.payment_failed` e `mandate.updated`)
@@ -1040,6 +1044,28 @@ Nenhum índice composto nem regra nova do Firestore: as contagens e a exportaç�
 coleção fica fechada ao cliente pela negação padrão. ⛔ O envio real do e-mail de confirmação e o clique no link
 dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
 
+### 23. E-mail de retorno a inativos — só se o fork liga
+
+Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
+uma vez por dia em todo fork que faz deploy da `api` na Vercel. Enquanto `CRON_SECRET` não existe, a rota responde
+`503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
+não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
+
+- [ ] Base legal registrada no registro 14 da [`ROPA.md`](ROPA.md) antes de ligar.
+- [ ] `CRON_SECRET` (`openssl rand -hex 32`) na `apps/api` da Vercel.
+- [ ] Item 3 (domínio verificado na Resend), `NEXT_PUBLIC_APP_URL` e `NEXT_PUBLIC_WEB_URL` na `apps/api`.
+- [ ] Índice composto `user (deletedAt ASC, lastAccessAt ASC)` publicado. Já está em `firestore.indexes.json` e é o
+      mesmo do resumo de atividade do admin; nenhum índice novo.
+- [ ] `REENGAGEMENT_EMAILS_ENABLED="true"` na `apps/api`, depois de olhar o volume de inativos na home do admin.
+- [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com
+      `-H "Authorization: Bearer <segredo>"`, `200` com `{ "data": { "scanned", "sent", "failed", "skipped" } }`.
+- [ ] Quando o volume passar de alguns milhares de e-mails por dia: cabeçalho `List-Unsubscribe` de um clique
+      (RFC 8058), que Gmail e Yahoo exigem de remetentes de volume alto. Hoje o descadastro é só pelo link no corpo.
+
+Nenhuma regra nova do Firestore: a coleção `emailUnsubscribeToken` fica fechada ao cliente pela negação padrão.
+⛔ O envio real do boas-vindas e do lembrete para uma caixa de entrada e o disparo pela Vercel ainda não rodaram em
+nenhum ambiente.
+
 ---
 
 ## ⚠️ Fortemente recomendados
@@ -1375,7 +1401,8 @@ estado de cada um (contados no `STEPS_AFTER_BILLING` do arquivo, mais o `billing
 apagam de verdade no boilerplate como ele vem: os registros de `entity` da organização de casa do titular e
 os dele ainda sem carimbo de organização (`entities`), o vínculo dele, os vínculos, os convites e o documento da
 organização de casa e os convites enviados ao e-mail dele (`organization`), os rótulos pessoais na trilha de auditoria (`auditTrail`), os registros de
-sessão (`sessions`), as notificações do sino (`notifications`), o documento de perfil (`profile`) e a conta no
+sessão (`sessions`), as notificações do sino (`notifications`), o documento de perfil e os links de descadastro de e-mail
+(`profile`) e a conta no
 Firebase Auth (`authAccount`), que é o que libera o e-mail para um novo cadastro. Os outros dois dependem de
 infra do fork:
 

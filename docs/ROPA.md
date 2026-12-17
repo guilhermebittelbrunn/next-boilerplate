@@ -223,7 +223,23 @@ mostra o formulário e `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE`; a s
 | Processo, finalidade e hipótese legal | Processo: lista de espera de lançamento. Finalidade: avisar por e-mail quando o produto abrir. Hipótese: consentimento (art. 7º, I), dado pela caixa desmarcada por padrão; a prova é o par `consentVersion` + `createdAt` do documento (art. 8º, § 2º) e a revogação é o link de saída (art. 8º, § 5º). |
 | Observações | Onde está no código: `apps/api/app/(routes)/waitlist/` (inscrição, saída, resumo e exportação), `apps/api/(shared)/repositories/waitlist-entry.repository.ts`, `apps/api/(shared)/lib/waitlist.ts`, `apps/web/app/[locale]/components/waitlist/` (formulário) e `apps/web/app/[locale]/waitlist/leave/` (saída). Transferência: dados da conta Resend nos Estados Unidos. `[FORK]` citar a lista na política de privacidade. |
 
-### 14. `[FORK]` Dados do domínio do produto
+### 14. E-mails de ciclo de vida: boas-vindas e retorno a inativos
+
+O boas-vindas sai quando a Resend está configurada. O retorno existe só com `REENGAGEMENT_EMAILS_ENABLED="true"`
+e `CRON_SECRET` na `apps/api`; desligado, nenhum lembrete sai, e o link de descadastro de um e-mail antigo continua
+aceito.
+
+| Bloco | Conteúdo |
+|---|---|
+| Categorias de titulares | Pessoas com conta criada por elas mesmas (boas-vindas). Pessoas com conta confirmada, ativa e sem entrar há mais que o limite configurado (retorno). Conta de admin nunca recebe. |
+| Dados pessoais | E-mail, nome de exibição e idioma das preferências ou, enquanto a pessoa não escolhe um, o idioma da tela em que a conta foi criada (`lifecycleEmails.locale`). Para o retorno: data do último acesso, data do último lembrete (`lifecycleEmails.reengagementSentAt`) e a opção `preferences.reengagementEmails`. Por envio, um documento com o hash do token de descadastro e o id do perfil. |
+| Compartilhamento | Resend, que entrega os dois e-mails. |
+| Medidas de segurança | O token de descadastro tem 256 bits e só o hash fica guardado, na coleção `emailUnsubscribeToken`, fechada ao cliente pela negação padrão das rules. `POST /email-preferences/unsubscribe` está no rate limit estrito do proxy (vale com `ARCJET_KEY`). A rota do job só roda com o segredo do agendador, comparado em tempo constante, e o log guarda apenas contadores, sem e-mail. |
+| Período de armazenamento | Os documentos de token e os campos do perfil duram enquanto a conta existe; a exclusão de conta apaga os dois. |
+| Processo, finalidade e hipótese legal | Processo: e-mails de ciclo de vida da conta. Finalidade: dar boas-vindas a quem acabou de entrar e lembrar quem sumiu de que a conta continua lá. Hipótese: `[FORK]` escolher e registrar. Legítimo interesse (art. 7º, IX), com teste de balanceamento registrado, combina com o padrão do código, em que quem nunca mexeu na opção conta como inscrito. Consentimento (art. 7º, I) exige trocar esse padrão (ver [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos"). Revogação ou oposição, nos dois casos: o link de descadastro, que funciona sem login, e o switch da aba de preferências (art. 8º, § 5º; art. 18, § 2º). |
+| Observações | Onde está no código: `apps/api/(shared)/lib/lifecycle-emails.ts`, `apps/api/(shared)/lib/lifecycle-email-delivery.ts`, `apps/api/app/(routes)/cron/reengagement/`, `apps/api/app/(routes)/email-preferences/unsubscribe/`, `apps/api/(shared)/repositories/email-unsubscribe-token.repository.ts` e `apps/web/app/[locale]/email-preferences/unsubscribe/`. Transferência: dados da conta Resend nos Estados Unidos. |
+
+### 15. `[FORK]` Dados do domínio do produto
 
 O recurso `entity` do boilerplate é exemplo e sai quando o fork o substitui pelo domínio real. Ele pertence à
 organização (`organizationId`) e guarda quem o criou (`userId`); o registro 11 descreve o que a exclusão faz com ele.

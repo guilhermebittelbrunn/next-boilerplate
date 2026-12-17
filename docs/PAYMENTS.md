@@ -275,6 +275,9 @@ data.
 - Qualquer outra falha da Stripe (chave recusada, rede, 5xx) vira 503 `PAYMENTS_PROVIDER_UNAVAILABLE`.
 - Personificação é só leitura: checkout e portal respondem 403 `AUTH_REQUEST_IMPERSONATION_READ_ONLY`, e os
   botões ficam desabilitados.
+- Pagamento falho, fim do teste grátis, renovação e cartão vencendo são avisados pelos e-mails da própria
+  Stripe, com link para o Customer Portal. O core não manda e-mail próprio para esses casos; o passo de ligar
+  está em [`FORKING.md`](FORKING.md), seção 7.2, passo 6.
 
 Os códigos novos têm tradução nos 3 idiomas em `apiErrors`.
 
