@@ -35,10 +35,10 @@ do core imita, faz isso no `global-error`.
 - `apps/app/instrumentation.ts:4-5` e `apps/web/instrumentation.ts:4-5`: `onRequestError` ligado ao coletor.
 - `packages/shared/utils/helpers/errorCollector.ts:196`, `:290`: monta o envelope compatível com Sentry e envia erro de
   requisição.
-- `packages/shared/utils/helpers/requestErrorReporter.ts:18-27`: limpa a query string do caminho antes de enviar.
-- `apps/app/app/global-error.tsx:20`: recebe só `reset`; o erro não é lido nem enviado. O mesmo arquivo existe na
+- `packages/shared/utils/helpers/requestErrorReporter.ts:17-24`: limpa a query string do caminho antes de enviar.
+- `apps/app/app/global-error.tsx:24`: recebe só `reset`; o erro não é lido nem enviado. O mesmo arquivo existe na
   landing (`apps/web/app/global-error.tsx`).
-- `apps/app/.env.example:29-32`: `SENTRY_DSN` opcional.
+- `apps/app/.env.example:26-29`: `SENTRY_DSN` opcional.
 - **Lacuna:** nenhum caminho do navegador até o coletor.
 
 ## Evidência de mercado

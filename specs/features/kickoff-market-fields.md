@@ -21,8 +21,12 @@ updated: 2026-12-17
 >   `PRODUCT.md` mostram esses campos, e o formato ganha versão nova com leitura do formato antigo.
 > - **Por quê:** hoje esses dados só cabem em texto livre (`pricing`, `competitors`) ou não cabem em lugar nenhum, e o
 >   `kickoff.json` é o único contrato entre o repositório de prototipação de ideias e o fork.
-> - **Status:** `approved` (triagem de 2026-12-04) · valor alto · esforço M · dx
-> - **Próximo passo:** `/analyze kickoff-market-fields`
+> - **Status:** `in-progress` · valor alto · esforço M · dx. O código do corte inteiro entrou em `main` pela PR #96
+>   (`39ea92b`), mas o `/test` ficou bloqueado: num plano novo, depois de digitar o nome e apertar Tab, o preço
+>   digitado se junta ao `0` inicial (`19` grava R$ 190,00), porque o foco devolvido depois de redesenhar o formulário
+>   não seleciona o conteúdo do campo (`scripts/kickoff/public/app.js:1297-1305`).
+> - **Próximo passo:** corrigir o foco no `/review` da feature (rodada 3), repetir o `/test` e fechar com
+>   `/spec --close`. O estado da feature está em `docs/features/kickoff-market-fields/STATE.md`.
 
 ## Problema
 

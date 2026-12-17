@@ -21,8 +21,8 @@ updated: 2026-12-17
 >   pelo link do e-mail, e o admin vê quantos entraram e exporta a lista no lançamento.
 > - **Por quê:** num portfólio de forks, toda ideia precisa de um sinal real e barato antes de alguém construir o app; a
 >   lista de espera é esse sinal, e hoje a landing só tem cadastro e formulário de contato.
-> - **Status:** `done` (fechada na branch em 2026-12-17, aguardando merge) · valor alto · esforço M · produto
-> - **Próximo passo:** nenhum; o `/spec --sync` confirma o merge e o CI
+> - **Status:** `done` (fechada na branch em 2026-12-17; em `main` pela PR #96, `39ea92b`) · valor alto · esforço M · produto
+> - **Próximo passo:** nenhum. O `/spec --sync` de 2026-12-17 confirmou o merge e o CI verde nos seis jobs
 
 ## Problema
 
@@ -169,4 +169,4 @@ o e-mail depende da Resend com domínio verificado e de `NEXT_PUBLIC_WEB_URL` na
 `ARCJET_KEY`; no lançamento, a coleção `waitlistEntry` é exportada e apagada. O envio real do e-mail ainda não rodou em
 nenhum ambiente.
 
-**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** pendente de merge.
+**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** #96, mergeada em 2026-12-17 como `39ea92b`, CI verde nos seis jobs no SHA de merge (`gh run 50060554069`).

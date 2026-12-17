@@ -21,9 +21,9 @@ updated: 2026-12-17
 >   specs; o `estrategista-produto` lê a pesquisa e os números ao escrever as specs de landing, SEO, preços e marca.
 > - **Por quê:** hoje o `/kickoff` só lê o `kickoff.json` e os quatro `.md` gerados; a pesquisa de mercado, os números
 >   e o veredito feitos antes do fork ficam no disco sem ninguém ler.
-> - **Status:** `done` (fechada na branch em 2026-12-17, aguardando merge) · valor médio · esforço M · dx
-> - **Próximo passo:** fechar `kickoff-market-fields`, da qual esta depende, na mesma PR; o `/spec --sync` confirma
->   o merge e o CI
+> - **Status:** `done` (fechada na branch em 2026-12-17; em `main` pela PR #96, `39ea92b`) · valor médio · esforço M · dx
+> - **Próximo passo:** nenhum nesta spec. A `kickoff-market-fields`, da qual esta depende, entrou na mesma PR com o
+>   código inteiro, mas não fechou: o `/test` dela segue bloqueado por um defeito no formulário
 
 ## Problema
 
@@ -158,4 +158,4 @@ detecção do dossiê também com `--refine` e `--specs`.
 
 **Pendências de infra:** nenhuma.
 
-**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** pendente de merge.
+**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** #96, mergeada em 2026-12-17 como `39ea92b`, CI verde nos seis jobs no SHA de merge (`gh run 50060554069`).

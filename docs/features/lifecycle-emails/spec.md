@@ -21,8 +21,8 @@ updated: 2026-12-17
 >   e-mails de cobrança que a Stripe já manda (pagamento falho, fim de trial, renovação, cartão vencendo).
 > - **Por quê:** retenção é a fase do plano em que o fork deixa de perder cliente por esquecimento, e hoje o core não
 >   manda nenhum e-mail fora das ações da própria pessoa.
-> - **Status:** `done` (fechada na branch em 2026-12-17, aguardando merge) · valor médio · esforço M · produto
-> - **Próximo passo:** nenhum; o `/spec --sync` confirma o merge e o CI
+> - **Status:** `done` (fechada na branch em 2026-12-17; em `main` pela PR #96, `39ea92b`) · valor médio · esforço M · produto
+> - **Próximo passo:** nenhum. O `/spec --sync` de 2026-12-17 confirmou o merge e o CI verde nos seis jobs
 
 ## Problema
 
@@ -175,4 +175,4 @@ Dashboard da Stripe) e item 23:
 O cron do `vercel.json` roda em todo fork que faz deploy da `api` na Vercel; sem `CRON_SECRET`, a Vercel registra uma
 falha por dia, e isso é esperado.
 
-**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** pendente de merge.
+**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** #96, mergeada em 2026-12-17 como `39ea92b`, CI verde nos seis jobs no SHA de merge (`gh run 50060554069`).

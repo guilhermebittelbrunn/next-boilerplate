@@ -37,8 +37,8 @@ fork, a falta se repete em toda listagem de produto.
   desc e id.
 - `packages/design-system/components/ui/table.tsx:52-62`: as props do `Table` não têm ordenação; desde a PR #79 ele é
   HTML próprio, sem o `sorter` do antd.
-- `firestore.indexes.json:4-30`: os três índices de `entity` por organização, um deles por `createdAt`.
-- `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(pages)/(home)/EntitiesListClient.tsx:190-197`:
+- `firestore.indexes.json:11-37`: os três índices de `entity` por organização, um deles por `createdAt`.
+- `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(pages)/(home)/EntitiesListClient.tsx:212-224`:
   listagem com carregar mais e busca em memória.
 - **Lacuna:** nem a API nem o `Table` aceitam escolher a ordem.
 
