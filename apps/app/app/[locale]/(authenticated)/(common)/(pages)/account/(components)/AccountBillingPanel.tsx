@@ -36,6 +36,7 @@ import { useCheckoutConfirmation } from "../(hooks)/useCheckoutConfirmation";
 import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
 import { useListPlans } from "../(hooks)/useListPlans";
 import { usePaymentsMutations } from "../(hooks)/usePaymentsMutations";
+import { useShouldConfirmCheckoutReturn } from "../(hooks)/useShouldConfirmCheckoutReturn";
 import { AccountBillingPlaceholder } from "./AccountBillingPlaceholder";
 import { AccountPurchasesSection } from "./AccountPurchasesSection";
 import { BillingPlanCard, type PlanEmphasis } from "./BillingPlanCard";
@@ -379,17 +380,24 @@ function useCheckoutReturn({
     awaiting,
     accountLoaded,
     canConfirm,
+    checkoutOutcome,
     sessionId,
 }: {
     awaiting: boolean;
     accountLoaded: boolean;
     canConfirm: boolean;
+    checkoutOutcome: string | null;
     sessionId: string | null;
 }) {
     useCheckoutConfirmation(awaiting);
+    const confirmable = useShouldConfirmCheckoutReturn({
+        returnedWithSuccess: checkoutOutcome === "success",
+        sessionId,
+        awaiting,
+    });
     useConfirmCheckoutSession(
         sessionId,
-        awaiting && accountLoaded && canConfirm
+        confirmable && accountLoaded && canConfirm
     );
 }
 
@@ -450,6 +458,7 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
         awaiting: awaitingConfirmation,
         accountLoaded: account !== undefined,
         canConfirm: !isImpersonating,
+        checkoutOutcome,
         sessionId: searchParams.get("session_id"),
     });
 

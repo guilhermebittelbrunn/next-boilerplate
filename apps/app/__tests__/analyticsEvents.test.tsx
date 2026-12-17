@@ -17,7 +17,9 @@ vi.mock("@vercel/analytics/react", () => ({
 }));
 
 const { AnalyticsProvider } = await import("@repo/analytics/provider");
-const { useAnalyticsEvent } = await import("@repo/analytics/events-context");
+const { useAnalyticsEvent, useAnalyticsMeasuring } = await import(
+    "@repo/analytics/events-context"
+);
 const { useCookieConsent } = await import("@repo/analytics/consent-context");
 
 const MEASUREMENT_ID = "G-TEST00000";
@@ -185,5 +187,63 @@ describe("useAnalyticsEvent outside AnalyticsProvider", () => {
 
         expect(() => fireEvent.click(screen.getByText(TRACK))).not.toThrow();
         expect(eventCalls()).toEqual([]);
+    });
+});
+
+function MeasuringProbe() {
+    return <output>{String(useAnalyticsMeasuring())}</output>;
+}
+
+const measuringText = () => screen.getByRole("status").textContent;
+
+describe("useAnalyticsMeasuring", () => {
+    it("is false outside the provider", () => {
+        render(<MeasuringProbe />);
+
+        expect(measuringText()).toBe("false");
+    });
+
+    it("is false before the visitor decides and after a refusal", () => {
+        render(
+            <AnalyticsProvider consent={bootstrap()} locale="pt-br">
+                <MeasuringProbe />
+            </AnalyticsProvider>
+        );
+        expect(measuringText()).toBe("false");
+
+        fireEvent.click(screen.getByText(consentCopy.banner.rejectAll));
+
+        expect(measuringText()).toBe("false");
+    });
+
+    it("is true with consent and a Google Analytics id", () => {
+        render(
+            <AnalyticsProvider
+                consent={bootstrap({
+                    snapshot: { decided: true, analytics: true },
+                })}
+                locale="pt-br"
+            >
+                <MeasuringProbe />
+            </AnalyticsProvider>
+        );
+
+        expect(measuringText()).toBe("true");
+    });
+
+    it("is false with consent but no Google Analytics id", () => {
+        render(
+            <AnalyticsProvider
+                consent={bootstrap({
+                    gaMeasurementId: null,
+                    snapshot: { decided: true, analytics: true },
+                })}
+                locale="pt-br"
+            >
+                <MeasuringProbe />
+            </AnalyticsProvider>
+        );
+
+        expect(measuringText()).toBe("false");
     });
 });

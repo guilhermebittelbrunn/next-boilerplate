@@ -24,6 +24,17 @@ const {
     searchParamsMock: vi.fn(),
 }));
 
+const { measuringState } = vi.hoisted(() => ({
+    measuringState: { value: false },
+}));
+
+vi.mock("@repo/analytics/events-context", async (importOriginal) => ({
+    ...(await importOriginal<
+        typeof import("@repo/analytics/events-context")
+    >()),
+    useAnalyticsMeasuring: () => measuringState.value,
+}));
+
 vi.mock("next/navigation", () => ({
     useSearchParams: () => searchParamsMock(),
 }));
@@ -131,6 +142,8 @@ const buyButton = () =>
 
 beforeEach(() => {
     vi.clearAllMocks();
+    measuringState.value = false;
+    window.localStorage.clear();
     purchaseState.isPending = false;
     purchaseState.isSuccess = false;
     purchaseState.variables = undefined;
@@ -472,6 +485,43 @@ describe("AccountPurchasesSection — retorno do Checkout", () => {
         );
 
         expect(confirmationMock).toHaveBeenLastCalledWith(false);
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_1", false);
+    });
+
+    it("compra já registrada e medindo, pede a confirmação para medir", () => {
+        measuringState.value = true;
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&purchase=success&session_id=cs_1")
+        );
+        withData([PRODUCT], [purchase()]);
+
+        render(
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
+        );
+
+        expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_1", true);
+    });
+
+    it("medindo, compra já medida não pede a confirmação de novo", () => {
+        measuringState.value = true;
+        window.localStorage.setItem("analytics:transaction:cs_1", "1");
+        searchParamsMock.mockReturnValue(
+            new URLSearchParams("tab=billing&purchase=success&session_id=cs_1")
+        );
+        withData([PRODUCT], [purchase()]);
+
+        render(
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                ownedProductIds={[]}
+            />
+        );
+
         expect(confirmSessionMock).toHaveBeenLastCalledWith("cs_1", false);
     });
 
