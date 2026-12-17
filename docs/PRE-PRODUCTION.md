@@ -1089,6 +1089,47 @@ Nenhuma regra nova do Firestore: `creditBalance` e `creditEntry` ficam fechadas 
 ⛔ Compra real de pacote, reentrega de evento e estorno pelo Dashboard ainda não rodaram contra uma conta Stripe de
 teste; o que roda hoje é o emulador do Firestore.
 
+### 25. Um domínio só — só se o fork usa `NEXT_PUBLIC_APP_LAYOUT=single`
+
+Numerado depois dos demais pelo mesmo motivo do item 12. No `split`, que é o padrão, nada aqui se aplica. No
+`single`, a `apps/web` atende o domínio público e repassa por rewrite os caminhos do painel e do admin para a
+`apps/app`. O contrato das duas zonas e o passo a passo local estão em [`FORKING.md`](FORKING.md), "Um domínio só".
+
+O que acontece sem estes itens: com `NEXT_PUBLIC_APP_LAYOUT=single` e sem `APP_ZONE_URL`, a web sobe sem rewrite e
+os caminhos do painel (`/{locale}/dashboard`, `/{locale}/entities`, `/{locale}/admin`) respondem 404. É o modo
+degradado, conferido em build: a landing funciona e ninguém chega ao painel.
+
+- [ ] Dois projetos na Vercel, um para a `apps/web` e outro para a `apps/app`, como no `split`.
+- [ ] O domínio público aponta só para o projeto da web. O projeto do app fica sem domínio público, ou com um
+      domínio que ninguém divulga.
+- [ ] `APP_ZONE_URL` no projeto da web, com a URL de produção estável do projeto do app (não a URL de um deploy
+      específico, que muda a cada push). A variável é lida no build: trocar o valor exige deploy novo da web. Se ela
+      existir só no runtime, o proxy da web passa a tratar os caminhos do painel como da landing.
+- [ ] Deployment Protection (Vercel Authentication) desligada na produção do projeto do app, ou com bypass para o
+      rewrite. Ligada, o rewrite devolve a tela de login da Vercel no lugar do painel.
+- [ ] `NEXT_PUBLIC_APP_LAYOUT=single` nos três projetos (web, app, api), seguido de deploy novo de cada um: a
+      variável é `NEXT_PUBLIC_*` e entra no build.
+- [ ] `NEXT_PUBLIC_APP_URL` (api e app) e `NEXT_PUBLIC_WEB_URL` (os três) com o domínio público. As duas apontam
+      para o mesmo endereço no `single`.
+- [ ] `CORS_ORIGIN` na api com o domínio público (item 5).
+- [ ] `SESSION_COOKIE_DOMAIN` vazia, que deixa o cookie preso ao domínio público, ou com o domínio registrável. As
+      duas formas funcionam.
+- [ ] O domínio público na lista de domínios autorizados do Firebase Auth. O login com Google e o link de login
+      por e-mail dependem disso.
+- [ ] Item 8 (`ARCJET_KEY`) e a conferência do IP: no teste local, o rewrite do Next repassa a requisição sem
+      `x-forwarded-for`, e o app pode enxergar o IP do servidor da web em vez do visitante. Se o mesmo acontecer na
+      Vercel, o limite por IP das rotas do app agrupa todos os visitantes num só. Para verificar, dispare requisições
+      de duas redes diferentes contra uma rota do painel e compare o `ip.src` das decisões no painel do Arcjet. Os
+      dois IPs têm de aparecer.
+
+Como verificar o conjunto depois do deploy: abra `https://<domínio>/pt-br/sign-in`, entre com uma conta e confira
+que a barra de endereço termina em `/pt-br/dashboard` sem trocar de domínio. Depois, `curl -sI
+https://<domínio>/pt-br/dashboard` sem cookie tem de responder com redirect para o sign-in, e não com 404 nem com a
+tela de login da Vercel.
+
+⛔ O rewrite na borda da Vercel, o cookie num domínio real e o desafio do segundo fator atrás do rewrite ainda não
+rodaram em nenhum ambiente. O que rodou foi `build && start` das duas zonas em `localhost`.
+
 ---
 
 ## ⚠️ Fortemente recomendados
@@ -1451,41 +1492,15 @@ apagados ficam nos backups até o fim da retenção deles, e esse prazo entra no
 
 ### Pendência — no modo `simple` o titular não alcança a aba de privacidade
 
-**Fechada em 2026-09-25.** A premissa não conferia com o código (nota abaixo) e o usuário decidiu não
-mexer no modo `simple` por ora. Reabra se o modo passar a restringir o painel comum.
+**Fechada em 2026-09-25 e sem premissa desde 2026-12-17.** A pendência partia de que o modo `simple` restringia o
+painel comum a administradores. Isso nunca existiu no código, e a tabela do `docs/AUTH-SSO.md` que descrevia essa
+restrição foi removida quando o `NEXT_PUBLIC_APP_LAYOUT` entrou. Hoje `NEXT_PUBLIC_PRODUCT_MODE=simple` só esconde a
+cobrança (`packages/next-config/product-mode.ts`), e o usuário comum alcança a aba de privacidade em qualquer modo.
+Nos dois layouts, `split` e `single`, a aba fica em `/{locale}/account?tab=privacy`.
 
-> ⚠️ **Correção medida em 2026-09-25: a premissa desta seção não confere com o código.** O texto abaixo parte
-> de que o modo `simple` restringe o painel comum a administradores. Nada no `apps/app` faz isso: o layout
-> `(common)` não lê o modo; no painel comum, só `(common)/routes.tsx:67` e `accountTabRouting.ts:15` o leem, os dois
-> para esconder a cobrança (a home do admin o lê para a cobrança também). `commonUserUsesPanel()` não existe em
-> `packages/next-config/product-mode.ts`, e a `apps/web` não tem área autenticada. Hoje, num fork `simple`, o
-> usuário comum entra no painel e alcança a aba de privacidade. A pendência real é outra: o modo `simple`
-> não faz o que `docs/AUTH-SSO.md` descreve. Ela está registrada nos achados do `specs/reference/AUDIT.md`. O texto
-> abaixo fica como estava, porque as saídas listadas voltam a valer no dia em que a restrição existir.
-
-A exportação e a exclusão de conta vivem na aba Privacidade da área de conta, que fica sob o painel comum
-(`apps/app/app/[locale]/(authenticated)/(common)/`). Quando `NEXT_PUBLIC_PRODUCT_MODE` é `simple`, o painel
-comum fica restrito a administradores, então o usuário final não tem rota até a aba.
-
-**O que isso significa na prática.** Num fork `simple`, o titular exerce os direitos do art. 18 apenas pelo
-canal publicado nas páginas legais (`NEXT_PUBLIC_PRIVACY_CONTACT`, item 7) — e alguém do outro lado atende
-na mão. A obrigação legal continua de pé; o que muda é que ela deixa de ser autoatendimento.
-
-**Por que ficou assim.** Nenhum arquivo da entrega de direitos do titular lê `NEXT_PUBLIC_PRODUCT_MODE`: a
-aba herda o alcance do painel que a hospeda. É consequência do desenho de modos de produto, não um defeito
-desta feature, e por isso não foi tratada junto dela.
-
-**Saídas possíveis, nenhuma escolhida:**
-
-1. Expor a aba de privacidade fora do painel comum, numa rota que o modo `simple` alcance.
-2. Manter como está e exigir que todo fork `simple` preencha `NEXT_PUBLIC_PRIVACY_CONTACT` com um endereço
-   monitorado — hoje o vazio cai no formulário de `/contact`, que entrega na caixa de
-   `NEXT_PUBLIC_APP_SUPPORT_EMAIL` e fica indisponível sem ela.
-3. Declarar que o modo `simple` não atende titular final e serve só a ferramenta interna.
-
-**Como verificar que o fork está coberto:** com `NEXT_PUBLIC_PRODUCT_MODE=simple`, entre como usuário
-comum e tente chegar a `/{locale}/account?tab=privacy`. Se não chegar, confirme que as páginas legais
-publicam um canal que alguém lê.
+Reabra só se algum modo voltar a tirar o usuário comum do painel. Nesse caso, as saídas são: levar a aba de
+privacidade para uma rota fora do painel, exigir que o fork publique um `NEXT_PUBLIC_PRIVACY_CONTACT` monitorado,
+ou declarar que o modo atende só uso interno.
 
 ### Declaração — por quanto tempo uma sessão pode ser renovada
 
