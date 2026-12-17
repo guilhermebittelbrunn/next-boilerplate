@@ -20,6 +20,22 @@ const {
     emitNotificationMock: vi.fn(),
 }));
 
+const { deliverWelcomeEmailOnceMock, afterTasks } = vi.hoisted(() => ({
+    deliverWelcomeEmailOnceMock: vi.fn(),
+    afterTasks: [] as Array<() => unknown>,
+}));
+
+vi.mock("next/server", () => ({
+    after: (task: () => unknown) => {
+        afterTasks.push(task);
+    },
+}));
+
+vi.mock("@/(shared)/lib/lifecycle-email-delivery", () => ({
+    deliverWelcomeEmailOnce: (...args: unknown[]) =>
+        deliverWelcomeEmailOnceMock(...args),
+}));
+
 vi.mock("@/env", () => ({ env: {} }));
 
 // The organization resolver reaches Firestore through the repositories; it is not what

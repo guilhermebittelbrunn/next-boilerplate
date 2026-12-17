@@ -27,6 +27,22 @@ const {
 
 class FakeToolkitError extends Error {}
 
+const { deliverWelcomeEmailOnceMock, afterTasks } = vi.hoisted(() => ({
+    deliverWelcomeEmailOnceMock: vi.fn(),
+    afterTasks: [] as Array<() => unknown>,
+}));
+
+vi.mock("next/server", () => ({
+    after: (task: () => unknown) => {
+        afterTasks.push(task);
+    },
+}));
+
+vi.mock("@/(shared)/lib/lifecycle-email-delivery", () => ({
+    deliverWelcomeEmailOnce: (...args: unknown[]) =>
+        deliverWelcomeEmailOnceMock(...args),
+}));
+
 vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
     resolveApiActor: (...args: unknown[]) => resolveApiActorMock(...args),
 }));
@@ -240,6 +256,18 @@ describe("POST /auth/email-verification/confirm", () => {
         expect(response.status).toBe(HTTP_STATUS.OK);
         expect(await response.json()).toEqual({ data: { confirmed: true } });
         expect(identityApplyOobCodeMock).toHaveBeenCalledWith("code");
+    });
+
+    it("schedules the welcome email for the verified account after answering", async () => {
+        afterTasks.length = 0;
+
+        const response = await postConfirm({ oobCode: "code" });
+        expect(response.status).toBe(HTTP_STATUS.OK);
+
+        await Promise.all(afterTasks.map((task) => task()));
+        expect(deliverWelcomeEmailOnceMock).toHaveBeenCalledWith(
+            expect.objectContaining({ uid: "uid-1" })
+        );
     });
 
     it.each([

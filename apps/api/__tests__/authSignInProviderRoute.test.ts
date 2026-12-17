@@ -12,6 +12,22 @@ const { envMock, getIdTokenSessionMock, getMergedUserByUidMock } = vi.hoisted(
     })
 );
 
+const { deliverWelcomeEmailOnceMock, afterTasks } = vi.hoisted(() => ({
+    deliverWelcomeEmailOnceMock: vi.fn(),
+    afterTasks: [] as Array<() => unknown>,
+}));
+
+vi.mock("next/server", () => ({
+    after: (task: () => unknown) => {
+        afterTasks.push(task);
+    },
+}));
+
+vi.mock("@/(shared)/lib/lifecycle-email-delivery", () => ({
+    deliverWelcomeEmailOnce: (...args: unknown[]) =>
+        deliverWelcomeEmailOnceMock(...args),
+}));
+
 vi.mock("@/env", () => ({ env: envMock }));
 
 vi.mock("@repo/auth/server", () => ({
@@ -285,7 +301,9 @@ describe("POST /auth/sign-in/provider — provedor ligado", () => {
         const response = await POST(signInRequest());
 
         expect(response.status).toBe(HTTP_STATUS.OK);
-        expect(getMergedUserByUidMock).toHaveBeenCalledWith(UID);
+        expect(getMergedUserByUidMock).toHaveBeenCalledWith(UID, {
+            locale: undefined,
+        });
     });
 
     it("aceita o Google sem nenhuma variável", async () => {
@@ -352,5 +370,62 @@ describe("GET /auth/sign-in/provider", () => {
             status: HTTP_STATUS.OK,
             providers: ["google.com", "microsoft.com"],
         });
+    });
+});
+
+describe("POST /auth/sign-in/provider — boas-vindas", () => {
+    beforeEach(() => {
+        afterTasks.length = 0;
+        deliverWelcomeEmailOnceMock.mockReset();
+    });
+
+    it("agenda o boas-vindas no primeiro login de uma conta nova, sem mudar a resposta", async () => {
+        getMergedUserByUidMock.mockResolvedValue({
+            ...USER,
+            lifecycleEmails: { welcome: "pending" },
+        });
+
+        const response = await POST(signInRequest());
+        expect(response.status).toBe(HTTP_STATUS.OK);
+
+        await Promise.all(afterTasks.map((task) => task()));
+        expect(deliverWelcomeEmailOnceMock).toHaveBeenCalledWith(
+            expect.objectContaining({ uid: UID })
+        );
+    });
+
+    it.each([
+        ["já enviado", { welcome: "sent" }],
+        ["sem marcador (conta do admin ou perfil antigo)", undefined],
+    ])("não agenda nada quando o boas-vindas está %s", async (_case, state) => {
+        getMergedUserByUidMock.mockResolvedValue({
+            ...USER,
+            lifecycleEmails: state,
+        });
+
+        await POST(signInRequest());
+
+        expect(afterTasks).toHaveLength(0);
+    });
+});
+
+describe("POST /auth/sign-in/provider — idioma do cadastro", () => {
+    it("passa o idioma da tela para o perfil criado no primeiro login", async () => {
+        await POST(
+            request(JSON.stringify({ idToken: ID_TOKEN, locale: "es" }))
+        );
+
+        expect(getMergedUserByUidMock).toHaveBeenCalledWith(UID, {
+            locale: "es",
+        });
+    });
+
+    it("recusa um idioma fora da lista", async () => {
+        const response = await POST(
+            request(JSON.stringify({ idToken: ID_TOKEN, locale: "fr" }))
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(getMergedUserByUidMock).not.toHaveBeenCalled();
     });
 });

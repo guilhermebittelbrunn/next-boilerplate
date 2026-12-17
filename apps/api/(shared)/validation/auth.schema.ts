@@ -44,6 +44,7 @@ export const signInSchema = z.object({
 
 export const socialSignInSchema = z.object({
     idToken: z.string().min(1).max(ID_TOKEN_MAX),
+    locale: localeSchema.optional(),
 });
 
 export const emailVerificationSendSchema = z.object({

@@ -3,10 +3,11 @@ import { AuditAction } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
-import type { NextRequest } from "next/server";
+import { after, type NextRequest } from "next/server";
 import { recordAccountLifecycleEvent } from "@/(shared)/lib/audit-recorder";
 import { hashVerificationAddress } from "@/(shared)/lib/email-verification-code";
 import { resolveVerificationCodeActor } from "@/(shared)/lib/email-verification-code-actor";
+import { deliverWelcomeEmailOnce } from "@/(shared)/lib/lifecycle-email-delivery";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { adminAuthErrorReason } from "@/(shared)/lib/toolkit-error-codes";
 import {
@@ -106,6 +107,9 @@ export async function POST(req: NextRequest) {
         label: actor.email,
         requestId,
     });
+
+    const { uid } = actor.user;
+    after(() => deliverWelcomeEmailOnce({ uid, requestId }));
 
     return confirmed();
 }

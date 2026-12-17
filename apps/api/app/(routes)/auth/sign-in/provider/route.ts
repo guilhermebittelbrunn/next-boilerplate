@@ -1,6 +1,9 @@
 import { isSocialProviderId } from "@repo/auth/providers";
 import { getIdTokenSession } from "@repo/auth/server";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
+import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
+import { after } from "next/server";
+import { deliverWelcomeEmailOnce } from "@/(shared)/lib/lifecycle-email-delivery";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { isRecentAuthTime } from "@/(shared)/lib/recent-social-sign-in";
 import {
@@ -14,6 +17,9 @@ import { parseSocialSignIn } from "@/(shared)/validation/auth.schema";
 // Without this the answer is computed once at build time and frozen, while it describes
 // the configuration of the running process.
 export const dynamic = "force-dynamic";
+
+const isWelcomePending = (value: unknown): boolean =>
+    (value as { welcome?: unknown } | null | undefined)?.welcome === "pending";
 
 function errorResponse(code: string, status: number) {
     return Response.json({ error: { code } }, { status });
@@ -59,9 +65,19 @@ export async function POST(req: Request) {
         return errorResponse("AUTH_INVALID_TOKEN", HTTP_STATUS.BAD_REQUEST);
     }
 
-    const user = await getMergedUserByUid(session.user.uid);
+    const user = await getMergedUserByUid(session.user.uid, {
+        locale: parsed.value.locale,
+    });
     if (!user) {
         return errorResponse("USERS_NOT_FOUND", HTTP_STATUS.NOT_FOUND);
+    }
+
+    // Only the first sign-in of a new account still carries "pending", so later sign-ins
+    // never open the transaction.
+    if (isWelcomePending(user.lifecycleEmails)) {
+        const { uid } = session.user;
+        const requestId = requestIdFrom(req);
+        after(() => deliverWelcomeEmailOnce({ uid, requestId }));
     }
 
     return Response.json({ user: toSessionUser(user) });
