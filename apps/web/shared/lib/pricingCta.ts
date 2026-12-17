@@ -60,6 +60,22 @@ export function resolveSignUpHref({
         : `/${locale}/sign-up`;
 }
 
+/** A panel page by mode: relative in `single`, on the panel's origin in `split`, absent without it. */
+export function resolvePanelHref({
+    appUrl,
+    locale,
+    path,
+}: {
+    appUrl: string | undefined;
+    locale: string;
+    path: string;
+}): string | null {
+    if (isSingleLayout()) {
+        return `/${locale}${path}`;
+    }
+    return appUrl ? `${panelOrigin(appUrl)}/${locale}${path}` : null;
+}
+
 export function resolvePanelHomeHref({
     appUrl,
     locale,
@@ -67,8 +83,5 @@ export function resolvePanelHomeHref({
     appUrl: string | undefined;
     locale: string;
 }): string | null {
-    if (isSingleLayout()) {
-        return `/${locale}${commonHomeSuffix()}`;
-    }
-    return appUrl ? `${panelOrigin(appUrl)}/${locale}` : null;
+    return resolvePanelHref({ appUrl, locale, path: commonHomeSuffix() });
 }
