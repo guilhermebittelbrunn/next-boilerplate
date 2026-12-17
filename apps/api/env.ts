@@ -44,6 +44,10 @@ export const env = createEnv({
         // "true" shows the promotion code field in subscription checkout. Anything else,
         // empty included, keeps it off.
         BILLING_PROMOTION_CODES_ENABLED: z.string().optional(),
+        // A whole number from 0 up caps how many entities an organization keeps on the free
+        // tier while billing is on; a live subscription lifts the cap. Empty or malformed
+        // leaves it off.
+        ENTITY_FREE_LIMIT: z.string().optional(),
     },
     // Base of the links the account action emails carry. Redeclared here even though
     // `core()` already provides it: `skipValidation` makes createEnv answer with this
@@ -90,6 +94,7 @@ export const env = createEnv({
             process.env.BILLING_AUTOMATIC_TAX_ENABLED || undefined,
         BILLING_PROMOTION_CODES_ENABLED:
             process.env.BILLING_PROMOTION_CODES_ENABLED || undefined,
+        ENTITY_FREE_LIMIT: process.env.ENTITY_FREE_LIMIT || undefined,
         NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
         NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE:
             process.env.NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE || undefined,

@@ -5,3 +5,12 @@ export function entityPlanRequirement(): PlanRequirement | null {
     const feature = env.NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE;
     return feature ? { feature } : null;
 }
+
+export function entityFreeLimit(): number | null {
+    const raw = env.ENTITY_FREE_LIMIT;
+    if (!raw) {
+        return null;
+    }
+    const parsed = Number(raw);
+    return Number.isInteger(parsed) && parsed >= 0 ? parsed : null;
+}
