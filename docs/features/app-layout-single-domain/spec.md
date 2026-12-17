@@ -90,7 +90,7 @@ que nunca existiu, e o achado está estacionado no registro de auditoria desde 2
 - Cabeçalho da área logada no lugar da barra lateral em `single`: é
   [`single-layout-top-navigation`](../single-layout-top-navigation/spec.md).
 - Landing que mostra a sessão e os links de volta ao site: é
-  [`landing-session-awareness`](../../../specs/features/landing-session-awareness.md).
+  [`landing-session-awareness`](../landing-session-awareness/spec.md).
 - Um deploy só. Cada zona continua com o próprio projeto na Vercel; fundir os apps foi descartado nesta decisão.
 - Renomear ou remover `NEXT_PUBLIC_PRODUCT_MODE`. O valor `simple` continua aceito e continua escondendo a cobrança.
 

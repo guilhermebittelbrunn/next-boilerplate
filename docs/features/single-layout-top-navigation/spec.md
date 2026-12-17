@@ -73,7 +73,7 @@ cadastros dele e, principalmente, as configurações da conta, com a mesma moldu
 ### Fora do corte
 
 - Trocar a barra lateral também em `split`. Se um fork quiser, vira outra flag.
-- O link "Voltar ao site": é [`landing-session-awareness`](../../../specs/features/landing-session-awareness.md).
+- O link "Voltar ao site": é [`landing-session-awareness`](../landing-session-awareness/spec.md).
 
 ## Impacto por camada
 

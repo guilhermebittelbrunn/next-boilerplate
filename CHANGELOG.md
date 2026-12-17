@@ -39,6 +39,7 @@ tag é sempre manual.
 - Créditos por uso, com compra de pacote, débito atômico na API e extrato ([`usage-credits`](docs/features/usage-credits/spec.md))
 - Modo de uso com um domínio só (flag split/single) ([`app-layout-single-domain`](docs/features/app-layout-single-domain/spec.md))
 - Área logada com cabeçalho de site no modo single ([`single-layout-top-navigation`](docs/features/single-layout-top-navigation/spec.md))
+- Landing que reconhece a sessão e caminho de volta ao site ([`landing-session-awareness`](docs/features/landing-session-awareness/spec.md))
 
 ### Corrigido
 
