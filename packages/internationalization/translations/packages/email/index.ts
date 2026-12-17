@@ -85,6 +85,17 @@ export const emailTranslations = {
             footerNote:
                 "Você recebeu este e-mail porque entrou na lista de espera de {brand}.",
         },
+        reengagement: {
+            subject: "Sentimos sua falta em {brand}",
+            preview: "Sua conta em {brand} continua aqui",
+            title: "Olá, {name}",
+            body: "Faz um tempo que você não entra em {brand}. Sua conta e seus dados continuam do jeito que você deixou.",
+            cta: "Voltar para {brand}",
+            unsubscribeNote: "Não quer mais receber lembretes como este?",
+            unsubscribeLink: "Parar de receber",
+            footerNote:
+                "Você recebeu este e-mail porque tem uma conta em {brand} e não entra há algum tempo.",
+        },
         contact: {
             subject: "Nova mensagem do formulário de contato",
             preview: "Nova mensagem de {name}",
@@ -181,6 +192,17 @@ export const emailTranslations = {
             footerNote:
                 "You received this email because you joined the {brand} waitlist.",
         },
+        reengagement: {
+            subject: "We miss you at {brand}",
+            preview: "Your {brand} account is still here",
+            title: "Hi, {name}",
+            body: "It's been a while since you signed in to {brand}. Your account and your data are just as you left them.",
+            cta: "Back to {brand}",
+            unsubscribeNote: "Rather not get reminders like this one?",
+            unsubscribeLink: "Stop receiving them",
+            footerNote:
+                "You received this email because you have a {brand} account and have not signed in for a while.",
+        },
         contact: {
             subject: "New message from the contact form",
             preview: "New message from {name}",
@@ -275,6 +297,17 @@ export const emailTranslations = {
             cta: "Salir de la lista",
             footerNote:
                 "Recibiste este correo porque te uniste a la lista de espera de {brand}.",
+        },
+        reengagement: {
+            subject: "Te extrañamos en {brand}",
+            preview: "Tu cuenta en {brand} sigue aquí",
+            title: "Hola, {name}",
+            body: "Hace tiempo que no entras en {brand}. Tu cuenta y tus datos siguen tal como los dejaste.",
+            cta: "Volver a {brand}",
+            unsubscribeNote: "¿No quieres recibir más recordatorios como este?",
+            unsubscribeLink: "Dejar de recibirlos",
+            footerNote:
+                "Recibiste este correo porque tienes una cuenta en {brand} y no entras desde hace un tiempo.",
         },
         contact: {
             subject: "Nuevo mensaje del formulario de contacto",

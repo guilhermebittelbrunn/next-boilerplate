@@ -1,5 +1,6 @@
 import { contactTranslations } from "./contact/contact";
 import { ctaTranslations } from "./cta";
+import { emailPreferencesTranslations } from "./emailPreferences";
 import { errorTranslations } from "./error";
 import { faqTranslations } from "./faq";
 import { homeTranslations } from "./home/home";
@@ -23,6 +24,7 @@ export const pagesTranslations = {
         error: errorTranslations["pt-br"],
         notFound: notFoundTranslations["pt-br"],
         waitlist: waitlistTranslations["pt-br"],
+        emailPreferences: emailPreferencesTranslations["pt-br"],
     },
     en: {
         contact: contactTranslations.en,
@@ -36,6 +38,7 @@ export const pagesTranslations = {
         error: errorTranslations.en,
         notFound: notFoundTranslations.en,
         waitlist: waitlistTranslations.en,
+        emailPreferences: emailPreferencesTranslations.en,
     },
     es: {
         contact: contactTranslations.es,
@@ -49,5 +52,6 @@ export const pagesTranslations = {
         error: errorTranslations.es,
         notFound: notFoundTranslations.es,
         waitlist: waitlistTranslations.es,
+        emailPreferences: emailPreferencesTranslations.es,
     },
 };

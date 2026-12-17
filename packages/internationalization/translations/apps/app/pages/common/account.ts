@@ -311,7 +311,7 @@ export const commonAccountPageTranslations = {
             },
         },
         preferences: {
-            title: "Tema e idioma",
+            title: "Preferências",
             description:
                 "Tema e idioma acompanham a sua conta em qualquer dispositivo.",
             theme: "Tema",
@@ -321,6 +321,9 @@ export const commonAccountPageTranslations = {
                 system: "Sistema",
             },
             language: "Idioma",
+            reengagementEmails: "E-mails de retorno",
+            reengagementEmailsHint:
+                "Um lembrete por e-mail quando você passa um tempo sem entrar.",
             save: "Salvar preferências",
         },
         billing: {
@@ -765,7 +768,7 @@ export const commonAccountPageTranslations = {
             },
         },
         preferences: {
-            title: "Theme and language",
+            title: "Preferences",
             description:
                 "Theme and language follow your account on any device.",
             theme: "Theme",
@@ -775,6 +778,9 @@ export const commonAccountPageTranslations = {
                 system: "System",
             },
             language: "Language",
+            reengagementEmails: "Re-engagement emails",
+            reengagementEmailsHint:
+                "An email reminder when you haven't signed in for a while.",
             save: "Save preferences",
         },
         billing: {
@@ -1222,7 +1228,7 @@ export const commonAccountPageTranslations = {
             },
         },
         preferences: {
-            title: "Tema e idioma",
+            title: "Preferencias",
             description:
                 "El tema y el idioma acompañan a tu cuenta en cualquier dispositivo.",
             theme: "Tema",
@@ -1232,6 +1238,9 @@ export const commonAccountPageTranslations = {
                 system: "Sistema",
             },
             language: "Idioma",
+            reengagementEmails: "Correos de regreso",
+            reengagementEmailsHint:
+                "Un recordatorio por correo cuando pasas un tiempo sin entrar.",
             save: "Guardar preferencias",
         },
         billing: {

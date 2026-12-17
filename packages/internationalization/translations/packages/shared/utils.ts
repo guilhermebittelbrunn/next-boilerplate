@@ -153,6 +153,13 @@ export const sharedUtilsTranslations = {
                 "O canal de contato não está disponível no momento.",
             WAITLIST_UNAVAILABLE:
                 "A lista de espera não está aberta no momento.",
+            CRON_NOT_CONFIGURED:
+                "A tarefa agendada não está configurada neste ambiente.",
+            CRON_UNAUTHORIZED: "Chamada da tarefa agendada sem autorização.",
+            REENGAGEMENT_UNAVAILABLE:
+                "Os e-mails de retorno não estão ligados neste ambiente.",
+            EMAIL_UNSUBSCRIBE_LINK_INVALID:
+                "Este link de descadastro não vale mais. Desligue os lembretes nas preferências da conta.",
             AUTH_OOB_CODE_INVALID: "Este link não é válido. Peça um novo.",
             AUTH_OOB_CODE_EXPIRED: "Este link expirou. Peça um novo.",
             AUTH_EMAIL_LINK_DISABLED: "Entrar por link não está disponível.",
@@ -380,6 +387,13 @@ export const sharedUtilsTranslations = {
             CONTACT_UNAVAILABLE:
                 "The contact channel is not available right now.",
             WAITLIST_UNAVAILABLE: "The waitlist is not open right now.",
+            CRON_NOT_CONFIGURED:
+                "The scheduled job is not configured in this environment.",
+            CRON_UNAUTHORIZED: "Scheduled job call without authorization.",
+            REENGAGEMENT_UNAVAILABLE:
+                "Re-engagement emails are not turned on in this environment.",
+            EMAIL_UNSUBSCRIBE_LINK_INVALID:
+                "This unsubscribe link no longer works. Turn the reminders off in your account preferences.",
             AUTH_OOB_CODE_INVALID: "This link is not valid. Request a new one.",
             AUTH_OOB_CODE_EXPIRED: "This link has expired. Request a new one.",
             AUTH_EMAIL_LINK_DISABLED: "Sign-in by email link is not available.",
@@ -617,6 +631,14 @@ export const sharedUtilsTranslations = {
                 "El canal de contacto no está disponible en este momento.",
             WAITLIST_UNAVAILABLE:
                 "La lista de espera no está abierta en este momento.",
+            CRON_NOT_CONFIGURED:
+                "La tarea programada no está configurada en este entorno.",
+            CRON_UNAUTHORIZED:
+                "Llamada a la tarea programada sin autorización.",
+            REENGAGEMENT_UNAVAILABLE:
+                "Los correos de regreso no están activados en este entorno.",
+            EMAIL_UNSUBSCRIBE_LINK_INVALID:
+                "Este enlace de baja ya no sirve. Desactiva los recordatorios en las preferencias de la cuenta.",
             AUTH_OOB_CODE_INVALID:
                 "Este enlace no es válido. Solicita uno nuevo.",
             AUTH_OOB_CODE_EXPIRED:
