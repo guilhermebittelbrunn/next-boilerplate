@@ -306,7 +306,7 @@ docs/delivery/reports/**/screenshots/
 # para apps/web/public/showcase/ e versionados lá.
 brag-output*/
 # Saída das skills founder-* (plano de negócio, números, painel de compradores). Ignorada
-# por padrão; o fork que quiser versionar esse material remove esta linha.
+# no core; no fork, o /kickoff oferece remover este bloco quando encontra um dossiê.
 /founder/
 # Logs das execuções agendadas do /cycle
 .claude/cycle-logs/
