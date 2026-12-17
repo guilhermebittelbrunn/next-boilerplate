@@ -22,14 +22,20 @@ import {
     SheetTitle,
     SheetTrigger,
 } from "@repo/design-system/components/ui/sheet";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "@repo/design-system/components/ui/tooltip";
 import { cn } from "@repo/design-system/lib/utils";
 import { getDictionary } from "@repo/internationalization/client";
 import { getBrand } from "@repo/next-config/brand";
-import { ChevronDownIcon, MenuIcon } from "lucide-react";
+import { ChevronDownIcon, GlobeIcon, MenuIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { type ReactNode, useId, useState } from "react";
 import type { NavItem } from "@/shared/components/ui/Sidebar";
+import { useSiteLink } from "@/shared/hooks/useSiteLink";
 import { isNavUrlActive } from "@/shared/lib/navActive";
 import { shouldRenderPanelControls } from "@/shared/lib/panelState";
 import {
@@ -165,6 +171,7 @@ export default function TopNavbar({
     const [menuOpen, setMenuOpen] = useState(false);
     const menuGroupIdPrefix = useId();
     const brand = getBrand();
+    const siteLink = useSiteLink();
 
     const fullBar =
         TOP_NAV_FULL_BAR_FROM[
@@ -277,6 +284,30 @@ export default function TopNavbar({
                 <div className="hidden sm:flex">
                     <LanguageSwitcher icon triggerProps={ICON_BUTTON_PROPS} />
                 </div>
+                {siteLink ? (
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <a
+                                aria-label={siteLink.label}
+                                className={cn(
+                                    buttonVariants({
+                                        size: "icon",
+                                        variant: "ghost",
+                                    }),
+                                    ICON_BUTTON_PROPS.className,
+                                    "hidden",
+                                    fullBar.nav
+                                )}
+                                href={siteLink.href}
+                                onClick={siteLink.onClick}
+                                {...siteLink.anchorProps}
+                            >
+                                <GlobeIcon aria-hidden="true" />
+                            </a>
+                        </TooltipTrigger>
+                        <TooltipContent>{siteLink.label}</TooltipContent>
+                    </Tooltip>
+                ) : null}
                 <ProfileDropdown />
                 <Sheet onOpenChange={setMenuOpen} open={menuOpen}>
                     <SheetTrigger asChild>
@@ -347,6 +378,22 @@ export default function TopNavbar({
                                 );
                             })}
                         </nav>
+                        {siteLink ? (
+                            <a
+                                className={SHEET_LINK_CLASS}
+                                href={siteLink.href}
+                                onClick={siteLink.onClick}
+                                {...siteLink.anchorProps}
+                            >
+                                <GlobeIcon
+                                    aria-hidden="true"
+                                    className="size-4 shrink-0"
+                                />
+                                <span className="min-w-0 truncate">
+                                    {siteLink.label}
+                                </span>
+                            </a>
+                        ) : null}
                         <div className="border-border border-t pt-4 sm:hidden">
                             <LanguageSwitcher
                                 triggerProps={{

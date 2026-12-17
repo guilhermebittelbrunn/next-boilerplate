@@ -1,3 +1,4 @@
+import { TooltipProvider } from "@repo/design-system/components/ui/tooltip";
 import { globalTranslations } from "@repo/internationalization/translations/global";
 import { getBrand } from "@repo/next-config/brand";
 import {
@@ -14,7 +15,7 @@ import {
     SquareTerminalIcon,
 } from "lucide-react";
 import type { ComponentProps } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NavItem } from "@/shared/components/ui/Sidebar";
 
 const { navigationState, panelState, pushMock } = vi.hoisted(() => ({
@@ -86,6 +87,7 @@ const { useUnsavedChangesGuard } = await import(
 
 const topNavigationCopy =
     globalTranslations["pt-br"].apps.app.shared.topNavigation;
+const siteLinkCopy = globalTranslations["pt-br"].apps.app.shared.siteLink;
 const unsavedChangesCopy =
     globalTranslations["pt-br"].apps.app.shared.unsavedChanges;
 
@@ -134,10 +136,12 @@ function DirtyProbe({ dirty }: { readonly dirty: boolean }) {
 
 function renderBar({ dirty = false, routes = defaultRoutes } = {}) {
     return render(
-        <UnsavedChangesProvider>
-            <TopNavbar homeItem={homeItem} routes={routes} />
-            <DirtyProbe dirty={dirty} />
-        </UnsavedChangesProvider>
+        <TooltipProvider>
+            <UnsavedChangesProvider>
+                <TopNavbar homeItem={homeItem} routes={routes} />
+                <DirtyProbe dirty={dirty} />
+            </UnsavedChangesProvider>
+        </TooltipProvider>
     );
 }
 
@@ -158,6 +162,10 @@ beforeEach(() => {
     navigationState.pathname = "/pt-br/dashboard";
     navigationState.search = "";
     panelState.profileKind = "common";
+});
+
+afterEach(() => {
+    vi.unstubAllEnvs();
 });
 
 describe("TopNavbar — barra do desktop", () => {
@@ -415,5 +423,52 @@ describe("TopNavbar — menu recolhido", () => {
 
         expect(await screen.findByRole("alertdialog")).toBeTruthy();
         expect(pushMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("TopNavbar — Voltar ao site", () => {
+    beforeEach(() => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+    });
+
+    it("ícone com rótulo entre o idioma e o avatar, só com a barra cheia", () => {
+        renderBar();
+
+        const siteLink = screen.getByRole("link", {
+            name: siteLinkCopy.backToSite,
+        });
+        expect(siteLink.getAttribute("href")).toBe("/pt-br");
+        expect(siteLink.getAttribute("target")).toBeNull();
+        expect(siteLink.className).toContain("hidden");
+        expect(siteLink.className).toContain(TOP_NAV_FULL_BAR_FROM.common.nav);
+        const clusterOrder = Array.from(
+            document.querySelectorAll(
+                `[data-testid="language"], [data-testid="profile"], a[aria-label="${siteLinkCopy.backToSite}"]`
+            ),
+            (element) => element.getAttribute("data-testid") ?? "site"
+        );
+        expect(clusterOrder).toEqual(["language", "site", "profile"]);
+    });
+
+    it("para o admin aparece a partir de xl, junto com a barra", () => {
+        panelState.profileKind = "admin";
+        renderBar();
+
+        expect(
+            screen.getByRole("link", { name: siteLinkCopy.backToSite })
+                .className
+        ).toContain(TOP_NAV_FULL_BAR_FROM.admin.nav);
+    });
+
+    it("o menu recolhido também tem o link para o site", async () => {
+        renderBar();
+
+        const sheet = await openSheet();
+
+        expect(
+            within(sheet)
+                .getByRole("link", { name: siteLinkCopy.backToSite })
+                .getAttribute("href")
+        ).toBe("/pt-br");
     });
 });
