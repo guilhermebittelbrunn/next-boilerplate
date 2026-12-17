@@ -15,6 +15,9 @@ disso, e o mercado concorda?"**.
 
 1. **Reuse.** Liste `specs/reference/research/` e leia o frontmatter. Se uma nota cobre o tema e
    `revalidate_after` ainda não passou, **use-a** e pare aqui. Repesquisar tema fresco é desperdício.
+   Num fork, olhe também `docs/product/research/` e `founder/` (o dossiê de validação do produto). Se cobrem a
+   pergunta, cite o arquivo e pare. Nota nova continua em `specs/reference/research/`, sem copiar custo, margem
+   nem receita de `founder/`.
 2. **Delimite a pergunta.** "Notificações" é tema; "vale entregar notificações in-app + preferências de
    e-mail por padrão num boilerplate?" é pergunta pesquisável. Sem pergunta, a pesquisa vira coletânea.
 3. **Carregue as ferramentas**: `ToolSearch` com `select:WebSearch,WebFetch`.
