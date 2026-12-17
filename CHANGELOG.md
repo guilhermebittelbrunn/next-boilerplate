@@ -31,6 +31,12 @@ tag é sempre manual.
 ### Adicionado
 
 - Indicação do último método de login usado ([`last-used-sign-in-method`](docs/features/last-used-sign-in-method/spec.md))
+- Lista de espera na landing, com consentimento registrado e contagem no admin ([`prelaunch-waitlist`](docs/features/prelaunch-waitlist/spec.md))
+- O /kickoff reconhece um dossiê de validação pronto e escreve as specs a partir dele ([`kickoff-dossier-import`](docs/features/kickoff-dossier-import/spec.md))
+- Limites numéricos por plano, para freemium com teto e convite ao upgrade ([`plan-usage-limits`](docs/features/plan-usage-limits/spec.md))
+- Funil visita, cadastro e pagamento medido no GA4 e resumido no admin ([`conversion-funnel-metrics`](docs/features/conversion-funnel-metrics/spec.md))
+- E-mails de boas-vindas e de reengajamento, com descadastro, e os avisos de cobrança da Stripe ligados ([`lifecycle-emails`](docs/features/lifecycle-emails/spec.md))
+- Créditos por uso, com compra de pacote, débito atômico na API e extrato ([`usage-credits`](docs/features/usage-credits/spec.md))
 
 ### Corrigido
 
@@ -45,6 +51,37 @@ tag é sempre manual.
   `@repo/design-system/components/ui/button`). Os testes em `__tests__` continuam liberados.
 - O cadastro da landing virou página estática: defina `NEXT_PUBLIC_API_URL` no ambiente do build da `web`,
   senão a página sai com o aviso de cadastro indisponível no lugar do formulário.
+- `prelaunch-waitlist`: variável nova e opcional `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` na `apps/api` e na
+  `apps/web`. Vazia, nada muda. Para ligar a lista de espera, defina `"true"` nas duas, com Resend,
+  `NEXT_PUBLIC_WEB_URL` e `ARCJET_KEY` na `apps/api`; passos em
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 22.
+- `plan-usage-limits`: variável nova e opcional `ENTITY_FREE_LIMIT` na `apps/api`. Vazia, nada muda; um inteiro
+  a partir de 0 liga o teto do gratuito no `entity` de demonstração, e só com a Stripe configurada. Os tetos reais
+  do fork vão em `planLimits()` (`apps/api/(shared)/lib/plan-limits.ts`); ver
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12.
+- `conversion-funnel-metrics`: a app passa a enviar `begin_checkout` e `purchase` ao GA4. Quem usa GA4 marca
+  `purchase` como evento principal e confere uma compra de teste no DebugView; ver
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 19.
+- `lifecycle-emails`: o `apps/api/vercel.json` passou a agendar `GET /cron/reengagement` uma vez por dia. Sem
+  `CRON_SECRET`, a rota responde `503 CRON_NOT_CONFIGURED` e a Vercel registra o cron como falho todo dia; é
+  esperado. Quem não quer o cron tira o bloco `crons` do `vercel.json` do fork.
+- `lifecycle-emails`: variáveis novas e opcionais na `apps/api`: `CRON_SECRET`, `REENGAGEMENT_EMAILS_ENABLED` e
+  `REENGAGEMENT_INACTIVE_DAYS` (padrão 30). Vazias, nenhum e-mail de retorno sai. Para ligar, siga
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 23 (domínio da Resend, índice e base legal na ROPA).
+- `lifecycle-emails`: o boas-vindas passa a sair sozinho para quem confirma a conta, sempre que a Resend está
+  configurada. Ligue também os e-mails de cobrança da Stripe no Dashboard, com o link para o Customer Portal;
+  ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12.
+- `usage-credits`: índice composto novo `creditEntry (userId ASC, createdAt DESC)` em `firestore.indexes.json`.
+  Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o extrato de créditos
+  responde `503 PAGINATION_INDEX_MISSING`. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 24.
+- `usage-credits`: variável nova e opcional `ENTITY_CREDIT_COST` na `apps/api`. Vazia, criar `entity` não debita
+  nada; um inteiro positivo liga o débito de demonstração, e só com a Stripe configurada.
+- `usage-credits` (quebra de tipo no SDK): `OneTimeProductDTO` ganhou o campo obrigatório `credits: number | null`.
+  Quem só lê o DTO não muda nada; quem monta o objeto à mão (mock de teste, mapper próprio) acrescenta
+  `credits: null`, senão o `typecheck` reprova.
+- `conversion-funnel-metrics` (quebra de tipo no SDK): `CheckoutConfirmationDTO` ganhou os campos obrigatórios
+  `amountTotal`, `currency` e `priceId`, e `BillingSummaryDataDTO` ganhou `conversion`. Quem só lê esses DTOs não muda
+  nada; mock ou mapper que monta o objeto à mão reprova no `typecheck` até acrescentar os campos.
 
 ## [1.0.0] - 2026-11-30
 

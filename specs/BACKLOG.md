@@ -5,21 +5,22 @@ abre com um bloco **Resumo** (o quê, por quê, status e próximo passo). Como a
 A evidência por trás desta fila (conferência de entregas, gates, achados, deriva) está no
 [registro de auditoria](reference/AUDIT.md).
 
-**Situação em 2026-12-02 (auditoria pós-PR #88):** 0 `approved` · 3 `proposed` · 0 `in-progress` · 1 `deferred` · 0
-`rejected` · 55 entregues (duas aguardam merge; `ui-ux-design-review` foi fechada na branch em 2026-12-03). A PR #88 levou para `main` (`7e250fa`) treze tarefas diretas da fila de 2026-12-01 e metade da
-11. O CI passou nos seis jobs no SHA de merge, e o código de cada tarefa foi conferido em `main`. Nenhuma spec viva tem
-parte do corte no código. As duas descobertas de 2026-11-29 e o que elas descartaram estão no
-[`AUDIT.md`](reference/AUDIT.md#descoberta-de-2026-11-29).
+**Situação em 2026-12-04 (triagem do portfólio de forks):** 7 `approved` · 3 `proposed` · 0 `in-progress` · 1
+`deferred` · 0 `rejected` · 55 entregues. As sete specs escritas hoje para o uso do core como base de um portfólio de
+apps pequenos (validar antes de construir, cobrar por uso, medir funil e retenção) foram aprovadas na triagem, com as
+decisões gravadas em cada spec. Três temas descartados antes foram reabertos; o motivo está no
+[`AUDIT.md`](reference/AUDIT.md#spec-dirigida-de-2026-12-04-portfólio-de-forks). Da auditoria de 2026-12-02, pós-PR #88,
+seguem valendo: duas entregas aguardam merge (`ui-ux-design-review` foi fechada na branch em 2026-12-03), o CI passou
+nos seis jobs no merge da PR #88, e nenhuma spec viva tem parte do corte no código.
 
 ## Ordem recomendada
 
-Só specs `approved`, em ordem de valor contra esforço.
-
-A fila está vazia desde a PR #85. `ui-ux-design-review`, aprovada em 2026-12-02 por pedido direto, foi entregue e
-aguarda merge (em Entregues). A próxima sai da triagem das
-`proposed` abaixo; se você aprovar uma só, a recomendação é `client-error-reporting` (P, sem serviço novo, liga ao coletor
-que já existe), e depois `firebase-rules-deploy-ci`. O porquê está no
-[`AUDIT.md`](reference/AUDIT.md#ordem-recomendada).
+Só specs `approved`, em ordem de valor contra esforço, respeitando `depends_on`. Nenhuma no momento: as seis
+aprovadas na triagem de 2026-12-04 que não estão em andamento (`prelaunch-waitlist`, `kickoff-dossier-import`,
+`plan-usage-limits`, `conversion-funnel-metrics`, `lifecycle-emails` e `usage-credits`) foram fechadas na branch em
+2026-12-17. A `kickoff-dossier-import` depende da `kickoff-market-fields`, que vai na mesma PR. A próxima vem da
+triagem das specs em "Aguardando triagem". A ordem da triagem anterior e os arquivos disputados estão no
+[`AUDIT.md`](reference/AUDIT.md#ordem-da-triagem-de-2026-12-04).
 
 ## Aguardando triagem
 
@@ -31,7 +32,9 @@ que já existe), e depois `firebase-rules-deploy-ci`. O porquê está no
 
 ## Em andamento
 
-Nenhuma.
+- [`kickoff-market-fields`](features/kickoff-market-fields.md): implementada na branch, com o `/test` bloqueado por um
+  defeito no formulário do kickoff (o preço de um plano novo soma o zero inicial depois de renomear o plano). Detalhe em
+  [`STATE.md`](../docs/features/kickoff-market-fields/STATE.md).
 
 ## Adiadas
 
@@ -120,7 +123,8 @@ achados das rodadas de [2026-12-01](reference/AUDIT.md#-achados-da-pr-88-2026-12
 
 ## Precisam de decisão
 
-1. As três `proposed` esperam a sua triagem. Sem nenhuma `approved`, o `/cycle` só roda tarefas diretas.
+1. As três `proposed` de 2026-11-29 seguem esperando triagem. Se aprovar uma só, a recomendação continua
+   `client-error-reporting` (P, sem serviço novo), depois `firebase-rules-deploy-ci`.
 2. Spec a escrever: dicionário por idioma e por app no cliente. Hoje o cliente recebe os três idiomas de todos os
    apps; o ganho estimado é de ~45 KB gzip na landing e ~40 KB no painel, e mexe em mais de 130 chamadores. Saiu do
    corte de `ui-ux-design-review` (§7.3 do plano). Recomendação: rodar `/spec` com essa ideia depois do merge.
@@ -133,7 +137,7 @@ voltam a esta página até você mexer.
 ## Entregues
 
 <details>
-<summary>55 specs entregues e arquivadas junto da feature que as implementou</summary>
+<summary>61 specs entregues e arquivadas junto da feature que as implementou</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -192,6 +196,12 @@ voltam a esta página até você mexer.
 | `core-versioning-fork-updates` | 2026-11-30 (PR #85) | [spec](../docs/features/core-versioning-fork-updates/spec.md) |
 | `last-used-sign-in-method` | 2026-12-02 (triagem resolvida por pedido direto seu em 2026-12-02; aguarda merge) | [spec](../docs/features/last-used-sign-in-method/spec.md) |
 | `ui-ux-design-review` | 2026-12-03 (aguardando merge) | [spec](../docs/features/ui-ux-design-review/spec.md) |
+| `prelaunch-waitlist` | 2026-12-17 (aguardando merge) | [spec](../docs/features/prelaunch-waitlist/spec.md) |
+| `kickoff-dossier-import` | 2026-12-17 (aguardando merge; depende de `kickoff-market-fields`, na mesma PR) | [spec](../docs/features/kickoff-dossier-import/spec.md) |
+| `plan-usage-limits` | 2026-12-17 (aguardando merge) | [spec](../docs/features/plan-usage-limits/spec.md) |
+| `conversion-funnel-metrics` | 2026-12-17 (aguardando merge) | [spec](../docs/features/conversion-funnel-metrics/spec.md) |
+| `lifecycle-emails` | 2026-12-17 (aguardando merge) | [spec](../docs/features/lifecycle-emails/spec.md) |
+| `usage-credits` | 2026-12-17 (aguardando merge) | [spec](../docs/features/usage-credits/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
@@ -200,5 +210,5 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 
 ---
 
-`approved` 0 · `proposed` 3 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 55. Última
+`approved` 0 · `proposed` 3 · `in-progress` 1 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 61. Última
 auditoria: 2026-12-02, pós-PR #88, no [registro de auditoria](reference/AUDIT.md).
