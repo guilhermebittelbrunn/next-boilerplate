@@ -8,6 +8,7 @@ import {
     PRODUCT_DIR,
     slugify,
 } from "./documents.mjs";
+import { validateAgainstSchema } from "./validate.mjs";
 
 const HOST = "127.0.0.1";
 const DEFAULT_PORT = 3010;
@@ -30,6 +31,15 @@ const productDir = process.env.KICKOFF_PRODUCT_DIR
     : path.join(repoRoot, PRODUCT_DIR);
 const screensDir = path.join(productDir, "screens");
 const kickoffFile = path.join(productDir, "kickoff.json");
+const schemaFile = path.join(import.meta.dirname, "kickoff.schema.json");
+const schema = JSON.parse(await readFile(schemaFile, "utf8"));
+
+class KickoffValidationError extends Error {
+    constructor(issues) {
+        super("INVALID_KICKOFF");
+        this.issues = issues;
+    }
+}
 
 const STATIC_FILES = {
     "/": { file: path.join(publicDir, "index.html"), type: "text/html" },
@@ -45,6 +55,7 @@ const STATIC_FILES = {
         file: path.join(import.meta.dirname, "documents.mjs"),
         type: "text/javascript",
     },
+    "/kickoff.schema.json": { file: schemaFile, type: "application/json" },
 };
 
 export const SCREEN_TYPES = {
@@ -122,6 +133,10 @@ const loadKickoff = async () => {
 
 const saveKickoff = async (input) => {
     const kickoff = normalizeKickoff(input);
+    const issues = validateAgainstSchema(schema, kickoff);
+    if (issues.length > 0) {
+        throw new KickoffValidationError(issues);
+    }
     await mkdir(productDir, { recursive: true });
     await writeFile(kickoffFile, `${JSON.stringify(kickoff, null, 4)}\n`);
     const documents = buildDocuments(kickoff);
@@ -171,6 +186,32 @@ const serveFile = async (response, { file, type }, headers = {}) => {
     }
 };
 
+const parseJson = (raw) => {
+    try {
+        return { body: JSON.parse(raw) };
+    } catch {
+        return { body: undefined };
+    }
+};
+
+const writeKickoff = async (request, response) => {
+    const { body } = parseJson(await readBody(request, JSON_LIMIT_BYTES));
+    if (body === undefined) {
+        send(response, STATUS.badRequest, { error: { code: "INVALID_JSON" } });
+        return;
+    }
+    try {
+        send(response, STATUS.ok, { written: await saveKickoff(body) });
+    } catch (error) {
+        if (!(error instanceof KickoffValidationError)) {
+            throw error;
+        }
+        send(response, STATUS.badRequest, {
+            error: { code: "INVALID_KICKOFF", issues: error.issues },
+        });
+    }
+};
+
 const handleWrite = async (request, response, port, pathname) => {
     if (!isSameOrigin(request, port)) {
         send(response, STATUS.forbidden, {
@@ -179,8 +220,7 @@ const handleWrite = async (request, response, port, pathname) => {
         return;
     }
     if (pathname === "/api/kickoff") {
-        const body = JSON.parse(await readBody(request, JSON_LIMIT_BYTES));
-        send(response, STATUS.ok, { written: await saveKickoff(body) });
+        await writeKickoff(request, response);
         return;
     }
     const upload = SCREEN_UPLOAD_ROUTE.exec(pathname);
@@ -260,8 +300,21 @@ export const startServer = (port = DEFAULT_PORT) => {
 };
 
 const renderFromDisk = async () => {
-    const written = await saveKickoff(await loadKickoff());
-    console.info(`Documentos regenerados: ${written.join(", ")}`);
+    try {
+        const written = await saveKickoff(await loadKickoff());
+        console.info(`Documentos regenerados: ${written.join(", ")}`);
+    } catch (error) {
+        if (!(error instanceof KickoffValidationError)) {
+            throw error;
+        }
+        console.error(
+            `kickoff.json fora do formato (${path.relative(repoRoot, schemaFile)}). Nada foi gravado:`
+        );
+        for (const issue of error.issues) {
+            console.error(`  ${issue.path}: ${issue.message}`);
+        }
+        process.exitCode = 1;
+    }
 };
 
 if (process.argv[1] === import.meta.filename) {
