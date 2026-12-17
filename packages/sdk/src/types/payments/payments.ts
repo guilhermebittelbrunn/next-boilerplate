@@ -113,6 +113,11 @@ export type CheckoutConfirmationDTO = {
     mode: "subscription" | "payment";
     sessionStatus: "open" | "complete" | "expired";
     paymentStatus: "paid" | "unpaid" | "no_payment_required";
+    /** In the smallest unit of `currency`, tax included when collected. */
+    amountTotal: number | null;
+    /** Lowercase ISO 4217 code, as the provider sends it. */
+    currency: string | null;
+    priceId: string | null;
 };
 
 /** `name` is null until the payments webhook resolved it from the provider. */
@@ -160,10 +165,28 @@ export type BillingRevenueDTO = {
     trackingSince: string | null;
 };
 
+/** One calendar month in UTC, `[periodStart, periodEnd)`. */
+export type BillingFunnelMonthDTO = {
+    periodStart: string;
+    periodEnd: string;
+    /** Profiles created in the month, soft-deleted ones included. */
+    signUps: number;
+    /** First paid invoice of a subscription; a free trial start counts. */
+    newSubscriptions: number;
+    /** One-off purchases paid in the month, refunded later or not. */
+    oneTimePurchases: number;
+};
+
+export type BillingConversionDTO = {
+    current: BillingFunnelMonthDTO;
+    previous: BillingFunnelMonthDTO;
+};
+
 export type BillingSummaryDataDTO = {
     recentActivations: BillingActivationDTO[];
     plans: BillingPlanCountDTO[];
     revenue: BillingRevenueDTO;
+    conversion: BillingConversionDTO;
 };
 
 /** `enabled: false` means billing is switched off in this environment, not that it failed. */
