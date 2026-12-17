@@ -264,7 +264,7 @@ a resposta inteira.
 | `apps/app/lib/server/panelSnapshot.ts` | resolução server-side (`resolvePanelSnapshot`, `isImpersonating`) |
 | `apps/app/shared/lib/authRequestHeaders.ts` | derivação dos headers |
 | `apps/app/shared/providers/AuthRequestPanelContext.tsx` | aplica headers + ações de painel |
-| `apps/app/shared/components/ui/PanelNavbarControls.tsx` | UI do seletor |
+| `apps/app/shared/components/ui/PanelNavbarControls.tsx` | UI do seletor; com `compact`, só o gatilho do popover, como aparece no `TopNavbar` da área comum no `single` |
 | `apps/api/app/(guards)/{admin,common-panel}.ts` | guards |
 | `apps/api/(shared)/lib/auth-request-context.ts` | validação dos headers |
 | `apps/api/(shared)/lib/impersonation-read-only.ts` | a regra de somente leitura, consumida pelos dois guards |

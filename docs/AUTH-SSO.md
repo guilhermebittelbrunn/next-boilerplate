@@ -108,6 +108,7 @@ vale `split`.
 | Sign-in e sign-up da landing | os da `apps/web` | os da `apps/app` (o rewrite sombreia os da web) |
 | Links da landing para o painel | `next/link` com `NEXT_PUBLIC_APP_URL` | `<a>` com caminho relativo (`ZoneLink`) |
 | Build files do painel | `/_next/*` no domínio do painel | `/app-static/_next/*` no domínio único |
+| Navegação da área comum | barra lateral + `Navbar` | cabeçalho de site (`TopNavbar`); o `/admin` mantém a barra lateral nos dois |
 
 No `single`, a `apps/web` é a zona principal (multi-zones do Next) e reescreve em `beforeFiles` para `APP_ZONE_URL`,
 variável só de servidor lida no build: os segmentos de `APP_ZONE_LOCALE_SEGMENTS` depois do locale

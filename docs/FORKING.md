@@ -401,6 +401,11 @@ mesmo domínio: a `apps/web` reescreve os caminhos do painel para o deploy da `a
 projeto próprio na Vercel. A home do usuário comum passa a ser `/{locale}/dashboard`, porque `/{locale}` é a
 landing. O que cada app serve está em [`AUTH-SSO.md`](AUTH-SSO.md), seção "Arranjo dos apps".
 
+No `single`, a área do usuário comum troca a barra lateral por um cabeçalho de site com os mesmos itens (Início,
+os CRUDs e Configurações). Cabem quatro links na barra, contando o Início; a partir do quinto, os excedentes vão
+para um menu "Mais". Um fork com muitas telas na área comum pode preferir o `split`, que mantém a barra lateral.
+O `/admin` tem barra lateral nos dois arranjos.
+
 | Host | App |
 |------|-----|
 | `example.com` | `web`, que também responde o painel |
