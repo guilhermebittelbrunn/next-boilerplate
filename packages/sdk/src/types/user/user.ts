@@ -12,6 +12,18 @@ export enum UserType {
 export type UserPreferences = {
     theme: "light" | "dark" | "system";
     locale: "pt-br" | "en" | "es";
+    /** Absent counts as subscribed: re-engagement emails always carry an unsubscribe link. */
+    reengagementEmails?: boolean;
+};
+
+export type ResolvedUserPreferences = Required<UserPreferences>;
+
+export type LifecycleEmailsState = {
+    /** Written only by self sign-up: an account without it never gets the welcome email. */
+    welcome?: "pending" | "sent";
+    reengagementSentAt?: Date | null;
+    /** Language of the screen the account was created on, until the person picks one in preferences. */
+    locale?: UserPreferences["locale"];
 };
 
 /**
@@ -62,6 +74,7 @@ export type UserDTO = {
     lastAccessAt?: Date | null;
     /** Absent on profiles that predate the flow, which count as done. */
     onboarding?: OnboardingState | null;
+    lifecycleEmails?: LifecycleEmailsState | null;
     /** Linked on the first checkout, so every later payment event can find this profile. */
     stripeCustomerId?: string | null;
     /** Written only by the payments webhook. Absent means the profile never subscribed. */

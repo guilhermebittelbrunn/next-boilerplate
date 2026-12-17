@@ -17,11 +17,13 @@ import type {
     ChangeEmailRequest,
     ChangePasswordRequest,
     DeleteAccountRequest,
+    EmailsUnsubscribed,
     OnboardingStateDTO,
     PageDTO,
     PageQuery,
     SetPasswordRequest,
     SignInMethodLinkedRequest,
+    UnsubscribeEmailsRequest,
     UpdateAccountRequest,
 } from "../../types";
 
@@ -44,6 +46,20 @@ export default class AccountActions {
         const { data } = await this.client.request<Response<AccountDTO>>({
             url: "/account",
             method: "PUT",
+            data: body,
+        });
+
+        return data.data;
+    }
+
+    async unsubscribeEmails(
+        body: UnsubscribeEmailsRequest
+    ): Promise<EmailsUnsubscribed> {
+        const { data } = await this.client.request<
+            Response<EmailsUnsubscribed>
+        >({
+            url: "/email-preferences/unsubscribe",
+            method: "POST",
             data: body,
         });
 
