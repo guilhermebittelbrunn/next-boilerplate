@@ -3,9 +3,9 @@ slug: app-layout-single-domain
 title: Modo de uso com um domínio só (flag split/single)
 task: -
 spec: app-layout-single-domain
-branch: -
+branch: feat/app-layout-single-domain
 epic: -
-updated: 2026-12-17 15:08
+updated: 2026-12-17 16:40
 ---
 
 # Pipeline — Modo de uso com um domínio só (flag split/single)
@@ -14,7 +14,7 @@ updated: 2026-12-17 15:08
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-17 13:35 | analyze/plan.md | Flag `NEXT_PUBLIC_APP_LAYOUT` e contrato das zonas em `packages/next-config/app-layout.ts`; no `single` a web reescreve em `beforeFiles` 14 segmentos de `/{locale}/*`, `/api/auth/*`, `/app-static/*` e os ícones para `APP_ZONE_URL`; o app ganha `assetPrefix`, imagens sem otimizador e a rota alias `dashboard`; a home passa por `withLocalePath(locale, "/")`; a checagem de origem das rotas de sessão aceita a origem pública; CTAs da landing viram `<a>` relativos (`ZoneLink`); zero SDK, zero i18n, zero dependência externa |
 | develop | done    | 2026-12-17 14:26 | develop/handoff.md | Flag e contrato das zonas em `@repo/next-config/app-layout`, rewrites `beforeFiles` na web, `assetPrefix` e rota `dashboard` no app, origem pública nas rotas de sessão, CTAs como `<a>` relativos; desvio: o proxy da web só sai cedo quando `APP_ZONE_URL` é válida (no degradado, o sign-in da web ficava sem cabeçalhos); smoke confirmou `Location` relativo, 400 em vez de 403 e assets em `/app-static` |
-| review  | in-progress | 2026-12-17 14:36 | review/review.md | Nenhum bloqueante; 4 documentos ainda descreviam o modo `simple` como navegação e foram corrigidos; nenhum código editado; gates estáticos verdes; 11 itens para o `/test`; branch proposta `feat/app-layout-single-domain`, não criada |
+| review  | done    | 2026-12-17 15:43 | review/review.md | Nenhum bloqueante; 4 documentos ainda descreviam o modo `simple` como navegação e foram corrigidos; nenhum código editado; gates estáticos verdes; 11 itens para o `/test`; branch `feat/app-layout-single-domain` criada; 18 commits aprovados pelo usuário e enviados ao remoto |
 | test    | done    | 2026-12-17 15:08 | test/report.md  | 17 critérios ✅, 0 ❌, 3 🔒 (borda da Vercel, segundo fator, IP do Arcjet); login no `single` em build das duas zonas medido; Vitest verde (`app` 1913, `web` 481, `api` 2836, pacotes); 1 teste novo (`landingLinksByLayout`); `test:emulator` e `pnpm e2e` não rodaram porque a 8080 é de outra sessão; nenhum defeito de produção |
 | observe | pending | -                | -               | - (opcional)     |
 
