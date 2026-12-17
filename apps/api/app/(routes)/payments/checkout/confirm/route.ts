@@ -13,11 +13,23 @@ import {
     syncCheckoutSession,
 } from "@/(shared)/lib/billing-sync";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
+import { readPurchaseMetadata } from "@/(shared)/lib/purchase-state";
 import { parseConfirmCheckout } from "@/(shared)/validation/payments.schema";
 import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
 
 const refuse = (code: string, status: number): Response =>
     Response.json({ error: { code } }, { status });
+
+const priceIdOf = (session: Stripe.Checkout.Session): string | null => {
+    if (session.mode === "payment") {
+        return readPurchaseMetadata(session)?.priceId ?? null;
+    }
+    const subscription =
+        session.subscription && typeof session.subscription === "object"
+            ? session.subscription
+            : null;
+    return subscription?.items?.data[0]?.price.id ?? null;
+};
 
 const toCheckoutConfirmationDTO = (
     session: Stripe.Checkout.Session,
@@ -26,6 +38,9 @@ const toCheckoutConfirmationDTO = (
     mode,
     sessionStatus: session.status ?? "open",
     paymentStatus: session.payment_status,
+    amountTotal: session.amount_total ?? null,
+    currency: session.currency ?? null,
+    priceId: priceIdOf(session),
 });
 
 /**

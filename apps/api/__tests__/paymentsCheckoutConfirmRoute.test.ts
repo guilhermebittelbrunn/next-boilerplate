@@ -390,6 +390,9 @@ describe("POST /payments/checkout/confirm — sincronização", () => {
                 mode: "subscription",
                 sessionStatus: "complete",
                 paymentStatus: "paid",
+                amountTotal: null,
+                currency: null,
+                priceId: null,
             },
         });
         expect(syncCheckoutSessionMock).toHaveBeenCalledWith(
@@ -426,11 +429,67 @@ describe("POST /payments/checkout/confirm — sincronização", () => {
                     mode: "subscription",
                     sessionStatus: status,
                     paymentStatus: "unpaid",
+                    amountTotal: null,
+                    currency: null,
+                    priceId: null,
                 },
             });
             expect(syncCheckoutSessionMock).not.toHaveBeenCalled();
         }
     );
+
+    it("devolve valor, moeda e o preço da assinatura expandida, sem o perfil", async () => {
+        sessionsRetrieveMock.mockResolvedValue(
+            checkoutSession({
+                amount_total: 4990,
+                currency: "brl",
+                metadata: { profileId: OWNER_PROFILE.id },
+                subscription: {
+                    id: "sub_qa",
+                    object: "subscription",
+                    items: { data: [{ price: { id: "price_pro" } }] },
+                },
+            })
+        );
+
+        const response = await POST(request());
+        const body = await response.json();
+
+        expect(body.data).toEqual({
+            mode: "subscription",
+            sessionStatus: "complete",
+            paymentStatus: "paid",
+            amountTotal: 4990,
+            currency: "brl",
+            priceId: "price_pro",
+        });
+        expect(JSON.stringify(body)).not.toContain(OWNER_PROFILE.id);
+    });
+
+    it("na compra avulsa, o preço vem da metadata da sessão", async () => {
+        sessionsRetrieveMock.mockResolvedValue(
+            checkoutSession({
+                mode: "payment",
+                subscription: null,
+                amount_total: 1500,
+                currency: "usd",
+                metadata: {
+                    profileId: OWNER_PROFILE.id,
+                    purchasePriceId: "price_report",
+                    purchaseProductId: "prod_report",
+                },
+            })
+        );
+
+        const response = await POST(request());
+
+        expect((await response.json()).data).toMatchObject({
+            mode: "payment",
+            amountTotal: 1500,
+            currency: "usd",
+            priceId: "price_report",
+        });
+    });
 
     it("Stripe fora responde 503 PAYMENTS_PROVIDER_UNAVAILABLE e registra", async () => {
         sessionsRetrieveMock.mockRejectedValue(new Error("stripe down"));
