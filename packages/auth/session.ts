@@ -1,4 +1,5 @@
 import "server-only";
+import { isSingleLayout } from "@repo/next-config/app-layout";
 import { cookies } from "next/headers";
 import { createSessionCookie, verifyIdTokenClaims } from "./server";
 
@@ -71,6 +72,26 @@ function getSessionCookieOptions(maxAgeSeconds: number): SessionCookieOptions {
 }
 
 /**
+ * In the `single` layout the landing rewrites these routes to the app deployment, so
+ * `Host` is the deployment's own address while the browser's `Origin` is the public
+ * domain. The public host comes from server configuration, never from a request header.
+ */
+function publicOriginHost(): string | null {
+    if (!isSingleLayout()) {
+        return null;
+    }
+    const raw = process.env.NEXT_PUBLIC_WEB_URL?.trim();
+    if (!raw) {
+        return null;
+    }
+    try {
+        return new URL(raw).host;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * CSRF guard for the session routes: the request must prove it came from this host,
  * either with an `Origin` matching it or, when a browser omits `Origin`, with
  * `Sec-Fetch-Site: same-origin`. A request carrying neither is refused, because the
@@ -83,7 +104,8 @@ export function isSameOriginRequest(request: Request): boolean {
     }
     const host = request.headers.get("host");
     try {
-        return new URL(origin).host === host;
+        const originHost = new URL(origin).host;
+        return originHost === host || originHost === publicOriginHost();
     } catch {
         return false;
     }

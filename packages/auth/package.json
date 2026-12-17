@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@repo/internationalization": "workspace:*",
+    "@repo/next-config": "workspace:*",
     "@repo/shared": "workspace:*",
     "firebase": "^11.1.0",
     "firebase-admin": "^13.10.0",

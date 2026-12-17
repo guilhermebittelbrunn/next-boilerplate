@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionAuthority } from "../types";
 
 const {
@@ -169,6 +169,79 @@ describe("isSameOriginRequest", () => {
         ["sem Origin nem Sec-Fetch-Site", {}, false],
     ] as const)("%s → %s", (_label, shape, expected) => {
         expect(isSameOriginRequest(request(shape))).toBe(expected);
+    });
+});
+
+describe("isSameOriginRequest atrás do rewrite do layout single", () => {
+    const PUBLIC_ORIGIN = "https://example.com";
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("single: Origin público com Host interno passa", () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+        vi.stubEnv("NEXT_PUBLIC_WEB_URL", PUBLIC_ORIGIN);
+
+        expect(isSameOriginRequest(request({ origin: PUBLIC_ORIGIN }))).toBe(
+            true
+        );
+    });
+
+    it("single: o Host da requisição continua aceito", () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+        vi.stubEnv("NEXT_PUBLIC_WEB_URL", PUBLIC_ORIGIN);
+
+        expect(isSameOriginRequest(request({ origin: SAME_ORIGIN }))).toBe(
+            true
+        );
+    });
+
+    it("single: origem estranha continua recusada", () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+        vi.stubEnv("NEXT_PUBLIC_WEB_URL", PUBLIC_ORIGIN);
+
+        expect(
+            isSameOriginRequest(request({ origin: "https://evil.example" }))
+        ).toBe(false);
+    });
+
+    it("split: o mesmo par Origin público × Host interno é recusado", () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "split");
+        vi.stubEnv("NEXT_PUBLIC_WEB_URL", PUBLIC_ORIGIN);
+
+        expect(isSameOriginRequest(request({ origin: PUBLIC_ORIGIN }))).toBe(
+            false
+        );
+    });
+
+    it.each([
+        ["vazio", ""],
+        ["inválido", "not a url"],
+    ])(
+        "single com NEXT_PUBLIC_WEB_URL %s não aceita nada a mais",
+        (_label, webUrl) => {
+            vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+            vi.stubEnv("NEXT_PUBLIC_WEB_URL", webUrl);
+
+            expect(
+                isSameOriginRequest(request({ origin: PUBLIC_ORIGIN }))
+            ).toBe(false);
+            expect(isSameOriginRequest(request({ origin: "null" }))).toBe(
+                false
+            );
+        }
+    );
+
+    it("single: sessionPOST com Origin público passa da checagem (400 pelo corpo vazio, não 403)", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+        vi.stubEnv("NEXT_PUBLIC_WEB_URL", PUBLIC_ORIGIN);
+
+        const res = await sessionPOST(
+            request({ origin: PUBLIC_ORIGIN, body: "" })
+        );
+
+        expect(res.status).toBe(STATUS_BAD_REQUEST);
     });
 });
 

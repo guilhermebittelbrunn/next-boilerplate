@@ -451,6 +451,9 @@ importers:
       '@repo/internationalization':
         specifier: workspace:*
         version: link:../internationalization
+      '@repo/next-config':
+        specifier: workspace:*
+        version: link:../next-config
       '@repo/shared':
         specifier: workspace:*
         version: link:../shared
