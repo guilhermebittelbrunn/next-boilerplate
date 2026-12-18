@@ -136,7 +136,9 @@ de UI sobrevivem.
 2. **Sem alvo salvo, usa o primeiro da lista.** O seletor nunca fica vazio
    (`PanelNavbarControls` → `resolveImpersonationTarget`).
 3. Escolher um alvo **é** a intenção de entrar no painel comum — as duas coisas mudam juntas, senão a
-   normalização descartaria o alvo.
+   normalização descartaria o alvo. O item "Ver conta" da lista de usuários do admin é uma segunda entrada
+   para a mesma troca: chama `setPanelEnvironment(COMMON, alvo)`, aparece só em linha de usuário comum e
+   leva à home comum do layout (`commonHomePath`).
 4. Voltar para o painel admin **limpa** o alvo.
 5. Um usuário comum **nunca** tem painel ou alvo: qualquer tentativa é normalizada de volta.
 6. Enquanto impersonando, o **prefetch RSC é desligado** (`isImpersonating()`): o cliente do servidor só
