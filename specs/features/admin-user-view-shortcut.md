@@ -47,13 +47,17 @@ cresce.
   `/{locale}` do `split`.
 - No `single`, a home onde o atalho chega desenha o cabeçalho de site da área comum
   (`apps/app/shared/components/ui/TopNavbar.tsx`), e o seletor aparece compacto, só o gatilho do popover
-  (`PanelNavbarControls compact`, `TopNavbar.tsx:275`), com a área chamada "Área do usuário" em vez de "Painel do
+  (`PanelNavbarControls compact`, `TopNavbar.tsx:282`), com a área chamada "Área do usuário" em vez de "Painel do
   usuário" (`apps/app/shared/lib/commonAreaLabel.ts:8-11`). Os dois vieram com
   [`single-layout-top-navigation`](../../docs/features/single-layout-top-navigation/spec.md), na mesma branch. O
   `setImpersonatedUser` que o atalho chama não mudou (`PanelNavbarControls.tsx:140`), e a lista de usuários fica no
   `/admin`, que tem barra lateral nos dois modos.
 - `docs/AUTH-PANEL.md` §5: escolher um alvo é a intenção de entrar no painel comum, trocar de sujeito limpa o cache, e
-  a impersonação é somente leitura. O atalho segue as mesmas regras.
+  a impersonação é somente leitura. O atalho segue as mesmas regras. Desde
+  [`landing-session-awareness`](../../docs/features/landing-session-awareness/spec.md), na mesma branch, a regra 10 diz
+  que ir ao site encerra a impersonação: o "Ver o site"/"Voltar ao site" (`apps/app/shared/hooks/useSiteLink.ts`)
+  devolve o admin ao painel admin. Quem entra pelo atalho e depois vai à landing deixa de atuar como a pessoa que estava
+  atendendo; para voltar a ela, usa o atalho de novo.
 - **Lacuna:** a lista de usuários não leva à impersonação.
 
 ## Evidência de mercado
