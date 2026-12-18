@@ -41,6 +41,7 @@ tag é sempre manual.
 - Área logada com cabeçalho de site no modo single ([`single-layout-top-navigation`](docs/features/single-layout-top-navigation/spec.md))
 - Landing que reconhece a sessão e caminho de volta ao site ([`landing-session-awareness`](docs/features/landing-session-awareness/spec.md))
 - Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
+- Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
 
 ### Corrigido
 

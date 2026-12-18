@@ -90,7 +90,7 @@ cadastros dele e, principalmente, as configurações da conta, com a mesma moldu
 
 - Um fork com muitos CRUDs estoura o cabeçalho. O menu precisa recolher itens excedentes, ou o fork deve preferir
   `split`. A spec do kickoff
-  ([`kickoff-app-layout-decision`](../../../specs/features/kickoff-app-layout-decision.md)) recomenda o modo a
+  ([`kickoff-app-layout-decision`](../kickoff-app-layout-decision/spec.md)) recomenda o modo a
   partir do número de telas.
 - Duas formas de layout para a mesma área dobram o que o QA percorre em toda tela nova da área comum.
 
