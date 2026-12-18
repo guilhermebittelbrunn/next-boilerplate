@@ -10,6 +10,10 @@ const { listUsersMock } = vi.hoisted(() => ({
 
 vi.mock("@repo/auth/provider", () => ({ default: () => ({ user: null }) }));
 
+vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
+    useAuthRequestPanel: () => ({ setPanelEnvironment: vi.fn() }),
+}));
+
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn() }),
     useParams: () => ({ locale: "pt-br" }),
