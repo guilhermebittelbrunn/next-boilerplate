@@ -42,6 +42,7 @@ tag é sempre manual.
 - Landing que reconhece a sessão e caminho de volta ao site ([`landing-session-awareness`](docs/features/landing-session-awareness/spec.md))
 - Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
 - Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
+- Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
 
 ### Corrigido
 
