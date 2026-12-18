@@ -1,5 +1,5 @@
 ---
-description: Leva um fork da ideia ao backlog. Lê o que o formulário visual do `pnpm kickoff` salvou em docs/product/ (produto, domínio, telas, marca e prompt de design) ou um dossiê de validação já pronto (docs/product/research/, founder/), pergunta o que faltar, ajuda a levar o design ao Claude Design e gera as specs do MVP em specs/features/, em ordem de dependência. Não escreve código nem commita.
+description: Leva um fork da ideia ao backlog. Lê o que o formulário visual do `pnpm kickoff` salvou em docs/product/ (produto, domínio, telas, marca e prompt de design) ou um dossiê de validação já pronto (docs/product/research/, founder/), pergunta o que faltar, ajuda a levar o design ao Claude Design, valida o modo de uso (`split` ou `single`) e gera as specs do MVP em specs/features/, em ordem de dependência. Não escreve código nem commita.
 argument-hint: "[vazio | --refine produto|dominio|telas|marca | --specs]"
 allowed-tools: Agent, AskUserQuestion, Read, Write, Edit, Grep, Glob, Bash, Skill
 ---
@@ -12,8 +12,10 @@ Você é o orquestrador do **kickoff de um fork**: a pessoa acabou de criar o re
 ideia. O kickoff tem duas metades:
 
 1. **Visual, no navegador.** `pnpm kickoff` abre um formulário em `http://localhost:3010` com sete etapas
-   (Produto, Mercado e preço, Recursos e regras, Domínio, Telas, Marca, Revisar) e uma pré-visualização ao vivo: o
-   diagrama das entidades, a galeria de telas e a paleta aplicada nos temas claro e escuro. O botão Salvar
+   (Produto, Mercado e preço, Recursos e regras, Domínio, Telas, Marca, Revisar) e uma pré-visualização ao vivo. A
+   etapa Recursos e regras começa perguntando como o produto roda (landing e painel separados ou tudo num endereço
+   só). A pré-visualização mostra o diagrama das entidades, a galeria de telas e a paleta aplicada nos temas claro
+   e escuro. O botão Salvar
    grava `docs/product/kickoff.json` e quatro documentos gerados a partir dele: `PRODUCT.md`, `DOMAIN.md`,
    `SCREENS.md` e `DESIGN-PROMPT.md`. O design de cada tela (PNG, JPG, WebP ou HTML exportado) é arrastado
    para o quadro da tela e vai para `docs/product/screens/`.
@@ -23,8 +25,8 @@ ideia. O kickoff tem duas metades:
 Código do formulário: [`scripts/kickoff/`](../../scripts/kickoff/). O `kickoff.json` é a fonte; os `.md` são
 regenerados a cada salvamento (`pnpm kickoff:render` regenera sem abrir o navegador). O formato do
 `kickoff.json` é o contrato [`scripts/kickoff/kickoff.schema.json`](../../scripts/kickoff/kickoff.schema.json)
-(versão 2): o servidor e o `kickoff:render` recusam arquivo fora dele e dizem o caminho do campo, e um arquivo
-da versão 1 é migrado ao abrir.
+(versão 3): o servidor e o `kickoff:render` recusam arquivo fora dele e dizem o caminho do campo. Arquivos das
+versões 1 e 2 são migrados ao abrir, e o da 2 entra como `split` não confirmado.
 
 ## Regras de escrita
 
@@ -41,7 +43,8 @@ subagent.
    "sim", rode `pnpm kickoff` em segundo plano, diga a URL e **pare**: o próximo passo é a pessoa preencher e
    salvar. Ela volta rodando `/kickoff` de novo.
 3. Com o arquivo: leia o `kickoff.json` e os quatro `.md`. Se `$ARGUMENTS` traz `--refine <etapa>`, vá direto
-   ao Passo 1 só daquela etapa. Com `--specs`, pule para o Passo 4. Nos dois casos, faça antes os itens 4 e 5.
+   ao Passo 1 só daquela etapa. Com `--specs`, faça antes a subseção "Modo de uso" do Passo 1 se
+   `appLayout.confirmed` for `false`, e então siga para o Passo 4. Nos dois casos, faça antes os itens 4 e 5.
 4. **Dossiê.** Liste com `find founder -type f` e `find docs/product/research -type f -name '*.md'` (no modo
    teste, `research/` fica dentro de `KICKOFF_PRODUCT_DIR`). Não use `Glob`, `rg --files -g` nem `git ls-files`:
    `founder/` costuma estar no `.gitignore`, e busca que respeita o `.gitignore` devolve zero arquivos. Pasta que
@@ -76,13 +79,17 @@ recomendação como primeira opção):
 - domínio: entidade sem papel, relação apontando para entidade que não existe, regra de negócio que cita algo
   que não é entidade;
 - telas: entidade sem tela de lista ou formulário, tela sem rota, tela sem estado de erro;
-- recursos: modo `simple` com tela no painel do usuário, modelo `subscription`, `one_time` ou `credits` sem `features.payments` ligado,
-  organizações citadas nas regras sem o recurso ligado.
+- recursos: `product.mode` igual a `simple` (cobrança desligada) com algum modelo pago em `monetization.models`,
+  modelo `subscription`, `one_time` ou `credits` sem `features.payments` ligado, organizações citadas nas regras sem
+  o recurso ligado.
+
+O modo de uso não entra nesta lista: ele é a última pergunta do passo, na subseção "Modo de uso".
 
 Com dossiê (Passo 0.4), uma lacuna coberta por um arquivo da tabela abaixo **não vira pergunta**: liste-a em
 "respondido pelo dossiê", com o arquivo, e siga. O campo do `kickoff.json` fica como está (copiar para o
 formulário é decisão da pessoa); as specs citam o arquivo no Passo 4. Continuam sendo perguntas, com ou sem
-dossiê: `validation.verdict` igual a `stop` ou `pivot`, as lacunas de domínio, de telas e de recursos.
+dossiê: `validation.verdict` igual a `stop` ou `pivot`, as lacunas de domínio, de telas e de recursos, e o modo de
+uso.
 
 | Lacuna | Coberta por (qualquer um existindo) |
 |--------|-------------------------------------|
@@ -109,6 +116,29 @@ partir do nome, do papel, das regras de negócio e das telas:
 Mostre a proposta numa tabela por entidade e peça confirmação **numa pergunta só** (aceitar tudo, que é a
 recomendação; ajustar uma entidade; ou abrir a etapa Domínio no formulário e editar lá). Com o "sim", grave no
 `kickoff.json` e marque `"inferred": true` nas entidades que você completou.
+
+### Modo de uso
+
+1. Faça esta pergunta por último no Passo 1, depois de gravar as outras respostas e rodar `pnpm kickoff:render`: a
+   contagem de módulos depende das telas, das entidades e do recurso de organizações. Rode o `pnpm kickoff:render`
+   também no `--specs`, sem outras respostas: um `PRODUCT.md` gerado antes da versão 3 não tem o bloco do item 2.
+2. Leia o bloco "Como o produto roda" do `docs/product/PRODUCT.md`. A linha "Recomendação do kickoff" é a regra de
+   `recommendAppLayout` (`scripts/kickoff/documents.mjs`): até três módulos na área do usuário e organizações
+   desligadas recomenda `single`; o resto, `split`. Não recalcule à mão.
+3. Com `appLayout.confirmed` igual a `true`, não pergunte. Liste "modo de uso: `<valor>`, validado em
+   `<confirmedAt>`". Se a recomendação atual for outra, diga isso numa linha, com o motivo, sem perguntar.
+4. Sem confirmação, `AskUserQuestion` com duas opções: a recomendada primeiro, com "(recomendado)" e o motivo; a
+   outra depois. A descrição de cada opção traz os endereços, os deploys e onde ficam as telas do usuário, do
+   `APP_LAYOUTS` correspondente. Do modo atual, eles estão no bloco do `PRODUCT.md`; do outro, leia o objeto em
+   `scripts/kickoff/documents.mjs`.
+5. Com a resposta, grave no `kickoff.json`
+   `"appLayout": { "value": "<escolha>", "confirmed": true, "confirmedAt": "<date +%F>" }` e rode
+   `pnpm kickoff:render`. Confira que o `PRODUCT.md` diz "validado em".
+6. Se a pessoa não escolher (dispensar a pergunta ou pedir para decidir depois), não grave nada e siga. O Passo 4
+   para no item 0.
+
+O formulário aberto não desfaz essa gravação: ao salvar, o servidor mantém a validação do disco enquanto a pessoa
+não trocar o modo no formulário. Trocar o modo lá desfaz a validação, e o próximo `/kickoff` pergunta de novo.
 
 ### Gravar
 
@@ -170,13 +200,20 @@ Grave as respostas **no `kickoff.json`** (nunca só nos `.md`, que são regenera
 
 Monte, a partir do `PRODUCT.md`, a lista do que configurar seguindo o
 [`FORKING.md`](../../docs/FORKING.md) §3 e §8: `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_LOGO_URL`,
-`NEXT_PUBLIC_PRODUCT_MODE`, `NEXT_PUBLIC_DEFAULT_LOCALE` (vem de `product.defaultLocale`) e as variáveis de
-cada recurso ligado. Mostre como lista; **não grave `.env`** (pode conter segredo e é por ambiente). Idiomas
+`NEXT_PUBLIC_PRODUCT_MODE` (cobrança ligada com `subscription`, desligada com `simple`),
+`NEXT_PUBLIC_DEFAULT_LOCALE` (vem de `product.defaultLocale`) e as variáveis de cada recurso ligado. Do bloco
+"Como o produto roda" do `PRODUCT.md`, traga `NEXT_PUBLIC_APP_LAYOUT` com o valor escolhido, o significado de
+`NEXT_PUBLIC_APP_URL` naquele modo (no `split`, o endereço do painel; no `single`, o domínio único, na `api` e na
+`app`) e os projetos de deploy. No `single`, aponte o item 25 do `docs/PRE-PRODUCTION.md`. Mostre como lista; **não grave `.env`** (pode conter segredo e é por ambiente). Idiomas
 fora de `market.launchLocales` podem sair do seletor da landing, mas é decisão do fork: só liste.
 
 ## Passo 4 — Specs do MVP
 
-0. **Specs que já existem.** Liste `specs/features/*.md` (id e status do frontmatter) e `docs/features/*/spec.md`
+0. **Modo de uso validado.** Sem `appLayout.confirmed` igual a `true` no `kickoff.json`, pare aqui e diga: o modo
+   de uso ainda não foi validado, e as specs dependem dele (onde cada tela mora, quantos domínios, quais
+   variáveis). Para validar, rode `/kickoff` e responda a pergunta do modo, ou `/kickoff --specs`, que faz a
+   pergunta antes de seguir.
+1. **Specs que já existem.** Liste `specs/features/*.md` (id e status do frontmatter) e `docs/features/*/spec.md`
    (entregues). Passe a lista ao agente com a regra: o id de uma spec de módulo é o `codeName` da entidade em
    kebab-case ou o slug do fluxo; há colisão quando o id já existe ou quando uma spec existente cita a mesma seção
    de `docs/product/SCREENS.md`. Numa colisão o agente **não grava**: devolve a colisão no retorno.
@@ -185,7 +222,12 @@ Acione o subagent **`estrategista-produto`** no modo **spec dirigida**, com:
 
 - os quatro documentos de `docs/product/` e as anotações de design do Passo 2;
 - com dossiê, a lista de arquivos do Passo 0.4 e a lista "respondido pelo dossiê" do Passo 1;
-- a lista de specs existentes do item 0;
+- a lista de specs existentes do item 1;
+- o modo de uso validado (`appLayout.value`) e a regra de onde cada tela mora: tela `app` no Painel do usuário
+  (barra lateral) em `split` ou na Área do usuário (cabeçalho de site, início em `/{locale}/dashboard`) em
+  `single`; tela `admin` no `/admin` nos dois; tela `web` na landing. Cada spec diz a área de cada tela. Segmento
+  de rota novo na área do usuário entra em `APP_ZONE_LOCALE_SEGMENTS` (`packages/next-config/app-layout.ts`), nos
+  dois modos ([`FORKING.md`](../../docs/FORKING.md) §5, "Rota nova no painel");
 - `market.countries` e `market.keywords` para as specs de landing e SEO, e `monetization` para a de preços;
 - a instrução explícita de que **isto é um fork**: specs do domínio do produto são esperadas aqui (a regra
   "genérico no core" vale só para o repositório do boilerplate);
@@ -209,7 +251,8 @@ revisar uma a uma.
 
 ## Passo 5 — Fechar
 
-Mostre: specs criadas e a ordem, o que segue pendente de design, a lista de configuração do Passo 3 e o
+Mostre: specs criadas e a ordem, o que segue pendente de design, o modo de uso validado, a lista de configuração
+do Passo 3 e o
 próximo comando:
 
 ```
