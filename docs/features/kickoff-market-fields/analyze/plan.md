@@ -1,6 +1,6 @@
 # Plano: mercado e monetização no kickoff.json, com o formato versionado como contrato
 
-> Spec de origem: [`specs/features/kickoff-market-fields.md`](../../../../specs/features/kickoff-market-fields.md)
+> Spec de origem: [`spec.md`](../spec.md)
 > (status `approved`, triagem de 2026-12-04). Problema, evidência e corte de MVP vêm de lá e não são rediscutidos
 > aqui. Este plano responde como fazer.
 >

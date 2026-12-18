@@ -18,11 +18,24 @@ idiomas. Também não há autorização, ownership, modo de produto nem imperson
   checkbox seguinte, não para o primeiro do grupo). Renomear uma entidade ou uma tela continua devolvendo o foco
   ao campo seguinte.
 
-- [ ] **Preço digitado depois de renomear o plano substitui o valor do campo**
+- [x] **Preço digitado depois de renomear o plano substitui o valor do campo**
   Num plano novo o preço começa em `0`. Quem digita o nome, aperta Tab e digita `19` tem de ver `19` no campo e
   gravar `unitAmount: 1900` (R$ 19,00), como acontece num Tab sem renomear, em que o navegador seleciona o
   conteúdo do campo e a digitação o substitui. O foco devolvido depois da re-renderização não pode deixar o
   cursor antes do `0` e transformar o valor em `190` (R$ 190,00).
+
+- [x] **Cursor e seleção preservados quando o formulário se reconstrói**
+  Renomear uma entidade, uma tela ou um plano reconstrói o formulário, e o campo que recebe o foco fica com o
+  mesmo cursor ou a mesma seleção que o Tab nativo daria. Na Rota de uma tela (input de texto), o Tab seleciona o
+  conteúdo e a digitação o substitui. No Papel de uma entidade (textarea), o cursor fica onde o navegador o
+  deixaria: no início, se a textarea nunca foi focada, ou no último ponto em que a pessoa digitou. Enter no meio
+  do nome de uma entidade reconstrói o formulário e o cursor continua no mesmo ponto do texto.
+
+- [x] **Clique em "O que libera" depois de renomear o plano põe o cursor no ponto do clique**
+  Quem edita o nome de um plano e clica no meio do texto de "O que libera" fica com o cursor onde o clique caiu,
+  sem seleção, e o que digita entra ali. Arrastar para selecionar um trecho funciona igual a quando o nome não
+  mudou. Clicar no preço nessa mesma situação seleciona o valor inteiro, porque o input numérico não informa onde
+  o clique caiu; a seleção aparece destacada no campo antes de a pessoa digitar.
 
 - [x] **`PRODUCT.md` ganha a seção de mercado e o `DESIGN-PROMPT.md` cita os idiomas**
   O `PRODUCT.md` tem "## Mercado e monetização" com a tabela de países e idiomas, a tabela de planos com o preço
