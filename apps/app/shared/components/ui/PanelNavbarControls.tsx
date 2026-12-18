@@ -16,13 +16,12 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo } from "react";
 import { useListUsers } from "@/shared/hooks/useListUsers";
 import { commonAreaLabel } from "@/shared/lib/commonAreaLabel";
+import { impersonationTargetOf } from "@/shared/lib/impersonationTarget";
 import {
     shouldRenderImpersonationPicker,
     shouldRenderPanelControls,
 } from "@/shared/lib/panelState";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
-
-const REFERENCE_ID_PREVIEW_LENGTH = 8;
 
 type PanelNavbarControlsProps = {
     /** Only the popover trigger, at every width: for bars that also carry navigation links. */
@@ -88,13 +87,10 @@ export default function PanelNavbarControls({
             }
         }
 
-        return Array.from(uniqueUsersByReferenceId.values()).map((user) => ({
-            value: user.reference_id,
-            label:
-                user.displayName?.trim() ||
-                user.email?.trim() ||
-                user.reference_id.slice(0, REFERENCE_ID_PREVIEW_LENGTH),
-        }));
+        return Array.from(uniqueUsersByReferenceId.values()).map((user) => {
+            const target = impersonationTargetOf(user);
+            return { value: target.uid, label: target.label };
+        });
     }, [commonUsers]);
 
     // Show the persisted choice (id + label) immediately, before the user list
