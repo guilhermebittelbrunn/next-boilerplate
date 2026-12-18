@@ -5,11 +5,11 @@ abre com um bloco **Resumo** (o quê, por quê, status e próximo passo). Como a
 A evidência por trás desta fila (conferência de entregas, gates, achados, deriva) está no
 [registro de auditoria](reference/AUDIT.md).
 
-**Situação em 2026-12-17 (quarta auditoria do dia, na branch `feat/app-layout-single-domain`):** 0 `approved` · 5
-`proposed` · 0 `in-progress` · 1 `deferred` · 0 `rejected` · 66 entregues. A `main` não mudou desde a PR #96. Cinco
+**Situação em 2026-12-17 (quinta auditoria do dia, na branch `feat/app-layout-single-domain`):** 0 `approved` · 4
+`proposed` · 0 `in-progress` · 1 `deferred` · 0 `rejected` · 67 entregues. A `main` não mudou desde a PR #96. Seis
 entregas estão fechadas nesta branch e aguardam merge: `app-layout-single-domain`, `single-layout-top-navigation`,
-`landing-session-awareness`, a rodada 3 de `kickoff-market-fields` e `kickoff-app-layout-decision`. A branch tem 42 commits,
-todos no remoto, e ainda não tem PR, então nunca passou pelo CI.
+`landing-session-awareness`, a rodada 3 de `kickoff-market-fields`, `kickoff-app-layout-decision` e
+`admin-user-view-shortcut`. A branch tem 51 commits, todos no remoto, e ainda não tem PR, então nunca passou pelo CI.
 
 **Spec dirigida de 2026-12-17 (modo de uso):** seis specs entraram em triagem. Elas criam o modo de domínio único
 (`NEXT_PUBLIC_APP_LAYOUT`), o caminho de volta à landing com a sessão visível, o atalho de suporte na lista de usuários,
@@ -17,21 +17,21 @@ a edição de preços no admin e a decisão do modo no kickoff. O fluxo foi vali
 escrita, e a forma do domínio único (dois apps no mesmo domínio, por multi-zones) foi escolha dele. As quatro
 que tratam do modo de uso foram entregues pelo `/cycle` no mesmo dia, nesta branch, e aguardam merge:
 `app-layout-single-domain`, `single-layout-top-navigation`, `landing-session-awareness` e
-`kickoff-app-layout-decision`. `admin-user-view-shortcut` e `admin-plan-prices` continuam propostas e não dependem de
-nada.
+`kickoff-app-layout-decision`. `admin-user-view-shortcut` foi entregue na mesma branch, no mesmo dia, e também aguarda
+merge. `admin-plan-prices` continua proposta e não depende de nada.
 
 ## Ordem recomendada
 
 Só specs `approved`, em ordem de valor contra esforço, respeitando `depends_on`. Nenhuma no momento: a fila sai da
 triagem abaixo.
 
-Esta branch não tem mais spec a receber:
-[`kickoff-app-layout-decision`](../docs/features/kickoff-app-layout-decision/spec.md), a última do modo de uso, foi
-fechada nela em 2026-12-17. O próximo passo é abrir a PR (decisão 2 abaixo).
+O modo de uso está completo nesta branch: [`kickoff-app-layout-decision`](../docs/features/kickoff-app-layout-decision/spec.md),
+a última spec do conjunto, foi fechada nela em 2026-12-17. O próximo passo recomendado é abrir a PR (decisão 2 abaixo).
 
-`admin-plan-prices` e `admin-user-view-shortcut` não dependem do modo de uso e não disputam arquivo entre si: o lugar
-delas é uma branch a partir de `main`, em paralelo, e não esta PR. Os lotes e o motivo de cada posição estão no
-[`AUDIT.md`](reference/AUDIT.md#lotes-paralelos).
+[`admin-user-view-shortcut`](../docs/features/admin-user-view-shortcut/spec.md) também foi fechada nesta branch em
+2026-12-17. A próxima candidata é `admin-plan-prices`, que depende da Stripe de teste e mexe no SDK e na API; o lugar
+dela é uma branch a partir de `main`, depois do merge. O motivo de cada posição e os lotes estão no
+[`AUDIT.md`](reference/AUDIT.md#ordem-recomendada).
 
 ## Aguardando triagem
 
@@ -40,7 +40,6 @@ delas é uma branch a partir de `main`, em paralelo, e não esta PR. Os lotes e 
 | [`client-error-reporting`](features/client-error-reporting.md) | erros do navegador chegam ao coletor | dx | médio · P |
 | [`firebase-rules-deploy-ci`](features/firebase-rules-deploy-ci.md) | o CI publica regras e índices, com federação de identidade ou chave JSON | dx | médio · P |
 | [`firestore-data-migrations`](features/firestore-data-migrations.md) | migrações de dados versionadas, simuladas antes de aplicar | dx | médio · M |
-| [`admin-user-view-shortcut`](features/admin-user-view-shortcut.md) | "Ver conta" na lista de usuários entra na conta da pessoa em somente leitura | produto | médio · P |
 | [`admin-plan-prices`](features/admin-plan-prices.md) | admin muda o preço dos planos; a API cria o preço novo na Stripe e arquiva o antigo | produto | alto · M |
 
 ## Em andamento
@@ -120,14 +119,28 @@ Deixadas por [`single-layout-top-navigation`](../docs/features/single-layout-top
 As duas estão nos
 [achados da terceira rodada de 2026-12-17](reference/AUDIT.md#-achados-da-auditoria-de-2026-12-17-fim-da-tarde-na-branch-de-app-layout-single-domain).
 
+Deixadas por [`kickoff-app-layout-decision`](../docs/features/kickoff-app-layout-decision/spec.md) e
+[`kickoff-market-fields`](../docs/features/kickoff-market-fields/spec.md), na "Conferência da entrega":
+
+24. Na tabela "O que você vai montar" do `docs/FORKING.md`, cobrir o modo `single`, que usa dois endereços (landing e
+    API) em vez de três.
+25. Incluir `NEXT_PUBLIC_WEB_URL` na lista de variáveis do bloco "Como o produto roda" que o kickoff gera no `single`.
+26. Rodar `pnpm kickoff:test` no job `verify` do CI: hoje os 68 testes do kickoff só rodam à mão.
+27. Fazer o servidor do kickoff anunciar a pasta real quando `KICKOFF_PRODUCT_DIR` aponta para outro lugar; hoje diz
+    sempre `docs/product/`.
+
+As quatro estão nos
+[achados da quinta rodada de 2026-12-17](reference/AUDIT.md#-achados-da-auditoria-de-2026-12-17-22h-na-branch-de-app-layout-single-domain),
+junto com uma nota sem tarefa: o `app.js` do formulário do kickoff não tem teste automatizado.
+
 ## Precisam de decisão
 
-1. Triagem das cinco `proposed`. Recomendação: `admin-plan-prices` e `admin-user-view-shortcut` numa branch nova a
-   partir de `main`, porque não dependem do modo de uso e só aumentariam esta PR. Das três de 2026-11-29, se aprovar uma, a recomendação
-   continua `client-error-reporting` (P, sem serviço novo), com os dois boundaries por segmento da app no corte: sem
-   eles, o erro de uma tela do painel não é enviado.
-2. Abrir a PR de `feat/app-layout-single-domain`. A branch tem 42 commits e três features, está no remoto, sem PR, e
-   nunca passou pelo CI. Recomendação: abrir a PR agora; as duas specs do kickoff, fechadas nela, entram como commits novos.
+1. Triagem das quatro `proposed`. Recomendação: `admin-plan-prices` numa branch a partir de `main` depois do merge,
+   com a Stripe de teste. Das três de 2026-11-29, se aprovar uma, a recomendação continua `client-error-reporting` (P, sem serviço novo), com os dois boundaries por
+   segmento da app no corte, também depois do merge: esta branch alterou o `global-error.tsx` da app.
+2. Abrir a PR de `feat/app-layout-single-domain`. A branch tem 51 commits e seis entregas (a de
+   `admin-user-view-shortcut` ainda sem commit), está no remoto, sem PR, e nunca passou pelo CI. Recomendação: abrir
+   a PR agora, antes de outra spec.
 3. A rota `GET /api/auth/session` da landing, nova nesta branch, não passa pelo Arcjet, e as duas leituras que ela faz
    na API (`/auth/me` e `/account`) também não contam em nenhum limite de taxa. Quem forja a requisição fora do
    navegador provoca duas chamadas à API por requisição. Hoje o assunto está anotado só na spec entregue, e a parte 1
@@ -146,7 +159,7 @@ voltam a esta página até você mexer.
 ## Entregues
 
 <details>
-<summary>66 specs entregues e arquivadas junto da feature que as implementou</summary>
+<summary>67 specs entregues e arquivadas junto da feature que as implementou</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -216,6 +229,7 @@ voltam a esta página até você mexer.
 | `landing-session-awareness` | 2026-12-17 (aguardando merge; triagem resolvida por pedido direto seu em 2026-12-17) | [spec](../docs/features/landing-session-awareness/spec.md) |
 | `kickoff-market-fields` | 2026-12-17 (rodadas 1 e 2 na PR #96; rodada 3 aguardando merge) | [spec](../docs/features/kickoff-market-fields/spec.md) |
 | `kickoff-app-layout-decision` | 2026-12-17 (aguardando merge; triagem resolvida por pedido direto seu em 2026-12-17) | [spec](../docs/features/kickoff-app-layout-decision/spec.md) |
+| `admin-user-view-shortcut` | 2026-12-17 (aguardando merge; triagem resolvida por pedido direto seu em 2026-12-17) | [spec](../docs/features/admin-user-view-shortcut/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
@@ -224,6 +238,6 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 
 ---
 
-`approved` 0 · `proposed` 5 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 66. Última
-auditoria: 2026-12-17 (quarta do dia, na branch `feat/app-layout-single-domain`), no
+`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 67. Última
+auditoria: 2026-12-17 (quinta do dia, na branch `feat/app-layout-single-domain`), no
 [registro de auditoria](reference/AUDIT.md).

@@ -8,33 +8,39 @@ seguir** lê o [`BACKLOG.md`](../BACKLOG.md); este arquivo é a evidência por t
 Até 2026-11-24 este conteúdo morava dentro do próprio `specs/BACKLOG.md`. O histórico das rodadas anteriores está em
 `git log -- specs/BACKLOG.md`.
 
-> **Última rodada:** 2026-12-17 (noite, 20h), **auditoria completa** (`/spec --sync`, passo 1 do `/cycle`), a quarta do
-> dia, na branch `feat/app-layout-single-domain`, com o `HEAD` em `a42f439` e o working tree limpo no começo da rodada.
-> A `origin/main` continua em `39ea92b` (PR #96). A branch tem 42 commits sobre ela, está igual ao remoto e não tem PR.
-> As âncoras de código das seções que esta rodada tocou valem para `a42f439`.
+> **Última rodada:** 2026-12-17 (22h), **auditoria completa** (`/spec --sync`, passo 1 do `/cycle`), a quinta do dia,
+> na branch `feat/app-layout-single-domain`, com o `HEAD` em `3144287` e o working tree limpo no começo da rodada. A
+> `origin/main` continua em `39ea92b` (PR #96). A branch tem 51 commits sobre ela, está igual ao remoto e não tem PR. As
+> âncoras de código das seções que esta rodada tocou valem para `3144287`.
 >
 > **O que mudou nesta rodada:**
-> 1. **Nenhuma PR entrou em `main`** desde a rodada do fim da tarde. A única entrega nova é `landing-session-awareness`,
->    fechada pelo `/spec --close` nesta branch (`docs/features/landing-session-awareness/spec.md`, `status: done`,
->    `PR: pendente de merge` em `:149` e `:219`). Sem PR não há merge nem CI a conferir (§3.1); não foi reaberta.
->    **Transições de status: 0. Arquivamentos: 0.** Ver [Contadores](#contadores).
-> 2. **Deriva causada pela entrega:** cruzados os 43 arquivos que ela alterou fora de `docs/features/` e `specs/` com o
->    que as oito specs vivas citam. Duas âncoras andaram (`CHANGELOG.md` em `firestore-data-migrations` e `TopNavbar.tsx`
->    em `admin-user-view-shortcut`), e `admin-user-view-shortcut` ganhou um fato: ir ao site encerra a impersonação. Ver
->    [Deriva](#âncoras-relidas-em-2026-12-17-noite-na-branch-de-app-layout-single-domain).
-> 3. **Gates sem `--force`:** 30 de 30 tarefas, 21 do cache, em 8 min 37 s com load acima de 80; 550 arquivos e 6687
->    testes, 65 a mais que a rodada do fim da tarde. O `test:emulator` não rodou: a porta 8080 segue com o emulador de
->    outra sessão. Ver [Gates](#gates-medidos-nesta-auditoria).
-> 4. **#1 decidida: `kickoff-app-layout-decision`**, nesta branch, depois de fechar `kickoff-market-fields` na mesma
->    branch. Ver [Ordem recomendada](#ordem-recomendada).
-> 5. **Lotes:** a vista a partir de `main` não mudou; na branch, só `kickoff-app-layout-decision` tem a dependência
->    satisfeita, e o arquivo que ela disputa deixa de ser disputa se as duas specs do kickoff rodarem em sequência. Ver
->    [Lotes paralelos](#lotes-paralelos).
-> 6. **Achados:** a branch segue sem CI, agora com 42 commits e três features. Entraram três achados e uma pendência
->    (44): as rotas `/api/*` da landing fora do Arcjet, que a entrega deixou para o `/deliver` sem casa versionada, e a
->    leitura da spec entregue de que o limite da API conteria o volume, que o código não confirma. Cinco tarefas diretas
->    tiveram a âncora movida. Ver
->    [achados da noite](#-achados-da-auditoria-de-2026-12-17-noite-na-branch-de-app-layout-single-domain).
+> 1. **Nenhuma PR entrou em `main`.** Chegaram duas entregas, as duas fechadas pelo `/spec --close` nesta branch: a
+>    rodada 3 de `kickoff-market-fields` e `kickoff-app-layout-decision` (`docs/features/<slug>/spec.md`, `status: done`,
+>    `PR: pendente de merge`). Sem PR não há merge nem CI a conferir (§3.1), e nenhuma foi reaberta. **Transições de
+>    status: 0. Arquivamentos: 0.** Ficam 6 specs vivas (5 `proposed`, 1 `deferred`) e 66 arquivadas. Ver
+>    [Contadores](#contadores).
+> 2. **Deriva causada pelas entregas:** os 12 arquivos que elas alteraram fora de `docs/features/` e `specs/` foram
+>    cruzados com o que as seis specs vivas citam. Três âncoras andaram, pelas 8 linhas que o §0 do `docs/FORKING.md`
+>    ganhou e pelas 2 do `CHANGELOG.md`, e foram corrigidas em `firebase-rules-deploy-ci` e `firestore-data-migrations`.
+>    Ver [Deriva](#âncoras-relidas-em-2026-12-17-22h-na-branch-de-app-layout-single-domain).
+> 3. **Gates sem `--force`:** 30 de 30 tarefas, 29 do cache, em 1,8 s; 550 arquivos e 6687 testes, os mesmos da rodada
+>    da noite, porque nada em `apps/` ou `packages/` mudou. `pnpm kickoff:test` deu 68 de 68. O `test:emulator` não
+>    rodou: a porta 8080 segue com o emulador de outra sessão. Ver [Gates](#gates-medidos-nesta-auditoria).
+> 4. **#1 decidida: `admin-user-view-shortcut`**, nesta branch, com o parecer de que o certo seria abrir a PR antes
+>    (D6). Ver [Ordem recomendada](#ordem-recomendada).
+> 5. **Lotes:** a vista a partir de `main` passou a 5 elegíveis de 6, com o mesmo lote 1; na branch, as duas specs do
+>    kickoff saíram da conta. Ver [Lotes paralelos](#lotes-paralelos).
+> 6. **Achados:** dois fechados na branch (o defeito do foco de `kickoff-market-fields` e a contradição do
+>    `kickoff.schema.json` sobre `product.mode`) e seis novos: os quatro que o `/spec --close` de
+>    `kickoff-app-layout-decision` deixou na conferência sem casa no backlog, os testes do kickoff fora do CI e a frase de
+>    aprovação que envelheceu. Ver
+>    [achados das 22h](#-achados-da-auditoria-de-2026-12-17-22h-na-branch-de-app-layout-single-domain).
+>
+> **Rodada da noite de 2026-12-17, resumida:** na mesma branch, com o `HEAD` em `a42f439`. Nenhuma PR em `main`;
+> `landing-session-awareness` chegou fechada pelo `/spec --close` e ficou aguardando merge; 0 transições; 2 âncoras
+> corrigidas e um fato novo em `admin-user-view-shortcut`; gates sem `--force` verdes (30 de 30, 21 do cache, 8 min 37 s,
+> 6687 testes); #1 decidida `kickoff-app-layout-decision`, entregue em seguida, depois da rodada 3 de
+> `kickoff-market-fields`; pendência 44 e decisão D7. O texto completo está na versão deste arquivo em `3144287`.
 >
 > **Rodada do fim da tarde de 2026-12-17, resumida:** na mesma branch, com o `HEAD` em `80c4407`. Nenhuma PR em `main`;
 > `single-layout-top-navigation` chegou fechada pelo `/spec --close` e ficou aguardando merge; 0 transições; 3 âncoras
@@ -65,7 +71,7 @@ Até 2026-11-24 este conteúdo morava dentro do próprio `specs/BACKLOG.md`. O h
 > referência; gates verdes numa execução só (30 de 30 em 2 min 15 s); a fila foi remontada com 14 itens. O texto completo
 > está na versão deste arquivo em `7e250fa`.
 >
-> **Rodadas anteriores:** 2026-12-17 (fim da tarde), na branch de `app-layout-single-domain` (versão em `a42f439`); 2026-12-17 (tarde), na mesma branch (versão em `80c4407`); 2026-12-17 (manhã), pós-PR #96 (versão em `0aab21e`); 2026-12-02, pós-PR #88 (versão em `39ea92b`); 2026-12-01, pós-PR #87 (versão em `7e250fa`); 2026-11-30 (tarde), pós-PR #86 (versão em `e0932a1`); 2026-11-30 (meio-dia), pós-PR #85, cujo
+> **Rodadas anteriores:** 2026-12-17 (noite), na branch de `app-layout-single-domain` (versão em `3144287`); 2026-12-17 (fim da tarde), na mesma branch (versão em `a42f439`); 2026-12-17 (tarde), na mesma branch (versão em `80c4407`); 2026-12-17 (manhã), pós-PR #96 (versão em `0aab21e`); 2026-12-02, pós-PR #88 (versão em `39ea92b`); 2026-12-01, pós-PR #87 (versão em `7e250fa`); 2026-11-30 (tarde), pós-PR #86 (versão em `e0932a1`); 2026-11-30 (meio-dia), pós-PR #85, cujo
 > texto completo está na versão deste arquivo em `f1e2a8e`; 2026-11-29 (23h), auditoria completa pós-PR #84, cujo texto está na versão deste arquivo em
 > `cd94753`; 2026-11-29 (fim da noite), pós-PR #83 (versão em `554d832`); 2026-11-29 (noite), pós-PR #82 (versão em `53e2732`); 2026-11-28 (noite), pós-PR #81 (versão em
 > `ce3f847`); 2026-11-28 (manhã), pós-PR #79 (versão em `ebd8e54`); 2026-11-27, pós-PR #78, feita na branch de design
@@ -288,45 +294,44 @@ abria a fila, foi removida depois a pedido do usuário.
 
 ## Contadores
 
-Sobre as **8 specs que seguem em `specs/features/`**, recontadas do disco em 2026-12-17 (noite) lendo o frontmatter de
-cada arquivo (`grep -h "^status:" specs/features/*.md`). Os 64 `spec.md` arquivados em `docs/features/` têm todos
-`status: done` (`grep -L "^status: done"` vazio); três deles, `app-layout-single-domain`, `single-layout-top-navigation`
-e `landing-session-awareness`, foram arquivados nesta branch e ainda estão fora de `main`.
+Sobre as **6 specs que seguem em `specs/features/`**, recontadas do disco em 2026-12-17 (22h) lendo o frontmatter de
+cada arquivo (`grep -h "^status:" specs/features/*.md`). Os 66 `spec.md` arquivados em `docs/features/` têm todos
+`status: done` (`grep -L "^status: done"` vazio). Cinco deles foram arquivados nesta branch e ainda estão fora de `main`:
+`app-layout-single-domain`, `single-layout-top-navigation`, `landing-session-awareness`, `kickoff-market-fields` (as
+rodadas 1 e 2 entraram pela PR #96; a 3, que fechou a spec, está aqui) e `kickoff-app-layout-decision`.
 
 | status | qtd |
 |--------|-----|
-| `proposed` | 6 |
+| `proposed` | 5 |
 | `approved` | 0 |
-| `in-progress` | 1 |
-| `done` (arquivadas) | 64 |
+| `in-progress` | 0 |
+| `done` (arquivadas) | 66 |
 | `deferred` | 1 |
 | `rejected` | 0 |
 | `superseded` | 0 |
 
-**Por audiência:** `produto` 3 · `dx` 5 · `confianca` 0. **Por esforço:** P 3 · M 5. **Por valor:** alto 3 · médio 5.
+**Por audiência:** `produto` 3 · `dx` 3 · `confianca` 0. **Por esforço:** P 3 · M 3. **Por valor:** alto 1 · médio 5.
 
-**Transições aplicadas nesta auditoria: 0. Arquivamentos: 0.** `landing-session-awareness` chegou arquivada pelo
-`/spec --close` desta branch, como as duas anteriores; sem PR, o §3.1 não tem merge a confirmar, e as linhas detalhadas
-das três em [Entregues](#entregues) ficam para o `--sync` depois do merge. `kickoff-market-fields` segue `in-progress`:
-`scripts/kickoff/` não mudou desde a PR #96 (`git log 39ea92b..HEAD -- scripts/kickoff` vazio), e o defeito que bloqueou
-o `/test` continua em `scripts/kickoff/public/app.js:1297-1305` (`focus()` em `:1302`, sem `select()`). Nas outras sete
-specs vivas, a busca pelo corte em `a42f439` dá o mesmo que na rodada do fim da tarde: nenhuma chamada a
-`prices.create` nem `transfer_lookup_key`; nenhum "Ver conta" nem `viewAccount`; `KICKOFF_VERSION` segue 2
-(`scripts/kickoff/documents.mjs:4`), e `scripts/kickoff/` e `.claude/commands/kickoff.md` não citam
-`NEXT_PUBLIC_APP_LAYOUT`; nenhum `captureException` nos `global-error.tsx` nem nos dois `error.tsx` por segmento da app;
-o único workflow é o `ci.yml`; a `apps/api` segue com os dois scripts de backfill (`apps/api/package.json:14-15`);
-`aria-sort`, `sortBy` e `sortOrder` dão 0 em `table.tsx`, no `base.repository.ts` e na ação de `entity` do SDK. A
-entrega de `landing-session-awareness` não fez parte de nenhuma spec viva por tabela: o link para o site encerra a
-impersonação, mas não cria atalho a partir da lista de usuários, e o leitor de sessão novo do SDK
-(`packages/sdk/src/client/sessionSummary.ts`) não passou pelo `packages/sdk/src/client/index.ts` que
-`admin-plan-prices` declara. **Entrega parcial órfã: nenhuma.**
+**Transições aplicadas nesta auditoria: 0. Arquivamentos: 0.** `kickoff-market-fields` e `kickoff-app-layout-decision`
+chegaram arquivadas pelo `/spec --close` desta branch; sem PR, o §3.1 não tem merge a confirmar, e as linhas detalhadas
+das cinco em [Entregues](#entregues) ficam para o `--sync` depois do merge. Nas specs vivas, o código não mudou desde a
+rodada da noite (`git log a42f439..HEAD -- apps packages` vem vazio), e as buscas pelo corte dão o mesmo resultado em
+`3144287`: nenhuma chamada a `prices.create` nem `transfer_lookup_key`; nenhum "Ver conta" nem `viewAccount`; nenhum
+`captureException` nos dois `global-error.tsx`; o único workflow é o `ci.yml`, sem passo de publicação; a `apps/api`
+segue com os dois scripts de backfill (`apps/api/package.json:14-15`); `aria-sort`, `sortBy` e `sortOrder` dão 0 em
+`table.tsx`, no `base.repository.ts` e na ação de `entity` do SDK. As duas entregas do kickoff mexeram em
+`scripts/kickoff/`, `.claude/commands/kickoff.md`, `docs/FORKING.md` e `CHANGELOG.md`, e nenhum desses arquivos está no
+corte de uma spec viva. **Entrega parcial órfã: nenhuma.**
 
-> **Elegíveis pelo algoritmo, a partir de `main`: 5 de 8.** Ficam de fora `kickoff-app-layout-decision` (a dependência
-> está entregue mas não mergeada, e o §6 conta isso como em andamento), `list-column-sorting` (`deferred`) e
-> `kickoff-market-fields` (`in-progress`). Nesta branch, `kickoff-app-layout-decision` tem o código de que precisa.
+> **Elegíveis pelo algoritmo, a partir de `main`: 5 de 6.** Fica de fora só `list-column-sorting` (`deferred`). Nesta
+> branch, as mesmas cinco.
+
+**Rodada da noite de 2026-12-17, em `a42f439`:** 8 specs vivas (6 `proposed`, 1 `in-progress`, 1 `deferred`), 64
+arquivadas, 0 transições, nenhuma entrega parcial órfã. A diferença para esta rodada são as duas specs do kickoff, que
+saíram de `specs/` e da contagem de `in-progress` pelo `/spec --close`.
 
 **Rodada do fim da tarde de 2026-12-17, em `80c4407`:** 9 specs vivas (7 `proposed`, 1 `in-progress`, 1 `deferred`), 63
-arquivadas, 0 transições, nenhuma entrega parcial órfã. A diferença para esta rodada é só `landing-session-awareness`,
+arquivadas, 0 transições, nenhuma entrega parcial órfã. A diferença para a rodada da noite é só `landing-session-awareness`,
 que saiu de `specs/` pelo `/spec --close`. **Rodada da tarde, em `3262c2b`:** 10 vivas, 62 arquivadas. **Rodada da
 manhã, em `39ea92b`:** 11 vivas, 61 arquivadas.
 
@@ -956,30 +961,31 @@ pasta de feature; fechou o 🟡 do `@repo/auth` em `next 15.1.3`.
 
 ## Gates medidos nesta auditoria
 
-Executados em 2026-12-17 (noite), neste workspace, na branch `feat/app-layout-single-domain` com o `HEAD` em `a42f439`
+Executados em 2026-12-17 (22h), neste workspace, na branch `feat/app-layout-single-domain` com o `HEAD` em `3144287`
 e o working tree limpo; as edições de `specs/` desta rodada vieram depois, e nenhum gate lê essa pasta. **Sem
 `--force`**, por decisão do orquestrador: o cache do turbo só devolve uma tarefa cujas entradas batem com as de agora.
-Não copiados do CI nem do `/test` da feature.
+Não copiados do CI nem do `/test` das features.
 
 | execução | comando | resultado |
 |----------|---------|-----------|
-| 1 | `pnpm turbo run lint typecheck test` | ✅ **30 de 30 tarefas, 21 do cache, 8 min 37 s**, com load de 38 a 82 (`uptime` ao fim: 82, 57, 38). Rodaram de novo o `lint` (**1512 arquivos**, `No fixes applied`) e oito `typecheck` (`app`, `web`, `api`, `@repo/sdk`, `@repo/shared`, `@repo/email`, `@repo/design-system`, `@repo/analytics`), todos sem `error TS`. Os 14 `test` vieram do cache, verdes: as entradas batem com as do `/test` da feature. Nenhum `Timeout starting forks runner`, então não houve segunda execução |
-| 2 | `pnpm turbo run test:emulator` | **não rodou.** A porta 8080 segue com o emulador de Firestore de outra sessão (`lsof`: `java`, PID 29249). A auditoria não derruba processo que não subiu |
+| 1 | `pnpm turbo run lint typecheck test` | ✅ **30 de 30 tarefas, 29 do cache, 1,8 s** (3 s de relógio, load 6). Só o `lint` rodou de novo (**1513 arquivos**, `No fixes applied`); os `typecheck` e os 14 `test` vieram do cache, verdes, sem `error TS`. O cache é legítimo: `git log a42f439..HEAD -- apps packages` vem vazio, e o turbo não enxerga `scripts/kickoff/` |
+| 2 | `pnpm kickoff:test` | ✅ **68 de 68**, em 17 suítes, 0,33 s. Era 39 em `a42f439` e 44 depois da rodada 3 de `kickoff-market-fields`; os outros 24 vêm de `kickoff-app-layout-decision` (`appLayout.test.mjs`, novo, e casos novos em `documents`, `server` e `validate`) |
+| 3 | `pnpm turbo run test:emulator` | **não rodou.** A porta 8080 segue com o emulador de Firestore de outra sessão (`lsof`: `java`, PID 29249). A auditoria não derruba processo que não subiu |
 
-**Leitura:** a linha do CI sem o emulador fecha verde no código da branch. Faltam o `test:emulator` e o `pnpm e2e`, que
-só o CI ou uma máquina livre medem. A branch não tem PR (`gh pr list --head feat/app-layout-single-domain --state all`
-vem vazio), então nenhum job rodou nela (`gh run list --branch feat/app-layout-single-domain` vazio). O `/test` de
-`landing-session-awareness` também não rodou os dois, pelo mesmo motivo da porta, e o T12 do E2E
-(`apps/e2e/tests/crossAppSignOut.spec.ts`, sair pela landing) foi escrito e nunca executado. `pnpm kickoff:test` não foi
-remedido: `scripts/kickoff/` não mudou desde a PR #96 (39 de 39).
+**Leitura:** a linha do CI sem o emulador fecha verde no código da branch, mas nesta rodada ela não mediu nada que
+mudou: o que mudou está em `scripts/kickoff/`, que só o `pnpm kickoff:test` cobre, e esse comando não está no CI (ver os
+[achados das 22h](#-achados-da-auditoria-de-2026-12-17-22h-na-branch-de-app-layout-single-domain)). Faltam o
+`test:emulator` e o `pnpm e2e`, que só o CI ou uma máquina livre medem. A branch não tem PR
+(`gh pr list --head feat/app-layout-single-domain --state all` vem vazio), então nenhum job rodou nela
+(`gh run list --branch feat/app-layout-single-domain` vazio).
 
-| workspace | arquivos | testes | Δ vs. fim da tarde de 2026-12-17 (`80c4407`) |
-|-----------|---------:|-------:|----------------------------------------------|
+| workspace | arquivos | testes | Δ vs. noite de 2026-12-17 (`a42f439`) |
+|-----------|---------:|-------:|---------------------------------------|
 | `api` | 184 | 2836 | — |
-| `app` | 220 | 1993 | +4 / +29 |
-| `web` | 55 | 502 | +2 / +21 |
+| `app` | 220 | 1993 | — |
+| `web` | 55 | 502 | — |
 | `@repo/design-system` | 23 | 311 | — |
-| `@repo/auth` | 20 | 282 | +1 / +9 |
+| `@repo/auth` | 20 | 282 | — |
 | `@repo/email` | 8 | 260 | — |
 | `@repo/shared` | 8 | 128 | — |
 | `@repo/next-config` | 3 | 77 | — |
@@ -987,17 +993,22 @@ remedido: `scripts/kickoff/` não mudou desde a PR #96 (39 de 39).
 | `@repo/security` | 3 | 65 | — |
 | `@repo/analytics` | 4 | 58 | — |
 | `e2e` | 4 | 41 | — |
-| `@repo/sdk` | 7 | 41 | +1 / +6 |
+| `@repo/sdk` | 7 | 41 | — |
 | `@repo/payments` | 3 | 19 | — |
-| **total** | **550** | **6687** | **+8 / +65** |
+| **total** | **550** | **6687** | **—** |
 
-O Δ é todo de `landing-session-awareness`: `profileDropdownSiteLink`, `sidebarSiteLink`, `siteHomeUrl` e
-`siteLinkImpersonationExit` na `app`, com casos novos em `authRequestPanel` e `topNavbar`; `headerSession` e
-`landingSessionLinks` na `web`; `sessionSummaryRoute` em `@repo/auth`; `sessionSummary` no SDK. O
-`crossAppSignOut.spec.ts` do E2E não entra na contagem do Vitest.
+Os totais saem do log desta execução (soma das linhas `Test Files` e `Tests` dos 14 workspaces); a divisão por workspace
+não mudou porque os 14 `test` vieram do cache com as mesmas entradas.
 
 CI: nada a conferir. `main` não mudou desde o merge da #96 (`gh run 50060554069`, verde nos seis jobs). Branch
 protection, PRs do Dependabot e cabeças no remoto não foram remedidos; os números da manhã valem.
+
+### Gates da rodada da noite de 2026-12-17 (`a42f439`)
+
+Sem `--force`: 30 de 30 tarefas, 21 do cache, em 8 min 37 s com load até 82 (`lint` com 1512 arquivos, oito `typecheck`
+executados sem erro, os 14 `test` do cache, 550 arquivos e 6687 testes, +8 e +65 sobre o fim da tarde, todos de
+`landing-session-awareness`); `test:emulator` sem rodar pela porta 8080; `pnpm kickoff:test` não remedido (39 de 39). A
+tabela por workspace está na versão deste arquivo em `3144287`.
 
 ### Gates da rodada do fim da tarde de 2026-12-17 (`80c4407`)
 
@@ -1038,44 +1049,53 @@ em `e0932a1`.
 
 ## Ordem recomendada
 
-**Atualizado em 2026-12-17 (noite), na branch `feat/app-layout-single-domain`.** Nenhuma spec está `approved`. Há seis
-`proposed`. `landing-session-awareness`, a #1 da rodada do fim da tarde, foi entregue e está fechada nesta branch.
+**Atualizado em 2026-12-17 (22h), na branch `feat/app-layout-single-domain`.** Nenhuma spec está `approved`. Há cinco
+`proposed`, todas com `depends_on: []`. `kickoff-app-layout-decision`, a #1 da rodada da noite, foi entregue e está
+fechada nesta branch, junto com a rodada 3 de `kickoff-market-fields`.
 
 | # | id | valor · esforço | por que nesta posição |
 |---|----|-----------------|-----------------------|
-| 0 | [`kickoff-market-fields`](../../docs/features/kickoff-market-fields/spec.md) (`in-progress`) | alto · M, falta P | não é triagem: é terminar o que está aberto. Falta a rodada 3 do `/review` (o `select()` depois do `focus()` em `scripts/kickoff/public/app.js:1302`), o `/test` e o `/spec --close` |
-| 1 | [`kickoff-app-layout-decision`](../../docs/features/kickoff-app-layout-decision/spec.md) | alto · M | a dependência está nesta branch; é a última spec do modo de uso; mexe só em `scripts/kickoff/`, `.claude/commands/kickoff.md` e documentos, sem tocar no código de sessão e de proxy que a PR já leva |
-| 2 | [`admin-plan-prices`](../features/admin-plan-prices.md) | alto · M | sem dependência; branch a partir de `main`, em paralelo. Nada no código chama `prices.create` |
-| 3 | [`admin-user-view-shortcut`](../features/admin-user-view-shortcut.md) | médio · P | sem dependência; branch a partir de `main`. Antes do merge desta branch, a home do `single`, o seletor compacto e o link que encerra a impersonação não existem lá |
-| 4 | [`client-error-reporting`](../features/client-error-reporting.md), [`firebase-rules-deploy-ci`](../features/firebase-rules-deploy-ci.md), [`firestore-data-migrations`](../features/firestore-data-migrations.md) | médio · P/P/M | a ordem entre elas não mudou desde 2026-11-30 |
+| 1 | [`admin-user-view-shortcut`](../../docs/features/admin-user-view-shortcut/spec.md) | médio · P | um app e o dicionário, sem contrato, sem API e sem infra. O destino do atalho no `single` (`commonHomePath`, `apps/app/shared/lib/localePath.ts:22-24`) e a regra 10 do `docs/AUTH-PANEL.md` §5 só existem nesta branch |
+| 2 | [`admin-plan-prices`](../features/admin-plan-prices.md) | alto · M | SDK, API, app e dicionário; o caminho principal (criar o preço novo e arquivar o antigo) só se mede com a sandbox da Stripe. Nada no código chama `prices.create` |
+| 3 | [`client-error-reporting`](../features/client-error-reporting.md) | médio · P | sem serviço novo; o corte passa pelo `apps/app/app/global-error.tsx`, que esta branch já alterou (`4115627`), e pelos dois boundaries por segmento |
+| 4 | [`firebase-rules-deploy-ci`](../features/firebase-rules-deploy-ci.md), [`firestore-data-migrations`](../features/firestore-data-migrations.md) | médio · P/M | a primeira precisa de identidade no Google Cloud e só se prova num run do CI com segredo; a segunda é M, e nenhum fork pediu migração. A ordem entre elas não mudou desde 2026-11-30 |
 
-**#1 decidida: `kickoff-app-layout-decision`, nesta branch, depois de fechar `kickoff-market-fields` nela.** O
-orquestrador pediu que a rodada seguisse na mesma branch. Pelo critério das rodadas anteriores, spec independente não
-entra aqui: `admin-plan-prices` e `admin-user-view-shortcut` não dependem do modo de uso, e o lugar delas é uma branch a
-partir de `main`. Sobra uma spec do conjunto desta PR, `kickoff-app-layout-decision`, que o usuário pediu junto com o
-fluxo do modo de uso (o kickoff identifica o modo e o deixa explícito para validação). A barreira das rodadas anteriores
-era a disputa de `scripts/kickoff/documents.mjs` e `scripts/kickoff/public/app.js` com `kickoff-market-fields`.
+**#1 decidida: `admin-user-view-shortcut`, nesta branch.** O orquestrador avisou que esta rodada roda aqui, porque o
+`/cycle` não cria branch, e que qualquer spec restante entra na PR desta branch. Com as cinco independentes, a escolha
+pôs o risco antes do valor:
 
-**O que acontece com `kickoff-market-fields`: fecha antes, na mesma branch.** A rodada pesou três saídas:
+- É a de menor raio. O corte acrescenta um item ao `ActionsMenu` da lista de usuários (`UsersListClient.tsx:177-204`;
+  o componente já aceita `items`, `packages/design-system/components/ui/action-menu.tsx:89-95`) e uma chave ao
+  dicionário nos três idiomas. Não toca SDK, API, proxy, sessão nem variável de ambiente. A regra de quem pode ser alvo
+  já está na API (`apps/api/(shared)/lib/auth-request-context.ts:71-73`).
+- Pertence a esta branch por um motivo técnico: o segundo item do corte abre `/{locale}/dashboard` no `single`, e
+  `commonHomePath` só existe aqui. Numa branch a partir de `main`, o `/test` não mede o `single` até o merge, e a regra
+  10 (ir ao site encerra a impersonação, `apps/app/shared/hooks/useSiteLink.ts`) só apareceria no rebase.
+- O `/test` dela percorre a impersonação que esta branch alterou: o redirecionamento do
+  admin que atua como outra pessoa (`(admin)/admin/layout.tsx:47-49`), o seletor compacto do `single` e a saída pelo
+  link do site.
 
-| saída | risco | leitura |
-|-------|-------|---------|
-| fechar `kickoff-market-fields` aqui e seguir para a #1 | a PR desta branch leva uma correção de uma feature da PR #96, fora do tema do modo de uso | **escolhida.** A correção é uma linha em `rerenderKeepingFocus` (`app.js:1297-1305`) com teste em `pnpm kickoff:test`; a #1 reescreve o mesmo arquivo logo depois, e o `/test` dela percorre o formulário do kickoff, onde o defeito aberto confundiria a medição. Em sequência, não há disputa de arquivo |
-| fazer a #1 sem fechar `kickoff-market-fields` | quem fechar o defeito depois trabalha num `app.js` já reescrito; o `/test` da #1 tropeça num defeito conhecido que não é dela | descartada |
-| fechar `kickoff-market-fields` noutra branch a partir de `main` e esperar o merge | a #1 fica parada sem prazo; o `/cycle` não cria branch | descartada nesta rodada; é a saída certa se o usuário preferir a PR só com o modo de uso |
+**Por que não `admin-plan-prices`, que vale mais.** É M, mexe no contrato do SDK (`packages/sdk/src/client/index.ts`) e
+na API, e o que ela promete depende da Stripe. O modo degradado está no corte (sem Stripe ou com
+`NEXT_PUBLIC_PRODUCT_MODE=simple`, o item some e a rota responde "cobrança desligada"), e um `/test` sem sandbox mede só
+isso. A spec fecharia com 🔒 justamente nos itens que importam (preço criado, preço antigo arquivado, erro da Stripe
+traduzido), dentro de uma PR que ainda não passou por CI nenhum. O lugar dela é uma branch a partir de `main` depois do
+merge, com a Stripe de teste configurada.
 
-A condição de parada: se o `/test` de `kickoff-market-fields` voltar `blocked`, a #1 não começa nesta rodada. O fecho
-de `kickoff-market-fields` gera os seus próprios commits e o `docs(features): kickoff-market-fields`, separados dos da
-#1, e o `STATE.md` dela passa a gravar `branch: feat/app-layout-single-domain`.
+**Parecer: o certo é abrir a PR antes (D6).** A branch soma 51 commits e cinco entregas sem um job de CI. O
+`test:emulator`, o `pnpm e2e` e o T12 de `landing-session-awareness` (`apps/e2e/tests/crossAppSignOut.spec.ts`) nunca
+rodaram nela, e os 68 testes do kickoff não rodam em CI nenhum. Cada feature a mais aumenta a revisão e o trabalho de
+achar a causa se o primeiro run vier vermelho. `admin-user-view-shortcut` é a que menos pesa, mas pesa: traz código em
+`apps/app`, que o `pnpm e2e` vai medir pela primeira vez junto com o resto. Se o orquestrador seguir, a condição de
+parada é esta: se o `/test` não medir o atalho nos dois modos (`split` e `single`), a spec não fecha nesta rodada.
 
 **Status da #1:** continua `proposed`. Levá-la adiante sem `approved` é triagem por pedido direto do usuário, como nas
-três entregas anteriores desta branch (`docs/features/landing-session-awareness/STATE.md`, Notas). O `/analyze`
-registra isso no `STATE.md` da feature nova. As perguntas em aberto da spec trazem recomendação; a do limite de telas
-foi conferida contra o cabeçalho entregue (`topNavItems.ts:4`), que não mudou nesta rodada.
+entregas anteriores desta branch; o `/analyze` registra isso no `STATE.md` da feature. A pergunta em aberto da spec
+(usuário desabilitado mostra "Ver conta"?) tem recomendação, e o `/analyze` confere o que a API aceita: o guard de
+`auth-request-context.ts` checa só o tipo do alvo, não se a conta está desabilitada.
 
-**Custo de seguir na mesma branch:** a PR já soma 42 commits e três features, sem nenhum job de CI. As duas specs do
-kickoff não tocam `apps/` nem `packages/`, então não aumentam o que o `test:emulator` e o `pnpm e2e` vão medir pela
-primeira vez, mas aumentam a revisão. A D6 continua recomendando abrir a PR antes.
+**Rodada da noite de 2026-12-17:** a #1 foi `kickoff-app-layout-decision`, a última spec do modo de uso, depois de fechar
+`kickoff-market-fields` na mesma branch. As duas foram entregues no mesmo dia.
 
 **Rodada do fim da tarde de 2026-12-17:** a #1 foi `landing-session-awareness`, por já não esperar nada e fechar o fluxo
 do protótipo. Entregue no mesmo dia.
@@ -1275,18 +1295,16 @@ do erro em recusa esperada, o idioma das preferências, o asterisco do `Label`, 
 
 ## Lotes paralelos
 
-Recalculado em **2026-12-17 (noite)**, a partir do `contends_on` de cada spec, lido do disco, pelo algoritmo de
+Recalculado em **2026-12-17 (22h)**, a partir do `contends_on` de cada spec, lido do disco, pelo algoritmo de
 [`/spec-audit` §6](../../.claude/skills/spec-audit/SKILL.md): elegíveis → ordem recomendada acima (não há `approved`) →
-guloso por disjunção → teto de 3. As 17 entradas das oito specs somam 14 caminhos distintos, e todos existem no disco.
+guloso por disjunção → teto de 3. As 12 entradas das seis specs somam 11 caminhos distintos, e todos existem no disco.
 
-**Vista 1, a partir de `main` (o algoritmo). Elegíveis: 5 de 8.** Ficam de fora `kickoff-app-layout-decision` (a
-dependência está entregue, não mergeada, e o §6 conta isso como em andamento), `list-column-sorting` (`deferred`) e
-`kickoff-market-fields` (`in-progress`). Nenhuma elegível está `approved`: os lotes valem para depois da triagem. A
-vista não mudou desde a rodada da tarde.
+**Vista 1, a partir de `main` (o algoritmo). Elegíveis: 5 de 6.** Fica de fora só `list-column-sorting` (`deferred`).
+Nenhuma elegível está `approved`: os lotes valem para depois da triagem.
 
 | lote | specs | o que toca (`contends_on`) | por que não colidem |
 |------|-------|----------------------------|---------------------|
-| 1 | `admin-plan-prices`, `admin-user-view-shortcut`, `client-error-reporting` | `packages/sdk/src/client/index.ts`, `admin/routes.tsx` · nenhum declarado · os dois `global-error.tsx`, `errorCollector.ts` | SDK e menu do admin · lista de usuários · erro do navegador |
+| 1 | `admin-user-view-shortcut`, `admin-plan-prices`, `client-error-reporting` | nenhum declarado · `packages/sdk/src/client/index.ts`, `admin/routes.tsx` · os dois `global-error.tsx`, `errorCollector.ts` | lista de usuários · SDK e menu do admin · erro do navegador |
 | 2 | `firebase-rules-deploy-ci` | `docs/PRE-PRODUCTION.md`, `docs/FORKING.md` | sozinha |
 | 3 | `firestore-data-migrations` | `apps/api/package.json`, `docs/FORKING.md` | sozinha |
 
@@ -1294,26 +1312,20 @@ vista não mudou desde a rodada da tarde.
 teto de 3. `firestore-data-migrations` colide com `firebase-rules-deploy-ci` em `docs/FORKING.md`, como desde
 2026-11-30, e por isso não divide o lote 2 com ela.
 
-**Vista 2, nesta branch.** Com o código das três entregas presente, `kickoff-app-layout-decision` tem `depends_on`
-satisfeito. Ela colide com `kickoff-market-fields` em `scripts/kickoff/documents.mjs` e `scripts/kickoff/public/app.js`,
-e as duas não podem rodar em paralelo. A recomendação desta rodada as põe em sequência no mesmo workspace, o que tira a
-colisão do caminho sem mudar o `contends_on` de nenhuma.
+**Vista 2, nesta branch.** As mesmas cinco elegíveis e o mesmo lote 1. As duas specs do kickoff saíram da conta, e com
+elas a disputa de `scripts/kickoff/` e do `docs/FORKING.md` que a rodada da noite resolveu pondo as duas em sequência.
 
-**Arranjo sugerido para dois workspaces:** este, na branch atual, com `kickoff-market-fields` e depois
-`kickoff-app-layout-decision`; um segundo, a partir de `main`, com `admin-plan-prices` e `admin-user-view-shortcut` (o
-lote 1 sem `client-error-reporting`, que espera a triagem). Os dois não compartilham nenhum caminho declarado.
+**Arranjo sugerido:** este workspace, na branch atual, só com `admin-user-view-shortcut` (a #1). `admin-plan-prices` e
+`client-error-reporting` esperam o merge desta branch e saem de `main`: a primeira pela Stripe, a segunda porque o
+`apps/app/app/global-error.tsx` que ela declara foi alterado aqui (`4115627`), e uma branch a partir de `main` em
+paralelo conflitaria nele.
 
 **Ressalvas desta rodada:** `admin-user-view-shortcut` declara `contends_on: []`, mas o corte mexe em
-`UsersListClient.tsx` e no dicionário do admin; `admin-plan-prices` também acrescenta chaves ao dicionário do admin. Em
-workspaces separados, o conflito provável é de contexto nas traduções. Se `admin-user-view-shortcut` rodar a partir de
-`main` antes do merge desta branch, a regra 10 do `docs/AUTH-PANEL.md` §5 (ir ao site encerra a impersonação) e o
-`useSiteLink` só aparecem no rebase. `kickoff-app-layout-decision` declara três arquivos de `scripts/kickoff/` e não
-declara `.claude/commands/kickoff.md` nem `docs/FORKING.md`, que o corte também altera; o segundo é o mesmo que
-`firebase-rules-deploy-ci` e `firestore-data-migrations` declaram. A previsão de `landing-session-awareness` errou para
-menos, como as anteriores: declarou três arquivos (`header/index.tsx`, `ProfileDropdown.tsx` e `TopNavbar.tsx`), tocou
-os três e mais 40 fora de `docs/features/` e `specs/`, dos quais 13 são testes, 7 são documentos, dicionário e a linha do
-`CHANGELOG.md`, e 20 são código (rotas de sessão das duas apps, `packages/auth`, o leitor do SDK, `proxy.ts` da landing,
-barras laterais e hooks da `app`).
+`UsersListClient.tsx` e no dicionário do admin; `admin-plan-prices` também acrescenta chaves ao dicionário do admin. A
+previsão de `kickoff-app-layout-decision` errou para menos, como as anteriores: na entrada, declarava três arquivos de
+`scripts/kickoff/`; tocou os três e mais nove fora de `docs/features/` e `specs/` (`server.mjs`, `styles.css`,
+`kickoff.md`, `docs/FORKING.md`, `CHANGELOG.md` e quatro arquivos de teste). O `/spec --close` acrescentou o `kickoff.md`
+e o `FORKING.md` ao `contends_on` da spec arquivada.
 
 ### Lotes das tarefas diretas
 
@@ -1388,14 +1400,28 @@ conflito de merge causado por esses erros.
 
 | # | questão | recomendação | por quê |
 |---|---------|--------------|---------|
-| D2 | As seis `proposed`: as três de 2026-11-29 e as três que sobraram de 2026-12-17 | `kickoff-app-layout-decision` para esta branch, depois de fechar `kickoff-market-fields` nela; `admin-plan-prices` e `admin-user-view-shortcut` para uma branch nova a partir de `main`; das antigas, se for uma, `client-error-reporting`, com os boundaries por segmento da app no corte | a fila aprovada está vazia desde a PR #96; das specs do modo de uso, só a do kickoff ainda não foi entregue |
-| D6 | Abrir a PR de `feat/app-layout-single-domain` | abrir agora; as duas specs do kickoff entram como commits novos da mesma PR | a branch tem 42 commits e três features, está no remoto e nunca passou pelo CI; o `test:emulator`, o `pnpm e2e` e o T12 de `landing-session-awareness` só rodam lá |
+| D2 | As cinco `proposed`: as três de 2026-11-29 e as duas que sobraram de 2026-12-17 | `admin-user-view-shortcut` nesta branch, se o `/cycle` seguir nela; `admin-plan-prices` numa branch a partir de `main` depois do merge, com a Stripe de teste; das antigas, se for uma, `client-error-reporting`, com os boundaries por segmento da app no corte, também depois do merge | a fila aprovada está vazia desde a PR #96, e o modo de uso está completo nesta branch. Ver [Ordem recomendada](#ordem-recomendada) |
+| D6 | Abrir a PR de `feat/app-layout-single-domain` | abrir agora, antes de outra spec | a branch tem 51 commits e cinco entregas, está no remoto e nunca passou pelo CI; o `test:emulator`, o `pnpm e2e` e o T12 de `landing-session-awareness` só rodam lá, e os 68 testes do kickoff não rodam nem lá |
 | D7 | As rotas `/api/*` da landing fora do Arcjet, com o `GET /api/auth/session` novo | tarefa direta no core para limitar essas rotas, ou, no mínimo, uma linha no roteiro de segurança da entrega (`docs/delivery/01-security-review.md`) | a entrega deixou o assunto para o `/deliver`, mas nenhum documento versionado o leva até lá, e a premissa de que o limite da API contém o volume não vale para as duas leituras que a rota faz. Ver [pendência 44](#pendências-vivas-sem-dono) |
 
 D3, D4 e D5 saíram desta tabela em 2026-12-02 e viraram as linhas E23, E24 e E25 de
 [Decisões estacionadas](#decisões-estacionadas-51): cada uma apareceu pelo menos duas vezes com a mesma recomendação, e
 as três dependem de você (criar e publicar a tag, mudar a regra do changelog, decidir o desenho da sessão com a API fora
 do ar). A D2 fica porque é a triagem que decide se a próxima rodada roda spec ou tarefa direta.
+
+Resolvidos sem pergunta em 2026-12-17 (22h), por medição:
+
+- **Se alguma PR entrou em `main` depois da rodada da noite**: não. `git log origin/main` segue em `39ea92b`.
+- **Se a branch tem PR ou CI**: não. `gh pr list --head feat/app-layout-single-domain --state all` e
+  `gh run list --branch feat/app-layout-single-domain` vêm vazios; a branch está igual ao remoto, em `3144287`.
+- **Se `kickoff-market-fields` e `kickoff-app-layout-decision` estão arquivadas certo**: sim. Os dois `spec.md` têm
+  `status: done`, `feature:` preenchido, a "Conferência da entrega" e `PR: pendente de merge`
+  (`docs/features/kickoff-market-fields/spec.md:165`, `docs/features/kickoff-app-layout-decision/spec.md:190`); os
+  dois `STATE.md` têm `spec:`, `branch: feat/app-layout-single-domain` e `test: done`; `specs/features/` não tem cópia;
+  as linhas do `CHANGELOG.md` existem em `## [Não lançado]` (`:43-44`). Nenhum link de `specs/` aponta para o caminho
+  antigo; o único alvo morto é o marcador `<topico>` do `TEMPLATE.md`.
+- **Se as entregas fizeram parte de alguma spec viva**: não. Nenhum arquivo de `apps/` ou `packages/` mudou.
+- **Se a porta 8080 continua ocupada**: sim, pelo emulador de outra sessão (PID 29249). A auditoria não o derrubou.
 
 Resolvidos sem pergunta em 2026-12-17 (noite), por medição:
 
@@ -1586,33 +1612,29 @@ movida). A skill ganhou o passo 8, "Conserte os links que o movimento quebrou", 
 
 ## Dependências e bloqueios
 
-Das três specs vivas de 2026-12-17, só `kickoff-app-layout-decision` declara dependência:
-`depends_on: [app-layout-single-domain]`. A dependência está entregue e arquivada na branch
-`feat/app-layout-single-domain`, sem PR; em `main` ela só vale depois do merge. As outras sete vivas declaram
-`depends_on: []`.
+As seis specs vivas declaram `depends_on: []`. A única que dependia de outra, `kickoff-app-layout-decision`, foi
+entregue nesta branch junto com a dependência (`app-layout-single-domain`).
 
-Fora do `depends_on`, dois bloqueios por arquivo: `kickoff-app-layout-decision` disputa `scripts/kickoff/documents.mjs` e
-`scripts/kickoff/public/app.js` com `kickoff-market-fields`, que está `in-progress` (a recomendação desta rodada as põe
-em sequência na mesma branch); e `firestore-data-migrations` fica fora do lote de `firebase-rules-deploy-ci` por
-`docs/FORKING.md`. `list-column-sorting` espera a decisão sobre `firestore-data-migrations`, que faria o preenchimento
-do campo normalizado; a triagem de 2026-11-29 registrou isso como condição de volta, não como ordem lógica, e a
-auditoria não acrescenta a dependência.
+Fora do `depends_on`, três bloqueios por arquivo ou por infra: `firestore-data-migrations` fica fora do lote de
+`firebase-rules-deploy-ci` por `docs/FORKING.md`; `client-error-reporting` declara o `apps/app/app/global-error.tsx`, que
+esta branch alterou, e por isso não deve sair de `main` em paralelo antes do merge; e `admin-plan-prices` só se mede de
+verdade com a Stripe de teste. `list-column-sorting` espera a decisão sobre `firestore-data-migrations`, que faria o
+preenchimento do campo normalizado; a triagem de 2026-11-29 registrou isso como condição de volta, não como ordem
+lógica, e a auditoria não acrescenta a dependência.
 
 ## Todas as specs
 
 Títulos resumidos; o título completo está no frontmatter de cada arquivo. `app-layout-single-domain`,
-`single-layout-top-navigation` e `landing-session-awareness` saíram da tabela com o `/spec --close` de 2026-12-17 e
-entram em [Entregues](#entregues) quando o merge for confirmado.
+`single-layout-top-navigation`, `landing-session-awareness`, `kickoff-market-fields` e `kickoff-app-layout-decision`
+saíram da tabela com o `/spec --close` de 2026-12-17 e entram em [Entregues](#entregues) quando o merge for confirmado.
 
 | id | título | audiência | valor | esforço | status | depende de |
 |----|--------|-----------|-------|---------|--------|------------|
 | [`admin-plan-prices`](../features/admin-plan-prices.md) | Preço dos planos editado no admin | produto | alto | M | `proposed` | — |
-| [`kickoff-app-layout-decision`](../../docs/features/kickoff-app-layout-decision/spec.md) | Modo de uso decidido no kickoff | dx | alto | M | `proposed` | `app-layout-single-domain` (entregue, aguardando merge) |
-| [`admin-user-view-shortcut`](../features/admin-user-view-shortcut.md) | "Ver conta" na lista de usuários | produto | médio | P | `proposed` | — |
+| [`admin-user-view-shortcut`](../../docs/features/admin-user-view-shortcut/spec.md) | "Ver conta" na lista de usuários | produto | médio | P | `proposed` | — |
 | [`client-error-reporting`](../features/client-error-reporting.md) | Erros do navegador no coletor | dx | médio | P | `proposed` | — |
 | [`firebase-rules-deploy-ci`](../features/firebase-rules-deploy-ci.md) | Publicar regras e índices pelo CI | dx | médio | P | `proposed` | — |
 | [`firestore-data-migrations`](../features/firestore-data-migrations.md) | Migrações de dados versionadas | dx | médio | M | `proposed` | — |
-| [`kickoff-market-fields`](../../docs/features/kickoff-market-fields/spec.md) | Mercado e monetização no `kickoff.json` | dx | alto | M | `in-progress` | — |
 | [`list-column-sorting`](../features/list-column-sorting.md) | Ordenar a listagem pela coluna | produto | médio | M | `deferred` | — |
 
 ## Entregues
@@ -1682,6 +1704,14 @@ Specs concluídas e **arquivadas** junto da feature que as implementou.
 | `conversion-funnel-metrics` | 2026-12-17 | [`docs/features/conversion-funnel-metrics/spec.md`](../../docs/features/conversion-funnel-metrics/spec.md): 3/3; PR #96 (`39ea92b`); `/test` aprovado em duas rodadas. Passo manual: `purchase` como evento principal no GA4, `PRE-PRODUCTION.md` §19 |
 | `lifecycle-emails` | 2026-12-17 | [`docs/features/lifecycle-emails/spec.md`](../../docs/features/lifecycle-emails/spec.md): 5/5; PR #96 (`39ea92b`); `/test` rodada 2 sem ❌. Passo manual: `CRON_SECRET` e e-mails da Stripe, `PRE-PRODUCTION.md` §12 e §23 |
 | `usage-credits` | 2026-12-17 | [`docs/features/usage-credits/spec.md`](../../docs/features/usage-credits/spec.md): 6/6; PR #96 (`39ea92b`); `/test` rodada 2 sem ❌. Passo manual: metadado do produto, índice de `creditEntry` e termos de uso, `PRE-PRODUCTION.md` §24; quebra no SDK (`credits: null`) no `CHANGELOG.md` |
+
+**Verificado na auditoria de 2026-12-17 (22h), na branch `feat/app-layout-single-domain`:** `docs/features/` tem
+**143** pastas e **66** `spec.md` arquivados, todos com `status: done`. Nenhum arquivamento nesta rodada. As cinco specs
+arquivadas nesta branch (as três do modo de uso, `kickoff-market-fields` e `kickoff-app-layout-decision`) estão com
+`PR: pendente de merge`; a linha detalhada de cada uma nesta tabela fica para o §3.1, depois do merge. As quatro pastas
+novas desde a PR #96 são as de `app-layout-single-domain`, `single-layout-top-navigation`, `landing-session-awareness`
+e `kickoff-app-layout-decision`. Nenhum link relativo de `specs/` está morto, fora o marcador `<topico>` do
+`TEMPLATE.md`.
 
 **Verificado na auditoria de 2026-12-17 (pós-PR #96):** `docs/features/` tem **139** pastas e **61** `spec.md`
 arquivados, todos com `status: done`. Nenhum arquivamento nesta rodada: as oito specs das PRs #89, #90 e #96 chegaram
@@ -1789,7 +1819,7 @@ busca por `antd` e `react-toastify` em `apps/`, `packages/` e no `pnpm-lock.yaml
 
 | documento | afirma | realidade medida | veredito |
 |-----------|--------|------------------|----------|
-| `scripts/kickoff/kickoff.schema.json:23` e `scripts/kickoff/public/app.js:343` (medido em 2026-12-17, tarde) | `product.mode` "decide navegação, não cobrança"; o formulário o chama de "Onde o usuário opera" | desde a branch de `app-layout-single-domain`, `packages/next-config/product-mode.ts:1-12` diz que o modo só liga e desliga a cobrança, e a navegação é `NEXT_PUBLIC_APP_LAYOUT` | **aberto**, não corrigido pela auditoria porque é ferramental que tem spec dona: `kickoff-app-layout-decision`, segundo item do corte |
+| `scripts/kickoff/kickoff.schema.json:23` e `scripts/kickoff/public/app.js:343` (medido em 2026-12-17, tarde) | `product.mode` "decide navegação, não cobrança"; o formulário o chama de "Onde o usuário opera" | desde a branch de `app-layout-single-domain`, `packages/next-config/product-mode.ts:1-12` diz que o modo só liga e desliga a cobrança, e a navegação é `NEXT_PUBLIC_APP_LAYOUT` | ✅ **fechado na branch** `feat/app-layout-single-domain`, aguardando merge: `kickoff.schema.json:30` diz que o campo liga ou desliga a cobrança e não muda navegação, e o formulário o chama de "Cobrança no produto" (`app.js:374`). Medido em 2026-12-17 (22h), em `3144287` |
 | `docs/PRE-PRODUCTION.md:678-710` (item 15, novo pela PR #56) | só `"true"` liga, sem diferenciar maiúsculas; sem Resend ou sem `NEXT_PUBLIC_APP_URL` a opção some e o pedido responde `503 EMAIL_NOT_CONFIGURED`; a recusa do provedor sai como `[auth-action-link] refused kind=sign-in code=…`; desligar a variável recusa pedidos novos com `404 AUTH_EMAIL_LINK_DISABLED` e deixa os links já enviados concluírem | `email-link-sign-in.ts:4-8`; `request/route.ts:48-60`; `auth-action-links.ts:38-40`, `:102-117`; a conclusão é só no cliente (`client.ts:156-166`, era `:154-164` até a PR #73) | ✅ **honesto**, por leitura |
 | `docs/SETUP.md:118-122` (novo pela PR #56) | o código do link aparece em `GET http://127.0.0.1:9099/emulator/v1/projects/demo-next-boilerplate/oobCodes` | o projeto do emulador é `DEMO_PROJECT_ID` (`packages/auth/emulator.ts:16`); o `/test` da PR leu o código por essa rota | ✅ **honesto** |
 | `docs/SECURITY.md:7` | os métodos de login são "e-mail/senha ou Google" | o login por link existe desde a PR #56; a regra de quem recebe o link (conta com senha e e-mail confirmado) não aparece | ⚠️ **reduzido de novo pela PR #64**, que reescreveu a seção do rate limit (hoje `:183-218`, depois do parágrafo que a PR #71 acrescentou acima): a rota de disponibilidade do link fica fora porque todo `GET` fora da lista estrita fica (`:191`). Segue o resto da PR #56, na linha `:7`. Reconferido em 2026-11-24, pós-PR #74: a linha `:7` segue igual; as âncoras da seção do rate limit mudaram com a PR #74 e não foram remedidas aqui. **Reconferido em 2026-11-28:** a `:7` segue igual; virou o item 4 da fila autônoma **Fechado em `main` pela PR #81 (`ebd8e54`, 2026-11-28), por [`docs-truth-sweep`](../../docs/features/docs-truth-sweep/STATE.md):** a linha cita o login por link de acesso (`docs/SECURITY.md:7`). |
@@ -1824,7 +1854,6 @@ deriva está escrita na spec arquivada (a [de segurança](../../docs/features/de
 
 | id | especificado | implementado | leitura |
 |----|--------------|--------------|---------|
-| `kickoff-market-fields` | etapa do formulário que coleta e salva os planos | a etapa existe e salva, mas num plano novo o preço digitado depois de nomear o plano se junta ao `0` inicial | não é deriva de desenho: é defeito do corte, medido pelo `/test` e ainda em `main` (`scripts/kickoff/public/app.js:1297-1305`). A spec fica `in-progress` até a rodada 3 |
 | `firebase-rules-deploy-ci` | "a publicação manual é `deploy --only firestore:rules,firestore:indexes`, sem `storage`" | o `docs/PRE-PRODUCTION.md:541-545` tem passo próprio para `deploy --only storage`, e o `docs/delivery/02-infra-hardening.md:102` junta os três alvos | a spec estava errada; corrigida com nota em 2026-12-17. O corte (o CI publicar os três) não muda |
 
 **Deriva de pipeline da PR #74:** uma rodada do `/cycle` levou cinco pipelines no mesmo working tree e na mesma
@@ -1835,6 +1864,28 @@ laço de recarga (o `/test` terminou `blocked` num critério parcial e o `/revie
 completa). Na fatia 2, o `/test` fechou antes do `/review` (00:37 e 00:40), e o `report.md` foi gravado pelo
 orquestrador porque o harness recusou a escrita no subagent. O CI da PR reprovou no `secrets` e a PR foi mergeada
 assim mesmo (D22 e E3). A da PR #73 está na versão deste arquivo em `c58f2ef`.
+
+### Âncoras relidas em 2026-12-17 (22h), na branch de `app-layout-single-domain`
+
+A rodada procurou a deriva que as duas entregas do kickoff podem ter causado. Os caminhos citados pelas seis specs
+vivas foram cruzados com os 12 arquivos que elas alteraram fora de `docs/features/` e `specs/`
+(`git diff --name-only a42f439 3144287`): nove em `scripts/kickoff/` (cinco de código e quatro de teste),
+`.claude/commands/kickoff.md`, `docs/FORKING.md` e `CHANGELOG.md`. Nenhuma spec viva cita arquivo de `scripts/kickoff/`
+nem o `kickoff.md`. Duas citam o `FORKING.md` e uma cita o `CHANGELOG.md`; **as três âncoras andaram e foram corrigidas
+na própria spec.** O `docs/FORKING.md` segue no `contends_on` de `firebase-rules-deploy-ci` e
+`firestore-data-migrations`; com as specs do kickoff entregues, nenhuma outra spec disputa o arquivo nesta branch.
+
+| spec | âncora antiga | âncora nova | por que andou |
+|------|---------------|-------------|---------------|
+| `firebase-rules-deploy-ci` | `docs/FORKING.md:349-350` | `:357-358` | o §0 ganhou 8 linhas: o parágrafo "Modo de uso" (`:83-88`) e uma linha na descrição do contrato v3 |
+| `firestore-data-migrations` | `docs/FORKING.md:121-163` ("Atualizar a partir do core") | `:129-171` | o mesmo |
+| `firestore-data-migrations` | `CHANGELOG.md:197-198` | `:199-200` | as linhas de `kickoff-market-fields` e `kickoff-app-layout-decision` entraram em `## [Não lançado]` (`:43-44`), antes dos backfills |
+
+**Fato novo:** nenhum. As entregas não mexeram em código que uma spec viva use. O Resumo de `admin-user-view-shortcut`
+mudou só no "Próximo passo", que acompanha a recomendação desta rodada.
+
+**Deriva de desenho:** nenhuma nova. A linha de `kickoff-market-fields` saiu da tabela acima: o defeito do corte foi
+corrigido pela rodada 3 (`f26e5ab`) e a spec está arquivada nesta branch.
 
 ### Âncoras relidas em 2026-12-17 (noite), na branch de `app-layout-single-domain`
 
@@ -4032,6 +4083,34 @@ Conferidos em `3262c2b`.
 | 🟢 **Tarefa direta 21: o E2E não cobre o modo `single`** | `apps/e2e` não cita `NEXT_PUBLIC_APP_LAYOUT`; a suíte sobe as zonas em `split` | O `single` só foi medido no `/test` da feature, em build local das duas zonas. Uma regressão no rewrite ou no cookie do domínio público passa pelo CI sem aviso. P, entra como tarefa 21 do `BACKLOG.md` |
 | 🟢 **`BACKLOG.md` com contadores divergentes** | a linha de situação dizia 9 `proposed` e 61 entregues; o rodapé, 8 e 62 | **fechado nesta rodada**: os dois dizem 8 e 62 |
 
+### 🆕 Achados da auditoria de 2026-12-17 (22h), na branch de `app-layout-single-domain`
+
+Conferidos em `3144287`. Só foram reabertos um a um os achados em que as duas entregas do kickoff mexeram
+(`scripts/kickoff/`, `.claude/commands/kickoff.md`, `docs/FORKING.md`, `CHANGELOG.md`); os outros ficam com o veredito
+da [noite](#-achados-da-auditoria-de-2026-12-17-noite-na-branch-de-app-layout-single-domain), porque nada em `apps/` ou
+`packages/` mudou desde `a42f439`.
+
+**Reconferidos:**
+
+| achado | veredito | evidência em `3144287` |
+|--------|----------|------------------------|
+| 🟡 `kickoff-market-fields` em `main` com o defeito do foco | **fechado na branch**, commitado e no remoto, aguardando merge | `f26e5ab`; `caretToRestore` em `scripts/kickoff/documents.mjs:74`, chamado por `rerenderKeepingFocus` em `scripts/kickoff/public/app.js:1360-1369`, com o `select()` em `:1369`; caso novo em `documents.test.mjs`; `pnpm kickoff:test` 68 de 68 nesta rodada |
+| 🟢 O `kickoff.schema.json` contradiz o código sobre `product.mode` | **fechado na branch**, aguardando merge | `scripts/kickoff/kickoff.schema.json:30`: o campo liga ou desliga planos, checkout e a aba de cobrança e "não muda navegação nem endereços"; o formulário o chama de "Cobrança no produto" (`app.js:374`); "Onde o usuário opera" não aparece mais em `scripts/kickoff/` |
+| 🟡 A branch nunca passou pelo CI | **aberto, maior** | sem PR e sem run; agora são 51 commits e cinco entregas. Os dois `/test` do kickoff também não rodaram `pnpm e2e` nem `test:emulator` |
+| As vinte e três tarefas diretas | **abertas**, nenhuma fechada | as entregas não alteraram arquivo de nenhuma |
+
+**Novos.** Os quatro primeiros estão na "Conferência da entrega" de `kickoff-app-layout-decision` (o `/spec --close` não
+escreve no `AUDIT.md`) e entram aqui para não ficarem só numa spec arquivada:
+
+| achado | onde | por que importa |
+|--------|------|-----------------|
+| 🟢 **A tabela "O que você vai montar" do `FORKING.md` só descreve o `split`** | `docs/FORKING.md:14-24`; a linha `:19` pede "Domínio próprio com três hosts (landing, painel, API)" como obrigatório "para a sessão compartilhada funcionar" | O fork que escolheu o `single` no kickoff lê que precisa de três hosts. No `single` são dois, landing e API, e o projeto da `app` fica sem domínio público (`docs/FORKING.md` §5, "Um domínio só", `:405-464`). O `/analyze` da feature apontou e deixou fora do corte; a conferência registra em `docs/features/kickoff-app-layout-decision/spec.md:186-188`. Conserto de uma linha no documento, P |
+| 🟢 **A lista de variáveis do `PRODUCT.md` gerado no `single` não traz `NEXT_PUBLIC_WEB_URL`** | `scripts/kickoff/documents.mjs:201` (`variables` do `single`); a do `split`, em `:188`, também não a cita | O `docs/FORKING.md` manda definir `NEXT_PUBLIC_WEB_URL=https://example.com` no `single` (passo 6 de "Um domínio só", `:434`), e a referência de variáveis a dá como obrigatória nos três apps (`:624`). A linha "Passo a passo" do bloco (`guide`, `:202`) aponta para os dois documentos, mas a lista curta que o `/kickoff` leva para as specs sai incompleta. Nit 🟢 do `/review`, gravado em `spec.md:174-176`. P |
+| 🟢 **O servidor do kickoff anuncia `docs/product/` mesmo com `KICKOFF_PRODUCT_DIR`** | `scripts/kickoff/server.mjs:320-322` imprime `salva em ${PRODUCT_DIR}/`, a constante `"docs/product"` (`documents.mjs:93`); os arquivos vão para o diretório resolvido em `server.mjs:30-32` | Só a mensagem erra. A conferência de `kickoff-market-fields` cita `server.mjs:296` (`docs/features/kickoff-market-fields/spec.md:159`), âncora da época; hoje a linha é a `:321`. Comportamento anterior às duas features. P3 |
+| 🟢 **`scripts/kickoff/public/app.js` não tem teste automatizado** | 1471 linhas; nenhum dos quatro arquivos de `scripts/kickoff/__tests__/` importa o `app.js` | `load`, `save`, a troca de rádio do modo de uso e o rascunho do `localStorage` só foram medidos no navegador, pelo `/test` (`spec.md:184-185`). As funções puras que o formulário usa ficam em `documents.mjs` e têm teste; o comportamento da tela não tem rede de regressão |
+| 🟢 **Os testes do kickoff não rodam no CI** | `package.json:27` (`kickoff:test`, `node --test`); nenhuma menção a `kickoff` em `.github/workflows/ci.yml` nem em `turbo.json` | A linha de gates do CI não enxerga `scripts/kickoff/`: nesta rodada, 29 das 30 tarefas vieram do cache com o kickoff alterado. Ficar fora foi decisão de `kickoff-market-fields` ("Fora do corte", `docs/features/kickoff-market-fields/spec.md:162-163`); o registro aqui é porque esta branch somou 29 testes que só rodam à mão. Um passo no job `verify` resolve |
+| 🟢 **A conferência de `kickoff-app-layout-decision` diz que os commits esperam aprovação** | `docs/features/kickoff-app-layout-decision/spec.md:140`; os commits da entrega estão no remoto (`origin/feat/app-layout-single-domain` em `3144287`) | Terceira vez da mesma frase velha, depois de `single-layout-top-navigation` e `landing-session-awareness`. O §3.1 reescreve as três quando trocar o `pendente de merge` |
+
 ### 🆕 Achados da auditoria de 2026-12-17 (noite), na branch de `app-layout-single-domain`
 
 Conferidos em `a42f439`. Só foram reabertos um a um os achados e as tarefas diretas em que `landing-session-awareness`
@@ -4093,6 +4172,13 @@ porque a entrega não tocou nenhum arquivo deles (`scripts/kickoff/`, `packages/
 ## Pendências vivas sem dono
 
 > A maior parte destas tem **casa versionada** em [`docs/PRE-PRODUCTION.md`](../../docs/PRE-PRODUCTION.md).
+>
+> Na auditoria das 22h de 2026-12-17, na mesma branch, as 44 linhas não foram relidas uma a uma: as duas entregas do
+> kickoff não tocaram o `docs/PRE-PRODUCTION.md`, nenhuma variável de ambiente, regra, índice nem rota, e a conferência
+> de `kickoff-app-layout-decision` diz que nada entra no `PRE-PRODUCTION.md`. **0 fechadas, 0 novas, âncoras do
+> `docs/FORKING.md` andaram:** o §0 ganhou 8 linhas, e tudo depois de `:83` desceu 8. A 43 foi corrigida na tabela
+> ("Um domínio só", de `:397-456` para `:405-464`); as citadas só na lista abaixo da tabela (17, 24, 31 e 35) estão no
+> parágrafo das 22h.
 >
 > Na auditoria da noite de 2026-12-17, na mesma branch, as 43 linhas não foram relidas uma a uma:
 > `landing-session-awareness` não tocou o `docs/PRE-PRODUCTION.md`, o `docs/FORKING.md`, nenhuma variável de ambiente,
@@ -4268,10 +4354,14 @@ porque a entrega não tocou nenhum arquivo deles (`scripts/kickoff/`, `packages/
 | 40 | 🆕 Lista de espera num fork: `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` na landing, Resend para a confirmação, `ARCJET_KEY` para o rate limit e a remoção dos documentos de `waitlistEntry` quando o produto abre | `PRE-PRODUCTION.md` §22 (`:1025`) | **aberto**, entrou com a PR #96. Desligada por padrão; sem a variável, a landing segue com o cadastro |
 | 41 | 🆕 `CRON_SECRET` na `apps/api` para o job diário de reengajamento, e o cabeçalho `List-Unsubscribe` conferido num provedor real | `PRE-PRODUCTION.md` §23 (`:1047`, `:1055`, `:1062`) | **aberto**, entrou com a PR #96. Sem o segredo, o cron da Vercel é recusado e nenhum e-mail de retorno sai; o reengajamento já nasce desligado |
 | 42 | 🆕 Créditos de uso num fork: metadado do produto de pacote na Stripe, o índice composto de `creditEntry` publicado e os termos de uso com a regra de estorno | `PRE-PRODUCTION.md` §24 (`:1069`, índice em `:1080`) | **aberto**, entrou com a PR #96. Sem produto de pacote, a seção de créditos não aparece; o índice também soma às linhas 1 a 4 |
-| 43 | 🆕 Um domínio só num fork que usa `NEXT_PUBLIC_APP_LAYOUT=single`: dois projetos na Vercel, `APP_ZONE_URL` no build da web, Deployment Protection do app desligada ou com bypass, a flag nos três projetos, as URLs públicas iguais, `CORS_ORIGIN`, o domínio autorizado no Firebase Auth e a conferência do IP no Arcjet | `PRE-PRODUCTION.md` §25 (`:1092-1131`) · `docs/FORKING.md` §5, "Um domínio só" (`:397-456`) | **aberto**, entrou com a branch de `app-layout-single-domain`, aguardando merge. Sem `APP_ZONE_URL`, a web sobe sem rewrite e os caminhos do painel respondem 404 (modo degradado, conferido em build). O rewrite na borda da Vercel, o cookie num domínio real e o segundo fator atrás do rewrite não rodaram em ambiente nenhum (`:1130-1131`); no `/test` ficaram 🔒 |
+| 43 | 🆕 Um domínio só num fork que usa `NEXT_PUBLIC_APP_LAYOUT=single`: dois projetos na Vercel, `APP_ZONE_URL` no build da web, Deployment Protection do app desligada ou com bypass, a flag nos três projetos, as URLs públicas iguais, `CORS_ORIGIN`, o domínio autorizado no Firebase Auth e a conferência do IP no Arcjet | `PRE-PRODUCTION.md` §25 (`:1092-1131`) · `docs/FORKING.md` §5, "Um domínio só" (`:405-464`, era `:397-456` até `kickoff-app-layout-decision`) | **aberto**, entrou com a branch de `app-layout-single-domain`, aguardando merge. Sem `APP_ZONE_URL`, a web sobe sem rewrite e os caminhos do painel respondem 404 (modo degradado, conferido em build). O rewrite na borda da Vercel, o cookie num domínio real e o segundo fator atrás do rewrite não rodaram em ambiente nenhum (`:1130-1131`); no `/test` ficaram 🔒 |
 | 44 | 🆕 Rotas `/api/*` da landing fora do Arcjet, agora com o `GET /api/auth/session`: com `Origin` forjado fora do navegador e qualquer valor de cookie, cada requisição faz duas leituras na API (`GET /auth/me` e `GET /account`), e nenhuma das duas conta em limite de taxa, porque o proxy da API só limita `GET` listado na lista estrita (`apps/api/proxy.ts:46-47`, `:134-143`) | *(só neste arquivo)*; a spec entregue registra o assunto em `docs/features/landing-session-awareness/spec.md:211-213`, e o `docs/delivery/01-security-review.md` não o cita | **aberto**, entrou com a branch de `landing-session-awareness`, aguardando merge. **Dono: a parte 1 do `/deliver`** (revisão de segurança) de cada fork, por decisão da entrega; no core, sem dono até a D7. A rota responde só no mesmo origin para o navegador (`packages/auth/session-routes.ts:218`) e não chama a API sem cookie (`:227-230`). O custo por requisição forjada (verificação do cookie e leitura do documento de sessão, que soma à 27) não foi medido |
 
 ### Âncoras do `PRE-PRODUCTION.md` relidas em 2026-12-17
+
+**22h, em `3144287`.** O `PRE-PRODUCTION.md` não mudou desde a tarde. O `docs/FORKING.md` ganhou 8 linhas no §0 e
+mais 5 na entrega de `single-layout-top-navigation`, depois do §4: §4 passo 3 `:311` e passo 4 `:333` (17), passo 8
+`:345-352` (31), `ARCJET_ENV` em `:561` e §7.4 `:563-586` (24 e 35), "Um domínio só" `:405-464` (43).
 
 **Tarde, em `3262c2b`.** O §25 entrou em `:1092-1131`, antes de "Fortemente recomendados", e a pendência do modo
 `simple` encolheu 26 linhas. Até o §24 nada andou. Depois: §8 `:1139-1180` (24), §9 `:1181-1257` (6), §10 `:1258` (14),

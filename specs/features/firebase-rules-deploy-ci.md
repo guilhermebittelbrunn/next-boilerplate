@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [docs/PRE-PRODUCTION.md, docs/FORKING.md]
 feature: -
-updated: 2026-11-30
+updated: 2026-12-17
 ---
 
 # Publicar regras e índices do Firebase pelo CI, opt-in
@@ -38,7 +38,7 @@ o repositório diz ter e o projeto não tem.
   sem `storage`. As rules do bucket têm passo próprio no mesmo arquivo (`:541-545`, `deploy --only storage`), e
   `docs/delivery/02-infra-hardening.md:102` junta os três alvos num comando só. Nota da auditoria de 2026-12-17: a
   versão anterior desta linha dizia que a publicação manual nunca incluía `storage`.
-- `docs/SECURITY.md:83-84` e `docs/FORKING.md:349-350`: o mesmo comando manual.
+- `docs/SECURITY.md:83-84` e `docs/FORKING.md:357-358`: o mesmo comando manual.
 - `.github/workflows/ci.yml:19-53`: o job `verify` já roda os testes de regras no emulador.
 - `.github/workflows/ci.yml:11-12`: o workflow tem `permissions: contents: read`, sem identidade no Google Cloud.
 - **Lacuna:** nenhum job publica, e nenhum passo compara o que está no projeto com o que está no repositório.
