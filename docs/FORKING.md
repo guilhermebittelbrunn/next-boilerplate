@@ -28,8 +28,8 @@ e-mails de verdade são renderizados e enviados pela `api`, inclusive o do formu
 
 ## Checklist resumido
 
-0. [Definir o produto](#0-kickoff-da-ideia-ao-backlog) com o `pnpm kickoff` e o `/kickoff`: da ideia às
-   telas e às specs do MVP.
+0. [Definir o produto](#0-kickoff-da-ideia-ao-backlog) com o `pnpm kickoff` e o `/kickoff`: da ideia ao
+   modo de uso, às telas e às specs do MVP.
 1. [Criar o repositório](#1-criar-o-repositório-do-produto) e limpar os resíduos do projeto de origem.
 2. [Rodar localmente](#2-rodar-localmente) com os emuladores.
 3. [Definir a identidade](#3-identidade-do-produto): marca, ícones, cores, textos e idioma padrão.
@@ -59,15 +59,16 @@ telas e a paleta aplicada nos temas claro e escuro. O Salvar (ou `⌘S`) grava e
 | Arquivo | Conteúdo |
 |---------|----------|
 | `kickoff.json` | A fonte de tudo. Os `.md` abaixo são regenerados a partir dele a cada salvamento |
-| `PRODUCT.md` | Ideia, público, mercado e monetização (países, idiomas, planos, palavras-chave, veredito), recursos do core ligados, papéis e regras de negócio |
+| `PRODUCT.md` | Como o produto roda (modo de uso, cobrança, endereços, deploys, variáveis e validação), ideia, público, mercado e monetização (países, idiomas, planos, palavras-chave, veredito), recursos do core ligados, papéis e regras de negócio |
 | `DOMAIN.md` | Entidades, campos, relações (com diagrama mermaid) e fluxos |
-| `SCREENS.md` | Cada tela com rota, painel, objetivo, estados e o design anexado |
+| `SCREENS.md` | Cada tela com rota, área (Painel do usuário no `split`, Área do usuário no `single`), objetivo, estados e o design anexado |
 | `DESIGN-PROMPT.md` | O prompt de estilização para o Claude Design, com as restrições do design system do repo |
 | `screens/` | O design de cada tela, arrastado para o quadro dela no formulário (PNG, JPG, WebP ou HTML) |
 
 O formato do `kickoff.json` é um contrato publicado em
-[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 2).
-Um arquivo da versão 1 é migrado ao abrir e gravado na versão atual sem perder campo. O formulário e o
+[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 3).
+Arquivos das versões 1 e 2 são migrados ao abrir e gravados na versão atual sem perder campo; o da versão 2 entra
+como `split` não confirmado. O formulário e o
 `pnpm kickoff:render` recusam arquivo fora do schema e dizem qual campo está errado
 (`monetization.plans.0.currency: valor fora da lista`). Quem gera o arquivo fora deste repositório valida
 contra o mesmo schema.
@@ -79,6 +80,13 @@ dependência. A partir daí o fluxo é o de sempre (`/analyze`, ou `/cycle`).
 
 `pnpm kickoff:render` regenera os `.md` sem abrir o navegador. O formulário escuta só em `127.0.0.1`.
 
+**Modo de uso.** A etapa Recursos e regras pergunta como o produto roda: landing e painel separados (`split`) ou
+tudo num endereço só (`single`, ver [§5](#5-domínios-e-topologia), "Um domínio só"). O `/kickoff` recomenda um
+modo com o motivo (até três módulos na área do usuário e sem organizações, `single`; acima disso, `split`), pede a
+sua validação e só depois gera as specs. A validação fica no `kickoff.json` e não é perguntada de novo; trocar o
+modo no formulário a desfaz. Com specs já escritas, trocar o modo não as reescreve: revise à mão a área de cada
+tela nas specs, os segmentos de rota e a lista de variáveis do Passo 3 do `/kickoff`.
+
 ### Duas entradas: do zero ou com dossiê
 
 - **Do zero.** `pnpm kickoff`, preencher, salvar, `/kickoff`.
@@ -89,7 +97,7 @@ dependência. A partir daí o fluxo é o de sempre (`/analyze`, ou `/cycle`).
 ```
 <raiz do fork>/
   docs/product/
-    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v2)
+    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v3)
     PRODUCT.md, DOMAIN.md, SCREENS.md, DESIGN-PROMPT.md   ← gerados (pnpm kickoff:render)
     screens/             ← design por tela (PNG, JPG, WebP, HTML)
     research/            ← opcional; pesquisa do produto em .md, nome livre
