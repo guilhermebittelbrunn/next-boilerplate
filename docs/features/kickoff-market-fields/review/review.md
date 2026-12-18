@@ -6,14 +6,13 @@ As mudanças em `specs/` que estão no mesmo working tree são da triagem do bac
 
 ## Branch
 
-- Atual: `guilhermebittelbrunn/spec-passive-income-systems`, reutilizada. O usuário pediu que todas as specs
-  da rodada fiquem nesta branch, então ela não foi trocada nem renomeada.
-- Regex do padrão `<project>/<type>/<title>`: **inválida**. O prefixo `guilhermebittelbrunn` não é projeto e
-  falta o `type`.
-- A branch não tem upstream nem commit à frente de `origin/main`, então dá para renomear sem perder nada.
-- Pendência para o usuário, antes do primeiro commit: `git branch -m feat/passive-income-systems`. O nome sem
-  `project` é o que a regra aceita para mudança que cruza vários escopos (aqui, `specs/`, `scripts/`,
-  `.claude/` e `docs/`). O nome passa no regex.
+- Atual (rodada 3): `feat/app-layout-single-domain`, reutilizada. O usuário escolheu esta branch para a rodada,
+  porque a próxima spec (`kickoff-app-layout-decision`) altera o mesmo `scripts/kickoff/public/app.js`. Ela tem upstream (`origin/feat/app-layout-single-domain`).
+- Regex do padrão `<project>/<type>/<title>`: **passou** (`branch OK: feat/app-layout-single-domain`). Sem
+  `project`, a forma que a regra aceita para mudança que cruza vários escopos.
+- Histórico: as rodadas 1 e 2 foram revisadas na branch `guilhermebittelbrunn/spec-passive-income-systems`, que
+  não passava no regex. A pendência de renomeá-la para `feat/passive-income-systems` ficou obsoleta: o código das
+  duas rodadas entrou em `main` pela PR #96 (`39ea92bb`) com o nome que tinha.
 
 ## Achados
 
@@ -80,7 +79,7 @@ gravação, e o validador não executa nada vindo do arquivo além das regex do 
 
 ## Decisões em aberto
 
-1. **Nome da branch** (acima). Recomendação: `git branch -m feat/passive-income-systems` antes do primeiro commit.
+1. **Nome da branch.** Obsoleta: o código entrou em `main` pela PR #96, e a rodada 3 roda em `feat/app-layout-single-domain`.
 2. **`monetization.models`/`plans` que não são array viram `[]` ao abrir.** A alternativa seria manter o valor
    para o validador recusar, mas aí o formulário quebra antes de a pessoa conseguir corrigir. Segui o padrão
    que `roles`, `entities` e `screens` já usavam. Recomendação: manter.
@@ -140,7 +139,9 @@ Nada disso exercita o DOM: o `app.js` continua sem teste automatizado, e a corre
 5. Ao chegar por Tab ao Preço depois da reconstrução, o texto do campo não fica selecionado como num Tab comum,
    porque o `focus()` é programático. Registrar se isso atrapalha a digitação.
 
-## Plano de commits
+## Plano de commits (rodadas 1 e 2)
+
+Executado na PR #96 (`39ea92bb`), num commit só. Fica aqui como registro.
 
 Antes do primeiro: `git diff --cached --stat` vazio. Os arquivos de `specs/` são outro assunto e vão num
 commit `docs(specs)` próprio, fora desta lista.
@@ -165,5 +166,115 @@ commit `docs(specs)` próprio, fora desta lista.
    - `docs/features/kickoff-market-fields/`
 
 Título de PR sugerido: `feat: kickoff market and monetization fields with a versioned schema`.
+
+
+## Rodada 3: preço concatenado com o zero inicial
+
+O `/test` da rodada 2 aprovou os quatro cenários de foco e reprovou um quinto (`test/report.md`, "Preço concatena
+com o zero inicial depois de renomear o plano"). Num plano novo, digitar "Basic" no Nome, apertar Tab e digitar
+`19` deixava `190` no campo e gravava `unitAmount: 19000` (R$ 190,00).
+
+**Causa.** Num Tab comum o navegador seleciona o conteúdo do campo de destino, e o que a pessoa digita substitui o
+valor. O `change` do nome reconstrói o formulário, e o `focus()` que `rerenderKeepingFocus` chama no campo novo
+não traz essa seleção: o cursor fica no início, antes do `0`. O mesmo acontecia com o cursor de um campo de texto
+reconstruído (Enter no nome de uma entidade, por exemplo), que voltava para o início em vez de ficar onde estava.
+
+**Correção.** Copiar a seleção do campo focado antes da reconstrução e aplicá-la no campo novo.
+
+- `scripts/kickoff/documents.mjs:74`: `caretToRestore(field, cameFromAnotherField)`, função pura. Campo com
+  `selectionStart` numérico (input de texto, textarea) devolve `{ start, end, direction }`. O input `number` não
+  expõe a seleção (`selectionStart` é `null`), então ele recebe `"all"` quando o foco veio de outro campo, que é o
+  que o Tab faz, e `null` quando ele mesmo disparou o `change`. Select, checkbox e foco no `<body>` devolvem
+  `null`.
+- `scripts/kickoff/public/app.js:1298`: `rerenderKeepingFocus(changed)` recebe o `event.target` do `change`, lê
+  `caretToRestore(focused, focused !== changed)` antes de `renderForm()` e, depois do `focus()`, chama `select()`
+  ou `setSelectionRange(...)`.
+
+A pessoa que está digitando no próprio campo que disparou a reconstrução (Enter num nome) mantém o cursor onde
+estava, porque o ramo de texto copia a posição exata e não seleciona nada. O ramo `"all"` só vale para o input
+`number`, e o único que existe é o preço, que não dispara reconstrução. Os cenários 1 a 4 da rodada 2 dependem só
+do `focusSelector`, que não mudou.
+
+A helper ficou em `documents.mjs` porque é o módulo que o servidor já entrega ao navegador e que o
+`node --test` importa. Pôr um arquivo novo em `public/` exigiria outra entrada em `STATIC_FILES` e não teria
+teste.
+
+### Achados
+
+| Sev. | Arquivo:linha | Problema | Ação |
+|------|---------------|----------|------|
+| 🔴 | `scripts/kickoff/public/app.js:1298` | O foco devolvido depois da reconstrução não restaura a seleção. Nome, Tab e `19` no preço de um plano novo grava R$ 190,00. | Corrigido com `caretToRestore` + `select()`/`setSelectionRange`. |
+| 🟡 | `scripts/kickoff/public/app.js:1298` | Campo de texto reconstruído perdia a posição do cursor, que voltava ao início. Já acontecia antes do diff da feature. | Corrigido pela mesma mudança (ramo de texto). |
+| 🟢 | `scripts/kickoff/public/app.js:1298` | Clicar no preço logo depois de editar o nome agora seleciona o valor inteiro, em vez de pôr o cursor no ponto do clique. O input `number` não deixa ler onde o clique caiu. | Sem correção. Num campo de preço, substituir o valor é mais seguro que concatenar. Fica para o `/test` medir. |
+| ✅ | `scripts/kickoff/public/app.js:1283` | `focusSelector` da rodada 2 sem mudança. | |
+
+### Teste
+
+`scripts/kickoff/__tests__/documents.test.mjs`, bloco `caretToRestore`, cinco casos: número vindo de outro
+campo seleciona tudo; número que disparou o `change` fica como está; texto em digitação mantém o cursor; seleção
+inteira de um Tab em textarea é copiada; select, checkbox e foco vazio não fazem nada.
+
+Conferi que o teste prende o contrato: com o ramo `"all"` trocado por `return null`, o caso "selects a number
+field reached from another field, as Tab does" falha. Com a versão final, passa. A fiação no DOM (`select()`,
+`setSelectionRange` e a ordem em relação ao `renderForm()`) continua sem teste automatizado; o `app.js` só roda no
+navegador.
+
+### Gates da rodada 3
+
+| Gate | Resultado |
+|------|-----------|
+| `pnpm kickoff:test` | 44 testes, 44 passam (39 anteriores + 5 novos) |
+| `pnpm check` | 1512 arquivos, sem erro, nenhuma correção aplicada |
+| `node --check scripts/kickoff/public/app.js` | ok |
+| Typecheck, paridade de i18n | não se aplicam: JavaScript fora dos workspaces, sem tocar `@repo/internationalization` |
+
+### 👁 Verificar no `/test`
+
+1. **O repro do relatório**: `KICKOFF_PRODUCT_DIR=<tmp> pnpm kickoff`, etapa "Mercado e preço", "+ Plano",
+   digitar "Basic" no Nome, Tab, digitar `19`. O campo tem de mostrar `19` e o rascunho gravar `unitAmount: 1900`.
+2. **Controle sem reconstrução**: clicar no Nome sem alterar, Tab, digitar `7`. Continua `7`.
+3. **Regressão dos cenários 1 a 4 da rodada 2**: foco no preço, em "O que libera", no select de moeda e no
+   checkbox seguinte do idioma, e foco em `entities.0.role`/`screens.0.route` depois de renomear.
+4. **Mudança visível no cenário 4**: renomear uma entidade e apertar Tab para um Papel já preenchido agora deixa o
+   texto do Papel selecionado, como num Tab comum, e o que se digita substitui o valor. Antes o texto entrava na
+   frente do conteúdo. Confirmar que é isso.
+5. **Cursor no meio da digitação**: no nome de uma entidade, pôr o cursor no meio do texto e apertar Enter. O
+   formulário reconstrói e o cursor tem de ficar no mesmo ponto.
+6. **Clique no preço depois de editar o nome**: o valor fica todo selecionado (achado 🟢). Registrar se isso
+   atrapalha.
+7. **"O que libera" com conteúdo**: editar o nome e clicar no meio do texto de "O que libera". O cursor tem de
+   ficar onde o clique caiu, sem selecionar tudo. A reconstrução roda entre o `mousedown` e o `mouseup`, então
+   vale medir.
+
+### Lacunas de teste
+
+| Lacuna | Veredito |
+|--------|----------|
+| `public/app.js` sem teste automatizado | Continua aberta para a fiação no DOM. A decisão de seleção agora tem teste unitário (`caretToRestore`). |
+| `pnpm kickoff:test` fora do CI | Fora de escopo, por decisão da spec. |
+
+### Decisões em aberto
+
+1. **Escopo do commit.** `scripts/kickoff` não é app, pacote nem tooling de IA, e o histórico da pasta não usa
+   escopo (`39ea92bb`, `48c4995c`, `b7f9124a`). Recomendação: `fix:` sem escopo, seguindo esse precedente.
+   `fix(claude)` não serve: a pasta é ferramenta de produto, não configuração de agent.
+
+### Plano de commits (rodada 3)
+
+Antes do primeiro: `git diff --cached --stat` vazio. As mudanças de `specs/` que já estão no working tree
+(`BACKLOG.md`, `reference/AUDIT.md` e quatro arquivos em `specs/features/`) são da auditoria de 2026-12-17 e não
+entram nos commits abaixo, a não ser no que o `/spec --close` mover.
+
+1. `fix: keep the field selection when the kickoff form is rebuilt`
+   - `scripts/kickoff/documents.mjs`
+   - `scripts/kickoff/public/app.js`
+   - `scripts/kickoff/__tests__/documents.test.mjs`
+2. `docs(specs): close kickoff-market-fields`, gerado pelo `/spec --close` depois de o `/test` aprovar. Arquivos
+   esperados: `specs/features/kickoff-market-fields.md` movido para `docs/features/kickoff-market-fields/spec.md`,
+   `specs/BACKLOG.md` e `specs/reference/AUDIT.md`.
+3. `docs(features): kickoff-market-fields`
+   - `docs/features/kickoff-market-fields/`
+
+Título de PR sugerido: `fix: keep the field selection when the kickoff form is rebuilt`.
 
 Commits realizados: _(preenchido pelo orquestrador)_

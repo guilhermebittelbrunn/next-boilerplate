@@ -65,6 +65,22 @@ export type SessionAuthority = {
     end: (credential: string) => Promise<void>;
 };
 
+/** Who holds the session cookie, for a page that does not load the Firebase client. */
+export type SessionSummary = {
+    displayName: string | null;
+    email: string | null;
+    avatarUrl: string | null;
+    kind: "admin" | "common";
+};
+
+/** `null` means no usable session: no account behind the cookie, or the API did not answer. */
+export type SessionSummaryReader = {
+    read: (
+        credential: string,
+        userAgent: string | null
+    ) => Promise<SessionSummary | null>;
+};
+
 export type SignInDTO = {
     email: string;
     password: string;

@@ -20,6 +20,7 @@ import {
 import {
     Sidebar,
     SidebarContent,
+    SidebarFooter,
     SidebarGroup,
     SidebarGroupLabel,
     SidebarHeader,
@@ -49,6 +50,7 @@ const ACTIVE_ITEM_CLASS =
 type GlobalSidebarProperties = {
     readonly children: ReactNode;
     readonly routes: NavItem[];
+    readonly footer?: ReactNode;
 };
 
 type NavMainLeaf = {
@@ -190,6 +192,7 @@ function NavBranch({
 export const GlobalSidebar = ({
     children,
     routes,
+    footer,
 }: GlobalSidebarProperties) => {
     const sidebar = useSidebar();
     const { dictionary } = getDictionary();
@@ -275,6 +278,7 @@ export const GlobalSidebar = ({
                         </SidebarMenu>
                     </SidebarGroup>
                 </SidebarContent>
+                {footer ? <SidebarFooter>{footer}</SidebarFooter> : null}
             </Sidebar>
             <SidebarInset className="border-none">{children}</SidebarInset>
         </>

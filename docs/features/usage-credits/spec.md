@@ -21,8 +21,8 @@ updated: 2026-12-17
 >   exemplo), recusando com um código próprio quando o saldo não cobre.
 > - **Por quê:** produto com custo por uso não fecha a conta com assinatura de preço fixo, e hoje o core só sabe vender
 >   acesso (assinatura ou compra vitalícia), não consumo.
-> - **Status:** `done` (fechada na branch em 2026-12-17, aguardando merge) · valor médio · esforço G · produto
-> - **Próximo passo:** nenhum; o `/spec --sync` confirma o merge e o CI
+> - **Status:** `done` (fechada na branch em 2026-12-17; em `main` pela PR #96, `39ea92b`) · valor médio · esforço G · produto
+> - **Próximo passo:** nenhum. O `/spec --sync` de 2026-12-17 confirmou o merge e o CI verde nos seis jobs
 
 ## Problema
 
@@ -187,4 +187,4 @@ Nenhum evento novo de webhook nem regra nova do Firestore.
 não precisa mudar nada. Fork que monta o objeto à mão (mock de teste, mapper próprio) falha no `typecheck` até
 acrescentar `credits: null`. Está registrado no `CHANGELOG.md`.
 
-**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** pendente de merge.
+**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** #96, mergeada em 2026-12-17 como `39ea92b`, CI verde nos seis jobs no SHA de merge (`gh run 50060554069`).

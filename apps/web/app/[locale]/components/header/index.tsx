@@ -24,11 +24,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { env } from "@/env";
+import { ZoneLink } from "@/shared/components/ZoneLink";
+import { resolveSessionLinks } from "@/shared/lib/landingSession";
 import { MAIN_CONTENT_ID, pageContainer } from "@/shared/lib/layout";
 import { isPrelaunchMode, waitlistHref } from "@/shared/lib/prelaunch";
 import { resolveSignUpHref } from "@/shared/lib/pricingCta";
 import { WEB_PATHS } from "../../paths";
 import { LanguageSwitcher } from "./language-switcher";
+import { SessionSlot } from "./sessionSlot";
+import { useLandingSession } from "./useLandingSession";
 
 // The docs link adds a fourth item to the bar; with the sign-in buttons and the
 // longest translations it only fits from 1280 px.
@@ -61,6 +65,22 @@ export const Header = () => {
     const primaryHref = prelaunch
         ? waitlistHref(locale)
         : resolveSignUpHref({ appUrl: env.NEXT_PUBLIC_APP_URL, locale });
+
+    const session = useLandingSession();
+    const sessionLinks =
+        session.state.status === "signed-in"
+            ? resolveSessionLinks({
+                  kind: session.state.summary.kind,
+                  locale,
+                  appUrl: env.NEXT_PUBLIC_APP_URL,
+              })
+            : null;
+    const mobileSessionLink = sessionLinks
+        ? sessionLinks.area && {
+              href: sessionLinks.area.href,
+              label: headerCopy.session[sessionLinks.area.label],
+          }
+        : { href: `/${locale}/sign-in`, label: headerCopy.signIn };
 
     const docsUrl = env.NEXT_PUBLIC_DOCS_URL;
     const fullBar = FULL_BAR_FROM[docsUrl ? "xl" : "lg"];
@@ -216,30 +236,36 @@ export const Header = () => {
                         <LanguageSwitcher label="xl" />
                         <ModeToggle />
                     </div>
-                    <div className="flex flex-row items-center gap-2">
-                        <Link
-                            className={cn(
-                                buttonVariants({
-                                    variant: "ghost",
-                                    size: "sm",
-                                }),
-                                "hidden md:inline-flex"
-                            )}
-                            href={`/${locale}/sign-in`}
-                        >
-                            {headerCopy.signIn}
-                        </Link>
-                        <Link
-                            className={buttonVariants({
-                                size: "sm",
-                            })}
-                            href={primaryHref}
-                        >
-                            {prelaunch
-                                ? headerCopy.joinWaitlist
-                                : headerCopy.signUp}
-                        </Link>
-                    </div>
+                    <SessionSlot
+                        guest={
+                            <>
+                                <ZoneLink
+                                    className={cn(
+                                        buttonVariants({
+                                            variant: "ghost",
+                                            size: "sm",
+                                        }),
+                                        "hidden md:inline-flex"
+                                    )}
+                                    href={`/${locale}/sign-in`}
+                                >
+                                    {headerCopy.signIn}
+                                </ZoneLink>
+                                <ZoneLink
+                                    className={buttonVariants({
+                                        size: "sm",
+                                    })}
+                                    href={primaryHref}
+                                >
+                                    {prelaunch
+                                        ? headerCopy.joinWaitlist
+                                        : headerCopy.signUp}
+                                </ZoneLink>
+                            </>
+                        }
+                        links={sessionLinks}
+                        session={session}
+                    />
                 </div>
 
                 <div
@@ -291,20 +317,22 @@ export const Header = () => {
                                         {item.title}
                                     </Link>
                                 ))}
-                                <Link
-                                    className={cn(
-                                        buttonVariants({
-                                            variant: "outline",
-                                        }),
-                                        "mt-3 md:hidden"
-                                    )}
-                                    href={`/${locale}/sign-in`}
-                                    onClick={followPanelLink(
-                                        `/${locale}/sign-in`
-                                    )}
-                                >
-                                    {headerCopy.signIn}
-                                </Link>
+                                {mobileSessionLink ? (
+                                    <ZoneLink
+                                        className={cn(
+                                            buttonVariants({
+                                                variant: "outline",
+                                            }),
+                                            "mt-3 md:hidden"
+                                        )}
+                                        href={mobileSessionLink.href}
+                                        onClick={followPanelLink(
+                                            mobileSessionLink.href
+                                        )}
+                                    >
+                                        {mobileSessionLink.label}
+                                    </ZoneLink>
+                                ) : null}
                                 <div className="mt-3 flex items-center gap-1 md:hidden">
                                     <LanguageSwitcher />
                                     <ModeToggle />

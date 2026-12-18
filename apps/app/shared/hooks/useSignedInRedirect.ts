@@ -6,6 +6,7 @@ import { getDictionary } from "@repo/internationalization/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { configuredApiUrl } from "@/shared/lib/apiUrl";
+import { commonHomePath } from "@/shared/lib/localePath";
 import { resolveAppPostLoginPath } from "@/shared/lib/postLoginNavigation";
 import {
     goToSecondFactor,
@@ -89,7 +90,7 @@ export function useSignedInRedirect(): void {
             const path = await resolveAppPostLoginPath({
                 idToken: session.token,
                 locale,
-                fallbackPath: `/${locale}`,
+                fallbackPath: commonHomePath(locale),
             });
             if (!cancelled) {
                 window.location.replace(path);

@@ -15,6 +15,15 @@ export const headerTranslations = {
         orContinueWith: "Ou continue com",
         noAccount: "Não tem uma conta? ",
         menu: "Menu",
+        session: {
+            menuLabel: "Abrir menu da conta",
+            goToPanel: "Ir para o painel",
+            myArea: "Minha área",
+            adminArea: "Área admin",
+            accountSettings: "Configurações da conta",
+            signOut: "Sair",
+            signOutFailed: "Não foi possível sair. Tente de novo.",
+        },
     },
     en: {
         home: "Home",
@@ -32,6 +41,15 @@ export const headerTranslations = {
         orContinueWith: "Or continue with",
         noAccount: "Don't have an account? ",
         menu: "Menu",
+        session: {
+            menuLabel: "Open account menu",
+            goToPanel: "Go to dashboard",
+            myArea: "My area",
+            adminArea: "Admin area",
+            accountSettings: "Account settings",
+            signOut: "Sign out",
+            signOutFailed: "Could not sign out. Try again.",
+        },
     },
     es: {
         home: "Inicio",
@@ -49,5 +67,14 @@ export const headerTranslations = {
         orContinueWith: "O continuar con",
         noAccount: "No tienes una cuenta? ",
         menu: "Menú",
+        session: {
+            menuLabel: "Abrir menú de la cuenta",
+            goToPanel: "Ir al panel",
+            myArea: "Mi área",
+            adminArea: "Área de administración",
+            accountSettings: "Configuración de la cuenta",
+            signOut: "Salir",
+            signOutFailed: "No se pudo salir. Inténtalo de nuevo.",
+        },
     },
 };

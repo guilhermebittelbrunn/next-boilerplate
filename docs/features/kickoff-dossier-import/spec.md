@@ -21,9 +21,9 @@ updated: 2026-12-17
 >   specs; o `estrategista-produto` lê a pesquisa e os números ao escrever as specs de landing, SEO, preços e marca.
 > - **Por quê:** hoje o `/kickoff` só lê o `kickoff.json` e os quatro `.md` gerados; a pesquisa de mercado, os números
 >   e o veredito feitos antes do fork ficam no disco sem ninguém ler.
-> - **Status:** `done` (fechada na branch em 2026-12-17, aguardando merge) · valor médio · esforço M · dx
-> - **Próximo passo:** fechar `kickoff-market-fields`, da qual esta depende, na mesma PR; o `/spec --sync` confirma
->   o merge e o CI
+> - **Status:** `done` (fechada na branch em 2026-12-17; em `main` pela PR #96, `39ea92b`) · valor médio · esforço M · dx
+> - **Próximo passo:** nenhum nesta spec. A `kickoff-market-fields`, da qual esta depende, entrou na mesma PR com o
+>   código inteiro, mas não fechou: o `/test` dela segue bloqueado por um defeito no formulário
 
 ## Problema
 
@@ -117,7 +117,7 @@ Tomadas pelo usuário na triagem de 2026-12-04.
 - **`founder/` é versionado no fork.** O passo de importação tira a pasta do `.gitignore` só no fork, com o aviso de que
   o repositório precisa ser privado quando houver números do negócio. O core continua ignorando a pasta.
 - **`founder/` fica na raiz**, onde as skills `founder-*` gravam, para não reescrever as skills.
-- **O formato que o dossiê segue é o JSON Schema** definido em [`kickoff-market-fields`](../../../specs/features/kickoff-market-fields.md).
+- **O formato que o dossiê segue é o JSON Schema** definido em [`kickoff-market-fields`](../kickoff-market-fields/spec.md).
 
 ## Conferência da entrega
 
@@ -144,7 +144,7 @@ dependem de o `estrategista-produto` gerar specs num `/kickoff --specs` real, o 
 
 Detalhe em [`test/criterios-aceite.md`](test/criterios-aceite.md) e [`test/report.md`](test/report.md).
 
-**Dependência.** Esta spec depende de [`kickoff-market-fields`](../../../specs/features/kickoff-market-fields.md), que
+**Dependência.** Esta spec depende de [`kickoff-market-fields`](../kickoff-market-fields/spec.md), que
 está implementada no working tree da mesma branch, mas não foi fechada: o `/test` dela parou num defeito de foco no
 formulário (`scripts/kickoff/public/app.js`), no limite de rodadas do `/cycle`. As duas vão na mesma PR. A
 `kickoff-dossier-import` só funciona sobre o `kickoff.json` versão 2 (`scripts/kickoff/kickoff.schema.json`), que é
@@ -158,4 +158,4 @@ detecção do dossiê também com `--refine` e `--specs`.
 
 **Pendências de infra:** nenhuma.
 
-**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** pendente de merge.
+**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** #96, mergeada em 2026-12-17 como `39ea92b`, CI verde nos seis jobs no SHA de merge (`gh run 50060554069`).

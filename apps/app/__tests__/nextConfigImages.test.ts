@@ -57,3 +57,49 @@ describe("app image optimizer hosts", () => {
         expect(images?.domains).toBeUndefined();
     });
 });
+
+describe("app as a zone of the single layout", () => {
+    async function loadConfig(layout: string | undefined, webUrl?: string) {
+        vi.stubEnv("NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET", "");
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", layout);
+        vi.stubEnv("NEXT_PUBLIC_WEB_URL", webUrl);
+        vi.resetModules();
+        return (await import("@/next.config")).default;
+    }
+
+    it("asks for its build files under /app-static, skips the optimizer and trusts the public host for Server Actions", async () => {
+        const nextConfig = await loadConfig("single", "https://example.com");
+
+        expect(nextConfig.assetPrefix).toBe("/app-static");
+        expect(nextConfig.images?.unoptimized).toBe(true);
+        expect(nextConfig.images?.remotePatterns).toEqual([
+            GOOGLE_AVATAR_PATTERN,
+        ]);
+        expect(nextConfig.experimental?.serverActions?.allowedOrigins).toEqual([
+            "example.com",
+        ]);
+    });
+
+    it("trusts no extra origin when the public URL is empty", async () => {
+        const nextConfig = await loadConfig("single", "");
+
+        expect(nextConfig.experimental?.serverActions?.allowedOrigins).toEqual(
+            []
+        );
+    });
+
+    it.each([
+        ["absent", undefined],
+        ["empty", ""],
+        ["split", "split"],
+    ])("keeps today's config when the layout is %s", async (_label, layout) => {
+        const nextConfig = await loadConfig(layout, "https://example.com");
+
+        expect(nextConfig.assetPrefix).toBeUndefined();
+        expect(nextConfig.images?.unoptimized).toBeUndefined();
+        expect(nextConfig.experimental?.serverActions).toBeUndefined();
+        expect(nextConfig.images?.remotePatterns).toEqual([
+            GOOGLE_AVATAR_PATTERN,
+        ]);
+    });
+});

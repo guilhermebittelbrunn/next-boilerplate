@@ -14,7 +14,7 @@ import {
     type PlanPriceCopy,
 } from "@repo/shared/utils/helpers/formatPlanPrice";
 import { ArrowRight, Check } from "lucide-react";
-import Link from "next/link";
+import { ZoneLink } from "@/shared/components/ZoneLink";
 
 type PlanCardProps = {
     plan: PlanDTO;
@@ -69,13 +69,13 @@ export function PlanCard({
                 ) : null}
             </CardContent>
             <CardFooter>
-                <Link
+                <ZoneLink
                     className={cn(buttonVariants({ size: "lg" }), "w-full")}
                     href={ctaHref}
                 >
                     {ctaLabel} <span className="sr-only">{plan.name}</span>
                     <ArrowRight aria-hidden />
-                </Link>
+                </ZoneLink>
             </CardFooter>
         </Card>
     );

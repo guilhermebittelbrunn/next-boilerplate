@@ -5,6 +5,7 @@ import type { Locale } from "@repo/internationalization/utils";
 import { ArrowRight, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { env } from "@/env";
+import { ZoneLink } from "@/shared/components/ZoneLink";
 import { pageContainer } from "@/shared/lib/layout";
 import { isPrelaunchMode } from "@/shared/lib/prelaunch";
 import { resolveSignUpHref } from "@/shared/lib/pricingCta";
@@ -38,7 +39,7 @@ export const Hero = async ({ locale }: { readonly locale: Locale }) => {
                         <WaitlistForm source="home" />
                     ) : (
                         <div className="flex flex-wrap items-center gap-3">
-                            <Link
+                            <ZoneLink
                                 className={buttonVariants({ size: "lg" })}
                                 href={resolveSignUpHref({
                                     appUrl: env.NEXT_PUBLIC_APP_URL,
@@ -47,7 +48,7 @@ export const Hero = async ({ locale }: { readonly locale: Locale }) => {
                             >
                                 {ctaCopy.secondaryCta}
                                 <ArrowRight aria-hidden="true" />
-                            </Link>
+                            </ZoneLink>
                             <Link
                                 className={buttonVariants({
                                     size: "lg",

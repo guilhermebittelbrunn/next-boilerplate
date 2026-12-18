@@ -22,7 +22,7 @@ updated: 2026-12-03
 > - **Por quê:** todo fork nasce com estas telas. Um defeito de acessibilidade ou um tique visual no design system
 >   se repete em cada produto, e ninguém olhou o conjunto desde que o contrato de `docs/DESIGN.md` foi escrito.
 > - **Status:** `done` em 2026-12-03 · valor alto · esforço G · produto
-> - **Próximo passo:** nenhum nesta spec; a PR está pendente de merge. Os achados baixos estão nas tarefas diretas do
+> - **Próximo passo:** nenhum nesta spec; entrou em `main` pela PR #90 (`5413b27`). Os achados baixos estão nas tarefas diretas do
 >   `specs/BACKLOG.md`, e o dicionário por idioma no cliente espera uma spec própria. O plano (128 achados, corte B
 >   em 18 lotes) está em [`analyze/plan.md`](analyze/plan.md).
 
@@ -179,4 +179,5 @@ nesta feature, em vez de virar tarefa (decisão 7 do plano).
 entraram como tarefas diretas no `specs/BACKLOG.md`. O dicionário por idioma no cliente (§7.3) entrou como spec a
 escrever.
 
-Branch: `fix/ui-ux-design-review`. PR: pendente de merge.
+Branch: `fix/ui-ux-design-review`. PR: #90, mergeada em 2026-12-04 como `5413b27`, CI verde nos seis jobs no SHA de
+merge (`gh run 47345906818`).

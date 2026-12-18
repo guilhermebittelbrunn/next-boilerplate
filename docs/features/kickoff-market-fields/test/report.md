@@ -3,10 +3,13 @@
 Rodada do `/cycle`, em 2026-12-16. Branch: `guilhermebittelbrunn/spec-passive-income-systems` (não protegida;
 o nome fora do padrão já está como pendência no `review/review.md`). Não criei branch nem commitei.
 
-**Resultado da rodada 2: continua bloqueado, por outro defeito.** A correção do foco funciona: os quatro
-cenários de foco passaram. Mas o foco devolvido por código não seleciona o conteúdo do campo, e num plano novo o
-`0` inicial do preço vira sufixo do que a pessoa digita: `19` grava R$ 190,00. Detalhes na seção "Rodada 2", no
-fim. A rodada 1 está registrada logo abaixo, como foi medida.
+**Resultado da rodada 3: aprovado.** Nome "Basic", Tab e `19` grava `unitAmount: 1900` no rascunho e no disco,
+e os cenários de foco da rodada 2 continuam passando. Uma afirmação da revisão caiu sem virar defeito: o Tab para
+a textarea do Papel não seleciona o texto, mas faz o mesmo que o Tab nativo. O clique no preço logo depois de
+renomear o plano seleciona o valor inteiro, o que ficou como sugestão. Detalhes na seção "Rodada 3", no fim.
+
+A rodada 2 tinha ficado bloqueada com `19` gravando R$ 190,00, e a rodada 1 com o foco perdido. As duas estão
+registradas abaixo, como foram medidas.
 
 ## Cobertura
 
@@ -262,3 +265,115 @@ para o `/review`.
 
 Subi o servidor do kickoff na 3010 e matei pelo PID no fim; `lsof -ti tcp:3010` saiu vazio. Sessão do
 `agent-browser` fechada. Nada gravado em `docs/product/`, nenhuma conta criada.
+
+## Rodada 3
+
+Rodada do `/cycle` em 2026-12-17, branch `feat/app-layout-single-domain` (não protegida). Não criei branch nem
+commitei. O revisor acrescentou `caretToRestore` em `scripts/kickoff/documents.mjs` e passou a copiar a seleção
+do campo focado antes de `renderForm()` em `rerenderKeepingFocus` (`scripts/kickoff/public/app.js`). O commit da
+rodada 3 ainda não existe: o `review` está `in-progress` no `STATE.md`, aguardando aprovação do plano de commits.
+
+### Gates
+
+| Comando | Resultado |
+|---------|-----------|
+| `pnpm kickoff:test` | 44 testes, 44 passam, 0 falham (11 suítes). Bate com o número do `review.md` |
+| `pnpm check` | 1512 arquivos, sem erro, nenhuma correção aplicada. Bate com o `review.md` |
+
+Não criei teste. O bloco `caretToRestore` do `documents.test.mjs` já cobre a decisão de seleção (os cinco casos
+que o `review.md` descreve), e a fiação no DOM só roda no navegador, então ela foi medida na passada abaixo. O
+`pnpm test` da raiz não rodou: o diff fica em `scripts/kickoff`, que nenhum workspace importa.
+
+### Como medi
+
+Servidor do kickoff na 3010 (porta livre) com `KICKOFF_PRODUCT_DIR` apontando para um diretório temporário da
+sessão, fora do repo. Sessão isolada do `agent-browser`, viewport 1280×900, digitação com teclas reais
+(`keyboard type`, `press Tab`/`Enter`) e cliques com `mouse down`/`mouse up` em coordenadas. Para provar que a
+reconstrução aconteceu, marquei o elemento antes da ação (`__marker`) e conferi depois que o elemento focado era
+outro. O valor gravado foi lido do rascunho em `localStorage` (`kickoff:draft`) e, no fim, do `kickoff.json`
+salvo no diretório temporário.
+
+### Verificar no `/test` (lista da rodada 3 do `review.md`)
+
+| # | Item | Medido | Veredito |
+|---|------|--------|----------|
+| 1 | Repro: "+ Plano", "Basic" no Nome, Tab, `19` | Depois do Tab o foco fica em `monetization.plans.0.unitAmount`, com `0` no campo. Digitado `19`, o campo mostra `19` e o rascunho grava `{"name":"Basic","unitAmount":1900}`. Num segundo plano, "Pro", Tab e `49.9` deram `4990`, com o elemento do preço trocado pela reconstrução. Num terceiro, "Basic", Tab, `19` e Cmd+S: status "Salvo às 20:57: 5 arquivos" e o `kickoff.json` no disco com `"unitAmount":1900` | ✅ confirmado |
+| 2 | Controle: clicar no Nome sem alterar, Tab, `7` | Sem reconstrução (o preço continua o mesmo elemento), o campo fica com `7` e o rascunho com `unitAmount: 700` | ✅ confirmado |
+| 3 | Regressão dos cenários 1 a 4 da rodada 2 | Ver a tabela seguinte. Os quatro passam | ✅ confirmado |
+| 4 | Tab para um Papel preenchido depois de renomear a entidade deixa o texto selecionado | Derrubado para a entidade, sem defeito. O Papel (`entities.0.role`) é uma textarea, e o Chrome não seleciona o conteúdo de textarea no Tab. Medi o controle e a reconstrução na mesma textarea: sem renomear, o Tab deixou o cursor em 0..0 numa textarea ainda não focada e em 21..21 numa em que eu tinha digitado. Renomeando, deu exatamente o mesmo, 0..0 e 21..21. Digitar "Comprador" depois do Tab gravou `"CompradorQuem compra o servicoX"`, o mesmo que o Tab nativo faria. Na tela, a afirmação vale: a Rota (`screens.0.route`) é input de texto, o Tab nativo seleciona 0..7 e, depois de renomear a tela, a seleção continua 0..7; digitar `/semana` substituiu `/agenda` | ✅ comportamento igual ao Tab nativo; a afirmação sobre a entidade foi derrubada |
+| 5 | Enter no meio do nome de uma entidade mantém o cursor | Cursor na posição 3 de "Cliente VIP2", digitado `X` (cursor em 4), Enter. O formulário reconstruiu (elemento novo) e o cursor ficou em 4..4. Digitado `Y`, o valor virou "CliXYente VIP2" | ✅ confirmado |
+| 6 | Clique no preço depois de editar o nome seleciona o valor inteiro | Confirmado. Com o preço em `1234`, o controle sem renomear põe o cursor onde o clique cai: clique perto do início e `5` deu `15234`; clique no fim e `5` deu `12345`. Depois de acrescentar uma letra ao nome, o mesmo clique, no início ou no fim, seleciona `1234` inteiro (a seleção aparece destacada no campo) e `5` grava `unitAmount: 500` | 🟢 sugestão, não bloqueia (abaixo) |
+| 7 | Clique no meio de "O que libera" depois de editar o nome | Textarea com três linhas. Controle sem renomear: clique no meio da segunda linha deixou o cursor em 33..33. Depois de renomear o plano para "Basic Plus", o mesmo clique deixou o cursor em 33..33 no elemento novo, e `X` entrou em "Relatórios mXensais por cliente". Também arrastei para selecionar (mouse down, move, up) com e sem renomear: a seleção deu 25..48 nos dois casos | ✅ confirmado |
+
+### Regressão dos cenários da rodada 2
+
+| Cenário | Medido | Status |
+|---------|--------|--------|
+| 1. Foco no preço depois de renomear o plano | Item 1 acima: foco em `monetization.plans.0.unitAmount` | ✅ |
+| 2. Renomear e clicar em "O que libera" | Item 7 acima: foco na textarea `monetization.plans.0.includes`, digitação entrou no ponto do clique e foi para o disco (`includes` com as três linhas) | ✅ |
+| 3a. Trocar a moeda e apertar Tab | Select focado, `EUR` escolhido com `input` e `change` (como na rodada 2). O select foi reconstruído e continuou focado com `EUR`; o Tab foi para o select de Cobrança (`monetization.plans.0.interval`). O preço passou a `data-currency="EUR"` | ✅ |
+| 3b. Marcar "Inglês" e apertar Tab | Checkbox `en` focado e marcado com Espaço. Reconstruído, o foco ficou no `en` marcado; o Tab foi para o `es`. Rascunho com `launchLocales: ["pt-br","en"]` | ✅ |
+| 4. Renomear entidade e tela, Tab | Entidade: foco em `entities.0.role`. Tela: foco em `screens.0.route`. Item 4 acima | ✅ |
+
+### 🟢 Sugestão: clique no preço depois de renomear seleciona tudo
+
+Quem renomeia um plano e clica no preço para corrigir um dígito perde o ponto do clique: o valor inteiro fica
+selecionado e o primeiro dígito digitado substitui tudo. Medido: `1234` com clique no fim e `5` digitado grava
+R$ 5,00, quando sem renomear gravaria R$ 12.345,00.
+
+Não classifiquei como defeito por três motivos medidos ou lidos no código. A seleção aparece destacada no campo
+antes de a pessoa digitar. O valor errado aparece no campo e na pré-visualização. E o caminho comum (plano novo,
+preço `0`) fica melhor com a seleção, porque substituir o `0` é o que a pessoa quer. O cenário que sai prejudicado
+exige renomear e, em seguida, editar um preço já preenchido pelo meio, sem passar por outro campo.
+
+Se quiserem resolver, o `click` traz a posição do ponteiro: dá para guardar que o foco chegou por mouse (um
+`pointerdown` anterior ao `change`) e não chamar `select()` nesse caso. Isso cabe ao `/review` decidir.
+
+### Outra observação
+
+O servidor imprime "salva em docs/product/" mesmo com `KICKOFF_PRODUCT_DIR` definido (`server.mjs:296` usa a
+constante, não o diretório resolvido). Os arquivos foram para o diretório temporário, como o código manda; só a
+mensagem está errada. Fora do diff desta rodada.
+
+### Critérios de aceite
+
+| Critério | Status | Meio |
+|----------|--------|------|
+| Etapa "Mercado e preço" coleta e salva os campos novos | ✅ | e2e + disco (rodada 1, mais o plano "Basic" salvo nesta rodada) |
+| Digitação contínua entre os campos de um plano | ✅ | e2e |
+| Preço digitado depois de renomear o plano substitui o valor do campo | ✅ | e2e + disco |
+| Cursor e seleção preservados quando o formulário se reconstrói | ✅ | e2e + unit (`caretToRestore`) |
+| Clique em "O que libera" depois de renomear põe o cursor no ponto do clique | ✅ | e2e |
+| Demais 13 critérios da rodada 1 | ✅ | sem mudança de código que os afete; medidos na rodada 1 |
+
+Placar dos critérios: 18 ✅, 0 ❌, 0 🔒. Placar da lista "Verificar no `/test`": 6 ✅ e 1 🟢 sugestão; o item 4
+teve a afirmação derrubada para a textarea, com o comportamento igual ao nativo.
+
+### Fora desta passada
+
+Tema claro e escuro, 390 px e o `impeccable audit` não rodaram de novo: a rodada 3 mexe só na seleção depois da
+reconstrução, sem CSS nem markup novo, e esses pontos foram medidos na rodada 1. Os três idiomas não se aplicam,
+porque o kickoff é só pt-br.
+
+### Lacunas
+
+| Lacuna | Veredito |
+|--------|----------|
+| `public/app.js` sem teste automatizado (handoff e review) | Continua aberta para a fiação no DOM. A decisão de seleção tem unitário, e a fiação foi medida aqui |
+| `pnpm kickoff:test` fora do CI | Fora de escopo, por decisão da spec |
+| Clique no preço depois de renomear (achado 🟢 da revisão) | Medida e registrada como sugestão |
+
+### Ambiente da rodada 3
+
+- Subi o servidor do kickoff na 3010 (estava livre) e matei pelo PID no fim. `lsof -ti tcp:3010` saiu vazio
+  depois.
+- Sessão `kmf3` do `agent-browser` fechada; `agent-browser session list` responde "No active sessions".
+- Não subi app, api, web nem emulador. O emulador de Firestore na 8080 é de outro processo e continuou de pé.
+- Screenshots em `test/e2e/` (`r3-01-basic-tab-19.png`, `r3-06-price-click-selected.png`,
+  `r3-07-includes-click.png`), descartados pelo `.gitignore`. A prova é o texto acima.
+
+### Estado de dev alterado
+
+Nenhum. O `kickoff.json` e os documentos gerados ficaram no diretório temporário da sessão. `docs/product/` não
+existia antes e continua sem existir; `git status --short docs/product` sai vazio. Nenhuma conta criada, nenhum
+dado em Firebase.

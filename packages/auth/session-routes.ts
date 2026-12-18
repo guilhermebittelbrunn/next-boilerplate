@@ -17,7 +17,11 @@ import {
     SESSION_ORIGIN_CLAIM,
     shouldRefreshSession,
 } from "./session";
-import { SECOND_FACTOR_REQUIRED_CODE, type SessionAuthority } from "./types";
+import {
+    SECOND_FACTOR_REQUIRED_CODE,
+    type SessionAuthority,
+    type SessionSummaryReader,
+} from "./types";
 
 const SESSION_REVOKED_CODE = "AUTH_SESSION_REVOKED";
 const ID_TOKEN_MAX_LENGTH = 4096;
@@ -194,6 +198,40 @@ export async function sessionDELETE(
     }
     await clearSessionCookie();
     return Response.json({ ok: true });
+}
+
+const PRIVATE_NO_STORE_HEADERS = {
+    "Cache-Control": "private, no-store",
+    Vary: "Cookie",
+} as const;
+
+/**
+ * GET /api/auth/session — who is signed in, for pages that do not load the Firebase
+ * client. A visitor gets 200 with `data: null`: a 401 would show up as a console error on
+ * every anonymous page view. The cookie is never cleared here, so an API outage cannot
+ * sign anyone out.
+ */
+export async function sessionSummaryGET(
+    request: Request,
+    reader: SessionSummaryReader
+): Promise<Response> {
+    if (!isSameOriginRequest(request)) {
+        return Response.json(
+            { error: { code: "AUTH_FORBIDDEN_ORIGIN" } },
+            {
+                status: HTTP_STATUS.FORBIDDEN,
+                headers: PRIVATE_NO_STORE_HEADERS,
+            }
+        );
+    }
+    const credential = await readSessionCookie();
+    const summary = credential
+        ? await reader.read(credential, request.headers.get("user-agent"))
+        : null;
+    return Response.json(
+        { data: summary },
+        { headers: PRIVATE_NO_STORE_HEADERS }
+    );
 }
 
 /**

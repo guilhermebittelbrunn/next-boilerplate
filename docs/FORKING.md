@@ -28,8 +28,8 @@ e-mails de verdade são renderizados e enviados pela `api`, inclusive o do formu
 
 ## Checklist resumido
 
-0. [Definir o produto](#0-kickoff-da-ideia-ao-backlog) com o `pnpm kickoff` e o `/kickoff`: da ideia às
-   telas e às specs do MVP.
+0. [Definir o produto](#0-kickoff-da-ideia-ao-backlog) com o `pnpm kickoff` e o `/kickoff`: da ideia ao
+   modo de uso, às telas e às specs do MVP.
 1. [Criar o repositório](#1-criar-o-repositório-do-produto) e limpar os resíduos do projeto de origem.
 2. [Rodar localmente](#2-rodar-localmente) com os emuladores.
 3. [Definir a identidade](#3-identidade-do-produto): marca, ícones, cores, textos e idioma padrão.
@@ -59,15 +59,16 @@ telas e a paleta aplicada nos temas claro e escuro. O Salvar (ou `⌘S`) grava e
 | Arquivo | Conteúdo |
 |---------|----------|
 | `kickoff.json` | A fonte de tudo. Os `.md` abaixo são regenerados a partir dele a cada salvamento |
-| `PRODUCT.md` | Ideia, público, mercado e monetização (países, idiomas, planos, palavras-chave, veredito), recursos do core ligados, papéis e regras de negócio |
+| `PRODUCT.md` | Como o produto roda (modo de uso, cobrança, endereços, deploys, variáveis e validação), ideia, público, mercado e monetização (países, idiomas, planos, palavras-chave, veredito), recursos do core ligados, papéis e regras de negócio |
 | `DOMAIN.md` | Entidades, campos, relações (com diagrama mermaid) e fluxos |
-| `SCREENS.md` | Cada tela com rota, painel, objetivo, estados e o design anexado |
+| `SCREENS.md` | Cada tela com rota, área (Painel do usuário no `split`, Área do usuário no `single`), objetivo, estados e o design anexado |
 | `DESIGN-PROMPT.md` | O prompt de estilização para o Claude Design, com as restrições do design system do repo |
 | `screens/` | O design de cada tela, arrastado para o quadro dela no formulário (PNG, JPG, WebP ou HTML) |
 
 O formato do `kickoff.json` é um contrato publicado em
-[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 2).
-Um arquivo da versão 1 é migrado ao abrir e gravado na versão atual sem perder campo. O formulário e o
+[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 3).
+Arquivos das versões 1 e 2 são migrados ao abrir e gravados na versão atual sem perder campo; o da versão 2 entra
+como `split` não confirmado. O formulário e o
 `pnpm kickoff:render` recusam arquivo fora do schema e dizem qual campo está errado
 (`monetization.plans.0.currency: valor fora da lista`). Quem gera o arquivo fora deste repositório valida
 contra o mesmo schema.
@@ -79,6 +80,13 @@ dependência. A partir daí o fluxo é o de sempre (`/analyze`, ou `/cycle`).
 
 `pnpm kickoff:render` regenera os `.md` sem abrir o navegador. O formulário escuta só em `127.0.0.1`.
 
+**Modo de uso.** A etapa Recursos e regras pergunta como o produto roda: landing e painel separados (`split`) ou
+tudo num endereço só (`single`, ver [§5](#5-domínios-e-topologia), "Um domínio só"). O `/kickoff` recomenda um
+modo com o motivo (até três módulos na área do usuário e sem organizações, `single`; acima disso, `split`), pede a
+sua validação e só depois gera as specs. A validação fica no `kickoff.json` e não é perguntada de novo; trocar o
+modo no formulário a desfaz. Com specs já escritas, trocar o modo não as reescreve: revise à mão a área de cada
+tela nas specs, os segmentos de rota e a lista de variáveis do Passo 3 do `/kickoff`.
+
 ### Duas entradas: do zero ou com dossiê
 
 - **Do zero.** `pnpm kickoff`, preencher, salvar, `/kickoff`.
@@ -89,7 +97,7 @@ dependência. A partir daí o fluxo é o de sempre (`/analyze`, ou `/cycle`).
 ```
 <raiz do fork>/
   docs/product/
-    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v2)
+    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v3)
     PRODUCT.md, DOMAIN.md, SCREENS.md, DESIGN-PROMPT.md   ← gerados (pnpm kickoff:render)
     screens/             ← design por tela (PNG, JPG, WebP, HTML)
     research/            ← opcional; pesquisa do produto em .md, nome livre
@@ -394,6 +402,66 @@ Com ela, as variáveis de URL e sessão ficam assim:
 - Deploys de preview têm URL própria: para testar neles, acrescente a origem ao `CORS_ORIGIN` do ambiente
   de preview e aos Authorized domains do Firebase.
 
+### Um domínio só (`NEXT_PUBLIC_APP_LAYOUT=single`)
+
+A topologia acima é o arranjo `split`, o default. Para um produto pequeno, o `single` serve landing e painel no
+mesmo domínio: a `apps/web` reescreve os caminhos do painel para o deploy da `apps/app`, que continua sendo um
+projeto próprio na Vercel. A home do usuário comum passa a ser `/{locale}/dashboard`, porque `/{locale}` é a
+landing. O que cada app serve está em [`AUTH-SSO.md`](AUTH-SSO.md), seção "Arranjo dos apps".
+
+No `single`, a área do usuário comum troca a barra lateral por um cabeçalho de site com os mesmos itens (Início,
+os CRUDs e Configurações). Cabem quatro links na barra, contando o Início; a partir do quinto, os excedentes vão
+para um menu "Mais". Um fork com muitas telas na área comum pode preferir o `split`, que mantém a barra lateral.
+O `/admin` tem barra lateral nos dois arranjos.
+
+| Host | App |
+|------|-----|
+| `example.com` | `web`, que também responde o painel |
+| URL de produção do projeto `app` (sem domínio público) | `app` |
+| `api.example.com` | `api` |
+
+Passo a passo:
+
+1. Mantenha os dois projetos na Vercel, um por app, como no `split`.
+2. Aponte o domínio público só para o projeto da `web`. O projeto da `app` fica sem domínio público, ou com um
+   que ninguém divulga.
+3. No projeto da `web`, defina `APP_ZONE_URL` com a URL de produção estável do projeto da `app` (ex.:
+   `https://<projeto-app>.vercel.app`). Ela é lida no build: trocar o valor exige novo deploy da `web`.
+4. Desligue o Deployment Protection (Vercel Authentication) no ambiente de produção do projeto da `app`, ou
+   configure o bypass para o rewrite. Com ele ligado, o rewrite recebe a tela de login da Vercel.
+5. `NEXT_PUBLIC_APP_LAYOUT=single` nos três projetos (`web`, `app`, `api`). É inlinada no build: trocar exige
+   rebuild dos três.
+6. `NEXT_PUBLIC_APP_URL=https://example.com` na `api` e na `app`; `NEXT_PUBLIC_WEB_URL=https://example.com`
+   nos três. A `web` não precisa de `NEXT_PUBLIC_APP_URL` no `single`.
+7. `CORS_ORIGIN=https://example.com` na `api`.
+8. `SESSION_COOKIE_DOMAIN` vazio (cookie host-only no domínio público) ou com o domínio registrável. As duas
+   formas funcionam.
+9. Firebase Auth: o domínio público na lista de Authorized domains (login com Google e link de login por
+   e-mail).
+10. Stripe: as URLs de retorno saem de `NEXT_PUBLIC_APP_URL`, então não há nada a mais além do passo 6.
+
+Sem `APP_ZONE_URL` (ou com um valor que não é URL `http(s)`), o build da `web` passa com um aviso, sem
+rewrites, e os caminhos do painel respondem o 404 da landing.
+
+Localmente, para subir o `single` com `pnpm dev`, use `.env.local` em cada app (a `apps/web/.env.local`,
+por exemplo) com:
+
+- `apps/web`: `NEXT_PUBLIC_APP_LAYOUT=single` e `APP_ZONE_URL=http://localhost:3000`;
+- `apps/app`: `NEXT_PUBLIC_APP_LAYOUT=single`, `NEXT_PUBLIC_WEB_URL=http://localhost:3001` e
+  `NEXT_PUBLIC_APP_URL=http://localhost:3001`;
+- `apps/api`: `NEXT_PUBLIC_APP_LAYOUT=single` e `NEXT_PUBLIC_APP_URL=http://localhost:3001`.
+
+A landing e o painel respondem em `localhost:3001`. O `localhost:3000` continua respondendo o painel direto,
+mas o navegador não deve usá-lo: o cookie de sessão é o mesmo (`localhost` ignora a porta), e a navegação
+nasce relativa a `3001`. O hot reload do painel pode não passar pelo `3001`; se a página não recarregar
+sozinha depois de uma edição, recarregue manualmente.
+
+**Rota nova no painel.** Todo segmento novo logo abaixo de `apps/app/app/[locale]` precisa entrar em
+`APP_ZONE_LOCALE_SEGMENTS` (`packages/next-config/app-layout.ts`), senão o `single` responde o 404 da landing
+nele. O teste `apps/app/__tests__/appZoneContract.test.ts` falha até o segmento ser listado, e o da web
+(`apps/web/__tests__/appZoneContract.test.ts`) falha se uma página da landing usar o nome de um segmento do
+painel.
+
 ## 6. Vercel
 
 Crie **três projetos** a partir do mesmo repositório, um por app:
@@ -552,8 +620,10 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `NEXT_PUBLIC_API_URL` | app, web | obrigatória | Base do `@repo/sdk` | O front não alcança a API |
-| `NEXT_PUBLIC_APP_URL` | api, app, web | obrigatória | Host do painel: botões "entrar" da web, links dos e-mails de conta, retorno do checkout e do portal da Stripe | E-mails de conta respondem `EMAIL_NOT_CONFIGURED`; cobrança desligada |
-| `NEXT_PUBLIC_WEB_URL` | api, app, web | obrigatória | Host da landing: redirecionamentos do modo `simple`, base do JSON-LD, `sitemap.xml` e `robots.txt` | Cai para `VERCEL_PROJECT_PRODUCTION_URL` e depois `localhost:3001` |
+| `NEXT_PUBLIC_APP_URL` | api, app, web | obrigatória | Host público do painel: botões "entrar" da web, links dos e-mails de conta, retorno do checkout e do portal da Stripe. No `single`, é o domínio único | E-mails de conta respondem `EMAIL_NOT_CONFIGURED`; cobrança desligada |
+| `NEXT_PUBLIC_WEB_URL` | api, app, web | obrigatória | Host da landing: links do painel para contato e privacidade, base do JSON-LD, `sitemap.xml` e `robots.txt`. No `single`, também a origem que as rotas de sessão aceitam | Cai para `VERCEL_PROJECT_PRODUCTION_URL` e depois `localhost:3001` |
+| `NEXT_PUBLIC_APP_LAYOUT` | api, app, web | opcional | `split`: landing e painel em domínios próprios. `single`: o domínio da landing também serve o painel. Mesmo valor nos três. Ver "Um domínio só" na seção 5 | `split` |
+| `APP_ZONE_URL` | web | obrigatória no `single` | URL de produção do deploy da `app`, destino dos rewrites. Só de servidor, lida no build | No `single`, build com aviso e os caminhos do painel em 404 |
 | `NEXT_PUBLIC_DOCS_URL` | web | opcional | Link "Documentação" no header e no footer da web | Link oculto |
 | `CORS_ORIGIN` | api | obrigatória | Origens do browser que podem chamar a API, separadas por vírgula | Em produção a API não sobe. Fora dela vale `localhost:3000,3001` |
 | `SESSION_COOKIE_DOMAIN` | app, web | obrigatória com subdomínios | Domínio do cookie de sessão compartilhado | Cookie preso a um host; a sessão não passa da web para o painel |
@@ -565,7 +635,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
-| `NEXT_PUBLIC_PRODUCT_MODE` | api, app, web | opcional | `subscription`: o usuário opera no painel. `simple`: opera na web e o painel é só do admin. Mesmo valor nos três. Ver [`AUTH-SSO.md`](AUTH-SSO.md) | `subscription` |
+| `NEXT_PUBLIC_PRODUCT_MODE` | api, app, web | opcional | Interruptor da cobrança. `subscription` liga planos e checkout; `simple` esconde a cobrança. Não muda a navegação. Mesmo valor nos três. Ver [`PAYMENTS.md`](PAYMENTS.md) | `subscription` |
 | `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma | Onboarding ligado |
 | `NEXT_PUBLIC_DEFAULT_LOCALE` | app, web | opcional | Idioma quando a URL não traz prefixo | `pt-br` |
 | `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` | api, app | opcional | `"true"` liga membros e convites: a página "Equipe" e o aceite em `/invite`. Mesmo valor nas duas. Ver "Ligar membros e convites" abaixo | Produto B2C: nenhuma tela nova, rotas de membros em 404 |
@@ -706,8 +776,8 @@ estava inativo antes de ligar o job não recebe nada, para não abrir com uma le
 constante `REENGAGEMENT_MAX_SENDS_PER_RUN` em `apps/api/(shared)/lib/lifecycle-emails.ts`; troque quando pagar a
 Resend.
 
-No modo `simple` o botão do e-mail leva ao painel (`NEXT_PUBLIC_APP_URL`), que lá é só do admin. O fork que usa
-`simple` e liga o job deve trocar esse link para a landing em `apps/api/(shared)/lib/lifecycle-email-delivery.ts`.
+O botão do e-mail leva à home do painel: `NEXT_PUBLIC_APP_URL/{locale}` no `split` e
+`NEXT_PUBLIC_APP_URL/{locale}/dashboard` no `single` (`apps/api/(shared)/lib/lifecycle-email-delivery.ts`).
 Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 23.
 
 ### Avisar o usuário: um tipo de notificação novo

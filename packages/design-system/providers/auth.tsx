@@ -12,6 +12,8 @@ export type AuthProviderWithAlertsProps = {
     postLoginNavigation?: AuthProviderProps["postLoginNavigation"];
     postLoginOrigin?: AuthProviderProps["postLoginOrigin"];
     secondFactorPath?: AuthProviderProps["secondFactorPath"];
+    /** Where "home" is for this front-end; defaults to the locale root. */
+    homePath?: (locale: string) => string;
 };
 
 export function AuthProviderWithAlerts({
@@ -20,9 +22,13 @@ export function AuthProviderWithAlerts({
     postLoginNavigation,
     postLoginOrigin,
     secondFactorPath,
+    homePath,
 }: AuthProviderWithAlertsProps) {
     const { errorAlert } = useAlert();
-    const getRedirectPath = () => `/${getDictionary().locale}`;
+    const getRedirectPath = () => {
+        const { locale } = getDictionary();
+        return homePath ? homePath(locale) : `/${locale}`;
+    };
     return (
         <AuthProvider
             getRedirectPath={getRedirectPath}

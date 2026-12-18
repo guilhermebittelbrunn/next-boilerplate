@@ -3,6 +3,7 @@ import { isEmailEnabled, sendEmail } from "@repo/email";
 import { reengagementEmail } from "@repo/email/templates/reengagement";
 import { welcomeEmail } from "@repo/email/templates/welcome";
 import type { Locale } from "@repo/internationalization/utils";
+import { commonHomeSuffix } from "@repo/next-config/app-layout";
 import { type UserDTO, UserType } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { env } from "@/env";
@@ -19,7 +20,7 @@ import {
 
 const appLink = (locale: Locale): string | undefined =>
     env.NEXT_PUBLIC_APP_URL
-        ? `${env.NEXT_PUBLIC_APP_URL}/${locale}`
+        ? `${env.NEXT_PUBLIC_APP_URL}/${locale}${commonHomeSuffix()}`
         : undefined;
 
 const unsubscribeLink = (token: string, locale: Locale): string =>

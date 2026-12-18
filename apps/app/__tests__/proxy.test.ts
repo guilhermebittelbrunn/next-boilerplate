@@ -1,6 +1,6 @@
 import { LOCALE_REQUEST_HEADER } from "@repo/internationalization/utils";
 import type { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
     getUserFromSessionCookieMock,
@@ -108,6 +108,10 @@ function locationOf(response: Response): string | null {
     const location = response.headers.get("location");
     return location ? location.replace(ORIGIN, "") : null;
 }
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
 
 beforeEach(() => {
     getUserFromSessionCookieMock.mockReset();
@@ -349,6 +353,14 @@ describe("proxy bounce off the public paths", () => {
         const response = await proxy(signedIn("/pt-br/sign-in"));
 
         expect(locationOf(response)).toBe("/pt-br");
+    });
+
+    it("falls back to /dashboard with no deep link in the single layout", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+
+        const response = await proxy(signedIn("/pt-br/sign-in"));
+
+        expect(locationOf(response)).toBe("/pt-br/dashboard");
     });
 
     it("leaves a signed-in visitor on a recovery link, action code intact", async () => {

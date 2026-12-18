@@ -20,9 +20,9 @@ updated: 2026-12-02
 >   GitHub, Microsoft ou link por e-mail).
 > - **Por quê:** com cinco formas de entrar, quem volta depois de semanas não lembra qual usou, tenta outra e cai em
 >   erro de conta existente ou cria uma conta duplicada.
-> - **Status:** `done` · valor baixo · esforço P · produto. Entregue na branch `fix/cycle-backlog-2026-12-02`; a
+> - **Status:** `done` · valor baixo · esforço P · produto. Entregue na branch `fix/cycle-backlog-2026-12-02`, em `main` pela PR #89 (`179a234`); a
 >   triagem foi resolvida por pedido direto do usuário em 2026-12-02, sem passar por `approved`.
-> - **Próximo passo:** merge da PR; o `/spec --sync` seguinte confirma a entrega em `main`.
+> - **Próximo passo:** nenhum. O `/spec --sync` de 2026-12-17 confirmou o merge e o CI verde nos seis jobs.
 
 ## Problema
 
@@ -97,7 +97,8 @@ Recurso pequeno, que os provedores adotaram recentemente; o `value` fica baixo p
 
 Conferida em 2026-12-02 no working tree da branch `fix/cycle-backlog-2026-12-02`, depois do `/test` com `test = done`.
 A triagem foi resolvida por pedido direto do usuário nesta data, sem passar por `approved` (mesmo caminho de
-`international-billing`). PR: pendente de merge.
+`international-billing`). PR: #89, mergeada em 2026-12-02 como `179a234`, CI verde nos seis jobs no SHA de merge
+(`gh run 46949431468`).
 
 | item do corte | situação | evidência |
 |---------------|----------|-----------|

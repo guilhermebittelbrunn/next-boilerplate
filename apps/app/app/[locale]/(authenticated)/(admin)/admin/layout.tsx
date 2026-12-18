@@ -10,6 +10,7 @@ import { resolvePanelSnapshot } from "@/lib/server/panelSnapshot";
 import { requireAdmin } from "@/lib/server/requireAdmin";
 import { resolveSidebarDefaultOpen } from "@/lib/server/sidebarState";
 import Navbar from "@/shared/components/ui/Navbar";
+import { commonHomePath } from "@/shared/lib/localePath";
 import { isImpersonatingSnapshot } from "@/shared/lib/panelState";
 import { panelTitleTemplate } from "@/shared/lib/panelTitles";
 import { UnsavedChangesProvider } from "@/shared/providers/UnsavedChangesProvider";
@@ -44,7 +45,7 @@ const AppLayout = async ({ children, params }: AppLayoutProperties) => {
     // Mirrors the API guard: while acting as a common user the admin belongs in the common
     // area, and every admin endpoint would reject them anyway.
     if (isImpersonatingSnapshot(await resolvePanelSnapshot())) {
-        redirect(`/${locale}`);
+        redirect(commonHomePath(locale));
     }
 
     return (

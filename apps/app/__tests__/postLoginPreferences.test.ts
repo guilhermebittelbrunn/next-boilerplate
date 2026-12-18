@@ -1,5 +1,5 @@
 import { UserType } from "@repo/sdk/src/types";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { meMock, setAuthorizationHeaderMock } = vi.hoisted(() => ({
     meMock: vi.fn(),
@@ -19,6 +19,10 @@ const { resolveDefaultPostLoginForApp, resolveAppPostLoginPath } = await import(
 );
 
 const ID_TOKEN = "id-token";
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
 
 function readCookie(name: string): string | null {
     const match = document.cookie
@@ -60,6 +64,21 @@ describe("projeção das preferências da conta no sign-in", () => {
         expect(readCookie("x-theme")).toBe("dark");
         expect(readCookie("x-locale")).toBe("es");
         expect(path).toBe("/es");
+    });
+
+    it("no layout single, leva ao /dashboard do idioma preferido", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+        meMock.mockResolvedValue({
+            type: UserType.COMMON,
+            preferences: { locale: "es" },
+        });
+
+        const path = await resolveDefaultPostLoginForApp({
+            idToken: ID_TOKEN,
+            locale: "pt-br",
+        });
+
+        expect(path).toBe("/es/dashboard");
     });
 
     it("não navega quando o idioma preferido já é o da página", async () => {

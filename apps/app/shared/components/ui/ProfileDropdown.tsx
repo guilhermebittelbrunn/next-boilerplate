@@ -18,9 +18,17 @@ import {
     DropdownMenuTrigger,
 } from "@repo/design-system/components/ui/dropdown-menu";
 import { getDictionary } from "@repo/internationalization/client";
-import { CookieIcon, LifeBuoyIcon, LogOutIcon, UserIcon } from "lucide-react";
+import {
+    CookieIcon,
+    ExternalLinkIcon,
+    GlobeIcon,
+    LifeBuoyIcon,
+    LogOutIcon,
+    UserIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useMyAccount } from "@/shared/hooks/useMyAccount";
+import { useSiteLink } from "@/shared/hooks/useSiteLink";
 import { contactPageUrl } from "@/shared/lib/contactPageUrl";
 import { withLocalePath } from "@/shared/lib/localePath";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
@@ -40,6 +48,7 @@ export default function ProfileDropdown({
     const cookieConsent = useCookieConsent();
     const profileDropdown = dictionary.apps.app.shared.profileDropdown;
     const helpHref = contactPageUrl(locale);
+    const siteLink = useSiteLink();
     const accountHref = withLocalePath(locale, accountPath);
     const guardNavigation = useGuardedLinkNavigate();
 
@@ -92,6 +101,29 @@ export default function ProfileDropdown({
                             <span>{profileDropdown.myAccount}</span>
                         </Link>
                     </DropdownMenuItem>
+                    {siteLink && (
+                        <DropdownMenuItem asChild>
+                            <a
+                                href={siteLink.href}
+                                onClick={siteLink.onClick}
+                                {...siteLink.anchorProps}
+                            >
+                                <GlobeIcon className="text-muted-foreground" />
+                                <span>{siteLink.label}</span>
+                                {siteLink.opensInNewTab && (
+                                    <>
+                                        <ExternalLinkIcon
+                                            aria-hidden="true"
+                                            className="ml-auto size-3.5 text-muted-foreground"
+                                        />
+                                        <span className="sr-only">
+                                            {siteLink.newTabHint}
+                                        </span>
+                                    </>
+                                )}
+                            </a>
+                        </DropdownMenuItem>
+                    )}
                     {helpHref && (
                         <DropdownMenuItem asChild>
                             <a href={helpHref} rel="noreferrer" target="_blank">

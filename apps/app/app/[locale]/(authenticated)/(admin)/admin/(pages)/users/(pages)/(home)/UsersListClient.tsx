@@ -1,6 +1,7 @@
 "use client";
 
 import useAuth from "@repo/auth/provider";
+import { UserRoleLevel } from "@repo/auth/types";
 import { ActionsMenu } from "@repo/design-system/components/ui/action-menu";
 import { AddButton } from "@repo/design-system/components/ui/add-button";
 import { Badge } from "@repo/design-system/components/ui/badge";
@@ -8,6 +9,7 @@ import { Switch } from "@repo/design-system/components/ui/switch";
 import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
 import { UserType, type UserWithAuthDTO } from "@repo/sdk/src/types";
+import { EyeIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Container } from "@/shared/components/ui/Container";
 import { Header } from "@/shared/components/ui/Header";
@@ -15,6 +17,8 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { RecordAvatar } from "@/shared/components/ui/RecordAvatar";
 import { useListUsers } from "@/shared/hooks/useListUsers";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
+import { impersonationTargetOf } from "@/shared/lib/impersonationTarget";
+import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { ADMIN_ROUTES } from "../../../../paths";
 import { useUserCrud } from "../../(hooks)/useUserCrud";
 
@@ -31,6 +35,7 @@ export function UsersListClient() {
     const formatDateTime = useFormatDisplayDateTime();
     const { deleteUserMutation, toggleUserStatusMutation } = useUserCrud();
     const { user: signedInUser } = useAuth();
+    const { setPanelEnvironment } = useAuthRequestPanel();
 
     const isOwnRow = (record: UserWithAuthDTO) =>
         record.uid === signedInUser?.uid;
@@ -191,6 +196,27 @@ export function UsersListClient() {
                         confirmDescription:
                             adminUsersList.archive.confirmDescription,
                     }}
+                    items={
+                        record.type === UserType.COMMON
+                            ? [
+                                  {
+                                      icon: (
+                                          <EyeIcon
+                                              aria-hidden
+                                              className="size-4"
+                                          />
+                                      ),
+                                      key: "view-account",
+                                      label: adminUsersList.viewAccount,
+                                      onClick: () =>
+                                          setPanelEnvironment(
+                                              UserRoleLevel.COMMON,
+                                              impersonationTargetOf(record)
+                                          ),
+                                  },
+                              ]
+                            : undefined
+                    }
                     onDelete={
                         isOwnRow(record)
                             ? undefined

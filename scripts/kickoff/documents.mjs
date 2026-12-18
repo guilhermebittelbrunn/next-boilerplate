@@ -1,7 +1,7 @@
 // Pure module: runs in Node (the kickoff server writes the files) and in the
 // browser (the page previews the same text before saving). No Node imports.
 
-export const KICKOFF_VERSION = 2;
+export const KICKOFF_VERSION = 3;
 
 export const LOCALES = ["pt-br", "en", "es"];
 
@@ -67,6 +67,19 @@ export const formatPrice = ({ unitAmount, currency }) => {
     } catch {
         return `${unitAmount} ${currency}`;
     }
+};
+
+// A rebuilt field loses the selection the browser had given it. A number input does not
+// expose its selection, so one reached from another field is selected whole, as Tab does.
+export const caretToRestore = (field, cameFromAnotherField) => {
+    if (typeof field?.selectionStart === "number") {
+        return {
+            start: field.selectionStart,
+            end: field.selectionEnd,
+            direction: field.selectionDirection ?? "none",
+        };
+    }
+    return field?.type === "number" && cameFromAnotherField ? "all" : null;
 };
 
 export const createEmptyPlan = (defaultLocale) => ({
@@ -156,6 +169,51 @@ export const PANELS = {
     admin: "Painel do admin (apps/app)",
 };
 
+export const BILLING_MODES = {
+    subscription: "Ligada: planos, checkout e aba de cobrança",
+    simple: "Desligada: sem planos, checkout nem aba de cobrança",
+};
+
+export const APP_LAYOUTS = {
+    split: {
+        label: "Landing e painel separados",
+        line: "Site e painel em endereços próprios (example.com e app.example.com); três deploys, cada um com domínio próprio; as telas do usuário ficam num painel com barra lateral.",
+        userArea: "Painel do usuário (apps/app)",
+        userScreens: "no Painel do usuário, com barra lateral",
+        addresses:
+            "`example.com`: landing · `app.example.com`: painel do usuário e admin · `api.example.com`: API",
+        deploys:
+            "3 projetos na Vercel (`web`, `app`, `api`), cada um com o seu domínio",
+        variables:
+            "`NEXT_PUBLIC_APP_LAYOUT=split` (ou ausente) nos três · `NEXT_PUBLIC_APP_URL=https://app.example.com`, o endereço do painel · `SESSION_COOKIE_DOMAIN=example.com` · `CORS_ORIGIN` com os dois endereços",
+        guide: '`docs/FORKING.md` §5, "Domínios e topologia"',
+    },
+    single: {
+        label: "Tudo num endereço só",
+        line: "Um endereço para o site e a área do usuário; três deploys, a app sem domínio público; as telas do usuário ficam sob um cabeçalho de site.",
+        userArea: "Área do usuário (apps/app)",
+        userScreens: "na Área do usuário, sob um cabeçalho de site",
+        addresses:
+            "`example.com`: landing, área do usuário e admin (`/admin`) · `api.example.com`: API",
+        deploys:
+            "3 projetos na Vercel; o domínio público só no da `web`; o da `app` sem domínio público e sem Deployment Protection na produção",
+        variables:
+            "`NEXT_PUBLIC_APP_LAYOUT=single` nos três · `APP_ZONE_URL` na `web`, com a URL de produção do projeto da `app` · `NEXT_PUBLIC_APP_URL=https://example.com`, o domínio único, na `api` e na `app` · `CORS_ORIGIN=https://example.com`",
+        guide: '`docs/FORKING.md` §5, "Um domínio só", e `docs/PRE-PRODUCTION.md`, item 25',
+    },
+};
+
+const layoutOf = (value) => APP_LAYOUTS[value] ?? APP_LAYOUTS.split;
+
+export const panelLabels = (layout) => ({
+    ...PANELS,
+    app: layoutOf(layout).userArea,
+});
+
+// The single-layout header shows TOP_NAV_INLINE_LEAF_LIMIT links, the home included.
+export const SINGLE_LAYOUT_MAX_USER_MODULES = 3;
+export const HOME_SEGMENT = "dashboard";
+
 export const STYLE_PRESETS = {
     minimal:
         "minimalista, muito espaço em branco, poucas cores, tipografia em destaque",
@@ -210,6 +268,7 @@ export const createEmptyKickoff = () => ({
     },
     monetization: { models: [], plans: [] },
     validation: { verdict: "", decidedAt: "", reason: "" },
+    appLayout: { value: "split", confirmed: false, confirmedAt: "" },
 });
 
 const RADIUS_REM = { none: "0rem", sm: "0.375rem", md: "0.625rem", lg: "1rem" };
@@ -250,6 +309,79 @@ const bulletLines = (value) =>
 
 const entityName = (entities, id) =>
     entities.find((entity) => entity.id === id)?.name ?? id;
+
+const firstSegment = (route) =>
+    slugify(
+        String(route ?? "")
+            .split("/")
+            .find(Boolean) ?? ""
+    );
+
+export const userModules = ({ screens, entities }) => {
+    const modules = new Map();
+    for (const screen of screens.filter((item) => item.panel === "app")) {
+        const entity = entities.find((item) => item.id === screen.entityId);
+        const key = entity ? entity.id : firstSegment(screen.route);
+        if (key && key !== HOME_SEGMENT && !modules.has(key)) {
+            modules.set(key, text(entity?.name ?? screen.name, key));
+        }
+    }
+    for (const entity of entities) {
+        const userData =
+            entity.access === "owner" || entity.access === "organization";
+        const hasScreen = screens.some(
+            (screen) => screen.entityId === entity.id
+        );
+        if (userData && !hasScreen) {
+            modules.set(entity.id, text(entity.name, entity.id));
+        }
+    }
+    return [...modules.values()];
+};
+
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+const modulesPhrase = (modules) =>
+    `${plural(modules.length, "módulo", "módulos")} na área do usuário${modules.length > 0 ? ` (${modules.join(", ")})` : ""}`;
+
+const layoutReason = ({ value, modules, organizations, adminScreens }) => {
+    let reason;
+    if (value === "single" && modules.length === 0) {
+        reason = `Nenhum módulo na área do usuário ainda, sem organizações: o cabeçalho de site comporta até ${SINGLE_LAYOUT_MAX_USER_MODULES} além do Início.`;
+    } else if (value === "single") {
+        reason = `${modulesPhrase(modules)}, sem organizações: com o Início, todos cabem no cabeçalho de site.`;
+    } else if (organizations) {
+        reason =
+            "Organizações ligadas: a Equipe ocupa uma vaga do cabeçalho e o produto tende a crescer; a barra lateral do split mostra tudo.";
+    } else {
+        reason = `${modulesPhrase(modules)}: no single, a partir do ${SINGLE_LAYOUT_MAX_USER_MODULES + 1}º, iriam para o menu "Mais"; a barra lateral do split mostra todos.`;
+    }
+    if (adminScreens === 0) {
+        return reason;
+    }
+    const admin =
+        adminScreens === 1
+            ? "A tela do admin fica"
+            : `As ${adminScreens} telas do admin ficam`;
+    return `${reason} ${admin} no /admin, com barra lateral, nos dois modos.`;
+};
+
+export const recommendAppLayout = (kickoff) => {
+    const modules = userModules(kickoff);
+    const organizations = Boolean(kickoff.features.organizations);
+    const adminScreens = kickoff.screens.filter(
+        (screen) => screen.panel === "admin"
+    ).length;
+    const value =
+        !organizations && modules.length <= SINGLE_LAYOUT_MAX_USER_MODULES
+            ? "single"
+            : "split";
+    const recommendation = { value, modules, organizations, adminScreens };
+    return { ...recommendation, reason: layoutReason(recommendation) };
+};
+
+export const layoutValidation = ({ confirmed, confirmedAt }) =>
+    confirmed ? `validado em ${confirmedAt}` : "a validar";
 
 const header = (title, productName) =>
     `# ${title}: ${text(productName, "produto sem nome")}\n\n` +
@@ -327,6 +459,29 @@ ${verdict}
 ${legacyPricing}`;
 };
 
+const buildLayoutSection = ({ appLayout, product, ...kickoff }) => {
+    const layout = layoutOf(appLayout.value);
+    const recommendation = recommendAppLayout(kickoff);
+    const validation = appLayout.confirmed
+        ? layoutValidation(appLayout)
+        : "_a validar_ no `/kickoff`";
+    return `## Como o produto roda
+
+| | |
+|---|---|
+| Modo de uso | ${layout.label} (\`${appLayout.value}\`) |
+| Validação | ${validation} |
+| Recomendação do kickoff | \`${recommendation.value}\`. ${cell(recommendation.reason)} |
+| Telas do usuário | Ficam ${layout.userScreens}; as do admin ficam no \`/admin\`, com barra lateral, nos dois modos |
+| Cobrança no produto | ${BILLING_MODES[product.mode] ?? product.mode} (\`NEXT_PUBLIC_PRODUCT_MODE=${product.mode}\`) |
+| Endereços previstos | ${layout.addresses} |
+| Deploys | ${layout.deploys} |
+| Variáveis | ${layout.variables} · \`NEXT_PUBLIC_PRODUCT_MODE=${product.mode}\` nos três |
+
+Troque \`example.com\` pelo domínio do produto. Passo a passo: ${layout.guide}.
+`;
+};
+
 export const buildProductDoc = (kickoff) => {
     const { product, features, roles, rules } = kickoff;
     const featureRows = CORE_FEATURES.map(
@@ -338,6 +493,7 @@ export const buildProductDoc = (kickoff) => {
         .join("\n");
 
     return `${header("Produto", product.name)}
+${buildLayoutSection(kickoff)}
 ## Ideia
 
 **${text(product.name)}**: ${text(product.tagline)}
@@ -347,7 +503,6 @@ export const buildProductDoc = (kickoff) => {
 | Problema | ${cell(product.problem) || "_a definir_"} |
 | Para quem | ${cell(product.audience) || "_a definir_"} |
 | Proposta de valor | ${cell(product.valueProposition) || "_a definir_"} |
-| Modo do produto | \`${product.mode}\` (\`NEXT_PUBLIC_PRODUCT_MODE\`) |
 | Cobrança | ${modelsLine(kickoff.monetization.models) || "_a definir_"} |
 | Métrica de sucesso | ${cell(product.successMetric) || "_a definir_"} |
 | Idioma padrão | \`${product.defaultLocale}\` (\`NEXT_PUBLIC_DEFAULT_LOCALE\`) |
@@ -550,11 +705,13 @@ ${flowSections || "_Nenhum fluxo cadastrado._\n"}`;
 };
 
 export const buildScreensDoc = (kickoff) => {
-    const { screens, entities, product } = kickoff;
+    const { screens, entities, product, appLayout } = kickoff;
+    const labels = panelLabels(appLayout.value);
+    const layout = layoutOf(appLayout.value);
     const rows = screens
         .map(
             (screen) =>
-                `| ${cell(screen.name)} | \`${cell(screen.route)}\` | ${PANELS[screen.panel] ?? screen.panel} | ${screen.entityId ? entityName(entities, screen.entityId) : "-"} |`
+                `| ${cell(screen.name)} | \`${cell(screen.route)}\` | ${labels[screen.panel] ?? screen.panel} | ${screen.entityId ? entityName(entities, screen.entityId) : "-"} |`
         )
         .join("\n");
     const sections = screens
@@ -566,7 +723,7 @@ export const buildScreensDoc = (kickoff) => {
             return `### ${text(screen.name)}
 
 - Rota: \`${text(screen.route)}\`
-- Onde: ${PANELS[screen.panel] ?? screen.panel}
+- Onde: ${labels[screen.panel] ?? screen.panel}
 - Objetivo: ${text(screen.purpose)}
 - Estados a desenhar: ${states}
 ${screen.notes ? `- Observações: ${screen.notes.trim()}\n` : ""}${design}`;
@@ -574,6 +731,8 @@ ${screen.notes ? `- Observações: ${screen.notes.trim()}\n` : ""}${design}`;
         .join("\n");
 
     return `${header("Telas", product.name)}
+Modo de uso: ${layout.label.toLowerCase()} (\`${appLayout.value}\`), ${layoutValidation(appLayout)}. As telas do usuário ficam ${layout.userScreens}; as do admin ficam no \`/admin\`, com barra lateral, nos dois modos.
+
 | Tela | Rota | Onde | Entidade |
 |------|------|------|----------|
 ${rows || "| _a definir_ | | | |"}
@@ -588,8 +747,20 @@ const DESIGN_SYSTEM_COMPONENTS =
     "pagination, popover, progress, radio-group, scroll-area, select, separator, sheet, sidebar, " +
     "skeleton, slider, sonner (toast), spinner, switch, table, tabs, textarea, toggle, tooltip";
 
+const SPLIT_SHELL_PROMPT = `- Painel (app e admin): barra lateral recolhível à esquerda; cabeçalho com breadcrumb, seletor de
+  painel, idioma (pt-br, en, es), alternância de tema e menu do avatar. O conteúdo começa com o
+  breadcrumb e o título da página.`;
+
+const SINGLE_SHELL_PROMPT = `- Área do usuário: cabeçalho de site no lugar da barra lateral, com a marca à esquerda, até
+  ${SINGLE_LAYOUT_MAX_USER_MODULES + 1} links (o Início incluído; os demais num menu "Mais"), Configurações como menu e, à direita,
+  notificações, idioma (pt-br, en, es), link para o site e menu do avatar. O conteúdo começa com o
+  breadcrumb e o título da página.
+- Admin (/admin): barra lateral recolhível à esquerda; cabeçalho com breadcrumb, seletor de painel,
+  idioma, alternância de tema e menu do avatar.`;
+
 export const buildDesignPrompt = (kickoff) => {
-    const { product, brand, screens, entities } = kickoff;
+    const { product, brand, screens, entities, appLayout } = kickoff;
+    const labels = panelLabels(appLayout.value);
     const screenLines = screens
         .map((screen, index) => {
             const entity = entities.find((item) => item.id === screen.entityId);
@@ -605,7 +776,7 @@ export const buildDesignPrompt = (kickoff) => {
             const states = (screen.states ?? []).length
                 ? ` Estados: ${screen.states.join(", ")}.`
                 : "";
-            return `${index + 1}. **${text(screen.name)}** (\`${text(screen.route)}\`, ${PANELS[screen.panel] ?? screen.panel}): ${text(screen.purpose)}.${fields}${states}`;
+            return `${index + 1}. **${text(screen.name)}** (\`${text(screen.route)}\`, ${labels[screen.panel] ?? screen.panel}): ${text(screen.purpose)}.${fields}${states}`;
         })
         .join("\n");
 
@@ -639,9 +810,7 @@ Você vai desenhar as telas do MVP de "${text(product.name, "produto sem nome")}
   --accent, --accent-foreground, --destructive, --success, --warning, --border, --input, --ring,
   --radius, --sidebar, --sidebar-foreground, --sidebar-primary, --sidebar-primary-foreground,
   --sidebar-accent, --sidebar-accent-foreground, --sidebar-border, --sidebar-ring e --chart-1 a --chart-5.
-- Painel (app e admin): barra lateral recolhível à esquerda; cabeçalho com breadcrumb, seletor de
-  painel, idioma (pt-br, en, es), alternância de tema e menu do avatar. O conteúdo começa com o
-  breadcrumb e o título da página.
+${appLayout.value === "single" ? SINGLE_SHELL_PROMPT : SPLIT_SHELL_PROMPT}
 - Formulários: centralizados na área de conteúdo, largura máxima de 56rem, rótulo acima do campo,
   asterisco nos obrigatórios, erro abaixo do campo, barra de ações fixa no rodapé com "Voltar" e
   "Salvar". O cartão do formulário tem a altura do conteúdo.
@@ -702,6 +871,31 @@ const normalizeMarket = (source, empty, product) => {
     };
 };
 
+const normalizeAppLayout = (source, empty) => {
+    const appLayout = {
+        ...empty,
+        ...(source && typeof source === "object" ? source : {}),
+    };
+    const confirmed =
+        appLayout.confirmed === true && appLayout.confirmedAt !== "";
+    return {
+        ...appLayout,
+        confirmed,
+        confirmedAt: confirmed ? appLayout.confirmedAt : "",
+    };
+};
+
+/**
+ * The mode the file keeps after a save. The saved confirmation survives while the mode is
+ * the one on disk, and also when the form saves the mode it loaded (it did not touch the
+ * choice, so the disk wins, even if /kickoff changed it meanwhile). Any other mode is a
+ * change and has to be confirmed again.
+ */
+export const resolveAppLayout = (value, saved, loadedValue) =>
+    value === saved.value || value === loadedValue
+        ? saved
+        : { value, confirmed: false, confirmedAt: "" };
+
 export const normalizeKickoff = (input) => {
     const empty = createEmptyKickoff();
     const source = input && typeof input === "object" ? input : {};
@@ -722,6 +916,7 @@ export const normalizeKickoff = (input) => {
             plans: arrayOr(source.monetization?.plans),
         },
         validation: { ...empty.validation, ...source.validation },
+        appLayout: normalizeAppLayout(source.appLayout, empty.appLayout),
         features: { ...empty.features, ...source.features },
         brand: { ...empty.brand, ...source.brand },
         roles: Array.isArray(source.roles) ? source.roles : empty.roles,

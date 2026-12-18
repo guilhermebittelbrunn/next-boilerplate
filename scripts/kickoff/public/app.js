@@ -1,8 +1,11 @@
 import {
     ACCESS_LEVELS,
+    APP_LAYOUTS,
+    BILLING_MODES,
     buildDocuments,
     CORE_FEATURES,
     CURRENCIES,
+    caretToRestore,
     createEmptyKickoff,
     createEmptyPlan,
     currencyDigits,
@@ -10,11 +13,14 @@ import {
     formatPrice,
     inferMentions,
     launchLocalesLine,
+    layoutValidation,
     MONETIZATION_MODELS,
     normalizeKickoff,
-    PANELS,
     PLAN_INTERVALS,
+    panelLabels,
     radiusToRem,
+    recommendAppLayout,
+    resolveAppLayout,
     STYLE_PRESETS,
     slugify,
     VALIDATION_VERDICTS,
@@ -50,7 +56,7 @@ const STEPS = [
     {
         id: "features",
         label: "Recursos e regras",
-        hint: "O que o core já entrega ligado",
+        hint: "Como o produto roda e o que o core entrega ligado",
     },
     { id: "domain", label: "Domínio", hint: "Entidades e relações, ao vivo" },
     {
@@ -114,6 +120,7 @@ const state = {
     docTab: "PRODUCT.md",
     uploadTarget: null,
     savedKickoff: null,
+    savedAppLayout: createEmptyKickoff().appLayout,
     openDetails: new Set(),
     cacheBuster: Date.now(),
     saveIssues: [],
@@ -289,7 +296,7 @@ const renderMarketForm = () => {
         ) +
         panel(
             "Monetização",
-            "Como o produto cobra. O modo da etapa Recursos decide a navegação, não a cobrança.",
+            "Como o produto cobra. Os modelos são planejamento; o interruptor que liga a cobrança fica em Recursos e regras.",
             `<div class="grid">${modelToggles}</div>`
         ) +
         panel(
@@ -327,6 +334,25 @@ const renderRoles = () =>
         )
         .join("");
 
+const layoutStatus = (appLayout) =>
+    appLayout.confirmed
+        ? `Validado em ${escapeHtml(appLayout.confirmedAt)} no <code>/kickoff</code>.`
+        : "Validação: a validar no <code>/kickoff</code>.";
+
+const layoutChoice = () => {
+    const { appLayout } = state.kickoff;
+    const radios = Object.entries(APP_LAYOUTS)
+        .map(
+            ([value, layout]) => `<label class="toggle">
+            <input type="radio" name="app-layout" data-layout-choice="${value}" value="${value}"${value === appLayout.value ? " checked" : ""} data-rerender />
+            <span>${escapeHtml(layout.label)}<small>${escapeHtml(layout.line)}</small></span>
+        </label>`
+        )
+        .join("");
+    return `<div class="grid" role="radiogroup" aria-label="Como o produto roda">${radios}</div>
+        <p class="layout-status">${layoutStatus(appLayout)}</p>`;
+};
+
 const renderFeaturesForm = () => {
     const toggles = CORE_FEATURES.map(
         (feature) => `<label class="toggle">
@@ -336,15 +362,17 @@ const renderFeaturesForm = () => {
     ).join("");
     return (
         panel(
-            "Modo e recursos do core",
+            "Como o produto roda",
+            "Define os endereços, os deploys e onde ficam as telas do usuário. O <code>/kickoff</code> recomenda um modo e pede a sua validação antes de escrever as specs.",
+            layoutChoice()
+        ) +
+        panel(
+            "Recursos do core",
             "O boilerplate já entrega estes recursos. Marque o que o produto usa; o resto fica desligado.",
             `<div class="grid">${selectField({
                 path: "product.mode",
-                label: "Onde o usuário opera",
-                pairs: [
-                    ["subscription", "No painel (subscription)"],
-                    ["simple", "Na landing; painel só do admin (simple)"],
-                ],
+                label: "Cobrança no produto",
+                pairs: Object.entries(BILLING_MODES),
             })}</div><div class="grid" style="margin-top: 1rem">${toggles}</div>`
         ) +
         panel(
@@ -477,7 +505,7 @@ const renderScreen = (screen, index) => {
         <div class="grid">
             ${inputField({ path: `screens.${index}.name`, label: "Nome", placeholder: "Lista de agendamentos" })}
             ${inputField({ path: `screens.${index}.route`, label: "Rota", placeholder: "/agendamentos" })}
-            ${selectField({ path: `screens.${index}.panel`, label: "Onde", pairs: Object.entries(PANELS) })}
+            ${selectField({ path: `screens.${index}.panel`, label: "Onde", pairs: Object.entries(panelLabels(state.kickoff.appLayout.value)) })}
             ${selectField({ path: `screens.${index}.entityId`, label: "Entidade", pairs: entityPairs })}
             ${textareaField({ path: `screens.${index}.purpose`, label: "Objetivo", placeholder: "O que a pessoa faz aqui" })}
             ${textareaField({ path: `screens.${index}.notes`, label: "Observações" })}
@@ -634,6 +662,24 @@ const previewMarket = () => {
     <div class="preview-card"><strong>Veredito</strong><p>${escapeHtml(VALIDATION_VERDICTS[validation.verdict] ?? validation.verdict)}${validation.decidedAt ? ` · ${escapeHtml(validation.decidedAt)}` : ""}</p></div>`;
 };
 
+const layoutVariables = ({ appLayout, product }) =>
+    [
+        `NEXT_PUBLIC_APP_LAYOUT=${appLayout.value}`,
+        ...(appLayout.value === "single" ? ["APP_ZONE_URL"] : []),
+        `NEXT_PUBLIC_PRODUCT_MODE=${product.mode}`,
+    ]
+        .map((name) => `<li><code>${escapeHtml(name)}</code></li>`)
+        .join("");
+
+const previewLayout = () => {
+    const { appLayout } = state.kickoff;
+    const recommendation = recommendAppLayout(state.kickoff);
+    const label = (value) => APP_LAYOUTS[value]?.label ?? value;
+    return `<div class="preview-card"><strong>Como o produto roda</strong>
+        <p>${escapeHtml(label(appLayout.value))} (<code>${escapeHtml(appLayout.value)}</code>) · ${escapeHtml(layoutValidation(appLayout))}</p>
+        <p>Recomendação do kickoff: <strong>${escapeHtml(label(recommendation.value))}</strong>. ${escapeHtml(recommendation.reason)}</p></div>`;
+};
+
 const previewFeatures = () => {
     const enabled = CORE_FEATURES.filter(
         (feature) => state.kickoff.features[feature.id]
@@ -641,7 +687,7 @@ const previewFeatures = () => {
     const roles = state.kickoff.roles
         .map((role) => `<span class="chip">${escapeHtml(role.name)}</span>`)
         .join("");
-    return `<div class="preview-card"><strong>Ligados</strong><div class="chip-list" style="margin-top:.5rem">${
+    return `${previewLayout()}<div class="preview-card"><strong>Ligados</strong><div class="chip-list" style="margin-top:.5rem">${
         enabled
             .map(
                 (feature) =>
@@ -651,9 +697,7 @@ const previewFeatures = () => {
     }</div></div>
     <div class="preview-card"><strong>Variáveis a configurar</strong><ul>${enabled
         .map((feature) => `<li><code>${escapeHtml(feature.env)}</code></li>`)
-        .join(
-            ""
-        )}<li><code>NEXT_PUBLIC_PRODUCT_MODE=${escapeHtml(state.kickoff.product.mode)}</code></li></ul></div>
+        .join("")}${layoutVariables(state.kickoff)}</ul></div>
     <div class="preview-card"><strong>Papéis</strong><div class="chip-list" style="margin-top:.5rem">${roles}</div></div>`;
 };
 
@@ -831,7 +875,7 @@ const previewDomain = () => {
 
 const screenFrame = (screen, index) => {
     if (!screen.design) {
-        return `<div class="wireframe" data-panel="${escapeHtml(screen.panel)}"><div class="side"></div><div class="content">
+        return `<div class="wireframe" data-panel="${escapeHtml(screen.panel)}" data-layout="${escapeHtml(state.kickoff.appLayout.value)}"><div class="side"></div><div class="content">
             <div class="bar" style="width:40%"></div><div class="bar" style="width:70%"></div><div class="bar"></div><div class="bar" style="width:55%"></div>
         </div></div>`;
     }
@@ -842,17 +886,18 @@ const screenFrame = (screen, index) => {
 };
 
 const previewScreens = () => {
-    const { screens } = state.kickoff;
+    const { screens, appLayout } = state.kickoff;
     if (screens.length === 0) {
         return '<div class="empty">Adicione telas para montar a galeria.</div>';
     }
+    const labels = panelLabels(appLayout.value);
     return `<div class="screen-grid">${screens
         .map(
             (screen, index) => `<div class="screen-card">
                 <div class="screen-frame" data-screen-drop="${index}">${screenFrame(screen, index)}</div>
                 <div class="screen-meta">
                     <strong>${escapeHtml(screen.name) || "Nova tela"}</strong>
-                    <small><code>${escapeHtml(screen.route) || "/rota"}</code> · ${escapeHtml(PANELS[screen.panel] ?? screen.panel)}</small>
+                    <small><code>${escapeHtml(screen.route) || "/rota"}</code> · ${escapeHtml(labels[screen.panel] ?? screen.panel)}</small>
                     <div class="row">${actionButton("upload-screen", screen.design ? "Trocar design" : "Anexar design", `data-index="${index}"`)}
                     ${screen.design ? `<a class="button small ghost" href="/screens/${encodeURIComponent(screen.design)}" target="_blank" rel="noopener">Abrir</a>` : ""}</div>
                 </div>
@@ -986,7 +1031,10 @@ const save = async () => {
     setStatus("Salvando…");
     const response = await fetch("/api/kickoff", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+            "content-type": "application/json",
+            "x-kickoff-loaded-layout": state.savedAppLayout.value,
+        },
         body: JSON.stringify(state.kickoff),
     });
     if (!response.ok) {
@@ -1003,8 +1051,12 @@ const save = async () => {
         setStatus("Falha ao salvar. Veja o terminal do kickoff.", "dirty");
         return;
     }
-    const { written } = await response.json();
-    if (state.saveIssues.length > 0) {
+    const { written, appLayout } = await response.json();
+    const layoutChanged =
+        JSON.stringify(appLayout) !== JSON.stringify(state.kickoff.appLayout);
+    state.kickoff.appLayout = appLayout;
+    state.savedAppLayout = appLayout;
+    if (state.saveIssues.length > 0 || layoutChanged) {
         state.saveIssues = [];
         renderForm();
     }
@@ -1022,10 +1074,15 @@ const save = async () => {
 const load = async () => {
     const response = await fetch("/api/kickoff");
     const saved = normalizeKickoff(await response.json());
+    state.savedAppLayout = saved.appLayout;
     const draft = localStorage.getItem(DRAFT_KEY);
     if (draft && draft !== JSON.stringify(saved)) {
         state.savedKickoff = saved;
         state.kickoff = normalizeKickoff(JSON.parse(draft));
+        state.kickoff.appLayout = resolveAppLayout(
+            state.kickoff.appLayout.value,
+            saved.appLayout
+        );
         markDirty();
     } else {
         localStorage.removeItem(DRAFT_KEY);
@@ -1238,6 +1295,11 @@ const handleInput = (event) => {
         screen.states = target.checked
             ? [...screen.states, target.value]
             : screen.states.filter((name) => name !== target.value);
+    } else if (target.dataset.layoutChoice) {
+        state.kickoff.appLayout = resolveAppLayout(
+            target.value,
+            state.savedAppLayout
+        );
     } else if (target.dataset.choicePath) {
         const current = getAt(target.dataset.choicePath);
         setAt(
@@ -1277,6 +1339,7 @@ const FOCUS_ATTRIBUTES = {
     moneyPath: "data-money-path",
     listPath: "data-list-path",
     choicePath: "data-choice-path",
+    layoutChoice: "data-layout-choice",
 };
 
 const focusSelector = (element) => {
@@ -1293,13 +1356,19 @@ const focusSelector = (element) => {
 };
 
 // Renaming an entity or a screen changes the selects that list them. The form is
-// rebuilt after the focus has moved, and the focus is put back on the same field.
-const rerenderKeepingFocus = () => {
+// rebuilt after the focus has moved, and the focus and selection are put back on the same field.
+const rerenderKeepingFocus = (changed) => {
     setTimeout(() => {
-        const selector = focusSelector(document.activeElement);
+        const focused = document.activeElement;
+        const selector = focusSelector(focused);
+        const caret = caretToRestore(focused, focused !== changed);
         renderForm();
-        if (selector) {
-            document.querySelector(selector)?.focus();
+        const field = selector ? document.querySelector(selector) : null;
+        field?.focus();
+        if (caret === "all") {
+            field?.select();
+        } else if (caret) {
+            field?.setSelectionRange(caret.start, caret.end, caret.direction);
         }
     }, 0);
 };
@@ -1309,7 +1378,7 @@ const handleChange = (event) => {
         event.target.dataset.path?.endsWith(".name") ||
         event.target.hasAttribute("data-rerender")
     ) {
-        rerenderKeepingFocus();
+        rerenderKeepingFocus(event.target);
     }
 };
 

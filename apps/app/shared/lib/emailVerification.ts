@@ -1,5 +1,6 @@
 import { postAuthRedirectTarget } from "@repo/auth/redirect";
 import { locales } from "@repo/internationalization/utils";
+import { commonHomePath, isCommonHomePath } from "@/shared/lib/localePath";
 
 const CONFIRM_EMAIL_SEGMENT = "confirm-email";
 const QUERY_OR_HASH = /[?#]/;
@@ -19,7 +20,8 @@ function isConfirmEmailPath(path: string): boolean {
 }
 
 function isLocaleHome(path: string): boolean {
-    return appSegments(path).length === 0;
+    const [pathname = ""] = path.split(QUERY_OR_HASH);
+    return appSegments(path).length === 0 || isCommonHomePath(pathname);
 }
 
 /**
@@ -30,7 +32,7 @@ export function resolveConfirmEmailDestination(
     rawRedirect: string | null | undefined,
     locale: string
 ): string {
-    const fallback = `/${locale}`;
+    const fallback = commonHomePath(locale);
     const target = postAuthRedirectTarget(rawRedirect ?? null, fallback);
     return isConfirmEmailPath(target) ? fallback : target;
 }

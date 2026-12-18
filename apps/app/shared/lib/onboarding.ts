@@ -5,6 +5,7 @@ import {
     type OnboardingStateDTO,
     type OnboardingStepId,
 } from "@repo/sdk/src/types";
+import { commonHomePath, isCommonHomePath } from "@/shared/lib/localePath";
 
 /** Written by the proxy on every request it lets through; any value the browser sent is replaced. */
 export const APP_PATH_HEADER = "x-app-path";
@@ -74,7 +75,10 @@ function isOnboardingPath(path: string): boolean {
 
 function isLocaleHome(path: string): boolean {
     const split = splitLocale(path);
-    return split !== null && (split.rest === "" || split.rest === "/");
+    return (
+        (split !== null && (split.rest === "" || split.rest === "/")) ||
+        isCommonHomePath(path)
+    );
 }
 
 /**
@@ -86,7 +90,7 @@ export function resolveOnboardingDestination(
     rawRedirect: string | null | undefined,
     locale: string
 ): string {
-    const fallback = `/${locale}`;
+    const fallback = commonHomePath(locale);
     const target = postAuthRedirectTarget(rawRedirect ?? null, fallback);
     return isOnboardingPath(target) ? fallback : target;
 }

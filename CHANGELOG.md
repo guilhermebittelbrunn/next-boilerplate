@@ -37,6 +37,12 @@ tag é sempre manual.
 - Funil visita, cadastro e pagamento medido no GA4 e resumido no admin ([`conversion-funnel-metrics`](docs/features/conversion-funnel-metrics/spec.md))
 - E-mails de boas-vindas e de reengajamento, com descadastro, e os avisos de cobrança da Stripe ligados ([`lifecycle-emails`](docs/features/lifecycle-emails/spec.md))
 - Créditos por uso, com compra de pacote, débito atômico na API e extrato ([`usage-credits`](docs/features/usage-credits/spec.md))
+- Modo de uso com um domínio só (flag split/single) ([`app-layout-single-domain`](docs/features/app-layout-single-domain/spec.md))
+- Área logada com cabeçalho de site no modo single ([`single-layout-top-navigation`](docs/features/single-layout-top-navigation/spec.md))
+- Landing que reconhece a sessão e caminho de volta ao site ([`landing-session-awareness`](docs/features/landing-session-awareness/spec.md))
+- Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
+- Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
+- Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
 
 ### Corrigido
 
@@ -82,6 +88,12 @@ tag é sempre manual.
 - `conversion-funnel-metrics` (quebra de tipo no SDK): `CheckoutConfirmationDTO` ganhou os campos obrigatórios
   `amountTotal`, `currency` e `priceId`, e `BillingSummaryDataDTO` ganhou `conversion`. Quem só lê esses DTOs não muda
   nada; mock ou mapper que monta o objeto à mão reprova no `typecheck` até acrescentar os campos.
+- `app-layout-single-domain`: variável nova e opcional `NEXT_PUBLIC_APP_LAYOUT` na `apps/api`, na `apps/app` e na
+  `apps/web`, com o mesmo valor nas três. Vazia ou `split`, nada muda. Com `single`, a landing serve também o painel
+  no mesmo domínio e a home logada passa a `/{locale}/dashboard`; a `apps/web` passa a exigir `APP_ZONE_URL` (só
+  servidor, lida no build) com a URL do deploy da `apps/app`, e os projetos na Vercel pedem os passos de
+  [`docs/FORKING.md`](docs/FORKING.md), seção "Um domínio só", e o item 25 do
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
 
 ## [1.0.0] - 2026-11-30
 

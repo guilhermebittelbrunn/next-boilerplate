@@ -35,6 +35,7 @@ const { globalTranslations } = await import(
 const WEB_URL = "https://www.example.com";
 const dropdownCopy =
     globalTranslations["pt-br"].apps.app.shared.profileDropdown;
+const siteLinkCopy = globalTranslations["pt-br"].apps.app.shared.siteLink;
 const cookieLabel =
     globalTranslations["pt-br"].components.cookieConsent.trigger.label;
 
@@ -89,6 +90,7 @@ describe("ProfileDropdown — ajuda e contato", () => {
 
         expect(labels).toEqual([
             dropdownCopy.myAccount,
+            `${siteLinkCopy.viewSite}${siteLinkCopy.opensInNewTab}`,
             dropdownCopy.helpAndContact,
             cookieLabel,
             dropdownCopy.signOut,

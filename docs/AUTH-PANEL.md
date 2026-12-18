@@ -136,7 +136,9 @@ de UI sobrevivem.
 2. **Sem alvo salvo, usa o primeiro da lista.** O seletor nunca fica vazio
    (`PanelNavbarControls` → `resolveImpersonationTarget`).
 3. Escolher um alvo **é** a intenção de entrar no painel comum — as duas coisas mudam juntas, senão a
-   normalização descartaria o alvo.
+   normalização descartaria o alvo. O item "Ver conta" da lista de usuários do admin é uma segunda entrada
+   para a mesma troca: chama `setPanelEnvironment(COMMON, alvo)`, aparece só em linha de usuário comum e
+   leva à home comum do layout (`commonHomePath`).
 4. Voltar para o painel admin **limpa** o alvo.
 5. Um usuário comum **nunca** tem painel ou alvo: qualquer tentativa é normalizada de volta.
 6. Enquanto impersonando, o **prefetch RSC é desligado** (`isImpersonating()`): o cliente do servidor só
@@ -155,6 +157,16 @@ de UI sobrevivem.
    admin assina o ato como ele mesmo. A UI espelha a regra: `isImpersonating` do
    `useAuthRequestPanel()` desabilita as ações mutantes e o `ImpersonationReadOnlyNotice`
    (`apps/app/shared/components/ui/`) explica o motivo nas telas que as têm.
+10. **Ir ao site encerra a impersonação.** O link "Ver o site"/"Voltar ao site" (`useSiteLink`) devolve o
+    admin ao painel admin. No `split` isso acontece no clique, com `setPanelEnvironment(ADMIN)`, enquanto a
+    landing abre em outra aba. No `single` a landing ocupa a mesma aba, e a navegação pode ser cancelada pelo
+    aviso de formulário alterado; por isso o clique só arma `leaveImpersonation()` para o `pagehide`
+    (`apps/app/shared/lib/leaveOnPageHide.ts`). Se a pessoa ficar na página, nada muda, e a próxima interação
+    com ela desarma a saída. Se a página voltar pelo bfcache depois de sair, a aba vai ao `/admin`. Clique
+    com Ctrl, Cmd ou Shift no `single` abre a landing em outra aba e mantém o documento, então segue o
+    caminho do `split`.
+    A landing sempre mostra o admin como ele mesmo, e o "Área admin" dela leva ao `/admin`, que mandaria
+    de volta para a área comum quem ainda estivesse personificando (`(admin)/admin/layout.tsx`).
 
 ### Um dono só para os headers de auth
 
@@ -264,7 +276,7 @@ a resposta inteira.
 | `apps/app/lib/server/panelSnapshot.ts` | resolução server-side (`resolvePanelSnapshot`, `isImpersonating`) |
 | `apps/app/shared/lib/authRequestHeaders.ts` | derivação dos headers |
 | `apps/app/shared/providers/AuthRequestPanelContext.tsx` | aplica headers + ações de painel |
-| `apps/app/shared/components/ui/PanelNavbarControls.tsx` | UI do seletor |
+| `apps/app/shared/components/ui/PanelNavbarControls.tsx` | UI do seletor; com `compact`, só o gatilho do popover, como aparece no `TopNavbar` da área comum no `single` |
 | `apps/api/app/(guards)/{admin,common-panel}.ts` | guards |
 | `apps/api/(shared)/lib/auth-request-context.ts` | validação dos headers |
 | `apps/api/(shared)/lib/impersonation-read-only.ts` | a regra de somente leitura, consumida pelos dois guards |

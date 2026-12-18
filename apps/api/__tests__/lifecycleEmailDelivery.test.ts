@@ -1,5 +1,5 @@
 import { UserType } from "@repo/sdk/src/types";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
     envMock,
@@ -105,6 +105,10 @@ const profile = (id: string, extra: Record<string, unknown> = {}) => ({
     ),
     preferences: { locale: "en" },
     ...extra,
+});
+
+afterEach(() => {
+    vi.unstubAllEnvs();
 });
 
 beforeEach(() => {
@@ -324,6 +328,22 @@ describe("runReengagementJob", () => {
                     "https://example.com/en/email-preferences/unsubscribe?token=token%2B%2F%3D",
             },
         });
+    });
+
+    it("points the way back at /{locale}/dashboard in the single layout", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+        envMock.NEXT_PUBLIC_APP_URL = "https://example.com";
+        pageOf([profile("p1")]);
+
+        await runReengagementJob(NOW);
+
+        expect(sendEmailMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                data: expect.objectContaining({
+                    appUrl: "https://example.com/en/dashboard",
+                }),
+            })
+        );
     });
 
     it("sends nothing on a second run once the send is stamped", async () => {

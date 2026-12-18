@@ -60,11 +60,16 @@ exemplos de `entity`).
 
 ## Produto e configuração
 
-- **Modo de produto** (`NEXT_PUBLIC_PRODUCT_MODE`) — `subscription` (usuário comum opera no painel;
-  assinatura Stripe) ou `simple` (usuário comum opera na web; painel é admin-only). Dirige roteamento e
-  navegação nos dois apps. Ver [`AUTH-SSO.md`](AUTH-SSO.md).
+- **Arranjo dos apps** (`NEXT_PUBLIC_APP_LAYOUT`) — `split` (landing e painel em domínios próprios, o
+  default) ou `single` (o domínio da landing também serve o painel, com a home em `/{locale}/dashboard`). Ver
+  [`AUTH-SSO.md`](AUTH-SSO.md), seção "Arranjo dos apps".
+- **Modo de produto** (`NEXT_PUBLIC_PRODUCT_MODE`) — interruptor da cobrança: `subscription` liga planos e
+  checkout; `simple` esconde a cobrança. Não muda a navegação. Ver [`PAYMENTS.md`](PAYMENTS.md).
 - **Fork** — um MVP gerado a partir deste boilerplate. A regra mestra existe por causa deles: **genérico no
   pacote, específico no app**.
+- **Zona** — no arranjo `single`, cada app Next que responde uma parte do domínio (multi-zones). A `apps/web` é a
+  zona principal e reescreve para a zona do painel (`apps/app`) os caminhos listados em
+  `packages/next-config/app-layout.ts`; o painel pede os próprios build files em `/app-static`.
 - **`proxy.ts`** — o middleware do Next (renomeado no Next 16). Em `apps/app` resolve locale e sessão; em
   `apps/api` faz o CORS (header customizado novo precisa entrar no `allowHeaders`).
 

@@ -21,8 +21,8 @@ updated: 2026-12-17
 >   contra o mês anterior; a documentação diz onde ler churn e retenção, que a Stripe já calcula.
 > - **Por quê:** a regra de congelar o fork que não vende em 90 dias precisa de um número de conversão, e hoje o
 >   analytics para no cadastro.
-> - **Status:** `done` (fechada na branch em 2026-12-17, aguardando merge) · valor médio · esforço M · produto
-> - **Próximo passo:** nenhum; o `/spec --sync` confirma o merge e o CI
+> - **Status:** `done` (fechada na branch em 2026-12-17; em `main` pela PR #96, `39ea92b`) · valor médio · esforço M · produto
+> - **Próximo passo:** nenhum. O `/spec --sync` de 2026-12-17 confirmou o merge e o CI verde nos seis jobs
 
 ## Problema
 
@@ -155,4 +155,4 @@ com placeholders sem validade, passadas só como variável do comando e sem grav
 principal na propriedade GA4 e conferir uma compra de teste no DebugView com `transaction_id`, `value` e `currency`.
 Nenhuma variável nova, índice ou regra do Firestore.
 
-**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** pendente de merge.
+**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** #96, mergeada em 2026-12-17 como `39ea92b`, CI verde nos seis jobs no SHA de merge (`gh run 50060554069`).

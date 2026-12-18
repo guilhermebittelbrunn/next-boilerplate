@@ -28,6 +28,7 @@ import { FullScreenLoader } from "@/shared/components/ui/FullScreenLoader";
 import { useEmailLinkAvailability } from "@/shared/hooks/useEmailLinkSignIn";
 import { useSignedInRedirect } from "@/shared/hooks/useSignedInRedirect";
 import { withRedirectQuery } from "@/shared/lib/authRedirectLink";
+import { commonHomePath } from "@/shared/lib/localePath";
 import { resolveAppPostLoginPath } from "@/shared/lib/postLoginNavigation";
 import { goToSecondFactor } from "@/shared/lib/secondFactorNavigation";
 import { analyticsMethodOf } from "@/shared/lib/signInMethods";
@@ -84,7 +85,7 @@ export const SignInForm = ({
             const path = await resolveAppPostLoginPath({
                 idToken: result.idToken,
                 locale,
-                fallbackPath: `/${locale}`,
+                fallbackPath: commonHomePath(locale),
             });
             window.location.replace(path);
         },

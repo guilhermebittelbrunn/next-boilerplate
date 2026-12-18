@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEmailVerification } from "@/shared/hooks/useEmailVerification";
 import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
+import { commonHomePath } from "@/shared/lib/localePath";
 import { AuthActionLink } from "../../components/AuthActionLink";
 import { AuthCard } from "../../components/AuthCard";
 import { AuthPending } from "../../components/AuthPending";
@@ -33,7 +34,7 @@ export function ConfirmEmailChangeResult({
     );
 
     const panelLink = (
-        <AuthActionLink href={`/${locale}`}>
+        <AuthActionLink href={commonHomePath(locale)}>
             {emailVerificationCopy.goToPanel}
         </AuthActionLink>
     );

@@ -1,10 +1,18 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cleanup, render } from "@testing-library/react";
+import { HouseIcon } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ back: vi.fn() }),
+    useParams: () => ({ locale: "pt-br" }),
+    usePathname: () => "/pt-br/dashboard",
+    useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
+    useAuthRequestPanel: () => ({ profileKind: "common" }),
 }));
 
 vi.mock("@repo/internationalization/client", () => ({
@@ -13,6 +21,19 @@ vi.mock("@repo/internationalization/client", () => ({
             components: {
                 footer: { back: "Voltar", confirm: "Confirmar" },
                 spinner: { loading: "Carregando" },
+                dialog: { close: "Fechar" },
+            },
+            apps: {
+                app: {
+                    shared: {
+                        topNavigation: {
+                            label: "Navegação principal",
+                            openMenu: "Abrir menu",
+                            menuTitle: "Menu",
+                            more: "Mais",
+                        },
+                    },
+                },
             },
         },
         locale: "pt-br",
@@ -41,6 +62,7 @@ const { PageFormFooter } = await import(
 );
 const { Container } = await import("@/shared/components/ui/Container");
 const { default: Navbar } = await import("@/shared/components/ui/Navbar");
+const { default: TopNavbar } = await import("@/shared/components/ui/TopNavbar");
 
 const layoutSource = readFileSync(join(__dirname, "../app/layout.tsx"), "utf8");
 
@@ -107,6 +129,21 @@ describe("folga de rolagem do foco sob as barras fixas", () => {
 
     it("o Navbar publica o atributo do topo", () => {
         const { container } = render(<Navbar />);
+
+        expect(container.querySelector(navbarSelector)).not.toBeNull();
+    });
+
+    it("o TopNavbar publica o atributo do topo", () => {
+        const { container } = render(
+            <TopNavbar
+                homeItem={{
+                    title: "Início",
+                    url: "/pt-br/dashboard",
+                    icon: HouseIcon,
+                }}
+                routes={[]}
+            />
+        );
 
         expect(container.querySelector(navbarSelector)).not.toBeNull();
     });

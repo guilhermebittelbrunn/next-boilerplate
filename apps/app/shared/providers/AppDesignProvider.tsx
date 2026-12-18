@@ -3,6 +3,7 @@
 import { DesignSystemProvider } from "@repo/design-system";
 import { useTheme } from "next-themes";
 import { type ReactNode, useEffect } from "react";
+import { commonHomePath } from "@/shared/lib/localePath";
 import { resolveDefaultPostLoginForApp } from "@/shared/lib/postLoginNavigation";
 import { secondFactorPathFor } from "@/shared/lib/secondFactorNavigation";
 import { syncThemeCookieWithChoice } from "@/shared/lib/themePreference";
@@ -32,6 +33,7 @@ export function AppDesignProvider({
     return (
         <DesignSystemProvider
             defaultTheme={defaultTheme}
+            homePath={commonHomePath}
             postLoginNavigation="full-page"
             resolveDefaultPostLoginPath={({ idToken, locale }) =>
                 resolveDefaultPostLoginForApp({ idToken, locale })

@@ -15,6 +15,7 @@ import { fonts } from "@repo/design-system/lib/fonts";
 import { ThemeProvider } from "@repo/design-system/providers/theme";
 import { getDictionary } from "@repo/internationalization/client";
 import type NextError from "next/error";
+import { commonHomePath } from "@/shared/lib/localePath";
 
 type GlobalErrorProperties = {
     readonly error: NextError & { digest?: string };
@@ -57,7 +58,7 @@ const GlobalError = ({ reset }: GlobalErrorProperties) => {
                                         size: "lg",
                                         variant: "outline",
                                     })}
-                                    href={`/${locale}`}
+                                    href={commonHomePath(locale)}
                                 >
                                     {globalErrorCopy.goHome}
                                 </a>

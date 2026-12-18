@@ -18,6 +18,7 @@
     },
     "build": {
       "dependsOn": ["^build", "test"],
+      "env": ["APP_ZONE_URL"],
       "outputs": [
         ".next/**",
         "!.next/cache/**",

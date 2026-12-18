@@ -21,8 +21,8 @@ updated: 2026-12-17
 >   uso e o convite para subir de plano.
 > - **Por quê:** o acesso por plano de hoje é sim ou não; freemium, o modelo mais comum de entrada para app pequeno,
 >   precisa de "pode usar, até tanto".
-> - **Status:** `done` (fechada na branch em 2026-12-17, aguardando merge) · valor médio · esforço M · produto
-> - **Próximo passo:** nenhum; o `/spec --sync` confirma o merge e o CI
+> - **Status:** `done` (fechada na branch em 2026-12-17; em `main` pela PR #96, `39ea92b`) · valor médio · esforço M · produto
+> - **Próximo passo:** nenhum. O `/spec --sync` de 2026-12-17 confirmou o merge e o CI verde nos seis jobs
 
 ## Problema
 
@@ -156,4 +156,4 @@ fluxos medidos chama a Stripe. O que depende da Stripe de verdade (checkout, web
 na `apps/api` é opcional e só liga a demonstração; o fork declara os tetos reais em `planLimits()`. Nenhum índice
 nem regra nova do Firestore.
 
-**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** pendente de merge.
+**Branch:** `guilhermebittelbrunn/spec-passive-income-systems`. **PR:** #96, mergeada em 2026-12-17 como `39ea92b`, CI verde nos seis jobs no SHA de merge (`gh run 50060554069`).

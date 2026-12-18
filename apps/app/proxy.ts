@@ -17,6 +17,7 @@ import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { env } from "@/env";
 import { sessionAuthority } from "@/lib/server/sessionAuthority";
+import { commonHomePath } from "@/shared/lib/localePath";
 import { APP_PATH_HEADER } from "@/shared/lib/onboarding";
 
 const IDENTITY_TOOLKIT_ORIGIN = "https://identitytoolkit.googleapis.com";
@@ -290,7 +291,7 @@ async function route(request: NextRequest) {
             // admins to /admin — one server-side hop, no visible flash.
             const target = postAuthRedirectTarget(
                 request.nextUrl.searchParams.get("redirect"),
-                `/${currentLocale}`
+                commonHomePath(currentLocale)
             );
             const redirectUrl = request.nextUrl.clone();
             pointAt(redirectUrl, target);

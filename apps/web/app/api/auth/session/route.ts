@@ -1,5 +1,10 @@
-import { sessionDELETE, sessionPOST } from "@repo/auth/session-routes";
+import {
+    sessionDELETE,
+    sessionPOST,
+    sessionSummaryGET,
+} from "@repo/auth/session-routes";
 import { sessionAuthority } from "@/shared/lib/sessionAuthority";
+import { sessionSummaryReader } from "@/shared/lib/sessionSummaryReader";
 
 /**
  * Cross-app session cookie endpoint (mirrors apps/app). Logic lives in
@@ -11,4 +16,8 @@ export function POST(request: Request) {
 
 export function DELETE(request: Request) {
     return sessionDELETE(request, sessionAuthority);
+}
+
+export function GET(request: Request) {
+    return sessionSummaryGET(request, sessionSummaryReader);
 }

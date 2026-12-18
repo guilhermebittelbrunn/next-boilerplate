@@ -16,10 +16,12 @@ export const DesignSystemProvider = ({
     resolveDefaultPostLoginPath,
     postLoginNavigation,
     secondFactorPath,
+    homePath,
     ...properties
 }: DesignSystemProviderProperties) => (
     <DesignSystemBaseProvider {...properties}>
         <AuthProviderWithAlerts
+            homePath={homePath}
             postLoginNavigation={postLoginNavigation}
             resolveDefaultPostLoginPath={resolveDefaultPostLoginPath}
             secondFactorPath={secondFactorPath}

@@ -2,7 +2,7 @@ import { UserRoleLevel } from "@repo/auth/types";
 import type { UserWithAuthDTO } from "@repo/sdk/src/types";
 import { fireEvent, render } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProfileKind } from "@/shared/lib/authRequestHeaders";
 
 const {
@@ -41,6 +41,7 @@ vi.mock("@repo/internationalization/client", () => {
         environmentLabel: "Ambiente",
         environmentAdmin: "Administração",
         environmentCommon: "Painel do usuário",
+        environmentCommonSingle: "Área do usuário",
         actingAsUserLabel: "Atuando como",
         selectUserPlaceholder: "Selecione o usuário",
     };
@@ -143,6 +144,10 @@ function pickOption(root: HTMLElement, value: string) {
     }
     fireEvent.click(option);
 }
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+});
 
 beforeEach(() => {
     listUsersMock.mockReset();
@@ -333,5 +338,73 @@ describe("PanelNavbarControls", () => {
         const trigger = mobileLayout.querySelector("button");
 
         expect(trigger?.textContent).toContain("Bruno");
+    });
+
+    it("compact renders only the popover trigger, at every width, with both pickers inside", () => {
+        givenPanel({
+            profileKind: "admin",
+            panelRequestRole: UserRoleLevel.COMMON,
+            impersonatedFirebaseUid: "uid-bruno",
+            impersonatedLabel: "Bruno",
+        });
+
+        const { container } = render(<PanelNavbarControls compact />);
+        const layouts = Array.from(container.children);
+
+        expect(layouts).toHaveLength(1);
+        expect(layouts[0].className).not.toContain("md:hidden");
+        expect(container.querySelector(".md\\:flex")).toBe(null);
+        expect(
+            container.querySelectorAll("button[type=button]")[0]?.textContent
+        ).toContain("Bruno");
+        const selects = selectsIn(layouts[0]);
+        expect(
+            selects.map((select) => select.getAttribute("data-aria-label"))
+        ).toEqual(["Ambiente", "Atuando como"]);
+    });
+
+    it("compact caps the trigger so a long name cannot push the bar", () => {
+        givenPanel({
+            profileKind: "admin",
+            panelRequestRole: UserRoleLevel.ADMIN,
+        });
+
+        const { container } = render(<PanelNavbarControls compact />);
+        const trigger = container.querySelector("button");
+
+        expect(trigger?.className).toContain("max-w-[min(40vw,16rem)]");
+        expect(trigger?.className).not.toContain("max-w-[55vw]");
+    });
+
+    it("keeps the split trigger width when not compact", () => {
+        givenPanel({
+            profileKind: "admin",
+            panelRequestRole: UserRoleLevel.ADMIN,
+        });
+
+        const { mobileLayout } = renderControls();
+
+        expect(mobileLayout.querySelector("button")?.className).toContain(
+            "max-w-[55vw]"
+        );
+    });
+
+    it.each([
+        ["single", "Área do usuário"],
+        ["split", "Painel do usuário"],
+        ["", "Painel do usuário"],
+    ])("names the common environment for the %j layout", (layout, label) => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", layout);
+        givenPanel({
+            profileKind: "admin",
+            panelRequestRole: UserRoleLevel.ADMIN,
+        });
+
+        const { selects } = renderControls();
+
+        expect(
+            selects[0].querySelector(`[data-value="${UserRoleLevel.COMMON}"]`)
+                ?.textContent
+        ).toBe(label);
     });
 });

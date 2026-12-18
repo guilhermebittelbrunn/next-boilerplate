@@ -6,6 +6,11 @@ import {
     locales,
     resolveLocale,
 } from "@repo/internationalization/utils";
+import {
+    buildAppZoneRewrites,
+    isAppZonePath,
+    isSingleLayout,
+} from "@repo/next-config/app-layout";
 import { getBrandLogoOrigin } from "@repo/next-config/brand";
 import { secure } from "@repo/security";
 import {
@@ -20,6 +25,11 @@ import { env } from "@/env";
 const IDENTITY_TOOLKIT_ORIGIN = "https://identitytoolkit.googleapis.com";
 /** Refreshes the ID token roughly hourly; blocking it kills the session long after sign-in. */
 const SECURE_TOKEN_ORIGIN = "https://securetoken.googleapis.com";
+/** Account avatars in the signed-in header: Google profile photos and uploaded files. */
+const ACCOUNT_AVATAR_ORIGINS = [
+    "https://lh3.googleusercontent.com",
+    "https://storage.googleapis.com",
+];
 
 const firebaseAuthOrigin = env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
     ? `https://${env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}`
@@ -41,7 +51,10 @@ const securityOptions = buildBrowserAppOptions({
         SECURE_TOKEN_ORIGIN,
         ...(authEmulatorOrigin ? [authEmulatorOrigin] : []),
     ],
-    imgSrc: brandLogoOrigin ? [brandLogoOrigin] : [],
+    imgSrc: [
+        ...ACCOUNT_AVATAR_ORIGINS,
+        ...(brandLogoOrigin ? [brandLogoOrigin] : []),
+    ],
     frameSrc: [
         ...(firebaseAuthOrigin ? [firebaseAuthOrigin] : []),
         ...(authEmulatorOrigin ? [authEmulatorOrigin] : []),
@@ -54,6 +67,13 @@ const securityOptions = buildBrowserAppOptions({
  * the real origins in the console without taking the site down while they are found.
  */
 const REPORT_ONLY = true;
+
+// Without a usable APP_ZONE_URL there is no rewrite, and the landing serves these paths
+// itself (its own sign-in, its 404), so they keep the landing's headers.
+const rewritesToAppZone = (pathname: string) =>
+    isSingleLayout() &&
+    isAppZonePath(pathname) &&
+    buildAppZoneRewrites(process.env.APP_ZONE_URL).length > 0;
 
 export const config = {
     // matcher tells Next.js which routes to run the proxy on. This runs on all
@@ -107,6 +127,11 @@ const arcjetMiddleware = async (request: NextRequest) => {
 
 export default async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
+    // Rewritten to the app deployment, which answers with its own headers, locale
+    // cookie and bot check; doing it here too would duplicate them on the response.
+    if (rewritesToAppZone(pathname)) {
+        return NextResponse.next();
+    }
     if (ROOT_NOT_FOUND_PATHS.has(pathname)) {
         return applySecurityHeaders(
             rewriteToDefaultLocale(request),

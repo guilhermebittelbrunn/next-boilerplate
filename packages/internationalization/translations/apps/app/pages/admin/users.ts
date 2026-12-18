@@ -6,6 +6,7 @@ export const adminUsersPageTranslations = {
             selfStatusLocked: "Você não pode desativar a sua própria conta.",
             refresh: "Atualizar",
             empty: "Nenhum usuário encontrado.",
+            viewAccount: "Ver conta",
             missingName: "Não informado",
             columns: {
                 photo: "Foto",
@@ -68,6 +69,7 @@ export const adminUsersPageTranslations = {
             selfStatusLocked: "You can't disable your own account.",
             refresh: "Refresh",
             empty: "No users found.",
+            viewAccount: "View account",
             missingName: "Not provided",
             columns: {
                 photo: "Photo",
@@ -129,6 +131,7 @@ export const adminUsersPageTranslations = {
             selfStatusLocked: "No puedes desactivar tu propia cuenta.",
             refresh: "Actualizar",
             empty: "No se encontraron usuarios.",
+            viewAccount: "Ver cuenta",
             missingName: "No informado",
             columns: {
                 photo: "Foto",
