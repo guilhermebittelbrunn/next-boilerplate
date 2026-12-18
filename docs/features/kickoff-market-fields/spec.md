@@ -1,7 +1,7 @@
 ---
 id: kickoff-market-fields
 title: Mercado e monetização no kickoff.json, com o formato versionado como contrato
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: dx
@@ -21,12 +21,10 @@ updated: 2026-12-17
 >   `PRODUCT.md` mostram esses campos, e o formato ganha versão nova com leitura do formato antigo.
 > - **Por quê:** hoje esses dados só cabem em texto livre (`pricing`, `competitors`) ou não cabem em lugar nenhum, e o
 >   `kickoff.json` é o único contrato entre o repositório de prototipação de ideias e o fork.
-> - **Status:** `in-progress` · valor alto · esforço M · dx. O código do corte inteiro entrou em `main` pela PR #96
->   (`39ea92b`), mas o `/test` ficou bloqueado: num plano novo, depois de digitar o nome e apertar Tab, o preço
->   digitado se junta ao `0` inicial (`19` grava R$ 190,00), porque o foco devolvido depois de redesenhar o formulário
->   não seleciona o conteúdo do campo (`scripts/kickoff/public/app.js:1297-1305`).
-> - **Próximo passo:** corrigir o foco no `/review` da feature (rodada 3), repetir o `/test` e fechar com
->   `/spec --close`. O estado da feature está em `docs/features/kickoff-market-fields/STATE.md`.
+> - **Status:** `done` · valor alto · esforço M · dx. As rodadas 1 e 2 entraram em `main` pela PR #96 (`39ea92b`); a
+>   rodada 3, que corrige a seleção do preço depois de renomear um plano, está na branch `feat/app-layout-single-domain`.
+>   O `/test` da rodada 3 passou com 18 critérios aprovados. Conferência no fim deste arquivo.
+> - **Próximo passo:** nenhum nesta spec. O `/spec --sync` confirma o merge da branch e o CI.
 
 ## Problema
 
@@ -53,7 +51,7 @@ mudança no formato quebra em silêncio quem gera o arquivo fora daqui.
   *Nota da auditoria de 2026-12-17:* deixou de valer na branch de `app-layout-single-domain`. O comentário do arquivo
   (`:1-12`) passou a tratar `mode` só como interruptor da cobrança, e a navegação foi para `NEXT_PUBLIC_APP_LAYOUT`. A
   descrição de `product.mode` no `kickoff.schema.json:23` ainda diz o contrário; a correção está no corte de
-  [`kickoff-app-layout-decision`](kickoff-app-layout-decision.md).
+  [`kickoff-app-layout-decision`](../kickoff-app-layout-decision/spec.md).
 - **Lacuna:** campos estruturados de mercado e monetização, e um contrato de formato com versão e migração.
 
 ## Evidência de mercado
@@ -61,29 +59,29 @@ mudança no formato quebra em silêncio quem gera o arquivo fora daqui.
 - Não é tema de prevalência entre starters: o kickoff é ferramenta própria deste repositório. A justificativa é interna:
   o arquivo é o ponto de entrada do fork e vira o insumo das specs.
 - Os modelos de monetização que o formato precisa nomear são os que o core cobre ou passa a cobrir: assinatura
-  (`billing-subscription`), compra avulsa (`one-time-purchase`), créditos ([`usage-credits`](../../docs/features/usage-credits/spec.md)),
-  freemium por limite ([`plan-usage-limits`](../../docs/features/plan-usage-limits/spec.md)) e anúncios (sem suporte no core; ver
-  [nota](../reference/research/portfolio-validation-and-monetization.md)).
+  (`billing-subscription`), compra avulsa (`one-time-purchase`), créditos ([`usage-credits`](../../features/usage-credits/spec.md)),
+  freemium por limite ([`plan-usage-limits`](../../features/plan-usage-limits/spec.md)) e anúncios (sem suporte no core; ver
+  [nota](../../../specs/reference/research/portfolio-validation-and-monetization.md)).
 - Os idiomas válidos são os três do dicionário (`pt-br`, `en`, `es`).
 
 ## Proposta — corte de MVP
 
-- [ ] O formulário do `pnpm kickoff` coleta e salva: países-alvo; idiomas de lançamento (um ou mais dos três, com o
+- [x] O formulário do `pnpm kickoff` coleta e salva: países-alvo; idiomas de lançamento (um ou mais dos três, com o
       padrão entre eles); modelo de monetização como escolha múltipla entre assinatura, pagamento único, créditos,
       freemium com limites e anúncios; planos com nome, preço, moeda, intervalo e o que cada um libera; palavras-chave
       por idioma; e o veredito da validação (seguir, pivotar ou parar), com data e uma linha de justificativa.
-- [ ] O `PRODUCT.md` gerado mostra esses campos numa seção própria, e o `DESIGN-PROMPT.md` passa a citar os idiomas de
+- [x] O `PRODUCT.md` gerado mostra esses campos numa seção própria, e o `DESIGN-PROMPT.md` passa a citar os idiomas de
       lançamento.
-- [ ] O formato tem versão nova; um `kickoff.json` da versão 1 abre no formulário sem perder nada, e o texto livre de
+- [x] O formato tem versão nova; um `kickoff.json` da versão 1 abre no formulário sem perder nada, e o texto livre de
       `pricing` e `competitors` continua visível até a pessoa migrar.
-- [ ] O formato é publicado como contrato legível por outra ferramenta (um schema versionado no repositório), e um
+- [x] O formato é publicado como contrato legível por outra ferramenta (um schema versionado no repositório), e um
       `kickoff.json` inválido é recusado com mensagem que aponta o campo.
-- [ ] Os testes do kickoff cobrem a leitura da versão 1, a validação e os documentos novos.
+- [x] Os testes do kickoff cobrem a leitura da versão 1, a validação e os documentos novos.
 
 ### Fora do corte
 
 - Ler os arquivos de `founder/` ou de `docs/product/research/` para preencher o formulário: é
-  [`kickoff-dossier-import`](../../docs/features/kickoff-dossier-import/spec.md).
+  [`kickoff-dossier-import`](../../features/kickoff-dossier-import/spec.md).
 - Gravar os planos no Dashboard da Stripe a partir do arquivo: a Stripe continua sendo a fonte do catálogo
   (`pricing-page-catalog`).
 - Mudar `NEXT_PUBLIC_PRODUCT_MODE` ou as variáveis do fork a partir do arquivo: o `/kickoff` lista, não grava `.env`.
@@ -122,3 +120,46 @@ Tomadas pelo usuário na triagem de 2026-12-04.
 - **O contrato é um JSON Schema versionado no repositório**, porque o outro lado é um repositório diferente e pode não
   ser TypeScript.
 - **O veredito fica no `kickoff.json`**, com valor, data e uma linha de justificativa; o texto longo fica no dossiê.
+
+## Conferência da entrega
+
+Fechada em 2026-12-17 pelo `/spec --close`, na branch `feat/app-layout-single-domain`. O código das rodadas 1 e 2 está
+em `main` desde a PR #96 (`39ea92b`). A rodada 3 mexe em `scripts/kickoff/documents.mjs`, `scripts/kickoff/public/app.js`
+e no teste do kickoff, e ainda não tem commit. As âncoras abaixo valem para o working tree desta branch.
+
+| item do corte | evidência |
+|---------------|-----------|
+| O formulário coleta e salva países, idiomas de lançamento, modelos de cobrança, planos, palavras-chave e veredito | etapa "Mercado e preço" em `scripts/kickoff/public/app.js:47-48`; países em `:278`, idiomas em `:279`, modelos em `:259`, planos (nome, preço, moeda, intervalo, o que libera) em `:227-240`, palavras-chave por idioma em `:264-267`, veredito, data e justificativa em `:312-314`; formato vazio em `scripts/kickoff/documents.mjs:219-225`; gravação em `scripts/kickoff/server.mjs:134-145` |
+| `PRODUCT.md` com seção própria e `DESIGN-PROMPT.md` com os idiomas de lançamento | `buildMarketSection` em `scripts/kickoff/documents.mjs:290-341`, chamada em `:376`; idiomas no prompt em `:665` |
+| Versão nova, com o arquivo da versão 1 aberto sem perda e o texto livre ainda visível | `KICKOFF_VERSION = 2` em `scripts/kickoff/documents.mjs:4`; `normalizeKickoff` em `:718-755` (versão em `:728`, mercado em `:701-716`); `pricing` antigo no `PRODUCT.md` em `:311-313` e no formulário em `app.js:245-247`; `competitors` no `PRODUCT.md` em `documents.mjs:374` e no formulário em `app.js:197` |
+| Contrato publicado no repositório, e arquivo inválido recusado com o caminho do campo | `scripts/kickoff/kickoff.schema.json:3` (`$id`) e `:9-10` (`version` fixa em 2); validador sem dependência em `scripts/kickoff/validate.mjs:110`; recusa ao salvar em `server.mjs:136-139` e `:209-211` (`400 INVALID_KICKOFF` com `issues`); `--render` sai com código 1 e lista os campos em `:302-316` |
+| Testes cobrem a versão 1, a validação e os documentos novos | `scripts/kickoff/__tests__/documents.test.mjs:222` (versão 1), `:287` (`PRODUCT.md`), `:303` (`DESIGN-PROMPT.md`); `validate.test.mjs:78` e `:89`; `server.test.mjs:169`. `pnpm kickoff:test` rodado neste fechamento: 44 de 44 |
+
+A rodada 3 corrigiu o defeito que bloqueou o `/test` da rodada 2: num plano novo, depois de digitar o nome e apertar
+Tab, o preço digitado se juntava ao `0` inicial (`19` gravava R$ 190,00). `caretToRestore`
+(`scripts/kickoff/documents.mjs:72-83`) copia a seleção do campo focado e, num campo numérico alcançado a partir de
+outro campo, pede a seleção inteira. `rerenderKeepingFocus` (`scripts/kickoff/public/app.js:1298-1311`) aplica isso
+depois de redesenhar o formulário. O `caretToRestore` tem teste próprio em `documents.test.mjs:334-381`.
+
+**`/test` da rodada 3:** 18 critérios aprovados, nenhum reprovado, nenhum não verificado
+(`docs/features/kickoff-market-fields/test/report.md:349`). Da lista "Verificar no `/test`", 6 itens confirmados e 1
+sugestão. `pnpm check` limpo.
+
+**Deriva:** nenhuma no corte. O idioma padrão fica travado na lista de idiomas de lançamento
+(`app.js:279`, `documents.mjs:704-706`); o `develop/handoff.md` registrou isso como desvio, e cabe no corte.
+
+**Pendências de infra:** nenhuma. Sem variável nova, sem dependência nova, nada no `docs/PRE-PRODUCTION.md`.
+
+**Registrado sem bloquear:**
+
+- 🟢 Sugestão do `/test`: clicar no preço logo depois de renomear o plano seleciona o valor inteiro, em vez de pôr o
+  cursor no ponto do clique. Com `1234` no campo, o clique no fim seguido de `5` grava R$ 5,00. O input `number` não
+  expõe a posição do cursor, e no caso comum (plano novo com preço `0`) substituir é o que a pessoa quer. A saída
+  sugerida é guardar que o foco chegou por mouse (`pointerdown` antes do `change`) e não selecionar nesse caso.
+- Fora do diff: `scripts/kickoff/server.mjs:296` imprime "salva em docs/product/" mesmo com `KICKOFF_PRODUCT_DIR`
+  apontando para outro diretório. Os arquivos vão para o diretório certo; só a mensagem usa a constante
+  `PRODUCT_DIR` em vez do diretório resolvido.
+- `pnpm kickoff:test` continua fora do CI e do `pnpm test`, como a seção "Fora do corte" decidiu. Quem altera
+  `scripts/kickoff/` precisa rodar os testes à mão.
+
+PR: pendente de merge.

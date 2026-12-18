@@ -40,6 +40,7 @@ tag é sempre manual.
 - Modo de uso com um domínio só (flag split/single) ([`app-layout-single-domain`](docs/features/app-layout-single-domain/spec.md))
 - Área logada com cabeçalho de site no modo single ([`single-layout-top-navigation`](docs/features/single-layout-top-navigation/spec.md))
 - Landing que reconhece a sessão e caminho de volta ao site ([`landing-session-awareness`](docs/features/landing-session-awareness/spec.md))
+- Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
 
 ### Corrigido
 

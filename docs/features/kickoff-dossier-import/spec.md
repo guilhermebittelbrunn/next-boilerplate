@@ -117,7 +117,7 @@ Tomadas pelo usuário na triagem de 2026-12-04.
 - **`founder/` é versionado no fork.** O passo de importação tira a pasta do `.gitignore` só no fork, com o aviso de que
   o repositório precisa ser privado quando houver números do negócio. O core continua ignorando a pasta.
 - **`founder/` fica na raiz**, onde as skills `founder-*` gravam, para não reescrever as skills.
-- **O formato que o dossiê segue é o JSON Schema** definido em [`kickoff-market-fields`](../../../specs/features/kickoff-market-fields.md).
+- **O formato que o dossiê segue é o JSON Schema** definido em [`kickoff-market-fields`](../kickoff-market-fields/spec.md).
 
 ## Conferência da entrega
 
@@ -144,7 +144,7 @@ dependem de o `estrategista-produto` gerar specs num `/kickoff --specs` real, o 
 
 Detalhe em [`test/criterios-aceite.md`](test/criterios-aceite.md) e [`test/report.md`](test/report.md).
 
-**Dependência.** Esta spec depende de [`kickoff-market-fields`](../../../specs/features/kickoff-market-fields.md), que
+**Dependência.** Esta spec depende de [`kickoff-market-fields`](../kickoff-market-fields/spec.md), que
 está implementada no working tree da mesma branch, mas não foi fechada: o `/test` dela parou num defeito de foco no
 formulário (`scripts/kickoff/public/app.js`), no limite de rodadas do `/cycle`. As duas vão na mesma PR. A
 `kickoff-dossier-import` só funciona sobre o `kickoff.json` versão 2 (`scripts/kickoff/kickoff.schema.json`), que é
