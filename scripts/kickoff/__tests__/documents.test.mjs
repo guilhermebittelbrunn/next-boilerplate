@@ -6,6 +6,7 @@ import {
     buildDomainDoc,
     buildProductDoc,
     buildScreensDoc,
+    caretToRestore,
     createEmptyKickoff,
     currencyDigits,
     formatPrice,
@@ -327,5 +328,54 @@ describe("market and monetization in the documents", () => {
             formatPrice({ unitAmount: 4990, currency: "R$" }),
             "4990 R$"
         );
+    });
+});
+
+describe("caretToRestore", () => {
+    it("selects a number field reached from another field, as Tab does", () => {
+        const price = { type: "number", selectionStart: null };
+        assert.equal(caretToRestore(price, true), "all");
+    });
+
+    it("leaves a number field alone when it is the field that changed", () => {
+        const price = { type: "number", selectionStart: null };
+        assert.equal(caretToRestore(price, false), null);
+    });
+
+    it("keeps the caret of a text field the person is still typing in", () => {
+        const name = {
+            type: "text",
+            selectionStart: 3,
+            selectionEnd: 3,
+            selectionDirection: "none",
+        };
+        assert.deepEqual(caretToRestore(name, false), {
+            start: 3,
+            end: 3,
+            direction: "none",
+        });
+    });
+
+    it("keeps the whole selection Tab gave to a text field", () => {
+        const includes = {
+            type: "textarea",
+            selectionStart: 0,
+            selectionEnd: 6,
+            selectionDirection: "forward",
+        };
+        assert.deepEqual(caretToRestore(includes, true), {
+            start: 0,
+            end: 6,
+            direction: "forward",
+        });
+    });
+
+    it("does nothing for selects, checkboxes and an empty focus", () => {
+        assert.equal(caretToRestore({ type: "select-one" }, true), null);
+        assert.equal(
+            caretToRestore({ type: "checkbox", selectionStart: null }, true),
+            null
+        );
+        assert.equal(caretToRestore(null, true), null);
     });
 });

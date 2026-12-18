@@ -69,6 +69,19 @@ export const formatPrice = ({ unitAmount, currency }) => {
     }
 };
 
+// A rebuilt field loses the selection the browser had given it. A number input does not
+// expose its selection, so one reached from another field is selected whole, as Tab does.
+export const caretToRestore = (field, cameFromAnotherField) => {
+    if (typeof field?.selectionStart === "number") {
+        return {
+            start: field.selectionStart,
+            end: field.selectionEnd,
+            direction: field.selectionDirection ?? "none",
+        };
+    }
+    return field?.type === "number" && cameFromAnotherField ? "all" : null;
+};
+
 export const createEmptyPlan = (defaultLocale) => ({
     name: "",
     unitAmount: 0,

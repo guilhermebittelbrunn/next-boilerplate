@@ -3,6 +3,7 @@ import {
     buildDocuments,
     CORE_FEATURES,
     CURRENCIES,
+    caretToRestore,
     createEmptyKickoff,
     createEmptyPlan,
     currencyDigits,
@@ -1293,13 +1294,19 @@ const focusSelector = (element) => {
 };
 
 // Renaming an entity or a screen changes the selects that list them. The form is
-// rebuilt after the focus has moved, and the focus is put back on the same field.
-const rerenderKeepingFocus = () => {
+// rebuilt after the focus has moved, and the focus and selection are put back on the same field.
+const rerenderKeepingFocus = (changed) => {
     setTimeout(() => {
-        const selector = focusSelector(document.activeElement);
+        const focused = document.activeElement;
+        const selector = focusSelector(focused);
+        const caret = caretToRestore(focused, focused !== changed);
         renderForm();
-        if (selector) {
-            document.querySelector(selector)?.focus();
+        const field = selector ? document.querySelector(selector) : null;
+        field?.focus();
+        if (caret === "all") {
+            field?.select();
+        } else if (caret) {
+            field?.setSelectionRange(caret.start, caret.end, caret.direction);
         }
     }, 0);
 };
@@ -1309,7 +1316,7 @@ const handleChange = (event) => {
         event.target.dataset.path?.endsWith(".name") ||
         event.target.hasAttribute("data-rerender")
     ) {
-        rerenderKeepingFocus();
+        rerenderKeepingFocus(event.target);
     }
 };
 
