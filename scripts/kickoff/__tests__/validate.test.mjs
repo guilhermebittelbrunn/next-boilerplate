@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, it } from "node:test";
 import {
+    APP_LAYOUTS,
+    BILLING_MODES,
     CURRENCIES,
     createEmptyKickoff,
     KICKOFF_VERSION,
@@ -144,6 +146,29 @@ describe("validateAgainstSchema", () => {
         assert.deepEqual(paths(kickoff), ["version"]);
     });
 
+    it("refuses an appLayout outside the format, each field by its path", () => {
+        const kickoff = fullKickoff();
+        kickoff.appLayout = {
+            value: "both",
+            confirmed: "sim",
+            confirmedAt: "17/12/2026",
+            extra: 1,
+        };
+        assert.deepEqual(paths(kickoff), [
+            "appLayout.value",
+            "appLayout.confirmed",
+            "appLayout.confirmedAt",
+            "appLayout.extra",
+        ]);
+    });
+
+    it("requires appLayout in the current version", () => {
+        const { appLayout: _appLayout, ...kickoff } = fullKickoff();
+        assert.deepEqual(validate(kickoff), [
+            { path: "appLayout", message: "campo obrigatório" },
+        ]);
+    });
+
     it("keeps the schema enums in sync with the form constants", () => {
         const { properties } = schema;
         const plan = properties.monetization.properties.plans.items.properties;
@@ -169,6 +194,14 @@ describe("validateAgainstSchema", () => {
         assert.deepEqual(
             properties.validation.properties.verdict.enum,
             Object.keys(VALIDATION_VERDICTS)
+        );
+        assert.deepEqual(
+            properties.appLayout.properties.value.enum,
+            Object.keys(APP_LAYOUTS)
+        );
+        assert.deepEqual(
+            properties.product.properties.mode.enum,
+            Object.keys(BILLING_MODES)
         );
     });
 });

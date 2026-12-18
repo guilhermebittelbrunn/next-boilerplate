@@ -1,13 +1,20 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:next-boilerplate:kickoff:2",
+  "$id": "urn:next-boilerplate:kickoff:3",
   "title": "kickoff.json",
   "description": "Definição do produto gravada pelo pnpm kickoff em docs/product/kickoff.json. Mudança de campo exige versão nova e migração em normalizeKickoff (scripts/kickoff/documents.mjs).",
   "type": "object",
-  "required": ["version", "product", "market", "monetization", "validation"],
+  "required": [
+    "version",
+    "product",
+    "market",
+    "monetization",
+    "validation",
+    "appLayout"
+  ],
   "properties": {
     "version": {
-      "const": 2,
+      "const": 3,
       "description": "Versão do formato. Arquivo de versão anterior é migrado ao abrir; versão maior que a atual é recusada."
     },
     "product": {
@@ -20,7 +27,7 @@
         "valueProposition": { "type": "string" },
         "mode": {
           "enum": ["subscription", "simple"],
-          "description": "Vira NEXT_PUBLIC_PRODUCT_MODE. Decide navegação, não cobrança."
+          "description": "Vira NEXT_PUBLIC_PRODUCT_MODE. Liga (subscription) ou desliga (simple) planos, checkout e a aba de cobrança. Não muda navegação nem endereços: isso é appLayout."
         },
         "pricing": {
           "type": "string",
@@ -240,11 +247,32 @@
           "description": "Uma linha de justificativa."
         }
       }
+    },
+    "appLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "confirmed", "confirmedAt"],
+      "description": "Modo de uso. Arquivo de versão anterior abre como split não confirmado.",
+      "properties": {
+        "value": {
+          "enum": ["split", "single"],
+          "description": "Vira NEXT_PUBLIC_APP_LAYOUT. split: landing e painel em domínios próprios. single: o domínio da landing também serve a área do usuário."
+        },
+        "confirmed": {
+          "type": "boolean",
+          "description": "A pessoa validou o modo no /kickoff. Sem isso o /kickoff não gera as specs. Trocar value desfaz a validação."
+        },
+        "confirmedAt": {
+          "type": "string",
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$",
+          "description": "Data da validação (AAAA-MM-DD); vazia enquanto não validado."
+        }
+      }
     }
   },
   "examples": [
     {
-      "version": 2,
+      "version": 3,
       "product": {
         "name": "Agendaí",
         "defaultLocale": "pt-br",
@@ -275,6 +303,11 @@
         "verdict": "go",
         "decidedAt": "2026-12-04",
         "reason": "Lista de espera com 40 inscritos em 10 dias."
+      },
+      "appLayout": {
+        "value": "single",
+        "confirmed": true,
+        "confirmedAt": "2026-12-17"
       }
     }
   ]

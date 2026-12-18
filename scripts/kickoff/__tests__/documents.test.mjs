@@ -218,10 +218,10 @@ const v1Kickoff = () => ({
     entities: [{ id: "e", name: "A", role: "B" }],
 });
 
-describe("version 2 migration", () => {
+describe("format migrations", () => {
     it("opens a v1 file without losing data", () => {
         const kickoff = normalizeKickoff(v1Kickoff());
-        assert.equal(kickoff.version, 2);
+        assert.equal(kickoff.version, createEmptyKickoff().version);
         assert.deepEqual(kickoff.market.launchLocales, ["en"]);
         assert.equal(kickoff.product.pricing, "R$ 49/mês por unidade");
         assert.equal(kickoff.product.competitors, "Trinks\nAvec");

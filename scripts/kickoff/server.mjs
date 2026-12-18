@@ -6,6 +6,7 @@ import {
     createEmptyKickoff,
     normalizeKickoff,
     PRODUCT_DIR,
+    resolveAppLayout,
     slugify,
 } from "./documents.mjs";
 import { validateAgainstSchema } from "./validate.mjs";
@@ -131,8 +132,27 @@ const loadKickoff = async () => {
     }
 };
 
-const saveKickoff = async (input) => {
-    const kickoff = normalizeKickoff(input);
+const readSavedAppLayout = async () => {
+    try {
+        return normalizeKickoff(JSON.parse(await readFile(kickoffFile, "utf8")))
+            .appLayout;
+    } catch {
+        return createEmptyKickoff().appLayout;
+    }
+};
+
+const LOADED_LAYOUT_HEADER = "x-kickoff-loaded-layout";
+
+const saveKickoff = async (input, loadedLayout) => {
+    const normalized = normalizeKickoff(input);
+    const kickoff = {
+        ...normalized,
+        appLayout: resolveAppLayout(
+            normalized.appLayout.value,
+            await readSavedAppLayout(),
+            loadedLayout
+        ),
+    };
     const issues = validateAgainstSchema(schema, kickoff);
     if (issues.length > 0) {
         throw new KickoffValidationError(issues);
@@ -145,9 +165,10 @@ const saveKickoff = async (input) => {
             writeFile(path.join(productDir, name), content)
         )
     );
-    return ["kickoff.json", ...Object.keys(documents)].map((name) =>
+    const written = ["kickoff.json", ...Object.keys(documents)].map((name) =>
         path.posix.join(PRODUCT_DIR, name)
     );
+    return { written, appLayout: kickoff.appLayout };
 };
 
 const saveScreen = async (screenId, payload) => {
@@ -201,7 +222,11 @@ const writeKickoff = async (request, response) => {
         return;
     }
     try {
-        send(response, STATUS.ok, { written: await saveKickoff(body) });
+        send(
+            response,
+            STATUS.ok,
+            await saveKickoff(body, request.headers[LOADED_LAYOUT_HEADER])
+        );
     } catch (error) {
         if (!(error instanceof KickoffValidationError)) {
             throw error;
@@ -301,7 +326,7 @@ export const startServer = (port = DEFAULT_PORT) => {
 
 const renderFromDisk = async () => {
     try {
-        const written = await saveKickoff(await loadKickoff());
+        const { written } = await saveKickoff(await loadKickoff());
         console.info(`Documentos regenerados: ${written.join(", ")}`);
     } catch (error) {
         if (!(error instanceof KickoffValidationError)) {

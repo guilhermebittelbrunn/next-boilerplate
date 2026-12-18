@@ -12,6 +12,13 @@ const STARTUP_TIMEOUT_MS = 5000;
 const STATUS = { ok: 200, badRequest: 400, forbidden: 403, notFound: 404 };
 const serverFile = path.join(import.meta.dirname, "..", "server.mjs");
 const INVALID_CURRENCY_ISSUE = /monetization\.plans\.0\.currency/;
+const CONFIRMED_SINGLE = {
+    value: "single",
+    confirmed: true,
+    confirmedAt: "2026-12-17",
+};
+const CURRENT_VERSION = 3;
+const UNCONFIRMED_SPLIT = { value: "split", confirmed: false, confirmedAt: "" };
 
 const planWithCurrency = (currency) => ({
     product: { name: "Agendaí" },
@@ -165,23 +172,92 @@ describe("kickoff server", () => {
     });
 });
 
+describe("the app layout confirmation on save", () => {
+    const kickoffPath = () => path.join(outputDir, "kickoff.json");
+    const savedLayout = async () =>
+        JSON.parse(await readFile(kickoffPath(), "utf8")).appLayout;
+    const confirmOnDisk = () =>
+        writeFile(
+            kickoffPath(),
+            JSON.stringify({
+                version: CURRENT_VERSION,
+                appLayout: CONFIRMED_SINGLE,
+            })
+        );
+    const post = (appLayout, headers = {}) =>
+        fetch(`${BASE}/api/kickoff`, {
+            method: "POST",
+            headers: { ...ORIGIN, ...headers },
+            body: JSON.stringify({ product: { name: "Agendaí" }, appLayout }),
+        });
+
+    it("keeps the disk confirmation when the form saves the same mode", async () => {
+        await confirmOnDisk();
+        const response = await post({ value: "single", confirmed: false });
+        assert.equal(response.status, STATUS.ok);
+        assert.deepEqual((await response.json()).appLayout, CONFIRMED_SINGLE);
+        assert.deepEqual(await savedLayout(), CONFIRMED_SINGLE);
+    });
+
+    it("keeps the disk when the form saves the mode it loaded", async () => {
+        await confirmOnDisk();
+        const response = await post(UNCONFIRMED_SPLIT, {
+            "x-kickoff-loaded-layout": "split",
+        });
+        assert.deepEqual((await response.json()).appLayout, CONFIRMED_SINGLE);
+        assert.deepEqual(await savedLayout(), CONFIRMED_SINGLE);
+    });
+
+    it("drops the confirmation when the mode changes", async () => {
+        await confirmOnDisk();
+        const response = await post(UNCONFIRMED_SPLIT, {
+            "x-kickoff-loaded-layout": "single",
+        });
+        assert.deepEqual((await response.json()).appLayout, UNCONFIRMED_SPLIT);
+        assert.deepEqual(await savedLayout(), UNCONFIRMED_SPLIT);
+    });
+});
+
+const runRender = async (dir) => {
+    const render = spawn(process.execPath, [serverFile, "--render"], {
+        env: { ...process.env, KICKOFF_PRODUCT_DIR: dir },
+    });
+    let stderr = "";
+    render.stderr.on("data", (chunk) => {
+        stderr += chunk;
+    });
+    const code = await new Promise((resolve) => render.on("close", resolve));
+    return { code, stderr };
+};
+
 describe("kickoff:render", () => {
+    it("rewrites a v2 file as v3, split not confirmed, without losing fields", async () => {
+        const dir = await mkdtemp(path.join(tmpdir(), "kickoff-render-"));
+        const v2 = {
+            version: 2,
+            ...planWithCurrency("BRL"),
+            validation: { verdict: "go", decidedAt: "2026-12-04", reason: "" },
+        };
+        await writeFile(path.join(dir, "kickoff.json"), JSON.stringify(v2));
+        const { code } = await runRender(dir);
+        assert.equal(code, 0);
+        const saved = JSON.parse(
+            await readFile(path.join(dir, "kickoff.json"), "utf8")
+        );
+        assert.equal(saved.version, CURRENT_VERSION);
+        assert.deepEqual(saved.appLayout, UNCONFIRMED_SPLIT);
+        assert.deepEqual(saved.monetization, v2.monetization);
+        assert.deepEqual(saved.validation, v2.validation);
+        await rm(dir, { recursive: true, force: true });
+    });
+
     it("exits with 1 and names the field when kickoff.json is invalid", async () => {
         const dir = await mkdtemp(path.join(tmpdir(), "kickoff-render-"));
         await writeFile(
             path.join(dir, "kickoff.json"),
             JSON.stringify(planWithCurrency("XYZ"))
         );
-        const render = spawn(process.execPath, [serverFile, "--render"], {
-            env: { ...process.env, KICKOFF_PRODUCT_DIR: dir },
-        });
-        let stderr = "";
-        render.stderr.on("data", (chunk) => {
-            stderr += chunk;
-        });
-        const code = await new Promise((resolve) =>
-            render.on("close", resolve)
-        );
+        const { code, stderr } = await runRender(dir);
         assert.equal(code, 1);
         assert.match(stderr, INVALID_CURRENCY_ISSUE);
         assert.deepEqual(await readdir(dir), ["kickoff.json"]);
