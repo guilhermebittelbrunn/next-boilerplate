@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { TooltipProvider } from "@repo/design-system/components/ui/tooltip";
 import { cleanup, render } from "@testing-library/react";
 import { HouseIcon } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -31,6 +32,13 @@ vi.mock("@repo/internationalization/client", () => ({
                             openMenu: "Abrir menu",
                             menuTitle: "Menu",
                             more: "Mais",
+                        },
+                        // The TopNavbar renders the site link whenever the landing has an
+                        // address, which the Vercel build has even when CI does not.
+                        siteLink: {
+                            viewSite: "Ver o site",
+                            backToSite: "Voltar ao site",
+                            opensInNewTab: "(abre em nova aba)",
                         },
                     },
                 },
@@ -135,14 +143,16 @@ describe("folga de rolagem do foco sob as barras fixas", () => {
 
     it("o TopNavbar publica o atributo do topo", () => {
         const { container } = render(
-            <TopNavbar
-                homeItem={{
-                    title: "Início",
-                    url: "/pt-br/dashboard",
-                    icon: HouseIcon,
-                }}
-                routes={[]}
-            />
+            <TooltipProvider>
+                <TopNavbar
+                    homeItem={{
+                        title: "Início",
+                        url: "/pt-br/dashboard",
+                        icon: HouseIcon,
+                    }}
+                    routes={[]}
+                />
+            </TooltipProvider>
         );
 
         expect(container.querySelector(navbarSelector)).not.toBeNull();
