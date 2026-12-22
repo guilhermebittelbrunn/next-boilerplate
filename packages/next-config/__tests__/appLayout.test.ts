@@ -81,13 +81,21 @@ describe("buildAppZoneRewrites", () => {
         const rewrites = buildAppZoneRewrites("https://app.example.vercel.app");
 
         expect(rewrites).toContainEqual({
-            source: "/:locale/entities/:path*",
-            destination:
-                "https://app.example.vercel.app/:locale/entities/:path*",
+            source: "/:locale/entities",
+            destination: "https://app.example.vercel.app/:locale/entities",
         });
         expect(rewrites).toContainEqual({
-            source: "/api/auth/:path*",
-            destination: "https://app.example.vercel.app/api/auth/:path*",
+            source: "/:locale/entities/:path+",
+            destination:
+                "https://app.example.vercel.app/:locale/entities/:path+",
+        });
+        expect(rewrites).toContainEqual({
+            source: "/api/auth",
+            destination: "https://app.example.vercel.app/api/auth",
+        });
+        expect(rewrites).toContainEqual({
+            source: "/api/auth/:path+",
+            destination: "https://app.example.vercel.app/api/auth/:path+",
         });
         expect(rewrites).toContainEqual({
             source: "/icon.png",
@@ -95,30 +103,35 @@ describe("buildAppZoneRewrites", () => {
         });
         expect(
             rewrites.filter(({ source }) => source.startsWith("/:locale/"))
-        ).toHaveLength(APP_ZONE_LOCALE_SEGMENTS.length);
+        ).toHaveLength(APP_ZONE_LOCALE_SEGMENTS.length * 2);
+    });
+
+    it("never uses an optional path segment, which Vercel compiles into a trailing slash", () => {
+        for (const { source, destination } of buildAppZoneRewrites(
+            "https://app.example.vercel.app"
+        )) {
+            expect(source).not.toContain(":path*");
+            expect(destination).not.toContain(":path*");
+            expect(destination.endsWith("/")).toBe(false);
+        }
     });
 
     it("drops a trailing slash and any path from the destination", () => {
         const [first] = buildAppZoneRewrites("http://localhost:3000/ignored/");
 
         expect(first?.destination).toBe(
-            "http://localhost:3000/:locale/dashboard/:path*"
+            "http://localhost:3000/:locale/dashboard"
         );
     });
 
     it("only rewrites paths that isAppZonePath claims", () => {
         const sampleFor = (source: string) =>
-            source.replace(":locale", "pt-br").replace("/:path*", "/x");
+            source.replace(":locale", "pt-br").replace("/:path+", "/x");
 
         for (const { source } of buildAppZoneRewrites(
             "http://localhost:3000"
         )) {
             expect(isAppZonePath(sampleFor(source))).toBe(true);
-            expect(
-                isAppZonePath(
-                    source.replace(":locale", "pt-br").replace("/:path*", "")
-                )
-            ).toBe(true);
         }
     });
 });
