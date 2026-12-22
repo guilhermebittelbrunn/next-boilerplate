@@ -122,11 +122,18 @@ export function buildAppZoneRewrites(
         source: path,
         destination: `${origin}${path}`,
     });
+    // On Vercel an empty `/:path*` keeps its slash in the destination (`/pt-br/sign-in/`),
+    // and the panel's redirect back to `/pt-br/sign-in` lands on this rewrite again in a
+    // loop. `next start` does not do this, so the bare path gets a rewrite of its own.
+    const withSubpaths = (path: string): AppZoneRewrite[] => [
+        samePath(path),
+        samePath(`${path}/:path+`),
+    ];
     return [
-        ...APP_ZONE_LOCALE_SEGMENTS.map((segment) =>
-            samePath(`/:locale/${segment}/:path*`)
+        ...APP_ZONE_LOCALE_SEGMENTS.flatMap((segment) =>
+            withSubpaths(`/:locale/${segment}`)
         ),
-        ...APP_ZONE_PATH_PREFIXES.map((prefix) => samePath(`${prefix}/:path*`)),
+        ...APP_ZONE_PATH_PREFIXES.flatMap(withSubpaths),
         ...APP_ZONE_ROOT_FILES.map(samePath),
     ];
 }
