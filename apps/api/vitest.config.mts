@@ -11,6 +11,10 @@ export default defineConfig({
         // taking 7s purely waiting to be scheduled. Loose enough not to produce a false
         // negative, tight enough to still catch a genuine hang.
         testTimeout: 20_000,
+        // The Vercel build runs these tests with the project's variables loaded, CI runs
+        // them without. The layout default (`split`) is the baseline here; a test that
+        // needs `single` sets it with `vi.stubEnv`.
+        env: { NEXT_PUBLIC_APP_LAYOUT: "", APP_ZONE_URL: "" },
     },
     resolve: {
         alias: {
