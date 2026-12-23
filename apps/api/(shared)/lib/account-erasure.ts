@@ -249,9 +249,9 @@ async function eraseData(
             creditRepository.purgeAllByUserId(profileId)
         ),
         await runStep("profile", async () => {
-            await jobRepository.purgeBySubject(input.uid);
             await emailUnsubscribeTokenRepository.purgeByUserId(profileId);
             await userRepository.purgeProfile(profileId);
+            await jobRepository.purgeBySubject(input.uid);
         }),
         await runStep("authAccount", async () => {
             await emailVerificationCodeRepository.purgeByUid(input.uid);
