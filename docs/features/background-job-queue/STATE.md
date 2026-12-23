@@ -5,7 +5,7 @@ task: -
 spec: background-job-queue
 branch: feat/background-job-queue
 epic: -
-updated: 2026-12-23 09:23
+updated: 2026-12-23 09:41
 ---
 
 # Pipeline — Tarefas em segundo plano com nova tentativa
@@ -13,7 +13,7 @@ updated: 2026-12-23 09:23
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 09:23 | analyze/plan.md | Fila no Firestore com reserva transacional, 5 tentativas e cron `GET /cron/jobs`; lista de espera e boas-vindas passam por ela; tela `/admin/jobs` lista os falhos e repete com auditoria |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-23 09:41 | develop/handoff.md | Fila, cron, rotas e tela `/admin/jobs` implementadas; gates e emulador passam; nada renderizado |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
