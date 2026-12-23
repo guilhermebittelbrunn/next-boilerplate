@@ -2,13 +2,7 @@ import { UserRoleLevel } from "@repo/auth/types";
 import { getDictionary } from "@repo/internationalization/client";
 import { EntityType } from "@repo/sdk/src/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-    cleanup,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { listMock } = vi.hoisted(() => ({ listMock: vi.fn() }));
@@ -97,7 +91,6 @@ const searchedTerms = () =>
     );
 
 beforeEach(() => {
-    cleanup();
     queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
     });
