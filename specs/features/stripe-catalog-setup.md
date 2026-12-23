@@ -9,7 +9,7 @@ area: [scripts/kickoff, apps/api, docs]
 mode: subscription
 depends_on: []
 contends_on: [apps/api/package.json, apps/api/(shared)/lib/billing.ts, scripts/kickoff/kickoff.schema.json]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
