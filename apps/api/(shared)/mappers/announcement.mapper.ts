@@ -49,7 +49,23 @@ class BaseAnnouncementMapper extends Mapper<
     toPersistence(
         input: AllOptional<AnnouncementRow>
     ): AllOptional<Record<string, unknown>> {
-        return { ...input } as AllOptional<Record<string, unknown>>;
+        const out: Record<string, unknown> = {};
+        const keys: (keyof AnnouncementRow)[] = [
+            "level",
+            "messages",
+            "defaultLocale",
+            "linkUrl",
+            "startsAt",
+            "endsAt",
+            "endedAt",
+            "createdByUserId",
+        ];
+        for (const key of keys) {
+            if (input[key] !== undefined) {
+                out[key] = input[key];
+            }
+        }
+        return out as AllOptional<Record<string, unknown>>;
     }
 }
 
