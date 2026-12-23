@@ -5,7 +5,7 @@ task: -
 spec: runtime-feature-flags
 branch: feat/runtime-feature-flags
 epic: -
-updated: 2026-12-23 12:22
+updated: 2026-12-23 12:36
 ---
 
 # Pipeline: chaves de recurso ligadas pelo admin, sem deploy
@@ -13,7 +13,7 @@ updated: 2026-12-23 12:22
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 12:22 | analyze/plan.md | Registro das chaves no SDK, coleção `featureFlag`, quatro rotas em `/feature-flags`, wrapper `whenFeatureEnabled`, tela `/admin/feature-flags`, hook `useFeatureFlag` e exemplo no playground; efeito em até 55 s |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-23 12:36 | develop/handoff.md | Blueprint inteiro em SDK, API, app, i18n e docs; `turbo run lint typecheck test` 30/30; nada conferido em browser; sem commit |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
