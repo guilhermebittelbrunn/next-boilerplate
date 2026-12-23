@@ -139,4 +139,33 @@ describe("useEntityImport", () => {
 
         expect(importBatchMock).toHaveBeenCalledTimes(1);
     });
+
+    it("marks the rows of a lost answer until a later attempt answers", async () => {
+        importBatchMock.mockRejectedValueOnce(new Error("offline"));
+        const { result, invalidate } = setup();
+
+        act(() => result.current.start(RECORDS));
+        await waitFor(() => expect(result.current.errorMessage).not.toBeNull());
+
+        expect(result.current.run).toMatchObject({
+            sent: 0,
+            unconfirmed: 100,
+        });
+        expect(invalidate).toHaveBeenCalled();
+
+        importBatchMock.mockRejectedValueOnce({
+            response: {
+                status: 403,
+                data: { error: { code: "PLAN_LIMIT_REACHED" } },
+            },
+        });
+        act(() => result.current.resume());
+        await waitFor(() => expect(importBatchMock).toHaveBeenCalledTimes(2));
+        await waitFor(() => expect(result.current.isSending).toBe(false));
+        expect(result.current.run?.unconfirmed).toBe(100);
+
+        act(() => result.current.resume());
+        await waitFor(() => expect(result.current.run?.sent).toBe(250));
+        expect(result.current.run?.unconfirmed).toBe(0);
+    });
 });

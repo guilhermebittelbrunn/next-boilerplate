@@ -2,17 +2,28 @@ import { ENTITY_IMPORT_MAX_ROWS } from "@repo/sdk/src/types";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { panelMock, usageMock, balanceMock, startMock, runMock } = vi.hoisted(
-    () => ({
-        panelMock: vi.fn(),
-        usageMock: vi.fn(),
-        balanceMock: vi.fn(),
-        startMock: vi.fn(),
-        runMock: vi.fn(),
-    })
-);
+const {
+    panelMock,
+    usageMock,
+    balanceMock,
+    startMock,
+    runMock,
+    errorMock,
+    downloadMock,
+} = vi.hoisted(() => ({
+    panelMock: vi.fn(),
+    usageMock: vi.fn(),
+    balanceMock: vi.fn(),
+    startMock: vi.fn(),
+    runMock: vi.fn(),
+    errorMock: vi.fn(),
+    downloadMock: vi.fn(),
+}));
 
 vi.mock("@/env", () => ({ env: {} }));
+vi.mock("@/shared/lib/downloadTextFile", () => ({
+    downloadTextFile: downloadMock,
+}));
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
     useParams: () => ({ locale: "pt-br" }),
@@ -37,7 +48,7 @@ vi.mock(
             start: startMock,
             resume: vi.fn(),
             isSending: false,
-            errorMessage: null,
+            errorMessage: errorMock(),
         }),
     })
 );
@@ -86,10 +97,13 @@ beforeEach(() => {
         balanceMock,
         startMock,
         runMock,
+        errorMock,
+        downloadMock,
     ]) {
         mock.mockReset();
     }
     runMock.mockReturnValue(null);
+    errorMock.mockReturnValue(null);
     panelMock.mockReturnValue({
         isImpersonating: false,
         impersonatedFirebaseUid: null,
@@ -183,5 +197,52 @@ describe("ImportEntitiesPage", () => {
                 .getByRole("button", { name: "Escolher arquivo" })
                 .hasAttribute("disabled")
         ).toBe(true);
+    });
+
+    it("asks for the required columns the file does not suggest", async () => {
+        render(<ImportEntitiesPage />);
+        choose("foo;bar\na;b\n");
+
+        fireEvent.click(
+            await screen.findByRole("button", { name: "Conferir linhas" })
+        );
+
+        expect(
+            await screen.findAllByText("Escolha a coluna deste campo.")
+        ).toHaveLength(2);
+    });
+
+    it("tells apart unanswered rows from unsent ones in an interrupted run", async () => {
+        errorMock.mockReturnValue("falhou");
+        const confirm = await reachReview();
+        runMock.mockReturnValue({
+            total: 2,
+            sent: 0,
+            unconfirmed: 1,
+            imported: 0,
+            rejected: [],
+        });
+        fireEvent.click(confirm);
+
+        expect(screen.getByText("A importação parou")).toBeTruthy();
+        fireEvent.click(screen.getByRole("button", { name: "Encerrar" }));
+        fireEvent.click(
+            screen.getByRole("button", { name: "Baixar linhas com erro" })
+        );
+
+        const [, csv] = downloadMock.mock.calls[0] as [string, string];
+        const [, ana, bia] = csv.split("\r\n");
+        expect(ana).toContain("O envio caiu antes da resposta.");
+        expect(bia).toContain("A linha não foi enviada.");
+    });
+
+    it("accepts exactly 500 rows", async () => {
+        render(<ImportEntitiesPage />);
+
+        choose(`Nome;Tipo\n${"a;Cliente\n".repeat(ENTITY_IMPORT_MAX_ROWS)}`);
+
+        expect(
+            await screen.findByRole("button", { name: "Conferir linhas" })
+        ).toBeTruthy();
     });
 });
