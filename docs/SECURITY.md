@@ -17,9 +17,10 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 ## Autorização (guards da API)
 
-São **69** arquivos de rota em `apps/api/app/(routes)/`. **Quarenta e oito** exportam o handler embrulhado num
-guard, que roda **antes** da lógica; **vinte e um** exportam handler nu, e cada grupo tem um motivo próprio
-(medido em 2026-12-01 com `find "apps/api/app/(routes)" -name route.ts` e
+São **82** arquivos de rota em `apps/api/app/(routes)/`. **Cinquenta e sete** exportam o handler embrulhado num
+guard, que roda **antes** da lógica; **vinte e cinco** exportam handler nu. A tabela abaixo detalha o motivo de 21
+deles; ficam fora dela `/waitlist`, `/waitlist/leave`, `/cron/reengagement` e `/email-preferences/unsubscribe`
+(medido em 2026-12-23 com `find "apps/api/app/(routes)" -name route.ts` e
 `grep -LE "require(CommonPanel|OwnAccount|Admin|Plan|Organization|AccountDataRights)Api"`):
 
 | grupo | quantas | por que não tem guard |
@@ -31,14 +32,16 @@ guard, que roda **antes** da lógica; **vinte e um** exportam handler nu, e cada
 | `/contact` | 1 | o formulário de contato da landing recebe quem ainda não tem conta. O destino é fixo no servidor (a caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL`), então quem chama não escolhe para quem o e-mail vai; o corpo é validado com Zod e a rota está na lista de rate limit. Sem caixa ou sem Resend responde `503 CONTACT_UNAVAILABLE` antes de ler o corpo |
 | `/invitations/preview` | 1 | o convidado abre o link do convite antes de entrar, muitas vezes antes de ter conta. O token (32 bytes aleatórios) vai no corpo, não na URL da API, e é procurado pelo hash: o Firestore nunca guarda o token. A resposta mostra só o e-mail convidado, o e-mail de quem convidou e a validade, o que o próprio e-mail do convite já carregava. Com `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` diferente de `"true"` responde `404 ORGANIZATION_MEMBERS_DISABLED` antes de ler qualquer coisa. Está na lista de rate limit |
 
-As **quarenta e oito** rotas de negócio restantes — `account/*` ×19, `entities` ×4, `files`, `users` ×4,
-`audit-events`, `payments/*` ×7, `notifications/*` ×4, `organization/*` ×7 e `invitations/accept` — passam
-por um dos seis guards (o `files` usa dois):
+As **cinquenta e sete** rotas de negócio restantes (`account/*` ×19, `entities` ×5, `files`, `users` ×4,
+`audit-events`, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7, `invitations/accept`, `waitlist/*` ×2 e
+`feature-flags/*` ×4) passam por um dos seis guards (o `files` usa dois). As de chave de recurso são `GET /feature-flags`
+e `PUT /feature-flags/:key`, só de admin, e `GET /feature-flags/decisions` e `GET /feature-flags/example`, da conta. A
+segunda ainda passa por `whenFeatureEnabled` e responde `403 FEATURE_DISABLED` quando a chave está desligada:
 
 - `requireCommonPanelApi` — exige um usuário comum válido; resolve `ctx.subjectProfile` (titular **ou** usuário personificado).
 - `requireOwnAccountApi` — para a conta da própria pessoa (`apps/api/app/(guards)/common-panel.ts`): aceita o sujeito comum, como o `requireCommonPanelApi`, ou o próprio admin sem personificação. Usado por `GET`/`PUT /account`, `POST /account/password`, `POST /account/password/set`, pelas cinco rotas do segundo fator (`account/second-factor`, `/setup`, `/enable`, `/disable` e `/recovery-codes`) e pelo upload pessoal de `POST /files`. Detalhe em `docs/AUTH-PANEL.md`, §3, item "Conta da própria pessoa".
 - `requireAccountDataRightsApi` — o `requireCommonPanelApi` sem a recusa por e-mail não confirmado (`apps/api/app/(guards)/common-panel.ts`). Usado só por `GET /account/export` e `POST /account/deletion`: exportar e excluir a conta são direitos do titular, e quem digitou o endereço errado nunca recebe o código de confirmação. O resto do guard comum continua valendo, e as duas rotas mantêm a própria recusa à personificação: a exportação responde `403 ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN` e a exclusão `403 AUTH_REQUEST_IMPERSONATION_FORBIDDEN` quando o sujeito não é o ator.
-- `requireOrganizationApi` — composto sobre o `requireCommonPanelApi` (`apps/api/app/(guards)/organization.ts`); depois dele, aplica o gate de plano quando a rota pede e resolve a organização do sujeito em `ctx.organization` (`organizationId` e o papel `owner`/`member`, sem olhar o `UserType`). Com `role: "owner"`, recusa o membro com `403 ORGANIZATION_FORBIDDEN`. Usado por `entities` ×4, `files` e `organization/*` ×7; o `POST /entities` passa o requisito de plano. As rotas de `organization/*` e `invitations/*` ficam embrulhadas por `whenOrganizationMembersEnabled` (`apps/api/(shared)/lib/organization-members.ts`), que responde `404 ORGANIZATION_MEMBERS_DISABLED` antes de autenticar quando a chave da fase B está desligada. `invitations/accept` passa pelo `requireCommonPanelApi` e compara o e-mail da conta com o do convite numa transação.
+- `requireOrganizationApi` — composto sobre o `requireCommonPanelApi` (`apps/api/app/(guards)/organization.ts`); depois dele, aplica o gate de plano quando a rota pede e resolve a organização do sujeito em `ctx.organization` (`organizationId` e o papel `owner`/`member`, sem olhar o `UserType`). Com `role: "owner"`, recusa o membro com `403 ORGANIZATION_FORBIDDEN`. Usado por `entities`, `files`, `organization/*` ×7 e as duas rotas de chave de recurso da conta; o `POST /entities` passa o requisito de plano. As rotas de `organization/*` e `invitations/*` ficam embrulhadas por `whenOrganizationMembersEnabled` (`apps/api/(shared)/lib/organization-members.ts`), que responde `404 ORGANIZATION_MEMBERS_DISABLED` antes de autenticar quando a chave da fase B está desligada. `invitations/accept` passa pelo `requireCommonPanelApi` e compara o e-mail da conta com o do convite numa transação.
 - `requirePlanApi` — composto sobre o `requireCommonPanelApi` (`apps/api/app/(guards)/plan.ts`); depois dele, recusa quem não tem o plano exigido. Nenhuma rota usa hoje; o `requireOrganizationApi` aplica a mesma checagem (`refusePlanRequirement`).
 - `requireAdminApi` — exige perfil admin.
   - `PUT` e `DELETE /users/:id` recusam com `403 USERS_SELF_LOCKOUT_FORBIDDEN` desativar, rebaixar (`type` diferente de `ADMIN`) ou arquivar a própria conta, comparando o `reference_id` do perfil alvo com o uid de quem chama (`apps/api/app/(routes)/users/[id]/route.ts:50-52`, `:138-140`, `:197-199`). Nenhum admin tira o próprio acesso pelo painel, mas isso não garante que sobre um admin ativo: dois admins que desativam um ao outro em pedidos simultâneos passam pelo guard antes de qualquer gravação. O console do Firebase e o Firestore direto continuam fora desse alcance.

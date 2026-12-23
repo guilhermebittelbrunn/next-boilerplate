@@ -709,6 +709,13 @@ admin".
 - **O `entity` de exemplo** pode ficar como referência ou ser removido. Se remover, apague as quatro camadas
   juntas (as pastas estão no [README](../README.md#-crud-de-referência)).
 
+### Ligar um recurso aos poucos
+
+Declare a primeira chave em `packages/sdk/src/types/feature-flag/registry.ts` e escreva o nome e a descrição nos três
+idiomas. Os dois textos chegam ao navegador de qualquer pessoa, então não ponha neles nome de cliente nem segredo.
+Proteger a rota, esconder a entrada, prazo e remoção estão em "Chaves de recurso", em
+[`ARCHITECTURE.md`](ARCHITECTURE.md). Não reaproveite o nome de uma chave apagada: o valor salvo volta junto.
+
 ### Ligar membros e convites
 
 Toda conta comum já pertence a uma organização em que é a dona, e o `entity` já é escopado por ela. Um fork B2C
@@ -852,6 +859,7 @@ relatório versionado. Sem ela o produto não é entregue.
 | `packages/internationalization/translations/apps/web/pages/*` | Textos da landing, preços e contato | [3.3](#33-textos) |
 | `packages/internationalization/translations/apps/web/pages/legal/*` | Política de privacidade e termos | [3.3](#33-textos) |
 | `packages/internationalization/translations/packages/email/*` | Textos dos e-mails | [3.3](#33-textos) |
+| `packages/sdk/src/types/feature-flag/registry.ts`, `translations/apps/app/pages/admin/featureFlags.ts` | Chaves de recurso do produto | [10](#ligar-um-recurso-aos-poucos) |
 | `firestore.indexes.json` | Índices das coleções novas do produto | [10](#10-onde-entra-o-código-do-produto) |
 | `apps/app/proxy.ts`, `apps/web/proxy.ts` | Origens externas novas na CSP | [10](#10-onde-entra-o-código-do-produto) |
 | `packages/sdk/src/types/notification/notification.ts`, `translations/apps/app/shared/notifications.ts`, `apps/app/shared/lib/notifications.ts` | Tipos de notificação do produto | [10](#avisar-o-usuário-um-tipo-de-notificação-novo) |

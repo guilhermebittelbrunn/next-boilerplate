@@ -115,6 +115,7 @@ eles.
   acesso); o admin não consegue se trancar fora do painel
 - Impersonação em modo leitura: o admin vê o painel como o usuário
 - Trilha de auditoria das ações sensíveis, com filtros
+- Chaves de recurso: ligar um recurso para todos ou para contas escolhidas, sem deploy
 
 </td></tr>
 </table>
@@ -141,6 +142,7 @@ eles.
 | 🔔 Notificações | `notifications`, `notifications/unread-count`, `notifications/read-all`, `notifications/:id/read` |
 | 👥 Organização 🔌 | `organization`, `organization/members/*` (inclui transferência de propriedade), `organization/invitations/*`, `organization/leave`, `invitations/preview`, `invitations/accept` |
 | 🛡️ Admin | `users` (CRUD), `users/summary`, `users/activity-summary`, `audit-events` |
+| 🚩 Chaves de recurso | `feature-flags`, `feature-flags/:key`, `feature-flags/decisions`, `feature-flags/example` |
 | 💳 Pagamentos 🔌 | `payments/catalog`, `payments/plans`, `payments/checkout`, `payments/portal`, `payments/summary`, `webhooks/payments` |
 | 📁 Arquivos 🔌 | `files` (upload com URL assinada) |
 | ✉️ Contato | `contact` |
