@@ -38,6 +38,17 @@ const subscribeToNothing = () => () => {
     // Cookies emit no change event, so there is nothing to unsubscribe from.
 };
 
+/** The router remounts a cached layout with the same object, whose `expiresInMs` is old by then. */
+const deadlines = new WeakMap<ActiveAnnouncement, number>();
+
+function msUntilEnd(announcement: ActiveAnnouncement): number {
+    const now = Date.now();
+    const deadline =
+        deadlines.get(announcement) ?? now + announcement.expiresInMs;
+    deadlines.set(announcement, deadline);
+    return deadline - now;
+}
+
 function AnnouncementLink({ url }: { url: string }) {
     const { dictionary, locale } = getDictionary();
     const guardNavigation = useGuardedLinkNavigate();
@@ -96,11 +107,11 @@ export function AnnouncementBanner({
     const copy = dictionary.apps.app.shared.announcement;
     const [status, setStatus] = useState<"open" | "closed" | "expired">("open");
     const confirmationRef = useRef<HTMLParagraphElement>(null);
-    const { expiresInMs } = announcement;
-    // The router can remount a cached layout whose props predate the close.
-    const dismissed = useSyncExternalStore(
+    // The router can remount a cached layout whose props predate the close or the end.
+    const gone = useSyncExternalStore(
         subscribeToNothing,
         () =>
+            msUntilEnd(announcement) <= 0 ||
             parseDismissedAnnouncements(
                 getCookie(DISMISSED_ANNOUNCEMENTS_COOKIE)
             ).includes(announcement.dismissKey),
@@ -108,7 +119,8 @@ export function AnnouncementBanner({
     );
 
     useEffect(() => {
-        if (expiresInMs > MAX_TIMER_MS) {
+        const remainingMs = msUntilEnd(announcement);
+        if (remainingMs > MAX_TIMER_MS) {
             return;
         }
         const timer = setTimeout(
@@ -116,10 +128,10 @@ export function AnnouncementBanner({
                 setStatus((current) =>
                     current === "open" ? "expired" : current
                 ),
-            expiresInMs
+            remainingMs
         );
         return () => clearTimeout(timer);
-    }, [expiresInMs]);
+    }, [announcement]);
 
     // The close button is gone, and focus would otherwise fall back to the top of the page.
     useEffect(() => {
@@ -140,7 +152,7 @@ export function AnnouncementBanner({
         );
     }
 
-    if (dismissed) {
+    if (gone) {
         return null;
     }
 
