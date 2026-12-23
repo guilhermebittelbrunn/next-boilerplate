@@ -132,3 +132,141 @@ Commits realizados:
 - `docs(features): runtime-feature-flags`, o commit que traz este arquivo
 
 Os dois vão para `origin/feat/runtime-feature-flags` no push que encerra a etapa.
+
+---
+
+# Segunda revisão, depois do retrabalho
+
+Feita em 2026-12-23 sobre `git diff c05d3eee..HEAD` (o retrabalho) e o teste `1b6eaa51`, com nova leitura das
+fronteiras de confiança no diff inteiro.
+
+**Veredito: aprovado, sem bloqueante. Segue para o `/test`.** O critério reprovado está resolvido na leitura do código e
+no teste de componente. Falta medir no navegador com o `Select` real.
+
+Branch: `feat/runtime-feature-flags`, a que o board definiu, sem renomear. O nome passa no regex do padrão.
+
+## O critério reprovado
+
+A escolha agora é o valor `pickedUserId` do formulário. No modo de contas escolhidas, o schema recusa o envio enquanto
+ela existir. Sem essa checagem, o teste "refuses to save while a chosen person has not been added" falharia: o envio
+passaria e a mensagem esperada não existiria.
+
+| Caso | O que o código faz |
+|---|---|
+| Escolha pendente, trocar para "Desligada" ou "Ligada para todos" e salvar | O envio passa e o corpo é só `{ mode }`. A escolha é descartada no `reset` depois do salvamento |
+| Trocar de modo e voltar sem salvar | A escolha continua no seletor, porque o valor mora no formulário e não no campo desmontado |
+| Limpar a escolha | Volta a `""`, tira a mensagem e devolve o foco ao seletor. Se nada mais mudou, o formulário deixa de estar alterado |
+| Depois de salvar | `toFeatureFlagFormValues` devolve `pickedUserId: ""` |
+| Sair e reabrir a tela | O formulário nasce de novo com a escolha vazia; antes de sair, o aviso de alterações não salvas aparece |
+| Vazamento para a API | Não há. `toFeatureFlagRequest` monta o corpo campo a campo, e o schema da API é `strict`, então um campo a mais daria 400 |
+| Pessoa escolhida some da listagem | O seletor volta ao marcador, "Adicionar" desabilita, "Limpar escolha" continua disponível |
+
+## Achados
+
+| Severidade | Onde | Problema | Ação |
+|---|---|---|---|
+| 🟢 | `translations/apps/app/pages/admin/featureFlags.ts:136` | Em es, "Revisar antes del {date}" excluía o dia, e a revisão só vence no dia seguinte. Já estava na primeira revisão e no relatório de QA | corrigido |
+| 🟢 | `featureFlagsClient.test.tsx`, `useFeatureFlag.test.tsx` | `cleanup()` repetido; o `vitest.setup.ts` já faz isso | corrigido |
+| 🟢 | `featureFlagFormSchema.ts:34` | Com 100 contas e alguém escolhido, a mensagem manda clicar em "Adicionar", que está desabilitado. A segunda metade ("ou limpe a escolha") resolve | registrado |
+| 🟢 | `feature-flag.repository.ts:27` | O salvamento troca a lista inteira. Se dois admins editam a mesma chave, vale o último, e o que o outro adicionou sai sem aviso. A auditoria mostra os dois eventos | registrado |
+| 🟢 | `PanelNavbarControls.tsx:263` e `:294` | O seletor de personificação passa `undefined` quando não há escolha, então pode dar o mesmo aviso do Radix. É anterior a esta tarefa; `null` resolveria | fora de escopo |
+
+Dos achados da primeira revisão, o da pessoa não adicionada e o do texto em es estão fechados. Continuam registrados,
+sem mudança: chave publicada pela API antes do app e dono sem e-mail exibido como "Conta arquivada".
+
+## `Select` do design-system: raio de impacto
+
+Só `value={null}` mudou de comportamento. `undefined`, `""` e valor fora das opções seguem virando `undefined`.
+
+| Consumidor | O que passa em `value` | Afetado |
+|---|---|---|
+| `HookFormSelect` (usuários, `entity`, preferências da conta, onboarding, filtros da auditoria) | a string do campo ou `undefined`; `null` do formulário vira `undefined` antes de chegar | não |
+| `PanelNavbarControls`, quatro usos | o papel do painel, ou `impersonatedFirebaseUid ?? undefined` | não |
+| `FeatureFlagAccountsField` | id ou `null` | sim, é o objetivo |
+| `Table` e `apps/web` | não usam este `Select` | não |
+
+O componente não tem `defaultValue`, então não há uso não controlado por essa via. No Radix instalado
+(`react-select` 2.4.1), `""` e `undefined` mostram o marcador de posição; só `""` mantém o controle com quem chama. Ao
+limpar, o `select` nativo oculto emite `""`, que `pick` ignora por não ser uma opção.
+
+## Segurança
+
+Segunda passada da `security-audit` em modo de orientação, só leitura. Nenhum achado confirmado.
+
+- Leitura e escrita de chaves passam por `requireAdminApi`. O guard recusa escrita sob personificação antes do handler.
+- `decisions` e `example` usam a organização que o guard resolveu. A resposta de `decisions` tem um booleano por chave,
+  sem modo e sem ids.
+- O cache da API guarda os documentos por processo e decide por organização a cada pedido, então uma conta não recebe a
+  decisão de outra. No app, sair da conta limpa o cache de consultas, e trocar de conta personificada o reinicia.
+- A leitura iniciada antes de um salvamento não volta ao cache depois dele, porque a promessa antiga já foi descartada.
+  Outra instância pode responder com o valor velho por até 15 s, dentro do prazo de um minuto.
+- A auditoria grava os nomes dos campos, sem os valores. Se a escrita do evento falhar, sobra o log estruturado.
+- `docs/SECURITY.md`: 82 rotas e 25 sem guard, contadas de novo.
+
+`web-design-guidelines` nos três arquivos de tela: sem achado novo. `sloplint` em `FeatureFlagAccountsField.tsx` e
+`FeatureFlagForm.tsx`: 1 `FAIL` e 2 `REFLEX`, os mesmos do handoff e com a mesma dispensa.
+
+## Verificar no `/test`
+
+1. **Critério reprovado, com o `Select` real (maior risco).** Chave com uma conta salva: escolher outra pessoa e clicar
+   em "Salvar". Esperado: a mensagem de escolha pendente, foco no seletor, nenhum `PUT` na rede. Depois "Adicionar" e
+   "Salvar": o documento ganha a organização, e a pessoa vê a seção.
+2. **Limpar.** Escolher, "Limpar escolha": o marcador "Busque pelo e-mail" volta e a mensagem some. Escolher a mesma
+   pessoa de novo tem de funcionar. Repetir escolhendo com busca e Enter.
+3. **Troca de modo.** Escolher, ir para "Desligada" e voltar: o nome continua. Ir para "Desligada" e salvar: "Chave
+   salva.", corpo `{ "mode": "off" }`, e o seletor vazio ao voltar.
+4. **Sair com escolha pendente.** Clicar em outro item do menu: aparece a confirmação. Limpar e clicar de novo: não
+   aparece.
+5. **Console.** Nenhum aviso de controlado e não controlado em `/admin/feature-flags` ao escolher, limpar e adicionar.
+6. **Regressão do `Select`.** Escolher e salvar o tipo em `/entities/create`, usar "Limpar" nos filtros de
+   `/admin/audit` e trocar a conta no seletor de personificação.
+7. **Layout.** Seletor, "Adicionar" e "Limpar escolha" em 390 px e 1440 px, claro e escuro, em es, com e-mail longo.
+8. **100 contas.** Escolher alguém: "Adicionar" desabilitado, "Limpar escolha" libera o envio.
+9. **es.** O texto é "Revisar a más tardar el {data}".
+10. `/impeccable audit` e `critique` em `/admin/feature-flags` e no playground, que não rodaram na primeira passada.
+
+## Lacunas de teste
+
+| Lacuna | Situação |
+|---|---|
+| Hook `useUpdateFeatureFlag` | fechada em `1b6eaa51` |
+| A mensagem de erro some ao adicionar ou limpar | fechada no retrabalho |
+| `FeatureFlagSection`: sucesso e `FEATURE_DISABLED` | aberta |
+| `useListFeatureFlags` e `page.tsx` do admin | abertas, prioridade baixa |
+| Campo de contas com o `Select` real: o valor `""` que o Radix emite ao limpar | nova; os testes trocam o `Select` por um nativo, e os itens 1 e 2 acima cobrem à mão |
+| Escolha pendente mantida ao trocar de modo e voltar | nova; cabe em `featureFlagsClient.test.tsx` |
+| Repositório com emulador | fora de escopo como teste automatizado |
+
+## Decisões tomadas
+
+| Decisão | Regra | Produto |
+|---|---|---|
+| Manter a recusa do envio com escolha pendente, em vez de incluir a pessoa sozinho. Substitui a decisão da primeira revisão de aceitar o risco | `least_impact` | sim |
+| Não acrescentar controle de edição simultânea entre admins | `least_impact` | não |
+| Não mexer no seletor de personificação | `policy` (dívida vizinha vira achado) | não |
+
+## Gates
+
+| Comando | Resultado |
+|---|---|
+| `pnpm check` | 1556 arquivos, sem erro |
+| `pnpm turbo run typecheck` em `app`, `api`, `@repo/sdk`, `@repo/shared`, `@repo/internationalization`, `@repo/design-system` | 6 de 6, sem erro |
+| `pnpm --filter @repo/internationalization test` | 8 arquivos, 74 testes, paridade incluída |
+| `vitest run` nos dois arquivos de teste editados | 2 arquivos, 12 testes |
+
+A suíte completa não rodou nesta etapa. Pendências de infraestrutura: nenhuma.
+
+## Plano de commits
+
+1. `test(app): drop redundant cleanup from feature flag tests`: `featureFlagsClient.test.tsx` e
+   `useFeatureFlag.test.tsx`.
+2. `fix(internationalization): include the review day in the Spanish feature flag date`: `featureFlags.ts`.
+3. `docs(features): runtime-feature-flags`: `review/review.md` e `STATE.md`.
+
+Commits realizados:
+
+- `849925b1` test(app): drop redundant cleanup from feature flag tests
+- `e909d8c3` fix(internationalization): include the review day in the Spanish feature flag date
+- `docs(features): runtime-feature-flags`, o commit que traz este arquivo
+
+Os três vão para `origin/feat/runtime-feature-flags` no push que encerra a etapa.
