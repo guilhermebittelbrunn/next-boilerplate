@@ -33,7 +33,7 @@ provedor falha. O erro nessa parte vira conta alta no fim do mês.
   billing ligado (`credits.ts:20`).
 - `apps/api/app/(routes)/entities/route.ts:105`: único consumidor dos créditos hoje.
 - `packages/security/index.ts:17`: limite de taxa estrito, de 20 chamadas por minuto. Ele conta por endereço de rede,
-  não por pessoa (`:81`), e não conta nada sem a chave do Arcjet (`:102`).
+  não por pessoa (`:80`), e não conta nada sem a chave do Arcjet (`:102`).
 - `apps/api/proxy.ts:88`: lista das rotas que usam o limite estrito.
 - `apps/api/app/(guards)/`: guards de conta e de organização.
 - `apps/app/app/[locale]/(authenticated)/(common)/(pages)/playground/`: vitrine de componentes, onde o exemplo entra.
