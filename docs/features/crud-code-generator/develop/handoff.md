@@ -68,6 +68,7 @@ bloco de escolhas. Fica para o `/test` (`/impeccable audit`).
   pacotes com resumo no log passaram. `app:test` não terminou (o log não tinha marca de teste reprovado). A recusa da
   segunda geração de `product`, último passo do script, não rodou.
 - `biome check ./` no worktree: 1547 arquivos, sem erro.
+- `pnpm --filter @repo/generators typecheck` no worktree: sem erro.
 - `pnpm turbo run lint typecheck test` no worktree: não rodado, por prazo.
 - `test:emulator`: não rodado, por prazo (há JDK 21 em `/usr/libexec/java_home`; o `java` padrão é o 17).
 - `git status` antes e depois do `crud:check`: a verificar. O script só escreve numa pasta temporária, que apaguei à
