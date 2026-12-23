@@ -1,0 +1,128 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ActiveAnnouncement } from "@/lib/server/activeAnnouncement";
+import { AnnouncementBanner } from "@/shared/components/announcements/AnnouncementBanner";
+import { DISMISSED_ANNOUNCEMENTS_COOKIE } from "@/shared/lib/dismissedAnnouncements";
+
+vi.mock("next/navigation", () => ({
+    useParams: () => ({ locale: "en" }),
+    usePathname: () => "/en",
+    useRouter: () => ({ push: vi.fn() }),
+}));
+vi.mock("@repo/internationalization/client", async () => {
+    const { globalTranslations } = await import(
+        "@repo/internationalization/translations/global"
+    );
+    return {
+        getDictionary: () => ({
+            locale: "en",
+            dictionary: globalTranslations.en,
+        }),
+    };
+});
+
+const LEARN_MORE = /Learn more/;
+const ONE_MINUTE_MS = 60_000;
+
+const announcement = (
+    patch: Partial<ActiveAnnouncement> = {}
+): ActiveAnnouncement => ({
+    dismissKey: "0123456789abcdef",
+    level: "warning",
+    text: "Maintenance on Saturday",
+    locale: "en",
+    linkUrl: null,
+    endsAt: "2099-01-01T00:00:00.000Z",
+    expiresInMs: ONE_MINUTE_MS,
+    ...patch,
+});
+
+const show = (patch?: Partial<ActiveAnnouncement>) =>
+    render(<AnnouncementBanner announcement={announcement(patch)} />);
+
+const learnMore = () => screen.queryByRole("link", { name: LEARN_MORE });
+
+beforeEach(() => {
+    vi.useFakeTimers();
+});
+
+afterEach(() => {
+    vi.useRealTimers();
+});
+
+describe("AnnouncementBanner", () => {
+    it("is a named region that says the level in words", () => {
+        show();
+
+        const region = screen.getByRole("region", { name: "Announcement" });
+        expect(region.textContent).toContain("Attention");
+        expect(learnMore()).toBeNull();
+    });
+
+    it("closing writes the cookie and moves focus to the confirmation", () => {
+        show();
+
+        fireEvent.click(
+            screen.getByRole("button", { name: "Close announcement" })
+        );
+
+        expect(document.cookie).toContain(
+            `${DISMISSED_ANNOUNCEMENTS_COOKIE}=0123456789abcdef`
+        );
+        expect(document.activeElement?.textContent).toBe("Announcement closed");
+        expect(screen.queryByRole("region")).toBeNull();
+    });
+
+    it("leaves on its own when the window ends", () => {
+        show();
+
+        act(() => {
+            vi.advanceTimersByTime(ONE_MINUTE_MS);
+        });
+
+        expect(screen.queryByRole("region")).toBeNull();
+    });
+
+    it("stays when the end is further than a timer can count", () => {
+        show({ expiresInMs: Number.MAX_SAFE_INTEGER });
+
+        act(() => {
+            vi.advanceTimersByTime(ONE_MINUTE_MS);
+        });
+
+        expect(screen.getByRole("region")).toBeTruthy();
+    });
+
+    it("keeps an internal link in the reader's language", () => {
+        show({ linkUrl: "/account" });
+
+        expect(learnMore()?.getAttribute("href")).toBe("/en/account");
+        expect(learnMore()?.getAttribute("target")).toBeNull();
+    });
+
+    it("opens an external link in a new tab", () => {
+        show({ linkUrl: "https://status.example.com" });
+
+        expect(learnMore()?.getAttribute("target")).toBe("_blank");
+        expect(learnMore()?.getAttribute("rel")).toBe("noopener noreferrer");
+    });
+
+    it("renders no link for an unsafe address", () => {
+        show({ linkUrl: "javascript:alert(1)" });
+
+        expect(learnMore()).toBeNull();
+    });
+
+    it("marks the language of a fallback text only", () => {
+        const { unmount } = show();
+        expect(
+            screen.getByText("Maintenance on Saturday").getAttribute("lang")
+        ).toBeNull();
+        unmount();
+
+        show({ locale: "pt-br" });
+        expect(
+            screen.getByText("Maintenance on Saturday").getAttribute("lang")
+        ).toBe("pt-br");
+    });
+});
