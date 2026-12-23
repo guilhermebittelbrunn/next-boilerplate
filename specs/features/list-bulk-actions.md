@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/design-system, packages/intern
 mode: ambos
 depends_on: []
 contends_on: [packages/design-system/components/ui/table.tsx, apps/api/(shared)/repositories/base.repository.ts, apps/api/(shared)/repositories/entity.repository.ts]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
