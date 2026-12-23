@@ -36,7 +36,7 @@ vi.mock("@/lib/server/panelSnapshot", () => ({
 
 const NOW = new Date("2026-12-24T12:00:00.000Z");
 const ANNOUNCEMENT = {
-    dismissKey: "0123456789abcdef",
+    dismissKey: "0000000000000001",
     endsAt: "2026-12-24T12:01:00.000Z",
 };
 

@@ -38,7 +38,7 @@ const ONE_MINUTE_MS = 60_000;
 const announcement = (
     patch: Partial<ActiveAnnouncement> = {}
 ): ActiveAnnouncement => ({
-    dismissKey: "0123456789abcdef",
+    dismissKey: "0000000000000001",
     level: "warning",
     text: "Maintenance on Saturday",
     locale: "en",
@@ -79,7 +79,7 @@ describe("AnnouncementBanner", () => {
         );
 
         expect(document.cookie).toContain(
-            `${DISMISSED_ANNOUNCEMENTS_COOKIE}=0123456789abcdef`
+            `${DISMISSED_ANNOUNCEMENTS_COOKIE}=0000000000000001`
         );
         expect(document.activeElement?.textContent).toBe("Announcement closed");
         expect(screen.queryByRole("region")).toBeNull();

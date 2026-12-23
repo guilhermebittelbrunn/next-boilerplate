@@ -163,7 +163,7 @@ describe("faixa de aviso", () => {
                 profileKind: "common",
             });
             resolveActiveAnnouncementMock.mockResolvedValue({
-                dismissKey: "0123456789abcdef",
+                dismissKey: "0000000000000001",
             });
 
             await renderLayout(commonLayoutModule.default);
