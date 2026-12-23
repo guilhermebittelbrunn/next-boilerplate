@@ -119,6 +119,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "O seu plano não inclui este recurso.",
             PLAN_LIMIT_REACHED:
                 "Você atingiu o limite do seu plano. Mude de plano para continuar.",
+            AI_NOT_CONFIGURED: "A geração com IA não está disponível.",
+            AI_PROVIDER_FAILED:
+                "Não foi possível gerar a resposta agora. Tente de novo em instantes.",
+            AI_DAILY_LIMIT_REACHED:
+                "Você atingiu o limite de gerações de hoje. Tente de novo amanhã.",
+            AI_RESPONSE_INTERRUPTED:
+                "A resposta foi interrompida antes do fim. O texto recebido continua na tela.",
             CREDITS_INSUFFICIENT:
                 "Você não tem créditos suficientes. Compre um pacote na aba Cobrança da sua conta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este passo não pode ser pulado.",
@@ -359,6 +366,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Your plan does not include this feature.",
             PLAN_LIMIT_REACHED:
                 "You've reached your plan's limit. Change plans to keep going.",
+            AI_NOT_CONFIGURED: "AI generation is not available.",
+            AI_PROVIDER_FAILED:
+                "We could not generate a response right now. Try again in a moment.",
+            AI_DAILY_LIMIT_REACHED:
+                "You have reached today's generation limit. Try again tomorrow.",
+            AI_RESPONSE_INTERRUPTED:
+                "The response was cut off before it finished. The text received so far is still on screen.",
             CREDITS_INSUFFICIENT:
                 "You don't have enough credits. Buy a pack in the Billing tab of your account.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "This step cannot be skipped.",
@@ -601,6 +615,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Tu plan no incluye esta función.",
             PLAN_LIMIT_REACHED:
                 "Alcanzaste el límite de tu plan. Cambia de plan para continuar.",
+            AI_NOT_CONFIGURED: "La generación con IA no está disponible.",
+            AI_PROVIDER_FAILED:
+                "No pudimos generar la respuesta ahora. Inténtalo de nuevo en unos instantes.",
+            AI_DAILY_LIMIT_REACHED:
+                "Alcanzaste el límite de generaciones de hoy. Inténtalo de nuevo mañana.",
+            AI_RESPONSE_INTERRUPTED:
+                "La respuesta se interrumpió antes de terminar. El texto recibido sigue en pantalla.",
             CREDITS_INSUFFICIENT:
                 "No tienes créditos suficientes. Compra un paquete en la pestaña Facturación de tu cuenta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este paso no se puede omitir.",
