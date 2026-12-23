@@ -9,7 +9,7 @@ area: [turbo/generators, packages/sdk, apps/api, apps/app, packages/internationa
 mode: ambos
 depends_on: []
 contends_on: [turbo/generators/config.ts, package.json, .github/workflows/ci.yml]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
