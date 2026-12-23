@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [firestore.indexes.json, apps/api/vercel.json]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
