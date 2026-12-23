@@ -186,12 +186,35 @@ describe("scheduleNewDeviceCheck", () => {
                     emailVerified: false,
                 }),
         ],
+        [
+            "the account has no profile",
+            () => findByReferenceIdMock.mockResolvedValue(null),
+        ],
     ])("sends nothing when %s", async (_case, arrange) => {
         arrange();
 
         await check();
 
         expect(deliverMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["after this one, so the alert still goes out", "2999-01-01", 1],
+        ["before this one, so the pair is known", "2020-01-01", 0],
+    ])("counts a same pair session checked %s", async (_case, day, sent) => {
+        listByUidMock.mockResolvedValue([
+            seen(),
+            seen({
+                browser: DEVICE.browser,
+                os: DEVICE.os,
+                newDeviceCheckRequired: true,
+                newDeviceCheckedAt: `${day}T00:00:00.000Z`,
+            }),
+        ]);
+
+        await check();
+
+        expect(deliverMock).toHaveBeenCalledTimes(sent);
     });
 
     it("logs a failed read instead of throwing", async () => {
