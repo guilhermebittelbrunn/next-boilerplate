@@ -228,8 +228,13 @@ export async function promoteAttachments(
                 attachments.push(describeStored(id, info));
                 continue;
             }
+            // Gone again when another request undid its own copy in between: a save now
+            // would list a file the bucket does not have.
             const existing = await findObject(target);
-            attachments.push(describeStored(id, existing ?? info));
+            if (!existing) {
+                throw new Error("attachment copy vanished");
+            }
+            attachments.push(describeStored(id, existing));
         }
     } catch {
         logEvent("storage", "attachment-promote-failed", {
