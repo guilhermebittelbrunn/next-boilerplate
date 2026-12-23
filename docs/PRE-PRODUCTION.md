@@ -1137,11 +1137,14 @@ Numerado depois dos demais pelo mesmo motivo do item 12. Vale para todo fork com
 da lista de espera e o boas-vindas passam pela fila. O `apps/api/vercel.json` agenda `GET /cron/jobs` uma vez por
 dia. Detalhes em [`FORKING.md`](FORKING.md), "Tarefas em segundo plano".
 
-- [ ] `CRON_SECRET` na `apps/api` da Vercel. Sem ele há só a primeira tentativa e a repetição manual pelo admin.
+- [ ] `CRON_SECRET` na `apps/api` da Vercel. Sem ele há só a primeira tentativa: o envio que o provedor
+      recusou fica pendente, ninguém repete, e `/admin/jobs` não mostra, porque lista só os falhos. Os concluídos
+      também não são apagados.
 - [ ] Publicar o índice composto `job (status ASC, createdAt DESC)`, já em `firestore.indexes.json`, antes de abrir
       `/admin/jobs` em produção. Sem ele só essa lista responde `503 PAGINATION_INDEX_MISSING`.
 - [ ] Opcional: trocar `crons` por `schedules` para repetir de hora em hora.
-- [ ] Opcional: TTL em `job.expiresAt` (exige Blaze). Só faz falta para quem não configura o cron.
+- [ ] Opcional: TTL em `job.expiresAt` (exige Blaze). Só faz falta para quem não configura o cron, e apaga concluídos e
+      falhos; os pendentes não têm data de expiração.
 - [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com o segredo, `200` com
       `{ "data": { "due", "done", "retried", "failed", "skipped", "purged" } }`. Conferir também o cron no painel
       da Vercel.
