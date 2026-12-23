@@ -1,7 +1,7 @@
 ---
 id: server-side-list-search
 title: Busca que enxerga a listagem inteira
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: produto
@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/design-system, packages/intern
 mode: ambos
 depends_on: []
 contends_on: [packages/design-system/components/ui/table.tsx, firestore.indexes.json, apps/api/(shared)/repositories/base.repository.ts]
-feature: "-"
+feature: server-side-list-search
 updated: 2026-12-23
 ---
 
@@ -19,8 +19,8 @@ updated: 2026-12-23
 > - **O quê:** a busca de uma listagem consulta o servidor e encontra registros que ainda não foram carregados na tela.
 > - **Por quê:** hoje a busca só vê as páginas carregadas; para achar um registro antigo, a pessoa clica em "Carregar
 >   mais" até ele aparecer.
-> - **Status:** `proposed` · valor alto · esforço M · produto
-> - **Próximo passo:** aguardando triagem; depois `/analyze server-side-list-search`
+> - **Status:** `in-progress` · valor alto · esforço M · produto
+> - **Próximo passo:** `/develop` ([plano](../../docs/features/server-side-list-search/analyze/plan.md))
 
 ## Problema
 

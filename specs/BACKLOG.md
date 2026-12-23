@@ -44,7 +44,9 @@ dela é uma branch a partir de `main`, depois do merge. O motivo de cada posiç�
 
 ## Em andamento
 
-Nenhuma.
+- [`server-side-list-search`](features/server-side-list-search.md): a busca da listagem consulta o servidor e encontra
+  registros ainda não carregados. Aprovada no board em 2026-12-23;
+  [plano pronto](../docs/features/server-side-list-search/analyze/plan.md).
 
 ## Adiadas
 
