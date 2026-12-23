@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [packages/sdk/src/client/index.ts, "apps/app/app/[locale]/(authenticated)/(admin)/admin/routes.tsx"]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
