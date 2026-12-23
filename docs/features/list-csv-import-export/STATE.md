@@ -1,0 +1,26 @@
+---
+slug: list-csv-import-export
+title: Importar e exportar listagens em CSV
+task: -
+spec: list-csv-import-export
+branch: feat/list-csv-import-export
+epic: -
+updated: 2026-12-23 10:34
+---
+
+# Pipeline — Importar e exportar listagens em CSV
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-23 10:34 | analyze/plan.md | tela `/entities/import` em quatro etapas com leitor de CSV próprio; `POST /entities/import` em pedaços de 100 linhas (teto de 1 MiB), uma transação por pedaço com limite, débito e ids derivados do `importId`; `GET /entities/export` paginado, teto de 5.000 e recusado personificando; `creditCost` em `/entities/usage`; zero dependência, env ou infra |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- Plano feito em rodada autônoma, dentro de um ciclo do board. As 20 decisões estão na seção 13 do plano, com a regra
+  usada e a marca de produto.
+- A spec foi aprovada no board. As três perguntas dela ficaram com a recomendação.
+- Nenhum pré-requisito manual de infra.
