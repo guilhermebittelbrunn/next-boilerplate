@@ -1,7 +1,7 @@
 ---
 id: runtime-feature-flags
 title: Chaves de recurso ligadas pelo admin, sem deploy
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: dx
@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [packages/sdk/src/client/index.ts, "apps/app/app/[locale]/(authenticated)/(admin)/admin/routes.tsx"]
-feature: "-"
+feature: runtime-feature-flags
 updated: 2026-12-23
 ---
 
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o admin liga ou desliga um recurso pelo painel, para todos ou para contas escolhidas.
 > - **Por quê:** testar uma novidade com poucos clientes ou parar um recurso com defeito exige deploy hoje.
-> - **Status:** `proposed` · valor médio · esforço M · dx
-> - **Próximo passo:** aguardando triagem; depois `/analyze runtime-feature-flags`
+> - **Status:** `in-progress` · valor médio · esforço M · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
