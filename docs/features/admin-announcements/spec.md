@@ -1,7 +1,7 @@
 ---
 id: admin-announcements
 title: Avisos do admin para todos no painel
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: produto
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o admin publica um aviso com prazo, e ele aparece no topo do painel de todas as pessoas.
 > - **Por quê:** avisar de manutenção, novidade ou incidente hoje pede deploy ou e-mail em massa.
-> - **Status:** `in-progress` · valor médio · esforço M · produto
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · produto
+> - **Próximo passo:** entregue, aguardando merge
 
 ## Problema
 
@@ -50,17 +50,17 @@ descobre sozinha e escreve para o suporte.
   Achromatic não faziam parte do painel de pesquisa anterior.
 
 **Reabertura.** O tema foi descartado em 2026-10-16 com "0 de 4 páginas lidas mencionam"
-([lacunas avaliadas e não especificadas](../reference/AUDIT.md#lacunas-avaliadas-e-não-especificadas)). A medição de agora
+([lacunas avaliadas e não especificadas](../../../specs/reference/AUDIT.md#lacunas-avaliadas-e-não-especificadas)). A medição de agora
 encontrou dois kits que entregam, e a central de notificações pronta mostrou que o aviso não cabe nela.
 
 ## Proposta: corte de MVP
 
-- [ ] O admin cria, edita e encerra um aviso com texto curto, nível (informação ou atenção), início, fim e link opcional.
-- [ ] O texto é escrito por idioma. O idioma padrão é obrigatório e cobre os que ficarem vazios.
-- [ ] O aviso ativo aparece no topo do painel comum, no idioma da pessoa, nos modos `split` e `single`.
-- [ ] A pessoa pode fechar o aviso, e ele não volta naquele navegador. Se o admin mudar o texto, reaparece.
-- [ ] Publicar, editar e encerrar ficam na trilha de auditoria.
-- [ ] Só um aviso aparece por vez: o de atenção vence o de informação e, no empate, vale o mais recente.
+- [x] O admin cria, edita e encerra um aviso com texto curto, nível (informação ou atenção), início, fim e link opcional.
+- [x] O texto é escrito por idioma. O idioma padrão é obrigatório e cobre os que ficarem vazios.
+- [x] O aviso ativo aparece no topo do painel comum, no idioma da pessoa, nos modos `split` e `single`.
+- [x] A pessoa pode fechar o aviso, e ele não volta naquele navegador. Se o admin mudar o texto, reaparece.
+- [x] Publicar, editar e encerrar ficam na trilha de auditoria.
+- [x] Só um aviso aparece por vez: o de atenção vence o de informação e, no empate, vale o mais recente.
 
 ### Fora do corte
 
@@ -68,7 +68,7 @@ encontrou dois kits que entregam, e a central de notificações pronta mostrou q
 - Segmentar por plano ou organização: espera um caso real.
 - Mandar o mesmo aviso por e-mail: envolve descadastro e cota do provedor.
 - Bloquear o painel durante a manutenção: é outra decisão, ligada à
-  [E25](../reference/AUDIT.md#decisões-estacionadas-51) (API fora do ar).
+  [E25](../../../specs/reference/AUDIT.md#decisões-estacionadas-51) (API fora do ar).
 - Mostrar o aviso na landing: ela é servida com cache e pede outra estratégia.
 
 ## Impacto por camada
@@ -100,3 +100,22 @@ encontrou dois kits que entregam, e a central de notificações pronta mostrou q
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Conferência da entrega
+
+Conferido em 2026-12-23, na branch `feat/admin-announcements`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Criar, editar e encerrar | `apps/api/app/(routes)/announcements/route.ts:49`, `[id]/route.ts:80`, `[id]/end/route.ts:15` |
+| Texto por idioma, com o padrão obrigatório | `apps/api/(shared)/validation/announcement.schema.ts:57`, `apps/api/(shared)/lib/active-announcement.ts:45` |
+| Faixa no painel comum, em `split` e `single` | `apps/api/app/(routes)/announcements/active/route.ts:9`, `apps/app/app/[locale]/(authenticated)/(common)/layout.tsx:80` |
+| Fechar e reaparecer quando o texto muda | `apps/app/shared/lib/dismissedAnnouncements.ts:17`, `apps/api/(shared)/lib/active-announcement.ts:36` |
+| Trilha de auditoria | `packages/sdk/src/types/audit/audit.ts:33-35` |
+| Um aviso por vez | `apps/api/(shared)/lib/active-announcement.ts:26` |
+
+**`/test`:** 19 critérios aprovados, 1 reprovado, 0 não verificados. O reprovado é o laço de redirecionamento com a API
+inteira fora do ar, que também acontece na `main` e fica para um card próprio. Ficou ainda um `RangeError` intermitente no
+SSR da lista de avisos, visto só em `next dev` com `single`.
+
+**Deriva:** nenhuma. **Infra:** nenhuma pendência.
