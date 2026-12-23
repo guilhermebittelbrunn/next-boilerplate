@@ -22,6 +22,7 @@ export const adminFeatureFlagsPageTranslations = {
             label: "Adicionar conta",
             placeholder: "Busque pelo e-mail",
             add: "Adicionar",
+            clear: "Limpar escolha",
             remove: "Remover",
             removeLabel: "Remover {account}",
             archived: "Conta arquivada ({id})",
@@ -45,6 +46,8 @@ export const adminFeatureFlagsPageTranslations = {
         validations: {
             accountsRequired: "Adicione ao menos uma conta.",
             accountsMax: "Escolha no máximo {max} contas.",
+            pickPending:
+                "Clique em Adicionar para incluir a pessoa escolhida, ou limpe a escolha.",
         },
     },
     en: {
@@ -68,6 +71,7 @@ export const adminFeatureFlagsPageTranslations = {
             label: "Add an account",
             placeholder: "Search by email",
             add: "Add",
+            clear: "Clear choice",
             remove: "Remove",
             removeLabel: "Remove {account}",
             archived: "Archived account ({id})",
@@ -91,6 +95,8 @@ export const adminFeatureFlagsPageTranslations = {
         validations: {
             accountsRequired: "Add at least one account.",
             accountsMax: "Choose at most {max} accounts.",
+            pickPending:
+                "Click Add to include the chosen person, or clear the choice.",
         },
     },
     es: {
@@ -114,6 +120,7 @@ export const adminFeatureFlagsPageTranslations = {
             label: "Agregar cuenta",
             placeholder: "Busca por correo",
             add: "Agregar",
+            clear: "Limpiar selección",
             remove: "Quitar",
             removeLabel: "Quitar {account}",
             archived: "Cuenta archivada ({id})",
@@ -137,6 +144,8 @@ export const adminFeatureFlagsPageTranslations = {
         validations: {
             accountsRequired: "Agrega al menos una cuenta.",
             accountsMax: "Elige como máximo {max} cuentas.",
+            pickPending:
+                "Haz clic en Agregar para incluir a la persona elegida, o limpia la selección.",
         },
     },
 };
