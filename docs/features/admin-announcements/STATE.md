@@ -5,7 +5,7 @@ task: -
 spec: admin-announcements
 branch: feat/admin-announcements
 epic: -
-updated: 2026-12-23 17:40
+updated: 2026-12-23 17:47
 ---
 
 # Pipeline: avisos do admin para todos no painel
@@ -14,7 +14,7 @@ updated: 2026-12-23 17:40
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 15:42 | analyze/plan.md | coleção `announcement` com fim obrigatório e situação calculada; 5 operações de admin e `GET /announcements/active` com cache de 30 s; faixa vinda do servidor no layout comum (`split` e `single`), fechada por cookie; 3 ações novas na trilha; sem env, índice ou regra nova |
 | develop | done    | 2026-12-23 17:40 | develop/handoff.md | D1 corrigido (a faixa relê o cookie ao renderizar), com 2 testes; typecheck, testes do `app` e `pnpm check` passam; botão voltar a medir no `/test` |
-| review  | done    | 2026-12-23 16:38 | review/review.md | nada bloqueante; 5 correções pequenas (mapper, foco do link, 3 documentos); typecheck, lint e paridade passam; 13 itens a medir no `/test` |
+| review  | done    | 2026-12-23 17:47 | review/review.md | 2ª rodada: nada bloqueante; correção do D1 confere; prazo do aviso no remonte corrigido, sem teste versionado; 9 itens a medir no `/test` |
 | test    | pending | -                | test/report.md  | nova rodada pendente; a anterior parou no D1 (17 critérios ✅, 2 ❌, 1 🔒) |
 | observe | pending | -                | -               | - (opcional)     |
 

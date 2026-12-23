@@ -107,5 +107,5 @@ pessoa comum em outro.
 | 14 | Admin: abrir `/admin/announcements/edit/<id>` do encerrado | Campos desabilitados e sem "Salvar" |
 | 15 | Fim daqui a 2 minutos, com a aba da pessoa aberta | A faixa sai sozinha e não volta na recarga |
 | 16 | Admin: ambiente "Painel do usuário" | Vê a mesma faixa e o "Modo somente leitura" |
-| 17 | Admin: "Auditoria" | "Aviso publicado", "Aviso modificado", "Aviso encerrado", sem o texto |
+| 17 | Admin: "Auditoria" | "Aviso publicado", "Aviso alterado", "Aviso encerrado", sem o texto |
 | 18 | Repetir 6 e 9 com `NEXT_PUBLIC_APP_LAYOUT=single` | Mesmo comportamento, com o painel em `/pt-br/dashboard` |

@@ -1,8 +1,8 @@
 # Handoff: avisos do admin no painel
 
-O blueprint do plano está implementado e commitado. A correção do D1 (seção abaixo) está no working tree,
-sem commit. O `/develop` não abriu o app em browser: o comportamento de tela que ele não mediu está na lista
-"A verificar no `/test`".
+O blueprint do plano está implementado e commitado, com a correção do D1 (seção abaixo) em `772e614c`. O
+`/develop` não abriu o app em browser: o comportamento de tela que ele não mediu está na lista "A verificar no
+`/test`".
 
 ## Correção do D1: aviso fechado que reaparecia
 

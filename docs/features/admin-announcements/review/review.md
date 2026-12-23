@@ -1,5 +1,156 @@
 # Revisão: avisos do admin no painel
 
+Duas rodadas, as duas em 2026-12-23. A 2ª vem primeiro; o registro da 1ª está inteiro, sem edição, logo depois.
+
+## 2ª rodada: correção do D1 e testes do QA
+
+Li `git diff f4bdc441..HEAD` (5 commits, 9 arquivos) e reli o código da branch contra `docs/review-checklist.md`. Nada
+bloqueante. A correção do D1 está certa. O mesmo remonte também atrapalhava o fim do prazo, e isso foi corrigido aqui, no
+working tree.
+
+### Branch
+
+`feat/admin-announcements`, nomeada pelo board e mantida. Regex de validação: `branch OK`.
+
+### Achados
+
+#### 🔴 Bloqueante
+
+Nenhum.
+
+#### 🟡 Atenção
+
+- `apps/app/shared/components/announcements/AnnouncementBanner.tsx:122` (linha 119 antes da correção): o temporizador partia
+  sempre do `expiresInMs` recebido. Quando o roteador remonta um layout guardado, que é o que causou o D1, a contagem
+  recomeçava do valor antigo. Um aviso vencido voltaria com o botão voltar, e um perto do fim ficaria além do prazo.
+  Critério afetado: "O aviso some sozinho no fim". Achei lendo o código e reproduzi depois num teste descartável
+  (ver Gates). **Corrigido, sem teste versionado.**
+- `apps/app/__tests__/announcementBanner.test.tsx:138`: o teste do `single` tinha "panel path" no nome e usa `/pricing`, que
+  é da landing. O `href` esperado é o mesmo com `<a>` e com `Link`, então apagar o desvio do `single` não o faria falhar. O
+  `test/report.md` o lista como prova desse caminho. **Nome corrigido; a lacuna continua aberta.**
+
+#### 🟢 Sugestão / nit
+
+- `apps/app/__tests__/announcementScreens.test.tsx:122`: `afterEach(cleanup)` repetia o que o `vitest.setup.ts` já faz
+  (checklist §6). **Removido.**
+- `apps/app/__tests__/announcementBanner.test.tsx:92`: o teste de hidratação não confere se o HTML do servidor tinha a faixa
+  antes de hidratar. Mantido: sem a correção do D1 ele falha.
+- `develop/handoff.md:3` dizia que a correção do D1 estava sem commit, e `test/criterios-aceite.md:110` trazia "Aviso
+  modificado", rótulo do espanhol. Em português é "Aviso alterado". **Corrigidos.**
+
+#### ✅ OK: a correção do D1
+
+| Ponto | O que o código faz |
+|-------|--------------------|
+| Hidratação | `getServerSnapshot` devolve `false`, igual ao HTML do servidor. O React relê o cookie logo depois e tira a faixa, sem divergência |
+| Leitura no render | passa por `useSyncExternalStore` e devolve um booleano, então não entra em laço de renderização |
+| Texto alterado | a `dismissKey` inclui os três textos. Chave nova não está no cookie, e o `key` do layout recria o componente: a faixa reaparece |
+| Troca de um aviso por outro | mesmo `key`; o estado "fechado" de um não passa para o outro |
+| Foco e leitor de tela | "fechado" é conferido antes do cookie, então o clique ainda mostra "Aviso fechado" com foco. No remonte não há confirmação nem mudança de foco |
+| Cookie bloqueado no navegador | o clique fecha a faixa nesta montagem; ela volta no remonte e na recarga |
+| Testes | os dois do D1 falhariam sem a correção: a região continuaria na tela |
+
+Os testes de limpeza do cache agora passam por `POST`, `PUT` e `end` de verdade. Sem `resetActiveAnnouncementCache()` em
+`publishAnnouncementChange`, a consulta seria chamada uma vez, e eles esperam duas.
+
+Segurança (`security-audit`, modo de orientação, só leitura), sem achado: as cinco operações de gestão usam
+`requireAdminApi` e `active` usa `requireCommonPanelApi`; o link passa pelo mesmo `parseLinkTarget` na gravação e na
+exibição; quem adultera o cookie só muda a própria tela; `active` não devolve id. `web-design-guidelines`: nada novo além
+do aviso de alterações não salvas, já fora de escopo.
+
+### Correções aplicadas
+
+| Arquivo | Mudança |
+|---------|---------|
+| `apps/app/shared/components/announcements/AnnouncementBanner.tsx` | o prazo é calculado uma vez por leitura do servidor e guardado num `WeakMap`; remontar usa o que resta, e aviso vencido não é desenhado |
+| `apps/app/__tests__/announcementBanner.test.tsx` | nome do teste do `single` |
+| `apps/app/__tests__/announcementScreens.test.tsx` | sem o `cleanup` repetido |
+| `develop/handoff.md`, `test/criterios-aceite.md` | as duas frases erradas |
+
+O `WeakMap` depende de o Next devolver o mesmo objeto de props ao remontar. O `layout-router` do Next 16.4.6 renderiza de
+novo o nó guardado (`renderTree.data.rsc`), o que aponta para isso. Se não valer, o comportamento é o de antes da
+correção. O prazo usa só a diferença entre duas leituras do relógio do navegador, então relógio errado não corta a janela.
+
+### Raio de impacto
+
+A 2ª rodada não toca `packages/*`. No conjunto da branch: `packages/sdk` ganha o recurso `announcement` e quatro valores de
+enum, com os mapas exaustivos de `AuditAction` atualizados; `packages/shared` só acrescenta `linkTarget`;
+`packages/design-system` só muda um teste. `AnnouncementBanner` tem um consumidor, o layout comum.
+
+### 👁 Verificar no `/test`
+
+1. **D1.** Em `/pt-br` com aviso no ar: ir a "Entidades", fechar, trocar para "English", voltar no navegador duas vezes. A
+   faixa não volta. Repetir fechando em `/en`, e em `single`. Olhar se ela pisca e se há aviso de hidratação no console.
+2. **Fim do prazo no remonte.** Aviso com fim em 2 minutos. Abrir `/pt-br`, trocar para inglês, esperar o fim e voltar no
+   navegador: a faixa não aparece. Repetir voltando 30 s antes do fim: ela sai no horário, sem ganhar mais 2 minutos.
+3. **"Fechar vale para aquele navegador" (❌).** Remedir o critério inteiro: recarregar, navegar, trocar de idioma, voltar;
+   outro navegador ainda mostra; fechar um segundo aviso não traz o primeiro.
+4. **Texto novo reaparece.** Fechar, o admin editar só o fim, recarregar: segue fechada. Editar o texto, recarregar:
+   reaparece. A rodada anterior não mediu isso no navegador.
+5. **Foco ao fechar.** Tab, Enter e `document.activeElement` em "Aviso fechado". A ordem das saídas do componente mudou.
+6. **"Painel com a API inteira fora do ar" (❌).** Repetir com a API parada na branch e em `origin/main`. Laço igual nas duas
+   confirma que é anterior à feature; hoje isso é só atribuição.
+7. **"Rótulos na atividade da conta" (🔒).** No emulador, publicar, editar e encerrar como admin, mudar o `type` desse perfil
+   para `common` e abrir a atividade em `/account`. A rota filtra pelo id de quem agiu, então as três frases devem aparecer.
+8. **Link interno no `single`.** Com `/pricing` no aviso, clicar em "Saiba mais": carga completa até a landing, sem 404. Pede
+   o rewrite entre zonas de pé. Se não der para subir, deixar 🔒.
+9. **Suíte.** Rodar os testes do `app`: os arquivos da faixa e das telas mudaram depois da última execução.
+
+### Lacunas de teste
+
+| Item | Veredito |
+|------|----------|
+| Remontar depois do fim, com o mesmo objeto de props | aberta. Renderizar, desmontar, avançar o relógio além de `expiresInMs`, renderizar com o mesmo objeto e esperar que não haja região. Outro caso com metade do prazo |
+| Desvio do `single` para caminho da landing | aberta. Precisa distinguir `<a>` de `Link`, por exemplo com `next/link` mockado |
+| Troca de `dismissKey` sem remontar | fora de escopo; o layout sempre passa `key` |
+| Lista, formulário, edição, consulta no emulador, limpeza do cache, `GET` da lista e por id | fechadas pelo QA; conferi os testes por leitura |
+| Teste de `apps/web` que falhou uma vez | aberta, sem nome; não repetiu |
+| Aviso de alterações não salvas | fora de escopo |
+
+### Decisões
+
+| Decisão | Regra | Tipo |
+|---------|-------|------|
+| Corrigir aqui o prazo no remonte, em vez de devolver ao `/develop` | `policy` (§3, defeito no caminho e na raiz) | técnica |
+| Contar pela diferença de tempo, sem comparar `endsAt` com o relógio do navegador | `repo_pattern` (o comentário de `expiresInMs`) | técnica |
+| Manter `useSyncExternalStore` no lugar do `useLayoutEffect` sugerido pelo QA | `repo_pattern` (`useMediaQuery`, `packages/analytics/provider.tsx`) | técnica |
+| Laço com a API fora do ar fica fora desta feature | `spec` (fora do corte, E25) | produto |
+
+Infra: nenhuma variável, índice, regra ou serviço.
+
+### Gates
+
+| Comando | Resultado |
+|---------|-----------|
+| `typecheck` de `app`, `api`, `@repo/sdk`, `@repo/shared`, `@repo/internationalization`, `@repo/design-system` | sem erro nos seis; `app` repetido depois das correções |
+| `pnpm check` | 1565 arquivos, sem erro, repetido depois das correções |
+| `pnpm --filter @repo/internationalization test` | 8 arquivos, 74 testes |
+
+Antes dos commits, os dois arquivos de teste alterados passaram: 18 testes em `announcementBanner.test.tsx` e
+`announcementScreens.test.tsx`. Um teste descartável, já apagado, remontou a faixa com o mesmo objeto de props, uma vez
+depois do fim e outra com metade do prazo. A versão anterior falhou nos dois casos e a corrigida passou. Ele não prova que
+o Next devolve o mesmo objeto; isso é o item 2 da lista do `/test`.
+
+A suíte inteira do `app` e a da `api` não rodaram, e ninguém abriu o produto. A skill `/code-review` não rodou; a leitura foi manual. A
+varredura por segredo e e-mail em `docs/features/admin-announcements` não achou nada: "senha" só aparece em exemplo de URL
+recusada.
+
+### Plano de commits
+
+1. `fix(app): keep an expired announcement hidden after remount`:
+   `apps/app/shared/components/announcements/AnnouncementBanner.tsx`
+2. `test(app): tidy announcement tests`: `apps/app/__tests__/announcementBanner.test.tsx`,
+   `apps/app/__tests__/announcementScreens.test.tsx`
+3. `docs(features): record admin-announcements second review`: `review/review.md`, `STATE.md`, `develop/handoff.md` e
+   `test/criterios-aceite.md`, em `docs/features/admin-announcements/`
+
+Commits realizados, com push para `origin/feat/admin-announcements` junto do commit de documentação:
+
+- `9a7855aa` fix(app): keep an expired announcement hidden after remount
+- `9f14c970` test(app): tidy announcement tests
+
+## 1ª rodada
+
 Revisão por leitura de `origin/main...HEAD` (80 arquivos, 16 commits), contra `docs/review-checklist.md`, em 2026-12-23.
 Nada bloqueante. A implementação cobre os seis itens do corte da spec, sem desvio de escopo.
 
