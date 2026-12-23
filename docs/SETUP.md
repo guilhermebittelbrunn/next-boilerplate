@@ -153,6 +153,34 @@ a API avisa no boot. Passos de produção em [`docs/PRE-PRODUCTION.md`](PRE-PROD
 ### Analytics (opcional) · `@repo/analytics`
 `NEXT_PUBLIC_GA_MEASUREMENT_ID` (Google Analytics). Opcional; deixe vazio para desligar.
 
+### Geração com IA (opcional) · só na `apps/api`
+A IA liga com `AI_API_KEY` e `AI_MODEL` preenchidas. O nome do modelo vem da lista do provedor. Com uma das duas
+vazia, a API responde `503 AI_NOT_CONFIGURED`, o exemplo some do `playground` e o boot avisa qual falta.
+
+| Variável | Vazia significa |
+|---|---|
+| `AI_API_KEY` | IA desligada |
+| `AI_MODEL` | IA desligada |
+| `AI_BASE_URL` | AI Gateway da Vercel (`https://ai-gateway.vercel.sh/v1`) |
+| `AI_CREDIT_COST` | não debita créditos |
+| `AI_DAILY_LIMIT` | 50 gerações por pessoa por dia UTC |
+
+**Trocar de provedor.** A API chama `POST {AI_BASE_URL}/chat/completions`, no formato Chat Completions da OpenAI,
+com `max_completion_tokens` e `stream_options`. A chave vai para o host configurado: quem tem chave de outro
+provedor precisa preencher `AI_BASE_URL`, senão ela é enviada ao AI Gateway. Só `https` é aceito, e `http` apenas em
+`localhost`. A compatibilidade de cada provedor é com quem liga conferir; a da Anthropic, pela própria documentação,
+não é recomendada para produção.
+
+**Limites.** Cada pedido aceita 4.000 caracteres de entrada, 2.048 tokens de saída e 60 segundos. O teto diário é
+por conta e conta também a tentativa que teve o crédito devolvido ou foi recusada por falta de saldo. Ele não impede
+cadastro em massa: o limite do projeto é o orçamento no painel do provedor.
+
+**Quem vê o exemplo.** O `playground` aparece para toda conta comum, em todo ambiente. Um fork que liga a IA e mantém
+a página deixa qualquer conta gerar, dentro do teto e dos créditos.
+
+O texto digitado sai para o provedor. Atualize [`SUBPROCESSORS.md`](SUBPROCESSORS.md), [`ROPA.md`](ROPA.md) e a
+política de privacidade. Para produção, [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 26.
+
 ## Rodando
 
 O caminho local padrão são **três comandos**, em dois terminais — sem conta no Google e sem tocar em dado real:
