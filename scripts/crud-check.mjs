@@ -8,6 +8,7 @@ import {
     readdirSync,
     readFileSync,
     rmSync,
+    writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -78,9 +79,26 @@ function snapshot(directory, hashes = []) {
     return hashes;
 }
 
+/** A fork that already has a `product` would refuse the fixture under its own name. */
+function writeAnswers(target, name) {
+    const answers = JSON.parse(
+        readFileSync(join(root, fixtures, `${name}.json`), "utf8")
+    );
+    for (const form of ["singular", "plural"]) {
+        const [initial, ...rest] = answers[form];
+        answers[form] = `trial${initial.toUpperCase()}${rest.join("")}`;
+        for (const labels of Object.values(answers.labels)) {
+            labels[form] = `Trial ${labels[form].toLowerCase()}`;
+        }
+    }
+    const path = join(target, "node_modules", `crud-check-${name}.json`);
+    writeFileSync(path, JSON.stringify(answers));
+    return path;
+}
+
 const copy = mkdtempSync(join(tmpdir(), "crud-check-"));
 const generate = (name, expected) =>
-    run(copy, "pnpm", ["crud", "--args", `${fixtures}/${name}.json`], expected);
+    run(copy, "pnpm", ["crud", "--args", writeAnswers(copy, name)], expected);
 
 try {
     copyRepository(copy);
