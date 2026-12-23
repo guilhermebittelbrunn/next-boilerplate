@@ -1,7 +1,7 @@
 export const commonEntitiesPageTranslations = {
     "pt-br": {
         list: {
-            searchPlaceholder: "Buscar por nome ou descrição",
+            searchPlaceholder: "Buscar por nome",
             enabledToggle: "Entidade ativa: {name}",
             usage: "{used} de {limit} entidades no seu plano",
             empty: "Nenhuma entidade cadastrada.",
@@ -86,7 +86,7 @@ export const commonEntitiesPageTranslations = {
     },
     en: {
         list: {
-            searchPlaceholder: "Search by name or description",
+            searchPlaceholder: "Search by name",
             enabledToggle: "Entity enabled: {name}",
             usage: "{used} of {limit} entities on your plan",
             empty: "No entities yet.",
@@ -171,7 +171,7 @@ export const commonEntitiesPageTranslations = {
     },
     es: {
         list: {
-            searchPlaceholder: "Buscar por nombre o descripción",
+            searchPlaceholder: "Buscar por nombre",
             enabledToggle: "Entidad activa: {name}",
             usage: "{used} de {limit} entidades en tu plan",
             empty: "No hay entidades registradas.",
