@@ -8,6 +8,7 @@ import AuthActions from "../actions/auth/action";
 import ContactActions from "../actions/contact/action";
 import EntityActions from "../actions/entity/action";
 import FileActions from "../actions/file/action";
+import JobActions from "../actions/job/action";
 import NotificationActions from "../actions/notification/action";
 import OrganizationActions from "../actions/organization/action";
 import PaymentsActions from "../actions/payments/action";
@@ -21,6 +22,7 @@ export class Client extends BaseClient {
     user!: UserActions;
     entity!: EntityActions;
     file!: FileActions;
+    job!: JobActions;
     account!: AccountActions;
     audit!: AuditActions;
     payments!: PaymentsActions;
@@ -37,6 +39,7 @@ export class Client extends BaseClient {
         this.user = new UserActions(this);
         this.entity = new EntityActions(this);
         this.file = new FileActions(this);
+        this.job = new JobActions(this);
         this.audit = new AuditActions(this);
         this.payments = new PaymentsActions(this);
         this.contact = new ContactActions(this);
