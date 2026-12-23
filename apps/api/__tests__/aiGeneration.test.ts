@@ -161,4 +161,16 @@ describe("openAiGeneration", () => {
         expect(timeoutSpy).toHaveBeenCalledWith(60_000);
         expect(logLines()[0]).toContain("status=timeout");
     });
+
+    it("interrupts when the 60 seconds run out after the first text", async () => {
+        const timeout = new AbortController();
+        vi.spyOn(AbortSignal, "timeout").mockReturnValue(timeout.signal);
+        const generation = await openWithText();
+
+        timeout.abort();
+
+        await generation.finished;
+        expect(logLines()).toHaveLength(1);
+        expect(logLines()[0]).toContain("status=timeout");
+    });
 });

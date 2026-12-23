@@ -118,4 +118,34 @@ describe("streamChatCompletion", () => {
 
         await expect(collect()).rejects.toBeInstanceOf(AiProviderError);
     });
+
+    it("keeps the answer whole when the stream breaks after the finish reason", async () => {
+        answer(`${delta("um", "stop")}data: {\n\n`);
+
+        expect(await collect()).toEqual([
+            { type: "text", text: "um" },
+            { type: "end", truncated: false, usage: null },
+        ]);
+    });
+
+    it("fails when the provider filters the answer before any text", async () => {
+        answer(delta("", "content_filter"));
+
+        await expect(collect()).rejects.toBeInstanceOf(AiProviderError);
+    });
+
+    it("fails, after handing over the text, when the filter cuts in midway", async () => {
+        answer(`${delta("um")}${delta("", "content_filter")}`);
+        const events = streamChatCompletion(
+            CONFIG,
+            "pergunta",
+            new AbortController().signal
+        );
+
+        expect((await events.next()).value).toEqual({
+            type: "text",
+            text: "um",
+        });
+        await expect(events.next()).rejects.toBeInstanceOf(AiProviderError);
+    });
 });

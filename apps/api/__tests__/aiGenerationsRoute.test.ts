@@ -274,4 +274,14 @@ describe("POST /ai/generations", () => {
         expect(consumeMock).not.toHaveBeenCalled();
         expect(debitMock).not.toHaveBeenCalled();
     });
+
+    it("does not count an attempt against the ceiling when the balance is short", async () => {
+        getBalanceMock.mockResolvedValue(COST - 1);
+
+        const response = await post();
+
+        expect(response.status).toBe(HTTP_STATUS.PAYMENT_REQUIRED);
+        expect(consumeMock).not.toHaveBeenCalled();
+        expect(debitMock).not.toHaveBeenCalled();
+    });
 });

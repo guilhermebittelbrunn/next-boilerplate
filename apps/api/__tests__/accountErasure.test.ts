@@ -502,6 +502,15 @@ describe("runAccountErasure", () => {
         expect(deleteUserMock).toHaveBeenCalledWith("uid-1");
     });
 
+    it("já apagou o perfil quando o expurgo do contador de IA falha", async () => {
+        purgeAiUsageMock.mockRejectedValue(new TypeError("firestore down"));
+
+        await runAccountErasure(INPUT);
+
+        expect(purgeAiUsageMock).toHaveBeenCalledWith("profile-1");
+        expect(purgeProfileMock).toHaveBeenCalledWith("profile-1");
+    });
+
     it("pula o expurgo de arquivos e diz por quê quando não há bucket", async () => {
         const report = await runAccountErasure(INPUT);
 
