@@ -12,4 +12,5 @@ export * from "./normalizeFirestoreInstant";
 export * from "./passwordPolicy";
 export * from "./request-id";
 export * from "./requestErrorReporter";
+export * from "./serverSentEvents";
 export * from "./stringIfExists";
