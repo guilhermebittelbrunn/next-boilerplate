@@ -100,6 +100,15 @@ describe("AnnouncementBanner", () => {
         expect(learnMore()?.getAttribute("target")).toBeNull();
     });
 
+    it("keeps a panel path localized in the single layout", () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+
+        show({ linkUrl: "/pricing" });
+
+        expect(learnMore()?.getAttribute("href")).toBe("/en/pricing");
+        vi.unstubAllEnvs();
+    });
+
     it("opens an external link in a new tab", () => {
         show({ linkUrl: "https://status.example.com" });
 
