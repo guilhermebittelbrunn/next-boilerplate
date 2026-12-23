@@ -430,6 +430,7 @@ export const commonAccountPageTranslations = {
                 },
                 reasons: {
                     entityCreate: "Criação de registro",
+                    entityImport: "Importação de registros",
                 },
             },
         },
@@ -913,6 +914,7 @@ export const commonAccountPageTranslations = {
                 },
                 reasons: {
                     entityCreate: "Record created",
+                    entityImport: "Records imported",
                 },
             },
         },
@@ -1401,6 +1403,7 @@ export const commonAccountPageTranslations = {
                 },
                 reasons: {
                     entityCreate: "Registro creado",
+                    entityImport: "Importación de registros",
                 },
             },
         },

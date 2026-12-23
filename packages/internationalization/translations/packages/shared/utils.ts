@@ -85,6 +85,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível identificar esta sessão. Entre novamente e tente de novo.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "Não é possível exportar os dados enquanto você atua como outro usuário.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "Não é possível exportar a listagem enquanto você atua como outro usuário.",
             ACCOUNT_EXPORT_FAILED:
                 "Não foi possível gerar o arquivo com os seus dados. Tente de novo.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -324,6 +326,8 @@ export const sharedUtilsTranslations = {
                 "This session could not be identified. Sign in again and retry.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "Data cannot be exported while you are acting as another user.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "The list cannot be exported while you are acting as another user.",
             ACCOUNT_EXPORT_FAILED:
                 "Your data file could not be generated. Try again.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -565,6 +569,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo identificar esta sesión. Inicia sesión de nuevo e inténtalo otra vez.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "No se pueden exportar los datos mientras actúas como otro usuario.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "No se puede exportar la lista mientras actúas como otro usuario.",
             ACCOUNT_EXPORT_FAILED:
                 "No se pudo generar el archivo con tus datos. Inténtalo de nuevo.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
