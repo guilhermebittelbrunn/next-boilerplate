@@ -69,7 +69,8 @@ export function EntityImportMappingStep({
             value.length > SAMPLE_MAX
                 ? `${value.slice(0, SAMPLE_MAX)}…`
                 : value;
-        return copy.sample.replace("{value}", sample);
+        // A function, since `$&` and `$$` in the file's own text are replacement patterns.
+        return copy.sample.replace("{value}", () => sample);
     };
 
     return (

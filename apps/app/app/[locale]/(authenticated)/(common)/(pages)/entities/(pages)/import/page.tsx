@@ -111,6 +111,8 @@ export default function ImportEntitiesPage() {
         const result = await readEntityImportFile(file, dictionary, locale);
         setReading(false);
         if (!result.ok) {
+            // Otherwise the error would sit under the name of the previous file.
+            setSource(null);
             setFileError(result.message);
             return;
         }
@@ -139,6 +141,7 @@ export default function ImportEntitiesPage() {
     }));
     const rejected = run?.rejected ?? [];
     const notSent = run ? ready.slice(run.sent) : [];
+    const unconfirmed = run?.unconfirmed ?? 0;
 
     const downloadAllErrors = () =>
         downloadErrors([
@@ -147,9 +150,12 @@ export default function ImportEntitiesPage() {
                 ...ready[index],
                 message: copy.rowErrors.refusedByServer,
             })),
-            ...notSent.map((row) => ({
+            ...notSent.map((row, index) => ({
                 ...row,
-                message: copy.rowErrors.notSent,
+                message:
+                    index < unconfirmed
+                        ? copy.rowErrors.unconfirmed
+                        : copy.rowErrors.notSent,
             })),
         ]);
 

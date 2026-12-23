@@ -3,9 +3,11 @@ import {
     ENTITY_IMPORT_BATCH_MAX_BYTES,
     ENTITY_IMPORT_BATCH_MAX_ROWS,
     type ImportEntitiesRequest,
+    type ImportEntitiesResultDTO,
 } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { apiClient } from "@/shared/lib/client";
@@ -24,6 +26,8 @@ export type EntityImportRun = {
     next: number;
     total: number;
     sent: number;
+    /** Rows of the next batch the API may have written before the answer was lost. */
+    unconfirmed: number;
     imported: number;
     /** `index` of each row the API refused. */
     rejected: number[];
@@ -44,6 +48,7 @@ export function startEntityImportRun(
         next: 0,
         total: records.length,
         sent: 0,
+        unconfirmed: 0,
         imported: 0,
         rejected: [],
     };
@@ -62,12 +67,26 @@ export async function sendEntityImport(
 ): Promise<void> {
     while (run.next < run.batches.length && shouldContinue()) {
         const rows = run.batches[run.next];
-        const result = await apiClient.entity.importBatch({
-            importId: run.importId,
-            rows,
-        });
+        let result: ImportEntitiesResultDTO;
+        try {
+            result = await apiClient.entity.importBatch({
+                importId: run.importId,
+                rows,
+            });
+        } catch (error) {
+            // A 4xx says nothing about an earlier attempt, so it does not clear the mark.
+            if (
+                new FormattedError(error).status >=
+                HTTP_STATUS.INTERNAL_SERVER_ERROR
+            ) {
+                run.unconfirmed = rows.length;
+                onProgress({ ...run });
+            }
+            throw error;
+        }
         run.next += 1;
         run.sent += rows.length;
+        run.unconfirmed = 0;
         run.imported += result.created + result.existing;
         run.rejected.push(...result.rejected);
         onProgress({ ...run });
@@ -119,19 +138,21 @@ export const useEntityImport = () => {
                 shouldContinue: () => mountedRef.current,
                 onProgress: setRun,
             }),
-        onSettled: async (_data, _error, current) => {
+        // Not awaited: the mutation would stay pending, and the screen on "sending", until
+        // the refetches end.
+        onSettled: (_data, _error, current) => {
             sendingRef.current = false;
-            if (current.imported === 0) {
+            if (current.imported === 0 && current.unconfirmed === 0) {
                 return;
             }
-            await Promise.all(
-                [
-                    queryKeys.entities.list(),
-                    queryKeys.entities.summary(),
-                    queryKeys.entities.usage(),
-                    queryKeys.payments.credits(),
-                ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
-            );
+            for (const queryKey of [
+                queryKeys.entities.list(),
+                queryKeys.entities.summary(),
+                queryKeys.entities.usage(),
+                queryKeys.payments.credits(),
+            ]) {
+                queryClient.invalidateQueries({ queryKey });
+            }
         },
     });
 
