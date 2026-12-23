@@ -62,6 +62,17 @@ export interface TableProps<T extends object = Record<string, unknown>> {
   /** When set, shows a search field and filters rows by these keys (string values, case-insensitive). */
   searchFields?: string[];
   searchPlaceholder?: string;
+  /**
+   * Search resolved by the caller, usually on the server. The table shows `dataSource`
+   * as it is; wins over `searchFields`.
+   */
+  search?: {
+    value: string;
+    onChange: (value: string) => void;
+    maxLength?: number;
+  };
+  /** Takes the place of the rows when they could not be loaded; the toolbar stays. */
+  errorContent?: ReactNode;
   /** Optional refresh action (e.g. refetch query). */
   onRefresh?: () => void;
   refreshLoading?: boolean;
@@ -106,7 +117,9 @@ export function TableRefreshButton({
     >
       <RotateCwIcon
         aria-hidden="true"
-        className={cn(loading && "animate-spin")}
+        className={cn(
+          loading && "animate-spin motion-reduce:[animation-duration:3s]"
+        )}
       />
       {label}
     </Button>
@@ -131,6 +144,8 @@ export function Table<T extends Record<string, unknown>>({
   className,
   searchFields,
   searchPlaceholder,
+  search: searchControl,
+  errorContent,
   onRefresh,
   refreshLoading,
   refreshLabel,
@@ -149,7 +164,9 @@ export function Table<T extends Record<string, unknown>>({
   const tableCopy = dictionary.components.table;
   const searchId = useId();
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [search, setSearch] = useState("");
+  const [localSearch, setLocalSearch] = useState("");
+  const isControlledSearch = searchControl !== undefined;
+  const search = searchControl?.value ?? localSearch;
   const [settledSearch, setSettledSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageAnnouncement, setPageAnnouncement] = useState("");
@@ -166,7 +183,7 @@ export function Table<T extends Record<string, unknown>>({
   const filteredRows = useMemo(() => {
     const rows = [...(dataSource ?? [])];
     const query = search.trim().toLowerCase();
-    if (!(searchFields?.length && query)) {
+    if (isControlledSearch || !(searchFields?.length && query)) {
       return rows;
     }
     return rows.filter((row) =>
@@ -176,9 +193,9 @@ export function Table<T extends Record<string, unknown>>({
           .includes(query)
       )
     );
-  }, [dataSource, search, searchFields]);
+  }, [dataSource, isControlledSearch, search, searchFields]);
 
-  const hasSearchField = Boolean(searchFields?.length);
+  const hasSearchField = isControlledSearch || Boolean(searchFields?.length);
   useEffect(() => {
     if (!hasSearchField) {
       return;
@@ -204,7 +221,11 @@ export function Table<T extends Record<string, unknown>>({
   }, [pageAnnouncement]);
 
   const updateSearch = (value: string) => {
-    setSearch(value);
+    if (searchControl) {
+      searchControl.onChange(value);
+    } else {
+      setLocalSearch(value);
+    }
     setSettledSearch("");
     setPage(1);
     setPageAnnouncement("");
@@ -245,10 +266,11 @@ export function Table<T extends Record<string, unknown>>({
   // still pending does not mean the record is absent — saying "nothing here" would be
   // false.
   const searchMissesPendingPages = isSearching && Boolean(hasMore);
+  // A caller-resolved search has already narrowed `dataSource`, so no rows means no match.
   const searchFoundNothing =
     isSearching &&
     filteredRows.length === 0 &&
-    (dataSource?.length ?? 0) > 0;
+    (isControlledSearch || (dataSource?.length ?? 0) > 0);
   const noResultsText = tableCopy.searchNoResults.replace("{term}", searchTerm);
 
   let searchEmptyText: string | null = null;
@@ -261,13 +283,23 @@ export function Table<T extends Record<string, unknown>>({
   const showSkeleton = Boolean(loading) && filteredRows.length === 0;
 
   const resultAnnouncement = () => {
-    if (!isSearching || settledSearch !== search || showSkeleton) {
+    // Rows on screen during a caller-resolved search still belong to the previous term.
+    const resultsPending =
+      showSkeleton || (isControlledSearch && Boolean(loading));
+    const failed = Boolean(errorContent);
+    if (!isSearching || settledSearch !== search || resultsPending || failed) {
       return "";
     }
     if (filteredRows.length === 0) {
       return searchMissesPendingPages
         ? tableCopy.searchPendingPages
         : noResultsText;
+    }
+    if (isControlledSearch && hasMore) {
+      return tableCopy.searchResultsMore.replace(
+        "{count}",
+        String(filteredRows.length)
+      );
     }
     if (filteredRows.length === 1) {
       return tableCopy.searchResultsOne;
@@ -284,6 +316,7 @@ export function Table<T extends Record<string, unknown>>({
     ? Math.min(configuredPageSize, ...pageSizeOptions)
     : pageSize;
   const showPager =
+    !errorContent &&
     pageConfig !== null &&
     filteredRows.length > 0 &&
     !(pageConfig.hideOnSinglePage && filteredRows.length <= singlePageLimit);
@@ -297,7 +330,7 @@ export function Table<T extends Record<string, unknown>>({
         <div
           className={cn(
             "flex flex-col gap-2 sm:flex-row sm:items-center",
-            searchFields?.length ? "sm:justify-between" : "sm:justify-end"
+            hasSearchField ? "sm:justify-between" : "sm:justify-end"
           )}
         >
           {hasSearchField ? (
@@ -314,6 +347,7 @@ export function Table<T extends Record<string, unknown>>({
                 className="h-9 w-full rounded-md border border-input bg-card pr-9 pl-9 text-base shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 md:text-sm [&::-webkit-search-cancel-button]:appearance-none"
                 data-slot="table-search"
                 id={searchId}
+                maxLength={searchControl?.maxLength}
                 onChange={(event) => updateSearch(event.target.value)}
                 placeholder={searchPlaceholder ?? tableCopy.searchPlaceholder}
                 ref={searchInputRef}
@@ -345,123 +379,125 @@ export function Table<T extends Record<string, unknown>>({
         </div>
       ) : null}
 
-      <div
-        className={cn(
-          "relative overflow-hidden rounded-xl",
-          variant === "card"
-            ? "bg-card shadow-card"
-            : "shadow-[inset_0_0_0_1px_var(--border)]"
-        )}
-        data-slot="table-container"
-      >
-        <div className="overflow-x-auto overscroll-x-contain">
-          <table
-            aria-busy={loading || undefined}
-            className="w-full caption-bottom border-collapse text-sm tabular-nums"
-            data-slot="table"
-          >
-            <thead className="bg-muted/60">
-              <tr className="border-border border-b">
-                {columns.map((column) => (
-                  <th
-                    className={cn(
-                      "h-10 whitespace-nowrap px-4 font-medium text-muted-foreground text-xs",
-                      alignClass[column.align ?? "left"],
-                      column.className
-                    )}
-                    key={column.key ?? column.dataIndex}
-                    scope="col"
-                    style={column.width ? { width: column.width } : undefined}
-                  >
-                    {column.title}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody
-              className={cn(
-                "divide-y divide-border transition-opacity duration-(--duration-fast)",
-                loading && !showSkeleton && "opacity-60"
-              )}
+      {errorContent ?? (
+        <div
+          className={cn(
+            "relative overflow-hidden rounded-xl",
+            variant === "card"
+              ? "bg-card shadow-card"
+              : "shadow-[inset_0_0_0_1px_var(--border)]"
+          )}
+          data-slot="table-container"
+        >
+          <div className="overflow-x-auto overscroll-x-contain">
+            <table
+              aria-busy={loading || undefined}
+              className="w-full caption-bottom border-collapse text-sm tabular-nums"
+              data-slot="table"
             >
-              {showSkeleton
-                ? Array.from({ length: SKELETON_ROWS }, (_, rowIndex) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
-                    <tr key={rowIndex}>
-                      {columns.map((column) => (
-                        <td className="h-12 px-4" key={column.key ?? column.dataIndex}>
-                          <Skeleton className="h-4 w-full max-w-40" />
-                        </td>
-                      ))}
-                    </tr>
-                  ))
-                : null}
-              {!showSkeleton && visibleRows.length === 0 ? (
-                <tr>
-                  <td className="px-4 py-12" colSpan={columns.length}>
-                    <div className="flex flex-col items-center gap-3 text-center">
-                      <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                        {searchEmptyText ? (
-                          <SearchXIcon aria-hidden="true" className="size-5" />
-                        ) : (
-                          <InboxIcon aria-hidden="true" className="size-5" />
-                        )}
-                      </span>
-                      <p className="max-w-sm text-muted-foreground text-sm wrap-anywhere">
-                        {searchEmptyText ?? locale?.emptyText}
-                      </p>
-                      {searchEmptyText ? (
-                        <Button
-                          onClick={clearSearch}
-                          size="sm"
-                          type="button"
-                          variant="outline"
-                        >
-                          {tableCopy.clearSearch}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </td>
-                </tr>
-              ) : null}
-              {showSkeleton
-                ? null
-                : visibleRows.map((row, rowIndex) => (
-                    <tr
-                      className="transition-colors hover:bg-accent/50"
-                      data-slot="table-row"
-                      key={resolveRowKey(row, rowIndex, rowKey)}
+              <thead className="bg-muted/60">
+                <tr className="border-border border-b">
+                  {columns.map((column) => (
+                    <th
+                      className={cn(
+                        "h-10 whitespace-nowrap px-4 font-medium text-muted-foreground text-xs",
+                        alignClass[column.align ?? "left"],
+                        column.className
+                      )}
+                      key={column.key ?? column.dataIndex}
+                      scope="col"
+                      style={column.width ? { width: column.width } : undefined}
                     >
-                      {columns.map((column) => {
-                        const value = (row as Record<string, unknown>)[
-                          column.dataIndex
-                        ];
-                        return (
-                          <td
-                            className={cn(
-                              "h-12 px-4 py-2 align-middle",
-                              alignClass[column.align ?? "left"],
-                              column.className
-                            )}
-                            key={column.key ?? column.dataIndex}
-                          >
-                            {column.render
-                              ? column.render(value, row, rowIndex)
-                              : (value as ReactNode)}
-                          </td>
-                        );
-                      })}
-                    </tr>
+                      {column.title}
+                    </th>
                   ))}
-            </tbody>
-          </table>
+                </tr>
+              </thead>
+              <tbody
+                className={cn(
+                  "divide-y divide-border transition-opacity duration-(--duration-fast)",
+                  loading && !showSkeleton && "opacity-60"
+                )}
+              >
+                {showSkeleton
+                  ? Array.from({ length: SKELETON_ROWS }, (_, rowIndex) => (
+                      // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
+                      <tr key={rowIndex}>
+                        {columns.map((column) => (
+                          <td className="h-12 px-4" key={column.key ?? column.dataIndex}>
+                            <Skeleton className="h-4 w-full max-w-40" />
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  : null}
+                {!showSkeleton && visibleRows.length === 0 ? (
+                  <tr>
+                    <td className="px-4 py-12" colSpan={columns.length}>
+                      <div className="flex flex-col items-center gap-3 text-center">
+                        <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                          {searchEmptyText ? (
+                            <SearchXIcon aria-hidden="true" className="size-5" />
+                          ) : (
+                            <InboxIcon aria-hidden="true" className="size-5" />
+                          )}
+                        </span>
+                        <p className="max-w-sm text-muted-foreground text-sm wrap-anywhere">
+                          {searchEmptyText ?? locale?.emptyText}
+                        </p>
+                        {searchEmptyText ? (
+                          <Button
+                            onClick={clearSearch}
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                          >
+                            {tableCopy.clearSearch}
+                          </Button>
+                        ) : null}
+                      </div>
+                    </td>
+                  </tr>
+                ) : null}
+                {showSkeleton
+                  ? null
+                  : visibleRows.map((row, rowIndex) => (
+                      <tr
+                        className="transition-colors hover:bg-accent/50"
+                        data-slot="table-row"
+                        key={resolveRowKey(row, rowIndex, rowKey)}
+                      >
+                        {columns.map((column) => {
+                          const value = (row as Record<string, unknown>)[
+                            column.dataIndex
+                          ];
+                          return (
+                            <td
+                              className={cn(
+                                "h-12 px-4 py-2 align-middle",
+                                alignClass[column.align ?? "left"],
+                                column.className
+                              )}
+                              key={column.key ?? column.dataIndex}
+                            >
+                              {column.render
+                                ? column.render(value, row, rowIndex)
+                                : (value as ReactNode)}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+              </tbody>
+            </table>
+          </div>
+          {loading ? (
+            <span className="sr-only" role="status">
+              {tableCopy.loading}
+            </span>
+          ) : null}
         </div>
-        {loading ? (
-          <span className="sr-only" role="status">
-            {tableCopy.loading}
-          </span>
-        ) : null}
-      </div>
+      )}
       {hasSearchField ? (
         <p aria-atomic="true" className="sr-only" role="status">
           {resultAnnouncement()}
@@ -521,7 +557,7 @@ export function Table<T extends Record<string, unknown>>({
         </div>
       ) : null}
 
-      {onLoadMore && hasMore ? (
+      {!errorContent && onLoadMore && hasMore ? (
         <div className="flex justify-center">
           <Button
             disabled={loadMoreLoading}
