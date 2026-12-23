@@ -1,5 +1,6 @@
 import { removeCookie, setCookie } from "@repo/shared/utils/helpers/cookies";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { ComponentProps } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActiveAnnouncement } from "@/lib/server/activeAnnouncement";
@@ -22,6 +23,14 @@ vi.mock("@repo/internationalization/client", async () => {
         }),
     };
 });
+
+vi.mock("next/link", () => ({
+    default: ({ children, ...props }: ComponentProps<"a">) => (
+        <a data-client-navigation="true" {...props}>
+            {children}
+        </a>
+    ),
+}));
 
 const LEARN_MORE = /Learn more/;
 const ONE_MINUTE_MS = 60_000;
@@ -118,6 +127,36 @@ describe("AnnouncementBanner", () => {
         expect(screen.queryByRole("region")).toBeNull();
     });
 
+    it("stays hidden when it mounts again after the window ended", () => {
+        const cached = announcement();
+        const { unmount } = render(
+            <AnnouncementBanner announcement={cached} />
+        );
+        unmount();
+        vi.advanceTimersByTime(ONE_MINUTE_MS);
+
+        render(<AnnouncementBanner announcement={cached} />);
+
+        expect(screen.queryByRole("region")).toBeNull();
+    });
+
+    it("keeps the original deadline when it mounts again", () => {
+        const cached = announcement();
+        const { unmount } = render(
+            <AnnouncementBanner announcement={cached} />
+        );
+        unmount();
+        vi.advanceTimersByTime(ONE_MINUTE_MS / 2);
+
+        render(<AnnouncementBanner announcement={cached} />);
+        expect(screen.getByRole("region")).toBeTruthy();
+        act(() => {
+            vi.advanceTimersByTime(ONE_MINUTE_MS / 2);
+        });
+
+        expect(screen.queryByRole("region")).toBeNull();
+    });
+
     it("stays when the end is further than a timer can count", () => {
         show({ expiresInMs: Number.MAX_SAFE_INTEGER });
 
@@ -135,12 +174,22 @@ describe("AnnouncementBanner", () => {
         expect(learnMore()?.getAttribute("target")).toBeNull();
     });
 
-    it("keeps a landing path localized in the single layout", () => {
+    it("navigates inside the panel without reloading the page", () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+
+        show({ linkUrl: "/account" });
+
+        expect(learnMore()?.dataset.clientNavigation).toBe("true");
+        vi.unstubAllEnvs();
+    });
+
+    it("loads the whole page for a landing path in the single layout", () => {
         vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
 
         show({ linkUrl: "/pricing" });
 
         expect(learnMore()?.getAttribute("href")).toBe("/en/pricing");
+        expect(learnMore()?.dataset.clientNavigation).toBeUndefined();
         vi.unstubAllEnvs();
     });
 
