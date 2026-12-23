@@ -90,7 +90,9 @@ export default function CreateEntityPage() {
                     <FormContainer>
                         <EntityFormFields
                             attachments={{
-                                disabled: isImpersonating,
+                                disabled:
+                                    isImpersonating ||
+                                    createEntityMutation.isPending,
                                 onUploadingChange: setIsAttaching,
                                 upload: uploadAttachment,
                             }}
