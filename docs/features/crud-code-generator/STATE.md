@@ -5,7 +5,7 @@ task: -
 spec: crud-code-generator
 branch: feat/crud-code-generator
 epic: -
-updated: 2026-12-23 17:15
+updated: 2026-12-23 17:41
 ---
 
 # Pipeline: Gerador de CRUD por comando
@@ -14,7 +14,7 @@ updated: 2026-12-23 17:15
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 02:07 | analyze/plan.md | `pnpm crud` (gerador `crud` no `turbo/generators`), respostas no terminal ou em JSON; inserção por AST do TypeScript em 14 arquivos, tudo ou nada; registro `organization-records.ts` na `api` para exclusão e exportação de conta; job `generator` no CI; nenhuma dependência, env ou regra nova |
 | develop | done    | 2026-12-23 17:15   | develop/handoff.md | `pnpm crud` gera o recurso; `crud:check` saiu 0 (32/32 tarefas); `test:emulator` e telas no navegador por medir |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2026-12-23 17:41 | review/review.md | nenhum bloqueante; dez defeitos corrigidos; `crud:check` saiu 0 com as correções; três decisões seguiram a recomendação |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
