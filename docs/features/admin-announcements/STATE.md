@@ -25,3 +25,6 @@ updated: 2026-12-23 15:42
   pergunta em aberto.
 - Só leitura de código nesta etapa: nenhum teste, typecheck ou lint rodou.
 - Pré-requisitos manuais de infra: nenhum.
+- `feat/runtime-feature-flags` e `feat/background-job-queue`, ainda fora da `main`, também mudam `AuditAction`,
+  `audit-level.ts`, `auditLevel.test.ts`, o menu do admin e o client do SDK. Se uma delas entrar antes, some as ações das
+  duas em `SENSITIVE_ACTION_COUNT`: o 26 do plano parte dos 23 de hoje.
