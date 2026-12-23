@@ -44,7 +44,7 @@ Linhas conferidas em `766163d1`.
   comando pode usar o mesmo sinal, e o core precisa continuar com esse nome.
 - `.claude/commands/kickoff.md:207`: o `/kickoff` lista as variáveis a configurar e não grava nenhuma.
 - `scripts/kickoff/validate.mjs:110`: a validação do `kickoff.json` contra o schema, reaproveitável.
-- `scripts/kickoff/documents.mjs:75`: os recursos do core que o formulário oferece. Três deles são ligados ou desligados
+- `scripts/kickoff/documents.mjs:95`: os recursos do core que o formulário oferece. Três deles são ligados ou desligados
   só por variável (onboarding, organizações e link por e-mail, este também no console do Firebase); os outros dependem de
   credencial ou de console.
 - `docs/templates/README.template.md`: o modelo do README, com marcadores `{{ASSIM}}`. A maioria não tem resposta no
