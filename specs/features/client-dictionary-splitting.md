@@ -9,7 +9,7 @@ area: [packages/internationalization, packages/shared, packages/design-system, a
 mode: ambos
 depends_on: []
 contends_on: [packages/internationalization/client.ts, packages/internationalization/translations/global.ts, packages/shared/utils/helpers/formattedError.ts, packages/design-system/index.tsx]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
