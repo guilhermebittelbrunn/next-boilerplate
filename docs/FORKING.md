@@ -211,8 +211,8 @@ com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, q
 ### CI
 
 O workflow `.github/workflows/ci.yml` roda no fork sem ajuste: `verify` (lint, typecheck, test), `secrets`
-(Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e` e
-`coverage`. Ele não precisa de segredo. Ligue a proteção da `main` exigindo `verify`, `e2e`, `secrets` e
+(Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e`,
+`coverage` e `generator` (confere o `pnpm crud`). Ele não precisa de segredo. Ligue a proteção da `main` exigindo `verify`, `e2e`, `secrets` e
 `audit`: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 9, e [`SETUP.md`](SETUP.md), seção "Runbook — branch
 protection". O `.github/dependabot.yml` abre PRs semanais de dependências e de actions, mas os alertas de
 segurança do Dependabot são ligados no painel do GitHub (mesmo item 9).
