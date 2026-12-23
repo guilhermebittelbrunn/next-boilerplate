@@ -1,7 +1,7 @@
 ---
 id: runtime-feature-flags
 title: Chaves de recurso ligadas pelo admin, sem deploy
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: dx
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o admin liga ou desliga um recurso pelo painel, para todos ou para contas escolhidas.
 > - **Por quê:** testar uma novidade com poucos clientes ou parar um recurso com defeito exige deploy hoje.
-> - **Status:** `in-progress` · valor médio · esforço M · dx
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · dx
+> - **Próximo passo:** abrir a PR
 
 ## Problema
 
@@ -41,16 +41,16 @@ noite. Quem mantém o fork sozinho precisa mudar a variável e esperar o deploy.
   navegador.
 - **Lacuna:** decisão em tempo de execução, por conta, com uma fonte só para a API e o app.
 
-**Tema reaberto.** O [registro de auditoria](../reference/AUDIT.md) descartou feature flags porque variável de ambiente
+**Tema reaberto.** O [registro de auditoria](../../../specs/reference/AUDIT.md) descartou feature flags porque variável de ambiente
 bastava num MVP. Desde então o número de chaves cresceu. As variáveis atuais ficam como estão: a proposta cobre o
 recurso que muda depois do deploy.
 
 ## Evidência de mercado
 
-- Benchmark do repositório: 2 de 10 starters ([nota](../reference/research/saas-starter-feature-benchmark.md)). Nas três
+- Benchmark do repositório: 2 de 10 starters ([nota](../../../specs/reference/research/saas-starter-feature-benchmark.md)). Nas três
   páginas lidas em 2026-12-23 (Supastarter, Makerkit e Open SaaS), nenhuma menciona. A prevalência é baixa, e por isso
   o valor é médio.
-- Como prática de engenharia, a nota [`engineering-baseline`](../reference/research/engineering-baseline.md) (prática
+- Como prática de engenharia, a nota [`engineering-baseline`](../../../specs/reference/research/engineering-baseline.md) (prática
   16) a classifica como consolidada e recomenda decidir no servidor. Ela também avisa que chave sem data de remoção
   vira dívida permanente.
 - O Flags SDK é gratuito e de código aberto. O Remote Config em servidor ainda está em Preview.
@@ -59,14 +59,14 @@ recurso que muda depois do deploy.
 
 ## Proposta — corte de MVP
 
-- [ ] As chaves são declaradas no código, com descrição, valor padrão e data de revisão.
-- [ ] O admin vê todas e escolhe: desligada, ligada para todos ou ligada para contas indicadas.
-- [ ] A mudança vale em até um minuto, sem deploy.
-- [ ] A API recusa o recurso desligado com `error.code`; o app esconde a entrada correspondente.
-- [ ] O app recebe só as decisões da conta atual, nunca a lista de contas liberadas.
-- [ ] Se a leitura falhar, vale o padrão declarado no código.
-- [ ] Toda mudança entra na trilha de auditoria.
-- [ ] Um exemplo no `playground` mostra o uso nas duas pontas.
+- [x] As chaves são declaradas no código, com descrição, valor padrão e data de revisão.
+- [x] O admin vê todas e escolhe: desligada, ligada para todos ou ligada para contas indicadas.
+- [x] A mudança vale em até um minuto, sem deploy.
+- [x] A API recusa o recurso desligado com `error.code`; o app esconde a entrada correspondente.
+- [x] O app recebe só as decisões da conta atual, nunca a lista de contas liberadas.
+- [x] Se a leitura falhar, vale o padrão declarado no código.
+- [x] Toda mudança entra na trilha de auditoria.
+- [x] Um exemplo no `playground` mostra o uso nas duas pontas.
 
 ### Fora do corte
 
@@ -105,3 +105,23 @@ Nenhuma. As duas da proposta ficaram com a recomendação que ela trazia, e pode
 - **Onde guardar:** Firestore, sem conta nova em serviço externo.
 - **A quem liberar:** à organização, que é a dona do dado de negócio. "Conta", nesta spec, quer dizer organização; num
   fork B2C cada pessoa tem a sua, então liberar para uma conta equivale a liberar para uma pessoa.
+
+## Conferência da entrega
+
+Feita em 2026-12-23, na branch `feat/runtime-feature-flags`. PR: pendente de merge.
+
+| item do corte | onde está |
+|---|---|
+| chaves no código, com valor padrão e data de revisão | `packages/sdk/src/types/feature-flag/registry.ts:7` |
+| admin escolhe desligada, todos ou contas indicadas | `apps/api/app/(routes)/feature-flags/[id]/route.ts` e a tela `/admin/feature-flags` |
+| vale em até um minuto | `apps/api/(shared)/lib/feature-flags.ts:14` (cache de 15 s na API) |
+| API recusa com `error.code` e app esconde a entrada | `apps/api/(shared)/lib/feature-flags.ts:81`, `playground/page.tsx:449` |
+| app recebe só as decisões da conta | `apps/api/app/(routes)/feature-flags/decisions/route.ts:4` |
+| padrão do código quando a leitura falha | `apps/api/(shared)/lib/feature-flags.ts:60`, `registry.ts:18` |
+| mudança na trilha de auditoria | `apps/api/app/(routes)/feature-flags/[id]/route.ts:60` |
+| exemplo no `playground` nas duas pontas | `apps/api/app/(routes)/feature-flags/example/route.ts:5`, `playground/page.tsx:449` |
+
+`/test` (2ª rodada): 19 critérios passam e 1 não foi verificado, o prazo com várias instâncias.
+
+Deriva em relação à spec: a recusa usa o wrapper `whenFeatureEnabled` em vez de um guard novo, e a descrição de cada
+chave fica no dicionário, não no registro. Pendências de infraestrutura: nenhuma.
