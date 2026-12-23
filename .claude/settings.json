@@ -94,7 +94,11 @@
       "Bash(echo \"URL/THEME: $\\(agent-browser eval \"JSON.stringify\\({u:location.href,c:document.documentElement.className}\\)\" 2>&1)",
       "Bash(awk '{print \"size:\", $5\"B\", $9}')",
       "Bash(awk '{print \"size:\", $5\"B\"}')",
-      "Bash(pkill -f \"agent-browser\")"
+      "Bash(pkill -f \"agent-browser\")",
+      "Bash(git --no-pager diff:*)",
+      "Bash(git --no-pager log:*)",
+      "Bash(git rev-parse --abbrev-ref HEAD)",
+      "Bash(python3 .claude/scripts/check-skill-refs.py:*)"
     ],
     "additionalDirectories": [
       "/Users/guilhermebittelbrunn/next-boilerplate/apps/app/app/[locale]/(unauthenticated)/sign-up/validations",
