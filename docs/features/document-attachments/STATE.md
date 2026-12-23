@@ -5,7 +5,7 @@ task: -
 spec: document-attachments
 branch: feat/document-attachments
 epic: -
-updated: 2026-12-23 04:43
+updated: 2026-12-23 05:22
 ---
 
 # Pipeline: Anexos de documentos com envio direto ao bucket
@@ -13,7 +13,7 @@ updated: 2026-12-23 04:43
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 04:43 | analyze/plan.md | O navegador envia ao bucket com POST policy V4, a API confere os bytes e o registro guarda só o metadado do anexo. São 3 rotas novas, 6 códigos de erro, um campo no design system e nenhuma dependência nova. |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-23 05:22 | develop/handoff.md | Blueprint implementado sem commit: 3 rotas, campo de anexos, 6 códigos e docs. Gates e emulador verdes (418); nada visto em navegador. |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
