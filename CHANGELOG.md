@@ -43,6 +43,7 @@ tag é sempre manual.
 - Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
 - Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
 - Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
+- Avisos de segurança da conta por e-mail ([`security-alert-emails`](docs/features/security-alert-emails/spec.md))
 
 ### Corrigido
 
@@ -50,6 +51,9 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `security-alert-emails`: nenhuma variável nova. Com a Resend configurada, os avisos passam a sair sozinhos.
+  Confira o domínio verificado, `NEXT_PUBLIC_APP_URL` na `apps/api` e o índice de `auditEvent` publicado; ver
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3 sobre o domínio de e-mail.
 - O `biome.jsonc` passou a proibir, em `apps/**`, o import pelos barrels
   `@repo/design-system/components/ui` e `@repo/design-system/components/form/hookform`: eles levavam
   bibliotecas pesadas para toda rota. Depois do merge, o `pnpm check` reprova cada import desses que o fork

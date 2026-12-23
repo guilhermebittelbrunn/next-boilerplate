@@ -1,7 +1,7 @@
 ---
 id: security-alert-emails
 title: Avisos de segurança da conta por e-mail
-status: in-progress
+status: done
 value: médio
 effort: P
 audience: confianca
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** a pessoa recebe um e-mail quando algo sensível muda na conta ou quando há acesso de dispositivo novo.
 > - **Por quê:** quem tem a conta invadida precisa saber por um canal que o invasor talvez não controle.
-> - **Status:** `in-progress` · valor médio · esforço P · confianca
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço P · confianca
+> - **Próximo passo:** nenhum; entregue, aguardando merge
 
 ## Problema
 
@@ -46,14 +46,14 @@ aviso. O histórico da conta mostra o que houve, mas só para quem entra e procu
 - `AccountSessionsPanel.tsx`, na tela de conta da `apps/app`: lista e encerra sessões.
 - **Lacuna:** aviso para os demais eventos e para dispositivo novo.
 
-**Tema reaberto.** O [registro de auditoria](../reference/AUDIT.md) lista os avisos por e-mail como descartados, por serem
+**Tema reaberto.** O [registro de auditoria](../../../specs/reference/AUDIT.md) lista os avisos por e-mail como descartados, por serem
 requisito de nível 3 da ASVS. Continuam não sendo obrigação para um MVP. O argumento novo é o custo: auditoria, sessões com
 dispositivo e modelos de e-mail já existem.
 
 ## Evidência de mercado
 
 - Aviso ao titular sobre mudança de credencial é o requisito 6.3.7 da ASVS 5.0.0, nível 3. Nota:
-  [`reference/research/compliance-trust-baseline.md`](../reference/research/compliance-trust-baseline.md).
+  [`reference/research/compliance-trust-baseline.md`](../../../specs/reference/research/compliance-trust-baseline.md).
 - Dois provedores de autenticação entregam isso. O Clerk avisa sobre dispositivo novo, ligado por padrão em aplicações
   novas. O Supabase tem sete modelos, com senha, e-mail, telefone, identidade e segundo fator; a página não informa o
   padrão.
@@ -121,3 +121,30 @@ Nenhuma. As duas da proposta foram fechadas pela recomendação dela:
 - O aviso de dispositivo novo vem ligado sempre que o e-mail estiver configurado.
 - O aviso de mudança feita por admin vale para senha e e-mail, sem dizer qual admin. Como o painel não faz essas mudanças
   hoje, não há o que entregar neste corte.
+
+## Conferência da entrega
+
+Conferida em 2026-12-23, no código da branch `feat/security-alert-emails`. PR: pendente de merge.
+
+Nos caminhos abaixo, `(shared)/` é `apps/api/(shared)/` e `routes/` é `apps/api/app/(routes)/`.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Trocar, definir ou redefinir a senha | `routes/account/password/route.ts:70`, `routes/account/password/set/route.ts:85`, `routes/auth/password/reset/route.ts:49` |
+| Vincular ou desvincular um método de acesso | `routes/account/sign-in-methods/linked/route.ts:59`, `(shared)/lib/sign-in-method-link-alert.ts:75`, `routes/account/sign-in-methods/[id]/route.ts:96` |
+| Ligar ou desligar o segundo fator e usar código de recuperação | `routes/account/second-factor/enable/route.ts:96`, `routes/account/second-factor/disable/route.ts:56`, `routes/auth/second-factor/verify/route.ts:85` |
+| Acesso de navegador e sistema ainda não vistos | `(shared)/lib/session-tracker.ts:115`, `(shared)/lib/new-device-alert.ts:51-109` |
+| Texto diz o que mudou, quando e o que fazer, no idioma da pessoa | `packages/email/templates/security-alert.tsx:79-124`, `(shared)/lib/security-alerts.ts:67` |
+| Primeiro acesso sem aviso | `(shared)/lib/new-device-alert.ts:34-49` |
+| Sem e-mail configurado, tudo como antes | `(shared)/lib/security-alerts.ts:89-92`, `(shared)/lib/new-device-alert.ts:111-114` |
+
+**`/test`:** 18 critérios aprovados, nenhum reprovado e 1 não verificado (chegada em caixa de entrada real). Gmail e
+Outlook não foram medidos. Detalhe em [`test/report.md`](test/report.md).
+
+**Deriva:**
+
+- O aviso de dispositivo não vai para conta sem perfil nem com endereço nunca confirmado.
+- O título do e-mail é a saudação, e o que mudou vem no texto de 14 px; o plano pedia o contrário.
+
+**Pendências de infra**, todas já cobertas por [`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md): Resend com domínio
+verificado, `NEXT_PUBLIC_APP_URL` na `api` e índice composto de `auditEvent` publicado.

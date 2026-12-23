@@ -1,6 +1,6 @@
 # Avisos de segurança da conta por e-mail: análise e blueprint
 
-Spec: `specs/features/security-alert-emails.md`. Branch: `feat/security-alert-emails`.
+Spec: [`security-alert-emails`](../spec.md). Branch: `feat/security-alert-emails`.
 
 Nos caminhos abaixo, `(shared)/` é `apps/api/(shared)/` e `routes/` é `apps/api/app/(routes)/`.
 
