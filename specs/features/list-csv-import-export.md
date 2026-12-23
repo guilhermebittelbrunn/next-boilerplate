@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [apps/api/(shared)/repositories/base.repository.ts]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
