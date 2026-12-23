@@ -11,6 +11,7 @@ const {
     enqueueMock,
     runMock,
     logEventMock,
+    emailEnabledMock,
     afterTasks,
 } = vi.hoisted(() => ({
     envMock: {} as Record<string, string | undefined>,
@@ -21,6 +22,7 @@ const {
     enqueueMock: vi.fn(),
     runMock: vi.fn(),
     logEventMock: vi.fn(),
+    emailEnabledMock: vi.fn(),
     afterTasks: [] as Array<() => unknown>,
 }));
 
@@ -31,7 +33,7 @@ vi.mock("next/server", () => ({
     },
 }));
 vi.mock("@repo/email", () => ({
-    isEmailEnabled: () => true,
+    isEmailEnabled: () => emailEnabledMock(),
     sendEmail: (...args: unknown[]) => sendEmailMock(...args),
 }));
 vi.mock("@repo/email/enabled", () => ({ isEmailEnabled: () => true }));
@@ -87,6 +89,7 @@ const keyOf = (call: number): string =>
 beforeEach(() => {
     vi.resetAllMocks();
     afterTasks.length = 0;
+    emailEnabledMock.mockReturnValue(true);
     envMock.NEXT_PUBLIC_APP_URL = "https://app.example.com";
     getUserMock.mockResolvedValue(ACCOUNT);
     findByReferenceIdMock.mockResolvedValue(PROFILE);
@@ -108,6 +111,22 @@ describe("runWelcomeEmail", () => {
         expect(sendEmailMock.mock.invocationCallOrder[0]).toBeLessThan(
             markSentMock.mock.invocationCallOrder[0]
         );
+    });
+
+    it("greets an account without a name by its address", async () => {
+        getUserMock.mockResolvedValue({ ...ACCOUNT, displayName: undefined });
+
+        await run();
+
+        expect(sendEmailMock.mock.calls[0]?.[0].data.name).toBe(ACCOUNT.email);
+    });
+
+    it("still sends without a panel address to link to", async () => {
+        envMock.NEXT_PUBLIC_APP_URL = undefined;
+
+        await expect(run()).resolves.toEqual({ kind: "done" });
+
+        expect(sendEmailMock.mock.calls[0]?.[0].data.url).toBeUndefined();
     });
 
     it("leaves the profile pending when the provider refuses", async () => {
@@ -190,6 +209,15 @@ describe("scheduleWelcomeEmail", () => {
         expect(runMock).not.toHaveBeenCalled();
         await afterTasks[0]?.();
         expect(runMock).toHaveBeenCalledWith("job-1");
+    });
+
+    it("records and schedules nothing without email configured", async () => {
+        emailEnabledMock.mockReturnValue(false);
+
+        await schedule();
+
+        expect(enqueueMock).not.toHaveBeenCalled();
+        expect(afterTasks).toHaveLength(0);
     });
 
     it("still sends once when the job cannot be stored", async () => {

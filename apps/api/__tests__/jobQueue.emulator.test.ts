@@ -90,6 +90,26 @@ describe("job queue against the Firestore emulator", () => {
         });
     });
 
+    it("does not bring back a job erased while it was running", async () => {
+        const job = newJob("erased");
+        const id = await jobRepository.enqueue(job);
+        const claimed = await jobRepository.claim(id, later());
+        if (!claimed || claimed === "exhausted") {
+            throw new Error("the claim should have succeeded");
+        }
+        await jobRepository.purgeBySubject(job.subjectId);
+
+        const late = await jobRepository.settle(
+            id,
+            claimed.leaseId,
+            { kind: "done" },
+            new Date()
+        );
+
+        expect(late).toBeNull();
+        expect(await stored(id)).toBeUndefined();
+    });
+
     it("leaves a finished job out of the due query and purges it when expired", async () => {
         const id = await jobRepository.enqueue(newJob("done"));
         const claimed = await jobRepository.claim(id, later());
@@ -135,6 +155,89 @@ describe("job queue against the Firestore emulator", () => {
             status: "pending",
             attempts: 0,
         });
+    });
+
+    const failOnce = async (label: string) => {
+        const id = await jobRepository.enqueue(newJob(label));
+        const claimed = await jobRepository.claim(id, later());
+        if (!claimed || claimed === "exhausted") {
+            throw new Error("the claim should have succeeded");
+        }
+        await jobRepository.settle(
+            id,
+            claimed.leaseId,
+            { kind: "fail", code: JobErrorCode.PROVIDER_ERROR },
+            new Date()
+        );
+        return id;
+    };
+
+    it("pages the failed jobs, newest first", async () => {
+        const created = [
+            await failOnce("page-1"),
+            await failOnce("page-2"),
+            await failOnce("page-3"),
+        ];
+        const seen: string[] = [];
+        let cursorId: string | null = null;
+        do {
+            const page: Awaited<
+                ReturnType<typeof jobRepository.listFailedPage>
+            > = await jobRepository.listFailedPage({ limit: 2, cursorId });
+            seen.push(...page.items.map((item) => item.id));
+            cursorId = page.nextCursorId;
+        } while (cursorId);
+
+        expect(new Set(seen).size).toBe(seen.length);
+        expect(seen.filter((id) => created.includes(id))).toEqual(
+            [...created].reverse()
+        );
+    });
+
+    it("requeues a failed job only once under two simultaneous requests", async () => {
+        const id = await failOnce("requeue");
+
+        const results = await Promise.all([
+            jobRepository.requeueFailed(id, new Date()),
+            jobRepository.requeueFailed(id, new Date()),
+        ]);
+
+        expect(results.map((r) => r.result).sort()).toEqual([
+            "not-failed",
+            "requeued",
+        ]);
+        expect(await stored(id)).toMatchObject({
+            status: "pending",
+            attempts: 0,
+            lastErrorCode: null,
+            failedAt: null,
+            expiresAt: null,
+        });
+        expect(
+            await jobRepository.requeueFailed("missing-job", new Date())
+        ).toEqual({ result: "missing" });
+    });
+
+    it("keeps an expired job that goes back to the queue while being purged", async () => {
+        const id = await failOnce("purge-race");
+        const firestore = db();
+        const realBatch = firestore.batch.bind(firestore);
+        const spy = vi.spyOn(firestore, "batch").mockImplementationOnce(() => {
+            const batch = realBatch();
+            const commit = batch.commit.bind(batch);
+            batch.commit = async () => {
+                await jobRepository.requeueFailed(id, new Date());
+                return commit();
+            };
+            return batch;
+        });
+
+        await expect(
+            jobRepository.purgeExpired(later(31 * 24 * HOUR_MS), 500)
+        ).rejects.toThrow();
+        spy.mockRestore();
+
+        expect((await stored(id))?.status).toBe("pending");
     });
 
     it("writes the waitlist entry and its job together or neither", async () => {

@@ -52,6 +52,9 @@ vi.mock("@/(shared)/lib/audit-recorder", () => ({
     recordImpersonationSession: vi.fn(),
 }));
 
+const { PaginationCursorError } = await import(
+    "@/(shared)/repositories/base.repository"
+);
 const { GET } = await import("@/app/(routes)/jobs/failed/route");
 const { POST } = await import("@/app/(routes)/jobs/[id]/retry/route");
 
@@ -110,6 +113,15 @@ describe("GET /jobs/failed", () => {
             data: { items: [], nextCursor: null },
         });
         expect(listMock).toHaveBeenCalledWith({ limit: 5, cursorId: null });
+    });
+
+    it("answers 400 to a cursor that points nowhere", async () => {
+        listMock.mockRejectedValue(new PaginationCursorError("gone"));
+
+        const response = await GET(request("GET"));
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(await codeOf(response)).toBe("PAGINATION_CURSOR_INVALID");
     });
 
     it("answers 503 when the index is missing", async () => {

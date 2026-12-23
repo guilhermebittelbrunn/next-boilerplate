@@ -160,4 +160,68 @@ describe("runDueJobs", () => {
         expect(summary).toMatchObject({ due: 3, done: 2 });
         expect(repository.claim).toHaveBeenCalledTimes(2);
     });
+
+    it("purges batch after batch until one comes back short", async () => {
+        repository.purgeExpired
+            .mockResolvedValueOnce(100)
+            .mockResolvedValueOnce(100)
+            .mockResolvedValueOnce(50);
+
+        await expect(runDueJobs()).resolves.toMatchObject({ purged: 250 });
+        expect(repository.purgeExpired).toHaveBeenCalledTimes(3);
+    });
+
+    it("stops purging after 40 seconds", async () => {
+        vi.useFakeTimers();
+        repository.purgeExpired.mockImplementation(() => {
+            vi.advanceTimersByTime(20_000);
+            return Promise.resolve(100);
+        });
+
+        const summary = await runDueJobs();
+        vi.useRealTimers();
+
+        expect(summary.purged).toBe(200);
+    });
+
+    it("still answers the counts when the purge fails", async () => {
+        repository.listDueIds.mockResolvedValue(["a"]);
+        repository.purgeExpired
+            .mockResolvedValueOnce(100)
+            .mockRejectedValueOnce({ code: 9, message: "job/secret-path" });
+
+        await expect(runDueJobs()).resolves.toMatchObject({
+            done: 1,
+            purged: 100,
+        });
+        expect(logEventMock).toHaveBeenCalledWith("jobs", "job-purge-failed", {
+            reason: "9",
+        });
+    });
+});
+
+describe("log of a handler that threw", () => {
+    it.each([
+        [
+            "the code",
+            Object.assign(new Error("to qa-jobs@example.com"), {
+                code: "auth/internal-error",
+            }),
+            "auth/internal-error",
+        ],
+        ["the name", new TypeError("to qa-jobs@example.com"), "TypeError"],
+    ])("carries %s and never the message", async (_case, error, reason) => {
+        welcomeMock.mockRejectedValue(error);
+
+        await jobQueue.run("job-1");
+
+        expect(logEventMock).toHaveBeenCalledWith("jobs", "job-threw", {
+            type: JobType.WELCOME_EMAIL,
+            jobId: "job-1",
+            reason,
+        });
+        expect(JSON.stringify(logEventMock.mock.calls)).not.toContain(
+            "qa-jobs"
+        );
+    });
 });
