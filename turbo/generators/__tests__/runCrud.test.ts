@@ -19,6 +19,8 @@ import { repoCopy } from "./repoCopy";
 
 const LEAKS = /entit|photo|genre|birthdate|credit|plangate|planlimit|unscoped/i;
 const READ_ONLY_MODE = 0o444;
+// Each generation starts one Biome process per file, which is slow while the other test tasks run.
+const GENERATION_TIMEOUT_MS = 120_000;
 const product = parseAnswers(unusedFixture("product"));
 const roots: string[] = [];
 
@@ -45,7 +47,7 @@ afterEach(() => {
     }
 });
 
-describe("generateCrud", () => {
+describe("generateCrud", { timeout: GENERATION_TIMEOUT_MS }, () => {
     it("writes the new files and ends with the index warning", () => {
         const root = copy();
 
