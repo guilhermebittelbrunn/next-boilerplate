@@ -1,7 +1,30 @@
 # Handoff: avisos do admin no painel
 
-O blueprint do plano está implementado. Nada foi commitado e o app não foi aberto em browser: todo
-comportamento de tela está na lista "A verificar no `/test`".
+O blueprint do plano está implementado e commitado. A correção do D1 (seção abaixo) está no working tree,
+sem commit. O `/develop` não abriu o app em browser: o comportamento de tela que ele não mediu está na lista
+"A verificar no `/test`".
+
+## Correção do D1: aviso fechado que reaparecia
+
+`AnnouncementBanner.tsx` passou a ler o cookie ao renderizar, com `useSyncExternalStore`, e não desenha a
+faixa se a `dismissKey` já estiver lá. Na hidratação vale o valor do servidor (`false`), e a releitura
+acontece em seguida. Num mount só no cliente, o cookie é lido já no primeiro render. Troca de `dismissKey`
+sem remontar também consulta o cookie de novo. O estado "fechado" do clique continua igual, com o foco em
+"Aviso fechado"; a faixa escondida pelo cookie não mostra essa confirmação nem move o foco.
+
+A sugestão do QA era um `useLayoutEffect`. A leitura durante o render dispensa o estado extra e não precisa
+ser refeita quando a chave muda.
+
+| Afirmação | Instrumento |
+|---|---|
+| Montar com a chave no cookie não desenha a região nem a confirmação | `announcementBanner.test.tsx`, "stays closed when it mounts again with the same props" |
+| Hidratar o HTML do servidor com o cookie gravado não gera erro recuperável e remove a faixa | mesmo arquivo, "hydrates the server markup before honouring the cookie" (`renderToString` + `hydrate`) |
+| Os dois testes falham sem a correção | `vitest run` do arquivo antes da mudança: 2 falhas, 9 passando; depois: 11 passando |
+| O foco após fechar pelo botão não mudou | mesmo arquivo, "closing writes the cookie and moves focus to the confirmation" |
+
+Sem teste: a troca de `dismissKey` sem remontar (o layout já passa `key={announcement.dismissKey}`) e o botão
+voltar no navegador. Gates desta rodada: `pnpm --filter app typecheck` sem erro, `pnpm --filter app test`
+com 228 arquivos e 2047 testes, `pnpm check` sem erro em 1565 arquivos.
 
 ## Blueprint e arquivos
 
@@ -44,8 +67,6 @@ Códigos novos, com entrada em `apiErrors` nos três idiomas: `ANNOUNCEMENT_NOT_
 - "Encerrar" usa o item destrutivo do `ActionsMenu`: ícone de lixeira e confirmação "Sim / Não". Trocar se o
   componente ganhar ícone configurável.
 - O formulário não avisa sobre alterações não salvas, como o de usuários do admin.
-- A faixa não relê o cookie no cliente. Se o roteador reaproveitar um layout em cache depois de desmontar a
-  faixa, um aviso já fechado pode reaparecer até a próxima leitura do servidor.
 - Uma aba aberta só conhece aviso novo ao recarregar (previsto no plano).
 - O relógio do cache é por processo: outra instância pode servir a versão anterior por até 30 s.
 
@@ -102,7 +123,8 @@ respondem:
 2. A faixa vem no HTML do servidor, em `split` e `single`, sem salto. Repro: `curl` da home com o cookie de
    sessão, procurando o texto.
 3. Fechar pelo teclado: foco em "Aviso fechado", sem voltar ao recarregar, navegar, trocar idioma ou usar o
-   botão voltar (ver atalhos).
+   botão voltar. O botão voltar depois de trocar de idioma (D1) não foi medido no browser. Repro: os passos do
+   D1 no `test/report.md`, em `split` e `single`, olhando também se a faixa pisca antes de sumir.
 4. Personificação: o admin vê o aviso da pessoa. Só a montagem dos cabeçalhos tem teste.
 5. API fora do ar e API lenta: o painel abre em até 1 s a mais, sem aviso e sem erro sobre ele.
 6. Formulário: hora e data lado a lado, calendário, dica de fuso, erro de janela sob a data de fim, clique duplo
