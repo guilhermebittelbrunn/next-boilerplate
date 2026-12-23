@@ -133,7 +133,7 @@ export const adminFeatureFlagsPageTranslations = {
             codeDefault: "Valor del código",
             reviewOverdue: "Revisión vencida",
         },
-        reviewBy: "Revisar antes del {date}",
+        reviewBy: "Revisar a más tardar el {date}",
         empty: {
             title: "Ningún control declarado",
             description:
