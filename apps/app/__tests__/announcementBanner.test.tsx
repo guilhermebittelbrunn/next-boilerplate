@@ -135,7 +135,7 @@ describe("AnnouncementBanner", () => {
         expect(learnMore()?.getAttribute("target")).toBeNull();
     });
 
-    it("keeps a panel path localized in the single layout", () => {
+    it("keeps a landing path localized in the single layout", () => {
         vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
 
         show({ linkUrl: "/pricing" });

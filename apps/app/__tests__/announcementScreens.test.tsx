@@ -1,12 +1,6 @@
 import { setCookie } from "@repo/shared/utils/helpers/cookies";
-import {
-    cleanup,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-} from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { listMock, findMock, updateMock, createMock, endMock } = vi.hoisted(
     () => ({
@@ -118,8 +112,6 @@ beforeEach(() => {
     vi.clearAllMocks();
     setCookie("x-locale", "pt-br", ONE_HOUR_IN_SECONDS);
 });
-
-afterEach(cleanup);
 
 describe("announcements list", () => {
     it("offers actions only on announcements that have not ended", () => {
