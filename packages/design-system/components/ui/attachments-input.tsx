@@ -92,8 +92,9 @@ type PendingFile = {
   refused: boolean;
 };
 
+// A function, because `$&` in a file name would be read as a replacement pattern.
 const named = (template: string, name: string) =>
-  template.replace("{name}", name);
+  template.replace("{name}", () => name);
 
 const carriesFiles = (transfer: DataTransfer | null) =>
   Boolean(transfer?.types?.includes("Files"));
