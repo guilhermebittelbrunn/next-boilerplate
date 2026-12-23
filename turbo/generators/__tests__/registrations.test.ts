@@ -44,7 +44,7 @@ const EXPECTED: Record<keyof typeof REGISTERED_FILES, string> = {
     paths: "url: buildPath(`/products/edit/",
     navRoutes: "routes.products.list.url",
     appLayout: '"products"',
-    pageTranslations: 'commonProductsPageTranslations["es"]',
+    pageTranslations: "commonProductsPageTranslations.es",
     routeTranslations: '"create":"Criar produto"',
     apiErrors: 'PRODUCT_NOT_FOUND: "Product: record not found."',
 };

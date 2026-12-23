@@ -299,7 +299,7 @@ const pageTranslations: Edit = (text, { names }, path) => {
             next,
             path,
             ["commonTranslations", locale],
-            `${names.camelPlural}: ${symbol}["${locale}"]`
+            `${names.camelPlural}: ${symbol}${locale.includes("-") ? `["${locale}"]` : `.${locale}`}`
         );
     }
     return addImport(
