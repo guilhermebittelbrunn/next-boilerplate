@@ -207,6 +207,19 @@ describe("FeatureFlagsClient", () => {
         expect(mutateMock.mock.calls[0]?.[0]).toEqual({ mode: "off" });
     });
 
+    it("keeps the chosen person while the admin looks at another mode", () => {
+        show([flag()]);
+        const picker = () => screen.getByTestId("picker") as HTMLSelectElement;
+
+        fireEvent.change(picker(), { target: { value: "profile_b" } });
+        fireEvent.click(screen.getByRole("radio", { name: copy.mode.off }));
+        fireEvent.click(
+            screen.getByRole("radio", { name: copy.mode.selected })
+        );
+
+        expect(picker().value).toBe("profile_b");
+    });
+
     it("moves focus to the next row, then to the picker, and blocks an empty list", async () => {
         show([flag()]);
 
