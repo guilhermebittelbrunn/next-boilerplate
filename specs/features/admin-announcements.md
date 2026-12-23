@@ -1,7 +1,7 @@
 ---
 id: admin-announcements
 title: Avisos do admin para todos no painel
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: produto
@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [packages/sdk/src/client/index.ts, "apps/app/app/[locale]/(authenticated)/(common)/layout.tsx", "apps/app/app/[locale]/(authenticated)/(admin)/admin/routes.tsx"]
-feature: "-"
+feature: admin-announcements
 updated: 2026-12-23
 ---
 
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o admin publica um aviso com prazo, e ele aparece no topo do painel de todas as pessoas.
 > - **Por quê:** avisar de manutenção, novidade ou incidente hoje pede deploy ou e-mail em massa.
-> - **Status:** `proposed` · valor médio · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
