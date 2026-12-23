@@ -53,7 +53,8 @@ export function EntitiesListClient() {
         isPlaceholderData,
     } = useListEntities(search);
     const isSearchActive = typedSearch !== "";
-    const isSearchPending = typedSearch !== search || isPlaceholderData;
+    const isSearchPending =
+        typedSearch !== search || isPlaceholderData || isLoading;
     const router = useRouter();
     const { isImpersonating } = useAuthRequestPanel();
     const { dictionary, locale } = getDictionary();
