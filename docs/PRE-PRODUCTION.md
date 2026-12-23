@@ -253,7 +253,8 @@ next-boilerplate-576d0`, contra as **7** entradas que
 declara **9**: as duas de `notification` (§1.9) entraram depois da medição e ninguém conferiu se estão
 publicadas. Em 2026-10-22 as três de `entity` trocaram `userId` por `organizationId` (§1.10); as novas também
 nunca foram medidas. Em 2026-11-26 entraram as duas de `auditEvent` por `level` (§1.11), e o arquivo passou
-a declarar **11**. Contam como pendentes até alguém rodar o comando de novo.
+a declarar **11**. A tabela não contava a de `creditEntry`, que também está no arquivo, e a busca por nome
+somou mais uma em `entity` (§1.13): são **13**. Contam como pendentes até alguém rodar o comando de novo.
 
 | coleção | campos | publicado no projeto de referência |
 |---------|--------|-----------------------------------|
@@ -261,6 +262,8 @@ a declarar **11**. Contam como pendentes até alguém rodar o comando de novo.
 | `entity` | `organizationId` + `deletedAt` + `createdAt` | não medido (substituiu `userId`, que não estava publicado) |
 | `entity` | `organizationId` + `deletedAt` + `enabled` | não medido (substituiu `userId`, que não estava publicado) |
 | `entity` | `organizationId` + `deletedAt` + `type` | não medido (substituiu `userId`, que não estava publicado) |
+| `entity` | `organizationId` + `deletedAt` + `searchTerms` + `createdAt` | não medido (entrada posterior, §1.13) |
+| `creditEntry` | `userId` + `createdAt` | não medido |
 | `user` | `deletedAt` + `type` | não |
 | `user` | `deletedAt` + `lastAccessAt` | não |
 | `auditEvent` | `involvedUserIds` + `createdAt` | não |
@@ -271,10 +274,10 @@ a declarar **11**. Contam como pendentes até alguém rodar o comando de novo.
 
 **Uma de sete.** As subseções acima marcam cada índice como pendente uma a uma, o que estava certo em
 substância e escondia que a de `reference_id` já tinha subido — provavelmente junto com a publicação das
-rules. Publicar as dez restantes é o mesmo comando único, e ele é idempotente para a que já existe.
+rules. Publicar as restantes é o mesmo comando único, e ele é idempotente para a que já existe.
 
 ⛔ **Não leia esta tabela como estado do seu fork.** Ela descreve o projeto de referência
-(`next-boilerplate-576d0`). Um fork roda em outro projeto Firebase, onde **nenhuma** das onze existe.
+(`next-boilerplate-576d0`). Um fork roda em outro projeto Firebase, onde **nenhuma** das treze existe.
 
 Uma consulta que esta entrega acrescentou **não** entrou nessa fila, de propósito: o expurgo da trilha
 ordena por `FieldPath.documentId()` sobre um `array-contains`, e todo índice de campo único termina em
@@ -411,6 +414,34 @@ linha antes de repetir com `--apply`.
 
 Sem o backfill, nada quebra: os eventos antigos só ficam de fora do filtro "Sensível". Para conferir, rode o
 dry-run de novo depois do `--apply`; a contagem de "would be updated" tem de sair `0`.
+
+#### 1.13 Índice e backfill da busca por nome em `entity`
+
+- [ ] índice com `searchTerms` publicado no projeto do seu fork, **antes** do deploy
+- [ ] API e app atualizadas, a API primeiro
+- [ ] backfill rodado, e o dry-run seguinte informando `0`
+
+A busca da listagem consulta o campo `searchTerms`, que a API grava ao criar um registro e ao trocar o nome.
+Faça nesta ordem:
+
+```bash
+npx -y firebase-tools@latest deploy --only firestore:indexes   # 1. espere o índice ficar pronto
+# 2. deploy da API, depois do app
+pnpm --filter api backfill-search-terms                        # 3. dry-run: conta o que mudaria
+pnpm --filter api backfill-search-terms --apply                #    grava os termos
+pnpm --filter api backfill-search-terms                        #    tem de informar 0
+```
+
+A API vai antes do app porque a API antiga ignora o parâmetro `search` e o app novo mostraria a listagem
+inteira como resultado. O backfill vem depois do código porque um registro criado pela API antiga nasce sem
+termos. Ele escolhe o alvo como o `backfill-audit-levels` (§1.12): confira no cabeçalho se o projeto é o
+real antes de repetir com `--apply`. Grava só `searchTerms`, inclui os registros excluídos (que podem ser
+restaurados) e não mexe em `updatedAt`.
+
+Sem o índice, só a busca responde `503 PAGINATION_INDEX_MISSING`; a listagem continua. Sem o backfill, o
+registro antigo aparece na lista e não na busca, sem erro nenhum. Depois de um rollback, rode o backfill de
+novo ao subir: edições feitas pela versão antiga deixam termos desatualizados. O emulador serve a consulta
+sem índice.
 
 ### 2. Service account do Firebase Admin
 

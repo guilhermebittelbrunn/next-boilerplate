@@ -50,6 +50,10 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- Busca da listagem de `entity` no servidor: publique os índices do Firestore, suba a API antes do app e
+  rode `pnpm --filter api backfill-search-terms`, nesta ordem
+  ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13). A busca de `entity` passa a olhar só o nome,
+  pelo começo de cada palavra: deixa de achar pela descrição e pelo meio da palavra.
 - O `biome.jsonc` passou a proibir, em `apps/**`, o import pelos barrels
   `@repo/design-system/components/ui` e `@repo/design-system/components/form/hookform`: eles levavam
   bibliotecas pesadas para toda rota. Depois do merge, o `pnpm check` reprova cada import desses que o fork

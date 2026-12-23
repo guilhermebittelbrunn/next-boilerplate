@@ -114,7 +114,8 @@ responsabilidade da revisão e do deploy da Vercel.
       `@repo/design-system/components/form/hookform`); prop de erro é **`error`**, nunca `errorMessage`.
 - [ ] Layout do formulário: `FormContainer` + `Footer` **dentro** do `<form>` + `Container`
       (`contentOnly`, `loadError`) — os três vêm de `apps/app/shared/components/ui/`.
-- [ ] Lista: `Table` do design system com `searchFields`, `onRefresh`, `refreshLoading`, `rowKey`,
+- [ ] Lista: `Table` do design system com `searchFields` (lista inteira em memória) ou `search` (listagem
+      paginada pelo servidor), `onRefresh`, `refreshLoading`, `rowKey`,
       `locale.emptyText`; coluna `enabled` é `Switch` controlado (não texto Sim/Não); miniatura via
       `ResponsiveImage`; ações via `ActionsMenu`.
 - [ ] Estados cobertos: loading (skeleton), submit com `isPending` (bloqueia duplo clique), vazio, erro.
