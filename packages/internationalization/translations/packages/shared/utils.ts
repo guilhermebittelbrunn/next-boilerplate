@@ -140,6 +140,11 @@ export const sharedUtilsTranslations = {
                 "Não foi possível salvar o perfil do usuário.",
             COMMON_PANEL_FORBIDDEN:
                 "Esta ação não está disponível para o seu perfil.",
+            ANNOUNCEMENT_NOT_FOUND: "Aviso não encontrado.",
+            ANNOUNCEMENT_ENDED:
+                "Este aviso já foi encerrado e não pode mais ser alterado.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "O fim precisa ser depois do início e no futuro.",
             ENTITY_NOT_FOUND: "Entidade não encontrada.",
             ROUTE_NOT_FOUND: "Este endereço não existe na API.",
             METHOD_NOT_ALLOWED: "Este endereço da API não aceita esse método.",
@@ -378,6 +383,11 @@ export const sharedUtilsTranslations = {
             USERS_PROFILE_CREATE_FAILED: "Could not save the user profile.",
             COMMON_PANEL_FORBIDDEN:
                 "This action is not available for your account.",
+            ANNOUNCEMENT_NOT_FOUND: "Announcement not found.",
+            ANNOUNCEMENT_ENDED:
+                "This announcement has already ended and can no longer be changed.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "The end must be after the start and in the future.",
             ENTITY_NOT_FOUND: "Entity not found.",
             ROUTE_NOT_FOUND: "This API route does not exist.",
             METHOD_NOT_ALLOWED: "This API route does not accept that method.",
@@ -622,6 +632,11 @@ export const sharedUtilsTranslations = {
                 "No se pudo guardar el perfil del usuario.",
             COMMON_PANEL_FORBIDDEN:
                 "Esta acción no está disponible para tu cuenta.",
+            ANNOUNCEMENT_NOT_FOUND: "Aviso no encontrado.",
+            ANNOUNCEMENT_ENDED:
+                "Este aviso ya finalizó y no se puede modificar.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "El fin debe ser posterior al inicio y estar en el futuro.",
             ENTITY_NOT_FOUND: "Entidad no encontrada.",
             ROUTE_NOT_FOUND: "Esta ruta de la API no existe.",
             METHOD_NOT_ALLOWED: "Esta ruta de la API no acepta ese método.",

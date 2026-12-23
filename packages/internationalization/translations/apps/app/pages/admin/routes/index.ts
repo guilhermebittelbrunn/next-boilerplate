@@ -11,6 +11,11 @@ export const adminRoutesTranslations = {
             audit: {
                 list: "Auditoria",
             },
+            announcements: {
+                list: "Avisos",
+                create: "Criar aviso",
+                update: "Editar aviso",
+            },
             account: "Minha conta",
             settings: {
                 list: "Configurações",
@@ -31,6 +36,11 @@ export const adminRoutesTranslations = {
             audit: {
                 list: "Audit trail",
             },
+            announcements: {
+                list: "Announcements",
+                create: "Create announcement",
+                update: "Edit announcement",
+            },
             account: "My account",
             settings: {
                 list: "Settings",
@@ -50,6 +60,11 @@ export const adminRoutesTranslations = {
             },
             audit: {
                 list: "Auditoría",
+            },
+            announcements: {
+                list: "Avisos",
+                create: "Crear aviso",
+                update: "Editar aviso",
             },
             account: "Mi cuenta",
             settings: {

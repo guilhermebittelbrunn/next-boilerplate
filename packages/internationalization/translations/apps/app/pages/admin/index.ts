@@ -1,4 +1,5 @@
 import { adminAccountPageTranslations } from "./account";
+import { adminAnnouncementsPageTranslations } from "./announcements";
 import { adminAuditTrailPageTranslations } from "./auditTrail";
 import { adminHomePageTranslations } from "./home";
 import { adminRoutesTranslations } from "./routes";
@@ -11,6 +12,7 @@ export const adminTranslations = {
         home: adminHomePageTranslations["pt-br"],
         users: adminUsersPageTranslations["pt-br"],
         auditTrail: adminAuditTrailPageTranslations["pt-br"],
+        announcements: adminAnnouncementsPageTranslations["pt-br"],
     },
     en: {
         account: adminAccountPageTranslations.en,
@@ -18,6 +20,7 @@ export const adminTranslations = {
         home: adminHomePageTranslations.en,
         users: adminUsersPageTranslations.en,
         auditTrail: adminAuditTrailPageTranslations.en,
+        announcements: adminAnnouncementsPageTranslations.en,
     },
     es: {
         account: adminAccountPageTranslations.es,
@@ -25,5 +28,6 @@ export const adminTranslations = {
         home: adminHomePageTranslations.es,
         users: adminUsersPageTranslations.es,
         auditTrail: adminAuditTrailPageTranslations.es,
+        announcements: adminAnnouncementsPageTranslations.es,
     },
 };

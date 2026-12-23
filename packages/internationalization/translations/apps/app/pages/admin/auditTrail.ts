@@ -53,6 +53,9 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plano alterado",
                 "subscription.cancellation.schedule": "Cancelamento agendado",
                 "subscription.end": "Assinatura encerrada",
+                "announcement.create": "Aviso publicado",
+                "announcement.update": "Aviso alterado",
+                "announcement.end": "Aviso encerrado",
             },
         },
         filters: {
@@ -122,6 +125,9 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plan changed",
                 "subscription.cancellation.schedule": "Cancellation scheduled",
                 "subscription.end": "Subscription ended",
+                "announcement.create": "Announcement published",
+                "announcement.update": "Announcement changed",
+                "announcement.end": "Announcement ended",
             },
         },
         filters: {
@@ -196,6 +202,9 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plan cambiado",
                 "subscription.cancellation.schedule": "Cancelación programada",
                 "subscription.end": "Suscripción finalizada",
+                "announcement.create": "Aviso publicado",
+                "announcement.update": "Aviso modificado",
+                "announcement.end": "Aviso finalizado",
             },
         },
         filters: {
