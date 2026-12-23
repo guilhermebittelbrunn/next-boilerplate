@@ -174,4 +174,48 @@ describe("entity import against the Firestore emulator", () => {
         });
         expect(await activeCount(scope)).toBe(ROWS - 1);
     });
+
+    it("never pages another organization's records from a borrowed cursor", async () => {
+        const mine = await newScope("cursor-mine");
+        const theirs = await newScope("cursor-theirs");
+        await importRows(mine);
+        await importRows(theirs);
+        const foreign = await entityRepository.listByOrganization(
+            theirs.organizationId,
+            { limit: 1, cursorId: null }
+        );
+
+        const page = await entityRepository.listByOrganization(
+            mine.organizationId,
+            { limit: ROWS * 2, cursorId: foreign.nextCursorId }
+        );
+
+        expect(
+            page.items.filter(
+                (item) => item.organizationId !== mine.organizationId
+            )
+        ).toEqual([]);
+    });
+
+    it("lists every member's active records and leaves deleted ones out", async () => {
+        const mine = await newScope("listed");
+        await importRows(mine);
+        const member = await entityRepository.createInOrganizationWithinLimit(
+            { ...record(mine, "member"), userId: `${mine.userId}-other` },
+            ROWS + 1
+        );
+        const before = await entityRepository.listByOrganization(
+            mine.organizationId,
+            { limit: ROWS * 2, cursorId: null }
+        );
+        await entityRepository.delete(before.items.at(-1)?.id ?? "");
+
+        const after = await entityRepository.listByOrganization(
+            mine.organizationId,
+            { limit: ROWS * 2, cursorId: null }
+        );
+
+        expect(before.items.map((item) => item.id)).toContain(member?.id);
+        expect(after.items).toHaveLength(ROWS);
+    });
 });
