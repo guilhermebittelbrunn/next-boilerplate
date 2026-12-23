@@ -14,12 +14,12 @@ import { parseAnswers } from "../crud/answers";
 import { REGISTERED_FILES } from "../crud/registrations";
 import { generateCrud } from "../crud/runCrud";
 import { newFiles } from "../crud/templates";
-import { fixture } from "./fixture";
+import { unusedFixture } from "./fixture";
 import { repoCopy } from "./repoCopy";
 
 const LEAKS = /entit|photo|genre|birthdate|credit|plangate|planlimit|unscoped/i;
 const READ_ONLY_MODE = 0o444;
-const product = parseAnswers(fixture("product"));
+const product = parseAnswers(unusedFixture("product"));
 const roots: string[] = [];
 
 const copy = () => {
@@ -60,7 +60,7 @@ describe("generateCrud", () => {
     });
 
     it("lists the labels that were not given", () => {
-        const answers = JSON.parse(fixture("product"));
+        const answers = JSON.parse(unusedFixture("product"));
         answers.labels.es = undefined;
 
         const notice = generateCrud(

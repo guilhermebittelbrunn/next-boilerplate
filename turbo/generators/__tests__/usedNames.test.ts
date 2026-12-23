@@ -2,7 +2,7 @@ import { rmSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import { parseAnswers, validateAnswers } from "../crud/answers";
 import { findNameConflicts } from "../crud/usedNames";
-import { fixture } from "./fixture";
+import { unusedFixture } from "./fixture";
 import { repoCopy } from "./repoCopy";
 
 const root = repoCopy();
@@ -35,14 +35,14 @@ describe("names already in use", () => {
     });
 
     it.each(["product", "category"] as const)("accepts %s", (name) => {
-        expect(findNameConflicts(root, parseAnswers(fixture(name)))).toEqual(
-            []
-        );
+        expect(
+            findNameConflicts(root, parseAnswers(unusedFixture(name)))
+        ).toEqual([]);
     });
 
     it("refuses an existing destination and a repeated panel title", () => {
         const taken = parseAnswers(
-            fixture("product").replace('"Produtos"', '"Entidades"')
+            unusedFixture("product").replace('"SampleProdutos"', '"Entidades"')
         );
 
         expect(

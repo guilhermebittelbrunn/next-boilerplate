@@ -5,14 +5,15 @@ import { parseAnswers } from "../crud/answers";
 import { parseSource } from "../crud/insert";
 import { REGISTERED_FILES, registerResource } from "../crud/registrations";
 import { findNameConflicts } from "../crud/usedNames";
-import { fixture } from "./fixture";
+import { unusedFixture } from "./fixture";
 import { readFrom, repoCopy, writeTo } from "./repoCopy";
 
 /** One import plus one use per menu item. */
-const ICON_MENTIONS = 3;
+const ICON = /FolderIcon,/g;
+const iconMentions = (menu: string) => menu.match(ICON)?.length ?? 0;
 
-const product = parseAnswers(fixture("product"));
-const category = parseAnswers(fixture("category"));
+const product = parseAnswers(unusedFixture("product"));
+const category = parseAnswers(unusedFixture("category"));
 
 let root: string;
 beforeEach(() => {
@@ -33,20 +34,20 @@ const syntaxErrors = (files: Map<string, string>) =>
     );
 
 const EXPECTED: Record<keyof typeof REGISTERED_FILES, string> = {
-    sdkTypes: 'export * from "./product";',
-    sdkClient: "this.product = new ProductActions(this);",
-    accountExport: "products: ProductDTO[];",
-    records: "products: productRepository",
-    indexes: '"collectionGroup":"product"',
-    queryKeys: "queryKeys.products.all",
-    pagination: "PRODUCTS_PAGE_SIZE = 20",
-    panelTitles: '"/products/edit/[id]"',
-    paths: "url: buildPath(`/products/edit/",
-    navRoutes: "routes.products.list.url",
-    appLayout: '"products"',
-    pageTranslations: "commonProductsPageTranslations.es",
-    routeTranslations: '"create":"Criar produto"',
-    apiErrors: 'PRODUCT_NOT_FOUND: "Product: record not found."',
+    sdkTypes: 'export * from "./sample-product";',
+    sdkClient: "this.sampleProduct = new SampleProductActions(this);",
+    accountExport: "sampleProducts: SampleProductDTO[];",
+    records: "sampleProducts: sampleProductRepository",
+    indexes: '"collectionGroup":"sampleProduct"',
+    queryKeys: "queryKeys.sampleProducts.all",
+    pagination: "SAMPLE_PRODUCTS_PAGE_SIZE = 20",
+    panelTitles: '"/sample-products/edit/[id]"',
+    paths: "url: buildPath(`/sample-products/edit/",
+    navRoutes: "routes.sampleProducts.list.url",
+    appLayout: '"sample-products"',
+    pageTranslations: "commonSampleProductsPageTranslations.es",
+    routeTranslations: '"create":"Criar sampleProduto"',
+    apiErrors: 'SAMPLE_PRODUCT_NOT_FOUND: "SampleProduct: record not found."',
 };
 
 describe("registrations", () => {
@@ -66,17 +67,18 @@ describe("registrations", () => {
             REGISTERED_FILES.navRoutes
         ) as string;
 
-        expect(menu.indexOf("routes.products.list.url")).toBeLessThan(
+        expect(menu.indexOf("routes.sampleProducts.list.url")).toBeLessThan(
             menu.indexOf("Settings2Icon,\n                items")
         );
     });
 
     it("takes a second resource without repeating the icon", () => {
         writeTo(root, registerResource(readFrom(root), product));
+        const before = iconMentions(readFrom(root)(REGISTERED_FILES.navRoutes));
         const files = registerResource(readFrom(root), category);
         const menu = files.get(REGISTERED_FILES.navRoutes) as string;
 
-        expect(menu.match(/FolderIcon,/g)).toHaveLength(ICON_MENTIONS);
+        expect(iconMentions(menu)).toBe(before + 1);
         expect(syntaxErrors(files)).toEqual([]);
     });
 
