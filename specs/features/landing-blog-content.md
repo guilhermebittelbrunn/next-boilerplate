@@ -9,7 +9,7 @@ area: [apps/web, packages/seo, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [apps/web/app/sitemap.ts, apps/web/next.config.ts, apps/web/shared/lib/seo.ts, "apps/web/app/[locale]/components/header/index.tsx"]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
