@@ -5,7 +5,7 @@ import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
 import { EntityType } from "@repo/sdk/src/types";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Container } from "@/shared/components/ui/Container";
 import { Footer } from "@/shared/components/ui/Footer";
@@ -16,6 +16,7 @@ import { Header } from "@/shared/components/ui/Header";
 import { ImpersonationReadOnlyNotice } from "@/shared/components/ui/ImpersonationReadOnlyNotice";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { PlanGate } from "@/shared/components/ui/PlanGate";
+import { useAttachments } from "@/shared/hooks/useAttachments";
 import { useFileUpload } from "@/shared/hooks/useFileUpload";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 import { entityPlanRequirement } from "@/shared/lib/entityPlanRequirement";
@@ -40,6 +41,11 @@ export default function CreateEntityPage() {
         scope: "organization",
     });
 
+    const { uploadAttachment } = useAttachments(
+        entitiesForm.attachments.errors
+    );
+    const [isAttaching, setIsAttaching] = useState(false);
+
     const schema = useMemo(
         () => buildEntityFormSchema(dictionary),
         [dictionary]
@@ -52,16 +58,20 @@ export default function CreateEntityPage() {
             description: "",
             type: EntityType.CUSTOMER,
             photo: "",
+            attachments: [],
             genre: entityGenreUnset,
             birthdate: "",
             enabled: true,
         },
     });
     const { confirmNavigation } = useUnsavedChangesGuard(
-        form.formState.isDirty
+        form.formState.isDirty || isAttaching
     );
 
     const onSubmit = (values: EntityFormValues) => {
+        if (isAttaching) {
+            return;
+        }
         createEntityMutation.mutate(values, {
             onSuccess: () => router.push(routes.entities.list.url),
         });
@@ -79,6 +89,11 @@ export default function CreateEntityPage() {
                 <FormSurface>
                     <FormContainer>
                         <EntityFormFields
+                            attachments={{
+                                disabled: isImpersonating,
+                                onUploadingChange: setIsAttaching,
+                                upload: uploadAttachment,
+                            }}
                             mode="create"
                             uploadPhoto={uploadFile}
                         />
@@ -87,7 +102,7 @@ export default function CreateEntityPage() {
                 <Footer
                     className="mt-2"
                     confirmLabel={entitiesForm.save}
-                    disabled={isImpersonating || isUploading}
+                    disabled={isImpersonating || isUploading || isAttaching}
                     isLoading={createEntityMutation.isPending}
                     onBack={() => confirmNavigation(routes.entities.list.url)}
                     showBack
