@@ -99,8 +99,11 @@ export function writePlan(root: string, { created, updated }: Plan): void {
                 written.push(folder);
             }
             mkdirSync(dirname(target), { recursive: true });
-            writeFileSync(target, content, { flag: "wx" });
+            if (existsSync(target)) {
+                throw new Error(`${path} already exists`);
+            }
             written.push(target);
+            writeFileSync(target, content, { flag: "wx" });
         }
         for (const [path, content] of changedContent) {
             writeFileSync(join(root, path), content);
