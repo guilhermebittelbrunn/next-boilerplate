@@ -1,6 +1,6 @@
 # Plano: chaves de recurso ligadas pelo admin, sem deploy
 
-- **Spec:** [`specs/features/runtime-feature-flags.md`](../../../../specs/features/runtime-feature-flags.md)
+- **Spec:** [`spec.md`](../spec.md)
 - **Branch:** `feat/runtime-feature-flags` (criada pelo board)
 - **Planejado em:** 2026-12-23
 - **Apps:** `apps/api`, `apps/app`. Pacotes: `sdk`, `internationalization`, `shared` (uma linha). `apps/web`: nada.
