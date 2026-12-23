@@ -1,0 +1,182 @@
+"use client";
+
+import { Button } from "@repo/design-system/components/ui/button";
+import {
+    FormControl,
+    FormField,
+    FormItem,
+    FormMessage,
+} from "@repo/design-system/components/ui/form";
+import { Select } from "@repo/design-system/components/ui/select";
+import { getDictionary } from "@repo/internationalization/client";
+import { FEATURE_FLAG_ACCOUNTS_MAX, UserType } from "@repo/sdk/src/types";
+import { useEffect, useRef, useState } from "react";
+import { useFormContext, useWatch } from "react-hook-form";
+import { useListUsers } from "@/shared/hooks/useListUsers";
+import { isOrganizationMembersEnabled } from "@/shared/lib/organizationMembersEnabled";
+import type { FeatureFlagFormValues } from "../(validations)/featureFlagFormSchema";
+
+/** Where focus goes once the list has re-rendered: a row's remove button or the picker. */
+type FocusTarget = number | "picker" | null;
+
+export function FeatureFlagAccountsField() {
+    const { dictionary } = getDictionary();
+    const accountsCopy = dictionary.apps.app.pages.admin.featureFlags.accounts;
+    const { control, setValue } = useFormContext<FeatureFlagFormValues>();
+    const organizations = useWatch({ control, name: "organizations" });
+    const addedUsers = useWatch({ control, name: "addedUsers" });
+    const { data: users, isError } = useListUsers({ type: UserType.COMMON });
+    const [pickedId, setPickedId] = useState("");
+    const [pickerVersion, setPickerVersion] = useState(0);
+    const pickerRef = useRef<HTMLDivElement>(null);
+    const listRef = useRef<HTMLUListElement>(null);
+    const focusTarget = useRef<FocusTarget>(null);
+
+    const rows = [
+        ...organizations.map((account) => ({
+            ...account,
+            field: "organizations" as const,
+        })),
+        ...addedUsers.map((account) => ({
+            ...account,
+            field: "addedUsers" as const,
+        })),
+    ];
+
+    useEffect(() => {
+        const target = focusTarget.current;
+        if (target === null) {
+            return;
+        }
+        focusTarget.current = null;
+        const element =
+            target === "picker"
+                ? pickerRef.current?.querySelector("button")
+                : listRef.current?.querySelectorAll("button")[target];
+        element?.focus();
+    });
+
+    const options = (users ?? [])
+        .filter((user) => !addedUsers.some(({ id }) => id === user.id))
+        .map((user) => ({
+            value: user.id,
+            label: user.email ?? user.displayName ?? user.id,
+        }));
+    const picked = options.find(({ value }) => value === pickedId);
+
+    const add = () => {
+        if (!picked) {
+            return;
+        }
+        focusTarget.current = "picker";
+        setValue(
+            "addedUsers",
+            [...addedUsers, { id: picked.value, label: picked.label }],
+            { shouldDirty: true }
+        );
+        setPickedId("");
+        // An empty value leaves the picker uncontrolled, still showing the last choice.
+        setPickerVersion((version) => version + 1);
+    };
+
+    const remove = (index: number) => {
+        const { field, id } = rows[index];
+        const remaining = rows.length - 1;
+        focusTarget.current =
+            remaining === 0 ? "picker" : Math.min(index, remaining - 1);
+        const source = field === "organizations" ? organizations : addedUsers;
+        setValue(
+            field,
+            source.filter((account) => account.id !== id),
+            { shouldDirty: true }
+        );
+    };
+
+    return (
+        <div className="flex min-w-0 flex-col gap-3">
+            <FormField
+                control={control}
+                name="organizations"
+                render={({ field }) => (
+                    <FormItem>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+                            <div
+                                className="min-w-0 flex-1"
+                                ref={(element) => {
+                                    pickerRef.current = element;
+                                    // Lets a refused submit move focus here.
+                                    field.ref(element?.querySelector("button"));
+                                }}
+                            >
+                                <FormControl>
+                                    <Select
+                                        key={pickerVersion}
+                                        label={accountsCopy.label}
+                                        onValueChange={setPickedId}
+                                        options={options}
+                                        placeholder={accountsCopy.placeholder}
+                                        triggerClassName="w-full"
+                                        value={pickedId}
+                                    />
+                                </FormControl>
+                            </div>
+                            <Button
+                                disabled={
+                                    !picked ||
+                                    rows.length >= FEATURE_FLAG_ACCOUNTS_MAX
+                                }
+                                onClick={add}
+                                type="button"
+                                variant="outline"
+                            >
+                                {accountsCopy.add}
+                            </Button>
+                        </div>
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
+            {isError ? (
+                <p className="text-destructive text-sm" role="alert">
+                    {accountsCopy.loadError}
+                </p>
+            ) : null}
+            {isOrganizationMembersEnabled() ? (
+                <p className="text-muted-foreground text-sm">
+                    {accountsCopy.teamHint}
+                </p>
+            ) : null}
+            {rows.length > 0 ? (
+                <ul
+                    aria-label={accountsCopy.listLabel}
+                    className="flex max-h-72 flex-col divide-y overflow-y-auto rounded-md border"
+                    ref={listRef}
+                >
+                    {rows.map((row, index) => (
+                        <li
+                            className="flex items-center justify-between gap-3 py-1.5 pr-1.5 pl-3"
+                            key={`${row.field}-${row.id}`}
+                        >
+                            <span className="min-w-0 text-sm [overflow-wrap:anywhere]">
+                                {row.label}
+                            </span>
+                            <Button
+                                aria-label={accountsCopy.removeLabel.replace(
+                                    "{account}",
+                                    row.label
+                                )}
+                                className="hit-area shrink-0"
+                                onClick={() => remove(index)}
+                                size="sm"
+                                type="button"
+                                variant="ghost"
+                            >
+                                {accountsCopy.remove}
+                            </Button>
+                        </li>
+                    ))}
+                </ul>
+            ) : null}
+        </div>
+    );
+}
