@@ -31,7 +31,7 @@ const MAX_TIMER_MS = 2_147_483_647;
 
 const QUERY_OR_HASH = /[?#]/;
 const LINK_CLASS =
-    "pressable rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:ring-[3px] focus-visible:ring-ring/40";
+    "pressable rounded-sm font-medium text-primary underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40";
 
 function AnnouncementLink({ url }: { url: string }) {
     const { dictionary, locale } = getDictionary();
