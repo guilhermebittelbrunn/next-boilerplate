@@ -55,6 +55,11 @@ export const queryKeys = {
         detail: (id: string) =>
             [...queryKeys.entities.all, "detail", id] as const,
     },
+    featureFlags: {
+        all: ["featureFlags"] as const,
+        list: () => [...queryKeys.featureFlags.all, "list"] as const,
+        decisions: () => [...queryKeys.featureFlags.all, "decisions"] as const,
+    },
     notifications: {
         all: ["notifications"] as const,
         list: () => [...queryKeys.notifications.all, "list"] as const,

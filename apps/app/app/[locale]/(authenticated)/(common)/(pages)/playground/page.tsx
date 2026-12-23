@@ -112,14 +112,20 @@ import PanelNavbarControls from "@/shared/components/ui/PanelNavbarControls";
 import ProfileDropdown from "@/shared/components/ui/ProfileDropdown";
 import { ScrollToTopButton } from "@/shared/components/ui/ScrollToTopButton";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
+import { useFeatureFlag } from "@/shared/hooks/useFeatureFlag";
 import { withLocalePath } from "@/shared/lib/localePath";
 import { COMMON_ROUTES } from "../../paths";
+import { FeatureFlagSection } from "./(components)/FeatureFlagSection";
+import { PlaygroundSection } from "./(components)/PlaygroundSection";
 
 type PlaygroundCopy = ReturnType<
     typeof getDictionary
 >["dictionary"]["apps"]["app"]["pages"]["common"]["playground"];
 
-const buildSectionGroups = (playgroundCopy: PlaygroundCopy) => [
+const buildSectionGroups = (
+    playgroundCopy: PlaygroundCopy,
+    showFeatureExample: boolean
+) => [
     {
         label: playgroundCopy.nav.foundation,
         items: [
@@ -159,6 +165,14 @@ const buildSectionGroups = (playgroundCopy: PlaygroundCopy) => [
             { id: "ds-disclosure", label: playgroundCopy.disclosure.title },
             { id: "ds-misc", label: playgroundCopy.misc.title },
             { id: "ds-catalog", label: playgroundCopy.catalog.title },
+            ...(showFeatureExample
+                ? [
+                      {
+                          id: "feature-flag",
+                          label: playgroundCopy.featureFlag.title,
+                      },
+                  ]
+                : []),
         ],
     },
 ];
@@ -356,37 +370,6 @@ const SAMPLE_AVATAR =
 
 const noop = () => null;
 
-function PlaygroundSection(props: {
-    id: string;
-    title: string;
-    description?: string;
-    children: ReactNode;
-}) {
-    const { id, title, description, children } = props;
-    return (
-        <section
-            aria-labelledby={`${id}-title`}
-            className="flex scroll-mt-24 flex-col gap-5 rounded-xl bg-card p-5 text-card-foreground shadow-card sm:p-6"
-            id={id}
-        >
-            <div className="flex flex-col gap-1">
-                <h2
-                    className="font-semibold text-lg tracking-tight"
-                    id={`${id}-title`}
-                >
-                    {title}
-                </h2>
-                {description ? (
-                    <p className="max-w-prose text-pretty text-muted-foreground text-sm">
-                        {description}
-                    </p>
-                ) : null}
-            </div>
-            {children}
-        </section>
-    );
-}
-
 function PlaygroundVariants(props: { children: ReactNode }) {
     return (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -416,32 +399,37 @@ function PlaygroundVariant(props: {
     );
 }
 
-function PlaygroundNav(props: { playgroundCopy: PlaygroundCopy }) {
-    const { playgroundCopy } = props;
+function PlaygroundNav(props: {
+    playgroundCopy: PlaygroundCopy;
+    showFeatureExample: boolean;
+}) {
+    const { playgroundCopy, showFeatureExample } = props;
     return (
         <nav
             aria-label={playgroundCopy.nav.label}
             className="grid gap-5 rounded-xl bg-card p-5 shadow-card sm:grid-cols-3 sm:p-6"
         >
-            {buildSectionGroups(playgroundCopy).map((group) => (
-                <div className="flex flex-col gap-2" key={group.label}>
-                    <p className="font-medium text-muted-foreground text-xs">
-                        {group.label}
-                    </p>
-                    <ul className="flex flex-col">
-                        {group.items.map((item) => (
-                            <li key={item.id}>
-                                <a
-                                    className="-mx-2 block rounded-md px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40"
-                                    href={`#${item.id}`}
-                                >
-                                    {item.label}
-                                </a>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            ))}
+            {buildSectionGroups(playgroundCopy, showFeatureExample).map(
+                (group) => (
+                    <div className="flex flex-col gap-2" key={group.label}>
+                        <p className="font-medium text-muted-foreground text-xs">
+                            {group.label}
+                        </p>
+                        <ul className="flex flex-col">
+                            {group.items.map((item) => (
+                                <li key={item.id}>
+                                    <a
+                                        className="-mx-2 block rounded-md px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                                        href={`#${item.id}`}
+                                    >
+                                        {item.label}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )
+            )}
         </nav>
     );
 }
@@ -458,6 +446,7 @@ export default function CommonPlaygroundClient() {
     const formatPrice = (value: number) =>
         value.toLocaleString(locale, { style: "currency", currency: "BRL" });
     const { successAlert, infoAlert, warningAlert, errorAlert } = useAlert();
+    const showFeatureExample = useFeatureFlag("playgroundExample");
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [acceptTerms, setAcceptTerms] = useState(false);
@@ -500,7 +489,10 @@ export default function CommonPlaygroundClient() {
                 }
             >
                 <div className="flex flex-col gap-6 pb-8">
-                    <PlaygroundNav playgroundCopy={playgroundCopy} />
+                    <PlaygroundNav
+                        playgroundCopy={playgroundCopy}
+                        showFeatureExample={showFeatureExample}
+                    />
 
                     <PlaygroundSection
                         description={playgroundCopy.tokens.description}
@@ -1778,6 +1770,8 @@ export default function CommonPlaygroundClient() {
                             ))}
                         </ul>
                     </PlaygroundSection>
+
+                    {showFeatureExample ? <FeatureFlagSection /> : null}
                 </div>
             </Container>
             <ScrollToTopButton />
