@@ -182,6 +182,15 @@ vi.mock("@/(shared)/repositories/credit.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/job.repository", () => ({
+    jobRepository: {
+        purgeBySubject: (subjectId: string) => {
+            calls.push(`jobs:${subjectId}`);
+            return Promise.resolve(0);
+        },
+    },
+}));
+
 vi.mock("@/(shared)/repositories/email-unsubscribe-token.repository", () => ({
     emailUnsubscribeTokenRepository: {
         purgeByUserId: (...args: unknown[]) => {
@@ -368,6 +377,7 @@ describe("runAccountErasure", () => {
             "notifications",
             "purchases",
             "credits",
+            "jobs:uid-1",
             "unsubscribeTokens",
             "profile",
             "verificationCode",

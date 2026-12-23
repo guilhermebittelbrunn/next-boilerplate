@@ -7,6 +7,7 @@ import { creditRepository } from "../repositories/credit.repository";
 import { emailUnsubscribeTokenRepository } from "../repositories/email-unsubscribe-token.repository";
 import { emailVerificationCodeRepository } from "../repositories/email-verification-code.repository";
 import { entityRepository } from "../repositories/entity.repository";
+import { jobRepository } from "../repositories/job.repository";
 import { notificationRepository } from "../repositories/notification.repository";
 import {
     type OrganizationRecord,
@@ -248,6 +249,7 @@ async function eraseData(
             creditRepository.purgeAllByUserId(profileId)
         ),
         await runStep("profile", async () => {
+            await jobRepository.purgeBySubject(input.uid);
             await emailUnsubscribeTokenRepository.purgeByUserId(profileId);
             await userRepository.purgeProfile(profileId);
         }),
