@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/performance/noBarrelFile: barril da superfície pública do pacote: os apps importam pelo nome do pacote, não pelo caminho interno de cada módulo. */
 export * from "./account";
+export * from "./attachment";
 export * from "./audit";
 export * from "./contact";
 export * from "./entity";
