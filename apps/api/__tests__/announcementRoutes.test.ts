@@ -12,6 +12,7 @@ const {
     createRecordMock,
     updateRecordMock,
     findNotEndedAtMock,
+    listPageMock,
     recordAuditEventMock,
 } = vi.hoisted(() => ({
     resolveApiActorMock: vi.fn(),
@@ -20,6 +21,7 @@ const {
     createRecordMock: vi.fn(),
     updateRecordMock: vi.fn(),
     findNotEndedAtMock: vi.fn(),
+    listPageMock: vi.fn(),
     recordAuditEventMock: vi.fn(),
 }));
 
@@ -44,11 +46,16 @@ vi.mock("@/(shared)/repositories/announcement.repository", () => ({
         createRecord: (...args: unknown[]) => createRecordMock(...args),
         updateRecord: (...args: unknown[]) => updateRecordMock(...args),
         findNotEndedAt: (...args: unknown[]) => findNotEndedAtMock(...args),
+        listPage: (...args: unknown[]) => listPageMock(...args),
     },
 }));
 
-const { POST: create } = await import("@/app/(routes)/announcements/route");
-const { PUT: update } = await import("@/app/(routes)/announcements/[id]/route");
+const { GET: list, POST: create } = await import(
+    "@/app/(routes)/announcements/route"
+);
+const { GET: findOne, PUT: update } = await import(
+    "@/app/(routes)/announcements/[id]/route"
+);
 const { POST: end } = await import(
     "@/app/(routes)/announcements/[id]/end/route"
 );
@@ -268,6 +275,17 @@ describe("POST /announcements/[id]/end", () => {
 });
 
 describe("GET /announcements/active", () => {
+    const asCommonActor = () =>
+        resolveApiActorMock.mockResolvedValue({
+            uid: "common-9",
+            email: "qa-common@example.com",
+            emailVerified: true,
+        });
+    const asAdmin = () =>
+        resolveApiActorMock.mockResolvedValue({
+            uid: ADMIN_UID,
+            email: "qa-admin@example.com",
+        });
     const commonRequest = () => request("GET", undefined, "common-9");
 
     beforeEach(() => {
@@ -277,11 +295,7 @@ describe("GET /announcements/active", () => {
                 type: uid === ADMIN_UID ? UserType.ADMIN : UserType.COMMON,
             })
         );
-        resolveApiActorMock.mockResolvedValue({
-            uid: "common-9",
-            email: "qa-common@example.com",
-            emailVerified: true,
-        });
+        asCommonActor();
     });
 
     const asCommon = (): NextRequest => {
@@ -294,18 +308,29 @@ describe("GET /announcements/active", () => {
         return { ...commonRequest(), headers, method: "GET" } as NextRequest;
     };
 
-    it("serves the cached winner until a write clears it", async () => {
+    it("serves the cached candidates between writes", async () => {
         await active(asCommon());
-        await active(asCommon());
-        expect(findNotEndedAtMock).toHaveBeenCalledTimes(1);
-
-        resetActiveAnnouncementCache();
         const response = await active(asCommon());
 
-        expect(findNotEndedAtMock).toHaveBeenCalledTimes(2);
+        expect(findNotEndedAtMock).toHaveBeenCalledTimes(1);
         expect(await response.json()).toMatchObject({
             data: { text: "Aviso", locale: "pt-br" },
         });
+    });
+
+    it.each([
+        ["creating", () => create(request("POST", BODY))],
+        ["editing", () => update(request("PUT", { level: "warning" }), params)],
+        ["ending", () => end(request("POST"), params)],
+    ])("reads again after %s one", async (_name, write) => {
+        await active(asCommon());
+
+        asAdmin();
+        expect((await write()).ok).toBe(true);
+        asCommonActor();
+        await active(asCommon());
+
+        expect(findNotEndedAtMock).toHaveBeenCalledTimes(2);
     });
 
     it("answers null when nothing is on air", async () => {
@@ -314,5 +339,70 @@ describe("GET /announcements/active", () => {
         const response = await active(asCommon());
 
         expect(await response.json()).toEqual({ data: null });
+    });
+});
+
+describe("GET /announcements", () => {
+    const listRequest = (query = "") =>
+        ({
+            ...request("GET"),
+            url: `http://localhost:3002/announcements${query}`,
+            headers: request("GET").headers,
+        }) as NextRequest;
+
+    it("answers each announcement with its status", async () => {
+        listPageMock.mockResolvedValue({
+            items: [ROW, { ...ROW, id: "a2", endedAt: PAST }],
+            nextCursorId: null,
+        });
+
+        const response = await list(listRequest());
+
+        expect(await response.json()).toMatchObject({
+            data: {
+                items: [
+                    { id: "a1", status: "active" },
+                    { id: "a2", status: "ended" },
+                ],
+                nextCursor: null,
+            },
+        });
+    });
+
+    it("refuses a cursor it cannot read", async () => {
+        const response = await list(listRequest("?cursor=%21%21"));
+
+        expect(await errorCode(response)).toBe("PAGINATION_CURSOR_INVALID");
+    });
+
+    it("refuses a common account", async () => {
+        findByReferenceIdMock.mockResolvedValue({
+            id: "profile-2",
+            type: UserType.COMMON,
+        });
+
+        const response = await list(listRequest());
+
+        expect(await errorCode(response)).toBe("ADMIN_FORBIDDEN");
+        expect(listPageMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("GET /announcements/[id]", () => {
+    it("answers the announcement with its status", async () => {
+        const response = await findOne(request("GET"), params);
+
+        expect(await response.json()).toMatchObject({
+            data: { id: "a1", status: "active" },
+        });
+    });
+
+    it("answers 404 for an unknown id", async () => {
+        findByIdMock.mockResolvedValue(null);
+
+        const response = await findOne(request("GET"), params);
+
+        expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
+        expect(await errorCode(response)).toBe("ANNOUNCEMENT_NOT_FOUND");
     });
 });
