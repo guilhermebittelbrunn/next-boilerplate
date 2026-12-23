@@ -1047,7 +1047,8 @@ dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
 ### 23. E-mail de retorno a inativos — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
-uma vez por dia em todo fork que faz deploy da `api` na Vercel. Enquanto `CRON_SECRET` não existe, a rota responde
+uma vez por dia em todo fork que faz deploy da `api` na Vercel (o outro cron, `GET /cron/jobs`, está no item 26).
+Enquanto `CRON_SECRET` não existe, a rota responde
 `503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
 não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
 
@@ -1129,6 +1130,23 @@ tela de login da Vercel.
 
 ⛔ O rewrite na borda da Vercel, o cookie num domínio real e o desafio do segundo fator atrás do rewrite ainda não
 rodaram em nenhum ambiente. O que rodou foi `build && start` das duas zonas em `localhost`.
+
+### 26. Tarefas em segundo plano
+
+Numerado depois dos demais pelo mesmo motivo do item 12. Vale para todo fork com Resend configurada: a confirmação
+da lista de espera e o boas-vindas passam pela fila. O `apps/api/vercel.json` agenda `GET /cron/jobs` uma vez por
+dia. Detalhes em [`FORKING.md`](FORKING.md), "Tarefas em segundo plano".
+
+- [ ] `CRON_SECRET` na `apps/api` da Vercel. Sem ele há só a primeira tentativa e a repetição manual pelo admin.
+- [ ] Publicar o índice composto `job (status ASC, createdAt DESC)`, já em `firestore.indexes.json`, antes de abrir
+      `/admin/jobs` em produção. Sem ele só essa lista responde `503 PAGINATION_INDEX_MISSING`.
+- [ ] Opcional: trocar `crons` por `schedules` para repetir de hora em hora.
+- [ ] Opcional: TTL em `job.expiresAt` (exige Blaze). Só faz falta para quem não configura o cron.
+- [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com o segredo, `200` com
+      `{ "data": { "due", "done", "retried", "failed", "skipped", "purged" } }`. Conferir também o cron no painel
+      da Vercel.
+
+⛔ O envio real pela fila e o disparo pela Vercel não rodaram em nenhum ambiente.
 
 ---
 
