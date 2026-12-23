@@ -15,6 +15,11 @@ export function useUpdateFeatureFlag(key: FeatureFlagKey) {
     return useMutation({
         mutationFn: (body: UpdateFeatureFlagRequest) =>
             apiClient.featureFlag.update(key, body),
+        // A list read still in flight would land after the save and restore the old value.
+        onMutate: () =>
+            queryClient.cancelQueries({
+                queryKey: queryKeys.featureFlags.list(),
+            }),
         onSuccess: (saved) => {
             queryClient.setQueryData<FeatureFlagDTO[]>(
                 queryKeys.featureFlags.list(),

@@ -22,7 +22,8 @@ type FocusTarget = number | "picker" | null;
 export function FeatureFlagAccountsField() {
     const { dictionary } = getDictionary();
     const accountsCopy = dictionary.apps.app.pages.admin.featureFlags.accounts;
-    const { control, setValue } = useFormContext<FeatureFlagFormValues>();
+    const { clearErrors, control, setValue } =
+        useFormContext<FeatureFlagFormValues>();
     const organizations = useWatch({ control, name: "organizations" });
     const addedUsers = useWatch({ control, name: "addedUsers" });
     const { data: users, isError } = useListUsers({ type: UserType.COMMON });
@@ -74,6 +75,7 @@ export function FeatureFlagAccountsField() {
             [...addedUsers, { id: picked.value, label: picked.label }],
             { shouldDirty: true }
         );
+        clearErrors("organizations");
         setPickedId("");
         // An empty value leaves the picker uncontrolled, still showing the last choice.
         setPickerVersion((version) => version + 1);
