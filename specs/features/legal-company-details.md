@@ -9,7 +9,7 @@ area: [apps/web, packages/next-config, packages/internationalization, docs]
 mode: ambos
 depends_on: []
 contends_on: [packages/next-config/keys.ts]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
