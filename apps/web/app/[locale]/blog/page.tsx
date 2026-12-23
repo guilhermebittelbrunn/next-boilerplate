@@ -77,7 +77,7 @@ const Blog = async ({ params }: BlogProps) => {
                             </p>
                             <h2 className="font-semibold text-2xl tracking-tight">
                                 <Link
-                                    className="pressable inline-block rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                                    className="pressable inline-block max-w-full rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/40"
                                     href={`/${locale}${WEB_PATHS.blog}/${article.slug}`}
                                 >
                                     {article.title}
