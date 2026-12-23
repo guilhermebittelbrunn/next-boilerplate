@@ -257,4 +257,10 @@ describe("AttachmentsInput", () => {
             true
         );
     });
+
+    it("keeps dollar signs of a file name in the accessible names", () => {
+        renderField({ value: [stored("a$&$$.pdf")] });
+
+        expect(button("Remove a$&$$.pdf")).toBeTruthy();
+    });
 });
