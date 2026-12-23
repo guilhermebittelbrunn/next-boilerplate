@@ -123,6 +123,7 @@ eles.
 
 - Home com hero dividido (texto e recorte do painel), passos de uso, o que cada fork herda, os gates de qualidade, FAQ e chamada para ação. Sem números, logos de cliente nem depoimentos inventados: o fork acrescenta quando tiver os reais
 - Página de preços montada a partir do catálogo da Stripe 🔌
+- Blog em MDX no repositório: um arquivo por idioma, com imagem social, dados estruturados e RSS
 - Formulário de contato que entrega na caixa de suporte da marca, pela API
 - Login e cadastro na própria landing
 - Política de privacidade e termos de uso como modelo, nos 3 idiomas
