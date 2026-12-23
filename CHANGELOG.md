@@ -43,6 +43,7 @@ tag é sempre manual.
 - Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
 - Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
 - Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
+- Geração de texto por IA pela API, com streaming, teto diário e débito em créditos, opcional ([`ai-provider-toolkit`](docs/features/ai-provider-toolkit/spec.md))
 
 ### Corrigido
 
@@ -94,6 +95,9 @@ tag é sempre manual.
   servidor, lida no build) com a URL do deploy da `apps/app`, e os projetos na Vercel pedem os passos de
   [`docs/FORKING.md`](docs/FORKING.md), seção "Um domínio só", e o item 25 do
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `ai-provider-toolkit`: variáveis novas e opcionais na `apps/api`: `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`,
+  `AI_CREDIT_COST` e `AI_DAILY_LIMIT`. Sem chave e modelo, nada muda. Para ligar, siga
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 26.
 
 ## [1.0.0] - 2026-11-30
 

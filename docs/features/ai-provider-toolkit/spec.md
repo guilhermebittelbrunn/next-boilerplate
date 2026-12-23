@@ -1,7 +1,7 @@
 ---
 id: ai-provider-toolkit
 title: Base opcional para recursos de IA generativa
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: produto
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o fork chama um modelo de linguagem pela própria API, com streaming, limite de uso e cobrança em créditos.
 > - **Por quê:** todo MVP com IA refaz a mesma parte arriscada: guardar a chave, limitar o gasto e tratar a falha.
-> - **Status:** `in-progress` · valor alto · esforço M · produto
-> - **Próximo passo:** `/develop`, com o [plano](../../docs/features/ai-provider-toolkit/analyze/plan.md) pronto
+> - **Status:** `done` · valor alto · esforço M · produto
+> - **Próximo passo:** nenhum; entregue, ver [Conferência da entrega](#conferência-da-entrega)
 
 ## Problema
 
@@ -40,13 +40,13 @@ provedor falha. O erro nessa parte vira conta alta no fim do mês.
 - **Lacuna:** nenhuma ocorrência de AI SDK, OpenAI ou Anthropic em `apps/` e `packages/`.
 
 **Tema reaberto.** O exemplo de IA foi descartado em 2026-10-16 porque arrastaria chave e custo para todo fork
-([registro de auditoria](../reference/AUDIT.md)). Dois fatos mudaram: `usage-credits` foi entregue em 2026-12-17, e o
+([registro de auditoria](../../../specs/reference/AUDIT.md)). Dois fatos mudaram: `usage-credits` foi entregue em 2026-12-17, e o
 recurso agora é proposto como opcional, desligado sem a chave.
 
 ## Evidência de mercado
 
 - Coletada em 2026-12-23, na descoberta que originou esta spec. Não há nota própria em `reference/research/`; o
-  [benchmark de starters](../reference/research/saas-starter-feature-benchmark.md) já registrava o exemplo com LLM em 2
+  [benchmark de starters](../../../specs/reference/research/saas-starter-feature-benchmark.md) já registrava o exemplo com LLM em 2
   de 4 páginas lidas.
 - Prevalência: 2 de 3 kits lidos citam IA (Supastarter e Open SaaS). O Makerkit não lista chatbot na home. São páginas
   de venda, que costumam prometer mais do que o código entrega.
@@ -56,12 +56,12 @@ recurso agora é proposto como opcional, desligado sem a chave.
 
 ## Proposta — corte de MVP
 
-- [ ] O fork liga a IA com a chave e o nome do modelo em variável de ambiente.
-- [ ] Um exemplo no `playground` recebe um texto e mostra a resposta aos poucos, com botão de parar.
-- [ ] A API exige sessão, limita taxa e tamanho da entrada e fixa um teto de saída.
-- [ ] Cada chamada pode custar créditos; falha antes da resposta devolve o valor.
-- [ ] Sem a chave, o exemplo some e a API responde com `error.code`.
-- [ ] O registro guarda modelo, tokens e duração, nunca o texto do usuário.
+- [x] O fork liga a IA com a chave e o nome do modelo em variável de ambiente.
+- [x] Um exemplo no `playground` recebe um texto e mostra a resposta aos poucos, com botão de parar.
+- [x] A API exige sessão, limita taxa e tamanho da entrada e fixa um teto de saída.
+- [x] Cada chamada pode custar créditos; falha antes da resposta devolve o valor.
+- [x] Sem a chave, o exemplo some e a API responde com `error.code`.
+- [x] O registro guarda modelo, tokens e duração, nunca o texto do usuário.
 
 ### Fora do corte
 
@@ -105,3 +105,29 @@ recurso agora é proposto como opcional, desligado sem a chave.
 - Qual provedor vem no exemplo? **Recomendação:** um só, escolhido pelo dono do repositório, com a troca documentada.
   Afeta o primeiro item do corte e "Impacto por camada" (variáveis de ambiente).
 - Quem interrompe a resposta paga? **Recomendação:** sim, se algum texto já foi entregue. Afeta o quarto item do corte.
+
+## Conferência da entrega
+
+Conferida no working tree da branch `feat/ai-provider-toolkit` em 2026-12-23, item por item do corte.
+PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Ligar com chave e modelo em variável de ambiente | `apps/api/env.ts:56-57`, `:121-122`; `apps/api/(shared)/lib/ai-config.ts:9` |
+| Exemplo no `playground`, resposta aos poucos e botão de parar | `apps/app/app/[locale]/(authenticated)/(common)/(pages)/playground/page.tsx:481`; `.../playground/(components)/AiExample.tsx:76`, `:116-127` |
+| Sessão, limite de taxa, tamanho da entrada e teto de saída | `apps/api/app/(routes)/ai/generations/route.ts:45`; `apps/api/proxy.ts:122`, `:131`; `apps/api/(shared)/validation/ai.schema.ts:6`; `apps/api/(shared)/lib/ai-provider.ts:6`, `:57` |
+| Custo em créditos e devolução quando falha antes da resposta | `route.ts:83` (`chargeCredits` em volta de `openAiGeneration`) |
+| Sem a chave, o exemplo some e a API responde com `error.code` | `route.ts:39-48` (`AI_NOT_CONFIGURED`); `page.tsx:481` |
+| Registro com modelo, tokens e duração, sem o texto | `apps/api/(shared)/lib/ai-generation.ts:67-72` |
+
+**Placar do `/test`:** 22 critérios aprovados, nenhum reprovado, 7 não verificados (infra externa, outros
+navegadores ou passada específica na tela). Detalhe em [`test/report.md`](test/report.md). Fica um defeito baixo
+em aberto: Enter repetido no botão alterna Gerar e Parar.
+
+**Deriva:** o AI SDK, recomendado na spec, não entrou; a API fala o formato Chat Completions por `fetch` nativo,
+sem dependência nova. Entrou um teto diário de gerações por pessoa (`aiUsage`), que a spec não pedia e responde ao
+risco do fork sem billing e sem Arcjet.
+
+**Pendências de infra:** `AI_API_KEY` e `AI_MODEL` (e `AI_BASE_URL` fora do AI Gateway), orçamento no provedor,
+teste do cancelamento num preview, `ARCJET_KEY`, política de privacidade e suboperadores. Ver
+[`docs/PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md), item 26.
