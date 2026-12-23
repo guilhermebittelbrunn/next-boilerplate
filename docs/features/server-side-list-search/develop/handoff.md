@@ -1,7 +1,7 @@
 # Handoff: busca que enxerga a listagem inteira
 
 A listagem de `entity` passa a buscar no servidor, pelo começo de qualquer palavra do nome. O desenho é o do
-plano. Nada foi commitado.
+plano. Os commits estão na branch `feat/server-side-list-search`.
 
 ## Blueprint e arquivos
 
