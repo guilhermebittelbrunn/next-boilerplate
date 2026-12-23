@@ -16,7 +16,7 @@ updated: 2026-12-23 07:18
 | develop | done    | 2026-12-23 06:35 | develop/handoff.md | Blueprint implementado: catálogo, listagem, artigo, imagem, RSS, sitemap, navegação e exemplo em rascunho; web com 542 testes e build verdes; E2E e navegador ficam para o /test |
 | review  | done    | 2026-12-23 06:42 | review/review.md | Sem bloqueante; links de artigo para o painel passam por `ZoneLink` e título longo cabe na listagem; 11 itens a medir no /test |
 | test    | done    | 2026-12-23 07:18 | test/report.md  | 11 itens do review confirmados; web com 544 testes; sem defeito bloqueante, 4 P3; `test:emulator` e `pnpm e2e` completo ficam para o CI |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-23 07:18 | observacao.md   | Observação de 2 parágrafos para o card: o blog agora publica por arquivo, troca de idioma sem 404, link só onde há artigo |
 
 ## Notas
 
