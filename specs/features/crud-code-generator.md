@@ -1,7 +1,7 @@
 ---
 id: crud-code-generator
 title: Gerador de CRUD por comando
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: dx
@@ -9,7 +9,7 @@ area: [turbo/generators, packages/sdk, apps/api, apps/app, packages/internationa
 mode: ambos
 depends_on: []
 contends_on: [turbo/generators/config.ts, package.json, .github/workflows/ci.yml]
-feature: "-"
+feature: crud-code-generator
 updated: 2026-12-23
 ---
 
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** um comando cria um recurso completo a partir do nome e dos campos.
 > - **Por quê:** todo fork começa copiando `entity` em dezenas de arquivos, e esquecer um registro gera defeito.
-> - **Status:** `proposed` · valor alto · esforço M · dx
-> - **Próximo passo:** aguardando triagem; depois `/analyze crud-code-generator`
+> - **Status:** `in-progress` · valor alto · esforço M · dx
+> - **Próximo passo:** `/develop crud-code-generator`
 
 ## Problema
 
