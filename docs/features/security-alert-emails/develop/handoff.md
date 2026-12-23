@@ -127,3 +127,31 @@ servidor local no lugar da Resend, por `RESEND_BASE_URL`).
   `NEXT_PUBLIC_APP_URL` na `api` e índice composto de `auditEvent` publicado.
 - Achados fora do escopo seguem os da §22 do plano.
 - `specs/reference/AUDIT.md` e `CHANGELOG.md` ficam para o `/spec --close`.
+
+## Retrabalho: título em 375 px
+
+O QA mediu o título do aviso estourando a largura quando `name` é o próprio endereço de e-mail. Em
+`packages/email/templates/security-alert.tsx`, troquei `break-words` por `[word-break:break-word]`. Isso substitui o que
+a linha de `break-ui`, na seção de design, diz sobre `overflow-wrap`: ele não reduz a largura mínima de uma tabela.
+
+Medido aqui:
+
+- O HTML renderizado traz `word-break:break-word` no `style` inline do `<p>` do título (render com os dados de preview
+  num teste temporário, já apagado).
+- O teste novo em `packages/email/__tests__/templates.test.tsx` renderiza com um endereço no lugar do nome e exige o
+  estilo no título. Ele falha com `break-words` (1 falha, 311 passam) e passa com a classe nova.
+- `pnpm --filter @repo/email test`: 8 arquivos, 312 testes. `pnpm --filter @repo/email typecheck`: exit 0.
+  `pnpm check`: 1527 arquivos, sem correções.
+
+A verificar no `/test`:
+
+- Largura em 375 px e no desktop, com endereços de 26, 29 e 137 caracteres no lugar do nome. `scrollWidth` deve ficar na
+  largura da janela.
+- Um nome comum e longo, com espaços, continua quebrando entre palavras.
+- Cliente de e-mail real (Gmail, Outlook). `word-break: break-word` é um valor fora do padrão, e o suporte nesses
+  clientes não foi medido.
+
+Sobre os outros textos do mesmo template, por leitura do código: o corpo recebe `browser` e `os`, que saem das listas
+fixas de `apps/api/(shared)/lib/user-agent.ts`, e o método de login, que é um nome do dicionário ou um identificador
+curto de provedor. O rodapé usa a marca e o e-mail de suporte, que vêm da configuração. Não vi outro texto com dado
+livre do usuário. Os títulos de `verification-code`, `welcome` e `email-change-notice` ficaram como estavam.
