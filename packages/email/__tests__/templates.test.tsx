@@ -558,6 +558,19 @@ describe("security-alert template", () => {
         expect(await bodyFor("apple.com")).toContain("apple.com");
     });
 
+    it("lets a long address break inside the title", async () => {
+        const name = "maria.oliveira.qa@example.com";
+        const data = { ...securityAlertPreviewData, name };
+        const html = await render(
+            securityAlertEmail.render({ locale: "pt-br", data })
+        );
+        const title = new RegExp(
+            `style="[^"]*word-break:break-word[^"]*">[^<]*${name}`
+        );
+
+        expect(html).toMatch(title);
+    });
+
     it("writes the time in UTC", async () => {
         const html = await renderFor(templates[7], "en");
 

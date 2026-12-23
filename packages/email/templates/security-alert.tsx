@@ -81,7 +81,7 @@ const SecurityAlertEmail = ({ locale, data }: SecurityAlertEmailProps) => {
             })}
         >
             <Text
-                className="mt-0 mb-4 break-words font-semibold text-2xl"
+                className="mt-0 mb-4 font-semibold text-2xl [word-break:break-word]"
                 style={{ color: emailBrand.textColor }}
             >
                 {interpolate(copy.title, { name: data.name })}
