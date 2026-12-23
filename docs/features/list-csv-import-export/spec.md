@@ -1,7 +1,7 @@
 ---
 id: list-csv-import-export
 title: Importar e exportar listagens em CSV
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: produto
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** a pessoa importa uma planilha para uma listagem, confere os erros antes de gravar e exporta os dados.
 > - **Por quê:** quem troca a planilha por um produto novo desiste se tiver de digitar tudo outra vez.
-> - **Status:** `in-progress` · valor médio · esforço M · produto
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · produto
+> - **Próximo passo:** nenhum; entregue, PR pendente de merge
 
 ## Problema
 
@@ -44,14 +44,14 @@ listagem para o contador ou para um relatório.
   usuário.
 
 **Tema reaberto.** A ideia foi descartada em 2026-10-16 por falta de prevalência
-([registro de auditoria](../reference/AUDIT.md)), e a prevalência continua baixa. O que mudou: o gerador de CSV já
+([registro de auditoria](../../../specs/reference/AUDIT.md)), e a prevalência continua baixa. O que mudou: o gerador de CSV já
 existe, e o pedido da descoberta que gerou esta spec é por ferramentas que os próximos forks aproveitem.
 
 ## Evidência de mercado
 
 - Coletada em 2026-12-23, sem nota gravada em `reference/research/`.
 - Prevalência: nenhum dos 3 kits lidos entrega no kit principal. O Makerkit lista importação e exportação como
-  bibliotecas separadas. O [levantamento anterior](../reference/research/saas-starter-feature-benchmark.md) achou
+  bibliotecas separadas. O [levantamento anterior](../../../specs/reference/research/saas-starter-feature-benchmark.md) achou
   exportação de dados em 0 de 10 starters. É recurso de nicho entre starters, por isso o valor é médio.
 - Guias do setor convergem em mapear colunas, mostrar prévia e apontar erro por linha. Os autores vendem importadores.
 - Fontes: <https://makerkit.dev/llms.txt> · <https://supastarter.dev/> · <https://docs.opensaas.sh/> ·
@@ -60,13 +60,13 @@ existe, e o pedido da descoberta que gerou esta spec é por ferramentas que os p
 
 ## Proposta — corte de MVP
 
-- [ ] A pessoa baixa um modelo de planilha com as colunas esperadas.
-- [ ] Ao enviar o arquivo, o sistema sugere a correspondência de colunas e permite corrigir.
-- [ ] A prévia mostra quantas linhas entram e o erro de cada linha recusada, com o número da linha.
-- [ ] A gravação só começa depois da confirmação e é validada de novo na API.
-- [ ] Repetir o envio por falha de rede não duplica os registros.
-- [ ] Limite do plano e créditos valem como no cadastro manual.
-- [ ] A listagem inteira do escopo da pessoa pode ser exportada, com um teto declarado.
+- [x] A pessoa baixa um modelo de planilha com as colunas esperadas.
+- [x] Ao enviar o arquivo, o sistema sugere a correspondência de colunas e permite corrigir.
+- [x] A prévia mostra quantas linhas entram e o erro de cada linha recusada, com o número da linha.
+- [x] A gravação só começa depois da confirmação e é validada de novo na API.
+- [x] Repetir o envio por falha de rede não duplica os registros.
+- [x] Limite do plano e créditos valem como no cadastro manual.
+- [x] A listagem inteira do escopo da pessoa pode ser exportada, com um teto declarado.
 
 ### Fora do corte
 
@@ -114,3 +114,26 @@ ela.
 - Gravar só as linhas boas ou exigir tudo certo? **Recomendação:** gravar as boas e oferecer o arquivo de erros. Afeta
   "Proposta" e "Sinais de pronto".
 - Quem pode exportar? **Recomendação:** qualquer membro da organização, pois ele já lê a listagem. Afeta "Proposta".
+
+## Conferência da entrega
+
+Conferida em 2026-12-23 no código da branch `feat/list-csv-import-export`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Modelo de planilha | `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(components)/import/EntityImportFileStep.tsx:40` |
+| Sugestão e correção de colunas | `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(validations)/entityCsv.ts:105`, `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(components)/import/EntityImportMappingStep.tsx:92` |
+| Prévia com erro por linha | `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(components)/import/EntityImportReviewStep.tsx:53` |
+| Confirmação e revalidação na API | `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(components)/import/EntityImportReviewStep.tsx:39`, `apps/api/app/(routes)/entities/import/route.ts:30` |
+| Reenvio sem duplicar | `apps/api/(shared)/repositories/entity.repository.ts:31`, `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityImport.tsx:167` |
+| Limite do plano e créditos | `apps/api/app/(routes)/entities/import/route.ts:59`, `apps/api/(shared)/repositories/entity.repository.ts:139` |
+| Exportação com teto de 5.000 | `apps/api/app/(routes)/entities/export/route.ts:12`, `packages/sdk/src/types/entity/entity.ts:69` |
+
+**Resultado do `/test`:** 19 critérios, 18 aprovados e 1 não verificado (interface: leitor de tela real e o fluxo inteiro
+só pelo teclado). Excel, limite de corpo da Vercel e rate limit do Arcjet não puderam ser medidos. Ficaram três achados
+P2, descritos no [relatório](test/report.md): o foco se perde depois de "Continuar", o total de linhas de fora conta
+linhas que podem ter sido gravadas e a tabela de problemas corta em 390 px.
+
+**Deriva:** nenhuma que altere o corte.
+
+**Pendências de infra:** nenhuma.

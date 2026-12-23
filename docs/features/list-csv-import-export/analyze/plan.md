@@ -1,6 +1,6 @@
 # Plano: Importar e exportar listagens em CSV
 
-- **Spec:** [`list-csv-import-export`](../../../../specs/features/list-csv-import-export.md). O `/spec --close` a move para
+- **Spec:** [`list-csv-import-export`](../spec.md). O `/spec --close` a move para
   `../spec.md` na entrega.
 - **Rodada:** autônoma, dentro de um ciclo do board. As decisões que a spec não tomou estão na seção 13, cada uma com a
   regra usada.
