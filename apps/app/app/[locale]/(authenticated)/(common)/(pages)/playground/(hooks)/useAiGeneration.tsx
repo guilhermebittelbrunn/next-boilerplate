@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "@/shared/lib/client";
 import { queryKeys } from "@/shared/lib/queryKeys";
 
+/** A click meant to stop can land just after the end, when it would pay for a new answer. */
+const RESTART_GUARD_MS = 500;
+
 export type AiGenerationStatus =
     | "idle"
     | "waiting"
@@ -30,12 +33,15 @@ export function useAiGeneration() {
     const [state, setState] = useState(IDLE);
     // The generation in flight. Whatever arrives from any other one is ignored.
     const activeRef = useRef<AbortController | null>(null);
+    const endedAtRef = useRef(0);
 
     useEffect(() => () => activeRef.current?.abort(), []);
 
     const start = useCallback(
         async (prompt: string) => {
-            if (activeRef.current) {
+            const justEnded =
+                Date.now() - endedAtRef.current < RESTART_GUARD_MS;
+            if (activeRef.current || justEnded) {
                 return;
             }
             const controller = new AbortController();
@@ -77,6 +83,7 @@ export function useAiGeneration() {
             } finally {
                 if (isCurrent()) {
                     activeRef.current = null;
+                    endedAtRef.current = Date.now();
                 }
                 // Also covers the credit statement, whose key is nested under this one.
                 queryClient.invalidateQueries({
