@@ -1,7 +1,7 @@
 ---
 id: crud-code-generator
 title: Gerador de CRUD por comando
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: dx
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** um comando cria um recurso completo a partir do nome e dos campos.
 > - **Por quê:** todo fork começa copiando `entity` em dezenas de arquivos, e esquecer um registro gera defeito.
-> - **Status:** `in-progress` · valor alto · esforço M · dx
-> - **Próximo passo:** `/develop crud-code-generator`
+> - **Status:** `done` · valor alto · esforço M · dx
+> - **Próximo passo:** nenhum; entregue, aguardando merge
 
 ## Problema
 
@@ -57,14 +57,14 @@ O gerador complementa a skill: cria a base repetida, e o agente trabalha só no 
 
 ## Proposta — corte de MVP
 
-- [ ] Um comando pergunta nome, plural e campos, e também aceita as respostas em arquivo.
-- [ ] Tipos de campo: texto, texto longo, número, data, seleção e liga/desliga.
-- [ ] Gera contrato, rotas com guard, validação, repositório, telas de lista, criação e edição e testes básicos.
-- [ ] O recurso nasce ligado à organização, com o mesmo controle de acesso de `entity`.
-- [ ] Registra o recurso no SDK, nas rotas e listas do painel, nos índices, na exportação e na exclusão de conta.
-- [ ] Cria as chaves nos três idiomas, com os rótulos informados, incluindo os textos dos erros da API.
-- [ ] Recusa nome reservado ou já usado, sem alterar arquivo algum.
-- [ ] O código gerado passa nos gates sem edição.
+- [x] Um comando pergunta nome, plural e campos, e também aceita as respostas em arquivo.
+- [x] Tipos de campo: texto, texto longo, número, data, seleção e liga/desliga.
+- [x] Gera contrato, rotas com guard, validação, repositório, telas de lista, criação e edição e testes básicos.
+- [x] O recurso nasce ligado à organização, com o mesmo controle de acesso de `entity`.
+- [x] Registra o recurso no SDK, nas rotas e listas do painel, nos índices, na exportação e na exclusão de conta.
+- [x] Cria as chaves nos três idiomas, com os rótulos informados, incluindo os textos dos erros da API.
+- [x] Recusa nome reservado ou já usado, sem alterar arquivo algum.
+- [x] O código gerado passa nos gates sem edição.
 
 ### Fora do corte
 
@@ -115,3 +115,26 @@ Nenhuma impede o `/analyze`: sem resposta sua, vale a recomendação.
 - O recurso pode pertencer à pessoa? — **recomendação:** só organização no corte.
 - A exclusão oferece "Desfazer", como em `entity`? — **recomendação:** sim, porque o repositório base já traz a
   restauração e o CRUD gerado se comporta como o de exemplo.
+
+## Conferência da entrega
+
+Conferida em 2026-12-23 na branch `feat/crud-code-generator`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---|---|
+| Comando que pergunta ou lê arquivo | `turbo/generators/config.ts:55`, `package.json:29` |
+| Seis tipos de campo | `turbo/generators/crud/answers.ts:14` |
+| Contrato, rotas com guard, validação, repositório, telas e testes | `turbo/generators/crud/templates/sdk.ts:18`, `api.ts:275`, `api.ts:390`, `appPages.ts:3`, `tests.ts:302` |
+| Recurso da organização | `turbo/generators/crud/templates/api.ts:141` e `api.ts:275` (`requireOrganizationApi`) |
+| Registro no SDK, painel, índices, exportação e exclusão | `turbo/generators/crud/registrations.ts:18` |
+| Chaves nos três idiomas e textos de erro | `turbo/generators/crud/templates/i18n.ts:146`, `registrations.ts:330` |
+| Recusa de nome reservado ou usado | `turbo/generators/crud/usedNames.ts:243`, `runCrud.ts:40` |
+| Código gerado passa nos gates | `scripts/crud-check.mjs`, `.github/workflows/ci.yml:246`; `crud:check` medido no `/review` |
+
+`/test`: gates 32/32, `test:emulator` 413/413 e telas, exportação e exclusão de conta percorridas numa cópia. Não
+verificados: admin personificando, modo `simple`, `pnpm build` com recurso gerado e tempo do job `generator` no
+GitHub Actions. Nenhuma deriva de escopo encontrada.
+
+Pendência de infra: cada recurso gerado no fork acrescenta um índice do Firestore a publicar
+([`docs/PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md)).
+
