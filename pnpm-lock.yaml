@@ -854,6 +854,8 @@ importers:
 
   packages/typescript-config: {}
 
+  turbo/generators: {}
+
 packages:
 
   '@alloc/quick-lru@5.2.0':

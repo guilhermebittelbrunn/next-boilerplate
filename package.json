@@ -26,6 +26,7 @@
     "kickoff:render": "node scripts/kickoff/server.mjs --render",
     "kickoff:test": "node --test scripts/kickoff/__tests__/*.test.mjs",
     "analyze": "turbo analyze",
+    "crud": "gen run crud",
     "bump-deps": "npx npm-check-updates --deep -u -x recharts && pnpm install",
     "bump-ui": "npx shadcn@latest add --all --overwrite -c packages/design-system",
     "clean": "git clean -xdf node_modules"
