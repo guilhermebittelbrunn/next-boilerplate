@@ -5,7 +5,7 @@ task: -
 spec: admin-announcements
 branch: feat/admin-announcements
 epic: -
-updated: 2026-12-23 16:08
+updated: 2026-12-23 16:38
 ---
 
 # Pipeline: avisos do admin para todos no painel
@@ -14,7 +14,7 @@ updated: 2026-12-23 16:08
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 15:42 | analyze/plan.md | coleção `announcement` com fim obrigatório e situação calculada; 5 operações de admin e `GET /announcements/active` com cache de 30 s; faixa vinda do servidor no layout comum (`split` e `single`), fechada por cookie; 3 ações novas na trilha; sem env, índice ou regra nova |
 | develop | done    | 2026-12-23 16:08 | develop/handoff.md | contrato, API, telas do admin, faixa no painel comum, i18n e documentos; `turbo lint typecheck test` 30/30; nada renderizado |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2026-12-23 16:38 | review/review.md | nada bloqueante; 5 correções pequenas (mapper, foco do link, 3 documentos); typecheck, lint e paridade passam; 13 itens a medir no `/test` |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
