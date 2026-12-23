@@ -8,13 +8,19 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { storageEnabled, uploadMock, updateMutateMock, findEntityMock } =
-    vi.hoisted(() => ({
-        storageEnabled: { value: true },
-        uploadMock: vi.fn(),
-        updateMutateMock: vi.fn(),
-        findEntityMock: vi.fn(),
-    }));
+const {
+    storageEnabled,
+    createPending,
+    uploadMock,
+    updateMutateMock,
+    findEntityMock,
+} = vi.hoisted(() => ({
+    createPending: { value: false },
+    storageEnabled: { value: true },
+    uploadMock: vi.fn(),
+    updateMutateMock: vi.fn(),
+    findEntityMock: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
@@ -37,6 +43,10 @@ vi.mock(
     "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityCrud",
     () => ({
         useEntityCrud: () => ({
+            createEntityMutation: {
+                mutate: vi.fn(),
+                isPending: createPending.value,
+            },
             updateEntityMutation: {
                 mutate: updateMutateMock,
                 isPending: false,
@@ -51,6 +61,10 @@ vi.mock(
 
 const { EditEntityClient } = await import(
     "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(pages)/edit/[id]/EditEntityClient"
+);
+
+const { default: CreateEntityPage } = await import(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(pages)/create/page"
 );
 
 const SAVED = {
@@ -104,6 +118,7 @@ beforeEach(() => {
         }
     );
     storageEnabled.value = true;
+    createPending.value = false;
     uploadMock.mockReturnValue(new Promise(vi.fn()));
     givenEntity(ENTITY);
 });
@@ -161,5 +176,15 @@ describe("entity form · attachments", () => {
         rerender(<EditEntityClient />);
 
         expect(screen.queryByText("saved.pdf")).toBeNull();
+    });
+
+    it("locks the field while the new record is being created", () => {
+        createPending.value = true;
+
+        render(<CreateEntityPage />);
+
+        expect(
+            screen.getByTestId<HTMLInputElement>("attachments-picker").disabled
+        ).toBe(true);
     });
 });
