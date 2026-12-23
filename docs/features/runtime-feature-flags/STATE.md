@@ -5,7 +5,7 @@ task: -
 spec: runtime-feature-flags
 branch: feat/runtime-feature-flags
 epic: -
-updated: 2026-12-23 13:11
+updated: 2026-12-23 13:15
 ---
 
 # Pipeline: chaves de recurso ligadas pelo admin, sem deploy
@@ -13,7 +13,7 @@ updated: 2026-12-23 13:11
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 12:22 | analyze/plan.md | Registro das chaves no SDK, coleção `featureFlag`, quatro rotas em `/feature-flags`, wrapper `whenFeatureEnabled`, tela `/admin/feature-flags`, hook `useFeatureFlag` e exemplo no playground; efeito em até 55 s |
-| develop | done    | 2026-12-23 12:36 | develop/handoff.md | Blueprint inteiro em SDK, API, app, i18n e docs; `turbo run lint typecheck test` 30/30; nada conferido em browser; sem commit |
+| develop | done    | 2026-12-23 13:15 | develop/handoff.md | Retrabalho: envio recusado com pessoa escolhida e não adicionada (com "Limpar escolha") e aviso do `Select` corrigido; typecheck, lint e testes verdes; sem browser; sem commit |
 | review  | done    | 2026-12-23 12:44 | review/review.md | Sem bloqueante; dois defeitos de estado na tela do admin corrigidos e ainda não executados; dez itens para o `/test` |
 | test    | blocked | 2026-12-23 13:11 | test/report.md  | Fluxos confirmados e testes verdes; um critério falhou (P2: pessoa escolhida sem "Adicionar" fica de fora e a tela diz "Chave salva."); `impeccable` não rodou |
 | observe | pending | -                | -               | - (opcional)     |

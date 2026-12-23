@@ -129,3 +129,60 @@ Nada abaixo foi medido no sistema rodando. O que os testes com mocks cobrem est�
 
 Nenhuma bloqueia. As cinco decisões de produto da §11 do plano (6, 7, 9, 10 e 12) seguem adotadas. Pendências de
 infraestrutura: nenhuma. `CHANGELOG.md` e `specs/**` ficam para o fechamento da spec.
+
+## Retrabalho
+
+Feito em 2026-12-23 sobre os dois defeitos de `test/report.md`, sem commit. Não mudou contrato, rota nem código de
+erro.
+
+### P2: pessoa escolhida e não adicionada
+
+Causa: a escolha ficava em um `useState` do campo de contas. O schema não a via, o envio passava e o pedido ia sem a
+pessoa.
+
+Correção: a escolha virou o valor `pickedUserId` do formulário. No modo de contas escolhidas, o schema recusa o envio
+enquanto ele estiver preenchido, com `validations.pickPending`, e o foco vai para o seletor. `toFeatureFlagRequest`
+nunca envia esse valor. Um botão novo, "Limpar escolha" (`accounts.clear`), aparece enquanto há escolha pendente. Ele
+é a saída quando "Adicionar" está desabilitado (100 contas) ou quando a pessoa sumiu da listagem. As duas chaves estão
+nos três idiomas.
+
+Efeito colateral aceito: a escolha pendente agora marca o formulário como alterado, então sair da tela pede a
+confirmação de alterações não salvas. Trocar de modo e voltar mantém a escolha visível no seletor. Salvar em outro
+modo a descarta.
+
+### P3: aviso de console do `Select`
+
+Causa: o `Select` do design-system transforma valor vazio em `undefined`, e o Radix passa de não controlado para
+controlado na primeira escolha.
+
+Correção: `value={null}` agora significa "controlado e sem escolha". `undefined`, `""` e valor fora das opções se
+comportam como antes, e nenhum outro consumidor passa `null`. Com isso saiu o remonte do seletor por `key`.
+
+### Medições
+
+| Afirmação | Instrumento |
+|---|---|
+| Recusa com foco no seletor e sem chamar a API; "Limpar escolha" e "Adicionar" tiram a mensagem; o envio seguinte leva a pessoa | `featureFlagsClient.test.tsx` (com o `Select` trocado por um `select` nativo) |
+| Outro modo salva com uma pessoa ainda escolhida | mesmo arquivo |
+| Sem aviso do Radix com `null`, escolha e `null` de novo | `packages/design-system/__tests__/selectControlledEmpty.test.tsx`, com o `Select` real; falha com os dois avisos se `null` voltar a virar `undefined` |
+| Tipos | `pnpm --filter app typecheck` e `pnpm --filter @repo/design-system typecheck`, sem erro |
+| Lint | `pnpm check`: 1556 arquivos, sem erro |
+| Testes | `app`: 227 arquivos, 2023 testes; `design-system`: 24 arquivos, 312; `internationalization`: 74, paridade incluída |
+
+`sloplint --scope component` em `FeatureFlagAccountsField.tsx`: 1 `FAIL` (26a) e 2 `REFLEX` (26b), dispensados pelo
+mesmo motivo de antes (os controles vêm do `Button` e do `Select` do design-system).
+
+Skills: `ponytail` e `humanizer`. As de design não foram carregadas, porque a mudança de tela é um botão `ghost` do
+design-system e uma mensagem no `FormMessage` que já existia. Não há animação no diff.
+
+### A verificar no `/test`
+
+- Com o `Select` real: escolher, clicar em "Salvar" sem "Adicionar" e ver a mensagem e o foco; limpar e ver o
+  marcador de posição de volta; adicionar e salvar.
+- Escolher, mudar para "Desligada", voltar a "contas escolhidas" sem salvar: o nome deve continuar no seletor.
+- Console de `/admin/feature-flags` sem o aviso de controlado e não controlado.
+- Linha do seletor com "Adicionar" e "Limpar escolha" em 1440 px e 390 px, claro e escuro, em es (o rótulo mais
+  longo).
+- Com 100 contas: "Adicionar" desabilitado e "Limpar escolha" liberando o envio.
+- `/impeccable audit` e `critique` em `/admin/feature-flags` e no playground, que ficaram pendentes na passada
+  anterior.
