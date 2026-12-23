@@ -30,6 +30,9 @@ export enum AuditAction {
     SUBSCRIPTION_PLAN_CHANGE = "subscription.plan.change",
     SUBSCRIPTION_CANCELLATION_SCHEDULE = "subscription.cancellation.schedule",
     SUBSCRIPTION_END = "subscription.end",
+    ANNOUNCEMENT_CREATE = "announcement.create",
+    ANNOUNCEMENT_UPDATE = "announcement.update",
+    ANNOUNCEMENT_END = "announcement.end",
 }
 
 /** `sensitive` changes access or data; `info` records an account lifecycle fact. */
@@ -43,6 +46,7 @@ export enum AuditTargetType {
     ACCOUNT = "account",
     SESSION = "session",
     ORGANIZATION = "organization",
+    ANNOUNCEMENT = "announcement",
 }
 
 export type AuditEventDTO = {

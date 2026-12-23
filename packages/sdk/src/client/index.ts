@@ -2,6 +2,7 @@
 
 import { UserRoleLevel } from "@repo/auth/types";
 import AccountActions from "../actions/account/action";
+import AnnouncementActions from "../actions/announcement/action";
 import ApplicationActions from "../actions/application/application";
 import AuditActions from "../actions/audit/action";
 import AuthActions from "../actions/auth/action";
@@ -22,6 +23,7 @@ export class Client extends BaseClient {
     entity!: EntityActions;
     file!: FileActions;
     account!: AccountActions;
+    announcement!: AnnouncementActions;
     audit!: AuditActions;
     payments!: PaymentsActions;
     contact!: ContactActions;
@@ -32,6 +34,7 @@ export class Client extends BaseClient {
     constructor(config: Config) {
         super(config);
         this.account = new AccountActions(this);
+        this.announcement = new AnnouncementActions(this);
         this.application = new ApplicationActions(this);
         this.authApi = new AuthActions(this);
         this.user = new UserActions(this);
