@@ -73,6 +73,10 @@ describe("answers", () => {
         ["is reserved", { name: "id", type: "text" }],
         ["is reserved", { name: "createdAt", type: "date" }],
         ["is reserved", { name: "organizationId", type: "text" }],
+        ["is reserved", { name: "root", type: "text" }],
+        ["is reserved", { name: "actions", type: "text" }],
+        ["is reserved", { name: "constructor", type: "text" }],
+        ["is reserved", { name: "toString", type: "text" }],
     ])("refuses a field: %s", (message, field) => {
         expect(problemsOf(answers({ fields: [TITLE, field] }))).toContain(
             message

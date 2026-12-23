@@ -22,6 +22,7 @@ describe("names already in use", () => {
         ["file", "files"],
         ["price", "pricing"],
         ["organization", "organizations"],
+        ["purchaseRefund", "purchaseRefunds"],
     ])("refuses %s / %s", (singular, plural) => {
         expect(findNameConflicts(root, resource(singular, plural))).not.toEqual(
             []
