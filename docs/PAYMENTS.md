@@ -622,10 +622,10 @@ validação, plano exigido, saldo, teto do plano; quem bate no teto com saldo te
 
 | Situação | Débito |
 |---|---|
-| Provedor recusa, passa de 60 s ou encerra sem texto | devolvido |
+| Provedor recusa, passa de 60 s, bloqueia a resposta ou encerra sem texto | devolvido |
 | A pessoa para antes do primeiro texto | devolvido |
 | A pessoa para depois do primeiro texto | mantido |
-| O provedor cai ou estoura o prazo depois do primeiro texto | mantido, com aviso de resposta interrompida |
+| O provedor cai, estoura o prazo ou bloqueia o resto da resposta (`content_filter`) depois do primeiro texto | mantido, com aviso de resposta interrompida |
 | Resposta cortada pelo teto de saída | mantido, com aviso de resposta cortada |
 
 Na Vercel, parar antes do primeiro texto só devolve o crédito quando a desconexão chega à função

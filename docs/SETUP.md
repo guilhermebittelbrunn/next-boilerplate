@@ -172,8 +172,8 @@ provedor precisa preencher `AI_BASE_URL`, senão ela é enviada ao AI Gateway. S
 não é recomendada para produção.
 
 **Limites.** Cada pedido aceita 4.000 caracteres de entrada, 2.048 tokens de saída e 60 segundos. O teto diário é
-por conta e conta também a tentativa que teve o crédito devolvido ou foi recusada por falta de saldo. Ele não impede
-cadastro em massa: o limite do projeto é o orçamento no painel do provedor.
+por conta e conta também a tentativa que teve o crédito devolvido. A recusa por falta de saldo não conta. O teto não
+impede cadastro em massa: o limite do projeto é o orçamento no painel do provedor.
 
 **Quem vê o exemplo.** O `playground` aparece para toda conta comum, em todo ambiente. Um fork que liga a IA e mantém
 a página deixa qualquer conta gerar, dentro do teto e dos créditos.
