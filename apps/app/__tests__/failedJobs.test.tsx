@@ -1,13 +1,7 @@
 import { globalTranslations } from "@repo/internationalization/translations/global";
 import { JobErrorCode, JobType } from "@repo/sdk/src/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-    cleanup,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { listMock, retryMock, listHookMock, errorAlertMock } = vi.hoisted(
@@ -77,7 +71,6 @@ const RETRY_NAME = /boas-vindas/;
 const retryButton = () => screen.getByRole("button", { name: RETRY_NAME });
 
 beforeEach(() => {
-    cleanup();
     vi.resetAllMocks();
 });
 
