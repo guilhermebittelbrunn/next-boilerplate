@@ -41,6 +41,9 @@ export const AUDIT_ACTION_LEVEL: Record<AuditAction, AuditLevel> = {
     [AuditAction.SUBSCRIPTION_PLAN_CHANGE]: AuditLevel.INFO,
     [AuditAction.SUBSCRIPTION_CANCELLATION_SCHEDULE]: AuditLevel.INFO,
     [AuditAction.SUBSCRIPTION_END]: AuditLevel.INFO,
+    [AuditAction.ANNOUNCEMENT_CREATE]: AuditLevel.SENSITIVE,
+    [AuditAction.ANNOUNCEMENT_UPDATE]: AuditLevel.SENSITIVE,
+    [AuditAction.ANNOUNCEMENT_END]: AuditLevel.SENSITIVE,
 };
 
 export function auditLevelOf(action: AuditAction): AuditLevel {
