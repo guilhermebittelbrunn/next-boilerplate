@@ -116,6 +116,18 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         );
     }
 
+    searchInOrganization(
+        organizationId: string,
+        words: readonly string[],
+        page: PageRequest
+    ): Promise<RepositoryPage<EntityDTO>> {
+        return this.paginateSearch(
+            this.activeInOrganization(organizationId),
+            words,
+            page
+        );
+    }
+
     async summaryByOrganization(
         organizationId: string
     ): Promise<EntitySummaryDTO> {
