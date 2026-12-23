@@ -2,28 +2,79 @@
 
 Branch `feat/security-alert-emails`. Critérios em `criterios-aceite.md`.
 
-**Resultado:** um defeito de layout no template. O corte de MVP da spec foi entregue por inteiro, e o resto passou em
-execução. Placar dos critérios: 17 ✅, 1 ❌, 1 🔒.
+**Resultado (segunda passagem):** passou. O defeito de layout da primeira passagem está corrigido e medido em navegador.
+Placar dos critérios: 18 ✅, 0 ❌, 1 🔒.
 
-## Defeito
+## Defeito corrigido
 
-**O título do aviso estoura a tela do celular quando a conta não tem nome de exibição.**
+Na primeira passagem o título estourava a tela quando a conta não tinha nome de exibição. A causa era
+`overflow-wrap: break-word`, que não reduz a largura mínima em um layout de tabelas. O template passou a usar
+`[word-break:break-word]`.
 
-- Onde: `packages/email/templates/security-alert.tsx:84`, o título com `break-words`.
-- Reprodução: cadastrar por `POST /auth/sign-up` (que não grava nome), confirmar o e-mail, trocar a senha e abrir o HTML
-  capturado em 375 px. Com `maria.oliveira.qa@example.com`, `scrollWidth` mede 450. Com 26 caracteres, 417. Com um
-  endereço de 137 caracteres, 1917, e o desktop também estoura.
-- Causa: `overflow-wrap: break-word` não reduz a largura mínima do conteúdo, e o layout do e-mail é feito de tabelas,
-  que crescem junto. Endereços com hífen quebram no hífen e escapam.
-- Correção sugerida, medida sobre o HTML renderizado: trocar por `word-break: break-word`
-  (`[word-break:break-word]`). Os endereços de 26 e 137 caracteres passaram a medir 375. Não foi testada em cliente de
-  e-mail real.
-- Alcance: o e-mail de código de confirmação, anterior a esta entrega, também mede 450 px com o mesmo endereço. Os
-  títulos de `welcome` e `email-change-notice` não têm nenhuma classe de quebra (lido, não medido).
+`scrollWidth` medido, igual em pt-br, en e es. "Antes" é o template de `c226654a`, renderizado agora com os mesmos dados.
 
-O handoff dizia que o endereço longo estava tratado pelo `overflow-wrap`. A medição derruba isso.
+| Nome no título | Antes, 375 px | Depois, 375 px | Antes, 1280 px | Depois, 1280 px |
+|---|---|---|---|---|
+| endereço de 26 caracteres | 417 | 375 | 1280 | 1280 |
+| endereço de 29 caracteres | 450 | 375 | 1280 | 1280 |
+| endereço de 137 caracteres | 1664 | 375 | 1664 | 1280 |
 
-## Verificar no `/test`: vereditos
+O número de 137 caracteres difere dos 1917 da primeira passagem porque a largura depende das letras do endereço, e
+desta vez usei outro.
+
+## Verificar no `/test`: vereditos desta passagem
+
+| # | Item | Veredito | Medido |
+|---|---|---|---|
+| 1 | `scrollWidth` igual à janela com endereços longos | confirmado | tabela acima; o cartão fica em 359 px na janela de 375 e em 600 px na de 1280 |
+| 2a | Nome longo com palavra de 20 letras quebra entre palavras | confirmado | 74 caracteres, nenhuma palavra partida nas duas larguras; título com 160 px em 375 e 96 px em 1280, iguais ao template anterior |
+| 2b | Nome curto em 1280 px mantém o cartão | confirmado | 600 px antes e depois (tabela interna de 568 px), título em uma linha |
+| 3 | Suíte de `@repo/email` com o teste novo | confirmado | 312 testes; com o template anterior o teste novo falha e os outros 311 passam |
+| 4 | Gmail e Outlook reais | 🔒 não verificável | sem caixa real |
+
+Em 375 px o endereço que não cabe na linha quebra no meio (`...qa@exam` / `ple.com`) e "Olá," fica sozinho na primeira
+linha. É o comportamento esperado da regra e não conta como defeito. Com 137 caracteres o título ocupa 256 px de altura.
+
+Para o caso real, chamei o `sendEmail` do pacote com um servidor local no lugar da Resend e medi o HTML recebido:
+375 de 375 e 1280 de 1280, com o endereço de 29 caracteres. Não repeti a troca de senha pela API, porque o caminho da
+rota até o `sendEmail` não mudou e a primeira passagem já o mediu.
+
+## Testes desta passagem
+
+| Comando | Resultado |
+|---|---|
+| `pnpm --filter @repo/email test` | 8 arquivos, 312 testes |
+| `pnpm --filter api test` | 188 arquivos, 2886 testes |
+| `pnpm --filter @repo/internationalization test` | 8 arquivos, 74 testes, paridade incluída |
+| `typecheck` de `@repo/email` e `api` | exit 0 |
+| `pnpm check` | exit 0, 1527 arquivos |
+| `pnpm test` (root, sem `--force`) | **exit 1**, só em `api#test:emulator` (13 de 15 tarefas concluídas) |
+| `pnpm turbo run test` | 14 de 14 tarefas (13 do cache); `app` 222 arquivos, 2004 testes; `web` 55, 502 |
+| suíte de emulador da `api`, config temporária nas portas 8291 e 9293 | 20 arquivos, 414 testes |
+
+O `pnpm test` do root falha por ambiente: o emulador de outro processo segue na 8080 sem o de Storage na 9199. A mesma
+suíte passou em portas próprias, e apaguei a config temporária.
+
+Não criei teste nesta passagem. O do retrabalho cobre o estilo no título, e largura só se mede em navegador.
+
+## Testes criados na primeira passagem
+
+Três casos em `apps/api/__tests__/newDeviceAlert.test.ts`:
+
+- conta sem perfil não recebe aviso;
+- sessão do mesmo par verificada depois desta não a torna conhecida;
+- sessão do mesmo par verificada antes torna.
+
+Contra o `new-device-alert.ts` anterior à correção da revisão, os dois primeiros falham. O arquivo foi restaurado.
+
+**Custo:** os três são unitários, o que basta para a regra. Não criei teste de emulador: o claim já tinha o dele. As
+rotas tocadas já tinham caso de sucesso e de recusa, e o template já tinha cobertura de variações e idiomas. Não criei
+teste para o defeito de largura, porque largura só se mede em navegador.
+
+## Primeira passagem: vereditos preservados
+
+Medidos na primeira passagem. De lá para cá o diff de código (`git diff c226654a..HEAD`) muda uma classe em
+`security-alert.tsx` e acrescenta um teste em `templates.test.tsx`; nada em `apps/api` mudou, então não os repeti.
 
 | # | Item | Veredito | Medido |
 |---|---|---|---|
@@ -42,37 +93,9 @@ O handoff dizia que o endereço longo estava tratado pelo `overflow-wrap`. A med
 | 12 | `test:emulator` completo | confirmado | 20 arquivos, 414 testes, em portas próprias |
 
 Dos itens do handoff, os dez têm correspondência na tabela. "Frase sem lacuna e `overflow-wrap` no HTML" foi derrubado
-na parte do `overflow-wrap` (ver Defeito).
+na parte do `overflow-wrap`, corrigida depois (ver Defeito corrigido).
 
-## Testes
-
-| Comando | Resultado |
-|---|---|
-| `pnpm --filter api test` | 188 arquivos, 2886 testes |
-| `pnpm --filter @repo/email test` | 8 arquivos, 311 testes |
-| `pnpm --filter @repo/internationalization test` | 8 arquivos, 74 testes |
-| `typecheck` de `api`, `@repo/email` e `@repo/internationalization` | exit 0 |
-| `pnpm check` | exit 0, 1527 arquivos |
-| `pnpm turbo run test` | 14 de 14 tarefas (13 do cache); `app` 222 arquivos, 2004 testes; `web` 55, 502 |
-| `pnpm test` (root) | **exit 1**, só em `api#test:emulator` |
-| suíte de emulador da `api`, config temporária nas portas 8291 e 9293 | 20 arquivos, 414 testes |
-
-O `pnpm test` do root falhou por ambiente: um emulador de outro processo ocupa a 8080 sem o de Storage na 9199, e o
-script recusa meio conjunto. A mesma suíte passou nas portas próprias, e a config temporária foi apagada.
-
-Testes criados, em `apps/api/__tests__/newDeviceAlert.test.ts` (3 casos):
-
-- conta sem perfil não recebe aviso;
-- sessão do mesmo par verificada depois desta não a torna conhecida;
-- sessão do mesmo par verificada antes torna.
-
-Contra o `new-device-alert.ts` anterior à correção da revisão, os dois primeiros falham. O arquivo foi restaurado.
-
-**Custo:** os três são unitários, o que basta para a regra. Não criei teste de emulador: o claim já tinha o dele. As
-rotas tocadas já tinham caso de sucesso e de recusa, e o template já tinha cobertura de variações e idiomas. Não criei
-teste para o defeito de largura, porque largura só se mede em navegador.
-
-### Lacunas herdadas
+## Lacunas
 
 | Lacuna | Situação |
 |---|---|
@@ -83,16 +106,18 @@ teste para o defeito de largura, porque largura só se mede em navegador.
 | Par paralelo de vínculo como duas requisições | fechada em execução |
 | `test:emulator` completo | fechada |
 | Achados fora do escopo (§22 do plano) | fora de escopo |
+| Largura do título | fechada em navegador; o unitário só prova que o estilo está no parágrafo |
 
-### Não medido
+## Não medido
 
 - Chamada sem autenticação às rotas tocadas. Os guards não mudaram neste diff.
 - `NEXT_PUBLIC_PRODUCT_MODE=simple`. Rodei em `subscription`; o envio não lê o modo.
 - Falha de revogação de sessões e conta desativada em execução: só por teste com mock.
 - GitHub e Microsoft como métodos reais: só pelo render.
-- Cliente de e-mail real (Gmail, Outlook) e caixa de entrada.
+- 🔒 Cliente de e-mail real (Gmail, Outlook) e caixa de entrada. `word-break: break-word` é um valor obsoleto, e o
+  suporte nesses clientes continua sem medição.
 
-## Evidências e2e
+## Primeira passagem: evidências e2e
 
 - 48 e-mails capturados na rodada principal, contando os de confirmação e o link de redefinição. Nenhum aviso de
   segurança trazia token ou `oobCode`. Remetente fictício.
@@ -118,6 +143,18 @@ Sugestões, sem bloquear:
   novo manda o admin para lá, onde ele não vê nem encerra sessões.
 
 ## Ambiente
+
+### Segunda passagem
+
+Não subi app nem emulador para a medição: o HTML renderizado foi aberto por `file://` em uma sessão própria do
+`agent-browser`, fechada no fim. O servidor de captura na 3394 e os emuladores da suíte (8291, 9292, 9293, 4491, 4492)
+encerraram sozinhos, e as portas estão livres. O emulador alheio na 8080 não foi tocado. Nenhum `.env` no worktree. O
+template anterior foi renderizado a partir de um arquivo temporário, já apagado.
+
+Prints em `test/e2e/` (ignorados pelo git) e 6 enviados ao board: 375 px com 29 e 137 caracteres e 1280 px com 29, em
+tema claro e escuro. Os pares saíram idênticos byte a byte, porque o template tem tema claro fixo.
+
+### Primeira passagem
 
 Subi, em portas próprias: emuladores de Auth (9291), Firestore (8291) e Storage (9293), com hub e auxiliares em 4491,
 4492 e 9292; `apps/api` em 3392; `apps/app` em 3391; preview de e-mail em 3393; um servidor local no lugar da Resend em

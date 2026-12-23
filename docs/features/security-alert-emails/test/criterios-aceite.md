@@ -70,10 +70,11 @@ Legenda: ✅ passou, ❌ falhou, 🔒 não verificável sem infra externa. O mei
   O admin que lê a conta de outra pessoa não gera aviso para ela, e a escrita personificada responde
   `AUTH_REQUEST_IMPERSONATION_READ_ONLY`. O admin continua recebendo os avisos da própria conta. Meio: execução.
 
-- ❌ **O e-mail cabe na tela do celular**
-  A 375 px nada deveria rolar na horizontal. Com nome de exibição, todas as variações medem 375 px. Sem nome de
-  exibição, que é o caso de quem se cadastra com senha, o título usa o endereço, e
-  `maria.oliveira.qa@example.com` leva a página a 450 px. Meio: execução e `agent-browser`.
+- ✅ **O e-mail cabe na tela do celular**
+  A 375 px nada rola na horizontal, com nome de exibição ou sem ele. Na primeira passagem este item falhou:
+  `maria.oliveira.qa@example.com` no lugar do nome levava a página a 450 px. Com o título corrigido, endereços de 26, 29 e
+  137 caracteres medem 375 de `scrollWidth` em 375 de janela, em pt-br, en e es. Meio: `agent-browser` sobre o HTML
+  renderizado e sobre o HTML que o `sendEmail` entregou a um servidor local.
 
 - ✅ **O e-mail tem aparência igual nos temas claro e escuro**
   O template tem tema claro fixo. As capturas com o navegador em modo escuro saíram iguais às do modo claro, byte a
@@ -109,5 +110,5 @@ Preparação: emuladores (JDK 21), `apps/api` com `RESEND_FROM`, um `RESEND_TOKE
     `[email] failed template=security-alert` no log, sem endereço.
 18. Reinicie a `api` sem `RESEND_*` e repita os passos 3 e 6. Esperado: nenhum envio e nenhum log de e-mail.
 19. Como admin personificando outra conta, navegue pelas telas. Esperado: nenhum aviso ao titular.
-20. Com uma conta sem nome de exibição, abra o e-mail capturado em 375 px. Hoje a página rola na horizontal (critério
-    reprovado acima).
+20. Com uma conta sem nome de exibição, abra o e-mail capturado em 375 px e em 1280 px. Esperado: nenhuma rolagem
+    horizontal, o endereço quebrando dentro do título quando não couber e o cartão com a largura dos demais e-mails.
