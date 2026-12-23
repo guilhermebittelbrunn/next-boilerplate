@@ -589,8 +589,8 @@ seção "Cookies que usamos" nos 3 idiomas, com os dez nomes abaixo; o teste
 que o fork acrescenta é o que ele mesmo gravar.
 
 Recontado no código em 2026-12-02: a contagem de 2026-09-16 dizia "sete", e o `x-timezone` não constava
-nem aqui nem na política. Em 2026-12-23 entrou o `bp:dismissed-announcements`. São **dez gravados pelo próprio repositório**, mais dois
-do Google:
+nem aqui nem na política. Em 2026-12-23 entrou o `bp:dismissed-announcements`. São **dez gravados pelo
+próprio repositório**, mais dois do Google:
 
 | cookie | onde | categoria |
 |--------|------|-----------|
