@@ -43,7 +43,9 @@ vi.mock("@repo/design-system/components/ui/select", () => ({
         label,
         onValueChange,
         options,
+        value,
     }: {
+        value?: string | null;
         label?: string;
         onValueChange?: (next: string) => void;
         options: { value: string; label: string }[];
@@ -52,8 +54,8 @@ vi.mock("@repo/design-system/components/ui/select", () => ({
             <button type="button">{label}</button>
             <select
                 data-testid="picker"
-                defaultValue=""
                 onChange={(event) => onValueChange?.(event.target.value)}
+                value={value ?? ""}
             >
                 <option value="">-</option>
                 {options.map((option) => (
@@ -161,6 +163,55 @@ describe("FeatureFlagsClient", () => {
             organizationIds: ["org_a"],
             addUserIds: ["profile_b"],
         });
+    });
+
+    it("refuses to save while a chosen person has not been added", async () => {
+        show([flag()]);
+        const choose = () =>
+            fireEvent.change(screen.getByTestId("picker"), {
+                target: { value: "profile_b" },
+            });
+        const pending = () => screen.queryByText(copy.validations.pickPending);
+
+        choose();
+        screen.getByRole("button", { name: copy.actions.save }).focus();
+        save();
+        await waitFor(() => expect(pending()).toBeTruthy());
+        expect(document.activeElement?.textContent).toBe(copy.accounts.label);
+        expect(mutateMock).not.toHaveBeenCalled();
+
+        fireEvent.click(
+            screen.getByRole("button", { name: copy.accounts.clear })
+        );
+        expect(pending()).toBeNull();
+        expect(document.activeElement?.textContent).toBe(copy.accounts.label);
+
+        choose();
+        save();
+        await waitFor(() => expect(pending()).toBeTruthy());
+        fireEvent.click(
+            screen.getByRole("button", { name: copy.accounts.add })
+        );
+        expect(pending()).toBeNull();
+        save();
+
+        await waitFor(() => expect(mutateMock).toHaveBeenCalled());
+        expect(mutateMock.mock.calls[0]?.[0]).toMatchObject({
+            addUserIds: ["profile_b"],
+        });
+    });
+
+    it("saves another mode with a person still chosen", async () => {
+        show([flag()]);
+
+        fireEvent.change(screen.getByTestId("picker"), {
+            target: { value: "profile_b" },
+        });
+        fireEvent.click(screen.getByRole("radio", { name: copy.mode.off }));
+        save();
+
+        await waitFor(() => expect(mutateMock).toHaveBeenCalled());
+        expect(mutateMock.mock.calls[0]?.[0]).toEqual({ mode: "off" });
     });
 
     it("moves focus to the next row, then to the picker, and blocks an empty list", async () => {

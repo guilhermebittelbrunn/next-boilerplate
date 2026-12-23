@@ -15,6 +15,7 @@ const parse = (mode: string, saved: number, added = 0) =>
         mode,
         organizations: accounts(saved),
         addedUsers: accounts(added),
+        pickedUserId: "",
     }).success;
 
 describe("feature flag form schema", () => {

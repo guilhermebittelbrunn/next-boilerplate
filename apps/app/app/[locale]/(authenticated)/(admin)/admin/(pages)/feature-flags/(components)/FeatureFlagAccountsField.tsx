@@ -10,7 +10,7 @@ import {
 import { Select } from "@repo/design-system/components/ui/select";
 import { getDictionary } from "@repo/internationalization/client";
 import { FEATURE_FLAG_ACCOUNTS_MAX, UserType } from "@repo/sdk/src/types";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { useListUsers } from "@/shared/hooks/useListUsers";
 import { isOrganizationMembersEnabled } from "@/shared/lib/organizationMembersEnabled";
@@ -26,9 +26,8 @@ export function FeatureFlagAccountsField() {
         useFormContext<FeatureFlagFormValues>();
     const organizations = useWatch({ control, name: "organizations" });
     const addedUsers = useWatch({ control, name: "addedUsers" });
+    const pickedUserId = useWatch({ control, name: "pickedUserId" });
     const { data: users, isError } = useListUsers({ type: UserType.COMMON });
-    const [pickedId, setPickedId] = useState("");
-    const [pickerVersion, setPickerVersion] = useState(0);
     const pickerRef = useRef<HTMLDivElement>(null);
     const listRef = useRef<HTMLUListElement>(null);
     const focusTarget = useRef<FocusTarget>(null);
@@ -63,22 +62,31 @@ export function FeatureFlagAccountsField() {
             value: user.id,
             label: user.email ?? user.displayName ?? user.id,
         }));
-    const picked = options.find(({ value }) => value === pickedId);
+    const picked = options.find(({ value }) => value === pickedUserId);
+
+    const pick = (id: string) => {
+        // The picker reports an empty value while its options are not mounted yet.
+        if (options.some(({ value }) => value === id)) {
+            setValue("pickedUserId", id, { shouldDirty: true });
+        }
+    };
+
+    const clearPick = () => {
+        focusTarget.current = "picker";
+        setValue("pickedUserId", "", { shouldDirty: true });
+        clearErrors("organizations");
+    };
 
     const add = () => {
         if (!picked) {
             return;
         }
-        focusTarget.current = "picker";
         setValue(
             "addedUsers",
             [...addedUsers, { id: picked.value, label: picked.label }],
             { shouldDirty: true }
         );
-        clearErrors("organizations");
-        setPickedId("");
-        // An empty value leaves the picker uncontrolled, still showing the last choice.
-        setPickerVersion((version) => version + 1);
+        clearPick();
     };
 
     const remove = (index: number) => {
@@ -112,13 +120,12 @@ export function FeatureFlagAccountsField() {
                             >
                                 <FormControl>
                                     <Select
-                                        key={pickerVersion}
                                         label={accountsCopy.label}
-                                        onValueChange={setPickedId}
+                                        onValueChange={pick}
                                         options={options}
                                         placeholder={accountsCopy.placeholder}
                                         triggerClassName="w-full"
-                                        value={pickedId}
+                                        value={picked?.value ?? null}
                                     />
                                 </FormControl>
                             </div>
@@ -133,6 +140,15 @@ export function FeatureFlagAccountsField() {
                             >
                                 {accountsCopy.add}
                             </Button>
+                            {pickedUserId ? (
+                                <Button
+                                    onClick={clearPick}
+                                    type="button"
+                                    variant="ghost"
+                                >
+                                    {accountsCopy.clear}
+                                </Button>
+                            ) : null}
                         </div>
                         <FormMessage />
                     </FormItem>

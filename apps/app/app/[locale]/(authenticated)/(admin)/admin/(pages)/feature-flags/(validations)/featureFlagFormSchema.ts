@@ -21,6 +21,8 @@ export function buildFeatureFlagFormSchema(dictionary: Dictionary) {
             organizations: z.array(accountSchema),
             /** People picked now, by profile id; the API turns them into accounts. */
             addedUsers: z.array(accountSchema),
+            /** Chosen in the picker but not added: never sent, and refuses the save. */
+            pickedUserId: z.string(),
         })
         .superRefine((values, ctx) => {
             if (values.mode !== "selected") {
@@ -29,6 +31,7 @@ export function buildFeatureFlagFormSchema(dictionary: Dictionary) {
             const total =
                 values.organizations.length + values.addedUsers.length;
             const message =
+                (values.pickedUserId && messages.pickPending) ||
                 (total === 0 && messages.accountsRequired) ||
                 (total > FEATURE_FLAG_ACCOUNTS_MAX &&
                     messages.accountsMax.replace(
@@ -60,6 +63,7 @@ export function toFeatureFlagFormValues(
             label: ownerLabel ?? archivedLabel.replace("{id}", id),
         })),
         addedUsers: [],
+        pickedUserId: "",
     };
 }
 
