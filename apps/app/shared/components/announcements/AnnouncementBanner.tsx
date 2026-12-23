@@ -17,11 +17,12 @@ import {
 import { parseLinkTarget } from "@repo/shared/utils/helpers/linkTarget";
 import { InfoIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ActiveAnnouncement } from "@/lib/server/activeAnnouncement";
 import {
     appendDismissedAnnouncement,
     DISMISSED_ANNOUNCEMENTS_COOKIE,
+    parseDismissedAnnouncements,
 } from "@/shared/lib/dismissedAnnouncements";
 import { withLocalePath } from "@/shared/lib/localePath";
 import { useGuardedLinkNavigate } from "@/shared/providers/UnsavedChangesProvider";
@@ -32,6 +33,10 @@ const MAX_TIMER_MS = 2_147_483_647;
 const QUERY_OR_HASH = /[?#]/;
 const LINK_CLASS =
     "pressable rounded-sm font-medium text-primary underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40";
+
+const subscribeToNothing = () => () => {
+    // Cookies emit no change event, so there is nothing to unsubscribe from.
+};
 
 function AnnouncementLink({ url }: { url: string }) {
     const { dictionary, locale } = getDictionary();
@@ -92,6 +97,15 @@ export function AnnouncementBanner({
     const [status, setStatus] = useState<"open" | "closed" | "expired">("open");
     const confirmationRef = useRef<HTMLParagraphElement>(null);
     const { expiresInMs } = announcement;
+    // The router can remount a cached layout whose props predate the close.
+    const dismissed = useSyncExternalStore(
+        subscribeToNothing,
+        () =>
+            parseDismissedAnnouncements(
+                getCookie(DISMISSED_ANNOUNCEMENTS_COOKIE)
+            ).includes(announcement.dismissKey),
+        () => false
+    );
 
     useEffect(() => {
         if (expiresInMs > MAX_TIMER_MS) {
@@ -124,6 +138,10 @@ export function AnnouncementBanner({
                 {copy.closed}
             </p>
         );
+    }
+
+    if (dismissed) {
+        return null;
     }
 
     const close = () => {

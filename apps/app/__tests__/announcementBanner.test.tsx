@@ -1,4 +1,6 @@
+import { removeCookie, setCookie } from "@repo/shared/utils/helpers/cookies";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActiveAnnouncement } from "@/lib/server/activeAnnouncement";
 import { AnnouncementBanner } from "@/shared/components/announcements/AnnouncementBanner";
@@ -48,6 +50,7 @@ beforeEach(() => {
 
 afterEach(() => {
     vi.useRealTimers();
+    removeCookie(DISMISSED_ANNOUNCEMENTS_COOKIE);
 });
 
 describe("AnnouncementBanner", () => {
@@ -70,6 +73,38 @@ describe("AnnouncementBanner", () => {
             `${DISMISSED_ANNOUNCEMENTS_COOKIE}=0123456789abcdef`
         );
         expect(document.activeElement?.textContent).toBe("Announcement closed");
+        expect(screen.queryByRole("region")).toBeNull();
+    });
+
+    it("stays closed when it mounts again with the same props", () => {
+        setCookie(
+            DISMISSED_ANNOUNCEMENTS_COOKIE,
+            announcement().dismissKey,
+            60
+        );
+
+        show();
+
+        expect(screen.queryByRole("region")).toBeNull();
+        expect(screen.queryByText("Announcement closed")).toBeNull();
+    });
+
+    it("hydrates the server markup before honouring the cookie", () => {
+        const banner = <AnnouncementBanner announcement={announcement()} />;
+        const container = document.body.appendChild(
+            document.createElement("div")
+        );
+        container.innerHTML = renderToString(banner);
+        setCookie(
+            DISMISSED_ANNOUNCEMENTS_COOKIE,
+            announcement().dismissKey,
+            60
+        );
+        const onRecoverableError = vi.fn();
+
+        render(banner, { container, hydrate: true, onRecoverableError });
+
+        expect(onRecoverableError).not.toHaveBeenCalled();
         expect(screen.queryByRole("region")).toBeNull();
     });
 
