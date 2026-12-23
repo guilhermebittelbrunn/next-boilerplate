@@ -21,8 +21,16 @@ export const RESERVED_RESOURCE_NAMES = [
     "truncated",
 ];
 
+/**
+ * A field named after an inherited object member does not type-check in the generated
+ * code. React Hook Form drops an error on `root` before submitting, and `actions` is the
+ * key of the row menu column.
+ */
 export const RESERVED_FIELD_NAMES = [
     ...JS_RESERVED_WORDS,
+    ...Object.getOwnPropertyNames(Object.prototype),
+    "root",
+    "actions",
     "id",
     "organizationId",
     "userId",

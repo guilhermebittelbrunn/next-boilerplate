@@ -21,7 +21,7 @@ const ERASURE = "apps/api/(shared)/lib/account-erasure.ts";
 const ACCOUNT_PAGE =
     "packages/internationalization/translations/apps/app/pages/common/account.ts";
 
-const COLLECTION = /super\(\s*db,\s*"(\w+)"/g;
+const COLLECTION = /(?:super\(\s*db,\s*|_(?:TABLE|COLLECTION) = )"(\w+)"/g;
 const STRING_LITERAL = /"([^"\n]+)"/g;
 const ERASURE_STEPS = /type ErasureStepName =([^;]+);/;
 
