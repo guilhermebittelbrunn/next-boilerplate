@@ -14,6 +14,7 @@ export const AUDIT_ACTION_LEVEL: Record<AuditAction, AuditLevel> = {
     [AuditAction.USER_UPDATE]: AuditLevel.SENSITIVE,
     [AuditAction.USER_DELETE]: AuditLevel.SENSITIVE,
     [AuditAction.USER_CREATE]: AuditLevel.SENSITIVE,
+    [AuditAction.JOB_RETRY]: AuditLevel.SENSITIVE,
     [AuditAction.ACCOUNT_SESSIONS_REVOKE]: AuditLevel.SENSITIVE,
     [AuditAction.ACCOUNT_SESSION_REVOKE]: AuditLevel.SENSITIVE,
     [AuditAction.ACCOUNT_SESSIONS_REVOKE_OTHERS]: AuditLevel.SENSITIVE,
