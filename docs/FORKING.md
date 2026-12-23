@@ -508,6 +508,9 @@ Sem e-mail, quem esquece a senha perde a conta: o pedido de redefinição respon
 3. `NEXT_PUBLIC_APP_URL` na `api`, apontando para o painel: é a base dos links de redefinição de senha e de
    verificação de e-mail.
 
+Com a Resend configurada, os avisos de segurança da conta (senha, métodos de login, segundo fator e acesso de
+navegador novo) ficam ligados. Não há variável própria para eles.
+
 Quando `RESEND_FROM` é só o endereço (`hi@example.com`) e `NEXT_PUBLIC_APP_NAME` está definido, o envio sai
 como `Nome <hi@example.com>`. Se `RESEND_FROM` já traz um nome (`Outro <hi@example.com>`), ele é usado como
 está. Sem nome configurado, sai o endereço puro.
