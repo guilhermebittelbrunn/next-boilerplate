@@ -5,7 +5,7 @@ task: -
 spec: server-side-list-search
 branch: feat/server-side-list-search
 epic: -
-updated: 2026-12-23 20:25
+updated: 2026-12-23 20:45
 ---
 
 # Pipeline: Busca que enxerga a listagem inteira
@@ -13,7 +13,7 @@ updated: 2026-12-23 20:25
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 20:25 | analyze/plan.md | Prefixos normalizados em `searchTerms`, consulta por `array-contains` com conferência em memória e teto de 300 leituras, busca controlada no `Table`, índice novo e backfill |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-23 20:45 | develop/handoff.md | Busca de `entity` no servidor, `Table` controlado, backfill e docs; gates verdes, nada renderizado em navegador |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
