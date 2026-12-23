@@ -1,7 +1,7 @@
 ---
 id: background-job-queue
 title: Tarefas em segundo plano com nova tentativa
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: dx
@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [firestore.indexes.json, apps/api/vercel.json]
-feature: "-"
+feature: background-job-queue
 updated: 2026-12-23
 ---
 
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** trabalhos importantes ficam registrados, são repetidos se falharem e podem ser vistos pelo admin.
 > - **Por quê:** hoje um e-mail que falha depois da resposta se perde, e só o log sabe.
-> - **Status:** `proposed` · valor médio · esforço M · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 

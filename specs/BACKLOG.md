@@ -44,7 +44,9 @@ dela é uma branch a partir de `main`, depois do merge. O motivo de cada posiç�
 
 ## Em andamento
 
-Nenhuma.
+- [`background-job-queue`](features/background-job-queue.md): e-mails importantes ficam registrados, são repetidos se
+  falharem, e o admin vê os que esgotaram as tentativas. Valor médio, esforço M. Plano em
+  [`plan.md`](../docs/features/background-job-queue/analyze/plan.md); próximo passo: `/develop`.
 
 ## Adiadas
 
