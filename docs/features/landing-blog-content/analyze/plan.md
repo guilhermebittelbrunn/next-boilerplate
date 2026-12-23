@@ -1,6 +1,6 @@
 # Plano: blog da landing em MDX, com SEO pronto
 
-Spec de origem: `specs/features/landing-blog-content.md`, aprovada. O corte de MVP e as recomendações dela valem
+Spec de origem: [`spec.md`](../spec.md), aprovada. O corte de MVP e as recomendações dela valem
 como decisão. Plano feito dentro de um ciclo, sem ninguém para responder: as ambiguidades estão decididas na §12.
 
 As âncoras foram conferidas neste checkout em 2026-12-23. "Provado" quer dizer medido num protótipo montado numa
