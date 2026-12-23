@@ -1,7 +1,7 @@
 ---
 id: security-alert-emails
 title: Avisos de segurança da conta por e-mail
-status: proposed
+status: in-progress
 value: médio
 effort: P
 audience: confianca
@@ -9,7 +9,7 @@ area: [apps/api, packages/email, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [apps/api/(shared)/lib/session-tracker.ts]
-feature: "-"
+feature: security-alert-emails
 updated: 2026-12-23
 ---
 
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** a pessoa recebe um e-mail quando algo sensível muda na conta ou quando há acesso de dispositivo novo.
 > - **Por quê:** quem tem a conta invadida precisa saber por um canal que o invasor talvez não controle.
-> - **Status:** `proposed` · valor médio · esforço P · confianca
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço P · confianca
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
