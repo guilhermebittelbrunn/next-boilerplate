@@ -1,7 +1,7 @@
 import type { MDXComponents } from "mdx/types";
 import NextImage, { type ImageProps } from "next/image";
-import Link from "next/link";
 import type { ComponentProps } from "react";
+import { ZoneLink } from "@/shared/components/ZoneLink";
 import { externalLinkProps } from "@/shared/lib/externalLink";
 
 const COLUMN_SIZES = "(min-width: 42rem) 40rem, 100vw";
@@ -10,7 +10,7 @@ const components: MDXComponents = {
     // The page already has its h1, the title from the article metadata.
     h1: (props: ComponentProps<"h2">) => <h2 {...props} />,
     a: ({ href = "", ...props }: ComponentProps<"a">) => (
-        <Link href={href} {...externalLinkProps(href)} {...props} />
+        <ZoneLink href={href} {...externalLinkProps(href)} {...props} />
     ),
     table: (props: ComponentProps<"table">) => (
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrollable area has to be reachable by keyboard
