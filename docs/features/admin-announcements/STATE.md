@@ -5,7 +5,7 @@ task: -
 spec: admin-announcements
 branch: feat/admin-announcements
 epic: -
-updated: 2026-12-23 15:42
+updated: 2026-12-23 16:08
 ---
 
 # Pipeline: avisos do admin para todos no painel
@@ -13,7 +13,7 @@ updated: 2026-12-23 15:42
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 15:42 | analyze/plan.md | coleção `announcement` com fim obrigatório e situação calculada; 5 operações de admin e `GET /announcements/active` com cache de 30 s; faixa vinda do servidor no layout comum (`split` e `single`), fechada por cookie; 3 ações novas na trilha; sem env, índice ou regra nova |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-23 16:08 | develop/handoff.md | contrato, API, telas do admin, faixa no painel comum, i18n e documentos; `turbo lint typecheck test` 30/30; nada renderizado |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
@@ -23,7 +23,7 @@ updated: 2026-12-23 15:42
 - A spec foi aprovada no board e está `in-progress`, com `feature: admin-announcements`.
 - Rodada sem ninguém para responder. As 17 decisões e a regra usada em cada uma estão na seção 11 do plano. Não sobrou
   pergunta em aberto.
-- Só leitura de código nesta etapa: nenhum teste, typecheck ou lint rodou.
+- A análise só leu código: nenhum teste, typecheck ou lint rodou.
 - Pré-requisitos manuais de infra: nenhum.
 - `feat/runtime-feature-flags` e `feat/background-job-queue`, ainda fora da `main`, também mudam `AuditAction`,
   `audit-level.ts`, `auditLevel.test.ts`, o menu do admin e o client do SDK. Se uma delas entrar antes, some as ações das
