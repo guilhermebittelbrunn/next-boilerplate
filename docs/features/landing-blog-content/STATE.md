@@ -5,7 +5,7 @@ task: -
 spec: landing-blog-content
 branch: feat/landing-blog-content
 epic: -
-updated: 2026-12-23 06:35
+updated: 2026-12-23 06:42
 ---
 
 # Pipeline — Blog da landing em MDX, com SEO pronto
@@ -14,7 +14,7 @@ updated: 2026-12-23 06:35
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 06:23 | analyze/plan.md | Artigo em `apps/web/content/blog/<slug>/<locale>.mdx` com `export const metadata` validado por Zod e achado por `import.meta.glob`; listagem, artigo, imagem social e RSS estáticos por idioma; hreflang só do que existe; artigo sem tradução redireciona no servidor; link "Blog" condicional sem mudar o ponto de quebra; 4 devDependencies na web; sem SDK, API, env ou infra |
 | develop | done    | 2026-12-23 06:35 | develop/handoff.md | Blueprint implementado: catálogo, listagem, artigo, imagem, RSS, sitemap, navegação e exemplo em rascunho; web com 542 testes e build verdes; E2E e navegador ficam para o /test |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2026-12-23 06:42 | review/review.md | Sem bloqueante; links de artigo para o painel passam por `ZoneLink` e título longo cabe na listagem; 11 itens a medir no /test |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
