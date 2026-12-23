@@ -1,12 +1,6 @@
 import { globalTranslations } from "@repo/internationalization/translations/global";
 import type { FeatureFlagDTO } from "@repo/sdk/src/types";
-import {
-    cleanup,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { listMock, mutateMock } = vi.hoisted(() => ({
@@ -118,7 +112,6 @@ const save = () =>
     fireEvent.click(screen.getByRole("button", { name: copy.actions.save }));
 
 beforeEach(() => {
-    cleanup();
     listMock.mockReset();
     mutateMock.mockReset();
 });

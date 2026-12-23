@@ -1,4 +1,4 @@
-import { cleanup, renderHook } from "@testing-library/react";
+import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }));
@@ -14,7 +14,6 @@ const KEY = "playgroundExample";
 const read = () => renderHook(() => useFeatureFlag(KEY)).result.current;
 
 beforeEach(() => {
-    cleanup();
     queryMock.mockReset();
 });
 
