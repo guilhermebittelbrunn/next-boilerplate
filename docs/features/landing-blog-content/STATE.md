@@ -1,0 +1,28 @@
+---
+slug: landing-blog-content
+title: Blog da landing em MDX, com SEO pronto
+task: -
+spec: landing-blog-content
+branch: feat/landing-blog-content
+epic: -
+updated: 2026-12-23 06:23
+---
+
+# Pipeline — Blog da landing em MDX, com SEO pronto
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-23 06:23 | analyze/plan.md | Artigo em `apps/web/content/blog/<slug>/<locale>.mdx` com `export const metadata` validado por Zod e achado por `import.meta.glob`; listagem, artigo, imagem social e RSS estáticos por idioma; hreflang só do que existe; artigo sem tradução redireciona no servidor; link "Blog" condicional sem mudar o ponto de quebra; 4 devDependencies na web; sem SDK, API, env ou infra |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- Análise feita dentro de um ciclo, sem perguntas: 21 decisões registradas na §12 do plano, com regra e alternativas.
+- Viabilidade medida num protótipo fora do repositório, já apagado: build, `next start`, `next dev`, larguras do
+  cabeçalho, 320 px e axe.
+- Instalar as dependências editando o `package.json` e rodando `pnpm install` na raiz. `pnpm --filter web add` separa
+  as cópias do `next` e quebra 56 testes (§3.4).
+- Nenhum pré-requisito manual de infra.
