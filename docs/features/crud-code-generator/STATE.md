@@ -5,7 +5,7 @@ task: -
 spec: crud-code-generator
 branch: feat/crud-code-generator
 epic: -
-updated: 2026-12-23 19:07
+updated: 2026-12-23 19:56
 ---
 
 # Pipeline: Gerador de CRUD por comando
@@ -16,7 +16,7 @@ updated: 2026-12-23 19:07
 | develop | done    | 2026-12-23 17:15   | develop/handoff.md | `pnpm crud` gera o recurso; `crud:check` saiu 0 (32/32 tarefas); `test:emulator` e telas no navegador por medir |
 | review  | done    | 2026-12-23 17:41 | review/review.md | nenhum bloqueante; dez defeitos corrigidos; `crud:check` saiu 0 com as correções; três decisões seguiram a recomendação |
 | test    | done    | 2026-12-23 19:07 | test/report.md  | gates 32/32 e `test:emulator` 413/413; telas, exportação e exclusão de conta verificadas numa cópia; nenhum defeito do gerador; `impeccable` não rodou |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-23 19:56 | observacao.md   | texto para o card: gerador `pnpm crud` com registro de recursos na exclusão e exportação de conta; índice do Firestore por recurso gerado |
 
 ## Notas
 
