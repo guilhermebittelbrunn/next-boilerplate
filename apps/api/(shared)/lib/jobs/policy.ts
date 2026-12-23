@@ -11,7 +11,7 @@ export const JOB_DONE_RETENTION_DAYS = 7;
 export const JOB_FAILED_RETENTION_DAYS = 30;
 export const JOBS_PER_RUN = 25;
 export const JOB_RUN_BUDGET_MS = 40_000;
-export const JOB_PURGE_PER_RUN = 100;
+export const JOB_PURGE_BATCH = 100;
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;

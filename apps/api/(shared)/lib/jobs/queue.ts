@@ -2,7 +2,7 @@ import { JobErrorCode, type JobType } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { jobRepository } from "../../repositories/job.repository";
 import { jobHandlers } from "./handlers";
-import { JOB_PURGE_PER_RUN, JOB_RUN_BUDGET_MS, JOBS_PER_RUN } from "./policy";
+import { JOB_PURGE_BATCH, JOB_RUN_BUDGET_MS, JOBS_PER_RUN } from "./policy";
 import type {
     ClaimedJob,
     JobHandler,
@@ -13,6 +13,12 @@ import type {
 } from "./types";
 
 type RunResult = JobStatus | "skipped";
+
+/** Never the message: it can echo an address or a document path. */
+const reasonOf = (error: unknown): string => {
+    const { code, name } = (error ?? {}) as { code?: unknown; name?: unknown };
+    return String(code ?? name ?? "unknown");
+};
 
 async function runHandler(job: ClaimedJob): Promise<JobOutcome> {
     // A document written by a newer deploy can name a type this one does not know.
@@ -37,7 +43,14 @@ async function execute(id: string): Promise<RunResult> {
     }
 
     const outcome = await runHandler(claimed).catch(
-        (): JobOutcome => ({ kind: "retry", code: JobErrorCode.UNEXPECTED })
+        (error: unknown): JobOutcome => {
+            logEvent("jobs", "job-threw", {
+                type: claimed.type,
+                jobId: id,
+                reason: reasonOf(error),
+            });
+            return { kind: "retry", code: JobErrorCode.UNEXPECTED };
+        }
     );
     const status = await jobRepository.settle(
         id,
@@ -101,6 +114,27 @@ const SUMMARY_KEY = {
     skipped: "skipped",
 } as const;
 
+const hasBudget = (startedAt: number): boolean =>
+    Date.now() - startedAt < JOB_RUN_BUDGET_MS;
+
+/** Never throws: the jobs of this run are settled, and what stays goes in the next one. */
+async function purgeExpired(startedAt: number): Promise<number> {
+    let purged = 0;
+    try {
+        let removed: number;
+        do {
+            removed = await jobRepository.purgeExpired(
+                new Date(),
+                JOB_PURGE_BATCH
+            );
+            purged += removed;
+        } while (removed === JOB_PURGE_BATCH && hasBudget(startedAt));
+    } catch (error) {
+        logEvent("jobs", "job-purge-failed", { reason: reasonOf(error) });
+    }
+    return purged;
+}
+
 /** One at a time, and no new one once the budget is spent: the rest stays due. */
 export async function runDueJobs(): Promise<DueJobsSummary> {
     const startedAt = Date.now();
@@ -115,15 +149,12 @@ export async function runDueJobs(): Promise<DueJobsSummary> {
     };
 
     for (const id of ids) {
-        if (Date.now() - startedAt >= JOB_RUN_BUDGET_MS) {
+        if (!hasBudget(startedAt)) {
             break;
         }
         summary[SUMMARY_KEY[await attempt(id)]] += 1;
     }
 
-    summary.purged = await jobRepository.purgeExpired(
-        new Date(),
-        JOB_PURGE_PER_RUN
-    );
+    summary.purged = await purgeExpired(startedAt);
     return summary;
 }

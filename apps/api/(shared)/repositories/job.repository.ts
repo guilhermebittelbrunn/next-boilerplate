@@ -226,7 +226,10 @@ class JobRepository extends BaseRepository<FailedJobDTO> {
         );
     }
 
-    /** Active jobs carry `expiresAt: null`, which a range query never matches. */
+    /**
+     * Active jobs carry `expiresAt: null`, which a range query never matches. The
+     * precondition refuses the batch when a job in it went back to the queue meanwhile.
+     */
     async purgeExpired(now: Date, limit: number): Promise<number> {
         const snapshot = await this.db
             .collection(this.table)
@@ -239,7 +242,7 @@ class JobRepository extends BaseRepository<FailedJobDTO> {
 
         const batch = this.db.batch();
         for (const doc of snapshot.docs) {
-            batch.delete(doc.ref);
+            batch.delete(doc.ref, { lastUpdateTime: doc.updateTime });
         }
         await batch.commit();
         return snapshot.docs.length;
