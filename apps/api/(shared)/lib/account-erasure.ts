@@ -21,6 +21,10 @@ import { userSecondFactorRepository } from "../repositories/user-second-factor.r
 import { cancelSubscriptionForErasure } from "./billing";
 import { isCancellableSubscription } from "./billing-state";
 import {
+    type RegisteredRecordKey,
+    registeredRecordSources,
+} from "./organization-records";
+import {
     deleteObjectsByPrefix,
     isStorageConfigured,
     organizationOwnerSegment,
@@ -31,6 +35,7 @@ export type ErasureStepName =
     | "storage"
     | "billing"
     | "entities"
+    | RegisteredRecordKey
     | "organization"
     | "auditTrail"
     | "sessions"
@@ -139,6 +144,22 @@ async function eraseEntities(
     return scoped + unscoped;
 }
 
+async function eraseRegisteredRecords(
+    owned: OwnedOrganizations
+): Promise<ErasureStepResult[]> {
+    const results: ErasureStepResult[] = [];
+    for (const { key, source } of registeredRecordSources()) {
+        results.push(
+            await runStep(key, async () =>
+                sumOver(await owned(), (organizationId) =>
+                    source.purgeByOrganization(organizationId)
+                )
+            )
+        );
+    }
+    return results;
+}
+
 async function eraseOrganization(
     profileId: string,
     email: string | null,
@@ -207,9 +228,10 @@ function cancelBilling(profile: UserDTO): Promise<ErasureStepResult> {
     );
 }
 
-const STEPS_AFTER_BILLING: ErasureStepName[] = [
+const stepsAfterBilling = (): ErasureStepName[] => [
     "storage",
     "entities",
+    ...registeredRecordSources().map(({ key }) => key),
     "organization",
     "auditTrail",
     "sessions",
@@ -229,6 +251,7 @@ async function eraseData(
     return [
         await eraseStorage(profileId, owned),
         await runStep("entities", () => eraseEntities(profileId, owned)),
+        ...(await eraseRegisteredRecords(owned)),
         await runStep("organization", () =>
             eraseOrganization(profileId, input.email, owned)
         ),
@@ -280,7 +303,7 @@ export async function runAccountErasure(
         billing.status === "failed"
             ? [
                   billing,
-                  ...STEPS_AFTER_BILLING.map(
+                  ...stepsAfterBilling().map(
                       (step): ErasureStepResult => ({
                           step,
                           status: "skipped",
