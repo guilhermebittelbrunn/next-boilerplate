@@ -21,6 +21,9 @@ type Call = AiGenerationOptions & {
     reject: (error: unknown) => void;
 };
 
+const ENDED_AT = 10_000;
+const RESTART_GUARD_MS = 500;
+
 let calls: Call[];
 let queryClient: QueryClient;
 
@@ -139,5 +142,31 @@ describe("useAiGeneration", () => {
         unmount();
 
         await waitFor(() => expect(calls[0]?.signal.aborted).toBe(true));
+    });
+
+    it("ignores a start for 500 ms after an answer ends on its own", async () => {
+        const now = vi.spyOn(Date, "now").mockReturnValue(ENDED_AT);
+        const { result } = render();
+        act(() => {
+            result.current.start("um");
+        });
+        await act(async () => {
+            calls[0]?.onText("resposta");
+            calls[0]?.resolve({ truncated: false });
+        });
+
+        now.mockReturnValue(ENDED_AT + RESTART_GUARD_MS - 1);
+        act(() => {
+            result.current.start("dois");
+        });
+        expect(generateMock).toHaveBeenCalledTimes(1);
+        expect(result.current.text).toBe("resposta");
+
+        now.mockReturnValue(ENDED_AT + RESTART_GUARD_MS);
+        act(() => {
+            result.current.start("dois");
+        });
+        expect(generateMock).toHaveBeenCalledTimes(2);
+        now.mockRestore();
     });
 });
