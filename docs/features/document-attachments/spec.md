@@ -1,7 +1,7 @@
 ---
 id: document-attachments
 title: Anexos de documentos com envio direto ao bucket
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: produto
@@ -19,8 +19,8 @@ updated: 2026-12-23
 > - **O quê:** a pessoa anexa PDFs e imagens a um registro, vê o progresso e baixa depois com o nome original.
 > - **Por quê:** contrato, nota, laudo e comprovante aparecem em muitos produtos, e o upload atual só aceita uma imagem
 >   por registro.
-> - **Status:** `in-progress` · valor alto · esforço M · produto
-> - **Próximo passo:** `/develop`, a partir do [plano](../../docs/features/document-attachments/analyze/plan.md)
+> - **Status:** `done` · valor alto · esforço M · produto
+> - **Próximo passo:** abrir a PR; o [relatório de QA](test/report.md) lista o que só um bucket real prova
 
 ## Problema
 
@@ -52,7 +52,7 @@ o código rodar. Um contrato digitalizado passa disso com facilidade.
 - **Lacuna:** aceitar documento, vários arquivos por registro e envio sem passar pela API.
 
 `file-upload-storage` deixou múltiplos arquivos e PDF fora do corte, e escolheu atravessar a API até o limite de corpo
-virar problema ([spec](../../docs/features/file-upload-storage/spec.md)). O registro de auditoria também descartou anexos
+virar problema ([spec](../file-upload-storage/spec.md)). O registro de auditoria também descartou anexos
 por dependerem do domínio de cada produto. O argumento novo é separar as partes: o significado do anexo é do fork, mas
 receber, validar, guardar e apagar é igual em todos.
 
@@ -71,7 +71,7 @@ receber, validar, guardar e apagar é igual em todos.
   <https://docs.cloud.google.com/storage/docs/authentication/signatures> ·
   <https://vercel.com/changelog/vercel-functions-now-support-request-bodies-up-to-20mib>
 - Não há nota em `reference/research/` sobre anexos. O custo do bucket está em
-  [`object-storage-costs.md`](../reference/research/object-storage-costs.md), com revalidação vencida em 2026-12-14.
+  [`object-storage-costs.md`](../../../specs/reference/research/object-storage-costs.md), com revalidação vencida em 2026-12-14.
 
 ## Proposta — corte de MVP
 
@@ -98,7 +98,7 @@ receber, validar, guardar e apagar é igual em todos.
 - Planilha, texto e formatos do Office. A assinatura deles não separa um documento de um `.zip` qualquer, e a conferência
   de tipo precisaria de outra regra.
 - Cota de armazenamento por plano. Pode reaproveitar os tetos de
-  [`plan-usage-limits`](../../docs/features/plan-usage-limits/spec.md) depois.
+  [`plan-usage-limits`](../plan-usage-limits/spec.md) depois.
 - Trocar o envio da foto de `entity` e do avatar, que cabe no limite atual.
 - Apagar os anexos quando o registro é excluído. A exclusão é lógica e pode ser desfeita, então o anexo segue a regra da
   foto e sai na exclusão da conta.
@@ -159,3 +159,29 @@ Dois pontos não estavam na proposta:
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Conferência da entrega
+
+Conferido em 2026-12-23 no código da branch `feat/document-attachments`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Vários arquivos, clique ou arraste, progresso e remoção | `packages/design-system/components/ui/attachments-input.tsx:413`, `:429-430`, `:499` |
+| PDF e imagens, 20 MB e 10 arquivos, num lugar só | `packages/shared/utils/helpers/attachmentPolicy.ts` (`attachmentPolicy`) |
+| Envio direto ao bucket com autorização curta | `apps/api/(shared)/lib/storage.ts:150-178` (`content-length-range`) |
+| Posse, tamanho e tipo real antes de ligar | `apps/api/(shared)/lib/attachments.ts:137-152`, `:192-208` |
+| Imagem perde os metadados | `apps/api/(shared)/lib/attachments.ts:137` |
+| Download por URL assinada com o nome original | `apps/api/(shared)/lib/storage.ts:272-286` |
+| Exemplo na criação e na edição de `entity` | `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(components)/EntityFormFields.tsx:232-240` |
+| Remover e salvar apaga; envio abandonado expira | `apps/api/app/(routes)/entities/[id]/route.ts:45-90` e `storage.lifecycle.json` |
+| Exclusão da conta apaga os anexos | `apps/api/(shared)/lib/account-erasure.ts:117-120` |
+| Sem bucket, o campo não aparece | `EntityFormFields.tsx:232` |
+| Textos nos três idiomas | `packages/internationalization/translations/packages/shared/utils.ts` e `apps/app/pages/common/entities.ts` |
+
+**Placar do `/test`:** 17 critérios verificados, 8 não verificados, nenhum reprovado.
+
+**Deriva:** nenhuma em relação ao corte.
+
+**Pendências de infra** ([`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md), item 6): CORS do bucket, regra de lifecycle,
+retenção por soft delete, provas em bucket real e revisão da ROPA e da política de privacidade. A regra de lifecycle
+e a expiração só se confirmam num bucket real.

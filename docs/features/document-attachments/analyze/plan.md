@@ -1,6 +1,6 @@
 # Anexos de documentos com envio direto ao bucket: plano
 
-- **Spec de origem:** [`specs/features/document-attachments.md`](../../../../specs/features/document-attachments.md), aprovada no board
+- **Spec de origem:** [`spec.md`](../spec.md), aprovada no board
 - **Branch:** `feat/document-attachments`
 - **Precedente:** [`docs/features/file-upload-storage`](../../file-upload-storage/spec.md)
 - **Medições:** 2026-12-23, Apple M3, Node 22.13.0
