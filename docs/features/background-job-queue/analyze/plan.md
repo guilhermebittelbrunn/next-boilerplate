@@ -1,6 +1,6 @@
 # Plano: Tarefas em segundo plano com nova tentativa
 
-Spec de origem: [`specs/features/background-job-queue.md`](../../../../specs/features/background-job-queue.md).
+Spec de origem: [`spec.md`](../spec.md).
 Problema, evidência e corte de MVP já estão decididos lá. Este plano trata do como.
 
 Ninguém respondeu perguntas durante a análise. As decisões seguiram a ordem `.claude/cycle-policy.md`,

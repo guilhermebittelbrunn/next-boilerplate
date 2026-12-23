@@ -1,7 +1,7 @@
 ---
 id: background-job-queue
 title: Tarefas em segundo plano com nova tentativa
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: dx
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** trabalhos importantes ficam registrados, são repetidos se falharem e podem ser vistos pelo admin.
 > - **Por quê:** hoje um e-mail que falha depois da resposta se perde, e só o log sabe.
-> - **Status:** `in-progress` · valor médio · esforço M · dx
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · dx
+> - **Próximo passo:** abrir a PR
 
 ## Problema
 
@@ -106,3 +106,22 @@ Nenhuma impede o `/analyze`. Sem outra resposta na triagem, vale a recomendaçã
 - Firestore com cron ou serviço de fila? — **recomendação:** Firestore com cron; a troca fica atrás da mesma interface.
 - O admin pode repetir pela tela? — **recomendação:** sim, com registro na auditoria.
 - Por quanto tempo guardar os falhos? — **recomendação:** 30 dias.
+
+## Conferência da entrega
+
+Conferida em 2026-12-23 na branch `feat/background-job-queue`. PR: pendente de merge. Os caminhos partem de `apps/api/`.
+
+| Item do corte | Onde está |
+|---------------|-----------|
+| Registro com tipo e dados mínimos, primeira tentativa após a resposta | `(shared)/lib/jobs/queue.ts:83`, `app/(routes)/waitlist/route.ts:66`, `(shared)/lib/schedule-welcome-email.ts:42` |
+| Nova tentativa pelo cron, com espera crescente e máximo de tentativas | `app/(routes)/cron/jobs/route.ts:14`, `(shared)/lib/jobs/policy.ts:5` e `:7` |
+| Dois processos não executam o mesmo trabalho | `(shared)/repositories/job.repository.ts:101` |
+| Esgotadas as tentativas, fica falho | `(shared)/lib/jobs/policy.ts:73` |
+| Admin vê os falhos e repete | `app/(routes)/jobs/failed/route.ts:11`, `app/(routes)/jobs/[id]/retry/route.ts:17`, tela `/admin/jobs` em `apps/app` |
+| Confirmação da lista de espera e boas-vindas usam a fila | `(shared)/repositories/waitlist-entry.repository.ts:55`, `(shared)/lib/schedule-welcome-email.ts:32` |
+| Concluídos expiram sozinhos | `(shared)/lib/jobs/policy.ts:70`, `(shared)/repositories/job.repository.ts:233` |
+
+`/test`: 22 critérios aprovados, nenhum reprovado, 2 não verificados (envio real e disparo pela Vercel; índice
+publicado). Deriva: a limpeza dos expirados e a nova tentativa dependem do `CRON_SECRET`; sem ele só há a primeira
+tentativa, e os pendentes não aparecem na tela, que lista os falhos. Infra pendente no item 26 do
+[`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md).
