@@ -543,8 +543,12 @@ não apaga nem esconde nada.
 custa uma agregação `count()` a mais. Se a criação ficar frequente num escopo grande, o caminho é um
 documento-contador, que precisa acompanhar criar, excluir, restaurar e o expurgo de conta.
 
-**Na tela.** `GET /entities/usage` devolve `{ limit, used }`, ou `{ limit: null, used: null }` sem contar
-nada quando não há teto. A lista de entidades mostra "2 de 3" no cabeçalho e, no teto, desabilita "Adicionar"
+**Importação em lote.** `POST /entities/import` grava cada pedaço numa única transação (`createManyOnce`):
+se os registros que faltam não cabem no teto, o pedaço inteiro volta 403 `PLAN_LIMIT_REACHED` e nada dele é
+gravado. Pedaços anteriores ficam.
+
+**Na tela.** `GET /entities/usage` devolve `{ limit, used, creditCost }`, com `limit` e `used` nulos (e sem
+contar nada) quando não há teto, e `creditCost` nulo quando nada é cobrado. A lista de entidades mostra "2 de 3" no cabeçalho e, no teto, desabilita "Adicionar"
 e mostra o convite do `PlanGate` (`PlanGateInvite` com `PLAN_LIMIT_REACHED`). Quem abre `/entities/create`
 direto recebe a recusa da API traduzida no toast.
 
@@ -616,6 +620,14 @@ grade de compras únicas. O histórico de compras continua listando cada pacote 
 `entity` criada, com o motivo `entityCreate`. Vazia ou malformada, nada muda. A ordem das recusas é
 validação, plano exigido, saldo, teto do plano; quem bate no teto com saldo tem o débito devolvido e recebe
 403 `PLAN_LIMIT_REACHED`, e o extrato mostra o par débito e devolução. Restaurar uma `entity` não debita.
+
+A importação em lote cobra o mesmo custo por registro criado, com o motivo `entityImport` e um lançamento por
+pedaço. A ordem lá é outra: o teto é conferido antes do saldo, então quem estoura os dois recebe
+`PLAN_LIMIT_REACHED`, e não há par de débito e devolução.
+
+**Cobrar dentro de uma transação.** Quando o que se paga é gravado no próprio Firestore, use
+`creditRepository.stageDebit(tx, …)` como última leitura da transação: o débito e a gravação entram juntos,
+sem devolução para fazer. `chargeCredits` continua sendo o caminho para a ação que não cabe numa transação.
 
 **Limites.** Todo débito de uma pessoa disputa o mesmo documento de saldo. O Firestore sustenta cerca de
 uma escrita por segundo por documento de forma contínua, e a transação do Admin SDK tenta de novo em
