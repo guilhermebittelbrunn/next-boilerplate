@@ -4,14 +4,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { listMock, retryMock, listHookMock, errorAlertMock } = vi.hoisted(
-    () => ({
+const { listMock, retryMock, listHookMock, successAlertMock, errorAlertMock } =
+    vi.hoisted(() => ({
         listMock: vi.fn(),
         retryMock: vi.fn(),
         listHookMock: vi.fn(),
+        successAlertMock: vi.fn(),
         errorAlertMock: vi.fn(),
-    })
-);
+    }));
 
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
@@ -25,7 +25,10 @@ vi.mock(
     () => ({ useListFailedJobs: () => listHookMock() })
 );
 vi.mock("@repo/design-system/hooks/useAlert", () => ({
-    default: () => ({ successAlert: vi.fn(), errorAlert: errorAlertMock }),
+    default: () => ({
+        successAlert: successAlertMock,
+        errorAlert: errorAlertMock,
+    }),
 }));
 vi.mock("@/shared/components/ui/Header", () => ({ Header: () => null }));
 
@@ -106,6 +109,31 @@ describe("FailedJobsClient", () => {
         return waitFor(() =>
             expect(retryMock).toHaveBeenCalledExactlyOnceWith("job-1")
         );
+    });
+
+    it("confirms and reloads the list once the job is back in the queue", async () => {
+        retryMock.mockResolvedValue({ id: "job-1" });
+        const { invalidate } = renderScreen();
+
+        fireEvent.click(retryButton());
+
+        await waitFor(() =>
+            expect(successAlertMock).toHaveBeenCalledWith(copy.retried)
+        );
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ["failedJobs"] });
+    });
+
+    it("asks for the next page", () => {
+        const fetchNextPage = vi.fn();
+        renderScreen({ hasNextPage: true, fetchNextPage });
+
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: globalTranslations["pt-br"].components.table.loadMore,
+            })
+        );
+
+        expect(fetchNextPage).toHaveBeenCalledTimes(1);
     });
 
     it("reloads the list after a refusal", async () => {
