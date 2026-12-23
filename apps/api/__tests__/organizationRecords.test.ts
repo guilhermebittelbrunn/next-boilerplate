@@ -17,7 +17,7 @@ const MEMBERSHIP_REPOSITORIES = [
     "organization-member",
     "organization-invitation",
 ];
-const COLLECTION_NAME = /super\(db, "(\w+)"/;
+const COLLECTION_NAME = /super\(\s*db,\s*"(\w+)"/;
 
 const registry = readFileSync(
     join(API_ROOT, "(shared)", "lib", "organization-records.ts"),
