@@ -191,6 +191,8 @@ export const commonEntitiesPageTranslations = {
                     "A linha tem mais valores que o cabeçalho. Procure um separador sem aspas.",
                 refusedByServer: "A API recusou esta linha.",
                 notSent: "A linha não foi enviada.",
+                unconfirmed:
+                    "O envio caiu antes da resposta. Confira na lista se este registro já entrou antes de enviar de novo.",
             },
             result: {
                 title: "Resultado",
@@ -405,6 +407,8 @@ export const commonEntitiesPageTranslations = {
                     "The row has more values than the header. Look for a separator without quotes.",
                 refusedByServer: "The API refused this row.",
                 notSent: "The row was not sent.",
+                unconfirmed:
+                    "The connection dropped before the answer. Check the list for this record before sending it again.",
             },
             result: {
                 title: "Result",
@@ -621,6 +625,8 @@ export const commonEntitiesPageTranslations = {
                     "La fila tiene más valores que el encabezado. Busca un separador sin comillas.",
                 refusedByServer: "La API rechazó esta fila.",
                 notSent: "La fila no se envió.",
+                unconfirmed:
+                    "El envío se cortó antes de la respuesta. Revisa en la lista si este registro ya entró antes de enviarlo de nuevo.",
             },
             result: {
                 title: "Resultado",
