@@ -5,7 +5,7 @@ task: -
 spec: admin-announcements
 branch: feat/admin-announcements
 epic: -
-updated: 2026-12-23 20:11
+updated: 2026-12-23 20:14
 ---
 
 # Pipeline: avisos do admin para todos no painel
@@ -16,7 +16,7 @@ updated: 2026-12-23 20:11
 | develop | done    | 2026-12-23 17:40 | develop/handoff.md | D1 corrigido (a faixa relê o cookie ao renderizar), com 2 testes; typecheck, testes do `app` e `pnpm check` passam; botão voltar a medir no `/test` |
 | review  | done    | 2026-12-23 17:47 | review/review.md | 2ª rodada: nada bloqueante; correção do D1 confere; prazo do aviso no remonte corrigido, sem teste versionado; 9 itens a medir no `/test` |
 | test    | done    | 2026-12-23 20:11 | test/report.md  | 2ª rodada: D1 e prazo no remonte confirmados, também em build de produção; 19 critérios ✅, 1 ❌ (laço com API fora, anterior à feature); suíte verde |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-23 20:14 | observacao.md | dois parágrafos de negócio: o que era e o que muda, com exemplo de prazo; sem pendência de infra |
 
 ## Notas
 
