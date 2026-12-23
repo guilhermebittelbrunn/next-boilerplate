@@ -1,7 +1,7 @@
 ---
 id: landing-blog-content
 title: Blog da landing em MDX, com SEO pronto
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: produto
@@ -9,7 +9,7 @@ area: [apps/web, packages/seo, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [apps/web/app/sitemap.ts, apps/web/next.config.ts, apps/web/shared/lib/seo.ts, "apps/web/app/[locale]/components/header/index.tsx"]
-feature: "-"
+feature: landing-blog-content
 updated: 2026-12-23
 ---
 
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o fork publica artigos na landing criando um arquivo, com SEO e três idiomas resolvidos.
 > - **Por quê:** a landing tem poucas páginas fixas e nenhum lugar para conteúdo que atraia busca orgânica.
-> - **Status:** `proposed` · valor alto · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço M · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
