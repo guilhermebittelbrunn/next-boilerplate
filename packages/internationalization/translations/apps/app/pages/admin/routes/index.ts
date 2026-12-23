@@ -11,6 +11,9 @@ export const adminRoutesTranslations = {
             audit: {
                 list: "Auditoria",
             },
+            featureFlags: {
+                list: "Chaves de recurso",
+            },
             account: "Minha conta",
             settings: {
                 list: "Configurações",
@@ -31,6 +34,9 @@ export const adminRoutesTranslations = {
             audit: {
                 list: "Audit trail",
             },
+            featureFlags: {
+                list: "Feature flags",
+            },
             account: "My account",
             settings: {
                 list: "Settings",
@@ -50,6 +56,9 @@ export const adminRoutesTranslations = {
             },
             audit: {
                 list: "Auditoría",
+            },
+            featureFlags: {
+                list: "Control de funciones",
             },
             account: "Mi cuenta",
             settings: {

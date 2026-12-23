@@ -142,6 +142,11 @@ export const sharedUtilsTranslations = {
                 "Esta ação não está disponível para o seu perfil.",
             ENTITY_NOT_FOUND: "Entidade não encontrada.",
             ROUTE_NOT_FOUND: "Este endereço não existe na API.",
+            FEATURE_DISABLED:
+                "Este recurso não está disponível para a sua conta.",
+            FEATURE_FLAG_NOT_FOUND: "Esta chave de recurso não existe mais.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "Uma das contas escolhidas não existe mais. Atualize a página e tente de novo.",
             METHOD_NOT_ALLOWED: "Este endereço da API não aceita esse método.",
             ENTITY_CREATE_FAILED:
                 "Não foi possível concluir o cadastro da entidade.",
@@ -380,6 +385,10 @@ export const sharedUtilsTranslations = {
                 "This action is not available for your account.",
             ENTITY_NOT_FOUND: "Entity not found.",
             ROUTE_NOT_FOUND: "This API route does not exist.",
+            FEATURE_DISABLED: "This feature is not available for your account.",
+            FEATURE_FLAG_NOT_FOUND: "This feature flag no longer exists.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "One of the chosen accounts no longer exists. Refresh the page and try again.",
             METHOD_NOT_ALLOWED: "This API route does not accept that method.",
             ENTITY_CREATE_FAILED: "Could not finish creating the entity.",
             AUTH_RATE_LIMITED:
@@ -624,6 +633,10 @@ export const sharedUtilsTranslations = {
                 "Esta acción no está disponible para tu cuenta.",
             ENTITY_NOT_FOUND: "Entidad no encontrada.",
             ROUTE_NOT_FOUND: "Esta ruta de la API no existe.",
+            FEATURE_DISABLED: "Esta función no está disponible para tu cuenta.",
+            FEATURE_FLAG_NOT_FOUND: "Este control de función ya no existe.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "Una de las cuentas elegidas ya no existe. Actualiza la página e inténtalo de nuevo.",
             METHOD_NOT_ALLOWED: "Esta ruta de la API no acepta ese método.",
             ENTITY_CREATE_FAILED:
                 "No se pudo completar el registro de la entidad.",
