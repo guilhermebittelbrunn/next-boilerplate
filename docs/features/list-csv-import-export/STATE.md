@@ -5,7 +5,7 @@ task: -
 spec: list-csv-import-export
 branch: feat/list-csv-import-export
 epic: -
-updated: 2026-12-23 10:34
+updated: 2026-12-23 10:55
 ---
 
 # Pipeline — Importar e exportar listagens em CSV
@@ -13,7 +13,7 @@ updated: 2026-12-23 10:34
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 10:34 | analyze/plan.md | tela `/entities/import` em quatro etapas com leitor de CSV próprio; `POST /entities/import` em pedaços de 100 linhas (teto de 1 MiB), uma transação por pedaço com limite, débito e ids derivados do `importId`; `GET /entities/export` paginado, teto de 5.000 e recusado personificando; `creditCost` em `/entities/usage`; zero dependência, env ou infra |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-23 10:55 | develop/handoff.md | importação e exportação CSV implementadas em SDK, API, app, i18n e docs; `lint typecheck test` 30/30; sem smoke no browser |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
