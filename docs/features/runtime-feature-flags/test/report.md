@@ -1,86 +1,109 @@
-# Relatório de QA: chaves de recurso ligadas pelo admin
+# Relatório de QA: chaves de recurso ligadas pelo admin (2ª rodada)
 
-Passada de 2026-12-23 na branch `feat/runtime-feature-flags`, com `api`, `app` e emuladores próprios.
+Passada de 2026-12-23 na branch `feat/runtime-feature-flags`, depois do retrabalho, com `api`, `app` e emuladores próprios.
 
-**Veredito:** o corte de MVP da spec funciona no sistema rodando. Há um defeito P2, já aceito como decisão na revisão, e nenhum P0 ou P1. A auditoria de design do `impeccable` não rodou.
+**Veredito: aprovado.** O defeito P2 da 1ª rodada (pessoa escolhida e não adicionada ficava de fora com "Chave salva.") não se reproduz. O aviso do `Select` sumiu da tela de chaves. Não há P0, P1 nem P2 aberto. Dos 20 critérios, 19 passaram e 1 não foi verificado (várias instâncias da API).
 
-A etapa volta para implementação por causa do P2. A revisão o manteve para não mudar o fluxo de "Adicionar", mas na tela rodando o admin recebe a confirmação de um acesso que não foi dado. Correção sugerida: recusar o envio enquanto houver pessoa escolhida e não adicionada, ou incluí-la no envio. Na próxima passada, rodar também o `impeccable`.
+## Observações (nenhuma bloqueia)
 
-## Defeitos
-
-| Severidade | Onde | Problema e reprodução |
+| Severidade | Onde | O que foi visto |
 |---|---|---|
-| P2 | `apps/app/.../feature-flags/(components)/FeatureFlagAccountsField.tsx` (seletor e botão "Adicionar") | Com uma conta salva, escolher outra no seletor e clicar em "Salvar" sem "Adicionar". A tela diz "Chave salva.", o nome segue no seletor, o documento não muda e a pessoa não ganha acesso |
-| P3 | console do navegador em `/admin/feature-flags` | Aviso "Select is changing from uncontrolled to controlled" |
+| P3 | `FeatureFlagForm.tsx` (`fieldset disabled` e `Footer` com `isLoading`) | Depois de salvar, o foco cai no `body`. O botão que tinha o foco é desabilitado durante o envio, o mesmo mecanismo do botão com `loading` do design system |
+| P3 | lista de contas em `/admin/feature-flags` | `impeccable detect` aponta "card dentro de card" na lista com borda dentro da seção |
+| a observar | servidor de desenvolvimento do `app` | Depois de reiniciar o `next dev` reaproveitando `.next/dev`, toda carga de `/admin/feature-flags` registrou `RangeError: Maximum call stack size exceeded` no SSR e caiu para renderização no cliente. As outras telas do admin não. Apagando `.next/dev` o erro sumiu (3 cargas), e no build de produção não ocorreu (log sem o erro, HTML do servidor com o conteúdo). A causa não foi identificada |
+| fora do diff | seletor de personificação | Em desenvolvimento, o console mostra o aviso de controlado e não controlado do Radix. `PanelNavbarControls` passa `undefined` |
+| fora do diff | erro inesperado da API | A tela mostra "500 - Internal Server Error" quando o código do erro não está em `apiErrors` |
 
-Fora do diff: com a `api` parada, abrir `/pt-br/admin/feature-flags` ou `/pt-br/admin/users` termina em `ERR_TOO_MANY_REDIRECTS`.
+A 1ª rodada registrou `ERR_TOO_MANY_REDIRECTS` no admin com a API parada. Não remedi: desta vez a falha da listagem foi simulada por um proxy que devolvia 500 só nessa rota.
 
-## Itens de "Verificar no /test"
+## Itens de "Verificar no /test" (2ª revisão)
 
 | # | Item | Veredito e medição |
 |---|---|---|
-| 1 | Prazo de um minuto | **confirmado**. Chamada direta: 200 em 1,4 s depois do salvamento. App, aba aberta: 10,4 s (liberar uma conta), 8 s e 33 s (ligar para todos), 39,6 s (desligar logo após uma consulta). Uma só instância da API; o atraso entre instâncias (TTL de 15 s) não foi medido |
-| 2 | Liberação por organização | **confirmado**. `user2` sem seção, sem item no índice e com 403 `FEATURE_DISABLED` |
-| 3 | Transação do `save` | **confirmado**. Documento `featureFlag/playgroundExample` com `mode`, `organizationIds`, `createdAt` estável e `updatedAt`. Salvar sem mudar não alterou `updatedAt` nem criou evento; seis mudanças geraram seis eventos |
-| 4 | Seletor real | **confirmado**. Busca por e-mail, escolha com Enter e com clique, "Adicionar" habilita, foco volta ao seletor. O foco depois de "Remover" não foi medido no browser; o teste de componente cobre |
-| 5 | Correção do erro | **confirmado**. A mensagem e o `aria-invalid` sumiram ao adicionar |
-| 6 | Correção do cache | **confirmado**. Resposta antiga ("ligada para todos") entregue 10 s depois, com o salvamento de "Desligada" no meio: o formulário continuou em "Desligada" |
-| 7 | Pessoa escolhida e não adicionada | **confirmado o risco** (defeito P2 acima) |
-| 8 | API fora do ar | **confirmado** no painel comum: tela de pé, seção e item do índice somem. Na tela do admin, **não verificável** pela UI (ver acima); o teste de componente cobre o erro sem formulário |
-| 9 | Personificação | **confirmado**. Trocar de `user` para `user2` removeu a seção sem recarregar |
-| 10 | Tela | **parcial**. Ver abaixo |
+| 1 | Critério reprovado com o `Select` real | **confirmado**. Sem `PUT`, mensagem de escolha pendente e foco no seletor. Depois de "Adicionar" e "Salvar", `PUT` 200 e a pessoa vê a seção |
+| 2 | Limpar e escolher de novo | **confirmado**, com clique e com busca mais Enter |
+| 3 | Troca de modo | **confirmado**. O nome continua no seletor; salvar em "Desligada" envia `{"mode":"off"}` |
+| 4 | Sair com escolha pendente | **confirmado**. Aparece "Sair sem salvar?"; depois de limpar, não aparece |
+| 5 | Console da tela de chaves | **confirmado** em desenvolvimento: nenhum aviso de controlado ao escolher, limpar e adicionar |
+| 6 | Regressão do `Select` | **confirmado** o comportamento em entidade (criar e editar), filtros da auditoria e personificação. Parte foi medida no build de produção, que não emite avisos do React |
+| 7 | Layout da linha do seletor | **confirmado**. Em 390 px os três controles empilham com 318 px; em 1440 px ficam na mesma linha |
+| 8 | 100 contas | **confirmado**. "Adicionar" desabilitado, envio recusado com escolha pendente, "Limpar escolha" libera |
+| 9 | Texto em es | **confirmado** |
+| 10 | `impeccable audit` e `critique` | **rodaram**, ver abaixo |
 
-## Observações da tela
+## "A verificar" do handoff e itens da 1ª revisão
 
-- 1440 px claro e 390 px escuro, admin e playground. Sem rolagem horizontal em 390 px (`scrollWidth` 390).
-- pt-br, en e es no admin e na seção do playground. Em es a data aparece como "Revisar antes del 30 jun 2027", que exclui o dia (achado já registrado na revisão).
-- E-mail de 100 caracteres sem espaço: seletor com 318 px, linha da lista quebra para 112 px de altura sem estourar.
-- 100 contas: lista com 286 px visíveis, 5283 px de conteúdo, rolagem própria, "Adicionar" desabilitado. Uma organização apagada sai da lista; uma sem e-mail de dono aparece como "Conta arquivada (id)".
-- Envio recusado leva o foco ao seletor.
-- "Remover": 64 a 83 px por 32 px. O `hit-area` soma 6 px por lado só em `pointer: coarse`, que o navegador da medição não emula.
-- O que vence a tela: o modo marcado de cada chave.
-- Não medidos: contraste, `loading.tsx` com rede lenta, percurso só por teclado nos rádios, claro em 390 px.
-- `impeccable` `audit` e `critique`, `sloplint` renderizado e as demais lentes de design: **não rodaram** por falta de tempo.
+| Item | Veredito |
+|---|---|
+| Transação do `save` no Firestore | confirmado no emulador: três modos, `createdAt` estável, `updatedAt` igual quando nada muda |
+| Prazo de um minuto | confirmado com uma instância (29 s, 38 s e 20 s na aba; cerca de 1 s na API). Várias instâncias: 🔒 |
+| Liberação por organização | confirmado |
+| Prefetch e `loading.tsx` | confirmado: esqueleto na navegação interna e HTML do servidor com o conteúdo no build de produção |
+| Foco depois de "Adicionar" e "Remover" | confirmado |
+| E-mail longo e rolagem com 100 contas | confirmado |
+| Alvo de toque do "Remover" | confirmado: 32 px visíveis e 44 px de área em ponteiro grosso (Playwright emulando Pixel 7) |
+| Correção do erro ao adicionar | confirmado |
+| Correção do cache | confirmado pelo teste do hook; medição no browser só na 1ª rodada |
+| API sem responder | confirmado no painel comum e na tela do admin |
+| Personificação | confirmado |
+
+## Impeccable
+
+`context` pediu a escolha do alvo e o contrato usado foi `docs/DESIGN.md`. O repo não tem `PRODUCT.md`. Nenhum arquivo de snapshot foi gravado. `critique` rodou num só contexto, sem subagentes (modo degradado que a própria skill prevê para execução delegada).
+
+| Dimensão | `/admin/feature-flags` | Seção do playground |
+|---|---|---|
+| Acessibilidade | 3 (foco perdido ao salvar) | 4 |
+| Performance | 3 (até 200 leituras por chave cheia, atalho registrado no handoff) | 4 |
+| Tema | 4 | 4 |
+| Responsivo | 4 | 3 (botão com 36 px, padrão do design system) |
+| Integridade | 4 | 4 |
+| Total | 18/20 | 19/20 |
+
+Heurísticas de Nielsen para a tela nova: 34/40. As notas mais baixas são atalhos para quem usa muito (2) e ajuda, recuperação de erro e estado do sistema (3 cada). O que vence a tela é o modo marcado de cada chave.
+
+Detector: na tela de chaves, `overused-font` (Geist é a fonte do contrato, falso positivo) e `nested-cards` (P3 acima). Na tela do playground os `nested-cards` vêm das seções que já existiam. `sloplint` sem renderização: 2 `FAIL` e 4 `REFLEX`, os mesmos do handoff; o anel de foco foi visto na tela, o que derruba o 26a.
+
+Outras lentes: não há animação no diff (nenhum `animationName` no formulário), então `animation-performance` e `review-animations` não se aplicam. `apps/web` não foi tocada.
 
 ## Testes
 
 | Comando | Resultado |
 |---|---|
-| `vitest run --config <cópia com as portas do QA>` (suíte de emulador da `api`) | 19 arquivos, 429 testes, passou |
-| `pnpm turbo run lint typecheck test` | 27 de 30: `web` falhou em 2 casos de `headerSession.test.tsx` e o turbo interrompeu `app` e `api` |
-| `pnpm turbo run test typecheck --filter=web` | 55 arquivos, 502 testes, passou na repetição |
-| `pnpm turbo run test typecheck --filter=app --filter=api --continue` | `api`: 190 arquivos, 2883 testes, passou. `app`: 227 arquivos, 2021 testes, passou |
-| `vitest run __tests__/useUpdateFeatureFlag.test.tsx` | 1 teste, passou |
-| `pnpm --filter app typecheck` | sem erro, com o teste novo |
-| `pnpm check` | 1555 arquivos, sem erro |
+| `pnpm test` (raiz) | falhou só em `api#test:emulator`: "must be either both running or both stopped" (8080 ocupada por outra sessão, 9199 livre). O turbo interrompeu o restante |
+| `pnpm turbo run lint typecheck test --continue` | 30 de 30, antes e depois dos testes novos |
+| suíte de emulador da `api`, com cópia temporária da configuração nas portas 8180 e 9299 | 19 arquivos, 429 testes |
+| `app` (`vitest run`) e `tsc --noEmit` | 228 arquivos, 2026 testes; sem erro de tipo |
+| `api` | 190 arquivos, 2883 testes |
+| `design-system`, `sdk`, `internationalization` | 312, 45 e 74 testes |
+| `pnpm check` | 1557 arquivos, sem erro |
 
-Pacotes na primeira rodada, todos verdes: `internationalization` 74, `sdk` 45, `shared` 128, `auth` 282, `design-system` 311, `security` 65, `next-config` 78, `analytics` 58.
+### Testes novos (faixa barata)
 
-A falha de `headerSession.test.tsx` é da `apps/web`, que o diff não toca. Aconteceu com dois servidores de desenvolvimento e os emuladores de pé, e não se repetiu.
+- `apps/app/__tests__/featureFlagSection.test.tsx`: a seção diz que a rota respondeu e avisa com o texto de `FEATURE_DISABLED` quando a API recusa.
+- `apps/app/__tests__/featureFlagsClient.test.tsx`: a pessoa escolhida continua no campo quando o admin passa por outro modo.
 
-`pnpm test` na raiz não rodou como um comando só: a parte `test:emulator` recusa quando a porta 8080 está ocupada e a 9199 livre, que era o caso (8080 de outra sessão). A suíte de emulador rodou à parte, nas portas 8180 e 9299.
-
-### Teste novo
-
-`apps/app/__tests__/useUpdateFeatureFlag.test.tsx` prova que uma leitura antiga da lista não sobrescreve o valor salvo. É da faixa barata. Nenhum teste de faixa cara foi criado: a transação do `save` foi conferida contra o emulador nesta passada, e as rotas já têm teste com mock.
+Nenhum teste de faixa cara foi criado. A transação do `save` foi conferida no emulador e as rotas já têm teste com mock.
 
 ### Lacunas herdadas
 
-| Lacuna | Veredito |
+| Lacuna | Situação |
 |---|---|
-| Hook `useUpdateFeatureFlag` sem teste | fechada |
-| Hook `useListFeatureFlags` sem teste | aberta, prioridade baixa |
-| `FeatureFlagSection` sem teste | aberta; sucesso e `FEATURE_DISABLED` vistos no browser |
-| `page.tsx` do admin sem teste | aberta, prioridade baixa |
-| Repositório sem teste com emulador | fora de escopo como teste automatizado; item 3 coberto à mão |
-| Mensagem de erro some ao adicionar | aberta como teste; comportamento confirmado no browser |
+| Hook `useUpdateFeatureFlag` | fechada |
+| Mensagem some ao adicionar ou limpar | fechada |
+| `FeatureFlagSection` | fechada nesta rodada |
+| Escolha pendente ao trocar de modo | fechada nesta rodada |
+| `useListFeatureFlags` | aberta, prioridade baixa: é um `useQuery` sem regra própria; a tela foi medida no browser |
+| `page.tsx` do admin | aberta, prioridade baixa: segue o padrão das outras páginas |
+| Campo de contas com o `Select` real, incluindo o `""` ao limpar | aberta como teste automatizado; medido no browser |
+| Repositório com emulador | fora de escopo como teste automatizado; coberto à mão |
 
 ## Ambiente
 
-Subidos por esta passada: emuladores `auth` (9199), `firestore` (8180) e `storage` (9299) no projeto demo, `api` (3112) e `app` (3110), com configuração temporária fora do repositório. Todos derrubados, portas conferidas como livres. A 8080, de outra sessão, não foi tocada. O arquivo temporário `apps/api/zz-qa-emulator.config.mts` foi apagado.
+Subidos por esta passada, no projeto demo: emuladores `auth` (9399), `firestore` (8180) e `storage` (9299), com hub 4420 e logging 4520; `api` (3122); `app` (3120, primeiro `next dev` e depois `next build` com `next start`); e um proxy temporário (3124) para simular falha, lista vazia e lentidão. Todos derrubados e portas conferidas como livres. A 8080, de outra sessão, não foi tocada. Apaguei a configuração temporária, o proxy e o `apps/app/.next`.
 
-Nenhum projeto Firebase real e nenhuma conta nova: só as do seed, que morreram com o emulador.
+Contas só no emulador, que morreram com ele: as do seed, 100 contas `qa-ff-*@example.com` e `qa-runtime-feature-flags-*@example.com`. Nenhum projeto Firebase real.
 
-Os prints ficam em `test/e2e/`, fora do git. Foram enviados ao board: admin (claro, erro, escuro, 390 px escuro) e playground (claro, 390 px escuro).
+Os prints ficam em `test/e2e/`, fora do git. Foram enviados 9 ao board: admin (claro, escuro, 390 px em es e em pt-br, erro de carga) e playground (claro, escuro, 390 px claro e escuro).
 
 Pendências de infraestrutura: nenhuma.

@@ -5,7 +5,7 @@ task: -
 spec: runtime-feature-flags
 branch: feat/runtime-feature-flags
 epic: -
-updated: 2026-12-23 13:21
+updated: 2026-12-23 14:05
 ---
 
 # Pipeline: chaves de recurso ligadas pelo admin, sem deploy
@@ -15,7 +15,7 @@ updated: 2026-12-23 13:21
 | analyze | done    | 2026-12-23 12:22 | analyze/plan.md | Registro das chaves no SDK, coleção `featureFlag`, quatro rotas em `/feature-flags`, wrapper `whenFeatureEnabled`, tela `/admin/feature-flags`, hook `useFeatureFlag` e exemplo no playground; efeito em até 55 s |
 | develop | done    | 2026-12-23 13:15 | develop/handoff.md | Retrabalho: envio recusado com pessoa escolhida e não adicionada (com "Limpar escolha") e aviso do `Select` corrigido; typecheck, lint e testes verdes; sem browser; sem commit |
 | review  | done    | 2026-12-23 13:21 | review/review.md | Segunda revisão, sem bloqueante: escolha pendente recusa o envio e não chega à API; `Select` só muda com `null`; texto em es e testes ajustados; dez itens para o `/test` |
-| test    | blocked | 2026-12-23 13:11 | test/report.md  | Fluxos confirmados e testes verdes; um critério falhou (P2: pessoa escolhida sem "Adicionar" fica de fora e a tela diz "Chave salva."); `impeccable` não rodou |
+| test    | done    | 2026-12-23 14:05 | test/report.md  | 2ª rodada: P2 não se reproduz; 19 critérios passam e 1 não verificado (várias instâncias); testes verdes, com `test:emulator` rodado em portas próprias; observações P3 no relatório |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
