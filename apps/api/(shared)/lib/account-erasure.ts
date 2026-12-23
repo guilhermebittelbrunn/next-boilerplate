@@ -2,6 +2,7 @@ import { getAuthInstance, revokeUserSessions } from "@repo/auth/server";
 import { getStripe } from "@repo/payments";
 import type { UserDTO } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
+import { aiUsageRepository } from "../repositories/ai-usage.repository";
 import { auditEventRepository } from "../repositories/audit-event.repository";
 import { creditRepository } from "../repositories/credit.repository";
 import { emailUnsubscribeTokenRepository } from "../repositories/email-unsubscribe-token.repository";
@@ -249,6 +250,7 @@ async function eraseData(
         ),
         await runStep("profile", async () => {
             await emailUnsubscribeTokenRepository.purgeByUserId(profileId);
+            await aiUsageRepository.purgeByUserId(profileId);
             await userRepository.purgeProfile(profileId);
         }),
         await runStep("authAccount", async () => {

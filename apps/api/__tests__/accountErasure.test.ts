@@ -27,7 +27,9 @@ const {
     purgePurchasesMock,
     purgeCreditsMock,
     purgeUnsubscribeTokensMock,
+    purgeAiUsageMock,
 } = vi.hoisted(() => ({
+    purgeAiUsageMock: vi.fn(),
     purgeUnsubscribeTokensMock: vi.fn(),
     purgePurchasesMock: vi.fn(),
     purgeCreditsMock: vi.fn(),
@@ -187,6 +189,15 @@ vi.mock("@/(shared)/repositories/email-unsubscribe-token.repository", () => ({
         purgeByUserId: (...args: unknown[]) => {
             calls.push("unsubscribeTokens");
             return purgeUnsubscribeTokensMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/ai-usage.repository", () => ({
+    aiUsageRepository: {
+        purgeByUserId: (...args: unknown[]) => {
+            calls.push("aiUsage");
+            return purgeAiUsageMock(...args);
         },
     },
 }));
@@ -369,6 +380,7 @@ describe("runAccountErasure", () => {
             "purchases",
             "credits",
             "unsubscribeTokens",
+            "aiUsage",
             "profile",
             "verificationCode",
             "secondFactor",
@@ -381,6 +393,8 @@ describe("runAccountErasure", () => {
         const report = await runAccountErasure(INPUT);
 
         expect(purgeUnsubscribeTokensMock).toHaveBeenCalledWith("profile-1");
+        expect(purgeAiUsageMock).toHaveBeenCalledWith("profile-1");
+        expect(calls.indexOf("aiUsage")).toBeLessThan(calls.indexOf("profile"));
         expect(statusOf(report, "profile")?.status).toBe("done");
     });
 
