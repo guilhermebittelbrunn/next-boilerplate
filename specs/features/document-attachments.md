@@ -1,7 +1,7 @@
 ---
 id: document-attachments
 title: Anexos de documentos com envio direto ao bucket
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: produto
@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/design-system, packages/intern
 mode: ambos
 depends_on: []
 contends_on: [apps/app/proxy.ts, apps/api/(shared)/lib/storage.ts, packages/design-system/components/ui/index.ts]
-feature: "-"
+feature: document-attachments
 updated: 2026-12-23
 ---
 
@@ -19,8 +19,8 @@ updated: 2026-12-23
 > - **O quê:** a pessoa anexa PDFs e imagens a um registro, vê o progresso e baixa depois com o nome original.
 > - **Por quê:** contrato, nota, laudo e comprovante aparecem em muitos produtos, e o upload atual só aceita uma imagem
 >   por registro.
-> - **Status:** `proposed` · valor alto · esforço M · produto
-> - **Próximo passo:** aguardando triagem; depois `/analyze document-attachments`
+> - **Status:** `in-progress` · valor alto · esforço M · produto
+> - **Próximo passo:** `/develop`, a partir do [plano](../../docs/features/document-attachments/analyze/plan.md)
 
 ## Problema
 
