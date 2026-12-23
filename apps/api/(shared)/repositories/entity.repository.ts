@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { EntityDTO, EntitySummaryDTO } from "@repo/sdk/src/types";
 import { EntityType } from "@repo/sdk/src/types";
 import type {
@@ -6,13 +7,16 @@ import type {
     WriteBatch,
 } from "firebase-admin/firestore";
 import db from "../infra/database";
+import type { CreditCharge } from "../lib/credits";
 import { entityMapper } from "../mappers/entity.mapper";
 import {
     BaseRepository,
+    type CreateManyOutcome,
     type CreateRequest,
     type PageRequest,
     type RepositoryPage,
 } from "./base.repository";
+import { creditRepository } from "./credit.repository";
 
 /** Firestore refuses a batch with more than 500 writes. */
 const WRITE_BATCH_SIZE = 500;
@@ -21,6 +25,14 @@ const WRITE_BATCH_SIZE = 500;
  * picked up by the next request, which beats a sign-in that never returns.
  */
 const LEGACY_CLAIM_MAX_RECORDS = 50_000;
+const IMPORT_KEY_LENGTH = 32;
+
+/** The organization goes into the hash: the same `importId` elsewhere names other documents. */
+const importKeyOf = (organizationId: string, importId: string): string =>
+    createHash("sha256")
+        .update(`${organizationId}:${importId}`)
+        .digest("hex")
+        .slice(0, IMPORT_KEY_LENGTH);
 
 /**
  * A record written before organizations existed has no `organizationId` at all, and an
@@ -92,6 +104,51 @@ class EntityRepository extends BaseRepository<EntityDTO> {
             limit,
             data
         );
+    }
+
+    /**
+     * One transaction per call: the records and their debit commit together. The document
+     * id comes from the import and the row, so sending the same rows again writes and
+     * charges nothing.
+     */
+    importInOrganization({
+        organizationId,
+        importId,
+        rows,
+        limit,
+        charge,
+        userId,
+    }: {
+        organizationId: string;
+        importId: string;
+        rows: { index: number; data: CreateRequest<EntityDTO> }[];
+        limit: number | null;
+        charge: CreditCharge | null;
+        userId: string;
+    }): Promise<CreateManyOutcome> {
+        const importKey = importKeyOf(organizationId, importId);
+        // Outside the transaction callback, which may run more than once.
+        const entryId = charge ? creditRepository.newEntryId() : "";
+
+        return this.createManyOnce({
+            items: rows.map(({ index, data }) => ({
+                id: `import_${importKey}_${index}`,
+                data,
+            })),
+            scope: this.activeInOrganization(organizationId),
+            limit,
+            charge: charge
+                ? async (tx, count) => {
+                      const debited = await creditRepository.stageDebit(tx, {
+                          userId,
+                          amount: charge.amount * count,
+                          reason: charge.reason,
+                          entryId,
+                      });
+                      return debited.ok;
+                  }
+                : undefined,
+        });
     }
 
     restoreInOrganizationWithinLimit(
