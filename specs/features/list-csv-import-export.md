@@ -1,7 +1,7 @@
 ---
 id: list-csv-import-export
 title: Importar e exportar listagens em CSV
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: produto
@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [apps/api/(shared)/repositories/base.repository.ts]
-feature: "-"
+feature: list-csv-import-export
 updated: 2026-12-23
 ---
 
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** a pessoa importa uma planilha para uma listagem, confere os erros antes de gravar e exporta os dados.
 > - **Por quê:** quem troca a planilha por um produto novo desiste se tiver de digitar tudo outra vez.
-> - **Status:** `proposed` · valor médio · esforço M · produto
-> - **Próximo passo:** aguardando triagem; depois `/analyze list-csv-import-export`
+> - **Status:** `in-progress` · valor médio · esforço M · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
