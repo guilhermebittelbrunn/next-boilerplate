@@ -5,6 +5,8 @@ import type { AiConfig } from "./ai-config";
 
 const MAX_OUTPUT_TOKENS = 2048;
 const END_OF_STREAM = "[DONE]";
+/** Finish reason of an answer the provider withheld, whole or from some point on. */
+const FILTERED_BY_PROVIDER = "content_filter";
 
 export type AiUsage = {
     inputTokens: number | null;
@@ -65,10 +67,10 @@ async function requestCompletion(
 
 function readChunk(data: string, providerStatus: number) {
     const chunk = JSON.parse(data) as CompletionChunk;
-    if (chunk.error) {
+    const choice = chunk.choices?.[0];
+    if (chunk.error || choice?.finish_reason === FILTERED_BY_PROVIDER) {
         throw new AiProviderError(providerStatus);
     }
-    const choice = chunk.choices?.[0];
     const content = choice?.delta?.content;
     return {
         text: typeof content === "string" ? content : "",
@@ -118,7 +120,7 @@ export async function* streamChatCompletion(
             }
         }
     } catch {
-        throw new AiProviderError(response.status);
+        // Judged below: past the finish reason the text is whole, and only the usage is lost.
     }
 
     if (!finished) {
