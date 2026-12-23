@@ -3,12 +3,15 @@ import { globalTranslations } from "@repo/internationalization/translations/glob
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const { route } = vi.hoisted(() => ({ route: { pathname: "/pt-br" } }));
+const { route, push } = vi.hoisted(() => ({
+    route: { pathname: "/pt-br" },
+    push: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
     useParams: () => ({ locale: "pt-br" }),
     usePathname: () => route.pathname,
-    useRouter: () => ({ push: vi.fn() }),
+    useRouter: () => ({ push }),
 }));
 
 const { LocaleProvider } = await import("@repo/internationalization/client");
@@ -16,6 +19,7 @@ const { LanguageSwitcher } = await import(
     "@/app/[locale]/components/header/language-switcher"
 );
 
+const englishItem = /English/;
 const triggerName = new RegExp(
     globalTranslations["pt-br"].components.languageSwitcher.trigger
 );
@@ -60,5 +64,20 @@ describe("language switcher on the blog", () => {
             "/en/blogging",
             "/es/blogging",
         ]);
+    });
+
+    it("carries the query to the translation", () => {
+        window.history.replaceState(null, "", "/pt-br/blog?utm_source=x");
+        hrefsAt("/pt-br/blog");
+
+        fireEvent.click(
+            screen.getByRole("menuitemradio", { name: englishItem }),
+            {
+                button: 0,
+            }
+        );
+
+        expect(push).toHaveBeenCalledWith("/en/blog?utm_source=x");
+        window.history.replaceState(null, "", "/");
     });
 });

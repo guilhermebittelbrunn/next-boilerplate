@@ -143,6 +143,9 @@ describe("blog article", () => {
         await expect(
             article.default(articleProps(locale, "only-pt"))
         ).rejects.toThrow(new RegExp(`^${to}$`));
+        await expect(
+            article.generateMetadata(articleProps(locale, "only-pt"))
+        ).rejects.toThrow(new RegExp(`^${to}$`));
     });
 
     it("answers 404 for an unknown slug and for a draft in production", async () => {

@@ -1,7 +1,11 @@
-import type { ComponentType } from "react";
+import type { ComponentProps, ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useMDXComponents } from "../mdx-components";
+
+vi.mock("next/link", () => ({
+    default: (props: ComponentProps<"a">) => <a data-client-link {...props} />,
+}));
 
 // biome-ignore lint/correctness/useHookAtTopLevel: a plain lookup, named as a hook by the MDX convention
 const components = useMDXComponents() as Record<
@@ -17,6 +21,23 @@ const render = (name: string, props: Record<string, unknown>) => {
 };
 
 describe("article MDX components", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("loads a panel path as a new document in the single layout", () => {
+        expect(render("a", { href: "/en/sign-up" })).toContain(
+            "data-client-link"
+        );
+
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+
+        expect(render("a", { href: "/en/sign-up" })).not.toContain(
+            "data-client-link"
+        );
+        expect(render("a", { href: "/en/blog" })).toContain("data-client-link");
+    });
+
     it("demotes a markdown h1, which the page already has", () => {
         expect(render("h1", { children: "Title" })).toBe("<h2>Title</h2>");
     });
