@@ -160,10 +160,10 @@ Existe só com o bucket configurado (`FIREBASE_STORAGE_BUCKET`).
 | Bloco | Conteúdo |
 |---|---|
 | Categorias de titulares | Titulares em geral. |
-| Dados pessoais | Outros: imagens enviadas (avatar e foto de `entity`), que podem mostrar o rosto do titular ou de terceiros. |
+| Dados pessoais | Outros: imagens enviadas (avatar e foto de `entity`), que podem mostrar o rosto do titular ou de terceiros. Documentos anexados a um registro de `entity` (PDF e imagem), com nome original, tipo e tamanho. O conteúdo é livre e pode trazer dado pessoal sensível. `[FORK]` confirmar a hipótese legal antes de aceitar documento de cliente. |
 | Compartilhamento | Google (Cloud Storage for Firebase). |
 | Medidas de segurança | `storage.rules` nega acesso direto de cliente; leitura só por URL assinada e expirável, depois de conferir a posse. |
-| Período de armazenamento | O avatar fica sob `uploads/<profileId>/` até a exclusão da conta, que varre esse prefixo. A foto de `entity` pertence à organização e fica sob `uploads/org-<organizationId>/`: sai quando o dono exclui a conta (cada organização de que ele é dono é apagada com tudo dela). Fotos de `entity` enviadas antes de existirem organizações continuam no prefixo pessoal de quem enviou e saem na exclusão dessa pessoa. `[FORK]` confirmar. |
+| Período de armazenamento | O avatar fica sob `uploads/<profileId>/` até a exclusão da conta, que varre esse prefixo. A foto de `entity` pertence à organização e fica sob `uploads/org-<organizationId>/`: sai quando o dono exclui a conta (cada organização de que ele é dono é apagada com tudo dela). Fotos de `entity` enviadas antes de existirem organizações continuam no prefixo pessoal de quem enviou e saem na exclusão dessa pessoa. `[FORK]` confirmar. Anexos ficam em `uploads/org-<organizationId>/attachments/` até alguém removê-los e salvar, ou até a exclusão da conta do dono; excluir o registro não os apaga. Envio abandonado (`.pending`) expira em um dia se o fork aplicar `storage.lifecycle.json`. Com soft delete ligado no bucket, o objeto apagado segue restaurável pelo período configurado. |
 | Processo, finalidade e hipótese legal | Processo: guarda de arquivos do usuário. Finalidade: exibir as imagens no produto. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar. |
 | Observações | Onde está no código: `apps/api/(shared)/lib/storage.ts` (`buildObjectPath`, `ownerPrefix`, `organizationOwnerSegment`), `apps/api/app/(routes)/files/route.ts` (`?scope=organization`), [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6. |
 

@@ -38,7 +38,7 @@ Usado pelos **três** apps: `apps/api` (guards verificam o ID token), e `apps/ap
 | `FIREBASE_ADMIN_CLIENT_EMAIL` | sim | idem (gerar chave privada de service account) |
 | `FIREBASE_ADMIN_PRIVATE_KEY` | sim | idem — manter `\n` escapados; o código faz `replace(/\\n/g, "\n")` |
 | `FIREBASE_WEB_API_KEY` | sim | Web API key (Identity Toolkit, usada no sign-in/sign-up REST). Faz fallback p/ `NEXT_PUBLIC_FIREBASE_API_KEY` |
-| `FIREBASE_STORAGE_BUCKET` | **não** | Bucket do Cloud Storage (ex.: `<project-id>.firebasestorage.app`). **Chave do upload de arquivo**: vazia, `POST /files` responde `STORAGE_NOT_CONFIGURED` (503) e o painel mantém o campo de URL. Faz fallback p/ `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`. ⚠️ Exige plano **Blaze** — ver [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6 |
+| `FIREBASE_STORAGE_BUCKET` | **não** | Bucket do Cloud Storage (ex.: `<project-id>.firebasestorage.app`). **Chave do upload de arquivo**: vazia, `POST /files` e `POST /attachments` respondem `STORAGE_NOT_CONFIGURED` (503), o painel mantém o campo de URL e esconde os anexos. Faz fallback p/ `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`. ⚠️ Exige plano **Blaze** — ver [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6 |
 
 \* `FIREBASE_ADMIN_PROJECT_ID` cai para `NEXT_PUBLIC_FIREBASE_PROJECT_ID` se omitido (mesmo projeto).
 
@@ -60,7 +60,8 @@ Usado por `apps/app` e `apps/web` (sign-in/sign-up no cliente, sessão).
 
 > 📦 **`NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` é também o interruptor do upload de arquivo** no `apps/app`:
 > preenchida, o formulário mostra o seletor de arquivo e o host do bucket entra na política de imagem;
-> vazia, ele mantém o campo de URL. Deve ter o **mesmo valor** de `FIREBASE_STORAGE_BUCKET` na `apps/api`.
+> vazia, ele mantém o campo de URL e esconde os anexos. Anexos também exigem CORS e lifecycle no bucket
+> ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6). Deve ter o **mesmo valor** de `FIREBASE_STORAGE_BUCKET` na `apps/api`.
 > Ativação, permissões da service account e custo: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6.
 
 ### URLs entre apps
