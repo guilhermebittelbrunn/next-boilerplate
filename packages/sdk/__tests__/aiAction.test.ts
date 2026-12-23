@@ -164,3 +164,19 @@ describe("ai.generate", () => {
         await serverSawClose;
     });
 });
+
+describe("ai.availability", () => {
+    it("reads whether generation is on", async () => {
+        let requested = "";
+        handler = (req, res) => {
+            requested = `${req.method} ${req.url}`;
+            res.writeHead(200, { "content-type": "application/json" });
+            res.end(JSON.stringify({ data: { enabled: false } }));
+        };
+
+        const outcome = await client.ai.availability();
+
+        expect(requested).toBe("GET /ai/generations");
+        expect(outcome).toEqual({ enabled: false });
+    });
+});
