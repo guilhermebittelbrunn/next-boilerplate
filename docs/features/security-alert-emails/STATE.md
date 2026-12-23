@@ -5,7 +5,7 @@ task: "-"
 spec: security-alert-emails
 branch: feat/security-alert-emails
 epic: "-"
-updated: 2026-12-23 15:09
+updated: 2026-12-23 15:15
 ---
 
 # Pipeline: Avisos de segurança da conta por e-mail
@@ -14,7 +14,7 @@ updated: 2026-12-23 15:09
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 14:17 | analyze/plan.md | Um template com variações, envio em 8 rotas depois da resposta e verificação de dispositivo novo por sessão |
 | develop | done    | 2026-12-23 15:09 | develop/handoff.md | Retrabalho: título do aviso quebra endereço longo com `word-break`; largura a medir no `/test` |
-| review  | pending | -                | review/review.md | Revisar o retrabalho do título |
+| review  | done    | 2026-12-23 15:15 | review/review.md | Segunda passagem: nada bloqueante, nenhuma correção de código; largura do título a medir no `/test` |
 | test    | pending | -                | test/report.md | Medir a largura do título em 375 px |
 | observe | pending | -                | -               | - (opcional)     |
 
