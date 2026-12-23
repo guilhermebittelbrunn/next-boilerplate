@@ -250,8 +250,9 @@ async function eraseData(
         ),
         await runStep("profile", async () => {
             await emailUnsubscribeTokenRepository.purgeByUserId(profileId);
-            await aiUsageRepository.purgeByUserId(profileId);
             await userRepository.purgeProfile(profileId);
+            // Last, so a failure on a bare counter cannot leave the profile behind.
+            await aiUsageRepository.purgeByUserId(profileId);
         }),
         await runStep("authAccount", async () => {
             await emailVerificationCodeRepository.purgeByUid(input.uid);

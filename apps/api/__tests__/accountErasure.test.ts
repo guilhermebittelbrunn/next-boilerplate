@@ -380,8 +380,8 @@ describe("runAccountErasure", () => {
             "purchases",
             "credits",
             "unsubscribeTokens",
-            "aiUsage",
             "profile",
+            "aiUsage",
             "verificationCode",
             "secondFactor",
             "revokeSessions",
@@ -394,7 +394,6 @@ describe("runAccountErasure", () => {
 
         expect(purgeUnsubscribeTokensMock).toHaveBeenCalledWith("profile-1");
         expect(purgeAiUsageMock).toHaveBeenCalledWith("profile-1");
-        expect(calls.indexOf("aiUsage")).toBeLessThan(calls.indexOf("profile"));
         expect(statusOf(report, "profile")?.status).toBe("done");
     });
 
