@@ -1,6 +1,6 @@
 # Handoff: gerador de CRUD (`pnpm crud`)
 
-Passos 1 a 11 do plano escritos, na branch `feat/crud-code-generator`. O passo 12 (gates) está incompleto.
+Passos 1 a 11 do plano escritos, na branch `feat/crud-code-generator`. No passo 12, falta só o `test:emulator`.
 
 ## Blueprint e arquivos
 
@@ -59,20 +59,15 @@ bloco de escolhas. Fica para o `/test` (`/impeccable audit`).
 
 ## Validação
 
-**`crud:check` ainda não saiu com 0.** Rodar até o fim é o primeiro item pendente.
-
-- 1ª execução de `pnpm crud:check`: saiu 1. Três testes de `runCrud.test.ts` estouraram 20 s. Gerou `product` e
-  `category` (28 criados e 14 alterados em cada) e o lint passou (1603 arquivos).
-- 2ª execução, já com o limite de 120 s: interrompida pelo limite de 280 s do comando em segundo plano, que eu defini.
-  Até ali, lint passou, `api` passou (190 arquivos de teste), `@repo/generators` passou (5 arquivos) e os demais
-  pacotes com resumo no log passaram. `app:test` não terminou (o log não tinha marca de teste reprovado). A recusa da
-  segunda geração de `product`, último passo do script, não rodou.
-- `biome check ./` no worktree: 1547 arquivos, sem erro.
-- `pnpm --filter @repo/generators typecheck` no worktree: sem erro.
-- `pnpm turbo run lint typecheck test` no worktree: não rodado, por prazo.
+- `pnpm crud:check`, execução completa: saiu 0 em 368 s. Na cópia com `product` e `category`,
+  `turbo run lint typecheck test` terminou com 32 de 32 tarefas (190 arquivos de teste na `api`, 226 na `app`), e a
+  segunda geração de `product` foi recusada sem mudar arquivo.
+- `git status --porcelain` do worktree: mesmo hash antes e depois do `crud:check`.
+- Duas execuções anteriores não chegaram ao fim: a primeira saiu 1 (três testes de `runCrud.test.ts` passaram de 20 s,
+  o que levou ao limite de 120 s) e a segunda foi interrompida pelo limite de tempo do comando.
+- `pnpm turbo run lint typecheck test` no worktree, sem recurso gerado: interrompido pelo prazo da execução, sem
+  resultado.
 - `test:emulator`: não rodado, por prazo (há JDK 21 em `/usr/libexec/java_home`; o `java` padrão é o 17).
-- `git status` antes e depois do `crud:check`: a verificar. O script só escreve numa pasta temporária, que apaguei à
-  mão depois da interrupção.
 
 Medido nos blocos anteriores desta etapa (não repeti):
 
