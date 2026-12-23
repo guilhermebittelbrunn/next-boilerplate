@@ -44,7 +44,9 @@ dela é uma branch a partir de `main`, depois do merge. O motivo de cada posiç�
 
 ## Em andamento
 
-Nenhuma.
+| spec | o quê | audiência | valor · esforço |
+|------|-------|-----------|-----------------|
+| [`ai-provider-toolkit`](features/ai-provider-toolkit.md) | geração de texto por IA pela API, com streaming, teto de uso e débito em créditos; opcional | produto | alto · M |
 
 ## Adiadas
 

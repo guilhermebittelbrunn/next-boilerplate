@@ -1,7 +1,7 @@
 ---
 id: ai-provider-toolkit
 title: Base opcional para recursos de IA generativa
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: produto
@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [packages/sdk/src/client/index.ts, apps/api/env.ts, apps/api/proxy.ts]
-feature: "-"
+feature: ai-provider-toolkit
 updated: 2026-12-23
 ---
 
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o fork chama um modelo de linguagem pela própria API, com streaming, limite de uso e cobrança em créditos.
 > - **Por quê:** todo MVP com IA refaz a mesma parte arriscada: guardar a chave, limitar o gasto e tratar a falha.
-> - **Status:** `proposed` · valor alto · esforço M · produto
-> - **Próximo passo:** aguardando triagem; depois `/analyze ai-provider-toolkit`
+> - **Status:** `in-progress` · valor alto · esforço M · produto
+> - **Próximo passo:** `/develop`, com o [plano](../../docs/features/ai-provider-toolkit/analyze/plan.md) pronto
 
 ## Problema
 
