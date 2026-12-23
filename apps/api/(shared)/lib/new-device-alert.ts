@@ -54,19 +54,25 @@ async function checkNewDevice({
     device,
     requestId,
 }: NewDeviceCheckInput): Promise<void> {
+    const checkedAt = new Date();
     // Claimed before anything is sent: at most one alert per session, never a retry loop.
     if (
         !(await sessionRepository.claimNewDeviceCheck(
             uid,
             sessionKey,
-            new Date()
+            checkedAt
         ))
     ) {
         return;
     }
 
+    // Two sign-ins from the same new device checked at once would each find the other and
+    // both stay silent, so only the sessions checked before this one count.
     const others = (await sessionRepository.listByUid(uid)).filter(
-        (session) => session.sessionKey !== sessionKey
+        (session) =>
+            session.sessionKey !== sessionKey &&
+            (session.newDeviceCheckedAt === null ||
+                Date.parse(session.newDeviceCheckedAt) < checkedAt.getTime())
     );
     if (!isUnseenDevice(device, others)) {
         return;
@@ -76,13 +82,15 @@ async function checkNewDevice({
         getAuthInstance().getUser(uid),
         userRepository.findByReferenceId(uid),
     ]);
+    // Anyone can create a Firebase account with someone else's address. Without a profile
+    // there is no telling whether it had to be confirmed, so nothing is sent to it.
     if (
         user.disabled ||
-        !user.email ||
+        !(user.email && profile) ||
         requiresEmailCodeVerification({
             email: user.email,
             emailVerified: user.emailVerified,
-            type: profile?.type,
+            type: profile.type,
         })
     ) {
         return;
