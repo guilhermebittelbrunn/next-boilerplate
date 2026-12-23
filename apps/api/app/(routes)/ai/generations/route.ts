@@ -15,6 +15,7 @@ import {
 } from "@/(shared)/lib/credits";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { aiUsageRepository } from "@/(shared)/repositories/ai-usage.repository";
+import { creditRepository } from "@/(shared)/repositories/credit.repository";
 import { parseAiGeneration } from "@/(shared)/validation/ai.schema";
 import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
 
@@ -57,6 +58,13 @@ export const POST = requireCommonPanelApi(async (req, ctx) => {
     }
 
     const userId = ctx.subjectProfile.id;
+    const charge = creditChargeOf(aiCreditCost(), "aiGeneration");
+    // Otherwise someone without credits would spend the day's attempts on refusals and
+    // stay locked out after buying. The debit below still decides under concurrency.
+    if (charge && (await creditRepository.getBalance(userId)) < charge.amount) {
+        return insufficientCredits();
+    }
+
     // Before the debit, so a refusal for the ceiling leaves no debit and reversal pair in
     // the statement.
     const usage = await aiUsageRepository.consume({
@@ -72,16 +80,13 @@ export const POST = requireCommonPanelApi(async (req, ctx) => {
         );
     }
 
-    const work = chargeCredits(
-        userId,
-        creditChargeOf(aiCreditCost(), "aiGeneration"),
-        () =>
-            openAiGeneration({
-                config,
-                prompt: parsed.value.prompt,
-                requestSignal: req.signal,
-                requestId: requestIdFrom(req),
-            })
+    const work = chargeCredits(userId, charge, () =>
+        openAiGeneration({
+            config,
+            prompt: parsed.value.prompt,
+            requestSignal: req.signal,
+            requestId: requestIdFrom(req),
+        })
     );
     // The platform may end the invocation when the person disconnects, before the
     // reversal is written.

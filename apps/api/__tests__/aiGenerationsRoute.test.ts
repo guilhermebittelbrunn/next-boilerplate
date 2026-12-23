@@ -10,6 +10,7 @@ const {
     resolveApiActorMock,
     findByReferenceIdMock,
     consumeMock,
+    getBalanceMock,
     debitMock,
     reverseDebitMock,
     openMock,
@@ -20,6 +21,7 @@ const {
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     consumeMock: vi.fn(),
+    getBalanceMock: vi.fn(),
     debitMock: vi.fn(),
     reverseDebitMock: vi.fn(),
     openMock: vi.fn(),
@@ -56,6 +58,7 @@ vi.mock("@/(shared)/repositories/ai-usage.repository", () => ({
 }));
 vi.mock("@/(shared)/repositories/credit.repository", () => ({
     creditRepository: {
+        getBalance: (...args: unknown[]) => getBalanceMock(...args),
         debit: (...args: unknown[]) => debitMock(...args),
         reverseDebit: (...args: unknown[]) => reverseDebitMock(...args),
     },
@@ -100,6 +103,7 @@ beforeEach(() => {
         resolveApiActorMock,
         findByReferenceIdMock,
         consumeMock,
+        getBalanceMock,
         debitMock,
         reverseDebitMock,
         openMock,
@@ -116,6 +120,7 @@ beforeEach(() => {
     resolveApiActorMock.mockResolvedValue({ uid: UID });
     findByReferenceIdMock.mockResolvedValue(PROFILE);
     consumeMock.mockResolvedValue({ ok: true });
+    getBalanceMock.mockResolvedValue(COST);
     debitMock.mockResolvedValue({ ok: true, entryId: "debit-1" });
     reverseDebitMock.mockResolvedValue("reversed");
     openMock.mockResolvedValue({
