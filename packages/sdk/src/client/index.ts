@@ -7,6 +7,7 @@ import AuditActions from "../actions/audit/action";
 import AuthActions from "../actions/auth/action";
 import ContactActions from "../actions/contact/action";
 import EntityActions from "../actions/entity/action";
+import FeatureFlagActions from "../actions/feature-flag/action";
 import FileActions from "../actions/file/action";
 import NotificationActions from "../actions/notification/action";
 import OrganizationActions from "../actions/organization/action";
@@ -20,6 +21,7 @@ export class Client extends BaseClient {
     authApi!: AuthActions;
     user!: UserActions;
     entity!: EntityActions;
+    featureFlag!: FeatureFlagActions;
     file!: FileActions;
     account!: AccountActions;
     audit!: AuditActions;
@@ -36,6 +38,7 @@ export class Client extends BaseClient {
         this.authApi = new AuthActions(this);
         this.user = new UserActions(this);
         this.entity = new EntityActions(this);
+        this.featureFlag = new FeatureFlagActions(this);
         this.file = new FileActions(this);
         this.audit = new AuditActions(this);
         this.payments = new PaymentsActions(this);
