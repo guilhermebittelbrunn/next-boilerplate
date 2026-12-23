@@ -412,6 +412,9 @@ linha antes de repetir com `--apply`.
 Sem o backfill, nada quebra: os eventos antigos só ficam de fora do filtro "Sensível". Para conferir, rode o
 dry-run de novo depois do `--apply`; a contagem de "would be updated" tem de sair `0`.
 
+Cada recurso criado com `pnpm crud` acrescenta um índice a `firestore.indexes.json`. Publique-o no fork antes
+de subir a API; sem ele a listagem responde `503 PAGINATION_INDEX_MISSING`.
+
 ### 2. Service account do Firebase Admin
 
 - [ ] `FIREBASE_ADMIN_PROJECT_ID` · `FIREBASE_ADMIN_CLIENT_EMAIL` · `FIREBASE_ADMIN_PRIVATE_KEY`

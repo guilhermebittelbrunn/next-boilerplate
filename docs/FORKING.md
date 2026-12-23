@@ -696,7 +696,9 @@ admin".
   continuem entrando por `git merge upstream/main` sem conflito. As exceções são os pacotes de integração
   (`auth`, `email`, `payments`).
 - **Recurso novo segue o CRUD `entity`**: SDK, rota na API com guard e Zod, repositório e mapper do
-  Firestore, hooks e telas no app, chaves nos três idiomas. A skill `/new-crud` gera a estrutura.
+  Firestore, hooks e telas no app, chaves nos três idiomas. `pnpm crud` gera a estrutura (a skill `/new-crud` monta o arquivo de respostas).
+  Cada recurso gerado traz um índice do Firestore a publicar antes de subir a API, e o dado novo entra no
+  [`ROPA.md`](ROPA.md).
 - **Dado de negócio pertence à organização.** Como `entity`, o recurso novo grava `organizationId` e `userId`
   (quem criou), passa por `requireOrganizationApi` e decide o escopo num helper privado do repositório. Assim um
   fork que um dia ligar membros e convites não precisa migrar nada. O que descreve a pessoa (preferência,

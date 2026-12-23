@@ -97,6 +97,9 @@ nunca vê essa organização: ela tem um dono só, a própria pessoa, e nenhuma 
 Recurso novo de negócio nasce escopado por organização, como `entity`. Recurso que descreve a pessoa, como
 `notification`, continua escopado pelo perfil.
 
+Todo recurso da organização entra em `apps/api/(shared)/lib/organization-records.ts`. A exclusão e a
+exportação de conta percorrem esse registro, e o `pnpm crud` o preenche.
+
 ## Internacionalização
 
 - Pacote próprio `@repo/internationalization`, **sem serviço de terceiros**. Idiomas: `pt-br`, `en`, `es`.

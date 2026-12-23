@@ -183,7 +183,7 @@ configuráveis pelo `firebase.json` e entram na conta de "porta ocupada derruba 
 
 ## CI — GitHub Actions
 
-O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São seis jobs:
+O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São sete jobs:
 
 | Job | Quando roda | Executa | Teto |
 |-----|-------------|---------|------|
@@ -193,6 +193,7 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 | `changes` | toda PR e todo push em `main` | decide se o diff alcança o produto (ver abaixo) | 5 min |
 | `e2e` | quando `changes` diz que sim | `pnpm e2e` (ver [Testes E2E](#testes-e2e-playwright)) | 25 min |
 | `coverage` | quando `changes` diz que sim | `pnpm coverage` e o resumo por workspace no sumário do job | 15 min |
+| `generator` | quando `changes` diz que sim | `pnpm crud:check`: gera recursos numa cópia e roda lint, typecheck e test | 15 min |
 
 | Item | Valor |
 |------|-------|
