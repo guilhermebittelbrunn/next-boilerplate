@@ -12,7 +12,9 @@ async function answer<Value>(question: Promise<Value | symbol>) {
 }
 
 const ask = async (message: string, initialValue = "") =>
-    ((await answer(text({ message, initialValue }))) ?? "").trim();
+    (
+        (await answer(text({ message, initialValue, defaultValue: "" }))) ?? ""
+    ).trim();
 
 /** An empty label is left out, and the generator falls back to the identifier. */
 async function askLabels(subject: string) {
