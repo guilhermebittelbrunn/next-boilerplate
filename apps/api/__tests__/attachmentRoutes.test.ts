@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     configured: { value: true },
+    hasCredits: { value: true },
     actor: vi.fn(),
     profile: vi.fn(),
     membership: vi.fn(),
@@ -28,9 +29,16 @@ vi.mock("@/(shared)/lib/credits", () => ({
         _userId: string,
         _charge: unknown,
         work: () => unknown
-    ) => ({ ok: true, value: await work() }),
+    ) =>
+        mocks.hasCredits.value
+            ? { ok: true, value: await work() }
+            : { ok: false },
     creditChargeOf: () => null,
-    insufficientCredits: vi.fn(),
+    insufficientCredits: () =>
+        Response.json(
+            { error: { code: "CREDITS_INSUFFICIENT" } },
+            { status: 402 }
+        ),
 }));
 vi.mock("@/(shared)/lib/billing", () => ({ isBillingEnabled: () => false }));
 vi.mock("@/(shared)/lib/audit-recorder", () => ({
@@ -171,6 +179,7 @@ beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, "warn").mockImplementation(vi.fn());
     mocks.configured.value = true;
+    mocks.hasCredits.value = true;
     mocks.actor.mockResolvedValue({ uid: UID });
     mocks.profile.mockImplementation((uid: string) =>
         Promise.resolve({
@@ -349,6 +358,17 @@ describe("POST /entities with attachments", () => {
         const response = await post([ID_A]);
 
         expect(response.status).toBe(STATUS_FORBIDDEN);
+        expect(mocks.discard).toHaveBeenCalledWith(ORG, [ID_A]);
+        expect(mocks.discardChecked).not.toHaveBeenCalled();
+    });
+
+    it("deletes what it created when the balance does not cover the record", async () => {
+        mocks.hasCredits.value = false;
+
+        const response = await post([ID_A]);
+
+        expect(response.ok).toBe(false);
+        expect(mocks.create).not.toHaveBeenCalled();
         expect(mocks.discard).toHaveBeenCalledWith(ORG, [ID_A]);
         expect(mocks.discardChecked).not.toHaveBeenCalled();
     });

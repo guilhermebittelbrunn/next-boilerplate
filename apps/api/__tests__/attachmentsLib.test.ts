@@ -250,4 +250,19 @@ describe("promoteAttachments", () => {
         expect(storage.deleteObjectQuietly).toHaveBeenCalledWith(BASE);
         expect(storage.deleteObjectQuietly).toHaveBeenCalledOnce();
     });
+
+    it("refuses to list a file whose copy vanished before it could be read", async () => {
+        storage.findObject.mockImplementation((path: string) =>
+            Promise.resolve(path === CHECKED ? info("application/pdf") : null)
+        );
+        storage.copyObject.mockResolvedValue(false);
+
+        const result = await promoteAttachments(ORG, [ID]);
+
+        expect(await codeOf(result)).toEqual([
+            STATUS_UNAVAILABLE,
+            "ATTACHMENT_UPLOAD_FAILED",
+        ]);
+        expect(storage.deleteObjectQuietly).not.toHaveBeenCalled();
+    });
 });

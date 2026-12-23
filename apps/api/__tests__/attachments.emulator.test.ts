@@ -211,3 +211,39 @@ describe("updateWithAttachments under concurrency", () => {
         expect(await storedIds(record.id)).toHaveLength(MAX_FILES);
     });
 });
+
+describe("updateWithAttachments outside the caller's reach", () => {
+    const attempt = (id: string, organizationId: string) =>
+        entityRepository.updateWithAttachments({
+            id,
+            organizationId,
+            fields: {},
+            add: [item("intruder")],
+            removeIds: ["a"],
+            maxFiles: MAX_FILES,
+        });
+
+    const idsOf = async (id: string) =>
+        (await entityRepository.findByIdIncludingDeleted(id))?.attachments.map(
+            (attachment) => attachment.id
+        );
+
+    it("leaves a record of another organization untouched", async () => {
+        const record = await createRecord([item("a")]);
+
+        const result = await attempt(record.id, `${ORGANIZATION_ID}-other`);
+
+        expect(result).toEqual({ status: "not-found" });
+        expect(await idsOf(record.id)).toEqual(["a"]);
+    });
+
+    it("leaves a deleted record untouched", async () => {
+        const record = await createRecord([item("a")]);
+        await entityRepository.delete(record.id);
+
+        const result = await attempt(record.id, ORGANIZATION_ID);
+
+        expect(result).toEqual({ status: "not-found" });
+        expect(await idsOf(record.id)).toEqual(["a"]);
+    });
+});
