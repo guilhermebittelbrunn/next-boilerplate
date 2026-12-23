@@ -4,6 +4,9 @@
  */
 export const ENTITIES_PAGE_SIZE = 20;
 
+/** How long typing has to stop before a server-side list search is sent. */
+export const LIST_SEARCH_DEBOUNCE_MS = 300;
+
 export const AUDIT_EVENTS_PAGE_SIZE = 20;
 
 export const ACCOUNT_ACTIVITY_PAGE_SIZE = 20;
