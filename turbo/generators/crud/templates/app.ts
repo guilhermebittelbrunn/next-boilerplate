@@ -175,9 +175,9 @@ function input(field: Field) {
     const required = field.required ? "required" : "";
     const props = {
         text: `autoComplete="off" ${required} type="text"`,
-        textarea: "rows={4}",
+        textarea: `${required} rows={4}`,
         number: `inputMode="decimal" ${required} step="any" type="number"`,
-        date: "",
+        date: required,
         select: `options={${optionsName(field)}} placeholder={${label}} ${required} searchable={false}`,
         switch: `description={${label}}`,
     }[field.type];
@@ -466,7 +466,7 @@ toggle${pascal}Mutation.mutate({ id: record.id, patch: { ${field.name}: checked 
 },`;
         default:
             return `{ ${head}
-render: (value: string | null) => ${muted('value || "—"', "[overflow-wrap:anywhere]")},
+render: (value: string | null) => ${muted('value || "—"', "block min-w-32 max-w-md [overflow-wrap:anywhere]")},
 },`;
     }
 }
@@ -534,7 +534,7 @@ const { ${mutations} } = use${pascal}Crud();
 
 const routes = COMMON_ROUTES(dictionary, locale);
 const copy = ${pageCopy(resource)};
-${has("number") ? "const numberFormat = new Intl.NumberFormat(locale);" : ""}
+${has("number") ? "const numberFormat = new Intl.NumberFormat(locale, { maximumFractionDigits: 20 });" : ""}
 ${has("date") ? '// A calendar day has no time zone: formatting it in UTC keeps the same day.\nconst dateFormat = new Intl.DateTimeFormat(locale, { timeZone: "UTC" });' : ""}
 const listLoadError = listError
 ? handleClientError(new FormattedError(listError, locale))
