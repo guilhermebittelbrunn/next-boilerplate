@@ -239,7 +239,22 @@ aceito.
 | Processo, finalidade e hipótese legal | Processo: e-mails de ciclo de vida da conta. Finalidade: dar boas-vindas a quem acabou de entrar e lembrar quem sumiu de que a conta continua lá. Hipótese: `[FORK]` escolher e registrar. Legítimo interesse (art. 7º, IX), com teste de balanceamento registrado, combina com o padrão do código, em que quem nunca mexeu na opção conta como inscrito. Consentimento (art. 7º, I) exige trocar esse padrão (ver [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos"). Revogação ou oposição, nos dois casos: o link de descadastro, que funciona sem login, e o switch da aba de preferências (art. 8º, § 5º; art. 18, § 2º). |
 | Observações | Onde está no código: `apps/api/(shared)/lib/lifecycle-emails.ts`, `apps/api/(shared)/lib/lifecycle-email-delivery.ts`, `apps/api/app/(routes)/cron/reengagement/`, `apps/api/app/(routes)/email-preferences/unsubscribe/`, `apps/api/(shared)/repositories/email-unsubscribe-token.repository.ts` e `apps/web/app/[locale]/email-preferences/unsubscribe/`. Transferência: dados da conta Resend nos Estados Unidos. |
 
-### 15. `[FORK]` Dados do domínio do produto
+### 15. Feedback enviado pelo painel
+
+Vem ligado. O fork desliga em `isFeedbackEnabled()` (ver [`FORKING.md`](FORKING.md), "Desligar o feedback do
+painel"); desligar para de receber mensagens e não apaga as já gravadas.
+
+| Bloco | Conteúdo |
+|---|---|
+| Categorias de titulares | Usuários do painel comum. |
+| Dados pessoais | Coleção `feedback`: id do perfil, tipo, mensagem em texto livre (até 2.000 caracteres), caminho da página sem parâmetros, idioma, situação e datas. Nome e e-mail não são gravados; a tela do admin os lê do Firebase Auth. O texto livre e os ids no caminho podem conter o que a pessoa escrever ou o que o produto puser na URL. |
+| Compartilhamento | Google (Cloud Firestore). Com Resend e `NEXT_PUBLIC_APP_SUPPORT_EMAIL` configurados, a Resend entrega à caixa de suporte um aviso com nome, e-mail, mensagem e página. |
+| Medidas de segurança | `firestore.rules` nega acesso direto de cliente. Só o admin lista e muda a situação. Limite de 10 envios por pessoa por dia, e rate limit estrito no `POST` (com `ARCJET_KEY`). Nenhum log leva mensagem, nome, e-mail ou página. |
+| Período de armazenamento | Até a exclusão da conta, que apaga os envios num passo próprio (`feedback`). O arquivamento pelo admin não apaga. A cópia já entregue na caixa de suporte não é alcançada pela exclusão. Com backup ligado, também nos backups até o fim da retenção deles ([`BACKUP.md`](BACKUP.md)). `[FORK]` definir o prazo de guarda; o core não apaga sozinho. |
+| Processo, finalidade e hipótese legal | Processo: canal de sugestões e problemas dentro do produto. Finalidade: corrigir defeitos e decidir o que melhorar. Hipótese sugerida: legítimo interesse (art. 7º, IX). `[FORK]` confirmar. |
+| Observações | Onde está no código: `apps/api/app/(routes)/feedback/` e `apps/api/(shared)/repositories/feedback.repository.ts`. Atendimento ao titular: os envios entram na exportação de `/account/export`. |
+
+### 16. `[FORK]` Dados do domínio do produto
 
 O recurso `entity` do boilerplate é exemplo e sai quando o fork o substitui pelo domínio real. Ele pertence à
 organização (`organizationId`) e guarda quem o criou (`userId`); o registro 11 descreve o que a exclusão faz com ele.

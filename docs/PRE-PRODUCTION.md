@@ -253,7 +253,7 @@ next-boilerplate-576d0`, contra as **7** entradas que
 declara **9**: as duas de `notification` (§1.9) entraram depois da medição e ninguém conferiu se estão
 publicadas. Em 2026-10-22 as três de `entity` trocaram `userId` por `organizationId` (§1.10); as novas também
 nunca foram medidas. Em 2026-11-26 entraram as duas de `auditEvent` por `level` (§1.11), e o arquivo passou
-a declarar **11**. Contam como pendentes até alguém rodar o comando de novo.
+a declarar **11**. Há ainda a de `creditEntry` (item 24) e, desde 2026-12-23, a de `feedback` (§1.13): são **13**. Contam como pendentes até alguém rodar o comando de novo.
 
 | coleção | campos | publicado no projeto de referência |
 |---------|--------|-----------------------------------|
@@ -268,13 +268,15 @@ a declarar **11**. Contam como pendentes até alguém rodar o comando de novo.
 | `auditEvent` | `involvedUserIds` + `level` + `createdAt` | não medido (entrada posterior, §1.11) |
 | `notification` | `userId` + `createdAt` | não medido (entrada posterior) |
 | `notification` | `userId` + `readAt` | não medido (entrada posterior) |
+| `creditEntry` | `userId` + `createdAt` | não medido (entrada posterior, item 24) |
+| `feedback` | `status` + `createdAt` | não medido (entrada posterior, §1.13) |
 
 **Uma de sete.** As subseções acima marcam cada índice como pendente uma a uma, o que estava certo em
 substância e escondia que a de `reference_id` já tinha subido — provavelmente junto com a publicação das
-rules. Publicar as dez restantes é o mesmo comando único, e ele é idempotente para a que já existe.
+rules. Publicar as doze restantes é o mesmo comando único, e ele é idempotente para a que já existe.
 
 ⛔ **Não leia esta tabela como estado do seu fork.** Ela descreve o projeto de referência
-(`next-boilerplate-576d0`). Um fork roda em outro projeto Firebase, onde **nenhuma** das onze existe.
+(`next-boilerplate-576d0`). Um fork roda em outro projeto Firebase, onde **nenhuma** das treze existe.
 
 Uma consulta que esta entrega acrescentou **não** entrou nessa fila, de propósito: o expurgo da trilha
 ordena por `FieldPath.documentId()` sobre um `array-contains`, e todo índice de campo único termina em
@@ -411,6 +413,15 @@ linha antes de repetir com `--apply`.
 
 Sem o backfill, nada quebra: os eventos antigos só ficam de fora do filtro "Sensível". Para conferir, rode o
 dry-run de novo depois do `--apply`; a contagem de "would be updated" tem de sair `0`.
+
+#### 1.13 Índice do filtro por situação do feedback
+
+- [ ] índice `feedback` (`status` + `createdAt` desc) publicado no projeto de referência
+- [ ] índice publicado **no projeto do seu fork**
+
+`npx -y firebase-tools@latest deploy --only firestore:indexes`. Sem ele, a lista "Todas" de `/admin/feedback`
+funciona e só os filtros "Abertas" e "Resolvidas" respondem `503 PAGINATION_INDEX_MISSING`. O emulador serve a
+consulta sem índice. Para conferir: `npx -y firebase-tools@latest firestore:indexes` lista a entrada de `feedback`.
 
 ### 2. Service account do Firebase Admin
 
@@ -1460,12 +1471,12 @@ eventos chegando, e Administrador → Eventos mostra a chave "evento principal" 
 Não é pendência de configuração: é o que o fork precisa saber antes de prometer ao titular que a conta
 some inteira.
 
-`runAccountErasure` (`apps/api/(shared)/lib/account-erasure.ts`) roda nove passos nomeados e devolve o
-estado de cada um (contados no `STEPS_AFTER_BILLING` do arquivo, mais o `billing`, em 2026-10-22). Sete
+`runAccountErasure` (`apps/api/(shared)/lib/account-erasure.ts`) roda os passos nomeados e devolve o
+estado de cada um (contados no `STEPS_AFTER_BILLING` do arquivo, mais o `billing`, em 2026-10-22). Oito
 apagam de verdade no boilerplate como ele vem: os registros de `entity` da organização de casa do titular e
 os dele ainda sem carimbo de organização (`entities`), o vínculo dele, os vínculos, os convites e o documento da
 organização de casa e os convites enviados ao e-mail dele (`organization`), os rótulos pessoais na trilha de auditoria (`auditTrail`), os registros de
-sessão (`sessions`), as notificações do sino (`notifications`), o documento de perfil e os links de descadastro de e-mail
+sessão (`sessions`), as notificações do sino (`notifications`), os envios de feedback (`feedback`), o documento de perfil e os links de descadastro de e-mail
 (`profile`) e a conta no
 Firebase Auth (`authAccount`), que é o que libera o e-mail para um novo cadastro. Os outros dois dependem de
 infra do fork:

@@ -780,6 +780,16 @@ O botão do e-mail leva à home do painel: `NEXT_PUBLIC_APP_URL/{locale}` no `sp
 `NEXT_PUBLIC_APP_URL/{locale}/dashboard` no `single` (`apps/api/(shared)/lib/lifecycle-email-delivery.ts`).
 Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 23.
 
+### Desligar o feedback do painel
+
+O item "Enviar feedback" vem ligado. Para esconder, troque o retorno de `isFeedbackEnabled` para `false` em
+`packages/shared/utils/helpers/feedback.ts`. Somem os dois itens de menu, `/admin/feedback` responde 404 e o
+`POST /feedback` responde `503 FEEDBACK_UNAVAILABLE`. Exportação e exclusão de conta continuam tratando o que já
+foi gravado.
+
+O envio grava o caminho da página, com os ids. Se o produto puser token ou dado pessoal no caminho, mascare-o em
+`apps/app/shared/lib/feedbackPage.ts` antes de abrir para usuários.
+
 ### Avisar o usuário: um tipo de notificação novo
 
 O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz dez tipos:
@@ -852,6 +862,7 @@ relatório versionado. Sem ela o produto não é entregue.
 | `packages/internationalization/translations/apps/web/pages/*` | Textos da landing, preços e contato | [3.3](#33-textos) |
 | `packages/internationalization/translations/apps/web/pages/legal/*` | Política de privacidade e termos | [3.3](#33-textos) |
 | `packages/internationalization/translations/packages/email/*` | Textos dos e-mails | [3.3](#33-textos) |
+| `packages/shared/utils/helpers/feedback.ts` | Desligar o feedback do painel | [10](#desligar-o-feedback-do-painel) |
 | `firestore.indexes.json` | Índices das coleções novas do produto | [10](#10-onde-entra-o-código-do-produto) |
 | `apps/app/proxy.ts`, `apps/web/proxy.ts` | Origens externas novas na CSP | [10](#10-onde-entra-o-código-do-produto) |
 | `packages/sdk/src/types/notification/notification.ts`, `translations/apps/app/shared/notifications.ts`, `apps/app/shared/lib/notifications.ts` | Tipos de notificação do produto | [10](#avisar-o-usuário-um-tipo-de-notificação-novo) |
