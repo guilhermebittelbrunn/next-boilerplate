@@ -1,4 +1,4 @@
-import { locales } from "@repo/internationalization/utils";
+import { getPublishedLocales } from "@repo/internationalization/utils";
 import { ImageResponse } from "next/og";
 import {
     loadBrandLogo,
@@ -22,7 +22,7 @@ const CARD_COLORS = {
 } as const;
 
 export function generateStaticParams() {
-    return locales.map((locale) => ({ locale }));
+    return getPublishedLocales().map((locale) => ({ locale }));
 }
 
 function Monogram({ letter }: { letter: string }) {

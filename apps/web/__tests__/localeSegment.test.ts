@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { notFoundMock, getTranslationsMock } = vi.hoisted(() => ({
     notFoundMock: vi.fn(() => {
@@ -93,5 +93,17 @@ describe("home page", () => {
 
         expect(notFoundMock).not.toHaveBeenCalled();
         expect(getTranslationsMock).toHaveBeenCalledWith("pt-br");
+    });
+});
+
+describe("ensureSupportedLocale with a restricted list", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("answers 404 for a language that is not published", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+
+        expect(() => ensureSupportedLocale("en")).toThrow("NEXT_NOT_FOUND");
     });
 });

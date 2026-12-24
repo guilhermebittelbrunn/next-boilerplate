@@ -244,3 +244,24 @@ describe("buildLocaleMetadata metadataBase", () => {
         expect(metadataBase.origin).toBe("https://landing.example");
     });
 });
+
+describe("hreflang with a restricted list", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("names only the published languages and x-default", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br,en");
+
+        const metadata = buildLocaleMetadata({
+            meta: { title: "t", description: "d" },
+            locale: "pt-br",
+        });
+
+        expect(Object.keys(metadata.alternates?.languages ?? {})).toEqual([
+            "pt-br",
+            "en",
+            "x-default",
+        ]);
+    });
+});

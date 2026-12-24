@@ -8,7 +8,10 @@ import {
     DropdownMenuTrigger,
 } from "@repo/design-system/components/ui/dropdown-menu";
 import { getDictionary } from "@repo/internationalization/client";
-import { locales } from "@repo/internationalization/utils";
+import {
+    hasLanguageChoice,
+    isPublishedLocale,
+} from "@repo/internationalization/utils";
 import { setCookie } from "@repo/shared/utils";
 import { Check, Languages } from "lucide-react";
 import Link from "next/link";
@@ -61,6 +64,10 @@ export const LanguageSwitcher = ({ label = "full" }: LanguageSwitcherProps) => {
             router.push(`${href}${window.location.search}`);
         };
 
+    if (!hasLanguageChoice()) {
+        return null;
+    }
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -89,9 +96,7 @@ export const LanguageSwitcher = ({ label = "full" }: LanguageSwitcherProps) => {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 {languages
-                    .filter((lang) =>
-                        locales.includes(lang.value as (typeof locales)[number])
-                    )
+                    .filter((lang) => isPublishedLocale(lang.value))
                     .map(({ label: name, value, code }) => {
                         const href = `/${value}${pathWithoutLocale}`;
                         const selected = value === currentLocale;

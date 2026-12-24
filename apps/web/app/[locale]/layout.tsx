@@ -6,7 +6,7 @@ import { themeColor } from "@repo/design-system/lib/themeColor";
 import { cn } from "@repo/design-system/lib/utils";
 import { DesignSystemBaseProvider } from "@repo/design-system/providers/base";
 import { LocaleProvider } from "@repo/internationalization/client";
-import { locales } from "@repo/internationalization/utils";
+import { getPublishedLocales } from "@repo/internationalization/utils";
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
 import { MAIN_CONTENT_ID } from "@/shared/lib/layout";
@@ -22,7 +22,8 @@ type RootLayoutProperties = {
 
 export const viewport: Viewport = { themeColor };
 
-export const generateStaticParams = () => locales.map((locale) => ({ locale }));
+export const generateStaticParams = () =>
+    getPublishedLocales().map((locale) => ({ locale }));
 
 const RootLayout = async ({ children, params }: RootLayoutProperties) => {
     const locale = ensureSupportedLocale((await params).locale);

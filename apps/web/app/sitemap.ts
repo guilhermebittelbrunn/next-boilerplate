@@ -1,4 +1,4 @@
-import { locales } from "@repo/internationalization/utils";
+import { getPublishedLocales } from "@repo/internationalization/utils";
 import type { MetadataRoute } from "next";
 import { getWebBaseUrl } from "@/shared/lib/seo";
 
@@ -19,13 +19,13 @@ const sitemap = (): MetadataRoute.Sitemap => {
     const baseUrl = getWebBaseUrl();
 
     return routes.flatMap((route) =>
-        locales.map((locale) => ({
+        getPublishedLocales().map((locale) => ({
             url: `${baseUrl}/${locale}${route.path}`,
             changeFrequency: route.changeFrequency,
             priority: route.priority,
             alternates: {
                 languages: Object.fromEntries(
-                    locales.map((alt) => [
+                    getPublishedLocales().map((alt) => [
                         alt,
                         `${baseUrl}/${alt}${route.path}`,
                     ])

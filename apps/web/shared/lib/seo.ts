@@ -1,7 +1,7 @@
 import {
     getDefaultLocale,
+    getPublishedLocales,
     type Locale,
-    locales,
     resolveLocale,
 } from "@repo/internationalization/utils";
 import { getBrand } from "@repo/next-config/brand";
@@ -53,7 +53,7 @@ export function openGraphImageUrl(locale: Locale): string {
 
 /**
  * Page metadata with i18n SEO: canonical + hreflang `alternates` for every
- * locale (+ x-default) and a locale-specific Open Graph locale. `path` is the
+ * published locale (+ x-default) and a locale-specific Open Graph locale. `path` is the
  * route without the locale prefix (e.g. "" for home, "/pricing").
  *
  * The share image is declared here, not left to the `opengraph-image` file of the
@@ -77,8 +77,8 @@ export function buildLocaleMetadata({
 }): Metadata {
     const card = resolveOpenGraphCard(locale);
     const languages: Record<string, string> = {};
-    for (const supported of locales) {
-        languages[supported] = `/${supported}${path}`;
+    for (const published of getPublishedLocales()) {
+        languages[published] = `/${published}${path}`;
     }
     languages["x-default"] = `/${getDefaultLocale()}${path}`;
 
