@@ -1,7 +1,7 @@
 ---
 id: launch-locales
 title: Escolher os idiomas que o produto publica
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: produto
@@ -9,8 +9,8 @@ area: [packages/internationalization, packages/next-config, apps/web, apps/app, 
 mode: ambos
 depends_on: []
 contends_on: [packages/internationalization/utils.ts, packages/next-config/keys.ts, apps/web/proxy.ts, apps/app/proxy.ts]
-feature: "-"
-updated: 2026-12-23
+feature: launch-locales
+updated: 2026-12-24
 ---
 
 # Escolher os idiomas que o produto publica
@@ -20,8 +20,8 @@ updated: 2026-12-23
 >   `hreflang`, e as traduções continuam no código.
 > - **Por quê:** um produto lançado só em português publica hoje páginas em inglês e espanhol com o texto do modelo,
 >   visíveis para visitantes e buscadores.
-> - **Status:** `proposed` · valor médio · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
