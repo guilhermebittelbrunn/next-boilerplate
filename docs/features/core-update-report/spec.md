@@ -1,7 +1,7 @@
 ---
 id: core-update-report
 title: Relatório de atualização do core para o fork
-status: in-progress
+status: done
 value: médio
 effort: P
 audience: dx
@@ -19,8 +19,8 @@ updated: 2026-12-24
 > - **O quê:** um comando mostra no fork a distância até a última versão do core, o que chegou, os passos manuais e os
 >   arquivos que vão conflitar.
 > - **Por quê:** sem saber o custo, a pessoa adia a atualização, e cada versão pulada deixa a próxima mais cara.
-> - **Status:** `in-progress` · valor médio · esforço P · dx
-> - **Próximo passo:** `/develop`; só tem efeito depois da primeira tag do core
+> - **Status:** `done` · valor médio · esforço P · dx
+> - **Próximo passo:** publicar a tag `v1.0.0` do core; sem ela o comando não tem o que comparar
 
 ## Problema
 
@@ -41,7 +41,7 @@ correção, já com muitas versões de atraso.
 - **Lacuna:** nada junta essas informações. O core também ainda não tem tag publicada, o que o registro de auditoria
   acompanha como decisão E23.
 
-[`core-versioning-fork-updates`](../../docs/features/core-versioning-fork-updates/spec.md) deixou fora do corte um
+[`core-versioning-fork-updates`](../../features/core-versioning-fork-updates/spec.md) deixou fora do corte um
 comando que **aplica** a atualização, porque o merge do git resolve. Esta spec respeita a decisão: o comando só lê e
 informa, e o merge continua sendo o do roteiro.
 
@@ -53,21 +53,21 @@ informa, e o merge continua sendo o do roteiro.
 - Na pesquisa de 2026-11-29 deste repositório, 3 de 3 starters documentam o caminho de atualização e 2 de 3 têm comando.
 - Copier e cruft só funcionam em projeto gerado por eles. O fork daqui tem histórico comum com o core, então o próprio
   git calcula os conflitos.
-- Nota: [`reference/research/fork-upgrades-and-data-operations.md`](../reference/research/fork-upgrades-and-data-operations.md)
+- Nota: [`reference/research/fork-upgrades-and-data-operations.md`](../../../specs/reference/research/fork-upgrades-and-data-operations.md)
 - Fontes (coletadas em 2026-12-23): <https://copier.readthedocs.io/en/stable/updating/> ·
   <https://cruft.github.io/cruft/> · <https://www.next-forge.com/docs/updates> ·
   <https://github.com/vercel/next-forge/blob/main/scripts/update.ts>
 
 ## Proposta — corte de MVP
 
-- [ ] O comando mostra a versão de partida, a última do core e quantas versões há entre elas.
-- [ ] Lista as entregas do intervalo e, em destaque, os passos manuais de cada versão.
-- [ ] Lista os arquivos que conflitariam no merge e, à parte, os que os dois lados mudaram sem conflito.
-- [ ] Não altera arquivo, branch nem índice do git.
-- [ ] Sem o remoto do core ou sem tag publicada, explica o que falta e como resolver.
-- [ ] Um fork anterior à 1.0.0 recebe a orientação de partir do ponto em comum, como o guia já descreve.
-- [ ] Uma opção faz o comando sair com erro quando há versão nova, para uso em automação do fork.
-- [ ] O guia passa a começar pelo comando.
+- [x] O comando mostra a versão de partida, a última do core e quantas versões há entre elas.
+- [x] Lista as entregas do intervalo e, em destaque, os passos manuais de cada versão.
+- [x] Lista os arquivos que conflitariam no merge e, à parte, os que os dois lados mudaram sem conflito.
+- [x] Não altera arquivo, branch nem índice do git.
+- [x] Sem o remoto do core ou sem tag publicada, explica o que falta e como resolver.
+- [x] Um fork anterior à 1.0.0 recebe a orientação de partir do ponto em comum, como o guia já descreve.
+- [x] Uma opção faz o comando sair com erro quando há versão nova, para uso em automação do fork.
+- [x] O guia passa a começar pelo comando.
 
 ### Fora do corte
 
@@ -108,5 +108,31 @@ informa, e o merge continua sendo o do roteiro.
 ## Perguntas em aberto
 
 Nenhuma. Publicar a tag `v1.0.0` é passo manual de quem mantém o core, já recomendado na decisão E23 do
-[registro de auditoria](../reference/AUDIT.md). Não impede o desenvolvimento, que pode ser testado com tags num clone
+[registro de auditoria](../../../specs/reference/AUDIT.md). Não impede o desenvolvimento, que pode ser testado com tags num clone
 descartável, mas o comando só serve aos forks depois dela.
+
+## Conferência da entrega
+
+Branch `feat/core-update-report`. PR: pendente de merge. Conferido em 2026-12-24.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Versão de partida, última e quantas há entre elas | `scripts/core-status.mjs:288`, `scripts/core-status.mjs:290` |
+| Entregas e passos manuais de cada versão | `scripts/core-status.mjs:293`, `scripts/core-status.mjs:298` |
+| Conflitos e arquivos mudados nos dois lados | `scripts/core-status.mjs:175`, `scripts/core-status.mjs:193` |
+| Não altera arquivo, branch nem índice | `scripts/core-status.mjs:345`, `scripts/core-status.mjs:347` (grava só `refs/core/`) |
+| Sem remoto ou sem tag, explica como resolver | `scripts/core-status.mjs:329`, `scripts/core-status.mjs:357` |
+| Orientação ao fork anterior à 1.0.0 | `scripts/core-status.mjs:158`, `docs/FORKING.md:171` |
+| Opção que sai com erro quando há versão nova | `scripts/core-status.mjs:365` |
+| O guia começa pelo comando | `docs/FORKING.md:138` |
+
+**`/test`:** 14 critérios aprovados, nenhum reprovado, 1 não verificado (o passo novo no GitHub Actions, que só a PR
+mede). Ver [`test/report.md`](test/report.md).
+
+**Deriva:** o comando aceita o git 2.38 ou mais novo e guarda as tags do core em `refs/core/`, detalhes que a spec
+deixava para o `/analyze`. Nenhum item do corte mudou.
+
+**Aberto:** rodado numa subpasta, a lista "sem conflito" repete os arquivos em conflito. O caminho documentado
+(`pnpm core:status`, na raiz) não é afetado.
+
+**Infra:** publicar a tag `v1.0.0` em `cd94753`. É passo de quem mantém o core, não do fork.
