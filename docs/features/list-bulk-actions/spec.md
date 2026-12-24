@@ -1,7 +1,7 @@
 ---
 id: list-bulk-actions
 title: Seleção múltipla e ações em lote nas listagens
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: produto
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** marcar várias linhas de uma listagem e excluir, ativar ou desativar todas de uma vez.
 > - **Por quê:** arrumar 30 registros hoje exige repetir a mesma ação 30 vezes.
-> - **Status:** `in-progress` · valor médio · esforço M · produto
-> - **Próximo passo:** `/develop`, com o plano em `docs/features/list-bulk-actions/analyze/plan.md`
+> - **Status:** `done` · valor médio · esforço M · produto
+> - **Próximo passo:** nenhum; entregue na branch `feat/list-bulk-actions`, aguardando merge
 
 ## Problema
 
@@ -38,7 +38,7 @@ errada criaria centenas de registros para apagar um a um.
   uma exclusão por id, sem teto e sem conferir a organização, então não pode ser exposto como está.
 - `apps/api/(shared)/repositories/entity.repository.ts:52-61`: `findInOrganization` mostra a regra de posse a respeitar.
 - `apps/api/app/(routes)/entities/[id]/restore/route.ts`: restaura um registro e confere o limite do plano. Foi entregue
-  por [`undo-delete`](../../docs/features/undo-delete/spec.md).
+  por [`undo-delete`](../../features/undo-delete/spec.md).
 - `packages/design-system/hooks/useAlert.ts:14`: o aviso com "Desfazer" fica 8 segundos na tela.
 - `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(pages)/(home)/EntitiesListClient.tsx:132-137` e
   `:160-164`: durante a personificação, o interruptor fica desabilitado e excluir some do menu. Na API, o guard de
@@ -47,7 +47,7 @@ errada criaria centenas de registros para apagar um a um.
 
 ## Evidência de mercado
 
-- Nota: [`reference/research/end-user-experience-gaps.md`](../reference/research/end-user-experience-gaps.md), que
+- Nota: [`reference/research/end-user-experience-gaps.md`](../../../specs/reference/research/end-user-experience-gaps.md), que
   registra a seleção como parte do guia de tabela do shadcn/ui, base do design system deste repo.
 - Prevalência: baixa entre starters. Na descoberta de 2026-12-23, as páginas do Makerkit, do Supastarter e do Achromatic
   não listavam ações em lote. A documentação do Achromatic cita exclusão em lote de até 100 linhas na tela de
@@ -56,22 +56,22 @@ errada criaria centenas de registros para apagar um a um.
   <https://www.achromatic.dev/docs/starter-kits/pro-nextjs-prisma/admin-panel/notifications>
 
 **Reabertura.** Em 2026-10-16 o tema foi descartado e deixado para cada fork
-([registro de auditoria](../reference/AUDIT.md)). Até então, o `Table` repassava a seleção do antd sem código novo. O antd
+([registro de auditoria](../../../specs/reference/AUDIT.md)). Até então, o `Table` repassava a seleção do antd sem código novo. O antd
 saiu na PR #79, e hoje cada fork teria de construir seleção, acessibilidade e rota por conta própria.
 
 ## Proposta — corte de MVP
 
-- [ ] O `Table` aceita seleção opcional: caixa por linha, caixa no cabeçalho para as linhas visíveis e estado parcial.
-- [ ] Ao marcar linhas em `entity`, aparece uma barra com a contagem e as ações excluir, ativar, desativar e limpar
+- [x] O `Table` aceita seleção opcional: caixa por linha, caixa no cabeçalho para as linhas visíveis e estado parcial.
+- [x] Ao marcar linhas em `entity`, aparece uma barra com a contagem e as ações excluir, ativar, desativar e limpar
       seleção.
-- [ ] Excluir em lote pede uma única confirmação, que diz quantos registros serão excluídos.
-- [ ] A exclusão em lote oferece desfazer pela mesma janela de 8 segundos da exclusão simples.
-- [ ] Cada lote aceita até 100 registros. Acima disso, a barra avisa e bloqueia as ações, e a API recusa com erro por
+- [x] Excluir em lote pede uma única confirmação, que diz quantos registros serão excluídos.
+- [x] A exclusão em lote oferece desfazer pela mesma janela de 8 segundos da exclusão simples.
+- [x] Cada lote aceita até 100 registros. Acima disso, a barra avisa e bloqueia as ações, e a API recusa com erro por
       código.
-- [ ] A API não altera registro de outra organização e responde quantos foram aplicados.
-- [ ] A tela diz quando só parte do lote funcionou, tanto na ação quanto no desfazer.
-- [ ] Durante a personificação não há seleção nem barra de ações.
-- [ ] Teclado e leitor de tela operam a seleção, com nome acessível por linha e contagem anunciada.
+- [x] A API não altera registro de outra organização e responde quantos foram aplicados.
+- [x] A tela diz quando só parte do lote funcionou, tanto na ação quanto no desfazer.
+- [x] Durante a personificação não há seleção nem barra de ações.
+- [x] Teclado e leitor de tela operam a seleção, com nome acessível por linha e contagem anunciada.
 
 ### Fora do corte
 
@@ -104,7 +104,7 @@ saiu na PR #79, e hoje cada fork teria de construir seleção, acessibilidade e 
   mantém a seleção.
 - Em 390 px a coluna extra disputa espaço com o avatar e o nome. O `/test` precisa medir.
 - Cada registro do lote custa ao menos uma escrita no Firestore, com efeito na cota gratuita do fork.
-- `server-side-list-search`, proposta em outro card, e [`list-column-sorting`](list-column-sorting.md), adiada, também
+- `server-side-list-search`, proposta em outro card, e [`list-column-sorting`](../../../specs/features/list-column-sorting.md), adiada, também
   alteram o `Table` e o repositório base. Não devem rodar em paralelo com esta.
 - O fork que não liga a seleção não vê mudança na tabela.
 
@@ -120,3 +120,31 @@ saiu na PR #79, e hoje cada fork teria de construir seleção, acessibilidade e 
 
 Nenhuma. O teto de 100 por lote segue a recomendação da proposta aceita: é o mesmo da maior página da API
 (`apps/api/(shared)/validation/pagination.schema.ts:6`).
+
+## Conferência da entrega
+
+Conferida em 2026-12-23 no working tree da branch `feat/list-bulk-actions`, depois do `/test` com `test = done`.
+PR: pendente de merge.
+
+| item do corte | situação | evidência |
+|---------------|----------|-----------|
+| Seleção opcional no `Table`, com estado parcial | implementado | prop `selection` em `packages/design-system/components/ui/table.tsx:84`, estado do cabeçalho em `:257-269`, caixas em `:407-411` e `:500-512`; traço do estado parcial em `packages/design-system/components/ui/checkbox.tsx:24-25` |
+| Barra com contagem, excluir, ativar, desativar e limpar | implementado | `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(components)/EntitySelectionBar.tsx:94-168`, montada em `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(pages)/(home)/EntitiesListClient.tsx:189-192` |
+| Uma confirmação para a exclusão, com a quantidade | implementado | `EntitySelectionBar.tsx:106` abre o diálogo e `:202-219` mostra a contagem e confirma |
+| Desfazer na mesma janela de 8 segundos | implementado | `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityBulkActions.tsx:72-82`; duração em `packages/design-system/hooks/useAlert.ts:14` |
+| Teto de 100 por lote, na tela e na API | implementado | `EntitySelectionBar.tsx:65`; `apps/api/(shared)/validation/entity.schema.ts:72` e `:132` (`BULK_LIMIT_EXCEEDED`) |
+| Nada de outra organização, com contagem dos aplicados | implementado | `apps/api/(shared)/repositories/entity.repository.ts:175-222`; as três rotas em `apps/api/app/(routes)/entities/bulk/` usam `requireOrganizationApi` |
+| Resultado parcial informado na ação e no desfazer | implementado | `useEntityBulkActions.tsx:57-61` e `:134-143` |
+| Sem seleção nem barra na personificação | implementado | `EntitiesListClient.tsx:190` e `:243-244` |
+| Teclado, nome acessível por linha e contagem anunciada | implementado | nome por linha em `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntitySelection.ts:96`, contagem em `:41-62`, região de anúncio em `EntitiesListClient.tsx:222-224` |
+
+**Placar do `/test`:** 24 critérios aprovados, nenhum reprovado e 3 não verificados (leitor de tela real, toque em
+aparelho e rate limit sem `ARCJET_KEY`). `pnpm test` 15 de 15, com o emulador; `pnpm e2e` não rodou. Há um achado P2:
+com a página no fim, no desktop, o aviso cobre 12 px do topo dos botões da barra. Detalhe em
+[`test/report.md`](test/report.md).
+
+**Deriva:** nenhuma no corte.
+
+**Pendências de infra:** nenhuma. Sem variável, índice, regra nem backfill.
+
+**Branch:** `feat/list-bulk-actions`.

@@ -1,6 +1,6 @@
 # Plano: seleção múltipla e ações em lote nas listagens
 
-Spec de origem: [`list-bulk-actions`](../../../../specs/features/list-bulk-actions.md), aprovada no board. O problema,
+Spec de origem: [`list-bulk-actions`](../spec.md), aprovada no board. O problema,
 a evidência e o corte de MVP vêm dela e não são rediscutidos aqui. O plano saiu de uma rodada sem ninguém no teclado:
 o que era ambíguo está na seção 11, com a alternativa descartada e a regra usada.
 
