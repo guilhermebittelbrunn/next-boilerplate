@@ -5,7 +5,7 @@ task: -
 spec: core-update-report
 branch: feat/core-update-report
 epic: -
-updated: 2026-12-24 15:26
+updated: 2026-12-24 15:36
 ---
 
 # Pipeline: Relatório de atualização do core para o fork
@@ -15,7 +15,7 @@ updated: 2026-12-24 15:26
 | analyze | done    | 2026-12-24 15:13 | analyze/plan.md | `pnpm core:status` num script sem dependência: busca as tags do core em `refs/core/v*`, prevê conflito com `git merge-tree` (git 2.38+), lê o changelog da última tag e sai com 2 em `--exit-code` quando há versão nova; guia começa pelo comando e exige merge commit; teste `node --test` com passo próprio no `verify` |
 | develop | done    | 2026-12-24 15:22 | develop/handoff.md | `scripts/core-status.mjs` com 17 testes `node --test`, passo no `verify` e guia atualizado; `CLAUDE.md` cita o comando |
 | review  | done    | 2026-12-24 15:26 | review/review.md | partida não confia mais num `version` do produto que coincide com uma versão do core; `--no-prune-tags` no `fetch`; nenhum bloqueante aberto, correções a medir no `/test` |
-| test    | pending | -                | -               | -                |
+| test    | done    | 2026-12-24 15:36 | test/report.md  | 25 testes `node --test` (8 novos) e `pnpm test` verdes; exercício em clones confirmou os itens da revisão; um achado baixo corrigido no guia e outro aberto (subpasta); passo no GitHub Actions só a PR mede |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
