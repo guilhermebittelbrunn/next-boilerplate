@@ -126,6 +126,26 @@ describe("AccountPreferencesForm", () => {
         });
     });
 
+    it("com dois idiomas, salvar grava o padrão no lugar do idioma que saiu do ar", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br,en");
+        render(<AccountPreferencesForm account={accountWith("es", "light")} />);
+
+        fireEvent.click(
+            screen.getByRole("button", { name: accountPreferences.save })
+        );
+
+        await waitFor(() => {
+            expect(updatePreferencesMutateMock).toHaveBeenCalledTimes(1);
+        });
+        expect(updatePreferencesMutateMock.mock.calls[0]?.[0]).toEqual({
+            preferences: {
+                theme: "light",
+                locale: "pt-br",
+                reengagementEmails: true,
+            },
+        });
+    });
+
     it("mantém o idioma da conta quando o dado chega depois do primeiro render", async () => {
         const { rerender } = render(
             <AccountPreferencesForm account={undefined} />

@@ -425,4 +425,25 @@ describe("onboarding com um idioma publicado", () => {
             screen.getByRole("button", { name: onboardingCopy.actions.finish })
         ).toBeTruthy();
     });
+
+    it("conta um passo só quando a API ainda devolve o passo de idioma", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        accountMock.mockReturnValue({
+            data: { displayName: "Ana" },
+            isLoading: false,
+            isError: false,
+            isFetching: false,
+            refetch: vi.fn(),
+        });
+
+        renderClient("preferences");
+
+        expect(
+            screen.getByText(
+                onboardingCopy.progress
+                    .replace("{current}", "1")
+                    .replace("{total}", "1")
+            )
+        ).toBeTruthy();
+    });
 });
