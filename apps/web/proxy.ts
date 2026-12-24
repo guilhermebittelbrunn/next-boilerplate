@@ -3,8 +3,7 @@
 import {
     getDefaultLocale,
     LOCALE_REQUEST_HEADER,
-    locales,
-    resolveLocale,
+    toPublishedPath,
 } from "@repo/internationalization/utils";
 import {
     buildAppZoneRewrites,
@@ -165,27 +164,20 @@ function rewriteToDefaultLocale(request: NextRequest) {
 }
 
 async function route(request: NextRequest) {
-    const { pathname } = request.nextUrl;
+    const { pathname, search } = request.nextUrl;
     const cookieStore = await cookies();
     const localeCookie = preferenceCookieOptions(request.nextUrl.protocol);
 
-    const currentLocale = pathname.split("/")[1];
-
-    if (
-        !(
-            currentLocale &&
-            locales.includes(currentLocale as "pt-br" | "en" | "es")
-        )
-    ) {
-        const targetLocale = resolveLocale(
-            request.cookies.get("x-locale")?.value
-        );
-        const newUrl = new URL(`/${targetLocale}${pathname}`, request.url);
-        cookieStore.set("x-locale", targetLocale, localeCookie);
-        return NextResponse.redirect(newUrl);
-    }
-
+    const { locale: currentLocale, pathname: publishedPath } = toPublishedPath(
+        pathname,
+        request.cookies.get("x-locale")?.value
+    );
     cookieStore.set("x-locale", currentLocale, localeCookie);
+    if (publishedPath !== pathname) {
+        return NextResponse.redirect(
+            new URL(`${publishedPath}${search}`, request.url)
+        );
+    }
 
     // TODO: Add Firebase Auth middleware here
     // Example:
