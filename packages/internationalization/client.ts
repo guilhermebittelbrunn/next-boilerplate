@@ -149,14 +149,16 @@ export function LocaleProvider({
 
 /**
  * For the screen that replaces the root layout, where no provider is mounted. `dictionary`
- * is null until the texts arrive, and stays null when they cannot be fetched.
+ * is null until the texts arrive, and stays null when they cannot be fetched. It is always
+ * null on the server: that registry may hold texts the browser will not have at hydration.
  */
 export function useStandaloneDictionary(app: ClientApp) {
     const locale = resolveLocale(isServer() ? null : readActiveLocale());
 
     useLoadDictionary(app, locale);
 
-    const dictionary = hasDictionary(locale) ? readDictionary(locale) : null;
+    const dictionary =
+        !isServer() && hasDictionary(locale) ? readDictionary(locale) : null;
 
     return { locale, dictionary: dictionary ?? null };
 }

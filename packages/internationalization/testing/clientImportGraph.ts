@@ -145,6 +145,26 @@ function resolveImport(
     return found;
 }
 
+/** Client files of the app, plus those outside it that its server files mount. */
+function clientRoots(appDir: string): string[] {
+    const files = new Set(sourceFiles(appDir));
+    const roots: string[] = [];
+    for (const file of files) {
+        const source = parse(file);
+        if (isClientModule(source)) {
+            roots.push(file);
+            continue;
+        }
+        for (const specifier of valueImports(source)) {
+            const target = resolveImport(specifier, file, appDir);
+            if (target && !target.startsWith(TRANSLATIONS_DIR)) {
+                files.add(target);
+            }
+        }
+    }
+    return roots;
+}
+
 /** From the client file that started the walk down to `file`. */
 function chainTo(
     file: string,
@@ -162,13 +182,11 @@ function chainTo(
 }
 
 /**
- * Walks every value import reachable from the `"use client"` files of an app and returns
+ * Walks every value import reachable from the `"use client"` files an app renders and returns
  * the chains that end in `translations/`, which would ship every language to the browser.
  */
 export function findTranslationImports(appDir: string) {
-    const roots = sourceFiles(appDir).filter((file) =>
-        isClientModule(parse(file))
-    );
+    const roots = clientRoots(appDir);
     const importedBy = new Map<string, string | null>(
         roots.map((root) => [root, null])
     );
