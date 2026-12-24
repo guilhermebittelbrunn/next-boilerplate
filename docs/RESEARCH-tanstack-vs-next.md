@@ -187,8 +187,8 @@ sobre outra coisa.
 1. **`apps/web`: usar `params.locale` em vez do cookie no `getDictionary()`.** Destrava SSG +
    `generateStaticParams` no site de marketing inteiro. É o maior ganho de performance do repo hoje e é um
    fix do lado do Next.
-2. **Code-split dos dicionários.** `packages/internationalization/client.ts:3` manda os 3 idiomas para o
-   browser; carregar só o ativo. Ganho de bundle imediato, risco zero.
+2. **Code-split dos dicionários.** Feito: o `LocaleProvider` recebe do servidor só o idioma ativo e o app
+   aberto.
 3. **Tirar `"use client"` do chrome que não tem estado** (`Container`, `Footer`, partes do `Header`).
 4. **Corrigir o import cross-app**: `apps/web/app/[locale]/layout.tsx:9` importa o `QueryProvider` de
    **dentro da `apps/app`**, enquanto `apps/web/shared/providers/query-provider.tsx` existe e não é usado.
