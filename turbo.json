@@ -31,8 +31,13 @@
       "dependsOn": ["^test"],
       "env": []
     },
+    "//#test:scripts": {
+      "cache": false,
+      "outputs": [],
+      "env": []
+    },
     "test:emulator": {
-      "dependsOn": ["test"],
+      "dependsOn": ["test", "//#test:scripts"],
       "cache": false,
       "outputs": []
     },
