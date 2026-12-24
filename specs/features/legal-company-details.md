@@ -1,7 +1,7 @@
 ---
 id: legal-company-details
 title: Dados da empresa nas páginas legais
-status: proposed
+status: in-progress
 value: médio
 effort: P
 audience: confianca
@@ -9,8 +9,8 @@ area: [apps/web, packages/next-config, packages/internationalization, docs]
 mode: ambos
 depends_on: []
 contends_on: [packages/next-config/keys.ts]
-feature: "-"
-updated: 2026-12-23
+feature: legal-company-details
+updated: 2026-12-24
 ---
 
 # Dados da empresa nas páginas legais
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** razão social, documento, endereço e encarregado de dados são definidos uma vez e aparecem na política de privacidade e nos termos, nos três idiomas.
 > - **Por quê:** a lei exige dizer quem responde pelos dados, e as páginas do core não têm onde pôr essa informação.
-> - **Status:** `proposed` · valor médio · esforço P · confianca
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço P · confianca
+> - **Próximo passo:** `/develop`, com o plano em `docs/features/legal-company-details/`
 
 ## Problema
 
