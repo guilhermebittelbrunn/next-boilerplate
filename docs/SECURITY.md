@@ -81,8 +81,11 @@ Consequências:
 ```bash
 npx -y firebase-tools@latest login                                          # uma vez por máquina
 npx -y firebase-tools@latest deploy --only firestore:rules --dry-run        # valida a sintaxe
-npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:rules
+npx -y firebase-tools@latest deploy --only firestore:indexes                # ver PRE-PRODUCTION.md §1.13
 ```
+
+As rules vão primeiro, num comando só delas: junto com os índices, um erro na fase de índices deixa as regras novas enviadas e inativas.
 
 O projeto alvo vem do [`.firebaserc`](../.firebaserc) versionado. **Um fork publica com `--project <id-do-fork>`** — ver [`docs/SETUP.md`](SETUP.md).
 

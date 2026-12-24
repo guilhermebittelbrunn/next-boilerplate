@@ -99,8 +99,13 @@ as rules serem publicadas.**
 **O que fazer.**
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes,storage --project "$PROJECT"
+npx -y firebase-tools@latest deploy --only firestore:rules,storage --project "$PROJECT"
+npx -y firebase-tools@latest deploy --only firestore:indexes --project "$PROJECT"
 ```
+
+A segunda linha também publica a retenção (TTL). Confira as quatro políticas em `TTL(ACTIVE)` por
+[`docs/PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) §1.13, que traz o aviso sobre a primeira ativação e o caminho para
+projeto sem faturamento.
 
 A ordem e o rollback estão em [`docs/SECURITY.md`](../SECURITY.md), seção "Publicar rules e índices".
 

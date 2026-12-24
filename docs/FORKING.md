@@ -355,8 +355,13 @@ prefixo. Defina o mesmo valor em `app` e `web`.
    ```bash
    npx -y firebase-tools@latest login
    npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules --dry-run
-   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules,firestore:indexes
+   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules
+   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:indexes   # com faturamento
+   pnpm firestore:indexes:free-plan --project <id-do-projeto>                              # sem faturamento
    ```
+
+   Rode a linha de índices que corresponde ao seu plano, sempre depois das rules. Os índices levam junto a retenção;
+   em base que já tem dados, leia antes [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.13.
 
    Faça isso **depois** que a API estiver no ar: as rules são `deny-all` e só a API (pelo Admin SDK) acessa
    a base. Sem publicar, qualquer pessoa com a chave pública lê e grava o Firestore direto. Como conferir e
@@ -704,6 +709,9 @@ admin".
   [`ARCHITECTURE.md`](ARCHITECTURE.md).
 - **Coleção nova com consulta composta** precisa de entrada em `firestore.indexes.json` e de um novo
   `deploy --only firestore:indexes`.
+- **Coleção que vence** grava `expiresAt` no repositório e ganha entrada em `fieldOverrides`, no mesmo arquivo. O
+  teste `firestoreRetention.test.ts` cobra a política ou uma exceção justificada. O prazo entra na tabela "Prazos de
+  retenção declarados" da [`ROPA.md`](ROPA.md).
 - **Origem externa nova** (uma API de terceiro, um CDN de imagem) precisa entrar na CSP do proxy do app
   correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia.
 - **O `entity` de exemplo** pode ficar como referência ou ser removido. Se remover, apague as quatro camadas
@@ -852,7 +860,7 @@ relatório versionado. Sem ela o produto não é entregue.
 | `packages/internationalization/translations/apps/web/pages/*` | Textos da landing, preços e contato | [3.3](#33-textos) |
 | `packages/internationalization/translations/apps/web/pages/legal/*` | Política de privacidade e termos | [3.3](#33-textos) |
 | `packages/internationalization/translations/packages/email/*` | Textos dos e-mails | [3.3](#33-textos) |
-| `firestore.indexes.json` | Índices das coleções novas do produto | [10](#10-onde-entra-o-código-do-produto) |
+| `firestore.indexes.json` | Índices e retenção das coleções novas do produto | [10](#10-onde-entra-o-código-do-produto) |
 | `apps/app/proxy.ts`, `apps/web/proxy.ts` | Origens externas novas na CSP | [10](#10-onde-entra-o-código-do-produto) |
 | `packages/sdk/src/types/notification/notification.ts`, `translations/apps/app/shared/notifications.ts`, `apps/app/shared/lib/notifications.ts` | Tipos de notificação do produto | [10](#avisar-o-usuário-um-tipo-de-notificação-novo) |
 | Painel da Vercel dos três projetos | Todas as variáveis de produção | [6](#6-vercel), [8](#8-referência-das-variáveis-de-ambiente) |

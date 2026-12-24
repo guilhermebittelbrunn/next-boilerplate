@@ -135,7 +135,7 @@ estorno total chega antes de a compra existir (ver "Compra avulsa"). As duas cae
 `firestore.rules`.
 
 Coleção `paymentEvent`: um documento por evento processado, com id igual ao `event.id`, `type`,
-`createdAt` e `expiresAt` (30 dias depois, para uma política de TTL opcional).
+`createdAt` e `expiresAt` (30 dias depois, lido pela política de TTL).
 
 Três coleções alimentam o resumo do admin, todas escritas só pelo webhook e nenhuma com TTL:
 
