@@ -122,6 +122,22 @@ const behind = () => {
     return { core, fork };
 };
 
+const realGit = execFileSync("sh", ["-c", "command -v git"], {
+    encoding: "utf8",
+}).trim();
+
+/** A `git` on the PATH that answers `merge-tree` itself and delegates the rest. */
+const fakeMergeTree = (answer) => {
+    const bin = newDir("bin");
+    const fake = path.join(bin, "git");
+    writeFileSync(
+        fake,
+        `#!/bin/sh\nif [ "$1" = merge-tree ]; then ${answer}; fi\nexec "${realGit}" "$@"\n`
+    );
+    chmodSync(fake, EXECUTABLE);
+    return { PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+};
+
 const section = (output, heading) =>
     output.split(`## ${heading}`)[1].split("\n## ")[0];
 
@@ -328,6 +344,124 @@ describe("core:status", () => {
         assert.ok(stdout.includes("Volte o campo para 1.0.0"));
     });
 
+    it("does not take the product's version number for a core release", () => {
+        const ownChangelogs = [
+            {},
+            {
+                "CHANGELOG.md": changelog(
+                    "## [1.0.0]\n\n### Adicionado\n\n- Primeira versão do produto"
+                ),
+            },
+        ];
+        for (const ownChangelog of ownChangelogs) {
+            const core = newDir("core");
+            git(core, "init", "--quiet", "-b", "main");
+            commit(core, { "package.json": manifest("5.2.3") });
+            const fork = createFork(core);
+            release(core, "1.0.0", [V100]);
+            commit(fork, {
+                "package.json": manifest("1.0.0", "product"),
+                ...ownChangelog,
+            });
+
+            const { status, stdout } = run(fork, ["--exit-code"]);
+
+            assert.equal(status, 2);
+            assert.ok(stdout.includes("anterior à 1.0.0 (5.2.3)"));
+            assert.ok(stdout.includes("- Versões novas: 1 (1.0.0)"));
+            assert.ok(!stdout.includes("Atenção"));
+        }
+    });
+
+    it("keeps a release as new when only the version field reached it", () => {
+        const core = createCore();
+        const fork = createFork(core);
+        release(core, "1.1.0", [V110, V100]);
+        commit(fork, { "package.json": manifest("1.1.0", "product") });
+
+        const { status, stdout } = run(fork, ["--exit-code"]);
+
+        assert.equal(status, 2);
+        assert.ok(stdout.includes("- Versão deste fork: 1.0.0"));
+        assert.ok(stdout.includes("- Versões novas: 1 (1.1.0)"));
+        assert.ok(stdout.includes("Volte o campo para 1.0.0"));
+    });
+
+    it("starts from the merged release when the version field went back", () => {
+        const { fork } = behind();
+        run(fork);
+        git(fork, "merge", "--quiet", "core/v1.1.0");
+        commit(fork, { "package.json": manifest("1.0.0") });
+
+        const { stdout } = run(fork);
+
+        assert.ok(stdout.includes("- Versão deste fork: 1.1.0"));
+        assert.ok(stdout.includes("Volte o campo para 1.1.0"));
+        assert.ok(stdout.includes("- Versões novas: 1 (1.2.0)"));
+    });
+
+    it("keeps the fork's tags when git is set to prune them", () => {
+        const { fork } = behind();
+        git(fork, "config", "fetch.prune", "true");
+        git(fork, "config", "fetch.pruneTags", "true");
+        git(fork, "config", "remote.upstream.pruneTags", "true");
+        tag(fork, "9.0.0");
+        const tags = () => git(fork, "show-ref", "--tags");
+        const before = tags();
+
+        assert.equal(run(fork).status, 0);
+
+        assert.equal(tags(), before);
+    });
+
+    it("reports a release without a changelog section as not informed", () => {
+        const core = createCore();
+        const fork = createFork(core);
+        release(core, "1.1.0", [V100]);
+
+        const { stdout } = run(fork);
+
+        assert.ok(
+            section(stdout, "O que chegou").includes(
+                "### 1.1.0\n\nNenhuma entrega listada no changelog."
+            )
+        );
+        assert.ok(
+            section(stdout, "Passos manuais").includes(
+                "### 1.1.0\n\nNão informado no changelog."
+            )
+        );
+    });
+
+    it("is up to date when cloned after a release that has no tag yet", () => {
+        const core = createCore();
+        commit(core, {
+            "package.json": manifest("1.1.0"),
+            "CHANGELOG.md": changelog(V110, V100),
+        });
+        const fork = createFork(core);
+
+        const { status, stdout } = run(fork, ["--exit-code"]);
+
+        assert.equal(status, 0);
+        assert.ok(stdout.startsWith("Sem versão nova"));
+    });
+
+    it("says there is a conflict even when git names no file", () => {
+        const { fork } = behind();
+
+        const { status, stdout } = run(
+            fork,
+            [],
+            fakeMergeTree("printf 'tree\\000'; exit 1")
+        );
+
+        assert.equal(status, 0);
+        assert.ok(
+            stdout.includes("O git prevê conflito, mas não aponta o arquivo.")
+        );
+    });
+
     it("exits with 2 only when asked and there is a new version", () => {
         const { fork } = behind();
 
@@ -380,6 +514,15 @@ describe("core:status errors", () => {
             git(fork, "remote", "set-url", "upstream", missing);
             return { cwd: fork };
         }
+    );
+
+    itFails(
+        "stops when git cannot simulate the merge",
+        "não conseguiu simular o merge",
+        () => ({
+            cwd: behind().fork,
+            extraEnv: fakeMergeTree("echo broken >&2; exit 1"),
+        })
     );
 
     itFails(
