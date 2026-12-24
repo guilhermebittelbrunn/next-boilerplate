@@ -1,7 +1,7 @@
 ---
 id: list-bulk-actions
 title: Seleção múltipla e ações em lote nas listagens
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: produto
@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/design-system, packages/intern
 mode: ambos
 depends_on: []
 contends_on: [packages/design-system/components/ui/table.tsx, apps/api/(shared)/repositories/base.repository.ts, apps/api/(shared)/repositories/entity.repository.ts]
-feature: "-"
+feature: list-bulk-actions
 updated: 2026-12-23
 ---
 
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** marcar várias linhas de uma listagem e excluir, ativar ou desativar todas de uma vez.
 > - **Por quê:** arrumar 30 registros hoje exige repetir a mesma ação 30 vezes.
-> - **Status:** `proposed` · valor médio · esforço M · produto
-> - **Próximo passo:** aguardando triagem; depois `/analyze list-bulk-actions`
+> - **Status:** `in-progress` · valor médio · esforço M · produto
+> - **Próximo passo:** `/develop`, com o plano em `docs/features/list-bulk-actions/analyze/plan.md`
 
 ## Problema
 
