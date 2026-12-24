@@ -1,7 +1,7 @@
 ---
 id: declared-data-retention
 title: Prazos de retenção que valem de verdade
-status: in-progress
+status: done
 value: médio
 effort: P
 audience: confianca
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** as regras que apagam dados vencidos ficam no repositório e sobem junto com os índices.
 > - **Por quê:** hoje o prazo prometido só vale se alguém lembrar de rodar quatro comandos em cada projeto.
-> - **Status:** `in-progress` · valor médio · esforço P · confianca
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço P · confianca
+> - **Próximo passo:** nenhum; entregue, aguardando merge
 
 ## Problema
 
@@ -77,7 +77,7 @@ a documentação de privacidade declara.
 - Coleção de sessões: apagar uma sessão encerrada deixaria um cliente antigo voltar a entrar
   (`apps/api/(shared)/repositories/session.repository.ts:56-60`).
 - Livro de faturas pagas e datas de ativação: o roteiro proíbe TTL neles (`docs/PRE-PRODUCTION.md:780`).
-- Publicar pelo CI: é a [`firebase-rules-deploy-ci`](firebase-rules-deploy-ci.md). As duas specs não dependem uma da
+- Publicar pelo CI: é a [`firebase-rules-deploy-ci`](../../../specs/features/firebase-rules-deploy-ci.md). As duas specs não dependem uma da
   outra, mas o job dela passaria a publicar também a retenção.
 
 ## Impacto por camada
@@ -125,3 +125,28 @@ Nenhuma. A proposta perguntava o que fazer se o plano gratuito recusar a publica
 retenção passa para um comando próprio, para nunca bloquear regras e índices. O `/analyze` mede primeiro, num projeto sem
 faturamento, se a recusa acontece. Se acontecer, o formato escolhido precisa evitar a armadilha do segundo arquivo descrita
 nos riscos.
+
+## Conferência da entrega
+
+Conferido em 2026-12-24 no código da branch `feat/declared-data-retention`. PR: pendente de merge.
+
+| Item do corte | Situação | Evidência |
+|---------------|----------|-----------|
+| Quatro coleções com a política declarada | entregue | `firestore.indexes.json:104-129` |
+| O comando que publica os índices publica a retenção | entregue | as políticas estão no mesmo `firestore.indexes.json` que o `firebase.json` já publica |
+| Projeto sem faturamento publica regras e índices | entregue | `package.json:18`, `scripts/firestore-free-plan.mjs:13-27`, `docs/PRE-PRODUCTION.md` §1.13 |
+| Teste falha com coleção sem política ou exceção | entregue | `apps/api/__tests__/firestoreRetention.test.ts:101-132` |
+| Um passo no `PRE-PRODUCTION.md`, com conferência e aviso, e o `BACKUP.md` apontando para ele | entregue | `docs/PRE-PRODUCTION.md:391`, `docs/BACKUP.md:46-48` |
+| `ROPA.md` com os prazos declarados | entregue | `docs/ROPA.md:258-275` |
+
+**`/test`:** 10 critérios aprovados, nenhum reprovado, 4 não verificados por dependerem de projeto real (políticas
+ativas, comportamento do plano gratuito, remoção de um documento vencido e `firebase-tools@latest`).
+
+**Deriva:** as perguntas em aberto falavam em levar a retenção para um comando próprio se o plano gratuito recusasse a
+publicação. Quem ganhou comando próprio foi o caso sem faturamento: o comando normal publica índices e retenção, e
+`pnpm firestore:indexes:free-plan` publica uma cópia sem as políticas. O motivo está no
+[plano](analyze/plan.md), e a implementação mantém o objetivo de nunca bloquear regras e índices.
+
+**Pendências de infra:** publicar e conferir em projeto real, com e sem faturamento. Os roteiros estão em
+[`test/criterios-aceite.md`](test/criterios-aceite.md). A primeira publicação apaga em massa o que já venceu.
+

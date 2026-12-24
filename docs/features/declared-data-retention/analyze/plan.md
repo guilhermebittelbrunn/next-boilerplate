@@ -1,6 +1,6 @@
 # Plano: prazos de retenção que valem de verdade
 
-Spec de origem: [`declared-data-retention`](../../../../specs/features/declared-data-retention.md), aprovada no board
+Spec de origem: [`declared-data-retention`](../spec.md), aprovada no board
 em 2026-12-23. Esforço P. Planejado em 2026-12-24, dentro de um ciclo do agent-board.
 
 Resumo do formato escolhido: as quatro políticas entram em `firestore.indexes.json` com `ttl: true`, e o comando de

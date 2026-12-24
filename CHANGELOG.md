@@ -43,6 +43,7 @@ tag é sempre manual.
 - Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
 - Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
 - Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
+- Prazos de retenção que valem de verdade ([`declared-data-retention`](docs/features/declared-data-retention/spec.md))
 
 ### Corrigido
 
@@ -50,6 +51,11 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `declared-data-retention`: ⚠️ a próxima publicação de índices, feita por qualquer motivo, liga a TTL e apaga em
+  massa o que já venceu, sem volta e com cobrança por exclusão. Vale para o passo do `usage-credits` abaixo. Antes,
+  leia [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13, conte os vencidos e faça backup do que interessa.
+  Publique as regras primeiro, num comando separado. Sem faturamento, use
+  `pnpm firestore:indexes:free-plan --project <project-id>`.
 - O `biome.jsonc` passou a proibir, em `apps/**`, o import pelos barrels
   `@repo/design-system/components/ui` e `@repo/design-system/components/form/hookform`: eles levavam
   bibliotecas pesadas para toda rota. Depois do merge, o `pnpm check` reprova cada import desses que o fork
