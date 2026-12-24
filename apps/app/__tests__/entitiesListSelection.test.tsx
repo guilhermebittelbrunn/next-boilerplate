@@ -58,6 +58,7 @@ const { dictionary } = getDictionary();
 const copy = dictionary.apps.app.pages.common.entities.list.bulk;
 const tableCopy = dictionary.components.table;
 const OVER_LIMIT = 101;
+const THREE_ROWS = 3;
 
 const entity = (index: number) => ({
     id: String(index),
@@ -71,13 +72,18 @@ const entity = (index: number) => ({
 const rows = (count: number) =>
     Array.from({ length: count }, (_, index) => entity(index + 1));
 
-function givenList(data: ReturnType<typeof rows>) {
+const rowSwitch = (index: number) =>
+    within(
+        screen.getByText(`Registro ${index}`).closest("tr") as HTMLElement
+    ).getByRole("switch") as HTMLButtonElement;
+
+function givenList(data: ReturnType<typeof rows>, error: Error | null = null) {
     listMock.mockReturnValue({
         data,
         isLoading: false,
         isFetching: false,
         refetch: vi.fn(),
-        error: null,
+        error,
         fetchNextPage: vi.fn(),
         hasNextPage: false,
         isFetchingNextPage: false,
@@ -258,5 +264,64 @@ describe("EntitiesListClient selection", () => {
         await waitFor(() => expect(bar()).toBeNull());
         expect(statusBulkMock).toHaveBeenCalledWith(["1", "2"], false);
         await waitFor(() => expect(document.activeElement).toBe(headerBox()));
+    });
+
+    it("keeps the selection and the focus when a status change fails", async () => {
+        statusBulkMock.mockRejectedValue(new Error("offline"));
+        renderList();
+        fireEvent.click(headerBox());
+        barButton(copy.enable).focus();
+
+        fireEvent.click(barButton(copy.enable));
+
+        await waitFor(() =>
+            expect(
+                barButton(copy.enable).getAttribute("aria-disabled")
+            ).toBeNull()
+        );
+        expect(statusBulkMock).toHaveBeenCalledTimes(1);
+        expect(rowBox(1).getAttribute("aria-checked")).toBe("true");
+        expect(document.activeElement).toBe(barButton(copy.enable));
+    });
+
+    it("locks the sent switches and keeps rows marked while the request ran", async () => {
+        givenList(rows(THREE_ROWS));
+        let finish: (value: unknown) => void = vi.fn();
+        statusBulkMock.mockReturnValue(
+            new Promise((resolve) => {
+                finish = resolve;
+            })
+        );
+        renderList();
+        fireEvent.click(rowBox(1));
+
+        fireEvent.click(barButton(copy.disable));
+
+        await waitFor(() => expect(rowSwitch(1).disabled).toBe(true));
+        expect(rowSwitch(2).disabled).toBe(false);
+        fireEvent.click(barButton(copy.disable));
+        fireEvent.click(rowBox(2));
+        finish({ applied: 1, changedIds: ["1"] });
+
+        await waitFor(() =>
+            expect(rowBox(1).getAttribute("aria-checked")).toBe("false")
+        );
+        expect(rowBox(2).getAttribute("aria-checked")).toBe("true");
+        expect(statusBulkMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("hides the bar while the list fails to load and brings the marks back", () => {
+        const view = renderList();
+        fireEvent.click(rowBox(1));
+
+        givenList(rows(2), new Error("offline"));
+        view.rerender();
+        expect(bar()).toBeNull();
+
+        givenList(rows(2));
+        view.rerender();
+
+        expect(bar()).not.toBeNull();
+        expect(rowBox(1).getAttribute("aria-checked")).toBe("true");
     });
 });
