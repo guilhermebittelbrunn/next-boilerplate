@@ -16,7 +16,7 @@ ficou inacessível. Leia os papéis e os prazos antes do primeiro incidente, nã
 | Papel | Quem |
 |---|---|
 | Decide se o incidente é comunicado, e quando | `[FORK]` |
-| Encarregado ou canal do titular | `NEXT_PUBLIC_PRIVACY_CONTACT`; vazio, o canal é o formulário de `/contact` (`apps/web/shared/lib/privacyContact.ts:11-20`) · `[FORK]` |
+| Encarregado ou canal do titular | `NEXT_PUBLIC_PRIVACY_CONTACT`; vazio, o canal é o formulário de `/contact` (`apps/web/shared/lib/privacyContact.ts:11-20`). Na política, o encarregado sai de `NEXT_PUBLIC_DPO_NAME` e `NEXT_PUBLIC_DPO_CONTACT` · `[FORK]` |
 | Contato técnico de plantão | `[FORK]` |
 | Quem tem acesso aos consoles (Firebase, Vercel, Stripe, Resend, Arcjet) | `[FORK]` |
 | Quem envia a comunicação à ANPD | o controlador, pelo encarregado ou por representante com procuração (Res. CD/ANPD 15/2024, art. 6º, §5º) · `[FORK]` |

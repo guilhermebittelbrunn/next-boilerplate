@@ -47,6 +47,9 @@ para ela. O texto é um **modelo**: quatro seções genéricas e um aviso "Este 
 Substitua por sua política real antes de publicar."
 (`packages/internationalization/translations/apps/web/pages/legal/index.ts`). O canal de privacidade sai
 de `NEXT_PUBLIC_PRIVACY_CONTACT` ou, sem ela, do formulário de contato (`apps/web/shared/lib/privacyContact.ts`).
+Razão social, documento, endereço, encarregado e data da última atualização aparecem quando as variáveis de
+`getLegalDetails()` (`packages/next-config/legal-details.ts`) estão preenchidas
+([`FORKING.md`](../FORKING.md#dados-da-empresa-nas-páginas-legais)).
 
 **Como medir.**
 
@@ -79,7 +82,8 @@ do Consumidor exige informação clara sobre o serviço e o preço
 ([Lei 8.078/1990, art. 6º, III](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm)).
 
 **O core já faz.** A página `/<locale>/legal/terms` existe nos três idiomas, com três seções genéricas e o
-mesmo aviso de modelo. **O cadastro não mostra link para os termos nem para a política**, nem na `app` nem
+mesmo aviso de modelo. Os dados da empresa e a data da última atualização vêm de `getLegalDetails()`,
+quando preenchidos. **O cadastro não mostra link para os termos nem para a política**, nem na `app` nem
 na landing.
 
 **Como medir.**
@@ -207,7 +211,8 @@ mas continua obrigado a ter um canal de comunicação com o titular.
 `apps/api/app/(routes)/account/export` e `account/deletion`), com anonimização dos registros da trilha de
 auditoria. Os modelos [`ROPA.md`](../ROPA.md), [`SUBPROCESSORS.md`](../SUBPROCESSORS.md),
 [`INCIDENT-RESPONSE.md`](../INCIDENT-RESPONSE.md) e [`BACKUP.md`](../BACKUP.md), preenchidos com o que o
-core faz e com marcadores `[FORK]` para o resto ([`PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) §14).
+core faz e com marcadores `[FORK]` para o resto ([`PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) §14). A
+política publica o encarregado quando `NEXT_PUBLIC_DPO_NAME` está preenchida (`getLegalDetails()`).
 
 **Como medir.**
 
@@ -306,7 +311,9 @@ CPF), endereço físico e eletrônico e as demais informações para localizaç�
 ([Decreto 7.962/2013, art. 2º](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm)).
 Mesmo fora do comércio eletrônico, é o que dá confiança a quem paga e o que a Stripe pede no site.
 
-**O core já faz.** Nada. O rodapé mostra a marca e os links legais, sem dados da empresa.
+**O core já faz.** A política e os termos mostram razão social, documento e endereço quando preenchidos
+(`getLegalDetails()`). O rodapé mostra a marca e os links legais, sem dados da empresa. Preencher as
+variáveis não aprova este item, que pede os dados no rodapé ou numa página de "sobre" com link nele.
 
 **Como medir.** Abra o rodapé da landing e os termos e confira: razão social, CNPJ, endereço, e-mail e
 um canal de atendimento. Os dados precisam ser os mesmos da conta da Stripe e da política de privacidade.
