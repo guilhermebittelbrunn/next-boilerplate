@@ -3,6 +3,7 @@ export * from "./account";
 export * from "./audit";
 export * from "./contact";
 export * from "./entity";
+export * from "./feedback";
 export * from "./file";
 export * from "./notification";
 export * from "./organization";
