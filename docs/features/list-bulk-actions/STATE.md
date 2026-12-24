@@ -5,7 +5,7 @@ task: -
 spec: list-bulk-actions
 branch: feat/list-bulk-actions
 epic: -
-updated: 2026-12-23 23:51
+updated: 2026-12-23 23:59
 ---
 
 # Pipeline: Seleção múltipla e ações em lote nas listagens
@@ -16,7 +16,7 @@ updated: 2026-12-23 23:51
 | develop | done    | 2026-12-23 23:02 | develop/handoff.md | blueprint implementado em sdk, api, design-system, app e i18n; typecheck, `pnpm check` e testes passam; layout e foco no navegador ficam para o `/test` |
 | review  | done    | 2026-12-23 23:08 | review/review.md | sem bloqueante; quatro correções em `apps/app` (estado do lote no cache, barra com erro de carga, respiro dos botões, `cleanup` repetido); `pnpm check`, typecheck e paridade de i18n passam |
 | test    | done    | 2026-12-23 23:51 | test/report.md  | suítes e emulador passam; fluxo percorrido no navegador; sem critério reprovado; um P2 (aviso cobre 12 px da barra no fim da página, desktop) |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-23 23:59 | observacao.md | seleção e ações em lote na lista de entidades: marcar, ativar, desativar e excluir com desfazer de 8 s; sem pendência de infraestrutura |
 
 ## Notas
 
