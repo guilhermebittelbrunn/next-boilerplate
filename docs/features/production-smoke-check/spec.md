@@ -1,7 +1,7 @@
 ---
 id: production-smoke-check
 title: Conferência do produto no ar por comando
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: confianca
@@ -20,8 +20,8 @@ updated: 2026-12-24
 >   está seguro e completo.
 > - **Por quê:** a etapa de entrega pede dezenas de comandos copiados à mão, e um deploy posterior pode desfazer o que
 >   foi conferido sem ninguém notar.
-> - **Status:** `in-progress` · valor alto · esforço M · confianca
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor alto · esforço M · confianca
+> - **Próximo passo:** abrir a PR; depois do deploy de um produto, rodar o comando contra ele
 
 ## Problema
 
@@ -135,3 +135,27 @@ Contagens e linhas conferidas em `766163d1`.
 ## Perguntas em aberto
 
 Nenhuma. Rodar no GitHub a cada deploy ficou fora do corte, pela recomendação da proposta.
+
+## Conferência da entrega
+
+Conferido em 2026-12-24 na branch `feat/production-smoke-check`. PR: pendente de merge.
+
+| Item do corte | Onde está |
+|---------------|-----------|
+| Endereços por argumento, `split` e `single` | `scripts/production-smoke/cli.mjs:85-99`, `scripts/production-smoke/checks.mjs:632` |
+| Segurança: cabeçalhos, HTTPS, `X-Powered-By`, source map, CORS, Firestore | `scripts/production-smoke/checks.mjs:678-708` |
+| Firestore com projeto e chave por argumento; sem eles, não verificado | `scripts/production-smoke/cli.mjs:55-64`, `scripts/production-smoke/checks.mjs:378` |
+| Busca e compartilhamento: `robots.txt`, `noindex`, sitemap, imagem social | `scripts/production-smoke/checks.mjs:717-735` |
+| Página 404 e endereço desconhecido no painel | `scripts/production-smoke/checks.mjs:709-715` |
+| Sobras do modelo nos três idiomas | `scripts/production-smoke/checks.mjs:722-758` |
+| Três estados, número do item, gravidade e valor encontrado | `scripts/production-smoke/checks.mjs:54-61` e `:143`, `scripts/production-smoke/report.mjs` |
+| 🔴 reprovado termina com erro | `scripts/production-smoke/cli.mjs:77-82` |
+| `/deliver` roda o comando e os roteiros apontam para ele | `.claude/commands/deliver.md`, `docs/delivery/README.md`, `docs/delivery/report-template.md:40` |
+
+**`/test`:** 13 critérios aprovados, nenhum reprovado, 4 não verificados (HTTPS publicado, banco fechado em produção,
+Arcjet e um produto publicado 100% aprovado). Detalhe em [`test/report.md`](test/report.md).
+
+**Deriva:** nenhuma no corte.
+
+**Pendência de infra:** rodar o comando contra um produto publicado, com a Arcjet ligada e as regras do Firestore no ar.
+Passo em [`docs/PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md), item 26.

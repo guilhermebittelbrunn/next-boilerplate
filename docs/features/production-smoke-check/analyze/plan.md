@@ -1,6 +1,6 @@
 # Plano: conferência do produto no ar por comando (`production:smoke`)
 
-Spec: [`specs/features/production-smoke-check.md`](../../../../specs/features/production-smoke-check.md) (vai para
+Spec: [`spec.md`](../spec.md) (vai para
 `../spec.md` no `/spec --close`). Problema, evidência e corte de MVP vêm de lá e não são rediscutidos aqui. Código lido em
 `59138506`, igual ao de `766163d1` fora de `specs/`.
 
