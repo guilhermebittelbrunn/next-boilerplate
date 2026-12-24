@@ -43,6 +43,7 @@ tag é sempre manual.
 - Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
 - Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
 - Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
+- Projetos e variáveis da Vercel por comando ([`vercel-fork-provisioning`](docs/features/vercel-fork-provisioning/spec.md))
 
 ### Corrigido
 
@@ -94,6 +95,8 @@ tag é sempre manual.
   servidor, lida no build) com a URL do deploy da `apps/app`, e os projetos na Vercel pedem os passos de
   [`docs/FORKING.md`](docs/FORKING.md), seção "Um domínio só", e o item 25 do
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `vercel-fork-provisioning`: nada é obrigatório. Quem for usar o `pnpm vercel:provision` segue o item 26 do
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) para prová-lo numa conta real.
 
 ## [1.0.0] - 2026-11-30
 

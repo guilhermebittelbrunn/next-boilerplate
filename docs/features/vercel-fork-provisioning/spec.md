@@ -1,7 +1,7 @@
 ---
 id: vercel-fork-provisioning
 title: Projetos e variáveis da Vercel por comando
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: dx
@@ -19,8 +19,8 @@ updated: 2026-12-24
 > - **O quê:** um comando cria os três projetos do fork na Vercel e envia a cada um as variáveis que aquele app lê.
 > - **Por quê:** publicar um produto novo exige montar três projetos e preencher à mão mais de cem entradas, muitas
 >   repetidas, em que um valor diferente entre dois apps quebra o login ou a cobrança.
-> - **Status:** `in-progress` · valor médio · esforço M · dx
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · dx
+> - **Próximo passo:** abrir a PR e provar numa conta real (item 26 do `PRE-PRODUCTION.md`)
 
 ## Problema
 
@@ -135,3 +135,27 @@ O comando configura só o ambiente de produção.
 ## Perguntas em aberto
 
 Nenhuma. A pergunta sobre o ambiente de Preview foi resolvida pela recomendação da proposta: só produção no corte.
+
+## Conferência da entrega
+
+Conferido em 2026-12-24 na branch `feat/vercel-fork-provisioning`. PR: pendente de merge.
+Os caminhos abaixo são relativos a `scripts/vercel-provision/`.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Arquivo local, fora do Git, com cada valor uma vez | `cli.mjs:11`, `.env.example`, `.gitignore:64` da raiz |
+| Sem opção, só mostra, sem valor de segredo | `cli.mjs:78`, `cli.mjs:156` |
+| `--apply` cria o que falta, reaproveita e atualiza | `vercel.mjs:164`, `vercel.mjs:209`, `plan.mjs:212` |
+| Segredos marcados como sensíveis | `plan.mjs:218`, `variables.mjs:49` |
+| Recusa emulador, `localhost` e projeto de demonstração antes da rede | `plan.mjs:7`, `plan.mjs:10`, `plan.mjs:43` |
+| Não envia desenvolvimento nem o que a Vercel define | `variables.mjs:46`, `variables.mjs:52` |
+| Obrigatória vazia aponta antes; opcional vazia aparece na lista | `plan.mjs:69`, `plan.mjs:152` |
+| Falha parcial lista o que faltou e sai com erro | `vercel.mjs:212`, `cli.mjs:187` |
+| `split` e `single`, com `APP_ZONE_URL` no `single` | `plan.mjs:89`, `variables.mjs:56` |
+
+`/test`: 16 critérios aprovados e 5 sem verificação, porque dependem de conta real. A API da Vercel foi simulada.
+
+Deriva: o comando ganhou `--only`, `--team` e `--repo`, exige a Resend, recusa o par incompleto do bucket de upload e
+fixa o Node 22. A spec não pedia nada disso. O corte não perdeu item.
+
+Pendências de infra: item 26 de `docs/PRE-PRODUCTION.md`.

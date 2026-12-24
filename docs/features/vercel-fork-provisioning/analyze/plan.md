@@ -1,6 +1,6 @@
 # Plano: projetos e variáveis da Vercel por comando
 
-Spec: [`specs/features/vercel-fork-provisioning.md`](../../../../specs/features/vercel-fork-provisioning.md) ·
+Spec: [`spec.md`](../spec.md) ·
 Branch: `feat/vercel-fork-provisioning` · Base conferida: `766163d1` · Data: 2026-12-24
 
 ## 1. Objetivo e escopo
