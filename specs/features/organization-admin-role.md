@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [apps/api/app/(guards)/organization.ts, apps/api/(shared)/repositories/organization-member.repository.ts, packages/sdk/src/types/organization/organization.ts]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
