@@ -533,6 +533,8 @@ Cobrança por organização está fora do corte.
 
 **Restaurar conta como criar.** Desfazer uma exclusão passa pela mesma checagem, senão o teto se contornaria
 com criar, excluir, criar e restaurar.
+Na restauração em lote (`POST /entities/bulk/restore`) voltam os registros que cabem, na ordem em que os ids
+chegaram, e a resposta conta só esses; a rota não devolve `PLAN_LIMIT_REACHED`.
 
 **Rebaixamento.** Quem cai de 100 para 3 continua com os 100 registros. O teto só impede criar e restaurar;
 não apaga nem esconde nada.
