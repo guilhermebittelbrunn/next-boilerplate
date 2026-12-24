@@ -1,7 +1,7 @@
 ---
 id: brand-apply-command
 title: Aplicar a marca do kickoff no produto
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: dx
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** um comando leva a cor principal, o raio dos cantos e o logo do kickoff para os temas claro e escuro, os e-mails e os ícones da landing e do painel.
 > - **Por quê:** a marca já foi escolhida e vista no formulário, mas a pessoa refaz a troca à mão em vários arquivos, convertendo formato de cor.
-> - **Status:** `in-progress` · valor médio · esforço M · dx
-> - **Próximo passo:** `/develop`, pelo [plano](../../docs/features/brand-apply-command/analyze/plan.md)
+> - **Status:** `done` · valor médio · esforço M · dx
+> - **Próximo passo:** entregue; ver a [conferência](#conferência-da-entrega)
 
 ## Problema
 
@@ -94,3 +94,23 @@ Quando algo escapa, o produto vai ao ar com ícone genérico na aba do navegador
 Nenhuma. A proposta deixava uma pergunta, resolvida pela recomendação que ela mesma trazia:
 
 - O comando vale também para trocar a marca de um produto que já está no ar? **Sim.** Ele só mostra a diferença e grava com confirmação, então serve aos dois casos.
+
+## Conferência da entrega
+
+Conferido em 2026-12-24 no código da branch `feat/brand-apply-command`.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Plano com cores e contraste antes de gravar | `scripts/kickoff/brand.mjs:133` (pares), `:523` (confirmação) |
+| Cor principal e tokens repetidos nos dois temas e nos e-mails | `scripts/kickoff/brand.mjs:47`, `:164`, `:223` |
+| Texto claro ou escuro pelo contraste | `scripts/kickoff/color.mjs:154` |
+| Cor abaixo de 4,5:1 recusada, com proposta | `scripts/kickoff/color.mjs:215`, `scripts/kickoff/brand.mjs:153` |
+| Raio dos cantos | `scripts/kickoff/brand.mjs:229` |
+| Ícones do painel e da landing a partir do logo | `scripts/kickoff/brand.mjs:325` |
+| Segunda execução não muda arquivo | `scripts/kickoff/brand.mjs:383`, `:509` |
+| `/kickoff` oferece o comando | `.claude/commands/kickoff.md:190` |
+
+`/test`: 12 critérios aprovados, 0 reprovados e 1 não verificado (a oferta dentro do `/kickoff`, que pede uma sessão com
+alguém respondendo). Deriva: nenhuma. Pendências de infra: nenhuma.
+
+PR: pendente de merge

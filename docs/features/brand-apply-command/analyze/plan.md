@@ -1,6 +1,6 @@
 # Plano: aplicar a marca do kickoff no produto
 
-> Spec de origem: [`specs/features/brand-apply-command.md`](../../../../specs/features/brand-apply-command.md), aprovada
+> Spec de origem: [`specs/features/brand-apply-command.md`](../spec.md), aprovada
 > no board. No fechamento ela vai para `docs/features/brand-apply-command/spec.md`. Problema, evidência e corte de MVP
 > vêm de lá; este plano responde como fazer.
 >
