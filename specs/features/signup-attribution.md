@@ -9,7 +9,7 @@ area: [apps/api, apps/app, apps/web, packages/sdk, packages/internationalization
 mode: ambos
 depends_on: []
 contends_on: ["apps/api/(shared)/lib/user-merge.ts", "apps/api/app/(routes)/auth/sign-up/route.ts", packages/sdk/src/types/waitlist/waitlist.ts, apps/web/shared/lib/pricingCta.ts]
-feature: -
+feature: "-"
 updated: 2026-12-24
 ---
 
