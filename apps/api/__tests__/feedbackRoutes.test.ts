@@ -72,6 +72,7 @@ const { PaginationCursorError } = await import(
 
 // gRPC status Firestore answers when a query has no index.
 const FAILED_PRECONDITION = 9;
+const NOT_FOUND = 5;
 
 const BODY = {
     type: "problem",
@@ -235,5 +236,66 @@ describe("admin routes", () => {
             id: "f1",
             status: "open",
         });
+    });
+
+    it("answers 404 when the message is erased between the read and the write", async () => {
+        mocks.find.mockResolvedValue({ id: "f1" });
+        mocks.update.mockRejectedValue(
+            Object.assign(new Error("5 NOT_FOUND"), { code: NOT_FOUND })
+        );
+
+        const response = await PUT(
+            asAdmin("PUT", { status: "resolved" }),
+            context
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
+        expect(await codeOf(response)).toBe("FEEDBACK_NOT_FOUND");
+    });
+
+    it("refuses a status outside the contract", async () => {
+        mocks.find.mockResolvedValue({ id: "f1" });
+
+        const response = await PUT(
+            asAdmin("PUT", { status: "archived" }),
+            context
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(mocks.update).not.toHaveBeenCalled();
+    });
+});
+
+describe("permissions", () => {
+    const context = { params: { id: "f1" } };
+    const asCommon = (method: string, body?: unknown) =>
+        request(UserRoleLevel.COMMON, method, body);
+
+    it("keeps a common user out of the list and the status change", async () => {
+        signInAs(UserType.COMMON);
+
+        const list = await GET(asCommon("GET"));
+        const update = await PUT(
+            asCommon("PUT", { status: "resolved" }),
+            context
+        );
+
+        expect([list.status, update.status]).toEqual([
+            HTTP_STATUS.FORBIDDEN,
+            HTTP_STATUS.FORBIDDEN,
+        ]);
+        expect(await codeOf(list)).toBe("ADMIN_FORBIDDEN");
+        expect(mocks.list).not.toHaveBeenCalled();
+        expect(mocks.update).not.toHaveBeenCalled();
+    });
+
+    it("does not let an admin send from their own account", async () => {
+        signInAs(UserType.ADMIN);
+
+        const response = await POST(asAdmin("POST", BODY));
+
+        expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+        expect(await codeOf(response)).toBe("COMMON_PANEL_FORBIDDEN");
+        expect(mocks.create).not.toHaveBeenCalled();
     });
 });
