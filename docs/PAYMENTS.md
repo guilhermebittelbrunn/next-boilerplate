@@ -268,8 +268,9 @@ pnpm --filter api stripe-setup --api-url=https://api.example.com --apply   # cri
 - **Permissões.** Uma chave restrita precisa de `product_write`, `plan_write`, `webhook_write` e
   `customer_portal_write`. Use uma chave só para o cadastro, passada no terminal, fora da Vercel.
 - **O que cria.** Um preço por plano mensal ou anual pago. Mensal e anual com o mesmo nome, moeda e itens dividem
-  o produto. Plano avulso ou gratuito não é criado. Item com mais de 80 caracteres, plano com mais de 15 itens ou
-  portal com mais de 10 produtos param a execução antes de qualquer escrita.
+  o produto. Plano avulso ou gratuito não é criado. Item com mais de 80 caracteres, plano com mais de 15 itens,
+  portal com mais de 10 produtos ou com dois preços do mesmo produto no mesmo intervalo param a execução antes de
+  qualquer escrita.
 - **O que não faz.** Não altera produto, preço nem webhook existente, e não apaga nada. Diferença de valor,
   moeda, intervalo, nome ou itens é só relatada, assim como preço ou produto arquivado.
 - **Chave do plano.** A primeira aplicação grava `lookupKey` no `kickoff.json` antes de criar na Stripe. Não mude
