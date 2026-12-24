@@ -1,0 +1,27 @@
+---
+slug: core-update-report
+title: Relatório de atualização do core para o fork
+task: -
+spec: core-update-report
+branch: feat/core-update-report
+epic: -
+updated: 2026-12-24 15:13
+---
+
+# Pipeline: Relatório de atualização do core para o fork
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-24 15:13 | analyze/plan.md | `pnpm core:status` num script sem dependência: busca as tags do core em `refs/core/v*`, prevê conflito com `git merge-tree` (git 2.38+), lê o changelog da última tag e sai com 2 em `--exit-code` quando há versão nova; guia começa pelo comando e exige merge commit; teste `node --test` com passo próprio no `verify` |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- Plano feito dentro de um ciclo do board, sem perguntas. As 16 decisões estão no `analyze/plan.md`, §11; as de
+  produto são D1, D2, D8, D10 e D11.
+- As medições usaram clones descartáveis fora do repositório, já apagados. Nenhuma tag foi criada aqui.
+- O comando só serve aos forks depois que a tag `v1.0.0` for publicada, passo manual de quem mantém o core.
+- Não há tela nesta tarefa: o `/test` não sobe app nem browser.
