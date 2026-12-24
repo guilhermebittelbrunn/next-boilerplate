@@ -1,6 +1,9 @@
 import type { Client } from "../../client/index";
 import type { Response } from "../../client/type";
 import type {
+    BulkEntityRequest,
+    BulkEntityResultDTO,
+    BulkEntityStatusRequest,
     CreateEntityRequest,
     EntityDTO,
     EntitySummaryDTO,
@@ -95,5 +98,35 @@ export default class EntityActions {
             url: `/entities/${id}`,
             method: "DELETE",
         });
+    }
+
+    deleteBulk(ids: string[]): Promise<BulkEntityResultDTO> {
+        return this.postBulk("delete", { ids });
+    }
+
+    restoreBulk(ids: string[]): Promise<BulkEntityResultDTO> {
+        return this.postBulk("restore", { ids });
+    }
+
+    updateStatusBulk(
+        ids: string[],
+        enabled: boolean
+    ): Promise<BulkEntityResultDTO> {
+        return this.postBulk("status", { ids, enabled });
+    }
+
+    private async postBulk(
+        operation: "delete" | "restore" | "status",
+        body: BulkEntityRequest | BulkEntityStatusRequest
+    ): Promise<BulkEntityResultDTO> {
+        const { data } = await this.client.request<
+            Response<BulkEntityResultDTO>
+        >({
+            url: `/entities/bulk/${operation}`,
+            method: "POST",
+            data: body,
+        });
+
+        return data.data;
     }
 }
