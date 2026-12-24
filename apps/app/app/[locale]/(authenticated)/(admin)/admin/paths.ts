@@ -36,6 +36,13 @@ export const ADMIN_ROUTES = (
                 url: buildPath("/admin/audit"),
             },
         },
+        feedback: {
+            list: {
+                label: dictionary?.apps.app.pages.admin.routes.platform.feedback
+                    .list,
+                url: buildPath("/admin/feedback"),
+            },
+        },
         account: {
             label: dictionary?.apps.app.pages.admin.routes.platform.account,
             url: buildPath("/admin/account"),

@@ -61,6 +61,15 @@ export const queryKeys = {
         unreadCount: () =>
             [...queryKeys.notifications.all, "unreadCount"] as const,
     },
+    feedback: {
+        all: ["feedback"] as const,
+        list: (filters?: { status?: string }) =>
+            [
+                ...queryKeys.feedback.all,
+                "list",
+                filters?.status ?? "all",
+            ] as const,
+    },
     invitation: {
         all: ["invitation"] as const,
         preview: (token: string) =>

@@ -1,7 +1,13 @@
 "use client";
 
 import { getDictionaryForLocale } from "@repo/internationalization/client";
-import { ScrollTextIcon, UserIcon, UsersIcon } from "lucide-react";
+import { isFeedbackEnabled } from "@repo/shared/utils/helpers/feedback";
+import {
+    MessageSquareTextIcon,
+    ScrollTextIcon,
+    UserIcon,
+    UsersIcon,
+} from "lucide-react";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
 import type { NavItem } from "@/shared/components/ui/Sidebar";
@@ -30,6 +36,16 @@ export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
                 url: routes.audit.list.url,
                 icon: ScrollTextIcon,
             },
+            ...(isFeedbackEnabled()
+                ? [
+                      {
+                          title: dictionary.apps.app.pages.admin.routes.platform
+                              .feedback.list,
+                          url: routes.feedback.list.url,
+                          icon: MessageSquareTextIcon,
+                      },
+                  ]
+                : []),
             {
                 title: dictionary.apps.app.pages.admin.routes.platform.account,
                 url: routes.account.url,
@@ -39,9 +55,11 @@ export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
         [
             dictionary.apps.app.pages.admin.routes.platform.users,
             dictionary.apps.app.pages.admin.routes.platform.audit,
+            dictionary.apps.app.pages.admin.routes.platform.feedback,
             dictionary.apps.app.pages.admin.routes.platform.account,
             routes.users.list.url,
             routes.audit.list.url,
+            routes.feedback.list.url,
             routes.account.url,
         ]
     );
