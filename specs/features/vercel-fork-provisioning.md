@@ -1,16 +1,16 @@
 ---
 id: vercel-fork-provisioning
 title: Projetos e variáveis da Vercel por comando
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: dx
 area: [scripts, docs]
 mode: ambos
 depends_on: []
-contends_on: [package.json]
-feature: "-"
-updated: 2026-12-23
+contends_on: [package.json, pnpm-workspace.yaml, pnpm-lock.yaml, turbo.json]
+feature: vercel-fork-provisioning
+updated: 2026-12-24
 ---
 
 # Projetos e variáveis da Vercel por comando
@@ -19,8 +19,8 @@ updated: 2026-12-23
 > - **O quê:** um comando cria os três projetos do fork na Vercel e envia a cada um as variáveis que aquele app lê.
 > - **Por quê:** publicar um produto novo exige montar três projetos e preencher à mão mais de cem entradas, muitas
 >   repetidas, em que um valor diferente entre dois apps quebra o login ou a cobrança.
-> - **Status:** `proposed` · valor médio · esforço M · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
