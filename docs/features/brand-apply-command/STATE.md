@@ -5,7 +5,7 @@ task: -
 spec: brand-apply-command
 branch: feat/brand-apply-command
 epic: -
-updated: 2026-12-24 08:36
+updated: 2026-12-24 09:14
 ---
 
 # Pipeline: aplicar a marca do kickoff no produto
@@ -16,7 +16,7 @@ updated: 2026-12-24 08:36
 | develop | done    | 2026-12-24 07:15 | develop/handoff.md | `pnpm kickoff:brand` implementado com testes (`kickoff:test` 94/94); lockfile ajustado à mão (10 linhas); telas ainda não renderizadas. |
 | review  | done    | 2026-12-24 07:30 | review/review.md | nada bloqueante; três mensagens de erro do `brand.mjs` corrigidas; lockfile confere; 11 itens para o `/test`. |
 | test    | done    | 2026-12-24 08:36 | test/report.md  | passa; 11 itens da revisão confirmados; 12 critérios ok e a oferta no `/kickoff` não verificada; 23 testes novos (`kickoff:test` 117/117); telas medidas com marca temporária, já desfeita. |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-24 09:14 | observacao.md   | Marca aplicada por rotina com prévia e confirmação; cor ilegível recusada com proposta; logo gera ícones do painel, landing e aba; QA confirma o passo do kickoff. |
 
 ## Notas
 
