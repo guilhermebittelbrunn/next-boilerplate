@@ -1,5 +1,8 @@
+import { assertLaunchLocales } from "@repo/internationalization/utils";
 import { config, withAnalyzer } from "@repo/next-config";
 import type { NextConfig } from "next";
+
+assertLaunchLocales();
 
 let nextConfig: NextConfig = config;
 
