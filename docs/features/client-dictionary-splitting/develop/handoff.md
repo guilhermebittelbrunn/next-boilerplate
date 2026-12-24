@@ -117,3 +117,37 @@ Smoke no build de produção, sem emuladores nem sessão:
 
 - Infra: nenhuma variável, índice ou serviço novo.
 - Atualizar `apps/app/CLAUDE.md`, `AGENTS.md` e a skill `i18n-sync` (ver desvios).
+
+## Retrabalho: nome longo no `global-error` sem textos
+
+Em 390 px, o link com `getBrand().name` media 414 px no relatório do `/test`. Os dois `global-error.tsx` agora envolvem
+`buttonVariants` em `cn()` e acrescentam `wrap-anywhere h-auto min-h-11 max-w-full whitespace-normal py-2`.
+
+A correção sugerida no relatório (`h-auto max-w-full whitespace-normal`) ganhou quatro ajustes:
+
+| Ajuste | Motivo | Instrumento |
+|--------|--------|-------------|
+| `cn()` | `buttonVariants` é um `cva` e só concatena; no CSS, `whitespace-nowrap` sai depois de `whitespace-normal` e venceria | compilação dessas classes com Tailwind 4.1.16; `twMerge` 3.3.1 remove `whitespace-nowrap` e `h-11` |
+| `min-h-11 py-2` | o tamanho `lg` não tem padding vertical, e `h-auto` sozinho deixaria o botão abaixo de 44 px | leitura de `button.tsx` |
+| `wrap-anywhere` | palavra sem espaços não quebra com `white-space: normal`; `break-words` não reduz a largura mínima do contêiner flex | leitura de `global-error.tsx` e da regra CSS; a verificar no `/test` |
+| sem `text-center` no link | o contêiner já tem `text-center`, que o link herda | leitura do código |
+
+Não criei teste: o jsdom não mede layout.
+
+| Comando | Resultado |
+|---------|-----------|
+| `pnpm --filter app typecheck` e `pnpm --filter web typecheck` | sem erro |
+| `pnpm check` | 1540 arquivos, sem erro |
+| `pnpm --filter app test` e `pnpm --filter web test` | 2017 e 509 testes passam |
+| `sloplint --scope component` nos dois arquivos | 2 `FAIL` 26a e 4 `REFLEX` 26b, dispensados como antes: foco, press e disabled vêm de `buttonVariants` |
+
+Das skills de design, nenhuma rodou além do `sloplint`: a mudança só ajusta a quebra de linha de um link que já
+existe. Atalhos deliberados: nenhum.
+
+A verificar no `/test`, nos dois apps, em 390 px, claro e escuro, com o ramo sem textos forçado:
+
+1. `NEXT_PUBLIC_APP_NAME` longo com espaços: link dentro da tela, texto centralizado em mais de uma linha, sem rolagem
+   horizontal.
+2. Nome de uma palavra só, longa (por exemplo, 60 letras sem espaço): quebra no meio da palavra, sem rolagem
+   horizontal.
+3. Nome padrão: link em uma linha, com 44 px de altura.
