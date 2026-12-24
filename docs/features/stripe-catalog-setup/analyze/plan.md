@@ -1,6 +1,6 @@
 # Plano: catálogo da Stripe criado a partir do kickoff
 
-> Spec de origem: [`specs/features/stripe-catalog-setup.md`](../../../../specs/features/stripe-catalog-setup.md)
+> Spec de origem: [`spec.md`](../spec.md)
 > (vai para `docs/features/stripe-catalog-setup/spec.md` no `/spec --close`). Problema, evidência e corte de MVP vêm de
 > lá. Este plano responde como fazer.
 >

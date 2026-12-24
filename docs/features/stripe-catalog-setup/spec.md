@@ -1,7 +1,7 @@
 ---
 id: stripe-catalog-setup
 title: Catálogo da Stripe criado a partir do kickoff
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: dx
@@ -20,8 +20,8 @@ updated: 2026-12-24
 >   preços, o webhook e a configuração do portal do cliente.
 > - **Por quê:** hoje quem monta um produto pago refaz esse cadastro à mão, em várias telas, e um evento esquecido no
 >   webhook só aparece quando um pagamento não libera o acesso.
-> - **Status:** `in-progress` · valor alto · esforço M · dx
-> - **Próximo passo:** `/develop`, com o [plano](../../docs/features/stripe-catalog-setup/analyze/plan.md)
+> - **Status:** `done` · valor alto · esforço M · dx
+> - **Próximo passo:** nenhum no código. Falta medir numa conta Stripe de teste (ver "Conferência da entrega")
 
 ## Problema
 
@@ -91,7 +91,7 @@ sabendo.
 
 ### Fora do corte
 
-- Mudar o preço de um plano existente: é a spec [`admin-plan-prices`](admin-plan-prices.md). Aqui a diferença só é
+- Mudar o preço de um plano existente: é a spec [`admin-plan-prices`](../../../specs/features/admin-plan-prices.md). Aqui a diferença só é
   relatada.
 - Corrigir um endpoint que já existe. O comando relata o que falta e a pessoa ajusta no Dashboard.
 - Apagar ou arquivar o que está na conta e não está no `kickoff.json`.
@@ -143,3 +143,27 @@ sabendo.
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Conferência da entrega
+
+Conferida em 2026-12-24, na branch `feat/stripe-catalog-setup`. PR: pendente de merge.
+
+| Item do corte | Onde está |
+|---------------|-----------|
+| Sem opção, só mostra o plano | `apps/api/scripts/stripe-setup.mjs:301` (só `--apply` escreve) |
+| Cria produtos e preços que faltam, com `lookup_key` e itens de `includes` | `apps/api/scripts/stripeSetupAccount.mjs:366`, `apps/api/scripts/stripeSetupPlan.mjs:66` |
+| `lookup_key` gravada no `kickoff.json` e preservada pelo formulário | `scripts/kickoff/documents.mjs:283` e `:302`, `scripts/kickoff/server.mjs:155` |
+| Webhook na versão de API do core, 11 eventos, segredo uma vez | `apps/api/scripts/stripeSetupAccount.mjs:432`, `packages/payments/account-setup.ts:5` |
+| Configuração do portal, usada pelo botão de cobrança | `apps/api/scripts/stripeSetupAccount.mjs:392`, `apps/api/(shared)/lib/portal-configuration.ts:34`, `apps/api/(shared)/lib/billing.ts:389` |
+| Rodar de novo não cria nada | `apps/api/scripts/stripeSetupAccount.mjs:108` |
+| Chave real exige confirmação | `apps/api/scripts/stripe-setup.mjs:185` |
+| Plano avulso ou de valor zero listado como não criado | `apps/api/scripts/stripe-setup.mjs:70` |
+| Lista de eventos numa fonte só, citada pelos guias | `apps/api/app/(routes)/webhooks/payments/route.ts:112`, `docs/FORKING.md:543`, `docs/PRE-PRODUCTION.md:752` |
+
+**Placar do QA:** 22 critérios aprovados, 0 reprovados, 4 não verificados.
+
+**Deriva:** além do corte, a API passa a aceitar chave restrita `rk_` e o kickoff fixa as casas decimais das moedas.
+
+**Pendências de infra** (`docs/PRE-PRODUCTION.md`, item 12): rodar o comando numa conta de teste e numa real, gravar
+o segredo em `STRIPE_WEBHOOK_SECRET` e conferir numa conta nova o portal, um pagamento e a troca de plano. Nada disso
+foi medido contra a Stripe.
