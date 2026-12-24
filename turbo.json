@@ -31,6 +31,16 @@
       "dependsOn": ["^test"],
       "env": []
     },
+    "vercel-provision#test": {
+      "env": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/*/.env.example",
+        "$TURBO_ROOT$/apps/*/env.ts",
+        "$TURBO_ROOT$/packages/*/keys.ts",
+        "$TURBO_ROOT$/scripts/env-doctor/rules.mjs"
+      ]
+    },
     "test:emulator": {
       "dependsOn": ["test"],
       "cache": false,

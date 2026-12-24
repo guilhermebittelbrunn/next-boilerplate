@@ -854,6 +854,8 @@ importers:
 
   packages/typescript-config: {}
 
+  scripts/vercel-provision: {}
+
 packages:
 
   '@alloc/quick-lru@5.2.0':
