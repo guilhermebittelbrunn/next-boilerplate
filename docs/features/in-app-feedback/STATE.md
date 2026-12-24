@@ -5,7 +5,7 @@ task: -
 spec: in-app-feedback
 branch: feat/in-app-feedback
 epic: -
-updated: 2026-12-23 22:33
+updated: 2026-12-23 22:35
 ---
 
 # Pipeline: Enviar feedback de dentro do painel
@@ -16,7 +16,7 @@ updated: 2026-12-23 22:33
 | develop | done    | 2026-12-23 21:54 | develop/handoff.md | SDK, API, app e textos implementados; typecheck, lint e testes unitários verdes; nada renderizado nem rodado contra emulador |
 | review  | done    | 2026-12-23 22:01 | review/review.md | Nada bloqueante; nome acessível do filtro, esqueleto da tela, link do diálogo, testes e documentação corrigidos; 15 itens a medir no `/test` |
 | test    | done    | 2026-12-23 22:33 | test/report.md | Aprovado sem bloqueio: 19 critérios ✅, 3 🔒; 15 itens medidos; api 2867, app 2025, emulador 429+2; 4 sugestões P2 de interface |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-23 22:35 | observacao.md   | Menu "Enviar feedback" com limite de 10 por dia, tela de feedback no admin com filtro e resolver, exportação e exclusão; índice do banco a publicar |
 
 ## Notas
 
