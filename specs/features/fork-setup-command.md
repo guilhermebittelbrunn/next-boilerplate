@@ -1,7 +1,7 @@
 ---
 id: fork-setup-command
 title: Preparar o fork com um comando
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: dx
@@ -9,8 +9,8 @@ area: [scripts, docs, package.json]
 mode: ambos
 depends_on: []
 contends_on: [package.json]
-feature: "-"
-updated: 2026-12-23
+feature: fork-setup-command
+updated: 2026-12-24
 ---
 
 # Preparar o fork com um comando
@@ -20,8 +20,8 @@ updated: 2026-12-23
 >   do core e os `.env` de desenvolvimento.
 > - **Por quê:** começar um produto hoje exige seguir passos manuais em cinco seções do guia, e um passo esquecido deixa
 >   o nome ou o projeto Firebase do core dentro do produto.
-> - **Status:** `proposed` · valor alto · esforço M · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço M · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
