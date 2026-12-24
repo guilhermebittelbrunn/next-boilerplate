@@ -350,7 +350,9 @@ prefixo. Defina o mesmo valor em `app` e `web`.
    e seria recusada por uma restrição de referenciador. Sem restrição, qualquer pessoa usa a chave pública
    contra qualquer API ligada no projeto. Como conferir: [etapa de entrega](delivery/02-infra-hardening.md),
    item 2.3, e [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 17.
-9. **Publique rules e índices** no projeto do fork, sem tocar no `.firebaserc` versionado:
+9. **Publique rules e índices** no projeto do fork, sem tocar no `.firebaserc` versionado. Os índices levam junto a
+   retenção: em base que já tem dados, a primeira publicação apaga o que já venceu, sem volta. Leia antes
+   [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.13.
 
    ```bash
    npx -y firebase-tools@latest login
@@ -360,8 +362,7 @@ prefixo. Defina o mesmo valor em `app` e `web`.
    pnpm firestore:indexes:free-plan --project <id-do-projeto>                              # sem faturamento
    ```
 
-   Rode a linha de índices que corresponde ao seu plano, sempre depois das rules. Os índices levam junto a retenção;
-   em base que já tem dados, leia antes [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.13.
+   Rode a linha de índices que corresponde ao seu plano, sempre depois das rules.
 
    Faça isso **depois** que a API estiver no ar: as rules são `deny-all` e só a API (pelo Admin SDK) acessa
    a base. Sem publicar, qualquer pessoa com a chave pública lê e grava o Firestore direto. Como conferir e

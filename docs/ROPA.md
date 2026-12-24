@@ -259,7 +259,10 @@ Cada processo novo ganha um registro no mesmo formato.
 
 O Firestore apaga o documento depois da data em `expiresAt`, em geral em até 24 horas. As políticas estão em
 `firestore.indexes.json` e valem no projeto depois de publicadas e conferidas ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md)
-§1.13), o que exige faturamento ativo. Mudou um prazo? Altere a constante e esta tabela juntas; um teste compara as duas.
+§1.13), o que exige faturamento ativo. Sem isso, o documento vencido continua guardado e o prazo abaixo não é cumprido.
+
+Mudou um prazo? Altere a constante e esta tabela juntas, porque um teste compara as duas, e corrija o número também no
+registro correspondente acima, que o teste não lê.
 
 | Coleção | Campo | Prazo | Onde está no código |
 |---------|-------|-------|---------------------|

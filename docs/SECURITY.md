@@ -82,7 +82,7 @@ Consequências:
 npx -y firebase-tools@latest login                                          # uma vez por máquina
 npx -y firebase-tools@latest deploy --only firestore:rules --dry-run        # valida a sintaxe
 npx -y firebase-tools@latest deploy --only firestore:rules
-npx -y firebase-tools@latest deploy --only firestore:indexes                # ver PRE-PRODUCTION.md §1.13
+npx -y firebase-tools@latest deploy --only firestore:indexes                # apaga o que já venceu: leia antes PRE-PRODUCTION.md §1.13
 ```
 
 As rules vão primeiro, num comando só delas: junto com os índices, um erro na fase de índices deixa as regras novas enviadas e inativas.

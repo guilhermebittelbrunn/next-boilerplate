@@ -98,14 +98,18 @@ as rules serem publicadas.**
 
 **O que fazer.**
 
+⛔ A última linha também publica a retenção (TTL): em base que já tem dados, a primeira ativação apaga o que já venceu,
+sem volta. Leia antes [`docs/PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) §1.13, que traz também o caminho para projeto sem
+faturamento.
+
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:rules,storage --project "$PROJECT"
+npx -y firebase-tools@latest deploy --only firestore:rules --project "$PROJECT"
+npx -y firebase-tools@latest deploy --only storage --project "$PROJECT"
 npx -y firebase-tools@latest deploy --only firestore:indexes --project "$PROJECT"
 ```
 
-A segunda linha também publica a retenção (TTL). Confira as quatro políticas em `TTL(ACTIVE)` por
-[`docs/PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) §1.13, que traz o aviso sobre a primeira ativação e o caminho para
-projeto sem faturamento.
+Depois, confira as quatro políticas em `TTL(ACTIVE)` como na mesma §1.13. As rules do Firestore vão sozinhas porque, num
+projeto sem Storage criado, a CLI recusa o comando inteiro que inclui `storage`.
 
 A ordem e o rollback estão em [`docs/SECURITY.md`](../SECURITY.md), seção "Publicar rules e índices".
 

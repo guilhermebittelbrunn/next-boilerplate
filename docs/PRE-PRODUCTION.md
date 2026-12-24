@@ -35,6 +35,9 @@ de [`SECURITY.md`](SECURITY.md#verificar-que-o-furo-está-fechado) devolveu **40
 a base nasce aberta e o passo abaixo é obrigatório. O runbook continua aqui por isso: ele é o procedimento
 para **ambiente novo**, não dívida em aberto do projeto de referência.
 
+⛔ **O comando de índices também liga a retenção.** Em base que já tem dados, a primeira publicação apaga em massa, sem
+volta, o que já venceu. Vale para todo passo deste arquivo que publica índices: leia a §1.13 antes.
+
 A `apps/api` acessa o Firestore pelo Admin SDK e **ignora** as rules, então publicar não quebra a API:
 
 ```bash
@@ -74,7 +77,7 @@ e os dois de §1.5 **antes** de subir a API que escopa `entity` por organizaçã
 [`firestore.indexes.json`](../firestore.indexes.json); publicar é o mesmo comando de sempre:
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.13 antes
 ```
 
 **Enquanto não rodar, a listagem responde `503 PAGINATION_INDEX_MISSING`** e a tela mostra o estado de
@@ -173,7 +176,7 @@ composto por isso — agregação não escapa da regra. São três entradas nova
 | `user` | `deletedAt` + `type` | cartão de administradores da home admin |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.13 antes
 ```
 
 **Sem eles, `GET /entities/summary` e `GET /users/summary` respondem `503 SUMMARY_INDEX_MISSING`** e os
@@ -221,7 +224,7 @@ agregação que combina igualdade em `deletedAt` com um intervalo em `lastAccess
 | `user` | `deletedAt` + `lastAccessAt` | as quatro contagens por faixa de `GET /users/activity-summary` |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.13 antes
 ```
 
 **Sem ele, `GET /users/activity-summary` responde `503 SUMMARY_INDEX_MISSING`.** O bloco de atividade
@@ -285,7 +288,7 @@ O sino do painel comum lê duas consultas que pedem índice composto. As duas es
 | `notification` | `userId` + `readAt` | a contagem de `GET /notifications/unread-count` e o lote de `POST /notifications/read-all` |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.13 antes
 ```
 
 **Sem os índices, nada responde 500.** A lista responde `503 PAGINATION_INDEX_MISSING`, e a contagem e o
@@ -311,7 +314,7 @@ A listagem e os resumos de `entity` filtram por `organizationId` desde 2026-10-2
 `userId`.
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.13 antes
 ```
 
 **A ordem importa num fork em produção.** Se a API nova subir antes de o índice ficar pronto, a lista responde
@@ -350,7 +353,7 @@ ordenando por `createdAt` decrescente. As duas combinações pedem índice compo
 | `auditEvent` | `involvedUserIds` (contains) + `level` + `createdAt` (desc) | filtro por usuário e nível juntos |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.13 antes
 ```
 
 **Sem os índices, só o filtro por nível falha.** Escolher "Sensível" ou "Informativo" responde
@@ -417,8 +420,9 @@ em até 24 horas depois do vencimento, então não dá para observá-la num test
 
 **Projeto sem faturamento.** A TTL exige faturamento ativo. Publique os índices com
 `pnpm firestore:indexes:free-plan --project <project-id>`, que usa o mesmo arquivo sem as políticas. Os vencidos ficam
-guardados até a exclusão da conta ou a remoção manual, e o prazo da [`ROPA.md`](ROPA.md) não é cumprido até o projeto
-passar para o Blaze e rodar o comando normal. O `--dry-run` não acusa a falta de faturamento.
+guardados, e o prazo da [`ROPA.md`](ROPA.md) não é cumprido até o projeto passar para o Blaze e rodar o comando normal. A
+exclusão da conta apaga as notificações e os convites; em `auditEvent` ela só tira os rótulos pessoais, e em
+`paymentEvent` não mexe. O `--dry-run` não acusa a falta de faturamento.
 
 **Quem já ligou a TTL à mão** não precisa desfazer nada. Política ou isenção de índice que exista no projeto e não esteja
 no arquivo é removida por `--force`: copie a entrada para `fieldOverrides` antes.
@@ -931,9 +935,10 @@ A organização implícita de cada conta existe nos dois casos (§1.10).
       ficam sem limite por IP. O teto de 20 convites pendentes por organização e o intervalo de 60 s entre reenvios
       para o mesmo endereço continuam valendo.
 
-O convite vencido é apagado pela política da §1.13. Sem ela nada quebra: o convite continua inútil, porque a
-validade é conferida no código, e fica no banco até ser revogado, reenviado (o documento é reaproveitado) ou apagado
-na exclusão da conta do dono. Há no máximo um documento por organização e endereço.
+O convite vencido é apagado pela política da §1.13: ele sai da lista do dono, e o link passa a responder
+`ORGANIZATION_INVITATION_INVALID` no lugar de `ORGANIZATION_INVITATION_EXPIRED`. Sem ela nada quebra: o convite
+continua inútil, porque a validade é conferida no código, e fica no banco até ser revogado, reenviado (o documento é
+reaproveitado) ou apagado na exclusão da conta do dono. Há no máximo um documento por organização e endereço.
 
 **O que o convite guarda.** O endereço convidado, o e-mail de quem convidou e o hash `sha256` do token. O token
 só existe no link do e-mail; um vazamento do banco não entrega links que funcionam. A validade de 7 dias é a
@@ -1077,7 +1082,7 @@ não debita nada. Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Créditos por uso".
 - [ ] Produto com preço One-off e Metadata `credits` = inteiro de 1 a 1 000 000 no Dashboard. Valor que não é
       inteiro tira o produto do catálogo em vez de vendê-lo como compra comum.
 - [ ] Índice composto `creditEntry (userId ASC, createdAt DESC)` publicado
-      (`npx -y firebase-tools@latest deploy --only firestore:indexes`). Sem ele, o extrato responde
+      (`npx -y firebase-tools@latest deploy --only firestore:indexes`; leia a §1.13 antes). Sem ele, o extrato responde
       `503 PAGINATION_INDEX_MISSING` e a seção mostra o erro; o saldo continua aparecendo. O emulador não cobra o
       índice, então nenhum teste local pega a falta.
 - [ ] Termos de uso com a regra de reembolso e de validade dos créditos. O core não expira crédito, e o estorno
