@@ -69,6 +69,9 @@ const securityOptions = buildApiOptions();
  * honeypot field and the one-document-per-address id are all that is left.
  * `/email-preferences/unsubscribe` is public and consumes a token for the same reason.
  *
+ * `/feedback` sends a notice to the support inbox on every accepted POST and counts only the
+ * POST; the admin list reads the same path. The daily ceiling per person holds without a budget.
+ *
  * Organization invitations: `/organization/invitations` sends an email on every accepted
  * POST and counts only the POST, since the owner's table reads it after every change.
  * `/invitations/preview` is public and answers whether a token is live, `/invitations/accept`
@@ -116,6 +119,7 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/invitations/accept",
     "/payments/checkout",
     "/payments/portal",
+    "/feedback",
 ];
 
 /** Listed paths that count only these methods; every other listed path counts any method. */
@@ -124,6 +128,7 @@ const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/auth/email-verification/code", ["POST"]],
     ["/auth/sign-in/provider", ["POST"]],
     ["/waitlist", ["POST"]],
+    ["/feedback", ["POST"]],
 ]);
 
 /** Stripe retries from a handful of addresses; a 429 here is a lost event. */

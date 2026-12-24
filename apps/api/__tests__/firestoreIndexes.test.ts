@@ -147,6 +147,17 @@ describe("firestore.indexes.json", () => {
         });
     });
 
+    it("declares the index the feedback list filtered by status needs", () => {
+        expect(indexes).toContainEqual({
+            collectionGroup: "feedback",
+            queryScope: "COLLECTION",
+            fields: [
+                { fieldPath: "status", order: "ASCENDING" },
+                { fieldPath: "createdAt", order: "DESCENDING" },
+            ],
+        });
+    });
+
     it("keeps the index the profile lookup already depended on", () => {
         expect(indexes).toContainEqual({
             collectionGroup: "user",
