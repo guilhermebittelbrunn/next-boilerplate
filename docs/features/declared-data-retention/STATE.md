@@ -5,7 +5,7 @@ task: "-"
 spec: declared-data-retention
 branch: feat/declared-data-retention
 epic: "-"
-updated: 2026-12-24 05:16
+updated: 2026-12-24 05:38
 ---
 
 # Pipeline: prazos de retenção que valem de verdade
@@ -13,12 +13,12 @@ updated: 2026-12-24 05:16
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-24 05:16 | analyze/plan.md | Quatro políticas com `ttl: true` em `firestore.indexes.json`; cópia gerada sem `ttl` para projeto sem faturamento; regras publicadas antes dos índices; teste que varre os repositórios e confere os prazos da ROPA |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-24 05:38 | develop/handoff.md | Quatro políticas declaradas, comando para plano gratuito, teste de retenção (11 casos) e roteiros com regras antes dos índices; suíte da `api` com 2847 testes aprovados |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
-Próximo passo: `/develop declared-data-retention`.
+Próximo passo: `/review declared-data-retention`.
 
 ## Notas
 
