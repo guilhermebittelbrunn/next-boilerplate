@@ -1,0 +1,25 @@
+---
+slug: vercel-fork-provisioning
+title: Projetos e variáveis da Vercel por comando
+task: -
+spec: vercel-fork-provisioning
+branch: feat/vercel-fork-provisioning
+epic: -
+updated: 2026-12-24 09:39
+---
+
+# Pipeline: Projetos e variáveis da Vercel por comando
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-24 09:39 | analyze/plan.md | Comando `vercel:provision` em `scripts/vercel-provision`: API REST da Vercel com `fetch`, simulação sem rede, `.env.vercel` lido com `parseEnv`, mapa reaproveitado de `scripts/env-doctor/rules.mjs` (PR #115), testes com `fetch` falso no job `verify` |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- Plano feito em modo board, dentro de um ciclo. As 14 decisões tomadas sem consulta estão na seção 18 do plano.
+- `scripts/env-doctor/rules.mjs` vem idêntico da branch `feat/environment-doctor`. Não editar aqui.
+- Nada rodou contra uma conta real da Vercel. As pendências de infraestrutura estão na seção 15 do plano.
