@@ -22,6 +22,8 @@
     "coverage": "NODE_ENV=test vitest run --coverage",
     "e2e": "pnpm --filter e2e e2e",
     "lighthouse": "pnpm --filter e2e lighthouse",
+    "visual": "pnpm --filter e2e visual",
+    "visual:update": "pnpm --filter e2e visual:update",
     "kickoff": "node scripts/kickoff/server.mjs",
     "kickoff:render": "node scripts/kickoff/server.mjs --render",
     "kickoff:test": "node --test scripts/kickoff/__tests__/*.test.mjs",
