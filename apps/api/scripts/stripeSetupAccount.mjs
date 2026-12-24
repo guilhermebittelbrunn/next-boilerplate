@@ -102,6 +102,9 @@ const newSlot = (fields) => ({
     ...fields,
 });
 
+const isOffered = (price) =>
+    Boolean(price?.active && price.product.active && price.recurring);
+
 const matchPrices = (plans, account) => {
     const priceByKey = new Map();
     for (const price of account.prices) {
@@ -126,7 +129,7 @@ const matchPrices = (plans, account) => {
         if (entry.price) {
             const slot = slotOf(entry.price.product.id);
             slot.intervals.add(entry.price.recurring?.interval);
-            if (entry.price.active && entry.price.product.active) {
+            if (isOffered(entry.price)) {
                 slot.priceIds.push(entry.price.id);
             }
         }
@@ -308,6 +311,33 @@ const planPortal = (configurations, slots, portalMetadataKey) => {
     };
 };
 
+const portalProblemsOf = (portal, entries) => {
+    if (!(portal.status === "create" || portal.status === "update")) {
+        return [];
+    }
+    const problems = [];
+    if (portal.total > MAX_PORTAL_PRODUCTS) {
+        problems.push(
+            `customer portal: ${portal.total} products, Stripe accepts ${MAX_PORTAL_PRODUCTS}`
+        );
+    }
+    const keyByOffer = new Map();
+    for (const { plan, price } of entries.filter((entry) =>
+        isOffered(entry.price)
+    )) {
+        const offer = `${price.product.id} ${price.recurring.interval}`;
+        const taken = keyByOffer.get(offer);
+        if (taken) {
+            problems.push(
+                `customer portal: ${taken} and ${plan.lookupKey} are both ${price.recurring.interval} prices of ${price.product.id}, Stripe accepts one per product and interval. Use separate products, or save the portal settings in the Dashboard to manage it there`
+            );
+        } else {
+            keyByOffer.set(offer, plan.lookupKey);
+        }
+    }
+    return problems;
+};
+
 export const buildSetupPlan = (plans, account, target, context) => {
     const { entries, slots } = planCatalog(plans, account);
     const portal = planPortal(
@@ -323,12 +353,7 @@ export const buildSetupPlan = (plans, account, target, context) => {
         webhook,
         portal,
         orphans: orphansOf(account, slots, context.fileKeys),
-        problems:
-            portal.total > MAX_PORTAL_PRODUCTS
-                ? [
-                      `customer portal: ${portal.total} products, Stripe accepts ${MAX_PORTAL_PRODUCTS}`,
-                  ]
-                : [],
+        problems: portalProblemsOf(portal, entries),
         hasWrites:
             entries.some((entry) => entry.status === "create") ||
             webhook.status === "create" ||

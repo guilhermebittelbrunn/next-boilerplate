@@ -377,4 +377,49 @@ describe("portal", () => {
             "customer portal: 11 products, Stripe accepts 10",
         ]);
     });
+
+    describe("dois preços do mesmo produto e intervalo", () => {
+        const dollar = plan({ currency: "USD", lookupKey: "pro_usd_month" });
+        const catalog = {
+            products: [product()],
+            prices: [
+                price(),
+                price({
+                    id: "price_usd",
+                    lookup_key: "pro_usd_month",
+                    currency: "usd",
+                }),
+            ],
+        };
+
+        it("são recusados antes de escrever", async () => {
+            const { setupPlan } = await setup([monthly, dollar], catalog);
+
+            expect(setupPlan.problems).toHaveLength(1);
+            expect(setupPlan.problems[0]).toContain(
+                "pro_month and pro_usd_month are both month prices of prod_a"
+            );
+        });
+
+        it("não param o comando com o portal do Dashboard", async () => {
+            const { setupPlan } = await setup([monthly, dollar], {
+                ...catalog,
+                configurations: [
+                    { id: "bpc_d", is_default: true, metadata: {} },
+                ],
+            });
+
+            expect(setupPlan.problems).toEqual([]);
+        });
+    });
+
+    it("não oferece preço avulso que tem a chave do plano", async () => {
+        const { setupPlan } = await setup([monthly], {
+            products: [product()],
+            prices: [price({ recurring: null })],
+        });
+
+        expect(statuses(setupPlan)).toEqual(["differs"]);
+        expect(setupPlan.portal.status).toBe("empty");
+    });
 });
