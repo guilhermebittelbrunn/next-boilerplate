@@ -79,6 +79,7 @@ Code: ele pergunta o que ficou faltando e gera as specs do MVP em `specs/feature
 dependência. A partir daí o fluxo é o de sempre (`/analyze`, ou `/cycle`).
 
 `pnpm kickoff:render` regenera os `.md` sem abrir o navegador. O formulário escuta só em `127.0.0.1`.
+Com a marca preenchida, `pnpm kickoff:brand` leva cor, raio e logo para o produto ([§3.2](#32-ícones-imagens-e-cores)).
 
 **Modo de uso.** A etapa Recursos e regras pergunta como o produto roda: landing e painel separados (`split`) ou
 tudo num endereço só (`single`, ver [§5](#5-domínios-e-topologia), "Um domínio só"). O `/kickoff` recomenda um
@@ -266,13 +267,18 @@ Metadados de autoria, opcionais e declarados em `packages/next-config/keys.ts`: 
 
 ### 3.2 Ícones, imagens e cores
 
+`pnpm kickoff:brand [--logo <arquivo>]` aplica a cor principal e o raio do kickoff aos temas e aos e-mails
+e, com um logo quadrado local (PNG, JPEG ou WebP de 192 px ou mais, ou SVG), gera os ícones do painel e da
+landing. Ele mostra o que muda e só grava com confirmação (`--yes` dispensa a pergunta). Cor e raio iguais
+ao padrão do formulário são ignorados, a não ser com `--include-defaults`.
+
 | Arquivo | O que é |
 |---------|---------|
 | `apps/app/app/favicon.ico`, `icon.png` (32×32), `apple-icon.png` (192×192) | Ícones do painel. Se o `favicon.ico` levar um PNG embutido, ele tem de ser RGBA: o Next recusa outro formato ao compilar e toda rota do app responde 500. O teste `apps/app/__tests__/appIcons.test.ts` confere isso. |
-| `apps/web/app/[locale]/icon.png`, `apple-icon.png` | Ícones da landing. |
+| `apps/web/app/[locale]/icon.png`, `apple-icon.png` | Ícones da landing. O `kickoff:brand` gera estes e os do painel. |
 | `apps/web/app/[locale]/opengraph-image.tsx` | Imagem de compartilhamento da landing (1200 × 630, uma por idioma). É gerada no build a partir de `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_LOGO_URL` e da frase `apps.web.pages.home.meta.description` de cada idioma; sem logo, ou com o logo fora do ar, sai a inicial da marca num quadrado. O fork troca a marca e a frase, não a imagem. Depois de publicar com a marca nova, peça nova coleta nos validadores de Open Graph, porque a URL da imagem não muda. |
 | `packages/email/brand.ts` | Paleta dos e-mails, em hex literal, porque cliente de e-mail não entende `oklch()` nem `var()`. |
-| `packages/design-system/styles/globals.css` | Tokens do tema (light e dark). A cor principal é `--primary`; troque também `--ring`, `--sidebar-primary` e `--chart-1`, mantenha os neutros na matiz do primário e rode `pnpm --filter @repo/design-system test` (contraste). O passo a passo e o que não muda estão na seção 6 de [`DESIGN.md`](DESIGN.md#6-trocar-a-marca-num-fork). |
+| `packages/design-system/styles/globals.css` | Tokens do tema (light e dark). A cor principal é `--primary`, repetida em `--ring`, `--chart-1`, `--sidebar-primary` e `--sidebar-ring`; mantenha os neutros na matiz do primário e rode `pnpm --filter @repo/design-system test` (contraste). O passo a passo e o que não muda estão na seção 6 de [`DESIGN.md`](DESIGN.md#6-trocar-a-marca-num-fork). |
 
 ### 3.3 Textos
 
