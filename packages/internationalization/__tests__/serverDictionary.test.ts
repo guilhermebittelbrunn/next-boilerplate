@@ -100,3 +100,20 @@ describe("getDictionary without the locale of the URL", () => {
         expect(dictionary).toBe(globalTranslations["pt-br"]);
     });
 });
+
+describe("getDictionary with a language that is not published", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("ignores it in the header and in the cookie", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        headerValues.set(LOCALE_REQUEST_HEADER, "en");
+        cookieValues.set("x-locale", "es");
+
+        const { locale, dictionary } = await getDictionary();
+
+        expect(locale).toBe("pt-br");
+        expect(dictionary).toBe(globalTranslations["pt-br"]);
+    });
+});
