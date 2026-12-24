@@ -162,6 +162,11 @@ const rejection = (hex, light) =>
     ].join("\n");
 
 const applyColor = (primaryColor, files) => {
+    if (!isHexColor(primaryColor)) {
+        throw new Error(
+            `brand.primaryColor: "${primaryColor}" não está no formato #rrggbb`
+        );
+    }
     const css = files[GLOBALS_CSS];
     const email = files[EMAIL_BRAND];
     const percent = RING_ALPHA.exec(css)?.[1];
@@ -436,10 +441,14 @@ const runChecks = (written) => {
     try {
         vitest("@repo/design-system", "__tests__/themeContrast.test.ts");
         vitest("app", "__tests__/appIcons.test.ts");
-    } catch {
+    } catch (error) {
+        const reason =
+            error.code === "ENOENT"
+                ? "não encontrei o pnpm para rodar os testes"
+                : "um teste falhou";
         const paths = written.map((file) => `'${file}'`).join(" ");
         throw new Error(
-            `Os arquivos foram gravados, mas um teste falhou. Para desfazer:\n  git restore ${paths}`
+            `Os arquivos foram gravados, mas ${reason}. Para desfazer (descarta também o que não estava commitado neles):\n  git restore ${paths}`
         );
     }
 };
