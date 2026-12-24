@@ -5,7 +5,7 @@ task: -
 spec: legal-company-details
 branch: feat/legal-company-details
 epic: -
-updated: 2026-12-24 15:59
+updated: 2026-12-24 16:13
 ---
 
 # Pipeline — Dados da empresa nas páginas legais
@@ -15,7 +15,7 @@ updated: 2026-12-24 15:59
 | analyze | done    | 2026-12-24 15:46 | analyze/plan.md | `getLegalDetails()` em `packages/next-config/legal-details.ts` lê oito variáveis opcionais; política e termos ganham "Quem somos" e a data; "Encarregado" só na política; guias apontam para a configuração |
 | develop | done    | 2026-12-24 15:53 | develop/handoff.md | `getLegalDetails()`, blocos nas páginas legais, rótulos em 3 idiomas e guias; typecheck, lint e testes verdes; layout só medido em pt-br |
 | review  | done    | 2026-12-24 15:59 | review/review.md | nenhum bloqueante; contato do encarregado com cara de URL não vira mais `mailto:` quebrado; typecheck, lint e paridade verdes |
-| test    | pending | -                | -               | -                |
+| test    | done    | 2026-12-24 16:13 | test/report.md  | 17 critérios aprovados no build de produção; sem defeito; 9 testes novos; suítes verdes |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
