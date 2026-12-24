@@ -9,7 +9,7 @@ area: [apps/api, apps/e2e, docs]
 mode: ambos
 depends_on: []
 contends_on: [apps/api/scripts/seed-emulator.mjs, apps/e2e/support/seedAccounts.ts, apps/e2e/support/stackEnv.ts]
-feature: -
+feature: "-"
 updated: 2026-12-24
 ---
 
