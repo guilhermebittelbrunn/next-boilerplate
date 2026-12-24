@@ -15,6 +15,7 @@
     "dev": "turbo dev",
     "emulators": "firebase emulators:start --only auth,firestore,storage --project demo-next-boilerplate",
     "seed": "pnpm --filter api seed",
+    "vercel:provision": "node scripts/vercel-provision/cli.mjs",
     "check": "biome check --no-errors-on-unmatched ./",
     "fix": "biome check --write --no-errors-on-unmatched ./",
     "lint": "pnpm run check",
