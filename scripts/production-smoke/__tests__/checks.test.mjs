@@ -128,6 +128,22 @@ describe("a bot block", () => {
         );
     });
 
+    it("does not take a firewall in front of the API for the API itself", async () => {
+        const result = await run(({ url }) =>
+            url.host === "api.example.com"
+                ? {
+                      status: 403,
+                      body: { error: { code: "403", message: "Forbidden" } },
+                  }
+                : undefined
+        );
+        assert.equal(
+            find(result, "CORS recusa origem desconhecida").status,
+            "skip"
+        );
+        assert.deepEqual(failures(result), []);
+    });
+
     it("tells a deploy protection apart and still fails a 500", async () => {
         const result = await run(({ url }) => {
             if (url.href === `${WEB}/en/legal/terms`) {
@@ -503,6 +519,17 @@ describe("each broken item", () => {
         expectFail(result, "URLs do sitemap", "🔴", PREVIEW_RE);
     });
 
+    it("does not take the production vercel.app domain for a preview", async () => {
+        const result = await run(
+            at(`${PREVIEW}/sitemap.xml`, {
+                status: 200,
+                body: "<urlset><url><loc>https://acme.vercel.app/pt-br</loc></url></urlset>",
+            }),
+            { ...SPLIT, web: PREVIEW }
+        );
+        assert.equal(find(result, "URLs do sitemap").status, "skip");
+    });
+
     it("does not judge the final domain when measuring a vercel.app landing", async () => {
         const result = await run(null, { ...SPLIT, web: PREVIEW });
         for (const title of [
@@ -552,7 +579,11 @@ describe("addresses", () => {
 
 describe("output", () => {
     it("neutralizes hostile values", () => {
-        assert.equal(sanitize("\u001b[2J a|b\r\nc \\"), "[2J a\\|b c \\\\");
+        assert.equal(sanitize("\u001b[2J a|b\r\nc \\"), "\\[2J a\\|b c \\\\");
+        assert.equal(
+            sanitize("![x](https://evil.example) <img> `y`"),
+            "!\\[x](https://evil.example) \\<img> \\`y\\`"
+        );
         assert.equal(sanitize("x".repeat(500)).length, 200);
     });
 });

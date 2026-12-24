@@ -2,7 +2,7 @@ const STATUS_ICONS = { pass: "✅", fail: "❌", skip: "🔒" };
 const EVIDENCE_LIMIT = 200;
 const CONTROL_CHARACTERS = /[\p{Cc}\p{Cf}]/gu;
 const WHITESPACE = /\s+/g;
-const TABLE_BREAKERS = /[\\|]/g;
+const MARKDOWN_SYNTAX = /[\\|<[`]/g;
 
 /** Evidence quotes what the other side sent, so it cannot reach the terminal or the table raw. */
 export const sanitize = (value) =>
@@ -10,7 +10,7 @@ export const sanitize = (value) =>
         .replace(WHITESPACE, " ")
         .replace(CONTROL_CHARACTERS, "")
         .slice(0, EVIDENCE_LIMIT)
-        .replace(TABLE_BREAKERS, "\\$&");
+        .replace(MARKDOWN_SYNTAX, "\\$&");
 
 const count = (total, singular, plural) =>
     `${total} ${total === 1 ? singular : plural}`;
@@ -49,7 +49,7 @@ export function renderReport({ web, app, api }, rows, now = new Date()) {
             : []),
         "",
         "Esta conferência olha de fora, sem login. Ela não cobre cadastro, pagamento, painel dos serviços, as outras coleções do",
-        "Firestore, o App Check, o PageSpeed, nem se o texto das políticas e a imagem social são os do produto. Tudo aprovado aqui não",
-        "quer dizer que a entrega está aprovada.",
+        "Firestore, o que uma conta logada consegue ler nele, o App Check, o PageSpeed, nem se o texto das políticas e a imagem",
+        "social são os do produto. Tudo aprovado aqui não quer dizer que a entrega está aprovada.",
     ].join("\n");
 }

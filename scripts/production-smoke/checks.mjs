@@ -47,6 +47,7 @@ const HSTS_MAX_AGE = /max-age=(\d+)/i;
 const FRAME_ANCESTORS = /(^|;)\s*frame-ancestors\s/i;
 const ABSOLUTE_URL = /^https?:\/\//i;
 const REASON = /^[A-Z_]+$/;
+const API_ERROR_CODE = /^[A-Z][A-Z0-9_]+$/;
 const LINE_BREAK = /\r?\n/;
 const COMMENT = /#.*/;
 
@@ -76,6 +77,12 @@ const parseJson = (text) => {
 // Addresses come from the other side, and a malformed one must not end the run.
 const toUrl = (value, base) =>
     URL.canParse(value, base) ? new URL(value, base) : null;
+
+/** The API's own `error.code`. A firewall answers the same shape with a number in it. */
+const apiErrorCode = (response) => {
+    const code = parseJson(response.body)?.error?.code;
+    return API_ERROR_CODE.test(code) ? code : null;
+};
 
 const redirectTarget = (response) => {
     const location = response.headers?.get("location");
@@ -120,7 +127,10 @@ const describe = (outcomes) => {
     const labelsByValue = new Map();
     for (const { value, label } of outcomes) {
         const labels = labelsByValue.get(value) ?? [];
-        labelsByValue.set(value, label ? [...labels, label] : labels);
+        labelsByValue.set(
+            value,
+            label && !labels.includes(label) ? [...labels, label] : labels
+        );
     }
     return [...labelsByValue]
         .map(([value, labels]) =>
@@ -326,7 +336,7 @@ const cors = async (request, api) => {
     if (read.status === HTTP.ok) {
         return fail("GET 200 para origem desconhecida");
     }
-    const code = parseJson(read.body)?.error?.code;
+    const code = apiErrorCode(read);
     if (read.status === HTTP.forbidden && code) {
         return pass(`GET 403 (${code}), preflight sem permissão`);
     }
@@ -392,14 +402,14 @@ const foreignUrl = (url, web, label) => {
     if (LOCAL_HOSTS.has(url.hostname)) {
         return fail(`aponta para ${url.origin}`, label, RED);
     }
-    if (url.hostname.endsWith(".vercel.app")) {
-        return fail(`aponta para a preview ${url.origin}`, label, RED);
-    }
     if (new URL(web).hostname.endsWith(".vercel.app")) {
         return skip(
             `aponta para outro domínio (${url.origin}); rode contra a produção`,
             label
         );
+    }
+    if (url.hostname.endsWith(".vercel.app")) {
+        return fail(`aponta para a preview ${url.origin}`, label, RED);
     }
     return fail(`aponta para outro domínio (${url.origin})`, label, YELLOW);
 };
@@ -564,7 +574,7 @@ const apiNotFound = async (request, api) => {
     if (blocked) {
         return skip(blocked);
     }
-    const code = parseJson(response.body)?.error?.code;
+    const code = apiErrorCode(response);
     if (response.status === HTTP.notFound && code) {
         return pass(`404 (${code})`);
     }
