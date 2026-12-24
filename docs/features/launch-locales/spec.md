@@ -1,7 +1,7 @@
 ---
 id: launch-locales
 title: Escolher os idiomas que o produto publica
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: produto
@@ -20,8 +20,8 @@ updated: 2026-12-24
 >   `hreflang`, e as traduções continuam no código.
 > - **Por quê:** um produto lançado só em português publica hoje páginas em inglês e espanhol com o texto do modelo,
 >   visíveis para visitantes e buscadores.
-> - **Status:** `in-progress` · valor médio · esforço M · produto
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · produto
+> - **Próximo passo:** nenhum; entregue, aguardando o merge
 
 ## Problema
 
@@ -122,3 +122,25 @@ Conferido em `766163d1`.
 
 Nenhuma. O redirecionamento de um idioma desligado ficou temporário, pela recomendação da proposta: o fork pode ligar o
 idioma depois, e um redirecionamento permanente fica no cache do navegador.
+
+## Conferência da entrega
+
+Conferida em 2026-12-24 no código da branch `feat/launch-locales`. PR: pendente de merge.
+
+| Item do corte | Onde está |
+|---|---|
+| Uma configuração única, e vazia mantém os três | `packages/internationalization/utils.ts:40`, `packages/next-config/keys.ts:29` |
+| Seletores, onboarding e preferências só com os publicados | `apps/web/app/[locale]/components/header/language-switcher.tsx:99`, `apps/app/shared/components/ui/LanguageSwitcher.tsx:97`, `OnboardingPreferencesStep.tsx:63`, `AccountPreferencesForm.tsx:152` |
+| Com um idioma só, os seletores somem | `LanguageSwitcher.tsx:64` (painel), `language-switcher.tsx:67` (landing), `TopNavbar.tsx:285`, `apps/app/shared/lib/onboarding.ts:19`, `apps/api/(shared)/lib/onboarding.ts:23` |
+| Idioma não publicado redireciona, com parâmetros, de forma temporária | `apps/web/proxy.ts:177`, `apps/app/proxy.ts:242`, `packages/internationalization/utils.ts:74` |
+| Sitemap, `hreflang` e imagem social só com os publicados | `apps/web/app/sitemap.ts:22`, `apps/web/shared/lib/seo.ts:80`, `apps/web/app/[locale]/opengraph-image.tsx:25` |
+| Idioma salvo que saiu do ar vira o padrão, inclusive nos e-mails | `packages/internationalization/utils.ts:55`, `packages/email/index.ts:96` |
+| Padrão fora da lista quebra o build | `packages/internationalization/utils.ts:89`, chamado nos três `next.config.ts` |
+| O kickoff mostra a variável e para de avisar que o seletor não muda | `scripts/kickoff/documents.mjs:406`, `:776` |
+
+**`/test`:** 16 critérios aprovados, 0 reprovados, 3 não verificados (rewrite da Vercel no `single`, Resend e Stripe
+reais, efeito na busca). O detalhe está em [`test/report.md`](test/report.md).
+
+**Deriva:** nenhuma no corte.
+
+**Pendências de infra:** item 26 do [`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md).

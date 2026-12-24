@@ -159,7 +159,7 @@ voltam a esta página até você mexer.
 ## Entregues
 
 <details>
-<summary>67 specs entregues e arquivadas junto da feature que as implementou</summary>
+<summary>68 specs entregues e arquivadas junto da feature que as implementou</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -230,6 +230,7 @@ voltam a esta página até você mexer.
 | `kickoff-market-fields` | 2026-12-17 (rodadas 1 e 2 na PR #96; rodada 3 aguardando merge) | [spec](../docs/features/kickoff-market-fields/spec.md) |
 | `kickoff-app-layout-decision` | 2026-12-17 (aguardando merge; triagem resolvida por pedido direto seu em 2026-12-17) | [spec](../docs/features/kickoff-app-layout-decision/spec.md) |
 | `admin-user-view-shortcut` | 2026-12-17 (aguardando merge; triagem resolvida por pedido direto seu em 2026-12-17) | [spec](../docs/features/admin-user-view-shortcut/spec.md) |
+| `launch-locales` | 2026-12-24 (aguardando merge) | [spec](../docs/features/launch-locales/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
@@ -238,6 +239,6 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 
 ---
 
-`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 67. Última
+`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 68. Última
 auditoria: 2026-12-17 (quinta do dia, na branch `feat/app-layout-single-domain`), no
 [registro de auditoria](reference/AUDIT.md).

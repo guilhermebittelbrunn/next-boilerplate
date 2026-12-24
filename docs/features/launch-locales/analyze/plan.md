@@ -1,6 +1,6 @@
 # Análise e blueprint: escolher os idiomas que o produto publica
 
-- **Spec de origem:** [`specs/features/launch-locales.md`](../../../../specs/features/launch-locales.md), auditada
+- **Spec de origem:** [`spec.md`](../spec.md), auditada
   em `766163d1`. O corte de MVP dela é decisão tomada.
 - **Branch:** `feat/launch-locales`.
 - **Rodada:** sem perguntas. As decisões estão no §11, com a regra aplicada e a alternativa descartada.
