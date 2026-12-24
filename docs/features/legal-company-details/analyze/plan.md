@@ -1,6 +1,6 @@
 # Análise e blueprint: dados da empresa nas páginas legais
 
-- **Spec de origem:** [`legal-company-details`](../../../../specs/features/legal-company-details.md), tratada como `approved`.
+- **Spec de origem:** [`legal-company-details`](../spec.md), tratada como `approved`.
 - **Branch:** `feat/legal-company-details`.
 - **Rodada:** autônoma, sem ninguém para responder. As decisões estão no fim, cada uma com a alternativa
   descartada e a regra usada.

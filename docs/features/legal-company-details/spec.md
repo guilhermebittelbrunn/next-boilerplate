@@ -1,7 +1,7 @@
 ---
 id: legal-company-details
 title: Dados da empresa nas páginas legais
-status: in-progress
+status: done
 value: médio
 effort: P
 audience: confianca
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** razão social, documento, endereço e encarregado de dados são definidos uma vez e aparecem na política de privacidade e nos termos, nos três idiomas.
 > - **Por quê:** a lei exige dizer quem responde pelos dados, e as páginas do core não têm onde pôr essa informação.
-> - **Status:** `in-progress` · valor médio · esforço P · confianca
-> - **Próximo passo:** `/develop`, com o plano em `docs/features/legal-company-details/`
+> - **Status:** `done` · valor médio · esforço P · confianca
+> - **Próximo passo:** abrir a PR; o que foi conferido está em "Conferência da entrega"
 
 ## Problema
 
@@ -88,3 +88,25 @@ Hoje isso precisa ser escrito dentro das traduções, em dois documentos e três
 ## Perguntas em aberto
 
 Nenhuma. A proposta perguntava se os dados entram também no rodapé da landing; vale a recomendação dela, que é deixar o rodapé fora deste corte.
+
+## Conferência da entrega
+
+Conferido em 2026-12-24 na branch `feat/legal-company-details`. PR: pendente de merge.
+
+| item do corte | evidência |
+|---|---|
+| Uma configuração com razão social, documento, endereço e encarregado | `packages/next-config/legal-details.ts:63-84`, `packages/next-config/keys.ts:60-67` |
+| Bloco "Quem somos" na política e nos termos | `apps/web/shared/lib/legalFacts.ts:14-32`, `apps/web/app/[locale]/legal/privacy/page.tsx:47`, `apps/web/app/[locale]/legal/terms/page.tsx:34` |
+| "Encarregado" só quando preenchido, com o canal de privacidade na falta de contato | `apps/web/shared/lib/legalFacts.ts:44-51`, `apps/web/app/[locale]/legal/privacy/page.tsx:48` |
+| Campo vazio não aparece | `packages/next-config/legal-details.ts:63-80`, `apps/web/shared/lib/legalFacts.ts:18` |
+| Data da última atualização nas duas páginas | `packages/next-config/legal-details.ts:83-84`, `apps/web/app/[locale]/legal/components/legal-document.tsx:72` |
+| Guia de fork e roteiro de entrega apontam para a configuração | `docs/FORKING.md:303-310`, `docs/delivery/05-legal-policies.md:215` e a seção 5.11 |
+
+**`/test`:** 17 critérios aprovados, 0 reprovados, 0 não verificados, medidos no build de produção
+([relatório](test/report.md)).
+
+**Deriva:** nenhuma.
+
+**Pendências de infra:** preencher as variáveis `NEXT_PUBLIC_COMPANY_*`, `NEXT_PUBLIC_DPO_*` e
+`NEXT_PUBLIC_*_UPDATED_AT` no projeto da landing e fazer um deploy. Passo registrado no
+[`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md).
