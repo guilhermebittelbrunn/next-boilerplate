@@ -814,6 +814,8 @@ notificação de um tipo que o build não conhece mais aparece com o texto gené
 
 Com os três apps no ar:
 
+- [ ] A [conferência do produto no ar](delivery/README.md#conferência-do-produto-no-ar) termina sem 🔴
+      reprovado e sem 🔒 no item 2.4.
 - [ ] Uma leitura direta do Firestore com a chave pública responde **403**
       ([`SECURITY.md`](SECURITY.md), seção "Verificar que o furo está fechado").
 - [ ] Cadastro, login com e-mail e login com Google funcionam no domínio de produção.

@@ -203,7 +203,8 @@ packages/
 ├── next-config/           config Next, variáveis comuns e marca (getBrand)
 └── analytics/ · security/ · seo/ · typescript-config/
 scripts/
-└── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
+├── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
+└── production-smoke/      conferência de fora do produto publicado
 specs/
 ├── BACKLOG.md             a fila do que falta no core, em uma página
 ├── features/              uma spec por arquivo, com bloco Resumo no topo
@@ -367,6 +368,7 @@ pnpm test                   # Vitest em todos os workspaces + suíte contra emul
 pnpm turbo run lint typecheck test test:emulator
 pnpm e2e                    # Playwright + axe
 pnpm coverage               # cobertura em coverage/
+pnpm --silent run production:smoke --help   # confere o produto publicado
 ```
 
 </td></tr>
