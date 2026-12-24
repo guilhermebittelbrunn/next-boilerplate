@@ -15,6 +15,7 @@ import {
 import {
     APPS,
     buildEnvFile,
+    buildPlan,
     envValuesFor,
     fillReadme,
     firebaseDefaultProject,
@@ -297,6 +298,97 @@ describe("pending features", () => {
             ["Pagamentos", "Pagamentos", "NEXT_PUBLIC_APP_SUPPORT_EMAIL"]
         );
         assert.match(paid[1], SIMPLE_MODE);
+    });
+});
+
+describe("plan", () => {
+    const source = `{\n  "name": "${CORE_PACKAGE_NAME}"\n}\n`;
+    const planFor = (patch = {}, kickoff = kickoffWith()) =>
+        buildPlan(
+            {
+                kickoff,
+                apps: Object.fromEntries(
+                    APPS.map((app) => [
+                        app,
+                        { example: null, existingFile: null },
+                    ])
+                ),
+                remotes: [],
+                packageJson: source,
+                firebaserc: null,
+                readme: "# next-boilerplate\n",
+                readmeDirty: false,
+                readmeTemplate: null,
+                specs: null,
+                ...patch,
+            },
+            {}
+        );
+    const lineFor = (lines, start) =>
+        lines.find((line) => line.startsWith(start));
+
+    it("keeps what it cannot build", () => {
+        const { changes, kept } = planFor();
+        assert.deepEqual(
+            changes.map((change) => change.path),
+            ["package.json"]
+        );
+        for (const app of APPS) {
+            assert.notEqual(lineFor(kept, `apps/${app} `), undefined, app);
+        }
+        assert.notEqual(lineFor(kept, "README.md"), undefined);
+    });
+
+    it("leaves the name to the person when it has no latin letter", () => {
+        const { changes, pending } = planFor(
+            {},
+            kickoffWith({ product: { name: "日本" } })
+        );
+        assert.deepEqual(changes, []);
+        assert.notEqual(lineFor(pending, "package.json"), undefined);
+    });
+
+    it("suggests another remote name when upstream is taken", () => {
+        assert.equal(
+            lineFor(planFor().pending, "Remoto do core").includes(
+                "git remote add upstream "
+            ),
+            true
+        );
+        const taken = planFor({
+            remotes: [{ name: "upstream", url: OTHER_URLS[0] }],
+        });
+        assert.equal(
+            lineFor(taken.pending, "Remoto do core").includes(
+                "git remote add core "
+            ),
+            true
+        );
+        const present = planFor({
+            remotes: [{ name: "base", url: CORE_URLS[0] }],
+        });
+        assert.equal(lineFor(present.pending, "Remoto do core"), undefined);
+    });
+
+    it("reports empty kickoff fields and an unconfirmed layout", () => {
+        const { pending } = planFor();
+        assert.equal(
+            lineFor(pending, "Campos vazios").endsWith(
+                "product.tagline, brand.logoUrl"
+            ),
+            true
+        );
+        assert.notEqual(lineFor(pending, "Modo de uso"), undefined);
+        const full = planFor(
+            {},
+            kickoffWith({
+                product: { tagline: "Marque." },
+                brand: { logoUrl: "https://example.com/logo.png" },
+                appLayout: { confirmed: true },
+            })
+        );
+        assert.equal(lineFor(full.pending, "Campos vazios"), undefined);
+        assert.equal(lineFor(full.pending, "Modo de uso"), undefined);
     });
 });
 

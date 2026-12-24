@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { createEmptyKickoff } from "../../kickoff/documents.mjs";
+import { applyPlan } from "../cli.mjs";
 import {
     CORE_FIREBASE_PROJECT,
     CORE_PACKAGE_NAME,
@@ -46,6 +47,10 @@ const DONE = /Pronto/;
 const ADD_CORE = /adicione o remoto do core/;
 const FETCH_CORE = /git fetch upstream/;
 const ENV_APP_NAME = /^NEXT_PUBLIC_APP_NAME="Agendaí"$/m;
+const NOTHING_WRITTEN = /Nada foi gravado\./;
+const BAD_FIREBASERC = /\.firebaserc não é um JSON válido/;
+const EXISTING_ENV = /Falha em \.env \(EEXIST\)/;
+const MISSING_SPEC = /Falha em gone\.md \(ENOENT\)/;
 
 const repoRoot = path.join(import.meta.dirname, "..", "..", "..");
 const PRODUCT_URL = "https://github.com/example/produto.git";
@@ -144,6 +149,17 @@ const setup = (root, ...args) =>
         { env, encoding: "utf8" }
     );
 
+const FAKE_TTY =
+    "data:text/javascript,process.stdin.isTTY=true;process.stdout.isTTY=true";
+
+/** Feeds `input` to the question; an empty string is the same as Ctrl+D. */
+const answer = (root, input) =>
+    spawnSync(
+        process.execPath,
+        ["--import", FAKE_TTY, path.join(root, "scripts/fork-setup/cli.mjs")],
+        { env, input, encoding: "utf8" }
+    );
+
 const snapshot = (root) =>
     [
         git(root, "status", "--porcelain", "--ignored", "-uall"),
@@ -233,6 +249,14 @@ describe("fork:setup refusals", () => {
         }
     });
 
+    it("refuses a .firebaserc that is not JSON", () => {
+        const root = createRepo();
+        write(root, ".firebaserc", "{ broken");
+        const result = refuse(root, ["--yes"]);
+        assert.deepEqual(outcome(result), REFUSED, result.output);
+        assert.match(result.output, BAD_FIREBASERC);
+    });
+
     it("writes nothing without a terminal or --yes", () => {
         const result = refuse(createRepo(), []);
         assert.deepEqual(outcome(result), REFUSED, result.output);
@@ -292,6 +316,14 @@ describe("fork:setup", () => {
         assert.match(result.stdout, STILL_CORE);
     });
 
+    it("runs in a copy without a repository", () => {
+        const root = createRepo({ origin: null });
+        rmSync(path.join(root, ".git"), { recursive: true, force: true });
+        const result = setup(root, "--yes");
+        assert.equal(result.status, 0, result.stderr);
+        assert.match(read(root, "package.json"), NEW_NAME);
+    });
+
     it("runs when the script path goes through a symlink", () => {
         const root = createRepo();
         const link = `${root}-link`;
@@ -300,6 +332,63 @@ describe("fork:setup", () => {
         const result = setup(link, "--yes");
         assert.equal(result.status, 0, result.stderr);
         assert.match(result.stdout, DONE);
+    });
+});
+
+describe("fork:setup question", () => {
+    it("writes nothing unless the answer is yes", () => {
+        const root = createRepo();
+        for (const input of ["n\n", "\n", "talvez\n", ""]) {
+            const before = snapshot(root);
+            const result = answer(root, input);
+            assert.equal(result.status, 0, result.stderr);
+            assert.match(result.stdout, NOTHING_WRITTEN, input);
+            assert.equal(snapshot(root), before, input);
+        }
+    });
+
+    it("writes when the answer is yes, in any case", () => {
+        for (const input of ["s\n", " SIM \n", "y\n"]) {
+            const root = createRepo();
+            const result = answer(root, input);
+            assert.equal(result.status, 0, result.stderr);
+            assert.match(result.stdout, DONE, input);
+            assert.match(read(root, "package.json"), NEW_NAME);
+        }
+    });
+});
+
+describe("fork:setup writing", () => {
+    const sandbox = () => {
+        const root = mkdtempSync(path.join(tmpdir(), "fork-setup-"));
+        sandboxes.push(root);
+        return root;
+    };
+
+    it("does not overwrite a file that appeared after the list", async () => {
+        const root = sandbox();
+        write(root, ".env", "MINE=1\n");
+        await assert.rejects(
+            applyPlan(root, [
+                { path: ".env", action: "create", content: "OTHER=1\n" },
+            ]),
+            EXISTING_ENV
+        );
+        assert.equal(read(root, ".env"), "MINE=1\n");
+    });
+
+    it("stops at the failing file and names it", async () => {
+        const root = sandbox();
+        await assert.rejects(
+            applyPlan(root, [
+                { path: "first", action: "create", content: "1" },
+                { path: "gone.md", action: "delete" },
+                { path: "last", action: "create", content: "3" },
+            ]),
+            MISSING_SPEC
+        );
+        assert.equal(read(root, "first"), "1");
+        assert.equal(existsSync(path.join(root, "last")), false);
     });
 });
 
