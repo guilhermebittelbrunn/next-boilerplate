@@ -1,7 +1,7 @@
 ---
 id: declared-data-retention
 title: Prazos de retenção que valem de verdade
-status: proposed
+status: in-progress
 value: médio
 effort: P
 audience: confianca
@@ -9,8 +9,8 @@ area: [apps/api, docs]
 mode: ambos
 depends_on: []
 contends_on: [firestore.indexes.json, apps/api/__tests__/firestoreIndexes.test.ts]
-feature: "-"
-updated: 2026-12-23
+feature: declared-data-retention
+updated: 2026-12-24
 ---
 
 # Prazos de retenção que valem de verdade
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** as regras que apagam dados vencidos ficam no repositório e sobem junto com os índices.
 > - **Por quê:** hoje o prazo prometido só vale se alguém lembrar de rodar quatro comandos em cada projeto.
-> - **Status:** `proposed` · valor médio · esforço P · confianca
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço P · confianca
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
