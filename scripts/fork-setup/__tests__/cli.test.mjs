@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import {
+    appendFileSync,
     cpSync,
     existsSync,
     mkdirSync,
@@ -37,7 +38,8 @@ const NEW_PROJECT = /acme-teste-123/;
 const PRODUCT_NAME = /Agendaí/;
 const ADD_UPSTREAM = /git remote add upstream/;
 const NOTHING_TO_DO = /Nada a mudar\./;
-const ONE_CHANGE = /Pronto: 1 mudanças/;
+const ONE_CHANGE = /Mudanças aplicadas: 1\./;
+const UNREADABLE_REMOTES = /remotos do Git não puderam ser lidos/;
 const DIRTY_README = /mudança não commitada/;
 const STILL_CORE = /\.firebaserc .*ainda aponta/;
 const DONE = /Pronto/;
@@ -181,6 +183,17 @@ describe("fork:setup refusals", () => {
             assert.match(result.output, CORE_REMOTE_HINT);
             assert.doesNotMatch(result.output, SECRET);
         }
+    });
+
+    it("refuses when git cannot list the remotes", () => {
+        const root = createRepo();
+        appendFileSync(path.join(root, ".git/config"), "[broken\n");
+        const before = read(root, "package.json");
+        const result = setup(root, "--yes");
+        assert.equal(result.status, 1, result.stdout);
+        assert.match(result.stderr, UNREADABLE_REMOTES);
+        assert.equal(read(root, "package.json"), before);
+        assert.equal(existsSync(path.join(root, "apps/api/.env")), false);
     });
 
     it("refuses a missing or invalid kickoff", () => {

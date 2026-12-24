@@ -5,7 +5,7 @@ export const CORE_REPOSITORY = "guilhermebittelbrunn/next-boilerplate";
 export const CORE_REPOSITORY_URL = `https://github.com/${CORE_REPOSITORY}.git`;
 
 const URL_REMOTE = /^(?:https?|ssh|git):\/\/[^/\s]+\/(.+)$/i;
-const SCP_REMOTE = /^(?:[^/@\s]+@)?[^:/\s]{2,}:(?!\/)(.+)$/;
+const SCP_REMOTE = /^(?:[^/@\s]+@)?[^:/\s]{2,}:\/?(?!\/)(.+)$/;
 const REMOTE_LINE = /^(\S+)\t(.+?) \((?:fetch|push)\)/;
 const TRAILING_SLASHES = /\/+$/;
 const GIT_SUFFIX = /\.git$/i;

@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -83,7 +83,13 @@ export const readRemotes = async (root) => {
     try {
         return parseRemotes(await git(root, "remote", "-v"));
     } catch {
-        // No git, or a copy without a repository.
+        // Unreadable remotes could belong to the core, so only a copy without a
+        // repository goes on.
+        if (existsSync(path.join(root, ".git"))) {
+            throw new SetupError(
+                "Os remotos do Git não puderam ser lidos, então não dá para saber se este é o core. Nada foi alterado. Rode git remote -v, corrija o erro e tente de novo."
+            );
+        }
         return [];
     }
 };
@@ -361,7 +367,7 @@ Se é um clone novo para um produto, aponte o origin para o repositório dele e 
         }
     }
     await applyPlan(repoRoot, plan.changes);
-    console.info(`\nPronto: ${plan.changes.length} mudanças aplicadas.`);
+    console.info(`\nPronto. Mudanças aplicadas: ${plan.changes.length}.`);
 };
 
 // Node resolves symlinks in import.meta.filename but not in argv[1].

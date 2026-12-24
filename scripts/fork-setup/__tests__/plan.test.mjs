@@ -53,6 +53,7 @@ const CORE_URLS = [
     "https://github.com/guilhermebittelbrunn/next-boilerplate/",
     "https://token@github.com/GuilhermeBittelbrunn/Next-Boilerplate.git",
     "git@github.com:guilhermebittelbrunn/next-boilerplate.git",
+    "git@github.com:/guilhermebittelbrunn/next-boilerplate.git",
     "git@github.com-work:guilhermebittelbrunn/next-boilerplate.git",
     "github.com:guilhermebittelbrunn/next-boilerplate",
     "ssh://git@github.com/guilhermebittelbrunn/next-boilerplate.git",
