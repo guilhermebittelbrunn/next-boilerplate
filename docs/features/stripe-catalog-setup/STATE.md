@@ -1,0 +1,24 @@
+---
+slug: stripe-catalog-setup
+title: Catálogo da Stripe criado a partir do kickoff
+task: -
+spec: stripe-catalog-setup
+branch: feat/stripe-catalog-setup
+epic: -
+updated: 2026-12-24 14:27
+---
+
+# Pipeline: catálogo da Stripe criado a partir do kickoff
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-24 14:27 | analyze/plan.md | Comando `pnpm --filter api stripe-setup` (simulação por padrão) cria produtos, preços, webhook e portal a partir do `kickoff.json`; `lookupKey` por plano no formato v4; lista única dos 11 eventos em `@repo/payments`, garantida por tipo; portal achado por metadado |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+- Rodada autônoma, sem perguntas: as 14 decisões estão na seção 11 do plano.
+- O plano inclui duas correções fora do texto da spec: a API passa a aceitar chave restrita `rk_` e o kickoff fixa as casas decimais das moedas (COP).
+- `pnpm kickoff:test` não roda no CI: rode à mão em cada etapa.
