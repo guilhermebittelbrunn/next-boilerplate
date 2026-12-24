@@ -2,14 +2,13 @@ import { getDictionary } from "@repo/internationalization/client";
 import { EntityType } from "@repo/sdk/src/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
-    cleanup,
     fireEvent,
     render,
     screen,
     waitFor,
     within,
 } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { listMock, deleteBulkMock, statusBulkMock } = vi.hoisted(() => ({
     listMock: vi.fn(),
@@ -133,8 +132,6 @@ beforeEach(() => {
     statusBulkMock.mockReset();
     givenList(rows(2));
 });
-
-afterEach(cleanup);
 
 describe("EntitiesListClient selection", () => {
     it("shows the bar with the count and moves focus to the header on clear", async () => {
