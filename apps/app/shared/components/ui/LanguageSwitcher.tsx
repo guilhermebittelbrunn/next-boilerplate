@@ -9,7 +9,10 @@ import {
 } from "@repo/design-system/components/ui/dropdown-menu";
 import { cn } from "@repo/design-system/lib/utils";
 import { getDictionary } from "@repo/internationalization/client";
-import { locales } from "@repo/internationalization/utils";
+import {
+    hasLanguageChoice,
+    isPublishedLocale,
+} from "@repo/internationalization/utils";
 import { setCookie } from "@repo/shared/utils";
 import { Check, Languages } from "lucide-react";
 import { useParams, usePathname, useRouter } from "next/navigation";
@@ -42,7 +45,6 @@ export const LanguageSwitcher = ({
     const pathname = usePathname();
     const params = useParams();
     const currentLocale = (params.locale as string) || "pt-br";
-    const availableLocales = locales;
 
     const switchLanguage = (newLocale: string) => {
         // Get the current path without the locale
@@ -58,6 +60,10 @@ export const LanguageSwitcher = ({
 
     const currentLanguage =
         languages.find((lang) => lang.value === currentLocale) || languages[0];
+
+    if (!hasLanguageChoice()) {
+        return null;
+    }
 
     return (
         <DropdownMenu>
@@ -88,11 +94,7 @@ export const LanguageSwitcher = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 {languages
-                    .filter((lang) =>
-                        availableLocales.includes(
-                            lang.value as (typeof locales)[number]
-                        )
-                    )
+                    .filter((lang) => isPublishedLocale(lang.value))
                     .map(({ label, value }) => (
                         <DropdownMenuItem
                             className="cursor-pointer"
