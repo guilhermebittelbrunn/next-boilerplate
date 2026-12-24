@@ -1,6 +1,6 @@
 # Plano: Busca que enxerga a listagem inteira
 
-> Spec de origem: [`specs/features/server-side-list-search.md`](../../../../specs/features/server-side-list-search.md)
+> Spec de origem: [`docs/features/server-side-list-search/spec.md`](../spec.md)
 > (aprovada no board). Plano feito sem interlocutor: cada ambiguidade está em "Decisões tomadas", com a regra usada.
 >
 > Convenção: "medido" quer dizer que rodei o código fora do repo antes de escrever; "lido" quer dizer conferido no

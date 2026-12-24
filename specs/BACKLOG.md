@@ -44,9 +44,7 @@ dela é uma branch a partir de `main`, depois do merge. O motivo de cada posiç�
 
 ## Em andamento
 
-- [`server-side-list-search`](features/server-side-list-search.md): a busca da listagem consulta o servidor e encontra
-  registros ainda não carregados. Aprovada no board em 2026-12-23;
-  [plano pronto](../docs/features/server-side-list-search/analyze/plan.md).
+Nenhuma.
 
 ## Adiadas
 
@@ -161,7 +159,7 @@ voltam a esta página até você mexer.
 ## Entregues
 
 <details>
-<summary>67 specs entregues e arquivadas junto da feature que as implementou</summary>
+<summary>68 specs entregues e arquivadas junto da feature que as implementou</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -235,11 +233,12 @@ voltam a esta página até você mexer.
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
+| `server-side-list-search` | 2026-12-23 | [spec](../docs/features/server-side-list-search/spec.md) (aguardando merge) |
 
 </details>
 
 ---
 
-`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 67. Última
+`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 68. Última
 auditoria: 2026-12-17 (quinta do dia, na branch `feat/app-layout-single-domain`), no
 [registro de auditoria](reference/AUDIT.md).

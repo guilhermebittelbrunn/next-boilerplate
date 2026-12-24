@@ -43,6 +43,7 @@ tag é sempre manual.
 - Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
 - Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
 - Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
+- Busca que enxerga a listagem inteira ([`server-side-list-search`](docs/features/server-side-list-search/spec.md))
 
 ### Corrigido
 
@@ -50,7 +51,7 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
-- Busca da listagem de `entity` no servidor: publique os índices do Firestore, suba a API antes do app e
+- `server-side-list-search`: busca da listagem de `entity` no servidor. Publique os índices do Firestore, suba a API antes do app e
   rode `pnpm --filter api backfill-search-terms`, nesta ordem
   ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13). A busca de `entity` passa a olhar só o nome,
   pelo começo de cada palavra: deixa de achar pela descrição e pelo meio da palavra.
