@@ -348,3 +348,27 @@ describe("credential validation", () => {
         expect(() => isEmailEnabled()).toThrow();
     });
 });
+
+describe("sendEmail with a language that is not published", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("writes the subject in the default language", async () => {
+        configure(FROM, TOKEN);
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        sendMock.mockResolvedValue({ data: { id: "1" }, error: null });
+        const sendEmail = await loadSendEmail();
+        const message = {
+            template: contactEmail,
+            to: FROM,
+            data: contactData,
+        };
+
+        await sendEmail({ ...message, locale: "en" });
+        await sendEmail({ ...message, locale: "pt-br" });
+
+        const [[asked], [standard]] = sendMock.mock.calls.slice(-2);
+        expect(asked.subject).toBe(standard.subject);
+    });
+});
