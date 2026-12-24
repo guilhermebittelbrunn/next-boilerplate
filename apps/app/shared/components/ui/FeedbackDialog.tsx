@@ -138,7 +138,7 @@ export function FeedbackDialog({
                                 <p>
                                     {copy.supportPrompt}{" "}
                                     <a
-                                        className="pressable rounded-sm underline underline-offset-4 outline-none hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                                        className="pressable inline-block rounded-sm underline underline-offset-4 outline-none hover:text-primary focus-visible:ring-[3px] focus-visible:ring-ring/40"
                                         href={supportHref}
                                         rel="noreferrer"
                                         target="_blank"

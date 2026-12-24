@@ -165,6 +165,7 @@ export function FeedbackListClient() {
                     {/* Outside the error branch: a view the server refuses must stay leavable. */}
                     <div className="w-full sm:max-w-56">
                         <Select
+                            id="feedback-status-filter"
                             label={copy.filters.label}
                             onValueChange={setStatus}
                             options={[
