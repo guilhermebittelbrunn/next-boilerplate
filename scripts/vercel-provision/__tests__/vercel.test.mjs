@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import { buildPlan } from "../plan.mjs";
 import { createClient, ProvisionError, provision } from "../vercel.mjs";
 import { fakeVercel, HTTP } from "./fakeVercel.mjs";
@@ -19,6 +19,19 @@ const GITHUB_HINT = /aplicativo da Vercel no GitHub e libere owner\/repo/;
 const ALREADY_CREATED = /Já criados: loja-api/;
 const REDACTED = /no access \[oculto\]/;
 const NO_ANSWER = /a Vercel não respondeu/;
+const REPOSITORY_HINT = /Se o motivo for o repositório/;
+const TIMEOUT_MS = 30_000;
+
+// A thrown handler reaches the client as a rejected request.
+const OUTAGES = [
+    ["HTTP 500", () => [HTTP.serverError, {}]],
+    [
+        "a Vercel não respondeu",
+        () => {
+            throw new TypeError(`fetch failed ${TOKEN}`);
+        },
+    ],
+];
 
 const start = (handlers, { values = SPLIT, team, only } = {}) => {
     const vercel = fakeVercel(handlers);
@@ -283,6 +296,81 @@ describe("provision", () => {
                 return true;
             }
         );
+    });
+
+    it("stops on an outage during creation, naming what was created", async () => {
+        for (const [code, outage] of OUTAGES) {
+            const { vercel, result } = start({
+                "POST project": (_call, calls) =>
+                    calls.filter((c) => c.route === "POST project").length === 1
+                        ? [HTTP.ok, { id: "prj_first" }]
+                        : outage(),
+            });
+            await assert.rejects(result, (error) => {
+                assert.ok(error.message.includes(`loja-app (${code})`));
+                assert.match(error.message, ALREADY_CREATED);
+                assert.doesNotMatch(error.message, REPOSITORY_HINT);
+                assert.ok(!error.message.includes(TOKEN));
+                return true;
+            });
+            assert.ok(!vercel.routes().includes("POST env"));
+        }
+    });
+
+    it("lists the project hit by an outage and sends the others", async () => {
+        for (const [code, outage] of OUTAGES) {
+            const { vercel, result } = start({
+                "POST env": ({ url }) =>
+                    url.pathname.includes("loja-api")
+                        ? outage()
+                        : [HTTP.created, { failed: [] }],
+            });
+            const { failures } = await result;
+            assert.ok(failures.length > MIN_API_NAMES);
+            assert.ok(
+                failures.every(
+                    (f) => f.project === "loja-api" && f.code === code
+                )
+            );
+            const sends = vercel.routes().filter((r) => r === "POST env");
+            assert.equal(sends.length, ["api", "app", "web"].length);
+        }
+    });
+
+    it("waits 60 seconds on a 429 without a number of seconds", async () => {
+        for (const headers of [
+            {},
+            { "retry-after": "Wed, 21 Oct 2026 07:28:00 GMT" },
+        ]) {
+            const { waits, result } = start({
+                "POST env": (_call, calls) =>
+                    calls.filter((c) => c.route === "POST env").length === 1
+                        ? [HTTP.tooMany, {}, headers]
+                        : [HTTP.created, { failed: [] }],
+            });
+            assert.deepEqual((await result).failures, []);
+            assert.deepEqual(waits, [MAX_WAIT_MS]);
+        }
+    });
+
+    it("gives up on a request after 30 seconds", async () => {
+        const timeout = mock.method(AbortSignal, "timeout", () =>
+            AbortSignal.abort()
+        );
+        try {
+            const client = createClient({
+                token: TOKEN,
+                fetch: (_url, { signal }) =>
+                    signal.aborted
+                        ? Promise.reject(signal.reason)
+                        : Promise.resolve(new Response("{}")),
+            });
+            const answer = await client.request("GET", "/v9/projects/loja-api");
+            assert.equal(answer.status, 0);
+            assert.deepEqual(timeout.mock.calls[0].arguments, [TIMEOUT_MS]);
+        } finally {
+            timeout.mock.restore();
+        }
     });
 
     it("sends the team slug on every call", async () => {

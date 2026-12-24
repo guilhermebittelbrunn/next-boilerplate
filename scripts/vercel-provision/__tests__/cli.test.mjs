@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -18,15 +18,24 @@ const FAILED_LINE = /loja-api {2}RESEND_TOKEN {2}\(ENV_CONFLICT\)/;
 const ZONE_URL = /APP_ZONE_URL: https:\/\/loja-app\.vercel\.app/;
 const ECHOED = /argument-secret/;
 const USAGE_LINE = /Uso: pnpm vercel:provision/;
+const OTHER_REMOTE = /Informe --repo/;
+const ORIGIN_REPO = /Repositório owner\/from-origin,/;
 const roots = [];
 
 after(() =>
     Promise.all(roots.map((root) => rm(root, { recursive: true, force: true })))
 );
 
-const exec = async (args, { values = SPLIT, env = {}, handlers } = {}) => {
+const exec = async (
+    args,
+    { values = SPLIT, env = {}, handlers, origin } = {}
+) => {
     const root = await mkdtemp(path.join(tmpdir(), "vercel-provision-"));
     roots.push(root);
+    if (origin) {
+        execFileSync("git", ["-C", root, "init", "--quiet"]);
+        execFileSync("git", ["-C", root, "remote", "add", "origin", origin]);
+    }
     await writeFile(path.join(root, ".nvmrc"), "22.12.0\n");
     if (values) {
         await writeFile(path.join(root, ".env.vercel"), envText(values));
@@ -148,6 +157,28 @@ describe("cli", () => {
             assert.equal(vercel.calls.length, 0);
             assert.doesNotMatch(output, ECHOED);
         }
+    });
+
+    it("refuses an empty team instead of writing to the default account", async () => {
+        for (const team of ["--team=", "--team= "]) {
+            const { code, vercel } = await exec([...APPLY, team], WITH_TOKEN);
+            assert.equal(code, EXIT.usage, team);
+            assert.equal(vercel.calls.length, 0);
+        }
+    });
+
+    it("takes the repository from the origin of the root", async () => {
+        const found = await exec(["--name=loja"], {
+            origin: "git@github.com:owner/from-origin.git",
+        });
+        assert.equal(found.code, EXIT.ok);
+        assert.match(found.output, ORIGIN_REPO);
+
+        const other = await exec(["--name=loja"], {
+            origin: "https://gitlab.com/owner/repo.git",
+        });
+        assert.equal(other.code, EXIT.usage);
+        assert.match(other.output, OTHER_REMOTE);
     });
 
     it("still runs when called through a symlinked path", async () => {

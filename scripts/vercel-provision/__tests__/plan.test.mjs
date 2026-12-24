@@ -186,6 +186,27 @@ describe("buildPlan", () => {
         assert.ok(!api.variables.some((v) => v.key === "SENTRY_DSN"));
     });
 
+    it("refuses the upload bucket set only for the app, or with two values", () => {
+        const open = "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET";
+        const server = "FIREBASE_STORAGE_BUCKET";
+        for (const values of [
+            { [open]: "loja-files" },
+            { [open]: "loja-files", [server]: "other-files" },
+        ]) {
+            for (const only of [undefined, "app", "api"]) {
+                assert.deepEqual(refused({ ...SPLIT, ...values }, only), [
+                    server,
+                ]);
+            }
+            assert.deepEqual(refused({ ...SPLIT, ...values }, "web"), []);
+        }
+        assert.deepEqual(
+            refused({ ...SPLIT, [open]: "loja-files", [server]: "loja-files" }),
+            []
+        );
+        assert.deepEqual(refused({ ...SPLIT, [server]: "loja-files" }), []);
+    });
+
     it("only asks the chosen project for its required names", () => {
         assert.deepEqual(refused({ ...SPLIT, RESEND_TOKEN: "" }, "app"), []);
     });
