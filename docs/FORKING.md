@@ -302,7 +302,10 @@ ou `pt-br,en`). Vazia, os três ficam no ar. Um idioma fora da lista:
 - sai dos seletores (com um idioma só, o seletor some), do onboarding e das preferências;
 - tem as URLs redirecionadas com 307 para o idioma padrão, mantendo caminho e parâmetros;
 - sai do `sitemap.xml`, do `hreflang` e da imagem social;
-- deixa de ser usado em e-mail e checkout, mesmo para quem o tinha salvo. O dado salvo não é reescrito.
+- deixa de ser usado em e-mail e checkout, mesmo para quem o tinha salvo.
+
+Mudar a lista não reescreve o idioma salvo na conta. Com um idioma só no ar, salvar as preferências também o
+mantém; com dois ou mais, salvar grava o idioma que aparece no campo.
 
 Use os mesmos valores das duas variáveis em `api`, `app` e `web`. As duas são lidas no build, e o build falha
 se a lista tiver um idioma desconhecido ou não contiver o idioma padrão.

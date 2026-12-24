@@ -33,7 +33,8 @@ pnpm --filter e2e e2e --project=mobile
 
 Ele cobre os fluxos principais em `pt-br` e no tema claro. O resto fica com o `agent-browser` (skill do
 repo): percorra as rotas públicas da `web` e as telas principais do `app` com viewport de **390 × 844**
-(iPhone 12 a 15) e depois de **360 × 800** (Android comum), em tema claro e escuro, nos três idiomas:
+(iPhone 12 a 15) e depois de **360 × 800** (Android comum), em tema claro e escuro, em cada idioma
+publicado:
 
 ```bash
 agent-browser set viewport 390 844
@@ -69,7 +70,7 @@ pnpm e2e
 ```
 
 Depois, monte o inventário de formulários do produto (os do core e os que o fork criou) e passe cada um
-por cinco casos, nos três idiomas:
+por cinco casos, em cada idioma publicado:
 
 | Caso | O que fazer | Esperado |
 |------|-------------|----------|
@@ -97,7 +98,7 @@ curl -s -o /dev/null -w '%{http_code}\n' "$APP/$LOCALE/esta-pagina-nao-existe"  
 curl -si "$API/esta-rota-nao-existe" | sed -n '1p;/content-type/Ip'               # esperado: 404 + application/json
 ```
 
-Abra as duas páginas no navegador nos três idiomas e no celular.
+Abra as duas páginas no navegador em cada idioma publicado e no celular.
 
 **Aprovado quando** web e app respondem 404 (não 200 nem 500), a página está traduzida, tem a marca e um
 link para a home, e a API responde `404` em JSON com `error.code`. Gravidade: 🟡.
