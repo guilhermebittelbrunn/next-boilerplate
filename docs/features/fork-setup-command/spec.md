@@ -1,7 +1,7 @@
 ---
 id: fork-setup-command
 title: Preparar o fork com um comando
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: dx
@@ -20,8 +20,8 @@ updated: 2026-12-24
 >   do core e os `.env` de desenvolvimento.
 > - **Por quê:** começar um produto hoje exige seguir passos manuais em cinco seções do guia, e um passo esquecido deixa
 >   o nome ou o projeto Firebase do core dentro do produto.
-> - **Status:** `in-progress` · valor alto · esforço M · dx
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor alto · esforço M · dx
+> - **Próximo passo:** nenhum; entrega conferida, falta o merge
 
 ## Problema
 
@@ -68,7 +68,7 @@ core uma vez, não limpo por cada fork.
   <https://raw.githubusercontent.com/nextjs/saas-starter/main/lib/db/setup.ts> ·
   <https://makerkit.dev/docs/next-supabase-turbo/installation/clone-repository>
 
-**Reabertura.** [`brand-config`](../../docs/features/brand-config/spec.md) deixou o comando fora do corte porque "o script
+**Reabertura.** [`brand-config`](../brand-config/spec.md) deixou o comando fora do corte porque "o script
 só vale depois que o roteiro estiver estável". O tema volta com dois fatos novos: o roteiro está escrito, e o
 `kickoff.json` virou um contrato validado por schema.
 
@@ -135,3 +135,29 @@ só vale depois que o roteiro estiver estável". O tema volta com dois fatos nov
 ## Perguntas em aberto
 
 Nenhuma. A opção de esvaziar `specs/features/` entrou no corte, desligada por padrão, pela recomendação da proposta.
+
+## Conferência da entrega
+
+Conferido em 2026-12-24, na branch `feat/fork-setup-command`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Lista antes de gravar e confirmação | `scripts/fork-setup/cli.mjs:274` e `:287` |
+| Nome do pacote e projeto padrão do `.firebaserc`, sem tocar no `version` | `scripts/fork-setup/plan.mjs:288` e `:223` |
+| Id do Firebase informado por quem roda, com aviso quando falta | `scripts/fork-setup/plan.mjs:223` |
+| README no modelo da casa, com marcadores listados e README do fork intocado | `scripts/fork-setup/plan.mjs:247` |
+| Três `.env` de desenvolvimento, nos dois arranjos | `scripts/fork-setup/plan.mjs:57` e `:202` |
+| Recursos que pedem credencial ou console | `scripts/fork-setup/plan.mjs:180` |
+| `.env` existente nunca sobrescrito | `scripts/fork-setup/cli.mjs:216` e `:252` |
+| Remoto do core | `scripts/fork-setup/plan.mjs:340` |
+| Segunda execução sem mudança | `scripts/fork-setup/cli.mjs:351` |
+| Recusa no core | `scripts/fork-setup/cli.mjs:329` |
+| Opção que remove as specs herdadas, desligada por padrão | `scripts/fork-setup/cli.mjs:116` e `:317`; `plan.mjs:308` |
+| Resíduos genéricos fora do core | `tsup.config.ts` removido; `package.json:49` |
+
+**`/test`:** 18 critérios aprovados, nenhum reprovado, 1 não verificado (a versão do Node no deploy da Vercel).
+Detalhe em [`test/report.md`](test/report.md).
+
+**Deriva:** nenhuma no corte. Fora dele, os testes de `scripts/` entraram no gate do CI (`turbo.json:34`).
+
+**Pendência de infra:** nenhuma. Conferir a versão do Node no primeiro deploy da Vercel.

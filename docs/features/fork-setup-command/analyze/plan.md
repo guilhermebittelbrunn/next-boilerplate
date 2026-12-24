@@ -1,6 +1,6 @@
 # Plano: preparar o fork com um comando
 
-> Spec de origem: [`specs/features/fork-setup-command.md`](../../../../specs/features/fork-setup-command.md), que vai para
+> Spec de origem: [`spec.md`](../spec.md), que vai para
 > `docs/features/fork-setup-command/spec.md` no `/spec --close`. O problema, a evidência e o corte de MVP vêm de lá.
 >
 > Rodada sem perguntas (modo board, dentro de um ciclo). As decisões estão em
