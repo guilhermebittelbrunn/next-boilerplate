@@ -117,7 +117,7 @@ Recurso novo de negócio nasce escopado por organização, como `entity`. Recurs
 ## Build, deploy e tooling
 
 - **Turborepo** orquestra `dev`/`build`/`test`/`analyze` (`turbo.json`); `build` depende de `test`.
-- **pnpm workspaces** (`apps/*`, `packages/*`); `public-hoist-pattern[]=*` no `.npmrc` para resolução estável de libs no IDE.
+- **pnpm workspaces** (`apps/*`, `packages/*`, `scripts/env-doctor`); `public-hoist-pattern[]=*` no `.npmrc` para resolução estável de libs no IDE.
 - **Biome/Ultracite** para lint/format (`pnpm check` / `pnpm fix`); **Vitest** para testes.
 - **Deploy**: cada app é independente e pensado para a **Vercel**; a API também roda lá (Next no servidor) — ver `vercel.json` de cada app.
 

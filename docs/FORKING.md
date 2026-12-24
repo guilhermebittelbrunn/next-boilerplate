@@ -224,6 +224,7 @@ nvm use && pnpm install
 cp apps/api/.env.example apps/api/.env
 cp apps/app/.env.example apps/app/.env
 cp apps/web/.env.example apps/web/.env
+pnpm run env:doctor   # diz o que falta em cada arquivo
 pnpm emulators   # terminal 1
 pnpm seed        # terminal 2
 pnpm dev         # terminal 2
@@ -481,6 +482,19 @@ Crie **três projetos** a partir do mesmo repositório, um por app:
 - Preencha as variáveis de cada projeto com a [referência da seção 8](#8-referência-das-variáveis-de-ambiente),
   para Production e, se for usar, Preview.
 
+Antes do primeiro deploy, dá para conferir os valores de produção na sua máquina. Crie um
+`.env.production-check` em cada app com o que vai para o painel e rode:
+
+```bash
+pnpm run env:doctor --production \
+  --api=apps/api/.env.production-check \
+  --app=apps/app/.env.production-check \
+  --web=apps/web/.env.production-check
+```
+
+O nome é coberto pelo `.gitignore` e o Next não o carrega. O arquivo contém segredo: **não versione e apague
+depois**.
+
 Três cuidados:
 
 1. **A `api` exige a service account no build**, não só em runtime. `apps/api/env.ts` valida as três
@@ -599,7 +613,11 @@ aparece. Passo a passo: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 6.
 ## 8. Referência das variáveis de ambiente
 
 As listas completas por app são os três `.env.example` (`apps/api`, `apps/app`, `apps/web`). A validação
-vive em `apps/*/env.ts` e nos `keys.ts` dos pacotes. Uma string vazia sempre conta como ausente.
+vive em `apps/*/env.ts` e nos `keys.ts` dos pacotes. O que é obrigatório em produção e o que precisa ter o
+mesmo valor entre apps está em `scripts/env-doctor/rules.mjs`, e o `pnpm run env:doctor`
+([`SETUP.md`](SETUP.md), "Conferir o ambiente") confere os arquivos contra essas regras. A tabela abaixo não
+repete todas as variáveis; as demais estão comentadas nos `.env.example`. Uma string vazia sempre conta como
+ausente.
 
 Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma função central não existe),
 **recomendada**, **opcional**.
@@ -610,7 +628,8 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 |-----|------|------|------------|-------|
 | `FIREBASE_ADMIN_PROJECT_ID` · `FIREBASE_ADMIN_CLIENT_EMAIL` · `FIREBASE_ADMIN_PRIVATE_KEY` | api, app, web | obrigatória | Credencial do servidor. Na `api` é o acesso ao Firestore; em `app` e `web` cria e verifica o cookie de sessão | A `api` não sobe nem faz build. `app` e `web` ficam sem sessão |
 | `FIREBASE_WEB_API_KEY` | api | obrigatória | Login, cadastro, confirmação de redefinição de senha e de verificação de e-mail pela API | Cai para `NEXT_PUBLIC_FIREBASE_API_KEY` |
-| `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID`, `_MESSAGING_SENDER_ID`, `_MEASUREMENT_ID` | app, web (`_PROJECT_ID` também na api) | obrigatória | Config do Firebase no browser. `_AUTH_DOMAIN` também entra na CSP | Em desenvolvimento o client cai num app de mentira; login real não funciona |
+| `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID` | app, web (`_PROJECT_ID` também na api) | obrigatória | Config do Firebase no browser. `_AUTH_DOMAIN` também entra na CSP | Em desenvolvimento o client cai num app de mentira; login real não funciona |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `_MEASUREMENT_ID` | app, web | opcional | Completam a config do Firebase no browser. Mesmo valor nas duas | O login funciona sem elas |
 | `FIREBASE_STORAGE_BUCKET` | api | opcional | Liga o upload de arquivo | `POST /files` responde `STORAGE_NOT_CONFIGURED`. Cai para `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` |
 | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | app | opcional | Mostra o seletor de arquivo e libera o host do bucket na CSP | Formulário com campo de URL |
 | `FIRESTORE_EMULATOR_HOST` · `FIREBASE_AUTH_EMULATOR_HOST` · `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` | api, app, web | só em dev | Aponta para os emuladores | Usa o projeto real. **Não defina em produção** |
@@ -628,7 +647,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `CORS_ORIGIN` | api | obrigatória | Origens do browser que podem chamar a API, separadas por vírgula | Em produção a API não sobe. Fora dela vale `localhost:3000,3001` |
 | `SESSION_COOKIE_DOMAIN` | app, web | obrigatória com subdomínios | Domínio do cookie de sessão compartilhado | Cookie preso a um host; a sessão não passa da web para o painel |
 | `SESSION_COOKIE_MAX_AGE_DAYS` | app, web | opcional | Vida do cookie, de 0,0035 a 14 dias | 5 dias |
-| `SESSION_ABSOLUTE_MAX_AGE_DAYS` | app, web | opcional | Teto da sessão desde o login original; a renovação nunca passa dele | 30 dias, limitado entre a vida do cookie e 90 |
+| `SESSION_ABSOLUTE_MAX_AGE_DAYS` | api, app, web | opcional | Teto da sessão desde o login original; a renovação nunca passa dele | 30 dias, limitado entre a vida do cookie e 90 |
 | `VERCEL_PROJECT_PRODUCTION_URL` | api, app, web | automática na Vercel | Base do `metadataBase` | Sem URL absoluta na metadata |
 
 ### Produto
@@ -637,7 +656,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 |-----|------|------|------------|-------|
 | `NEXT_PUBLIC_PRODUCT_MODE` | api, app, web | opcional | Interruptor da cobrança. `subscription` liga planos e checkout; `simple` esconde a cobrança. Não muda a navegação. Mesmo valor nos três. Ver [`PAYMENTS.md`](PAYMENTS.md) | `subscription` |
 | `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma | Onboarding ligado |
-| `NEXT_PUBLIC_DEFAULT_LOCALE` | app, web | opcional | Idioma quando a URL não traz prefixo | `pt-br` |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` | api, app, web | opcional | Idioma quando a URL não traz prefixo | `pt-br` |
 | `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` | api, app | opcional | `"true"` liga membros e convites: a página "Equipe" e o aceite em `/invite`. Mesmo valor nas duas. Ver "Ligar membros e convites" abaixo | Produto B2C: nenhuma tela nova, rotas de membros em 404 |
 | `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` | api, web | opcional | `"true"` troca o "Criar conta" da landing pelo formulário da lista de espera e abre `POST /waitlist`. Mesmo valor nas duas. Ver "Ligar a lista de espera" abaixo | Landing como antes; `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE` |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | web | recomendada | Endereço publicado como canal de privacidade nas páginas legais | As páginas apontam para o formulário de `/contact` |
@@ -814,6 +833,8 @@ notificação de um tipo que o build não conhece mais aparece com o texto gené
 
 Com os três apps no ar:
 
+- [ ] `pnpm run env:doctor --production --connection`, com um `.env.production-check` por app (seção 6),
+      termina sem erro. Apague os três arquivos em seguida.
 - [ ] Uma leitura direta do Firestore com a chave pública responde **403**
       ([`SECURITY.md`](SECURITY.md), seção "Verificar que o furo está fechado").
 - [ ] Cadastro, login com e-mail e login com Google funcionam no domínio de produção.
