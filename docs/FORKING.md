@@ -211,8 +211,8 @@ com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, q
 ### CI
 
 O workflow `.github/workflows/ci.yml` roda no fork sem ajuste: `verify` (lint, typecheck, test), `secrets`
-(Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e` e
-`coverage`. Ele não precisa de segredo. Ligue a proteção da `main` exigindo `verify`, `e2e`, `secrets` e
+(Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e`,
+`coverage` e, em PR que mexe na aparência, `visual` e `visual changed, see the report`, que só avisam. Ele não precisa de segredo. Ligue a proteção da `main` exigindo `verify`, `e2e`, `secrets` e
 `audit`: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 9, e [`SETUP.md`](SETUP.md), seção "Runbook — branch
 protection". O `.github/dependabot.yml` abre PRs semanais de dependências e de actions, mas os alertas de
 segurança do Dependabot são ligados no painel do GitHub (mesmo item 9).
@@ -273,6 +273,10 @@ Metadados de autoria, opcionais e declarados em `packages/next-config/keys.ts`: 
 | `apps/web/app/[locale]/opengraph-image.tsx` | Imagem de compartilhamento da landing (1200 × 630, uma por idioma). É gerada no build a partir de `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_LOGO_URL` e da frase `apps.web.pages.home.meta.description` de cada idioma; sem logo, ou com o logo fora do ar, sai a inicial da marca num quadrado. O fork troca a marca e a frase, não a imagem. Depois de publicar com a marca nova, peça nova coleta nos validadores de Open Graph, porque a URL da imagem não muda. |
 | `packages/email/brand.ts` | Paleta dos e-mails, em hex literal, porque cliente de e-mail não entende `oklch()` nem `var()`. |
 | `packages/design-system/styles/globals.css` | Tokens do tema (light e dark). A cor principal é `--primary`; troque também `--ring`, `--sidebar-primary` e `--chart-1`, mantenha os neutros na matiz do primário e rode `pnpm --filter @repo/design-system test` (contraste). O passo a passo e o que não muda estão na seção 6 de [`DESIGN.md`](DESIGN.md#6-trocar-a-marca-num-fork). |
+
+Trocada a cor, refaça as imagens de referência do playground com `pnpm visual:update` (precisa do Docker ligado e
+do JDK 21), confira o que mudou e commite os PNG. Enquanto isso não for feito, o CI avisa diferença em toda PR que
+mexer na aparência. Detalhes em [`SETUP.md`](SETUP.md#comparação-visual-do-design-system).
 
 ### 3.3 Textos
 
@@ -849,6 +853,7 @@ relatório versionado. Sem ela o produto não é entregue.
 | `apps.web.pages.home.meta.description` (3 idiomas) | Frase da imagem social da landing, gerada por `opengraph-image.tsx` | [3.2](#32-ícones-imagens-e-cores) |
 | `packages/email/brand.ts` | Cores dos e-mails | [3.2](#32-ícones-imagens-e-cores) |
 | `packages/design-system/styles/globals.css` | Cores do tema | [3.2](#32-ícones-imagens-e-cores) |
+| `apps/e2e/visual/references/` | Imagens de referência do playground, refeitas depois da troca de marca | [3.2](#32-ícones-imagens-e-cores) |
 | `packages/internationalization/translations/apps/web/pages/*` | Textos da landing, preços e contato | [3.3](#33-textos) |
 | `packages/internationalization/translations/apps/web/pages/legal/*` | Política de privacidade e termos | [3.3](#33-textos) |
 | `packages/internationalization/translations/packages/email/*` | Textos dos e-mails | [3.3](#33-textos) |

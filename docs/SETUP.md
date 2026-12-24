@@ -17,6 +17,7 @@ Como subir o boilerplate do zero e o mapa **real** das variáveis de ambiente. A
   ```
 
   Para não repetir a cada terminal, ponha as duas linhas no `~/.zshrc`.
+- **Docker**: só para os comandos de [comparação visual](#comparação-visual-do-design-system). O resto do repositório não precisa dele.
 - Contas: **Firebase** (Auth + Firestore), **Stripe**, **Resend** — necessárias **para publicar**, não para desenvolver. Para desenvolver local, os emuladores substituem o Firebase (ver [Emulador do Firebase](#emulador-do-firebase-caminho-local-padrão)). Opcional: **Arcjet** (segurança), Google Analytics/PostHog.
 - [Stripe CLI](https://docs.stripe.com/stripe-cli) para webhooks locais.
 
@@ -183,7 +184,7 @@ configuráveis pelo `firebase.json` e entram na conta de "porta ocupada derruba 
 
 ## CI — GitHub Actions
 
-O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São seis jobs:
+O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São oito jobs:
 
 | Job | Quando roda | Executa | Teto |
 |-----|-------------|---------|------|
@@ -193,6 +194,8 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 | `changes` | toda PR e todo push em `main` | decide se o diff alcança o produto (ver abaixo) | 5 min |
 | `e2e` | quando `changes` diz que sim | `pnpm e2e` (ver [Testes E2E](#testes-e2e-playwright)) | 25 min |
 | `coverage` | quando `changes` diz que sim | `pnpm coverage` e o resumo por workspace no sumário do job | 15 min |
+| `visual` | PR que mexe na aparência (ver [Comparação visual](#comparação-visual-do-design-system)) | `pnpm visual` e o resumo seção por variação | 25 min |
+| `visual changed, see the report` | quando `visual` achou diferença | um aviso com as seções que mudaram | 5 min |
 
 | Item | Valor |
 |------|-------|
@@ -207,6 +210,11 @@ O `changes` pula `e2e` e `coverage` numa PR que só mexe em `docs/`, `specs/`, `
 Qualquer outro arquivo liga os dois, inclusive `packages/auth`, o `pnpm-lock.yaml` ou o `firebase.json`, que
 quebram o login sem tocar `apps/`. Push em `main` roda sempre. Job pulado por `if` conta como sucesso para
 check obrigatório, então exigir `e2e` não trava PR de documentação.
+
+O `changes` também publica a saída `visual`, que liga o job `visual` só em `pull_request` e só quando o diff toca
+`packages/design-system/`, o CSS ou o layout da `app`, o playground e seus textos,
+`apps/app/shared/components/ui/`, a suíte visual, a config do Playwright, o `package.json` do `apps/e2e` ou o
+próprio `ci.yml`. Testes em `__tests__/` e o `pnpm-lock.yaml` não ligam. Em push na `main` o job não roda.
 
 Consequências que valem entender antes de mexer:
 
@@ -274,7 +282,8 @@ bloqueie o merge, alguém precisa ligar isto **uma vez por repositório**:
    - **Require a pull request before merging** — é o que fecha o push direto em `main`.
    - **Require status checks to pass before merging** e, na busca, selecione **`verify`**, **`e2e`**,
      **`secrets`** e **`audit`** (o `name:` de cada job). Um check só aparece na busca depois de ter rodado
-     numa PR (passo 1). Não exija `changes` nem `coverage`: o primeiro só decide, o segundo é informativo. Se aparecerem checks com nome
+     numa PR (passo 1). Não exija `changes`, `coverage`, `visual` nem `visual changed, see the report`: o primeiro só decide e os
+     outros são informativos. Se aparecerem checks com nome
      parecido, confira que vieram do workflow `CI`.
    - **Require branches to be up to date before merging** — evita o merge que passa isolado e quebra a
      `main` combinado com outro PR.
@@ -392,6 +401,38 @@ chamar a API, então não gera erro de console nem muda o layout.
 É medição, não gate: pontuação abaixo da meta termina com código 0. O código 1 fica para erro de execução,
 como página que o Lighthouse não conseguiu medir, build ausente ou porta ocupada (use `--port`). O Lighthouse
 13 exige Node 22.19 ou mais novo, e o repositório fixa `22.12.0` no `.nvmrc`; por isso a versão fica em 12.8.2.
+
+## Comparação visual do design system
+
+O `pnpm visual` fotografa cada seção do playground (`/pt-br/playground`) e compara com as imagens versionadas em
+`apps/e2e/visual/references/`. São três variações por seção: `light` (desktop claro, 1280 px), `dark` (desktop
+escuro) e `mobile` (claro, 390 px). Os ids das seções vêm do `page.tsx` do playground, então uma seção nova entra
+sozinha e falha até ganhar a imagem de referência.
+
+Precisa do Docker ligado, do JDK 21 e das portas 3000, 3001, 3002 e 3030 livres (`VISUAL_BROWSER_PORT` troca a
+última). O navegador roda na imagem oficial do Playwright em `linux/amd64`, a mesma no seu computador e no CI; os
+servidores e emuladores rodam no host, como no `pnpm e2e`. A primeira execução baixa a imagem, de quase 1 GB.
+
+| Comando | Faz |
+|---------|-----|
+| `pnpm visual` | compara |
+| `pnpm visual:update` | regrava só as referências que mudaram |
+| `pnpm --filter e2e visual --project=dark -g ds-button` | recorta por variação e seção |
+| `pnpm --filter e2e visual:report` | abre o relatório HTML, com referência, captura e diferença |
+
+Mudança de aparência intencional: rode `pnpm visual:update`, olhe as imagens alteradas e commite junto com o
+código. Imagem gerada sem o contêiner não serve de referência.
+
+No CI, a diferença não bloqueia o merge. O job `visual` fica verde, escreve a tabela no sumário, sobe o artefato
+`visual-diff` e o check `visual changed, see the report` lista as seções. O job fica vermelho quando a suíte não
+conseguiu comparar. Sem Docker, baixe o artefato e copie cada `-actual.png` para
+`references/<variação>/<id>.png`.
+
+O que a comparação não cobre: menus, diálogos e tooltips abertos, os idiomas `en` e `es`, o tema escuro em largura
+de celular e o conteúdo de `panel-navbar-controls`, que sai vazia porque a suíte entra como usuário comum.
+
+Fork que apagar o playground remove também `apps/e2e/visual/`, os jobs `visual` e `visual-changed`, a saída
+`visual` do `changes`, os scripts `visual*` e os testes `visualSections.test.ts` e `visualSummary.test.ts`.
 
 ## Cobertura
 

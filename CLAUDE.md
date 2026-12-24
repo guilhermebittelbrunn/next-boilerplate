@@ -44,6 +44,8 @@ pnpm build          # build de produção (turbo; depende de test)
 pnpm --filter app typecheck   # tsc --noEmit de um workspace
 pnpm bump-ui        # re-sincroniza componentes shadcn no design-system
 pnpm e2e            # suíte Playwright (apps/e2e): sobe emulador + api/app/web e roda os fluxos críticos
+pnpm visual         # compara as seções do playground com as imagens de referência (Docker + JDK 21)
+pnpm visual:update  # regrava as referências que mudaram
 pnpm coverage       # cobertura Vitest consolidada do repo em coverage/ (sem limiar)
 pnpm lighthouse     # Lighthouse mobile do build de produção da landing (medição, não gate)
 pnpm kickoff        # formulário visual do começo de um fork (http://localhost:3010) → docs/product/
@@ -59,7 +61,8 @@ os emuladores de Firestore e Storage (security rules, upload, expurgo), nunca ve
 **O CI roda exatamente essa linha** — se passa no seu terminal, passa no GitHub Actions. O pipeline está
 em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) e descrito em [`docs/SETUP.md`](docs/SETUP.md). O
 `pnpm e2e` fica fora dessa linha de propósito (precisa de JDK 21, browser e servidores de pé) e roda num job
-próprio, `e2e`, em toda PR que não é só documentação.
+próprio, `e2e`, em toda PR que não é só documentação. A comparação visual (`pnpm visual`) tem o job `visual`, só
+em PR que mexe na aparência, e a diferença avisa sem reprovar.
 
 Node `22.12.0` (ver `.nvmrc`), pnpm `10.19.0`. A API roda webhooks da Stripe localmente com `pnpm --filter api dev:with-stripe`.
 

@@ -248,6 +248,8 @@ O contrato não muda; a marca sim. Em ordem:
    `packages/email/brand.ts`, que precisa de hex. Se mexer em `--background`, atualize também o hex dos
    dois temas em `packages/design-system/lib/themeColor.ts` (a cor da barra do navegador móvel); o mesmo
    teste falha enquanto os dois não baterem.
+6. Refaça as imagens de referência do playground com `pnpm visual:update` e commite os PNG (ver
+   [`SETUP.md`](SETUP.md#comparação-visual-do-design-system)).
 
 O passo a passo completo do fork, com ícones e variáveis de ambiente, está em
 [`FORKING.md`](FORKING.md#3-identidade-do-produto).
