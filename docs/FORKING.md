@@ -487,10 +487,11 @@ Antes do `--apply`:
 - O repositório sai do `origin` do Git. Para outro, use `--repo=<dono/repo>`.
 - Rode o comando antes do push que vai gerar o primeiro deploy: um build sem variáveis falha.
 
-A simulação lista os nomes por projeto, sem nenhum valor, e diz o que é segredo (marcado como Sensitive na
+A simulação lista os nomes por projeto, sem nenhum valor, e diz o que é segredo (marcado como Secret na
 Vercel). O comando recusa o arquivo, antes de chamar a Vercel, se encontrar host de emulador, endereço
-local, o projeto `demo-` do Firebase, variável obrigatória vazia, chave privada cortada ou um nome que ele
-não conhece. A Resend é obrigatória: sem ela não há recuperação de senha.
+local, o projeto `demo-` do Firebase, variável obrigatória vazia, par incompleto (as duas chaves da Stripe,
+o bucket de upload na `app` e na `api`), chave privada cortada ou um nome que ele não conhece. A Resend é
+obrigatória: sem ela não há recuperação de senha.
 
 Rodar de novo reaproveita os projetos e atualiza os valores. A configuração de um projeto que já existia não
 é alterada, e o comando para se a pasta raiz ou o repositório dele não conferirem. `--only=api|app|web`
