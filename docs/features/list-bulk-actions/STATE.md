@@ -5,7 +5,7 @@ task: -
 spec: list-bulk-actions
 branch: feat/list-bulk-actions
 epic: -
-updated: 2026-12-23 22:47
+updated: 2026-12-23 23:02
 ---
 
 # Pipeline: Seleção múltipla e ações em lote nas listagens
@@ -13,7 +13,7 @@ updated: 2026-12-23 22:47
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 22:47 | analyze/plan.md | três rotas `POST /entities/bulk/*` com teto de 100 e resposta `{ applied, changedIds }`; uma transação por lote no `EntityRepository`; `selection` opcional no `Table` e estado parcial no `Checkbox`; barra pelo `footer` do `Container`; código novo `BULK_LIMIT_EXCEEDED`; nenhuma env, índice ou regra nova |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-23 23:02 | develop/handoff.md | blueprint implementado em sdk, api, design-system, app e i18n; typecheck, `pnpm check` e testes passam; layout e foco no navegador ficam para o `/test` |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
