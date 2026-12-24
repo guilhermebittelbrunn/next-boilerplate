@@ -9,7 +9,7 @@ area: [apps/e2e, packages/design-system]
 mode: ambos
 depends_on: []
 contends_on: [apps/e2e/playwright.config.ts, .github/workflows/ci.yml]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
