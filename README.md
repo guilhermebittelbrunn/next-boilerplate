@@ -203,6 +203,7 @@ packages/
 ├── next-config/           config Next, variáveis comuns e marca (getBrand)
 └── analytics/ · security/ · seo/ · typescript-config/
 scripts/
+├── core-status.mjs        `pnpm core:status`: no fork, o que chegou no core e o que vai conflitar
 └── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
 specs/
 ├── BACKLOG.md             a fila do que falta no core, em uma página
@@ -365,6 +366,7 @@ pnpm fix                    # corrige o que der
 pnpm --filter <app> typecheck
 pnpm test                   # Vitest em todos os workspaces + suíte contra emulador (JDK 21)
 pnpm turbo run lint typecheck test test:emulator
+pnpm core:status            # no fork: o que chegou no core e o que vai conflitar
 pnpm e2e                    # Playwright + axe
 pnpm coverage               # cobertura em coverage/
 ```
@@ -381,7 +383,8 @@ pnpm --filter e2e showcase  # captura as telas do vídeo de demonstração contr
 > [!TIP]
 > `lint`, `typecheck` e `test` são tasks cacheadas do Turbo e não leem variável de ambiente. `test:emulator`
 > roda contra os emuladores do Firebase, não usa cache e precisa de JDK 21. O job `verify` do CI roda
-> exatamente `pnpm turbo run lint typecheck test test:emulator`: se passa no seu terminal, passa no GitHub.
+> `pnpm turbo run lint typecheck test test:emulator` e, depois, `pnpm core:status:test`: se os dois passam no seu
+> terminal, passa no GitHub.
 
 ---
 

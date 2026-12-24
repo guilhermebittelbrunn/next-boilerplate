@@ -132,42 +132,67 @@ O `version` do `package.json` da raiz é a versão do core que o fork incorporou
 campo: cada merge do core atualiza o número sozinho. Se o produto precisa de versão própria, use o
 `package.json` de uma app.
 
-1. Traga as versões do core:
+1. Veja o que mudou e quanto custa:
 
    ```bash
-   git fetch upstream --tags
-   node -p "require('./package.json').version"   # versão de partida
-   git tag -l 'v*' --sort=-v:refname | head -1   # última versão do core
+   pnpm core:status
    ```
 
-   Se a versão de partida é `5.2.3`, o fork nasceu antes da 1.0.0. Use o ponto em comum com o core,
-   `git merge-base HEAD upstream/main`, e troque `v<partida>` por esse SHA nos passos abaixo. Nesse
-   primeiro merge o `package.json` da raiz pode conflitar no topo: fique com o `name` do fork e com o
-   `"private": true` e o `version` do core. Se o fork apagou ou reescreveu o `CHANGELOG.md` seguindo a
-   tabela de resíduos antiga, fique com o do core (`git checkout v<nova> -- CHANGELOG.md`); se reescreveu o
-   `.autorc`, apague (`git rm .autorc`).
+   O comando busca as versões do core e mostra as entregas desde a sua, os passos manuais de cada versão e os
+   arquivos que vão conflitar. Ele não muda arquivo, branch nem índice; só guarda as tags do core em
+   `refs/core/`, separadas das tags do produto. Precisa do git 2.38 ou mais novo.
 
-2. Leia o que mudou antes de mergear:
+   Se o fork ainda não tem o comando, rode a cópia do core a partir da raiz do fork:
 
    ```bash
-   git diff v<partida> v<nova> -- CHANGELOG.md   # as entregas e "O que o fork precisa fazer"
-   git log --oneline v<partida>..v<nova>
-   git diff --stat v<partida> v<nova>            # cruze com os arquivos que o fork personalizou
+   git fetch --no-tags upstream
+   git show upstream/main:scripts/core-status.mjs > /tmp/core-status.mjs
+   node /tmp/core-status.mjs
    ```
 
-3. Faça o merge numa branch, a partir da tag e não da `main` do core, que pode ter trabalho em
+2. Faça o merge numa branch, a partir da tag e não da `main` do core, que pode ter trabalho em
    "Não lançado":
 
    ```bash
    git switch -c chore/core-update-<nova-com-hifens>   # ex.: chore/core-update-1-1-0
-   git merge v<nova>
+   git merge core/v<nova>
    pnpm install
    pnpm turbo run lint typecheck test test:emulator
    ```
 
-4. Faça cada item de "O que o fork precisa fazer" das versões entre a de partida e a nova, e abra a PR.
+3. Faça cada item de "Passos manuais" do relatório e abra a PR. Onde o changelog citar a tag `v1.0.0`, use
+   `core/v1.0.0`.
+
+4. Feche a PR com **merge commit**, sem squash nem rebase. É o merge commit que registra no histórico qual
+   versão do core entrou; sem ele, a próxima atualização conflita de novo no que você já resolveu.
 
 Atualize com frequência: cada versão pulada acumula conflito nos arquivos que o fork personalizou.
+
+#### Fork anterior à 1.0.0
+
+O `version` do fork diz `5.2.3`. O relatório usa o ponto em comum com o core no lugar da versão de partida.
+Nesse primeiro merge o `package.json` da raiz pode conflitar no topo: fique com o `name` do fork e com o
+`"private": true` e o `version` do core. Se o fork apagou ou reescreveu o `CHANGELOG.md` seguindo a tabela de
+resíduos antiga, fique com o do core (`git checkout core/v<nova> -- CHANGELOG.md`); se reescreveu o `.autorc`,
+apague (`git rm .autorc`).
+
+#### Se a atualização entrou por squash
+
+O relatório avisa quando o `version` subiu mas o histórico não tem o merge. Numa branch, registre a versão que
+o fork já contém, sem mudar nenhum arquivo:
+
+```bash
+git merge -s ours core/v<version-do-package.json>
+```
+
+Use só a versão que o `version` do fork já mostra. Com uma versão mais nova, o git marcaria como incorporado
+um código que o fork não tem. Essa PR também precisa de merge commit.
+
+#### Avisar quando sair versão nova
+
+`node scripts/core-status.mjs --exit-code` sai com 2 quando há versão nova, 0 quando não há e 1 quando não
+conseguiu verificar. No GitHub Actions, use `fetch-depth: 0` no checkout e adicione o remoto `upstream` antes,
+com uma credencial que leia o core.
 
 ### Resíduos do projeto de origem
 
