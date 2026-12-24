@@ -104,14 +104,12 @@ npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes,sto
 
 A ordem e o rollback estão em [`docs/SECURITY.md`](../SECURITY.md), seção "Publicar rules e índices".
 
-**Como verificar.**
+**Como verificar.** Rode o [comando de conferência](README.md#conferência-do-produto-no-ar) com
+`--firebase-project` e `--firebase-key`. Um 403 sozinho não prova as regras: a restrição da chave (2.3)
+também responde 403, e o comando separa os dois casos. Continuam à mão comparar as rules do console com o
+arquivo e conferir o Storage.
 
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' \
-  "https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents/user?key=<CHAVE_DO_NAVEGADOR>"
-```
-
-**Aprovado quando** a leitura direta devolve 403 e as rules publicadas no console batem com o arquivo
+**Aprovado quando** a leitura direta é negada pelas regras e as rules publicadas no console batem com o arquivo
 versionado. Gravidade: 🔴.
 
 ## 2.5 Criptografia de dados
@@ -259,12 +257,10 @@ Verificação de código: itens 1.2 e 1.3. Aqui só se confirma que o teto de co
 **Por quê.** Source map, cabeçalho de versão, painel indexado e arquivo esquecido na pasta pública contam
 a quem ataca como o produto é feito.
 
-**Como verificar.**
+**Como verificar.** O [comando de conferência](README.md#conferência-do-produto-no-ar) mede o
+`X-Powered-By`, o `.map` e o `noindex`. Continua à mão olhar as pastas públicas:
 
 ```bash
-curl -sI "$WEB/pt-br" | grep -i "x-powered-by"
-curl -s "$WEB/pt-br" | grep -oE '/_next/static/[^"]+\.js' | head -1 | xargs -I{} curl -s -o /dev/null -w '%{http_code}\n' "$WEB{}.map"   # esperado: 404
-curl -sI "$APP/pt-br/sign-in" | grep -i x-robots-tag
 ls apps/*/public 2>/dev/null
 ```
 
@@ -299,16 +295,9 @@ quem não precisa dele. Gravidade: 🟡.
 **Por quê.** Os cabeçalhos fecham classes inteiras de ataque no navegador: clickjacking, sniffing de tipo,
 vazamento de referência, conexão sem TLS.
 
-**Como verificar.**
-
-```bash
-for u in "$WEB/pt-br" "$APP/pt-br/sign-in" "$API/health"; do
-  echo "== $u"
-  curl -sI "$u" | grep -iE 'strict-transport|content-security|x-frame|x-content-type|referrer-policy|permissions-policy|cross-origin|x-powered-by'
-done
-```
-
-Complemente com [securityheaders.com](https://securityheaders.com/) nos três domínios.
+**Como verificar.** O [comando de conferência](README.md#conferência-do-produto-no-ar) lê os cabeçalhos
+dos três apps. Continuam à mão a passada no [securityheaders.com](https://securityheaders.com/) nos três
+domínios e a conferência das origens de terceiros na CSP.
 
 **Aprovado quando** os três respondem `Strict-Transport-Security`, `Content-Security-Policy` (na landing
 pode ser `Report-Only`, ver [`PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) item 10), `X-Content-Type-Options:
@@ -318,12 +307,8 @@ Gravidade: 🔴 se faltar HSTS ou CSP no painel; 🟡 nos demais casos.
 
 ## 2.19 Forçar HTTPS
 
-**Como verificar.**
-
-```bash
-curl -sI "http://<dominio-da-landing>" | head -3    # esperado: 301/308 para https
-curl -sI "$WEB/pt-br" | grep -i strict-transport-security
-```
+**Como verificar.** O [comando de conferência](README.md#conferência-do-produto-no-ar) confere o
+redirecionamento de HTTP e o HSTS. Continuam à mão a busca por `http://` em env ou código e o preload.
 
 **Aprovado quando** todo domínio do produto redireciona HTTP para HTTPS, o HSTS tem `max-age` de pelo
 menos um ano, e nenhuma URL de produção em `.env` ou no código começa com `http://`. Entrar na lista de
