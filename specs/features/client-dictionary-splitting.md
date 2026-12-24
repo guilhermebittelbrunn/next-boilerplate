@@ -1,7 +1,7 @@
 ---
 id: client-dictionary-splitting
 title: Enviar ao navegador só o idioma e o app em uso
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: dx
@@ -9,8 +9,8 @@ area: [packages/internationalization, packages/shared, packages/design-system, a
 mode: ambos
 depends_on: []
 contends_on: [packages/internationalization/client.ts, packages/internationalization/translations/global.ts, packages/shared/utils/helpers/formattedError.ts, packages/design-system/index.tsx]
-feature: "-"
-updated: 2026-12-23
+feature: client-dictionary-splitting
+updated: 2026-12-24
 ---
 
 # Enviar ao navegador só o idioma e o app em uso
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** cada página baixa apenas os textos do idioma ativo e do app aberto.
 > - **Por quê:** hoje toda visita baixa os três idiomas de todos os apps, e isso cresce a cada tela nova do fork.
-> - **Status:** `proposed` · valor médio · esforço M · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
