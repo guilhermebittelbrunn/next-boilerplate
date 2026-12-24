@@ -74,6 +74,12 @@ vi.mock("@/(shared)/repositories/session.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/feedback.repository", () => ({
+    feedbackRepository: {
+        findAllByUserId: () => Promise.resolve({ items: [], truncated: false }),
+    },
+}));
+
 vi.mock("@/(shared)/repositories/notification.repository", () => ({
     notificationRepository: {
         findAllByUserId: (...args: unknown[]) =>
@@ -648,6 +654,7 @@ describe("GET /account/export — compras avulsas", () => {
             [
                 "account",
                 "auditEvents",
+                "feedback",
                 "format",
                 "generatedAt",
                 "membership",

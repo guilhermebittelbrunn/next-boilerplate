@@ -7,6 +7,7 @@ import { creditRepository } from "../repositories/credit.repository";
 import { emailUnsubscribeTokenRepository } from "../repositories/email-unsubscribe-token.repository";
 import { emailVerificationCodeRepository } from "../repositories/email-verification-code.repository";
 import { entityRepository } from "../repositories/entity.repository";
+import { feedbackRepository } from "../repositories/feedback.repository";
 import { notificationRepository } from "../repositories/notification.repository";
 import {
     type OrganizationRecord,
@@ -35,6 +36,7 @@ export type ErasureStepName =
     | "auditTrail"
     | "sessions"
     | "notifications"
+    | "feedback"
     | "purchases"
     | "credits"
     | "profile"
@@ -214,6 +216,7 @@ const STEPS_AFTER_BILLING: ErasureStepName[] = [
     "auditTrail",
     "sessions",
     "notifications",
+    "feedback",
     "purchases",
     "credits",
     "profile",
@@ -240,6 +243,9 @@ async function eraseData(
         ),
         await runStep("notifications", () =>
             notificationRepository.purgeAllByUserId(profileId)
+        ),
+        await runStep("feedback", () =>
+            feedbackRepository.purgeAllByUserId(profileId)
         ),
         await runStep("purchases", () =>
             purchaseRepository.purgeAllByUserId(profileId)
