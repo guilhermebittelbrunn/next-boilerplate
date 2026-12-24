@@ -1,7 +1,7 @@
 // Pure module: runs in Node (the kickoff server writes the files) and in the
 // browser (the page previews the same text before saving). No Node imports.
 
-export const KICKOFF_VERSION = 3;
+export const KICKOFF_VERSION = 4;
 
 export const LOCALES = ["pt-br", "en", "es"];
 
@@ -43,20 +43,9 @@ export const VALIDATION_VERDICTS = {
 
 const LOCALE_CURRENCY = { "pt-br": "BRL", en: "USD", es: "EUR" };
 
-const DEFAULT_CURRENCY_DIGITS = 2;
-
-// A hand-edited file can carry a malformed currency, and Intl throws on it; the form and
-// the preview still have to render so the person can fix the field.
-export const currencyDigits = (currency) => {
-    try {
-        return new Intl.NumberFormat("en", {
-            style: "currency",
-            currency,
-        }).resolvedOptions().maximumFractionDigits;
-    } catch {
-        return DEFAULT_CURRENCY_DIGITS;
-    }
-};
+// Stripe charges COP with two decimals, while Intl reports two or zero depending on the
+// runtime, which would store a price a hundred times smaller.
+export const currencyDigits = (currency) => (currency === "CLP" ? 0 : 2);
 
 export const formatPrice = ({ unitAmount, currency }) => {
     try {
@@ -287,6 +276,49 @@ export const slugify = (value) =>
         .toLowerCase()
         .replace(SLUG_INVALID, "-")
         .replace(SLUG_EDGES, "");
+
+export const isCatalogPlan = ({ interval, unitAmount }) =>
+    interval !== "one_time" && unitAmount > 0;
+
+export const assignLookupKeys = (plans) => {
+    const taken = new Set(plans.map((plan) => plan.lookupKey).filter(Boolean));
+    return plans.map((plan) => {
+        if (plan.lookupKey || !isCatalogPlan(plan)) {
+            return plan;
+        }
+        const base = `${slugify(plan.name) || "plan"}_${plan.currency.toLowerCase()}_${plan.interval}`;
+        let lookupKey = base;
+        for (let suffix = 2; taken.has(lookupKey); suffix += 1) {
+            lookupKey = `${base}_${suffix}`;
+        }
+        taken.add(lookupKey);
+        return { ...plan, lookupKey };
+    });
+};
+
+const planIdentity = ({ name, currency, interval }) =>
+    JSON.stringify([name, currency, interval]);
+
+// A page loaded before the key was written to the file would otherwise erase it on save.
+export const restoreLookupKeys = (plans, savedPlans) => {
+    const present = new Set(plans.map((plan) => plan?.lookupKey));
+    const orphans = savedPlans.filter(
+        (plan) => plan?.lookupKey && !present.has(plan.lookupKey)
+    );
+    return plans.map((plan) => {
+        if (!plan || typeof plan !== "object" || plan.lookupKey) {
+            return plan;
+        }
+        const index = orphans.findIndex(
+            (orphan) => planIdentity(orphan) === planIdentity(plan)
+        );
+        if (index < 0) {
+            return plan;
+        }
+        const [{ lookupKey }] = orphans.splice(index, 1);
+        return { ...plan, lookupKey };
+    });
+};
 
 const text = (value, fallback = "_a definir_") => {
     const trimmed = String(value ?? "").trim();

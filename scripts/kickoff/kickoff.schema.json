@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:next-boilerplate:kickoff:3",
+  "$id": "urn:next-boilerplate:kickoff:4",
   "title": "kickoff.json",
   "description": "Definição do produto gravada pelo pnpm kickoff em docs/product/kickoff.json. Mudança de campo exige versão nova e migração em normalizeKickoff (scripts/kickoff/documents.mjs).",
   "type": "object",
@@ -14,7 +14,7 @@
   ],
   "properties": {
     "version": {
-      "const": 3,
+      "const": 4,
       "description": "Versão do formato. Arquivo de versão anterior é migrado ao abrir; versão maior que a atual é recusada."
     },
     "product": {
@@ -221,6 +221,12 @@
                 "type": "array",
                 "description": "O que o plano libera.",
                 "items": { "type": "string", "maxLength": 200 }
+              },
+              "lookupKey": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:-]+$",
+                "maxLength": 200,
+                "description": "Identifica o preço do plano na Stripe (lookup_key). Gravada pelo pnpm --filter api stripe-setup; não mude à mão depois de aplicar."
               }
             }
           }
@@ -272,7 +278,7 @@
   },
   "examples": [
     {
-      "version": 3,
+      "version": 4,
       "product": {
         "name": "Agendaí",
         "defaultLocale": "pt-br",
@@ -295,7 +301,8 @@
             "unitAmount": 4990,
             "currency": "BRL",
             "interval": "month",
-            "includes": ["Agenda ilimitada"]
+            "includes": ["Agenda ilimitada"],
+            "lookupKey": "pro_brl_month"
           }
         ]
       },
