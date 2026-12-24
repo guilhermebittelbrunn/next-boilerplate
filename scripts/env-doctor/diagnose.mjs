@@ -1,9 +1,11 @@
 import {
     appLayout,
     auth,
+    brand,
     collector,
     currency,
     factor,
+    i18n,
     isEmulated,
     plan,
     schemas,
@@ -85,6 +87,21 @@ const ignoredByRepo = [
         () => plan.entityCreditCost() !== null,
         "use um número inteiro a partir de 1",
     ],
+    [
+        "NEXT_PUBLIC_APP_LOGO_URL",
+        () => brand.getBrand().logoUrl !== null,
+        "use uma URL https completa",
+    ],
+    [
+        "NEXT_PUBLIC_APP_SUPPORT_EMAIL",
+        () => brand.getBrand().supportEmail !== null,
+        "use um endereço de e-mail",
+    ],
+    [
+        "NEXT_PUBLIC_DEFAULT_LOCALE",
+        () => i18n.getLocales().includes(i18n.getDefaultLocale()),
+        `use um destes: ${i18n.getLocales().join(", ")}`,
+    ],
 ];
 
 const checkFormats = (app, env, add) => {
@@ -99,10 +116,14 @@ const checkFormats = (app, env, add) => {
             invalid("use um DSN como https://chave@servidor/projeto")
         );
     }
-    if (app !== "api") {
-        return;
+    for (const [name, accepted, how] of ignoredByRepo) {
+        const value = VARIABLES[name].apps.includes(app) && env[name];
+        if (value && !withEnv({ [name]: value }, accepted)) {
+            add("erro", app, name, invalid(how));
+        }
     }
     if (
+        app === "api" &&
         factor.secondFactorKeyState(env.AUTH_SECOND_FACTOR_KEY) === "malformed"
     ) {
         add(
@@ -111,12 +132,6 @@ const checkFormats = (app, env, add) => {
             "AUTH_SECOND_FACTOR_KEY",
             invalid("use 32 bytes em base64 (openssl rand -base64 32)")
         );
-    }
-    for (const [name, accepted, how] of ignoredByRepo) {
-        const value = env[name];
-        if (value && !withEnv({ [name]: value }, accepted)) {
-            add("erro", app, name, invalid(how));
-        }
     }
 };
 
