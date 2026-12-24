@@ -167,10 +167,11 @@ modern formats". Gravidade: 🟡.
 quebrada faz o link parecer golpe.
 
 **Como medir.** O [comando de conferência](README.md#conferência-do-produto-no-ar) confere que a imagem existe, é
-`https`, responde 200 como imagem e que o nome do boilerplate não aparece na home. Tamanho, peso e conteúdo
-continuam à mão:
+`https`, responde 200 como imagem e que o nome do boilerplate não aparece na home. Continuam à mão o tamanho, o peso, o
+conteúdo da imagem, e o título e a descrição do card:
 
 ```bash
+curl -s "$WEB/$LOCALE" | grep -oE '<meta (property|name)="(og|twitter):(image|title|description)[^>]*>'   # URL da imagem, título e descrição do card
 curl -s -o /tmp/og.png "<URL do og:image>" && file /tmp/og.png && ls -l /tmp/og.png
 ```
 
