@@ -1,7 +1,7 @@
 ---
 id: stripe-catalog-setup
 title: Catálogo da Stripe criado a partir do kickoff
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: dx
@@ -9,8 +9,8 @@ area: [scripts/kickoff, apps/api, docs]
 mode: subscription
 depends_on: []
 contends_on: [apps/api/package.json, apps/api/(shared)/lib/billing.ts, scripts/kickoff/kickoff.schema.json]
-feature: "-"
-updated: 2026-12-23
+feature: stripe-catalog-setup
+updated: 2026-12-24
 ---
 
 # Catálogo da Stripe criado a partir do kickoff
@@ -20,8 +20,8 @@ updated: 2026-12-23
 >   preços, o webhook e a configuração do portal do cliente.
 > - **Por quê:** hoje quem monta um produto pago refaz esse cadastro à mão, em várias telas, e um evento esquecido no
 >   webhook só aparece quando um pagamento não libera o acesso.
-> - **Status:** `proposed` · valor alto · esforço M · dx
-> - **Próximo passo:** aguardando triagem; depois `/analyze stripe-catalog-setup`
+> - **Status:** `in-progress` · valor alto · esforço M · dx
+> - **Próximo passo:** `/develop`, com o [plano](../../docs/features/stripe-catalog-setup/analyze/plan.md)
 
 ## Problema
 
