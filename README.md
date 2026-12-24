@@ -203,7 +203,8 @@ packages/
 ├── next-config/           config Next, variáveis comuns e marca (getBrand)
 └── analytics/ · security/ · seo/ · typescript-config/
 scripts/
-└── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
+├── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
+└── fork-setup/            `pnpm fork:setup`, que aplica o kickoff ao repositório
 specs/
 ├── BACKLOG.md             a fila do que falta no core, em uma página
 ├── features/              uma spec por arquivo, com bloco Resumo no topo
@@ -330,7 +331,9 @@ O caminho completo:
 3. No Claude Code, rode **`/kickoff`**. Ele propõe os campos, tipos e relações de cada entidade a partir do
    papel dela, pergunta o que ficou faltando, lê os designs anexados, oferece aplicar os tokens de cor no
    design system e gera as specs do MVP em `specs/features/`, na ordem de dependência.
-4. Siga com `/analyze <spec>`, ou `/cycle` para rodar a fila.
+4. No fork, rode `pnpm fork:setup`: ele aplica nome, README e `.env` de desenvolvimento a partir do
+   `kickoff.json` ([`docs/FORKING.md`](docs/FORKING.md), "Preparar o fork").
+5. Siga com `/analyze <spec>`, ou `/cycle` para rodar a fila.
 
 `pnpm kickoff:render` regenera os `.md` sem abrir o navegador. O formulário escuta só em `127.0.0.1` e não
 instala dependência. Detalhes em [`docs/FORKING.md`](docs/FORKING.md) §0 e no comando
@@ -353,6 +356,7 @@ pnpm emulators              # Auth + Firestore
 pnpm seed                   # apaga e repovoa o emulador
 pnpm --filter api create-dev-admin <email> <senha>
 pnpm kickoff                # formulário do começo de um fork (:3010)
+pnpm fork:setup             # aplica o kickoff ao fork (recusa no core)
 ```
 
 </td><td valign="top">

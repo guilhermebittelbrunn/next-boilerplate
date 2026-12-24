@@ -47,6 +47,8 @@ pnpm e2e            # suíte Playwright (apps/e2e): sobe emulador + api/app/web 
 pnpm coverage       # cobertura Vitest consolidada do repo em coverage/ (sem limiar)
 pnpm lighthouse     # Lighthouse mobile do build de produção da landing (medição, não gate)
 pnpm kickoff        # formulário visual do começo de um fork (http://localhost:3010) → docs/product/
+pnpm fork:setup     # no fork: aplica o kickoff.json (nome, .firebaserc, README, .env); recusa no core
+pnpm test:scripts   # testes de scripts/ (node --test)
 
 pnpm turbo run lint typecheck test test:emulator   # os gates do job verify do CI, na mesma linha
 ```
@@ -56,7 +58,7 @@ relação a variáveis de ambiente). `lint` é task da **raiz** (`//#lint`) porq
 inteiro a partir de um único `biome.jsonc`. `test:emulator` é a exceção: roda a suíte da `apps/api` contra
 os emuladores de Firestore e Storage (security rules, upload, expurgo), nunca vem do cache e **exige JDK
 21**. `pnpm test` roda `test` e `test:emulator`; `pnpm turbo run test` e o `build` continuam sem Java.
-**O CI roda exatamente essa linha** — se passa no seu terminal, passa no GitHub Actions. O pipeline está
+A mesma linha roda os testes de `scripts/` (`//#test:scripts`). **O CI roda exatamente essa linha** — se passa no seu terminal, passa no GitHub Actions. O pipeline está
 em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) e descrito em [`docs/SETUP.md`](docs/SETUP.md). O
 `pnpm e2e` fica fora dessa linha de propósito (precisa de JDK 21, browser e servidores de pé) e roda num job
 próprio, `e2e`, em toda PR que não é só documentação.
@@ -138,7 +140,8 @@ descartou. Pendências que exigem infra externa vão para [`docs/PRE-PRODUCTION.
 
 **`/kickoff`** é o **começo de um fork**: o formulário do `pnpm kickoff` descreve produto, domínio, telas e
 marca (com pré-visualização ao vivo e o prompt de design para o Claude Design) e salva em `docs/product/`; o
-comando lê isso, completa as lacunas e gera as specs do MVP. Passo a passo em [`docs/FORKING.md`](docs/FORKING.md) §0.
+comando lê isso, completa as lacunas e gera as specs do MVP. Depois o `pnpm fork:setup` aplica o kickoff ao
+repositório do produto. Passo a passo em [`docs/FORKING.md`](docs/FORKING.md) §0 e §1.
 
 **`/deliver`** é a **etapa de entrega**, obrigatória antes da entrega final de todo fork: segurança, infra e
 hardening, qualidade do produto, documentação e políticas legais, cada parte com a sua especificação em
