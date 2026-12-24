@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { LOCAL_HOSTS, runChecks } from "./checks.mjs";
 import { createClient } from "./http.mjs";
@@ -120,6 +121,8 @@ export async function main(
     return exitCode(rows, unreachable);
 }
 
-if (process.argv[1] === import.meta.filename) {
+// Node resolves symlinks in `import.meta.filename` but not in `argv`, and a mismatch here
+// would end with code 0 without checking anything.
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
     process.exitCode = await main(process.argv.slice(2));
 }

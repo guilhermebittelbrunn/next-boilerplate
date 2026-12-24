@@ -1,6 +1,8 @@
 /** biome-ignore-all lint/style/noMagicNumbers: the statuses, sizes and item counts are the values under test. */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, afterEach, before, describe, it } from "node:test";
 import { main } from "../cli.mjs";
@@ -71,6 +73,17 @@ describe("usage", () => {
         );
         assert.equal(child.status, 2);
         assert.match(child.stderr, WEB_PRECISA_SER_RE);
+    });
+});
+
+describe("a symlinked checkout", () => {
+    it("still runs", () => {
+        const directory = mkdtempSync(path.join(tmpdir(), "production-smoke-"));
+        const link = path.join(directory, "link");
+        symlinkSync(path.join(import.meta.dirname, ".."), link, "dir");
+        const child = spawnSync(process.execPath, [path.join(link, "cli.mjs")]);
+        rmSync(directory, { recursive: true });
+        assert.equal(child.status, 2);
     });
 });
 
