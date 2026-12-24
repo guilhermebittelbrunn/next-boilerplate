@@ -30,6 +30,7 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Diagnóstico do ambiente por comando ([`environment-doctor`](docs/features/environment-doctor/spec.md))
 - Indicação do último método de login usado ([`last-used-sign-in-method`](docs/features/last-used-sign-in-method/spec.md))
 - Lista de espera na landing, com consentimento registrado e contagem no admin ([`prelaunch-waitlist`](docs/features/prelaunch-waitlist/spec.md))
 - O /kickoff reconhece um dossiê de validação pronto e escreve as specs a partir dele ([`kickoff-dossier-import`](docs/features/kickoff-dossier-import/spec.md))

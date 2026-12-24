@@ -1,7 +1,7 @@
 ---
 id: environment-doctor
 title: Diagnóstico do ambiente por comando
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: dx
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** um comando confere variáveis e conexões do fork e diz o que falta, com o passo para corrigir.
 > - **Por quê:** configurar três apps e quatro serviços à mão é onde todo fork novo perde tempo.
-> - **Status:** `in-progress` · valor alto · esforço M · dx
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor alto · esforço M · dx
+> - **Próximo passo:** nenhum; ver a conferência da entrega no fim do arquivo
 
 ## Problema
 
@@ -60,7 +60,7 @@ Contagens e linhas conferidas em `766163d1`.
 - Nos demais kits, a prevalência não foi verificada. É uma referência só, e a sustentação principal vem do repositório.
 
 **Reabertura.** Em 2026-11-29 o tema foi descartado por falta de prevalência levantada
-([registro](../reference/AUDIT.md)). Agora há uma referência, e os nomes de variável passaram de 51 (em `ce3f847d`, o
+([registro](../../../specs/reference/AUDIT.md)). Agora há uma referência, e os nomes de variável passaram de 51 (em `ce3f847d`, o
 commit daquela auditoria) para 60, com lista de espera, reengajamento, limites e créditos, códigos promocionais e domínio
 único.
 
@@ -127,3 +127,30 @@ commit daquela auditoria) para 60, com lista de espera, reengajamento, limites e
 ## Perguntas em aberto
 
 Nenhuma. A conferência dos arquivos de exemplo no CI entrou no corte, pela recomendação da proposta.
+
+## Conferência da entrega
+
+Conferido em 2026-12-24 no código da branch `feat/environment-doctor`. PR: pendente de merge.
+
+| Item do corte | Evidência em `scripts/env-doctor/` |
+|---------------|------------------------------------|
+| Lê os três apps na precedência do Next e lista app, variável e correção | `envFiles.mjs:25-40`, `cli.mjs:78-83`, `report.mjs:8` |
+| Obrigatória vazia, formato inválido, grupo pela metade, valor diferente entre apps | `diagnose.mjs:244`, `diagnose.mjs:57` e `:107`, `diagnose.mjs:144` e `:170`, `diagnose.mjs:206` |
+| Preenchida num app e vazia em outro é aviso com efeito | `diagnose.mjs:206` |
+| Emulador ligado não cobra a conta de serviço | `diagnose.mjs:245`, `codebase.mjs:77` |
+| Recurso ligado, desligado ou incompleto | `features.mjs:130` |
+| Opção de produção, com arquivo por app | `cli.mjs:73-78`, `diagnose.mjs:323` |
+| Conexão só de leitura, quando pedida | `cli.mjs:94-99`, `connection.mjs:218` |
+| Nenhum valor de credencial na saída | `diagnose.mjs:23`, `connection.mjs:40` |
+| Código de erro quando há erro; aviso não muda | `cli.mjs:104` |
+| CI confere os três exemplos | `turbo.json:34-44`, `__tests__/rules.test.mjs` |
+
+**`/test`:** os cinco sinais de pronto se confirmaram pelo comando real, e o workspace passa 48 de 48 testes
+([relatório](test/report.md)). Sem verificação: as respostas de sucesso dos três provedores com credencial real e o job
+`verify` no GitHub Actions.
+
+**Deriva:** `SESSION_COOKIE_MAX_AGE_DAYS`, `SESSION_ABSOLUTE_MAX_AGE_DAYS` e `REENGAGEMENT_INACTIVE_DAYS` com texto no
+lugar de número não são acusados. Os apps caem no padrão, e acusar exigiria copiar a regra ou mexer em código de
+produção. A implementação ficou mais estreita que o corte nesse ponto.
+
+**Pendências de infra:** nenhuma para o comando funcionar.

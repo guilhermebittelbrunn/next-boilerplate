@@ -1,6 +1,6 @@
 # Plano: diagnóstico do ambiente por comando (`env:doctor`)
 
-Spec: [`specs/features/environment-doctor.md`](../../../../specs/features/environment-doctor.md). Medições feitas em
+Spec: [`specs/features/environment-doctor.md`](../spec.md). Medições feitas em
 `49f8469d` (mesmo código de `766163d1`), num clone descartável fora do repositório.
 
 ## 1. Produto
