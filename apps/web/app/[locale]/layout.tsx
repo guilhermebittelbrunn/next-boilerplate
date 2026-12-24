@@ -6,6 +6,7 @@ import { themeColor } from "@repo/design-system/lib/themeColor";
 import { cn } from "@repo/design-system/lib/utils";
 import { DesignSystemBaseProvider } from "@repo/design-system/providers/base";
 import { LocaleProvider } from "@repo/internationalization/client";
+import { getClientDictionary } from "@repo/internationalization/server";
 import { locales } from "@repo/internationalization/utils";
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
@@ -35,7 +36,10 @@ const RootLayout = async ({ children, params }: RootLayoutProperties) => {
             suppressHydrationWarning
         >
             <body>
-                <LocaleProvider>
+                <LocaleProvider
+                    app="web"
+                    clientDictionary={getClientDictionary("web", locale)}
+                >
                     <QueryProvider>
                         <DesignSystemBaseProvider>
                             <AnalyticsProvider
