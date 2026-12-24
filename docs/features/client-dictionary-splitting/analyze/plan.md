@@ -1,6 +1,6 @@
 # Enviar ao navegador só o idioma e o app em uso
 
-Spec: `specs/features/client-dictionary-splitting.md`. Branch: `feat/client-dictionary-splitting`.
+Spec: [`spec.md`](../spec.md). Branch: `feat/client-dictionary-splitting`.
 Medições feitas em 2026-12-24 sobre `c587662b`, com Next 16.4.6 (Turbopack) e build de produção.
 
 ## Resumo

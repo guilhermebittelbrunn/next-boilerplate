@@ -1,7 +1,7 @@
 ---
 id: client-dictionary-splitting
 title: Enviar ao navegador só o idioma e o app em uso
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: dx
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** cada página baixa apenas os textos do idioma ativo e do app aberto.
 > - **Por quê:** hoje toda visita baixa os três idiomas de todos os apps, e isso cresce a cada tela nova do fork.
-> - **Status:** `in-progress` · valor médio · esforço M · dx
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · dx
+> - **Próximo passo:** abrir a PR
 
 ## Problema
 
@@ -124,3 +124,22 @@ isolado, em unidades de 1.000 bytes: o ganho na página depende do build do Next
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Conferência da entrega
+
+Conferido em 2026-12-24 na branch `feat/client-dictionary-splitting`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Página em português não baixa inglês nem espanhol | `apps/app/app/layout.tsx:88` e `apps/web/app/[locale]/layout.tsx:39` entregam um idioma ao `LocaleProvider` |
+| Landing e painel não baixam os textos um do outro | `apps/app/app/api/dictionary/app/[locale]/route.ts:8` e `apps/web/app/api/dictionary/web/[locale]/route.ts:8` |
+| Troca de idioma sem tela em branco nem mistura | `apps/app/shared/lib/localeNavigation.ts:12`, chamado em `apps/app/shared/components/ui/LanguageSwitcher.tsx:57` |
+| Componentes compartilhados e erros da API traduzidos | `packages/shared/utils/helpers/formattedError.ts:1` lê o registro por idioma |
+| Chamadores mantêm a forma de ler textos | `packages/internationalization/client.ts:172` e `:176` |
+| Peso antes e depois no relatório | `docs/features/client-dictionary-splitting/test/report.md`, builds de produção com gzip; landing acima do mínimo de 25 KB |
+| Teste falha se voltar mais de um idioma ao navegador | `apps/app/__tests__/clientDictionaryGraph.test.ts:7`, o par na `web` e `packages/internationalization/__tests__/clientImportGraph.test.ts` |
+
+`/test`: 18 critérios aprovados, nenhum reprovado, nenhum sem verificação.
+
+Deriva: o painel busca o idioma novo por uma rota antes de navegar, caminho que o plano escolheu depois de medir. Sem
+pendência de infra. O `ETag` e o cache de `/api/dictionary/*` na Vercel não foram medidos.

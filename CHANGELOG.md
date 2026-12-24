@@ -95,6 +95,10 @@ tag é sempre manual.
   [`docs/FORKING.md`](docs/FORKING.md), seção "Um domínio só", e o item 25 do
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
 
+### Alterado
+
+- Enviar ao navegador só o idioma e o app em uso ([`client-dictionary-splitting`](docs/features/client-dictionary-splitting/spec.md))
+
 ## [1.0.0] - 2026-11-30
 
 Primeira versão do core. Reúne as 53 specs entregues até aqui, agrupadas por área. O detalhe de cada uma
