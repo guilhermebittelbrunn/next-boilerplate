@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [packages/sdk/src/types/account/account.ts]
-feature: -
+feature: "-"
 updated: 2026-12-24
 ---
 
