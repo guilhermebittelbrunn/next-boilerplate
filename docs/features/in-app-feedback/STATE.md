@@ -5,7 +5,7 @@ task: -
 spec: in-app-feedback
 branch: feat/in-app-feedback
 epic: -
-updated: 2026-12-23 21:54
+updated: 2026-12-23 22:01
 ---
 
 # Pipeline: Enviar feedback de dentro do painel
@@ -14,7 +14,7 @@ updated: 2026-12-23 21:54
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-23 21:36 | analyze/plan.md | Coleção `feedback` por pessoa, `POST /feedback` com teto de 10 por dia no Firestore, lista e situação para o admin, item no menu do perfil, aviso por e-mail opcional, exportação e passo próprio na exclusão; um índice composto a publicar |
 | develop | done    | 2026-12-23 21:54 | develop/handoff.md | SDK, API, app e textos implementados; typecheck, lint e testes unitários verdes; nada renderizado nem rodado contra emulador |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2026-12-23 22:01 | review/review.md | Nada bloqueante; nome acessível do filtro, esqueleto da tela, link do diálogo, testes e documentação corrigidos; 15 itens a medir no `/test` |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
