@@ -7,10 +7,12 @@ import { z } from "zod";
  * never skipped: a key with the wrong prefix (a publishable `pk_` pasted as the secret)
  * fails at boot instead of on the first charge.
  */
+const SECRET_KEY_PREFIX = /^(sk|rk)_/;
+
 export const keys = () =>
     createEnv({
         server: {
-            STRIPE_SECRET_KEY: z.string().startsWith("sk_").optional(),
+            STRIPE_SECRET_KEY: z.string().regex(SECRET_KEY_PREFIX).optional(),
             STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_").optional(),
         },
         runtimeEnv: {
