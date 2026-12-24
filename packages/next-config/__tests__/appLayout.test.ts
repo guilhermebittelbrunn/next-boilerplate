@@ -46,6 +46,8 @@ describe("isAppZonePath", () => {
         ["/es/invite", true],
         ["/api/auth/session", true],
         ["/api/auth", true],
+        ["/api/dictionary/app/es", true],
+        ["/api/dictionary/web/es", false],
         ["/app-static/_next/static/a.js", true],
         ["/icon.png", true],
         ["/apple-icon.png", true],
