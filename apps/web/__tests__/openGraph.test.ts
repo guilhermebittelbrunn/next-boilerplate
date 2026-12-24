@@ -181,6 +181,12 @@ describe("share image route", () => {
         ]);
     });
 
+    it("is generated only for the published locales", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+
+        expect(generateStaticParams()).toEqual([{ locale: "pt-br" }]);
+    });
+
     it("declares the size social networks expect", () => {
         expect(size).toEqual({ width: 1200, height: 630 });
         expect(contentType).toBe("image/png");

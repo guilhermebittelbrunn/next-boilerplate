@@ -98,6 +98,16 @@ describe("landing root layout", () => {
         );
     });
 
+    it("prerenders only the published locales", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br,es");
+
+        expect(generateStaticParams()).toEqual([
+            { locale: "pt-br" },
+            { locale: "es" },
+        ]);
+        vi.unstubAllEnvs();
+    });
+
     it("publishes the design system theme-color for light and dark", () => {
         expect(viewport).toEqual({ themeColor });
     });

@@ -264,4 +264,17 @@ describe("hreflang with a restricted list", () => {
             "x-default",
         ]);
     });
+
+    it("points x-default to the configured default language", () => {
+        vi.stubEnv("NEXT_PUBLIC_DEFAULT_LOCALE", "en");
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "en,es");
+
+        const languages = buildLocaleMetadata({
+            meta: { title: "t", description: "d" },
+            locale: "es",
+        }).alternates?.languages as Record<string, string>;
+
+        expect(Object.keys(languages)).toEqual(["en", "es", "x-default"]);
+        expect(languages["x-default"]).toBe(languages.en);
+    });
 });
