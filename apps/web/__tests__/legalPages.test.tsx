@@ -165,7 +165,62 @@ describe("legal pages partial configuration", () => {
     });
 });
 
+describe("legal pages with everything configured", () => {
+    it.each([
+        ["privacy", Privacy],
+        ["terms", Terms],
+    ])("keeps the template notice on %s", async (name, page) => {
+        givenCompany();
+        vi.stubEnv("NEXT_PUBLIC_DPO_NAME", "Jane Roe");
+        vi.stubEnv("NEXT_PUBLIC_PRIVACY_UPDATED_AT", "2026-03-01");
+        vi.stubEnv("NEXT_PUBLIC_TERMS_UPDATED_AT", "2026-03-01");
+
+        const html = await render(page, "en");
+
+        const doc = copyOf("en")[name as "privacy" | "terms"];
+        expect(html).toContain(doc.disclaimer);
+    });
+
+    it("orders the company, the officer, the text and the privacy channel", async () => {
+        givenCompany();
+        vi.stubEnv("NEXT_PUBLIC_DPO_NAME", "Jane Roe");
+        const copy = copyOf("en");
+
+        const html = await render(Privacy, "en");
+
+        const positions = [
+            copy.company.title,
+            copy.dpo.title,
+            copy.privacy.sections[0].title,
+            copy.contact.title,
+        ].map((title) => html.indexOf(`>${title}</h2>`));
+        expect(positions).not.toContain(-1);
+        expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    });
+
+    it("writes a contact that is not a link as plain text", async () => {
+        vi.stubEnv("NEXT_PUBLIC_DPO_NAME", "Jane Roe");
+        vi.stubEnv("NEXT_PUBLIC_DPO_CONTACT", "+55 11 99999-0000");
+
+        const html = await render(Privacy, "en");
+
+        expect(html).toContain(">+55 11 99999-0000</dd>");
+    });
+});
+
 describe("legal pages last update", () => {
+    it("dates the terms without dating the policy", async () => {
+        vi.stubEnv("NEXT_PUBLIC_TERMS_UPDATED_AT", "2026-03-01");
+
+        const terms = await render(Terms, "en");
+        const privacy = await render(Privacy, "en");
+
+        expect(terms).toContain(
+            '<time dateTime="2026-03-01">March 1, 2026</time>'
+        );
+        expect(privacy).not.toContain("<time");
+    });
+
     it.each([
         ["pt-br", "1 de março de 2026"],
         ["en", "March 1, 2026"],
