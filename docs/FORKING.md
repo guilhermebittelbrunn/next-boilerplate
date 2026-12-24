@@ -170,23 +170,23 @@ Atualize com frequência: cada versão pulada acumula conflito nos arquivos que 
 
 #### Fork anterior à 1.0.0
 
-O `version` do fork diz `5.2.3`. O relatório usa o ponto em comum com o core no lugar da versão de partida.
-Nesse primeiro merge o `package.json` da raiz pode conflitar no topo: fique com o `name` do fork e com o
-`"private": true` e o `version` do core. Se o fork apagou ou reescreveu o `CHANGELOG.md` seguindo a tabela de
-resíduos antiga, fique com o do core (`git checkout core/v<nova> -- CHANGELOG.md`); se reescreveu o `.autorc`,
-apague (`git rm .autorc`).
+O `version` do fork diz `5.2.3` ou o número que o produto pôs no lugar. O relatório usa o ponto em comum com o
+core como partida. Nesse primeiro merge o `package.json` da raiz pode conflitar no topo: fique com o `name` do
+fork e com o `"private": true` e o `version` do core. Se o fork apagou ou reescreveu o `CHANGELOG.md` seguindo a
+tabela de resíduos antiga, fique com o do core (`git checkout core/v<nova> -- CHANGELOG.md`); se reescreveu o
+`.autorc`, apague (`git rm .autorc`).
 
 #### Se a atualização entrou por squash
 
-O relatório avisa quando o `version` subiu mas o histórico não tem o merge. Numa branch, registre a versão que
-o fork já contém, sem mudar nenhum arquivo:
+O relatório avisa quando o `version` e o `CHANGELOG.md` já são da versão nova mas o histórico não tem o merge.
+Numa branch, registre a versão que o fork já contém, sem mudar nenhum arquivo:
 
 ```bash
 git merge -s ours core/v<version-do-package.json>
 ```
 
-Use só a versão que o `version` do fork já mostra. Com uma versão mais nova, o git marcaria como incorporado
-um código que o fork não tem. Essa PR também precisa de merge commit.
+Rode só depois desse aviso, com a versão que o `version` do fork já mostra. Com uma versão mais nova, o git
+marcaria como incorporado um código que o fork não tem. Essa PR também precisa de merge commit.
 
 #### Avisar quando sair versão nova
 
