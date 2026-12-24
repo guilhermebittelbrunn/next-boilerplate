@@ -2,7 +2,13 @@ import { UserRoleLevel } from "@repo/auth/types";
 import { getDictionary } from "@repo/internationalization/client";
 import { EntityType } from "@repo/sdk/src/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+    act,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { listMock } = vi.hoisted(() => ({ listMock: vi.fn() }));
@@ -40,6 +46,7 @@ const { createPanelStore, PanelStoreContext } = await import(
 );
 
 const tableCopy = getDictionary().dictionary.components.table;
+const neverAnswers = () => new Promise<never>(vi.fn());
 
 function entity(name: string) {
     return {
@@ -144,5 +151,87 @@ describe("EntitiesListClient search", () => {
         type("");
         await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
         expect(screen.getByText("Acme")).toBeTruthy();
+    });
+
+    it("shows loading, not an empty result, when the cache is reset under an active search", async () => {
+        renderList();
+        await screen.findByText("Acme");
+        type("zac");
+        await screen.findByText("Zacarias");
+        listMock.mockImplementation(neverAnswers);
+
+        act(() => {
+            queryClient.resetQueries();
+        });
+
+        await waitFor(() => expect(screen.queryByText("Zacarias")).toBeNull());
+        expect(screen.getByRole("table").getAttribute("aria-busy")).toBe(
+            "true"
+        );
+        expect(
+            screen.queryByText(
+                tableCopy.searchNoResults.replace("{term}", "zac")
+            )
+        ).toBeNull();
+    });
+
+    it("loads the next page of a search from its cursor", async () => {
+        listMock.mockImplementation(
+            (query: { search?: string; cursor?: string | null }) => {
+                if (!query.search) {
+                    return Promise.resolve(page("Acme"));
+                }
+                return Promise.resolve(
+                    query.cursor
+                        ? page("Zeca")
+                        : { ...page("Zacarias"), nextCursor: "c1" }
+                );
+            }
+        );
+        renderList();
+        await screen.findByText("Acme");
+        type("z");
+        await screen.findByText("Zacarias");
+
+        fireEvent.click(
+            screen.getByRole("button", { name: tableCopy.loadMore })
+        );
+
+        await screen.findByText("Zeca");
+        expect(screen.getByText("Zacarias")).toBeTruthy();
+        expect(listMock).toHaveBeenLastCalledWith(
+            expect.objectContaining({ search: "z", cursor: "c1" })
+        );
+        expect(
+            screen.queryByRole("button", { name: tableCopy.loadMore })
+        ).toBeNull();
+    });
+
+    it("replaces the rows with the error when the next page of a search fails", async () => {
+        listMock.mockImplementation(
+            (query: { search?: string; cursor?: string | null }) => {
+                if (!query.search) {
+                    return Promise.resolve(page("Acme"));
+                }
+                return query.cursor
+                    ? Promise.reject(new Error("boom"))
+                    : Promise.resolve({
+                          ...page("Zacarias"),
+                          nextCursor: "c1",
+                      });
+            }
+        );
+        renderList();
+        await screen.findByText("Acme");
+        type("z");
+        await screen.findByText("Zacarias");
+
+        fireEvent.click(
+            screen.getByRole("button", { name: tableCopy.loadMore })
+        );
+
+        await screen.findByRole("alert");
+        expect(screen.queryByText("Zacarias")).toBeNull();
+        expect((field() as HTMLInputElement).value).toBe("z");
     });
 });
