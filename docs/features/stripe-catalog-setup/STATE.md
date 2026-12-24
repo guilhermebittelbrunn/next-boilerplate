@@ -5,7 +5,7 @@ task: -
 spec: stripe-catalog-setup
 branch: feat/stripe-catalog-setup
 epic: -
-updated: 2026-12-24 14:27
+updated: 2026-12-24 14:40
 ---
 
 # Pipeline: catálogo da Stripe criado a partir do kickoff
@@ -13,7 +13,7 @@ updated: 2026-12-24 14:27
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-24 14:27 | analyze/plan.md | Comando `pnpm --filter api stripe-setup` (simulação por padrão) cria produtos, preços, webhook e portal a partir do `kickoff.json`; `lookupKey` por plano no formato v4; lista única dos 11 eventos em `@repo/payments`, garantida por tipo; portal achado por metadado |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-24 14:40 | develop/handoff.md | Comando, lista de eventos, `lookupKey` v4, portal e docs implementados; typecheck e `pnpm check` limpos, 2903 testes na API, 81 no kickoff; nada medido contra conta Stripe |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
