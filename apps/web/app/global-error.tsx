@@ -81,6 +81,7 @@ const GlobalError = ({ reset }: GlobalErrorProperties) => {
                                         "wrap-anywhere h-auto min-h-11 max-w-full whitespace-normal py-2"
                                     )}
                                     href={`/${locale}`}
+                                    translate="no"
                                 >
                                     {getBrand().name}
                                 </a>
