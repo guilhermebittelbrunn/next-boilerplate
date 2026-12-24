@@ -9,7 +9,7 @@ area: [apps/api, apps/app, apps/web, packages/shared, packages/internationalizat
 mode: ambos
 depends_on: []
 contends_on: ["apps/api/(shared)/validation/password.schema.ts", packages/shared/utils/helpers/passwordPolicy.ts]
-feature: -
+feature: "-"
 updated: 2026-12-24
 ---
 
