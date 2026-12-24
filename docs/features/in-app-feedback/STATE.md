@@ -1,0 +1,26 @@
+---
+slug: in-app-feedback
+title: Enviar feedback de dentro do painel
+task: -
+spec: in-app-feedback
+branch: feat/in-app-feedback
+epic: -
+updated: 2026-12-23 21:36
+---
+
+# Pipeline: Enviar feedback de dentro do painel
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-23 21:36 | analyze/plan.md | Coleção `feedback` por pessoa, `POST /feedback` com teto de 10 por dia no Firestore, lista e situação para o admin, item no menu do perfil, aviso por e-mail opcional, exportação e passo próprio na exclusão; um índice composto a publicar |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- Análise feita dentro de um ciclo do board, sem perguntas. As 16 decisões estão no fim do `analyze/plan.md`, com a
+  alternativa descartada e a regra usada.
+- O usuário aprovou a spec no board em 2026-12-23. Ela passou a `in-progress` junto com este plano.
+- Nenhum teste, lint ou typecheck rodou nesta etapa.
