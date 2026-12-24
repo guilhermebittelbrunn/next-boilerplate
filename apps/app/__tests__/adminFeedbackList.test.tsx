@@ -28,6 +28,13 @@ vi.mock(
         useFeedbackStatus: () => ({ mutate: mutateMock, isPending: false }),
     })
 );
+vi.mock("@repo/design-system/components/ui/select", () => ({
+    Select: (props: { onValueChange: (value: string) => void }) => (
+        <button onClick={() => props.onValueChange("resolved")} type="button">
+            pick resolved
+        </button>
+    ),
+}));
 vi.mock("@repo/design-system/components/ui/table", () => ({
     Table: (props: {
         columns: Column[];
@@ -52,6 +59,8 @@ const { FeedbackListClient } = await import(
 );
 
 const copy = globalTranslations["pt-br"].apps.app.pages.admin.feedback.list;
+
+const retry = globalTranslations["pt-br"].components.button.retry;
 
 const row = (id: string, status: FeedbackStatus) => ({
     id,
@@ -96,5 +105,30 @@ describe("FeedbackListClient", () => {
             [{ id: "a", status: "resolved" }],
             [{ id: "b", status: "open" }],
         ]);
+    });
+
+    it("asks for the chosen status when the filter changes", () => {
+        render(<FeedbackListClient />);
+
+        fireEvent.click(screen.getByText("pick resolved"));
+
+        expect(listMock).toHaveBeenLastCalledWith({ status: "resolved" });
+    });
+
+    it("keeps the filter on screen when the list fails", () => {
+        const refetch = vi.fn();
+        listMock.mockReturnValue({
+            data: [],
+            error: new Error("boom"),
+            refetch,
+        });
+
+        render(<FeedbackListClient />);
+        fireEvent.click(
+            screen.getByRole("button", { name: new RegExp(retry, "i") })
+        );
+
+        expect(screen.getByText("pick resolved")).toBeDefined();
+        expect(refetch).toHaveBeenCalled();
     });
 });
