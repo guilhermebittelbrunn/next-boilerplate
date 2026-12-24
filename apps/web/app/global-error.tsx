@@ -12,6 +12,7 @@ import {
     CardHeader,
 } from "@repo/design-system/components/ui/card";
 import { fonts } from "@repo/design-system/lib/fonts";
+import { cn } from "@repo/design-system/lib/utils";
 import { ThemeProvider } from "@repo/design-system/providers/theme";
 import { useStandaloneDictionary } from "@repo/internationalization/client";
 import { getBrand } from "@repo/next-config/brand";
@@ -72,10 +73,13 @@ const GlobalError = ({ reset }: GlobalErrorProperties) => {
                                     500
                                 </h1>
                                 <a
-                                    className={buttonVariants({
-                                        size: "lg",
-                                        variant: "outline",
-                                    })}
+                                    className={cn(
+                                        buttonVariants({
+                                            size: "lg",
+                                            variant: "outline",
+                                        }),
+                                        "wrap-anywhere h-auto min-h-11 max-w-full whitespace-normal py-2"
+                                    )}
                                     href={`/${locale}`}
                                 >
                                     {getBrand().name}
