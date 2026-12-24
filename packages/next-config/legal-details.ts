@@ -25,6 +25,9 @@ export type LegalDetails = {
 };
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+// `mailto:a@b.com` and `example.com/@team` also have the shape `toEmail` accepts, and
+// prefixing them with `mailto:` would publish a broken link.
+const URL_SYNTAX_RE = /[:/?]/;
 
 const toText = (value: string | undefined): string | null =>
     value?.trim() || null;
@@ -49,8 +52,7 @@ const toContactPoint = (
     if (!label) {
         return null;
     }
-    const email = toEmail(label);
-    // URL first: an https address with an "@" in its path also looks like an email.
+    const email = URL_SYNTAX_RE.test(label) ? null : toEmail(label);
     return {
         label,
         href: toHttpsUrl(label) ?? (email ? `mailto:${email}` : null),
