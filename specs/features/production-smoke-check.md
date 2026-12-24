@@ -1,7 +1,7 @@
 ---
 id: production-smoke-check
 title: Conferência do produto no ar por comando
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: confianca
@@ -9,8 +9,8 @@ area: [scripts, docs/delivery, .claude/commands]
 mode: ambos
 depends_on: []
 contends_on: [package.json, .claude/commands/deliver.md]
-feature: "-"
-updated: 2026-12-23
+feature: production-smoke-check
+updated: 2026-12-24
 ---
 
 # Conferência do produto no ar por comando
@@ -20,8 +20,8 @@ updated: 2026-12-23
 >   está seguro e completo.
 > - **Por quê:** a etapa de entrega pede dezenas de comandos copiados à mão, e um deploy posterior pode desfazer o que
 >   foi conferido sem ninguém notar.
-> - **Status:** `proposed` · valor alto · esforço M · confianca
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço M · confianca
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
