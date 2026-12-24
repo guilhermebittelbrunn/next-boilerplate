@@ -31,6 +31,15 @@
       "dependsOn": ["^test"],
       "env": []
     },
+    "production-smoke#test": {
+      "env": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/next-config/*.ts",
+        "$TURBO_ROOT$/packages/internationalization/utils.ts",
+        "$TURBO_ROOT$/packages/internationalization/translations/apps/web/pages/legal/index.ts"
+      ]
+    },
     "test:emulator": {
       "dependsOn": ["test"],
       "cache": false,
