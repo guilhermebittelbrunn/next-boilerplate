@@ -111,6 +111,22 @@ describe("runStripeSetup", () => {
         expect(fake.writes).toHaveLength(writes);
     });
 
+    it("avisa que falta gravar a chave de um preço que já existe", async () => {
+        const fake = createFakeStripe();
+        const plans = [plan()];
+        await harness({ data: kickoffWith(plans), fake }).run("--apply");
+        const { run, log, file } = harness({ data: kickoffWith(plans), fake });
+
+        const simulated = await run();
+        const applied = await run("--apply");
+
+        expect(simulated.output).toContain("--apply to save the plan keys");
+        expect(applied.output).toContain("saved the plan keys");
+        expect(log).toHaveLength(1);
+        expect(file()?.monetization.plans[0].lookupKey).toBe("Pro_month");
+        expect(fake.state.prices).toHaveLength(1);
+    });
+
     it.each([
         ["depois do arquivo", "products.create", 0],
         ["entre produto e preço", "prices.create", 0],

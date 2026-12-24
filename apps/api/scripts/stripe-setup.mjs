@@ -195,8 +195,11 @@ const readKey = (key, { apply, allowLiveMode }) => {
     return { mode };
 };
 
-const closingLines = (setupPlan, apply) => {
-    let outcome = "Nothing to create.";
+const closingLines = (setupPlan, { apply, hasNewKeys }) => {
+    let outcome =
+        hasNewKeys && !apply
+            ? "Nothing to create. Run again with --apply to save the plan keys in kickoff.json."
+            : "Nothing to create.";
     if (setupPlan.hasWrites) {
         outcome = apply
             ? "Done."
@@ -303,11 +306,16 @@ export async function runStripeSetup({
                     ...data,
                     monetization: { ...data.monetization, plans: keyedPlans },
                 });
+                print("saved the plan keys in kickoff.json");
             }
             await applySetup(stripe, setupPlan, print);
         }
 
-        print(closingLines(setupPlan, args.apply).join("\n"));
+        print(
+            closingLines(setupPlan, { apply: args.apply, hasNewKeys }).join(
+                "\n"
+            )
+        );
         return 0;
     } catch (error) {
         return fail(describeFailure(error, key));
