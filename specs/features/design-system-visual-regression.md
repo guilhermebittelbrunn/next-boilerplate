@@ -1,7 +1,7 @@
 ---
 id: design-system-visual-regression
 title: Comparação de telas para mudanças no design system
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: dx
@@ -9,8 +9,8 @@ area: [apps/e2e, packages/design-system]
 mode: ambos
 depends_on: []
 contends_on: [apps/e2e/playwright.config.ts, .github/workflows/ci.yml]
-feature: "-"
-updated: 2026-12-23
+feature: design-system-visual-regression
+updated: 2026-12-24
 ---
 
 # Comparação de telas para mudanças no design system
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o playground do design system é comparado com imagens de referência a cada mudança de UI.
 > - **Por quê:** atualizar um componente ou um token muda telas que ninguém abriu, e nenhum teste atual percebe.
-> - **Status:** `proposed` · valor médio · esforço M · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · dx
+> - **Próximo passo:** `/develop`, com o plano em `docs/features/design-system-visual-regression/`
 
 ## Problema
 
