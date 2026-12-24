@@ -1,7 +1,7 @@
 ---
 id: core-update-report
 title: Relatório de atualização do core para o fork
-status: proposed
+status: in-progress
 value: médio
 effort: P
 audience: dx
@@ -9,8 +9,8 @@ area: [scripts, docs]
 mode: ambos
 depends_on: []
 contends_on: [package.json]
-feature: "-"
-updated: 2026-12-23
+feature: core-update-report
+updated: 2026-12-24
 ---
 
 # Relatório de atualização do core para o fork
@@ -19,8 +19,8 @@ updated: 2026-12-23
 > - **O quê:** um comando mostra no fork a distância até a última versão do core, o que chegou, os passos manuais e os
 >   arquivos que vão conflitar.
 > - **Por quê:** sem saber o custo, a pessoa adia a atualização, e cada versão pulada deixa a próxima mais cara.
-> - **Status:** `proposed` · valor médio · esforço P · dx
-> - **Próximo passo:** aguardando triagem; só tem efeito depois da primeira tag do core
+> - **Status:** `in-progress` · valor médio · esforço P · dx
+> - **Próximo passo:** `/develop`; só tem efeito depois da primeira tag do core
 
 ## Problema
 
