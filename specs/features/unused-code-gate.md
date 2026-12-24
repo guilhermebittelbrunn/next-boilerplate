@@ -9,7 +9,7 @@ area: [package.json, .github/workflows, apps/api, apps/app, apps/web, packages]
 mode: ambos
 depends_on: []
 contends_on: [package.json, turbo.json, .github/workflows/ci.yml]
-feature: -
+feature: "-"
 updated: 2026-12-24
 ---
 
