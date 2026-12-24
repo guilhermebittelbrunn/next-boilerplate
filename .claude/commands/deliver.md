@@ -34,16 +34,22 @@ Regra em [`.claude/rules/writing-skills.md`](../rules/writing-skills.md).
    `upstream`, pergunte o SHA do core de onde o fork saiu (ou registre "desconhecida").
 4. Ambiente medido: pergunte as URLs (`$WEB`, `$APP`, `$API`) de produção ou da preview que vai virar
    produção. Sem URL pública, as partes 1 e 3 rodam contra os emuladores e o build local, e os itens que
-   exigem URL pública (PageSpeed, `og:image` nos validadores, `robots.txt` de produção) ficam 🔒.
+   exigem URL pública (PageSpeed, `og:image` nos validadores, `robots.txt` de produção) ficam 🔒. Peça junto o
+   id do projeto Firebase e a chave pública do navegador (`NEXT_PUBLIC_FIREBASE_API_KEY`). A chave não vai
+   para o relatório.
 5. Crie `docs/delivery/reports/<AAAA-MM-DD>/report.md` a partir de
    [`docs/delivery/report-template.md`](../../docs/delivery/report-template.md), com o cabeçalho
    preenchido. Se a pasta do dia já existir, acrescente `-2`, `-3`.
+6. Com URL pública, rode uma vez o comando da seção "Conferência do produto no ar" do
+   [`docs/delivery/README.md`](../../docs/delivery/README.md), sempre com `pnpm --silent`, cole a saída na
+   seção de mesmo nome do relatório e use o resultado nas partes 1, 2, 3 e 5. Sem URL pública, não rode e
+   escreva o motivo na seção. Código de saída 1 ou 2 não interrompe o `/deliver`.
 
 ## Passo 1 — Segurança (parte 1)
 
 1. Rode os comandos de verificação de [`01-security-review.md`](../../docs/delivery/01-security-review.md)
    que não exigem app de pé (greps, `pnpm audit`). Os que exigem (`curl` contra a API) rodam contra a URL
-   do Passo 0.
+   do Passo 0. O que a conferência do Passo 0 já mediu não se repete.
 2. Acione o subagent **`code-reviewer`** com o intervalo `<base>...HEAD` restrito a `apps`, `packages`,
    `firestore.rules` e `storage.rules`, pedindo revisão das seções de autorização, validação, erros e
    segredos do [`review-checklist.md`](../../docs/review-checklist.md). Em paralelo, rode a skill
@@ -59,7 +65,8 @@ Regra em [`.claude/rules/writing-skills.md`](../rules/writing-skills.md).
 ## Passo 2 — Infra e hardening (parte 2)
 
 1. Rode as verificações de terminal de [`02-infra-hardening.md`](../../docs/delivery/02-infra-hardening.md)
-   (`gitleaks --redact`, `gh api` de leitura, `curl -I`). Nunca rode `gitleaks` sem `--redact`.
+   (`gitleaks --redact`, `gh api` de leitura, o `curl` de bot do 2.12). O que a conferência do Passo 0 já
+   mediu não se repete. Nunca rode `gitleaks` sem `--redact`.
 2. Gere o prompt do Cowork já preenchido: copie o bloco de
    [`cowork-infra-prompt.md`](../../docs/delivery/cowork-infra-prompt.md) para
    `docs/delivery/reports/<data>/cowork-prompt.md`, trocando os `{{...}}` pelos identificadores públicos do
@@ -74,7 +81,8 @@ Regra em [`.claude/rules/writing-skills.md`](../rules/writing-skills.md).
 1. Acione o subagent **`analista-qa`** com [`03-product-quality.md`](../../docs/delivery/03-product-quality.md)
    como roteiro, as URLs do Passo 0 e a regra de evidência: número medido escrito no relatório, prints em
    `docs/delivery/reports/<data>/screenshots/` (fora do Git). Ele é o único que dirige o `agent-browser`
-   (regra de ouro 11) e sobe o que precisar, derrubando no fim só o que ele subiu.
+   (regra de ouro 11) e sobe o que precisar, derrubando no fim só o que ele subiu. Passe a ele a saída da
+   conferência do Passo 0, para não medir de novo o que ela cobre.
 2. PageSpeed e Lighthouse: pela API do PageSpeed Insights quando houver URL pública; senão
    `pnpm --filter web build` e `pnpm lighthouse` contra o build de produção local, nunca contra `next dev`. A
    tabela de `apps/e2e/lighthouse-results/summary.md` vai para o relatório. Celular: `pnpm --filter e2e e2e
@@ -105,7 +113,7 @@ Regra em [`.claude/rules/writing-skills.md`](../rules/writing-skills.md).
 
 1. Siga [`05-legal-policies.md`](../../docs/delivery/05-legal-policies.md). Os itens de leitura (5.1, 5.2,
    5.5, 5.6, 5.7, 5.9 a 5.11) você faz lendo as páginas publicadas e os textos do dicionário, e rodando os
-   `git grep` da especificação.
+   `git grep` da especificação. Status e aviso de modelo das páginas legais vêm da conferência do Passo 0.
 2. Os itens que pedem navegador (5.3 banner de cookies, 5.4 scripts de terceiros sem aceite, 5.8 teclado)
    vão para o subagent **`analista-qa`**, com o `agent-browser`, numa chamada só junto com a parte 3 quando as
    duas rodam na mesma rodada.
