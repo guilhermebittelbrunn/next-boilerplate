@@ -55,4 +55,12 @@ describe("global error without registered texts", () => {
         expect(screen.getByRole("heading").textContent).toBe("500");
         expect(screen.getByRole("link").textContent).toBe(getBrand().name);
     });
+
+    it("keeps the product name out of browser translation", async () => {
+        fetchMock.mockRejectedValue(new TypeError("offline"));
+
+        await renderGlobalError();
+
+        expect(screen.getByRole("link").getAttribute("translate")).toBe("no");
+    });
 });
