@@ -9,7 +9,7 @@ area: [apps/api, docs]
 mode: ambos
 depends_on: []
 contends_on: [firestore.indexes.json, apps/api/__tests__/firestoreIndexes.test.ts]
-feature: -
+feature: "-"
 updated: 2026-12-24
 ---
 
