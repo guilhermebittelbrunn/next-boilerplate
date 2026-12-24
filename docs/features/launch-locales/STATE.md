@@ -5,7 +5,7 @@ task: -
 spec: launch-locales
 branch: feat/launch-locales
 epic: -
-updated: 2026-12-24 17:38
+updated: 2026-12-24 17:53
 ---
 
 # Pipeline — Escolher os idiomas que o produto publica
@@ -16,7 +16,7 @@ updated: 2026-12-24 17:38
 | develop | done    | 2026-12-24 16:48 | develop/handoff.md | Blueprint implementado; `turbo run test` 14/14 com as duas variáveis definidas; build falha com lista inválida nos três apps; smoke da landing com `pt-br` |
 | review  | done    | 2026-12-24 16:54 | review/review.md | Sem bloqueante; quatro correções de documentação; 12 itens para medir no `/test`; gates estáticos verdes |
 | test    | done    | 2026-12-24 17:38 | test/report.md  | 12 itens da revisão confirmados; `pnpm test` e 45 E2E passam; 6 testes novos; 3 critérios 🔒 (Vercel, Resend/Stripe, busca) |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-24 17:53 | observacao.md   | Idiomas publicados numa variável só; idioma desligado vai ao padrão com 307; seletor e passo de idioma somem com um idioma; aviso das variáveis na Vercel |
 
 ## Notas
 
