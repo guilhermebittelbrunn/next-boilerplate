@@ -59,12 +59,15 @@ const usageProblem = (options) => {
     if (!options) {
         return "Opção desconhecida ou incompleta.";
     }
-    const { name, only, repo } = options;
+    const { name, only, team, repo } = options;
     if (!(name && PRODUCT_NAME.test(name) && name.length <= MAX_NAME_LENGTH)) {
         return "Informe --name com letras minúsculas, números e hífens (ex.: --name=loja).";
     }
     if (only !== undefined && !APPS.includes(only)) {
         return "--only aceita api, app ou web.";
+    }
+    if (team !== undefined && !team.trim()) {
+        return "--team está vazia; sem o slug, o envio iria para a conta padrão do token.";
     }
     if (repo !== undefined && !REPOSITORY.test(repo)) {
         return "--repo precisa ter o formato dono/repositorio.";

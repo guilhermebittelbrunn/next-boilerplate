@@ -1,6 +1,6 @@
 import { createPrivateKey } from "node:crypto";
 import { parseEnv } from "node:util";
-import { GROUPS, VARIABLES } from "../env-doctor/rules.mjs";
+import { GROUPS, PAIRS, VARIABLES } from "../env-doctor/rules.mjs";
 import { APPS, isNeverSent, isSecret, receives } from "./variables.mjs";
 
 const VARIABLE_NAME = /^[A-Z][A-Z0-9_]*$/;
@@ -136,6 +136,19 @@ const groupIssues = (apps, values) =>
             : [];
     });
 
+// The api never receives the public name, so its fallback to it does not apply here.
+const pairIssues = (apps, values) =>
+    PAIRS.filter(
+        ({ names }) =>
+            Object.keys(names).some((app) => apps.includes(app)) &&
+            !VARIABLES[names.app].emulator &&
+            values[names.app] &&
+            values[names.api] !== values[names.app]
+    ).map(({ names, empty }) => ({
+        name: names.api,
+        text: `precisa ter o mesmo valor de ${names.app}: ${empty}`,
+    }));
+
 const ignoredReason = (name, layout) => {
     if (name.startsWith("VERCEL_")) {
         return "a Vercel define, ou só vale no terminal";
@@ -186,6 +199,7 @@ export const buildPlan = ({ text, name, only }) => {
         ...zoneIssues(apps, values, layout),
         ...cookieIssues(apps, values),
         ...groupIssues(apps, values),
+        ...pairIssues(apps, values),
     ];
 
     const projects = apps.map((app) => {
