@@ -111,7 +111,7 @@ export function EntitySelectionBar({
 
     // Icons alone until the bar itself is wide enough for the longest labels.
     const buttonClass =
-        "w-9 has-[>svg]:px-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 @2xl:w-auto @2xl:has-[>svg]:px-3";
+        "w-9 px-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 @2xl:w-auto @2xl:px-3";
     const labelClass = "sr-only @2xl:not-sr-only";
 
     return (
