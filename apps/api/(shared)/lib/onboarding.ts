@@ -1,3 +1,4 @@
+import { hasLanguageChoice } from "@repo/internationalization/utils";
 import {
     type AdvanceOnboardingRequest,
     ONBOARDING_STEPS,
@@ -16,6 +17,10 @@ export type OnboardingTransition =
 export function initialOnboardingState(): OnboardingState {
     return { step: ONBOARDING_STEPS[0].id, completedAt: null };
 }
+
+// The preferences step only asks for the language, so it has nothing to ask with one.
+const isStepOffered = (id: OnboardingStepId): boolean =>
+    id !== "preferences" || hasLanguageChoice();
 
 function stepIndex(step: unknown): number {
     const index = ONBOARDING_STEPS.findIndex(({ id }) => id === step);
@@ -82,7 +87,9 @@ export function advanceOnboardingState(
         return { kind: "not-skippable" };
     }
 
-    const nextStep = ONBOARDING_STEPS[currentIndex + 1];
+    const nextStep = ONBOARDING_STEPS.slice(currentIndex + 1).find(({ id }) =>
+        isStepOffered(id)
+    );
     if (nextStep) {
         return {
             kind: "advanced",

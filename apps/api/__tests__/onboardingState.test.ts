@@ -1,5 +1,5 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     advanceOnboardingState,
     initialOnboardingState,
@@ -191,5 +191,26 @@ describe("toOnboardingStateDTO", () => {
         expect(
             toOnboardingStateDTO({ step: "workspace", completedAt: null })
         ).toEqual({ step: "profile", completedAt: null });
+    });
+});
+
+describe("advanceOnboardingState with a single published language", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("completes on the profile step", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+
+        expect(
+            advanceOnboardingState(
+                PENDING_PROFILE,
+                { step: "profile", outcome: "completed" },
+                NOW
+            )
+        ).toEqual({
+            kind: "advanced",
+            state: { step: "profile", completedAt: NOW },
+        });
     });
 });
