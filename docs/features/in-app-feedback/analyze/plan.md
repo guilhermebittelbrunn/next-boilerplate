@@ -1,6 +1,6 @@
 # Plano: enviar feedback de dentro do painel
 
-- **Spec:** [`specs/features/in-app-feedback.md`](../../../../specs/features/in-app-feedback.md), corte de MVP inteiro.
+- **Spec:** [`docs/features/in-app-feedback/spec.md`](../spec.md), corte de MVP inteiro.
 - **Aprovação:** o usuário aprovou a spec no board em 2026-12-23. Problema, evidência e corte não estão em discussão aqui.
 - **Rodada:** autônoma, dentro de um ciclo do board. Ninguém foi consultado; as escolhas estão em
   "Decisões tomadas sem você".

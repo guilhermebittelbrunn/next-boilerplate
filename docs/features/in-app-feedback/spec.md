@@ -1,7 +1,7 @@
 ---
 id: in-app-feedback
 title: Enviar sugestão ou problema sem sair do painel
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: produto
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** a pessoa manda uma sugestão ou relata um problema de dentro do painel, e o admin lê numa lista.
 > - **Por quê:** um MVP precisa ouvir quem usa, e hoje a mensagem sai do produto e só existe por e-mail.
-> - **Status:** `in-progress` · valor médio · esforço M · produto
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · produto
+> - **Próximo passo:** nenhum; entregue, aguardando merge
 
 ## Problema
 
@@ -50,12 +50,12 @@ cada fork, enquanto aqui o dado fica no banco que o fork já tem.
 
 ## Proposta: corte de MVP
 
-- [ ] No painel, "Enviar feedback" abre um diálogo com tipo (sugestão, problema, outro) e mensagem.
-- [ ] O envio registra pessoa, idioma e a página, sem os parâmetros da URL, e a tela avisa que esses dados vão junto.
-- [ ] O admin vê a lista paginada, filtra por situação e marca como resolvido.
-- [ ] Se o e-mail estiver configurado, a caixa de suporte recebe um aviso. Sem e-mail, o registro é gravado do mesmo jeito.
-- [ ] O feedback entra na exportação de dados e é apagado com a conta.
-- [ ] O envio tem limite por pessoa, além do limite por endereço.
+- [x] No painel, "Enviar feedback" abre um diálogo com tipo (sugestão, problema, outro) e mensagem.
+- [x] O envio registra pessoa, idioma e a página, sem os parâmetros da URL, e a tela avisa que esses dados vão junto.
+- [x] O admin vê a lista paginada, filtra por situação e marca como resolvido.
+- [x] Se o e-mail estiver configurado, a caixa de suporte recebe um aviso. Sem e-mail, o registro é gravado do mesmo jeito.
+- [x] O feedback entra na exportação de dados e é apagado com a conta.
+- [x] O envio tem limite por pessoa, além do limite por endereço.
 
 ### Fora do corte
 
@@ -91,3 +91,24 @@ cada fork, enquanto aqui o dado fica no banco que o fork já tem.
 ## Perguntas em aberto
 
 - O recurso nasce ligado? **Recomendação:** sim, porque não custa nada em serviço externo.
+
+## Conferência da entrega
+
+Conferido em 2026-12-23 no código da branch `feat/in-app-feedback`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---|---|
+| Diálogo com tipo e mensagem | `apps/app/shared/components/ui/ProfileDropdown.tsx:189`, `FeedbackDialog.tsx:109-123` |
+| Pessoa, idioma e página sem parâmetros, com aviso na tela | `apps/app/shared/lib/feedbackPage.ts:5`, `FeedbackDialog.tsx:134`, `apps/api/app/(routes)/feedback/route.ts:42` |
+| Lista paginada, filtro por situação e resolver | `apps/api/app/(routes)/feedback/route.ts:77`, `feedback/[id]/route.ts:22`, `FeedbackListClient.tsx:41` |
+| Aviso ao suporte quando há e-mail | `apps/api/app/(routes)/feedback/route.ts:68`, `apps/api/(shared)/lib/feedback-notice.ts` |
+| Exportação e exclusão da conta | `apps/api/(shared)/lib/account-export.ts:179`, `account-erasure.ts:247` |
+| Limite por pessoa e por endereço | `apps/api/(shared)/lib/feedback-quota.ts`, `apps/api/proxy.ts:122` |
+
+A chave que esconde o recurso no fork é `isFeedbackEnabled()`, em `packages/shared/utils/helpers/feedback.ts`.
+
+- **`/test`:** 19 critérios aprovados, nenhum reprovado, 3 não verificados (`test/report.md`). Ficaram quatro
+  sugestões P2 de interface.
+- **Deriva:** nenhuma no corte.
+- **Pendências de infra:** publicar o índice `feedback (status, createdAt desc)`
+  (`docs/PRE-PRODUCTION.md`, §1.13) e definir o prazo de guarda do feedback na `docs/ROPA.md`.
