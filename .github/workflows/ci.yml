@@ -121,6 +121,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       product: ${{ steps.scope.outputs.product }}
+      visual: ${{ steps.scope.outputs.visual }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -137,6 +138,15 @@ jobs:
             echo "product=true" >> "$GITHUB_OUTPUT"
           else
             echo "product=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          # What can change how the playground looks, or how it is photographed.
+          appearance='^(packages/design-system/|apps/app/app/(layout\.tsx|styles\.css)$|apps/app/app/\[locale\]/\(authenticated\)/\(common\)/(layout\.tsx$|\(pages\)/playground/)|apps/app/shared/components/ui/|packages/internationalization/translations/apps/app/pages/common/playground\.ts$|apps/e2e/(visual/|playwright\.config\.ts$|package\.json$)|\.github/workflows/ci\.yml$)'
+          if [ "$EVENT" = "pull_request" ] &&
+             git diff --name-only HEAD^1 HEAD | grep -v '/__tests__/' | grep -qE "$appearance"; then
+            echo "visual=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "visual=false" >> "$GITHUB_OUTPUT"
           fi
 
   e2e:
@@ -196,6 +206,70 @@ jobs:
             apps/e2e/test-results
             *-debug.log
           retention-days: 14
+
+  visual:
+    name: visual
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    outputs:
+      changed: ${{ steps.report.outputs.changed }}
+      sections: ${{ steps.report.outputs.sections }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # The Firebase emulators refuse any Java older than 21.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - run: pnpm install --frozen-lockfile
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('pnpm-lock.yaml', 'firebase.json') }}
+
+      # The next step tells a difference, which only warns, from a run that never
+      # compared anything, which fails the job. The browser comes from a container, so
+      # none is installed here.
+      - run: pnpm visual
+        continue-on-error: true
+
+      - id: report
+        run: node apps/e2e/visual/report.mjs
+
+      - if: always() && steps.report.outputs.changed != '0'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-diff
+          path: |
+            apps/e2e/visual-report
+            apps/e2e/visual-results
+            *-debug.log
+          retention-days: 14
+
+  # Shows up as an executed check only when something changed: the notice has to be
+  # readable in the pull request without turning the job red or asking for write access.
+  visual-changed:
+    name: visual changed, see the report
+    needs: visual
+    if: needs.visual.outputs.changed != '' && needs.visual.outputs.changed != '0'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          SECTIONS: ${{ needs.visual.outputs.sections }}
+        run: echo "::warning title=Appearance changed::$SECTIONS"
 
   coverage:
     name: coverage
