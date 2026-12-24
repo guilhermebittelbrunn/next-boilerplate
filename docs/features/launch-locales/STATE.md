@@ -1,0 +1,27 @@
+---
+slug: launch-locales
+title: Escolher os idiomas que o produto publica
+task: -
+spec: launch-locales
+branch: feat/launch-locales
+epic: -
+updated: 2026-12-24 16:32
+---
+
+# Pipeline — Escolher os idiomas que o produto publica
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-24 16:32 | analyze/plan.md | `NEXT_PUBLIC_LAUNCH_LOCALES` separa idioma publicado de suportado; proxies redirecionam com 307 e mantêm os parâmetros; seletor, preferências, onboarding, sitemap, `hreflang` e e-mails seguem a lista; valor inválido falha no `next.config.ts` dos três apps |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- Plano feito sem perguntas. As 16 decisões estão no §11 do `analyze/plan.md`; as de número 1, 6, 8 e 9 são de
+  produto.
+- Definir `NEXT_PUBLIC_DEFAULT_LOCALE=en` já derruba testes de cinco workspaces hoje, e o `build` depende de `test`.
+  O isolamento das variáveis de idioma nos testes faz parte da entrega.
+- Nenhuma pendência de infra bloqueia. As variáveis de produção são do fork (§13 do plano).
