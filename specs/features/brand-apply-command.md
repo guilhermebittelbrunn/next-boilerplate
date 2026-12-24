@@ -1,7 +1,7 @@
 ---
 id: brand-apply-command
 title: Aplicar a marca do kickoff no produto
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: dx
@@ -9,8 +9,8 @@ area: [scripts/kickoff, packages/design-system, packages/email, apps/app, apps/w
 mode: ambos
 depends_on: []
 contends_on: [packages/design-system/styles/globals.css, packages/email/brand.ts]
-feature: "-"
-updated: 2026-12-23
+feature: brand-apply-command
+updated: 2026-12-24
 ---
 
 # Aplicar a marca do kickoff no produto
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** um comando leva a cor principal, o raio dos cantos e o logo do kickoff para os temas claro e escuro, os e-mails e os ícones da landing e do painel.
 > - **Por quê:** a marca já foi escolhida e vista no formulário, mas a pessoa refaz a troca à mão em vários arquivos, convertendo formato de cor.
-> - **Status:** `proposed` · valor médio · esforço M · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · dx
+> - **Próximo passo:** `/develop`, pelo [plano](../../docs/features/brand-apply-command/analyze/plan.md)
 
 ## Problema
 
