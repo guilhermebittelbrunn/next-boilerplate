@@ -174,12 +174,12 @@ describe("useEntityBulkActions status", () => {
         );
     };
 
-    it("writes every page and adjusts the summary by what changed, without refetching", async () => {
+    it("writes every id on every page and adjusts the summary by what changed, without refetching", async () => {
         statusBulkMock.mockResolvedValue({ applied: 2, changedIds: ["2"] });
 
         await run();
 
-        expect(cachedEnabled()).toEqual([true, false]);
+        expect(cachedEnabled()).toEqual([false, false]);
         expect(cachedSummary()?.enabled).toBe(1);
         expect(invalidated()).toBe(false);
         expect(successAlertMock).toHaveBeenCalledWith(

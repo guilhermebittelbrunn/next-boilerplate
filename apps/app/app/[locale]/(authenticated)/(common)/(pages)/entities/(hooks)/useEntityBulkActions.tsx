@@ -85,8 +85,9 @@ export const useEntityBulkActions = () => {
     });
 
     const writeStatusToCache = async (
-        changedIds: string[],
-        enabled: boolean
+        writtenIds: string[],
+        enabled: boolean,
+        changedCount: number
     ) => {
         // A refetch that started before the write would put the old state back.
         await queryClient.cancelQueries({
@@ -95,7 +96,7 @@ export const useEntityBulkActions = () => {
         await queryClient.cancelQueries({
             queryKey: queryKeys.entities.summary(),
         });
-        const changed = new Set(changedIds);
+        const written = new Set(writtenIds);
 
         queryClient.setQueryData<InfiniteData<PageDTO<EntityDTO>>>(
             queryKeys.entities.list(),
@@ -105,12 +106,12 @@ export const useEntityBulkActions = () => {
                     pages: old.pages.map((page) => ({
                         ...page,
                         items: page.items.map((row) =>
-                            changed.has(row.id) ? { ...row, enabled } : row
+                            written.has(row.id) ? { ...row, enabled } : row
                         ),
                     })),
                 }
         );
-        for (const id of changedIds) {
+        for (const id of writtenIds) {
             queryClient.setQueryData<EntityDTO>(
                 queryKeys.entities.detail(id),
                 (old) => old && { ...old, enabled }
@@ -121,8 +122,7 @@ export const useEntityBulkActions = () => {
             (old) =>
                 old && {
                     ...old,
-                    enabled:
-                        old.enabled + (enabled ? 1 : -1) * changedIds.length,
+                    enabled: old.enabled + (enabled ? 1 : -1) * changedCount,
                 }
         );
     };
@@ -131,9 +131,16 @@ export const useEntityBulkActions = () => {
         mutationFn: ({ ids, enabled }: BulkStatusInput) =>
             apiClient.entity.updateStatusBulk(ids, enabled),
         onSuccess: async ({ applied, changedIds }, { ids, enabled }) => {
-            await writeStatusToCache(changedIds, enabled);
+            const partial = applied < ids.length;
+            // A record that was already in this state on the server may still show the old
+            // one here, so a full batch writes every id and not only the changed ones.
+            await writeStatusToCache(
+                partial ? changedIds : ids,
+                enabled,
+                changedIds.length
+            );
             // Some marked record is gone, so the list on screen is stale.
-            if (applied < ids.length) {
+            if (partial) {
                 await invalidateEntities();
             }
             report(
