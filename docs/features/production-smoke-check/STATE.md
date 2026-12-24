@@ -5,7 +5,7 @@ task: -
 spec: production-smoke-check
 branch: feat/production-smoke-check
 epic: -
-updated: 2026-12-24 13:02
+updated: 2026-12-24 13:12
 ---
 
 # Pipeline: conferência do produto no ar por comando
@@ -15,7 +15,7 @@ updated: 2026-12-24 13:02
 | analyze | done    | 2026-12-24 12:00 | analyze/plan.md | `pnpm --silent run production:smoke` em `scripts/production-smoke`, 21 checagens nos arranjos `split` e `single`, saída colável no relatório do `/deliver`; Firestore relido sem chave quando ela é restrita |
 | develop | done    | 2026-12-24 12:18 | develop/handoff.md | comando e testes em `scripts/production-smoke` (59 passam), roteiros de entrega apontando para ele; falta medir contra os apps reais |
 | review  | done    | 2026-12-24 13:02 | review/review.md | dois resultados errados corrigidos (firewall aprovava o CORS; produção em `vercel.app` saía como preview) e o job `secrets` do CI destravado; 62 testes passam |
-| test    | pending | -                | -               | -                |
+| test    | done    | 2026-12-24 13:12 | test/report.md  | sem defeito; apps reais conferidos em `split` e `single`, 72 testes do comando passam; Arcjet, HTTPS e Firestore de produção ficam sem medir |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
