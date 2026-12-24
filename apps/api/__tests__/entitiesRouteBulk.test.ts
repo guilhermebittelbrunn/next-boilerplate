@@ -181,6 +181,15 @@ describe.each(ROUTES)("POST /entities/bulk/%s", (_, route, write) => {
         }
     );
 
+    it("refuses a request with no signed-in actor and writes nothing", async () => {
+        resolveApiActorMock.mockResolvedValue(null);
+
+        const response = await route(body(["a"]));
+
+        expect(response.status).toBe(HTTP_STATUS.UNAUTHORIZED);
+        expect(write).not.toHaveBeenCalled();
+    });
+
     it("answers 200 when nothing applied", async () => {
         write.mockResolvedValue({ applied: 0, changedIds: [] });
 
@@ -196,6 +205,15 @@ describe.each(ROUTES)("POST /entities/bulk/%s", (_, route, write) => {
 describe("bulk route arguments", () => {
     it("requires the status to set", async () => {
         const response = await BULK_STATUS(asMember({ ids: ["a"] }));
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(statusBulkMock).not.toHaveBeenCalled();
+    });
+
+    it("refuses a status that is not a boolean", async () => {
+        const response = await BULK_STATUS(
+            asMember({ ids: ["a"], enabled: "false" })
+        );
 
         expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
         expect(statusBulkMock).not.toHaveBeenCalled();
