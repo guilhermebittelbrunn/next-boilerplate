@@ -187,7 +187,8 @@ export function EntitiesListClient() {
             />
             <Container
                 footer={
-                    !isImpersonating && selection.bar.count > 0 ? (
+                    !(isImpersonating || listLoadError) &&
+                    selection.bar.count > 0 ? (
                         <EntitySelectionBar {...selection.bar} />
                     ) : undefined
                 }
