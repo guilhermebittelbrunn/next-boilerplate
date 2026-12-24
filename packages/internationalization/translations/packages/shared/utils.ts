@@ -209,6 +209,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "O resumo está indisponível no momento. Tente de novo em instantes.",
             NOTIFICATION_NOT_FOUND: "Notificação não encontrada.",
+            FEEDBACK_UNAVAILABLE: "O envio de feedback não está disponível.",
+            FEEDBACK_LIMIT_REACHED:
+                "Você chegou ao limite de envios de hoje. Tente de novo amanhã.",
+            FEEDBACK_NOT_FOUND: "Feedback não encontrado.",
             NOTIFICATIONS_INDEX_MISSING:
                 "As notificações estão indisponíveis no momento. Tente de novo em instantes.",
             ORGANIZATION_MEMBERS_DISABLED:
@@ -447,6 +451,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "The summary is unavailable right now. Try again shortly.",
             NOTIFICATION_NOT_FOUND: "Notification not found.",
+            FEEDBACK_UNAVAILABLE: "Sending feedback is not available.",
+            FEEDBACK_LIMIT_REACHED:
+                "You reached today's limit. Try again tomorrow.",
+            FEEDBACK_NOT_FOUND: "Feedback not found.",
             NOTIFICATIONS_INDEX_MISSING:
                 "Notifications are unavailable right now. Try again shortly.",
             ORGANIZATION_MEMBERS_DISABLED:
@@ -695,6 +703,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "El resumen no está disponible ahora. Inténtalo de nuevo en unos instantes.",
             NOTIFICATION_NOT_FOUND: "Notificación no encontrada.",
+            FEEDBACK_UNAVAILABLE: "El envío de comentarios no está disponible.",
+            FEEDBACK_LIMIT_REACHED:
+                "Llegaste al límite de envíos de hoy. Inténtalo de nuevo mañana.",
+            FEEDBACK_NOT_FOUND: "Comentario no encontrado.",
             NOTIFICATIONS_INDEX_MISSING:
                 "Las notificaciones no están disponibles ahora. Inténtalo de nuevo en unos instantes.",
             ORGANIZATION_MEMBERS_DISABLED:

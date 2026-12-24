@@ -11,6 +11,9 @@ export const adminRoutesTranslations = {
             audit: {
                 list: "Auditoria",
             },
+            feedback: {
+                list: "Feedback",
+            },
             account: "Minha conta",
             settings: {
                 list: "Configurações",
@@ -31,6 +34,9 @@ export const adminRoutesTranslations = {
             audit: {
                 list: "Audit trail",
             },
+            feedback: {
+                list: "Feedback",
+            },
             account: "My account",
             settings: {
                 list: "Settings",
@@ -50,6 +56,9 @@ export const adminRoutesTranslations = {
             },
             audit: {
                 list: "Auditoría",
+            },
+            feedback: {
+                list: "Comentarios",
             },
             account: "Mi cuenta",
             settings: {
