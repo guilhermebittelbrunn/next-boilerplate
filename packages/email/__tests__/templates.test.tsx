@@ -373,6 +373,25 @@ describe("contact template", () => {
             emailCopy("es").contact.subject
         );
     });
+
+    it("renders panel feedback with its own subject, type, page and escaped text", async () => {
+        const data = {
+            ...contactPreviewData,
+            message: "<script>x</script>",
+            feedback: { type: "problem" as const, page: "/entities" },
+        };
+        const copy = emailCopy("pt-br").contact;
+        const html = await render(
+            contactEmail.render({ locale: "pt-br", data })
+        );
+
+        expect(contactEmail.subject(emailCopy("pt-br"), data)).toBe(
+            copy.feedback.subject
+        );
+        expect(html).toContain(copy.feedback.types.problem);
+        expect(html).toContain("/entities");
+        expect(html).not.toContain("<script>x");
+    });
 });
 
 describe("with a configured brand", () => {
