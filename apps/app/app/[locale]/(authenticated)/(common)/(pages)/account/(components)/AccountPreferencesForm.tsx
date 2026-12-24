@@ -17,6 +17,7 @@ import { Footer } from "@/shared/components/ui/Footer";
 import { FormContainer } from "@/shared/components/ui/FormContainer";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
+import { navigateInLocale } from "@/shared/lib/localeNavigation";
 import { withLocalePath } from "@/shared/lib/localePath";
 import {
     PREFERENCE_COOKIE_TTL_SECONDS,
@@ -100,13 +101,14 @@ export function AccountPreferencesForm({
                         values.locale,
                         PREFERENCE_COOKIE_TTL_SECONDS
                     );
-                    router.push(
-                        withLocalePath(
-                            values.locale,
-                            `${accountPath}?tab=preferences`
-                        )
+                    const preferencesPath = withLocalePath(
+                        values.locale,
+                        `${accountPath}?tab=preferences`
                     );
-                    router.refresh();
+                    navigateInLocale(values.locale, preferencesPath, () => {
+                        router.push(preferencesPath);
+                        router.refresh();
+                    });
                 },
             }
         );

@@ -9,12 +9,14 @@ import {
 } from "@repo/design-system/components/ui/dropdown-menu";
 import { cn } from "@repo/design-system/lib/utils";
 import { getDictionary } from "@repo/internationalization/client";
-import { locales } from "@repo/internationalization/utils";
+import { type Locale, locales } from "@repo/internationalization/utils";
 import { setCookie } from "@repo/shared/utils";
 import { Check, Languages } from "lucide-react";
 import { useParams, usePathname, useRouter } from "next/navigation";
+import { useRef } from "react";
+import { navigateInLocale } from "@/shared/lib/localeNavigation";
 
-const languages = [
+const languages: { label: string; value: Locale }[] = [
     { label: "Português", value: "pt-br" },
     { label: "English", value: "en" },
     { label: "Español", value: "es" },
@@ -44,7 +46,9 @@ export const LanguageSwitcher = ({
     const currentLocale = (params.locale as string) || "pt-br";
     const availableLocales = locales;
 
-    const switchLanguage = (newLocale: string) => {
+    const requestedLocaleRef = useRef<Locale | null>(null);
+
+    const switchLanguage = (newLocale: Locale) => {
         // Get the current path without the locale
         const pathWithoutLocale =
             pathname.replace(`/${currentLocale}`, "") || "/";
@@ -53,7 +57,14 @@ export const LanguageSwitcher = ({
         setCookie("x-locale", newLocale, LOCALE_COOKIE_TTL_SECONDS);
         const newPath = `/${newLocale}${pathWithoutLocale}`;
 
-        router.push(newPath);
+        requestedLocaleRef.current = newLocale;
+
+        navigateInLocale(newLocale, newPath, () => {
+            // Only the last click navigates when a slower download finishes after it.
+            if (requestedLocaleRef.current === newLocale) {
+                router.push(newPath);
+            }
+        });
     };
 
     const currentLanguage =
@@ -88,11 +99,7 @@ export const LanguageSwitcher = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 {languages
-                    .filter((lang) =>
-                        availableLocales.includes(
-                            lang.value as (typeof locales)[number]
-                        )
-                    )
+                    .filter((lang) => availableLocales.includes(lang.value))
                     .map(({ label, value }) => (
                         <DropdownMenuItem
                             className="cursor-pointer"
