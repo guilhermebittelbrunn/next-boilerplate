@@ -102,6 +102,7 @@ Todas opcionais. Vazias ou ausentes, valem os padrões neutros, e valor malforma
 
 ### i18n · `@repo/internationalization`
 `NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br` | `en` | `es`, default `pt-br`) — locale usado quando a URL não traz prefixo de idioma.
+`NEXT_PUBLIC_LAUNCH_LOCALES` (lista separada por vírgula, vazia = os três) — idiomas que o produto publica. Mesmo valor em `api`, `app` e `web`; o idioma padrão tem de estar na lista, senão o build falha. Ver [`FORKING.md`](FORKING.md) §3.4.
 
 ### Stripe — pagamentos · pacote `@repo/payments` (`packages/payments/keys.ts`)
 | Var | Obrigatória | Onde obter |

@@ -288,14 +288,24 @@ Um fork reescreve principalmente:
 | `packages/email` | Assunto e corpo dos e-mails transacionais |
 
 Ao mudar qualquer chave, mantenha os três idiomas em paridade. A skill `/i18n-sync` faz isso e o teste de
-paridade do pacote falha se um idioma ficar para trás. Se o produto não vai atender algum idioma, ainda
-assim mantenha as chaves: a lista `locales` em `packages/internationalization/utils.ts` alimenta rotas,
-`sitemap.xml` e `hreflang`.
+paridade do pacote falha se um idioma ficar para trás. Se o produto não vai atender algum idioma, mantenha as
+chaves mesmo assim e desligue o idioma com `NEXT_PUBLIC_LAUNCH_LOCALES` (seção 3.4).
 
-### 3.4 Idioma padrão
+### 3.4 Idioma padrão e idiomas publicados
 
 `NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br`, `en` ou `es`; padrão `pt-br`) decide o idioma quando a URL não traz
-prefixo. Defina o mesmo valor em `app` e `web`.
+prefixo.
+
+`NEXT_PUBLIC_LAUNCH_LOCALES` é a lista, separada por vírgula, dos idiomas que o produto oferece (ex.: `pt-br`
+ou `pt-br,en`). Vazia, os três ficam no ar. Um idioma fora da lista:
+
+- sai dos seletores (com um idioma só, o seletor some), do onboarding e das preferências;
+- tem as URLs redirecionadas com 307 para o idioma padrão, mantendo caminho e parâmetros;
+- sai do `sitemap.xml`, do `hreflang` e da imagem social;
+- deixa de ser usado em e-mail e checkout, mesmo para quem o tinha salvo. O dado salvo não é reescrito.
+
+Use os mesmos valores das duas variáveis em `api`, `app` e `web`. As duas são lidas no build, e o build falha
+se a lista tiver um idioma desconhecido ou não contiver o idioma padrão.
 
 ## 4. Projeto Firebase
 
@@ -636,8 +646,9 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `NEXT_PUBLIC_PRODUCT_MODE` | api, app, web | opcional | Interruptor da cobrança. `subscription` liga planos e checkout; `simple` esconde a cobrança. Não muda a navegação. Mesmo valor nos três. Ver [`PAYMENTS.md`](PAYMENTS.md) | `subscription` |
-| `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma | Onboarding ligado |
-| `NEXT_PUBLIC_DEFAULT_LOCALE` | app, web | opcional | Idioma quando a URL não traz prefixo | `pt-br` |
+| `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma (com um idioma publicado, o passo de idioma já não aparece) | Onboarding ligado |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` | api, app, web | obrigatória quando a lista abaixo não tem `pt-br` | Idioma padrão | `pt-br` |
+| `NEXT_PUBLIC_LAUNCH_LOCALES` | api, app, web | opcional | Idiomas publicados, separados por vírgula. Mesmo valor nos três; lida no build. Ver seção 3.4 | Os três no ar |
 | `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` | api, app | opcional | `"true"` liga membros e convites: a página "Equipe" e o aceite em `/invite`. Mesmo valor nas duas. Ver "Ligar membros e convites" abaixo | Produto B2C: nenhuma tela nova, rotas de membros em 404 |
 | `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` | api, web | opcional | `"true"` troca o "Criar conta" da landing pelo formulário da lista de espera e abre `POST /waitlist`. Mesmo valor nas duas. Ver "Ligar a lista de espera" abaixo | Landing como antes; `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE` |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | web | recomendada | Endereço publicado como canal de privacidade nas páginas legais | As páginas apontam para o formulário de `/contact` |

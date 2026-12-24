@@ -205,7 +205,7 @@ existe. Páginas criadas pelo fork entram na mesma conferência. O sitemap não 
 do build declararia todas as páginas alteradas a cada implantação.
 
 **Aprovado quando** toda URL usa o domínio de produção, responde 200 sem redirecionar, cada página pública
-aparece nos três idiomas com `hreflang`, nenhuma URL é do painel, de autenticação ou da API, e o sitemap foi
+aparece em cada idioma publicado com `hreflang`, nenhuma URL é do painel, de autenticação ou da API, e o sitemap foi
 enviado no Google Search Console. Gravidade: 🔴 se aparecer `localhost` ou domínio de preview; 🟡 nos demais
 casos.
 
@@ -328,8 +328,8 @@ idioma e o preço dos planos sai na moeda cadastrada na Stripe, formatado no idi
 
 **Como medir.**
 
-1. Liste os idiomas que o produto atende. Idioma que o fork não atende continua no dicionário (a lista
-   `locales` alimenta rotas, `sitemap.xml` e `hreflang`), mas não precisa desta passada.
+1. Liste os idiomas que o produto atende. Idioma que o fork não atende continua no dicionário e é desligado
+   por `NEXT_PUBLIC_LAUNCH_LOCALES`; ele não precisa desta passada.
 2. `pnpm --filter @repo/internationalization test` passa, e nenhuma tela nova tem texto fora do dicionário:
 
    ```bash
