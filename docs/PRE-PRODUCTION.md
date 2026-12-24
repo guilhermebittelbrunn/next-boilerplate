@@ -637,15 +637,16 @@ curl -s -L -H 'Cookie: bp:cookie-consent=v1:analytics=granted' http://localhost:
 Numerado depois dos recomendados para não mudar a numeração que outros documentos citam. É bloqueador
 para quem vende assinatura; quem não vende pula inteiro.
 
-- [ ] Produtos e preços **recorrentes** criados no Dashboard da Stripe
+- [ ] `pnpm --filter api stripe-setup --apply` rodado na conta de teste e na real (ou o cadastro à mão do passo a
+      passo abaixo), com o segredo do webhook em `STRIPE_WEBHOOK_SECRET` na Vercel
+- [ ] Produtos e preços **recorrentes** na conta Stripe
 - [ ] Customer Portal configurado (cancelamento, troca de plano, cartão; reembolso conforme a lei)
 - [ ] E-mails de cobrança da Stripe ligados em Settings → Billing → Customer emails (pagamento falho, fim de
       teste grátis 7 dias antes, renovação, cartão vencendo), com o link apontando para o Customer Portal. O core
       não manda e-mail próprio para esses casos. Só têm efeito em modo live: na sandbox a Stripe envia apenas para
       membros do time
-- [ ] Endpoint `https://<api>/webhooks/payments` registrado na versão `2025-09-30.clover`, com os dez eventos
-      (inclui `invoice.paid`, `entitlements.active_entitlement_summary.updated`, os dois
-      `checkout.session.async_payment_*`, `invoice.payment_failed` e `mandate.updated`)
+- [ ] Endpoint `https://<api>/webhooks/payments` registrado na versão `2025-09-30.clover`, com os eventos de
+      [`packages/payments/account-setup.ts`](../packages/payments/account-setup.ts)
 - [ ] Recursos (Product catalog → Features) cadastrados com o `lookup_key` que o código do fork pede e ligados
       aos produtos que os incluem, se o fork usa gate por recurso
 - [ ] Conferir na conta Stripe se o Entitlements tem custo: a documentação lida em 2026-09-30 não fala em preço
@@ -732,6 +733,10 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
 
 **Passo a passo:**
 
+Os passos 1 a 3 têm um atalho. `pnpm --filter api stripe-setup` cria catálogo, webhook e portal a partir do
+`kickoff.json` ([`PAYMENTS.md`](PAYMENTS.md), "Cadastro na Stripe pelo kickoff"). Quem montou o catálogo à mão
+precisa ler aquela seção antes de rodar o comando, para não criar planos repetidos.
+
 1. **Catálogo.** Dashboard → Product catalog → *Add product*, com preço **recorrente** (mensal, anual…). A
    aba lista os preços recorrentes ativos cujo produto está ativo, do mais barato ao mais caro; nome,
    descrição e *marketing features* do produto aparecem no card, no idioma em que foram escritos. Preço
@@ -743,12 +748,8 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
    do titular para mudar o endereço de cobrança.
 3. **Endpoint do webhook.** Dashboard → Developers → Webhooks → *Add endpoint*:
    - URL: `https://<host-da-api>/webhooks/payments`
-   - Versão de API: **`2025-09-30.clover`** (a mesma de `packages/payments/index.ts`)
-   - Eventos: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-     `checkout.session.async_payment_failed`, `customer.subscription.created`,
-     `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`,
-     `invoice.payment_failed`, `mandate.updated`, `entitlements.active_entitlement_summary.updated` e,
-     só se o fork vende compra avulsa, `charge.refunded`
+   - Versão de API: **`2025-09-30.clover`** (a mesma de `packages/payments/client.ts`)
+   - Eventos: os de [`packages/payments/account-setup.ts`](../packages/payments/account-setup.ts)
 
    Num endpoint que já existe, edite-o e acrescente o que faltar. `invoice.paid` alimenta a receita e as
    contratações recentes da home do admin; `entitlements.active_entitlement_summary.updated` grava no perfil
@@ -756,7 +757,7 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
 
    Copie o *Signing secret* (`whsec_…`).
 4. **Variáveis**, no painel da Vercel de cada app:
-   - `apps/api` → `STRIPE_SECRET_KEY` (`sk_live_…` ou `sk_test_…`) e `STRIPE_WEBHOOK_SECRET` (passo 3)
+   - `apps/api` → `STRIPE_SECRET_KEY` (`sk_live_…`, `rk_live_…` ou as de teste) e `STRIPE_WEBHOOK_SECRET` (passo 3)
    - `apps/api` e `apps/web` → `NEXT_PUBLIC_APP_URL` com o host real da `apps/app`
    - `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor em `apps/api`, `apps/app` e `apps/web` (ausente vale
      `subscription`)
@@ -764,7 +765,7 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
      para a criação de `entity` exigir aquele recurso. Na `apps/app` o valor entra no build: mudar pede
      novo deploy.
 
-   Uma chave com o prefixo errado (`pk_` no lugar de `sk_`) derruba o `next build` da API com
+   Uma chave com o prefixo errado (`pk_` no lugar de `sk_` ou `rk_`) derruba o `next build` da API com
    `Invalid environment variables`. `apps/app` e `apps/web` não leem as chaves da Stripe.
 5. **Recursos do plano (só para gate por recurso).** Dashboard → Product catalog → Features → *Create
    feature*, com o `lookup_key` exato que o código pede (até 80 caracteres). Depois, em cada produto que

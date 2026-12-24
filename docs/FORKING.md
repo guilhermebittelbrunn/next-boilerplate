@@ -66,9 +66,9 @@ telas e a paleta aplicada nos temas claro e escuro. O Salvar (ou `⌘S`) grava e
 | `screens/` | O design de cada tela, arrastado para o quadro dela no formulário (PNG, JPG, WebP ou HTML) |
 
 O formato do `kickoff.json` é um contrato publicado em
-[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 3).
-Arquivos das versões 1 e 2 são migrados ao abrir e gravados na versão atual sem perder campo; o da versão 2 entra
-como `split` não confirmado. O formulário e o
+[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 4).
+Arquivos das versões 1, 2 e 3 são migrados ao abrir e gravados na versão atual sem perder campo; os das versões 1
+e 2 entram como `split` não confirmado. O formulário e o
 `pnpm kickoff:render` recusam arquivo fora do schema e dizem qual campo está errado
 (`monetization.plans.0.currency: valor fora da lista`). Quem gera o arquivo fora deste repositório valida
 contra o mesmo schema.
@@ -97,7 +97,7 @@ tela nas specs, os segmentos de rota e a lista de variáveis do Passo 3 do `/kic
 ```
 <raiz do fork>/
   docs/product/
-    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v3)
+    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v4)
     PRODUCT.md, DOMAIN.md, SCREENS.md, DESIGN-PROMPT.md   ← gerados (pnpm kickoff:render)
     screens/             ← design por tela (PNG, JPG, WebP, HTML)
     research/            ← opcional; pesquisa do produto em .md, nome livre
@@ -525,17 +525,28 @@ tentado e a confirmação responde como sempre. O e-mail de retorno para quem so
 
 Só se o produto cobra. Sem as chaves, a cobrança fica desligada e o resto funciona: a aba de cobrança mostra
 "em breve", a página de preços da landing mostra "Planos em breve" e as rotas de pagamento respondem
-`PAYMENTS_NOT_CONFIGURED`. Com as chaves, os produtos e preços recorrentes criados no passo 1 aparecem
+`PAYMENTS_NOT_CONFIGURED`. Com as chaves, os produtos e preços recorrentes da conta aparecem
 sozinhos na página de preços, sem editar o dicionário.
 
-1. Crie os produtos e preços **recorrentes** no Dashboard.
-2. Configure o Customer Portal (cancelamento, troca de plano, cartão).
-3. Registre o webhook `https://api.example.com/webhooks/payments`, na versão de API `2025-09-30.clover`, com
-   os eventos `checkout.session.completed`, `customer.subscription.created`,
-   `customer.subscription.updated`, `customer.subscription.deleted` e `invoice.paid`.
-4. `STRIPE_SECRET_KEY` (`sk_…`) e `STRIPE_WEBHOOK_SECRET` (`whsec_…`) **só na `api`**, o único app que as lê.
-5. `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor nos três apps, e diferente de `simple`.
-6. Ligue os e-mails de cobrança da própria Stripe em Settings → Billing → Customer emails: pagamento falho,
+O cadastro na conta Stripe sai dos planos do `docs/product/kickoff.json`:
+
+1. Simule com a chave de teste: `pnpm --filter api stripe-setup --api-url=https://api.example.com`. Nada é
+   escrito.
+2. Repita com `--apply`. O comando cria produtos, preços recorrentes, o webhook e uma configuração do portal, e
+   imprime o segredo do webhook.
+3. Na conta real, rode de novo com a chave `sk_live_` ou `rk_live_` no terminal, `--apply` e
+   `--allow-live-mode`.
+
+Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Cadastro na Stripe pelo kickoff". Se preferir fazer à mão: crie os
+preços recorrentes no Dashboard, configure o Customer Portal (cancelamento, troca de plano, cartão) e registre o
+webhook `https://api.example.com/webhooks/payments` na versão de API `2025-09-30.clover`, com os eventos de
+[`packages/payments/account-setup.ts`](../packages/payments/account-setup.ts).
+
+Depois, nos dois caminhos:
+
+1. `STRIPE_SECRET_KEY` (`sk_…` ou `rk_…`) e `STRIPE_WEBHOOK_SECRET` (`whsec_…`) **só na `api`**, o único app que as lê.
+2. `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor nos três apps, e diferente de `simple`.
+3. Ligue os e-mails de cobrança da própria Stripe em Settings → Billing → Customer emails: pagamento falho,
    aviso de fim de teste grátis (7 dias antes), aviso de renovação e cartão vencendo. Aponte o link desses
    e-mails para o Customer Portal. O core não manda e-mail próprio para esses casos. Na sandbox a Stripe só
    envia para membros do time da conta, então o teste com cliente real fica para o modo live.
