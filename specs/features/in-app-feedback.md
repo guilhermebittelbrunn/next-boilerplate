@@ -1,7 +1,7 @@
 ---
 id: in-app-feedback
 title: Enviar sugestão ou problema sem sair do painel
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: produto
@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [packages/sdk/src/client/index.ts, firestore.indexes.json, apps/api/(shared)/lib/account-erasure.ts]
-feature: "-"
+feature: in-app-feedback
 updated: 2026-12-23
 ---
 
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** a pessoa manda uma sugestão ou relata um problema de dentro do painel, e o admin lê numa lista.
 > - **Por quê:** um MVP precisa ouvir quem usa, e hoje a mensagem sai do produto e só existe por e-mail.
-> - **Status:** `proposed` · valor médio · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
