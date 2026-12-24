@@ -23,7 +23,9 @@ import { RecordAvatar } from "@/shared/components/ui/RecordAvatar";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { COMMON_ROUTES } from "../../../../paths";
+import { EntitySelectionBar } from "../../(components)/EntitySelectionBar";
 import { useEntityCrud } from "../../(hooks)/useEntityCrud";
+import { useEntitySelection } from "../../(hooks)/useEntitySelection";
 import { useEntityUsage } from "../../(hooks)/useEntityUsage";
 import { useListEntities } from "../../(hooks)/useListEntities";
 
@@ -45,6 +47,10 @@ export function EntitiesListClient() {
     const { deleteEntityMutation, toggleEntityStatusMutation } =
         useEntityCrud();
     const { data: usage } = useEntityUsage();
+    const selection = useEntitySelection(
+        entities,
+        toggleEntityStatusMutation.isPending
+    );
 
     const routes = COMMON_ROUTES(dictionary, locale);
     const entitiesList = dictionary.apps.app.pages.common.entities.list;
@@ -131,6 +137,7 @@ export function EntitiesListClient() {
                         className="hit-area"
                         disabled={
                             isImpersonating ||
+                            selection.pendingIds?.includes(record.id) ||
                             (toggleEntityStatusMutation.isPending &&
                                 toggleEntityStatusMutation.variables?.id ===
                                     record.id)
@@ -179,6 +186,11 @@ export function EntitiesListClient() {
                 page={routes.entities.list.label}
             />
             <Container
+                footer={
+                    !isImpersonating && selection.bar.count > 0 ? (
+                        <EntitySelectionBar {...selection.bar} />
+                    ) : undefined
+                }
                 header={
                     <PageHeader
                         actions={
@@ -206,6 +218,11 @@ export function EntitiesListClient() {
             >
                 <div className="flex w-full flex-col gap-6">
                     <ImpersonationReadOnlyNotice />
+                    {isImpersonating ? null : (
+                        <output aria-atomic="true" className="sr-only">
+                            {selection.status}
+                        </output>
+                    )}
                     {atLimit ? (
                         <PlanGateInvite denial={PLAN_LIMIT_REACHED} />
                     ) : null}
@@ -222,6 +239,9 @@ export function EntitiesListClient() {
                         rowKey={(row) => row.id}
                         searchFields={["name", "description"]}
                         searchPlaceholder={entitiesList.searchPlaceholder}
+                        selection={
+                            isImpersonating ? undefined : selection.table
+                        }
                     />
                 </div>
             </Container>

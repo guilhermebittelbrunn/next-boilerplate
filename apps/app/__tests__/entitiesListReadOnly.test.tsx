@@ -46,6 +46,17 @@ vi.mock(
     })
 );
 
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityBulkActions",
+    () => ({
+        useEntityBulkActions: () => ({
+            deleteEntitiesMutation: { isPending: false },
+            restoreEntitiesMutation: { isPending: false },
+            updateEntitiesStatusMutation: { isPending: false },
+        }),
+    })
+);
+
 /**
  * Stand-ins for the design-system primitives: `Table` runs the column renderers so the real
  * `Switch` and the real handlers are exercised, and `ActionsMenu` mirrors the contract of
@@ -111,14 +122,16 @@ vi.mock("@repo/design-system/components/ui", () => ({
     Table: <TRow,>({
         columns,
         dataSource,
+        selection,
     }: {
         columns: {
             dataIndex: string;
             render?: (value: unknown, row: TRow) => ReactNode;
         }[];
         dataSource: TRow[];
+        selection?: object;
     }) => (
-        <div data-testid="table">
+        <div data-selectable={Boolean(selection)} data-testid="table">
             {dataSource.map((row, rowIndex) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: stable fixture order
                 <div data-testid="table-row" key={rowIndex}>
@@ -218,6 +231,8 @@ describe("EntitiesListClient while acting as another user", () => {
         // Reading a record is still the point of the mode.
         expect(screen.getByTestId("edit-entity")).toBeTruthy();
         expect(screen.getByRole("alert").textContent).toContain("Alice");
+        expect(screen.getByTestId("table").dataset.selectable).toBe("false");
+        expect(screen.queryByRole("status")).toBeNull();
     });
 
     it("falls back to the truncated uid before the display name hydrates", () => {
@@ -249,6 +264,7 @@ describe("EntitiesListClient while acting as another user", () => {
         expect(screen.getByTestId("delete-entity")).toBeTruthy();
         expect(screen.getByTestId("edit-entity")).toBeTruthy();
         expect(screen.queryByRole("alert")).toBeNull();
+        expect(screen.getByTestId("table").dataset.selectable).toBe("true");
     });
 });
 

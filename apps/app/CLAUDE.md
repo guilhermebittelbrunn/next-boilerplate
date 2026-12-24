@@ -23,6 +23,7 @@ Regras de escopo para a aplicação do usuário (dashboard, cadastro, **admin** 
 ## Tabelas e listas
 
 - Busca em memória sobre `dataSource` + botão de atualizar: use o **`Table`** do design system com `searchFields`, `onRefresh` e `refreshLoading` em vez de duplicar toolbar + `useMemo` filter em cada página. Ele é HTML semântico (sem antd): `columns` com `title`/`dataIndex`/`render(value, record, index)`/`align`/`width`, `rowKey`, `loading` (esqueleto quando ainda não há linhas), `locale.emptyText` (estado vazio com ícone) e `pagination` (`false` ou `{ pageSize, showSizeChanger, hideOnSinglePage }`).
+- Seleção de linhas: passe `selection` (`selectedKeys`, `onChange`, `getRowName`) ao `Table` e monte a barra de ações em lote pela prop `footer` do `Container`. Referência: `useEntitySelection` e `EntitySelectionBar`.
 - Tabela dentro de um cartão (`SettingsSection`, `Card`): `variant="flush"`, que troca a superfície por um anel de 1 px.
 - Ações por linha: **`ActionsMenu`** (`onEdit`, `onDelete` com confirmação em `AlertDialog`, `items` extras). No jsdom o menu do Radix abre com `fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })`, não com `click`.
 - Status em célula: `Badge` tonal (`success`, `warning`, `destructive`, `secondary`) com texto; nome em `font-medium`, dado secundário em `text-muted-foreground`.
