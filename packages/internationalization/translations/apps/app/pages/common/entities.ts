@@ -1,6 +1,22 @@
 export const commonEntitiesPageTranslations = {
     "pt-br": {
         list: {
+            bulk: {
+                label: "Ações em lote",
+                selected: "{count} selecionadas",
+                selectedOne: "1 selecionada",
+                cleared: "Seleção limpa",
+                overLimit: "Máximo de {limit} por vez",
+                enable: "Ativar",
+                disable: "Desativar",
+                delete: "Excluir",
+                clear: "Limpar seleção",
+                confirmTitle: "Excluir {count} entidades?",
+                confirmTitleOne: "Excluir 1 entidade?",
+                confirmDescription:
+                    "Depois de excluir, você tem alguns segundos para desfazer.",
+                confirmCancel: "Cancelar",
+            },
             searchPlaceholder: "Buscar por nome ou descrição",
             enabledToggle: "Entidade ativa: {name}",
             usage: "{used} de {limit} entidades no seu plano",
@@ -76,6 +92,32 @@ export const commonEntitiesPageTranslations = {
             },
         },
         messages: {
+            bulk: {
+                deleted: {
+                    other: "{count} entidades excluídas.",
+                    one: "1 entidade excluída.",
+                    partial:
+                        "Entidades excluídas: {applied} de {total}. Não encontradas: {missing}.",
+                },
+                enabled: {
+                    other: "{count} entidades ativadas.",
+                    one: "1 entidade ativada.",
+                    partial:
+                        "Entidades ativadas: {applied} de {total}. Não encontradas: {missing}.",
+                },
+                disabled: {
+                    other: "{count} entidades desativadas.",
+                    one: "1 entidade desativada.",
+                    partial:
+                        "Entidades desativadas: {applied} de {total}. Não encontradas: {missing}.",
+                },
+                restored: {
+                    other: "{count} entidades restauradas.",
+                    one: "1 entidade restaurada.",
+                    partial:
+                        "Entidades restauradas: {applied} de {total}. Não voltaram: {missing}.",
+                },
+            },
             created: "Entidade criada com sucesso.",
             updated: "Entidade atualizada com sucesso.",
             deleted: "Entidade removida com sucesso.",
@@ -86,6 +128,22 @@ export const commonEntitiesPageTranslations = {
     },
     en: {
         list: {
+            bulk: {
+                label: "Bulk actions",
+                selected: "{count} selected",
+                selectedOne: "1 selected",
+                cleared: "Selection cleared",
+                overLimit: "Up to {limit} at a time",
+                enable: "Activate",
+                disable: "Deactivate",
+                delete: "Delete",
+                clear: "Clear selection",
+                confirmTitle: "Delete {count} entities?",
+                confirmTitleOne: "Delete 1 entity?",
+                confirmDescription:
+                    "After deleting, you have a few seconds to undo.",
+                confirmCancel: "Cancel",
+            },
             searchPlaceholder: "Search by name or description",
             enabledToggle: "Entity enabled: {name}",
             usage: "{used} of {limit} entities on your plan",
@@ -161,6 +219,32 @@ export const commonEntitiesPageTranslations = {
             },
         },
         messages: {
+            bulk: {
+                deleted: {
+                    other: "{count} entities deleted.",
+                    one: "1 entity deleted.",
+                    partial:
+                        "Entities deleted: {applied} of {total}. Not found: {missing}.",
+                },
+                enabled: {
+                    other: "{count} entities activated.",
+                    one: "1 entity activated.",
+                    partial:
+                        "Entities activated: {applied} of {total}. Not found: {missing}.",
+                },
+                disabled: {
+                    other: "{count} entities deactivated.",
+                    one: "1 entity deactivated.",
+                    partial:
+                        "Entities deactivated: {applied} of {total}. Not found: {missing}.",
+                },
+                restored: {
+                    other: "{count} entities restored.",
+                    one: "1 entity restored.",
+                    partial:
+                        "Entities restored: {applied} of {total}. Not restored: {missing}.",
+                },
+            },
             created: "Entity created successfully.",
             updated: "Entity updated successfully.",
             deleted: "Entity removed successfully.",
@@ -171,6 +255,22 @@ export const commonEntitiesPageTranslations = {
     },
     es: {
         list: {
+            bulk: {
+                label: "Acciones en lote",
+                selected: "{count} seleccionadas",
+                selectedOne: "1 seleccionada",
+                cleared: "Selección borrada",
+                overLimit: "Máximo {limit} por vez",
+                enable: "Activar",
+                disable: "Desactivar",
+                delete: "Eliminar",
+                clear: "Borrar selección",
+                confirmTitle: "¿Eliminar {count} entidades?",
+                confirmTitleOne: "¿Eliminar 1 entidad?",
+                confirmDescription:
+                    "Después de eliminar, tienes unos segundos para deshacer.",
+                confirmCancel: "Cancelar",
+            },
             searchPlaceholder: "Buscar por nombre o descripción",
             enabledToggle: "Entidad activa: {name}",
             usage: "{used} de {limit} entidades en tu plan",
@@ -246,6 +346,32 @@ export const commonEntitiesPageTranslations = {
             },
         },
         messages: {
+            bulk: {
+                deleted: {
+                    other: "{count} entidades eliminadas.",
+                    one: "1 entidad eliminada.",
+                    partial:
+                        "Entidades eliminadas: {applied} de {total}. No encontradas: {missing}.",
+                },
+                enabled: {
+                    other: "{count} entidades activadas.",
+                    one: "1 entidad activada.",
+                    partial:
+                        "Entidades activadas: {applied} de {total}. No encontradas: {missing}.",
+                },
+                disabled: {
+                    other: "{count} entidades desactivadas.",
+                    one: "1 entidad desactivada.",
+                    partial:
+                        "Entidades desactivadas: {applied} de {total}. No encontradas: {missing}.",
+                },
+                restored: {
+                    other: "{count} entidades restauradas.",
+                    one: "1 entidad restaurada.",
+                    partial:
+                        "Entidades restauradas: {applied} de {total}. No restauradas: {missing}.",
+                },
+            },
             created: "Entidad creada correctamente.",
             updated: "Entidad actualizada correctamente.",
             deleted: "Entidad eliminada correctamente.",

@@ -15,6 +15,8 @@ export const tableTranslations = {
         pageStatus: "Página {page} de {total}",
         previousPage: "Página anterior",
         nextPage: "Próxima página",
+        selectAll: "Selecionar todas as linhas visíveis",
+        selectRow: "Selecionar {name}",
     },
     en: {
         searchPlaceholder: "Search…",
@@ -32,6 +34,8 @@ export const tableTranslations = {
         pageStatus: "Page {page} of {total}",
         previousPage: "Previous page",
         nextPage: "Next page",
+        selectAll: "Select all visible rows",
+        selectRow: "Select {name}",
     },
     es: {
         searchPlaceholder: "Buscar…",
@@ -49,5 +53,7 @@ export const tableTranslations = {
         pageStatus: "Página {page} de {total}",
         previousPage: "Página anterior",
         nextPage: "Página siguiente",
+        selectAll: "Seleccionar todas las filas visibles",
+        selectRow: "Seleccionar {name}",
     },
 };

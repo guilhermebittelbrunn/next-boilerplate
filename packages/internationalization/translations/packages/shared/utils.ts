@@ -128,6 +128,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível salvar seu progresso. Tente de novo.",
             USERS_NOTHING_TO_UPDATE: "Nenhum dado para atualizar.",
             VALIDATION_FAILED: "Dados inválidos.",
+            BULK_LIMIT_EXCEEDED:
+                "Registros demais para uma ação só. Selecione menos e tente de novo.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "Este e-mail já está em uso.",
             USERS_AUTH_WEAK_PASSWORD: "Senha muito fraca.",
             AUTH_PASSWORD_TOO_SHORT:
@@ -368,6 +370,8 @@ export const sharedUtilsTranslations = {
                 "Your progress could not be saved. Try again.",
             USERS_NOTHING_TO_UPDATE: "Nothing to update.",
             VALIDATION_FAILED: "Invalid data.",
+            BULK_LIMIT_EXCEEDED:
+                "Too many records for a single action. Select fewer and try again.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "This email is already in use.",
             USERS_AUTH_WEAK_PASSWORD: "Password is too weak.",
             AUTH_PASSWORD_TOO_SHORT:
@@ -610,6 +614,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo guardar tu progreso. Inténtalo de nuevo.",
             USERS_NOTHING_TO_UPDATE: "No hay datos para actualizar.",
             VALIDATION_FAILED: "Datos no válidos.",
+            BULK_LIMIT_EXCEEDED:
+                "Demasiados registros para una sola acción. Selecciona menos e inténtalo de nuevo.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "Este correo ya está en uso.",
             USERS_AUTH_WEAK_PASSWORD: "La contraseña es demasiado débil.",
             AUTH_PASSWORD_TOO_SHORT:
