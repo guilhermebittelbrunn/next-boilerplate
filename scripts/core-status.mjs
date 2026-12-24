@@ -142,23 +142,26 @@ const describeBlocks = (blocks, owned, { whenEmpty, whenOwned }) => {
 const bulletList = (files) =>
     files.map((file) => `- ${file}`).join("\n") || "Nenhum.";
 
-const findStart = ({ headVersion, baseVersion, isCoreVersion }) =>
-    [headVersion, baseVersion]
-        .filter((version) => isCoreVersion(version))
-        .sort(compareVersions)
-        .at(-1);
+// The product may have put its own number in the version field, and it can match
+// a core one. It only counts when that version's changelog came along.
+const cameFromCore = (version, sections, ownSections) => {
+    const own = ownSections.get(version)?.deliveries ?? [];
+    return own.some((block) =>
+        sections.get(version)?.deliveries.includes(block)
+    );
+};
 
 const findWarnings = ({ start, headVersion, baseVersion, base }) => {
     const shortBase = base.slice(0, SHORT_SHA);
     if (!start) {
         return [
-            `O \`version\` ${headVersion} não é uma versão do core: este fork nasceu antes da 1.0.0. A comparação parte do ponto em comum, ${shortBase}, e a lista da 1.0.0 pode citar o que o fork já tem. Antes do merge, leia "Fork anterior à 1.0.0" em docs/FORKING.md.`,
+            `Este fork nasceu antes da 1.0.0: o \`version\` dele diz ${headVersion}, e nem o histórico nem o \`CHANGELOG.md\` mostram uma versão do core. A comparação parte do ponto em comum, ${shortBase}, e a lista da 1.0.0 pode citar o que o fork já tem. Antes do merge, leia "Fork anterior à 1.0.0" em docs/FORKING.md.`,
         ];
     }
     const warnings = [];
     if (headVersion !== start) {
         warnings.push(
-            `O \`version\` do package.json diz ${headVersion}, mas o fork contém o core ${start}. Volte o campo para ${start}: é por ele que o fork sabe de onde partiu.`
+            `O \`version\` do package.json diz ${headVersion}, mas o histórico e o \`CHANGELOG.md\` deste fork mostram o core ${start}. Volte o campo para ${start}: é por ele que o fork sabe de onde partiu.`
         );
     }
     if (baseVersion !== start) {
@@ -247,16 +250,18 @@ const report = (published) => {
 
     const base = mergeBase(target);
     const sections = parseChangelog(fileAt(target, "CHANGELOG.md"));
+    const ownChangelog = fileAt("HEAD", "CHANGELOG.md");
     const known = [...new Set([...published, ...sections.keys()])].sort(
         compareVersions
     );
     const headVersion = versionAt("HEAD");
     const baseVersion = versionAt(base);
-    const start = findStart({
-        headVersion,
-        baseVersion,
-        isCoreVersion: (version) => known.includes(version),
-    });
+    const start = known.findLast(
+        (version) =>
+            version === baseVersion ||
+            (version === headVersion &&
+                cameFromCore(version, sections, parseChangelog(ownChangelog)))
+    );
     const warnings = findWarnings({ start, headVersion, baseVersion, base });
     if (start === latest) {
         upToDate(latest, warnings);
@@ -268,9 +273,7 @@ const report = (published) => {
             compareVersions(version, latest) <= 0 &&
             (!start || compareVersions(version, start) > 0)
     );
-    const owned = new Set(
-        toBlocks(fileAt("HEAD", "CHANGELOG.md").split(LINE_BREAK))
-    );
+    const owned = new Set(toBlocks(ownChangelog.split(LINE_BREAK)));
     const perVersion = (field, labels) =>
         versions.map(
             (version) =>
@@ -282,7 +285,7 @@ const report = (published) => {
     const output = [
         "# Atualização do core",
         [
-            `- Versão deste fork: ${start ?? `anterior à 1.0.0 (${headVersion})`}`,
+            `- Versão deste fork: ${start ?? `anterior à 1.0.0 (${baseVersion})`}`,
             `- Última versão do core: ${latest}`,
             `- Versões novas: ${versions.length} (${versions.join(", ")})`,
         ].join("\n"),
@@ -338,6 +341,7 @@ git(
     "--quiet",
     "--prune",
     "--no-tags",
+    "--no-prune-tags",
     "--no-write-fetch-head",
     REMOTE,
     "+refs/tags/v*:refs/core/v*"
