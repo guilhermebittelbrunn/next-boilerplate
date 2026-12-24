@@ -403,6 +403,9 @@ export const launchLocalesLine = ({ product, market }) =>
         )
         .join(", ");
 
+export const launchLocalesVariable = ({ market }) =>
+    `NEXT_PUBLIC_LAUNCH_LOCALES=${market.launchLocales.join(",")}`;
+
 const modelsLine = (models) =>
     models.map((model) => MONETIZATION_MODELS[model] ?? model).join(", ");
 
@@ -436,7 +439,7 @@ const buildMarketSection = ({ product, market, monetization, validation }) => {
 | | |
 |---|---|
 | Países | ${countries} |
-| Idiomas de lançamento | ${launchLocalesLine({ product, market })} |
+| Idiomas de lançamento | ${launchLocalesLine({ product, market })} (\`${launchLocalesVariable({ market })}\`) |
 | Modelos de cobrança | ${modelsLine(monetization.models) || "_a definir_"} |
 
 ### Planos
@@ -459,7 +462,8 @@ ${verdict}
 ${legacyPricing}`;
 };
 
-const buildLayoutSection = ({ appLayout, product, ...kickoff }) => {
+const buildLayoutSection = (kickoff) => {
+    const { appLayout, product, market } = kickoff;
     const layout = layoutOf(appLayout.value);
     const recommendation = recommendAppLayout(kickoff);
     const validation = appLayout.confirmed
@@ -476,7 +480,7 @@ const buildLayoutSection = ({ appLayout, product, ...kickoff }) => {
 | Cobrança no produto | ${BILLING_MODES[product.mode] ?? product.mode} (\`NEXT_PUBLIC_PRODUCT_MODE=${product.mode}\`) |
 | Endereços previstos | ${layout.addresses} |
 | Deploys | ${layout.deploys} |
-| Variáveis | ${layout.variables} · \`NEXT_PUBLIC_PRODUCT_MODE=${product.mode}\` nos três |
+| Variáveis | ${layout.variables} · \`NEXT_PUBLIC_PRODUCT_MODE=${product.mode}\`, \`NEXT_PUBLIC_DEFAULT_LOCALE=${product.defaultLocale}\` e \`${launchLocalesVariable({ market })}\` nos três |
 
 Troque \`example.com\` pelo domínio do produto. Passo a passo: ${layout.guide}.
 `;
@@ -747,16 +751,45 @@ const DESIGN_SYSTEM_COMPONENTS =
     "pagination, popover, progress, radio-group, scroll-area, select, separator, sheet, sidebar, " +
     "skeleton, slider, sonner (toast), spinner, switch, table, tabs, textarea, toggle, tooltip";
 
-const SPLIT_SHELL_PROMPT = `- Painel (app e admin): barra lateral recolhível à esquerda; cabeçalho com breadcrumb, seletor de
-  painel, idioma (pt-br, en, es), alternância de tema e menu do avatar. O conteúdo começa com o
+const splitShellPrompt = (
+    language
+) => `- Painel (app e admin): barra lateral recolhível à esquerda; cabeçalho com breadcrumb, seletor de
+  painel, ${language.user}alternância de tema e menu do avatar. O conteúdo começa com o
   breadcrumb e o título da página.`;
 
-const SINGLE_SHELL_PROMPT = `- Área do usuário: cabeçalho de site no lugar da barra lateral, com a marca à esquerda, até
+const singleShellPrompt = (
+    language
+) => `- Área do usuário: cabeçalho de site no lugar da barra lateral, com a marca à esquerda, até
   ${SINGLE_LAYOUT_MAX_USER_MODULES + 1} links (o Início incluído; os demais num menu "Mais"), Configurações como menu e, à direita,
-  notificações, idioma (pt-br, en, es), link para o site e menu do avatar. O conteúdo começa com o
+  notificações, ${language.user}link para o site e menu do avatar. O conteúdo começa com o
   breadcrumb e o título da página.
 - Admin (/admin): barra lateral recolhível à esquerda; cabeçalho com breadcrumb, seletor de painel,
-  idioma, alternância de tema e menu do avatar.`;
+  ${language.admin}alternância de tema e menu do avatar.`;
+
+// With a single launch language the product shows no language switcher.
+const shellLanguage = ({ market }) =>
+    market.launchLocales.length > 1
+        ? {
+              user: `idioma (${market.launchLocales.join(", ")}), `,
+              admin: "idioma, ",
+          }
+        : { user: "", admin: "" };
+
+const languageBrief = (kickoff) => {
+    const { launchLocales } = kickoff.market;
+    const switcher =
+        launchLocales.length > 1
+            ? "o seletor de idioma oferece só estes"
+            : "o seletor de idioma não aparece";
+    const wider = ["en", "es"].filter((locale) =>
+        launchLocales.includes(locale)
+    );
+    const names = { en: "inglês", es: "espanhol" };
+    const slack = wider.length
+        ? `\n  Deixe folga de 30% na largura para ${wider.map((locale) => names[locale]).join(" e ")}.`
+        : "";
+    return `- Idiomas de lançamento: ${launchLocalesLine(kickoff)} (${switcher}).${slack}`;
+};
 
 export const buildDesignPrompt = (kickoff) => {
     const { product, brand, screens, entities, appLayout } = kickoff;
@@ -810,7 +843,7 @@ Você vai desenhar as telas do MVP de "${text(product.name, "produto sem nome")}
   --accent, --accent-foreground, --destructive, --success, --warning, --border, --input, --ring,
   --radius, --sidebar, --sidebar-foreground, --sidebar-primary, --sidebar-primary-foreground,
   --sidebar-accent, --sidebar-accent-foreground, --sidebar-border, --sidebar-ring e --chart-1 a --chart-5.
-${appLayout.value === "single" ? SINGLE_SHELL_PROMPT : SPLIT_SHELL_PROMPT}
+${(appLayout.value === "single" ? singleShellPrompt : splitShellPrompt)(shellLanguage(kickoff))}
 - Formulários: centralizados na área de conteúdo, largura máxima de 56rem, rótulo acima do campo,
   asterisco nos obrigatórios, erro abaixo do campo, barra de ações fixa no rodapé com "Voltar" e
   "Salvar". O cartão do formulário tem a altura do conteúdo.
@@ -818,8 +851,7 @@ ${appLayout.value === "single" ? SINGLE_SHELL_PROMPT : SPLIT_SHELL_PROMPT}
   com ilustração leve e um botão de criar.
 - Celular primeiro: cada tela em 390 px e em 1440 px. Alvos de toque com pelo menos 24 px.
 - Acessibilidade WCAG 2.2 AA: contraste de 4,5:1 no texto, foco visível, nada que dependa só de cor.
-- Idiomas de lançamento: ${launchLocalesLine(kickoff)} (o seletor do cabeçalho continua com pt-br, en e es).
-  Deixe folga de 30% na largura para inglês e espanhol.
+${languageBrief(kickoff)}
 
 ## Contrato de design do repositório (docs/DESIGN.md, obrigatório)
 - Um acento só: a cor principal é o --primary; neutros de croma baixo na mesma matiz. Sem violeta,

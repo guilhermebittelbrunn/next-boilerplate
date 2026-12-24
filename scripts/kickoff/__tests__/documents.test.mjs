@@ -379,3 +379,25 @@ describe("caretToRestore", () => {
         assert.equal(caretToRestore(null, true), null);
     });
 });
+
+describe("launch languages in the documents", () => {
+    it("shows the value of the variable in PRODUCT.md", () => {
+        const doc = buildProductDoc(marketKickoff());
+        assert.ok(doc.includes("NEXT_PUBLIC_LAUNCH_LOCALES=pt-br,en"));
+        assert.ok(doc.includes("NEXT_PUBLIC_DEFAULT_LOCALE=pt-br"));
+    });
+
+    it("briefs the design for the languages offered", () => {
+        const two = buildDesignPrompt(marketKickoff());
+        assert.ok(two.includes("idioma (pt-br, en), alternância"));
+        assert.ok(two.includes("o seletor de idioma oferece só estes"));
+        assert.ok(two.includes("folga de 30% na largura para inglês."));
+
+        const kickoff = marketKickoff();
+        kickoff.market.launchLocales = ["pt-br"];
+        const one = buildDesignPrompt(kickoff);
+        assert.ok(one.includes("painel, alternância de tema"));
+        assert.ok(one.includes("o seletor de idioma não aparece"));
+        assert.ok(!one.includes("folga de 30%"));
+    });
+});
