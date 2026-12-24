@@ -9,7 +9,7 @@ area: [packages/security, apps/api, apps/web, apps/app]
 mode: ambos
 depends_on: []
 contends_on: [packages/security/middleware.ts, apps/web/proxy.ts, apps/web/env.ts, apps/app/proxy.ts]
-feature: -
+feature: "-"
 updated: 2026-12-24
 ---
 
