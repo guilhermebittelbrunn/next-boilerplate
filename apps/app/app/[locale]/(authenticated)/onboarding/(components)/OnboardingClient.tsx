@@ -3,11 +3,7 @@
 import { Card } from "@repo/design-system/components/ui/card";
 import { Progress } from "@repo/design-system/components/ui/progress";
 import { getDictionary } from "@repo/internationalization/client";
-import {
-    ONBOARDING_STEPS,
-    type OnboardingStateDTO,
-    type OnboardingStepId,
-} from "@repo/sdk/src/types";
+import type { OnboardingStateDTO, OnboardingStepId } from "@repo/sdk/src/types";
 import { setCookie } from "@repo/shared/utils";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -17,7 +13,7 @@ import { FormSkeleton } from "@/shared/components/ui/FormSkeleton";
 import { PreferenceControls } from "@/shared/components/ui/PreferenceControls";
 import { useMyAccount } from "@/shared/hooks/useMyAccount";
 import {
-    onboardingStepIndex,
+    offeredOnboardingSteps,
     withDestinationLocale,
 } from "@/shared/lib/onboarding";
 import { PREFERENCE_COOKIE_TTL_SECONDS } from "@/shared/lib/themePreference";
@@ -57,8 +53,12 @@ export function OnboardingClient({
     const inFlightRef = useRef(false);
     const stepTitleRef = useRef<HTMLHeadingElement>(null);
 
-    const stepIndex = onboardingStepIndex(step);
-    const totalSteps = ONBOARDING_STEPS.length;
+    const steps = offeredOnboardingSteps();
+    const stepIndex = Math.max(
+        0,
+        steps.findIndex(({ id }) => id === step)
+    );
+    const totalSteps = steps.length;
     const isLastStep = stepIndex === totalSteps - 1;
     const confirmLabel = isLastStep
         ? onboardingCopy.actions.finish

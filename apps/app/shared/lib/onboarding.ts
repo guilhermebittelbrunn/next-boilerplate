@@ -1,5 +1,5 @@
 import { postAuthRedirectTarget } from "@repo/auth/redirect";
-import { locales } from "@repo/internationalization/utils";
+import { hasLanguageChoice, locales } from "@repo/internationalization/utils";
 import {
     ONBOARDING_STEPS,
     type OnboardingStateDTO,
@@ -12,6 +12,13 @@ export const APP_PATH_HEADER = "x-app-path";
 
 const ONBOARDING_APP_PATH = "/onboarding";
 const QUERY_OR_HASH = /[?#]/;
+
+// The preferences step only asks for the language, so it has nothing to ask with one.
+export function offeredOnboardingSteps() {
+    return ONBOARDING_STEPS.filter(
+        ({ id }) => id !== "preferences" || hasLanguageChoice()
+    );
+}
 
 export function onboardingStepIndex(step: unknown): number {
     const index = ONBOARDING_STEPS.findIndex(({ id }) => id === step);

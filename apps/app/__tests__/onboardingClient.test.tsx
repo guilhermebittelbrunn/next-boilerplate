@@ -395,3 +395,34 @@ describe("OnboardingClient", () => {
         expect(refreshMock).not.toHaveBeenCalled();
     });
 });
+
+describe("onboarding com um idioma publicado", () => {
+    afterEach(() => {
+        cleanup();
+        vi.unstubAllEnvs();
+    });
+
+    it("mostra um passo só, já com o botão de concluir", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        accountMock.mockReturnValue({
+            data: { displayName: "" },
+            isLoading: false,
+            isError: false,
+            isFetching: false,
+            refetch: vi.fn(),
+        });
+
+        renderClient("profile");
+
+        expect(
+            screen.getByText(
+                onboardingCopy.progress
+                    .replace("{current}", "1")
+                    .replace("{total}", "1")
+            )
+        ).toBeTruthy();
+        expect(
+            screen.getByRole("button", { name: onboardingCopy.actions.finish })
+        ).toBeTruthy();
+    });
+});
