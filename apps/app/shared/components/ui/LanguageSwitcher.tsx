@@ -13,7 +13,6 @@ import { type Locale, locales } from "@repo/internationalization/utils";
 import { setCookie } from "@repo/shared/utils";
 import { Check, Languages } from "lucide-react";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { useRef } from "react";
 import { navigateInLocale } from "@/shared/lib/localeNavigation";
 
 const languages: { label: string; value: Locale }[] = [
@@ -46,8 +45,6 @@ export const LanguageSwitcher = ({
     const currentLocale = (params.locale as string) || "pt-br";
     const availableLocales = locales;
 
-    const requestedLocaleRef = useRef<Locale | null>(null);
-
     const switchLanguage = (newLocale: Locale) => {
         // Get the current path without the locale
         const pathWithoutLocale =
@@ -57,14 +54,7 @@ export const LanguageSwitcher = ({
         setCookie("x-locale", newLocale, LOCALE_COOKIE_TTL_SECONDS);
         const newPath = `/${newLocale}${pathWithoutLocale}`;
 
-        requestedLocaleRef.current = newLocale;
-
-        navigateInLocale(newLocale, newPath, () => {
-            // Only the last click navigates when a slower download finishes after it.
-            if (requestedLocaleRef.current === newLocale) {
-                router.push(newPath);
-            }
-        });
+        navigateInLocale(newLocale, newPath, () => router.push(newPath));
     };
 
     const currentLanguage =
