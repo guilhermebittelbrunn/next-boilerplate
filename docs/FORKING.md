@@ -145,7 +145,7 @@ campo: cada merge do core atualiza o número sozinho. Se o produto precisa de ve
    Se o fork ainda não tem o comando, rode a cópia do core a partir da raiz do fork:
 
    ```bash
-   git fetch --no-tags upstream
+   git fetch --no-tags --no-prune-tags upstream
    git show upstream/main:scripts/core-status.mjs > /tmp/core-status.mjs
    node /tmp/core-status.mjs
    ```
