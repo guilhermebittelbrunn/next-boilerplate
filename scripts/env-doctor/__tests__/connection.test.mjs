@@ -125,6 +125,27 @@ describe("runConnections", () => {
         );
     });
 
+    it("does not repeat the service account it was refused with", async () => {
+        provider({
+            "oauth2.googleapis.com": () =>
+                answer(STATUS.BAD_REQUEST, {
+                    error_description: `unknown ${account.FIREBASE_ADMIN_CLIENT_EMAIL}`,
+                }),
+        });
+
+        const outcome = JSON.stringify(await run(account));
+
+        assert.equal(
+            outcome.includes(account.FIREBASE_ADMIN_CLIENT_EMAIL),
+            false
+        );
+        assert.equal(outcome.includes("PRIVATE KEY"), false);
+        assert.equal(
+            outcome.includes(account.FIREBASE_ADMIN_PROJECT_ID),
+            false
+        );
+    });
+
     it("turns each status into a fixed sentence", async () => {
         const cases = [
             ["Stripe", STATUS.OK, {}, "ok: chave de teste aceita"],

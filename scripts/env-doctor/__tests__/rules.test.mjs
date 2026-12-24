@@ -8,6 +8,11 @@ import { APPS, exampleEnvs, exampleFile } from "./examples.mjs";
 
 const DECLARATION = /^[A-Z][A-Z0-9_]*(?==)/gm;
 
+const NOT_IN_EXAMPLES = new Set(["NEXT_PUBLIC_DEFAULT_LOCALE"]);
+
+const declaredInExample = (app) =>
+    new Set(readFileSync(exampleFile(app), "utf8").match(DECLARATION) ?? []);
+
 const known = new Set(
     APPS.flatMap((app) => [
         ...(readFileSync(exampleFile(app), "utf8").match(DECLARATION) ?? []),
@@ -36,6 +41,25 @@ describe("the variable table", () => {
 });
 
 describe("the example files", () => {
+    it("declare every variable in each app that reads it", () => {
+        const declared = Object.fromEntries(
+            APPS.map((app) => [app, declaredInExample(app)])
+        );
+        const absent = Object.entries(VARIABLES)
+            .filter(([name]) => !NOT_IN_EXAMPLES.has(name))
+            .flatMap(([name, rule]) =>
+                rule.apps
+                    .filter((app) => !declared[app].has(name))
+                    .map((app) => `${name} (${app})`)
+            );
+
+        assert.deepEqual(
+            absent,
+            [],
+            `add to the .env.example of the app: ${absent.join(", ")}`
+        );
+    });
+
     const errors = (options) =>
         diagnose(exampleEnvs(), options).filter(
             (issue) => issue.level === "erro"

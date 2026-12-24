@@ -102,6 +102,42 @@ describe("diagnose", () => {
         }
     });
 
+    it("refuses the brand and locale values the apps would ignore", () => {
+        const inEveryApp = (values) => ({
+            api: values,
+            app: values,
+            web: values,
+        });
+        const refused = run(
+            inEveryApp({
+                NEXT_PUBLIC_APP_LOGO_URL: "/logo.png",
+                NEXT_PUBLIC_APP_SUPPORT_EMAIL: "contato",
+                NEXT_PUBLIC_DEFAULT_LOCALE: "fr",
+            })
+        );
+        const accepted = run(
+            inEveryApp({
+                NEXT_PUBLIC_APP_LOGO_URL: "https://example.com/logo.png",
+                NEXT_PUBLIC_APP_SUPPORT_EMAIL: "doctor@example.com",
+                NEXT_PUBLIC_DEFAULT_LOCALE: "en",
+            })
+        );
+        const expected = [
+            ["NEXT_PUBLIC_APP_LOGO_URL", "URL https"],
+            ["NEXT_PUBLIC_APP_SUPPORT_EMAIL", "endereço de e-mail"],
+            ["NEXT_PUBLIC_DEFAULT_LOCALE", "pt-br, en, es"],
+        ];
+
+        for (const app of ["api", "app", "web"]) {
+            for (const [name, text] of expected) {
+                const issue = only(refused, app, name);
+                assert.equal(issue.level, "erro");
+                assert.equal(issue.text.includes(text), true, name);
+                assert.deepEqual(find(accepted, app, name), []);
+            }
+        }
+    });
+
     it("treats half a service account as an error even with emulators", () => {
         const issues = run({ app: { FIREBASE_ADMIN_PROJECT_ID: "fake" } });
 

@@ -14,12 +14,22 @@ const dir = mkdtempSync(path.join(tmpdir(), "env-doctor-cli-"));
 
 after(() => rmSync(dir, { recursive: true, force: true }));
 
+// Replaces `fetch` in the child process, so no test reaches a provider.
+const FAKE_PROVIDER = `data:text/javascript,${encodeURIComponent(`
+    globalThis.fetch = async () => {
+        process.stderr.write("fetched");
+        return new Response("{}", { status: Number(process.env.FAKE_STATUS) });
+    };
+`)}`;
+
 const run = (args, env = {}) =>
     spawnSync(
         process.execPath,
         [
             "--experimental-strip-types",
             "--disable-warning=ExperimentalWarning",
+            "--import",
+            FAKE_PROVIDER,
             CLI,
             ...args,
         ],
@@ -73,6 +83,34 @@ describe("env:doctor", () => {
         );
     });
 
+    it("calls a provider only with --connection", () => {
+        const stripe = [
+            'STRIPE_SECRET_KEY="sk_test_fake"',
+            'STRIPE_WEBHOOK_SECRET="whsec_fake"',
+        ];
+        const options = files({ api: stripe });
+
+        const offline = run(options, { FAKE_STATUS: "401" });
+        const refused = run([...options, "--connection"], {
+            FAKE_STATUS: "401",
+        });
+        const limited = run([...options, "--connection"], {
+            FAKE_STATUS: "403",
+        });
+
+        assert.equal(offline.status, 0);
+        assert.equal(offline.stderr, "");
+        assert.equal(refused.status, 1);
+        assert.equal(refused.stderr, "fetched");
+        assert.equal(refused.stdout.includes("1 erro, 3 avisos."), true);
+        assert.equal(limited.status, 0);
+        assert.equal(limited.stdout.includes("0 erros, 4 avisos."), true);
+    });
+
+    it("accepts the leading -- that pnpm forwards", () => {
+        assert.equal(run(["--", ...files()]).status, 0);
+    });
+
     it("exits 2 on an unknown option or a missing file, without a stack", () => {
         for (const args of [["--nope"], ["--api=/does/not/exist"], ["stray"]]) {
             const { status, stdout, stderr } = run(args);
@@ -90,6 +128,12 @@ describe("env:doctor", () => {
         assert.equal(stdout.includes("definidas no terminal"), true);
         assert.equal(stdout.includes(": STRIPE_SECRET_KEY."), true);
         assert.equal(stdout.includes("fake-marker"), false);
+    });
+
+    it("leaves the terminal out when the three files are given", () => {
+        const { stdout } = run(files(), { STRIPE_SECRET_KEY: "fake-marker" });
+
+        assert.equal(stdout.includes("definidas no terminal"), false);
     });
 
     it("never prints a value", () => {

@@ -4,6 +4,7 @@ import { readFeatures } from "../features.mjs";
 import { exampleEnvs } from "./examples.mjs";
 
 const FEATURE_COUNT = 20;
+const SECOND_FACTOR_KEY_BYTES = 32;
 
 const read = (envs, label) =>
     readFeatures(envs).find((feature) => feature.label === label);
@@ -38,6 +39,86 @@ describe("readFeatures", () => {
             billing({ ...stripe, NEXT_PUBLIC_PRODUCT_MODE: "simple" }).state,
             "incompleto"
         );
+    });
+
+    it("turns each remaining feature on once its pieces are there", () => {
+        const email = {
+            RESEND_TOKEN: "re_fake",
+            RESEND_FROM: "doctor@example.com",
+            NEXT_PUBLIC_APP_URL: "https://example.com",
+        };
+        const everywhere = (values) => ({
+            api: values,
+            app: values,
+            web: values,
+        });
+        const members = { NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED: "true" };
+        const analytics = { NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-FAKE" };
+        const cases = [
+            [
+                "Verificação em duas etapas",
+                {
+                    api: {
+                        AUTH_SECOND_FACTOR_KEY: Buffer.alloc(
+                            SECOND_FACTOR_KEY_BYTES
+                        ).toString("base64"),
+                    },
+                },
+                { api: { AUTH_SECOND_FACTOR_KEY: "fake" } },
+            ],
+            [
+                "Login por link de e-mail",
+                { api: { ...email, EMAIL_LINK_SIGN_IN_ENABLED: "true" } },
+                { api: { EMAIL_LINK_SIGN_IN_ENABLED: "true" } },
+            ],
+            [
+                "Membros e convites",
+                { api: { ...email, ...members }, app: members },
+                { api: members, app: members },
+            ],
+            [
+                "E-mail de retorno a inativos",
+                {
+                    api: {
+                        ...email,
+                        NEXT_PUBLIC_WEB_URL: "https://example.com",
+                        CRON_SECRET: "fake",
+                        REENGAGEMENT_EMAILS_ENABLED: "true",
+                    },
+                },
+                { api: { ...email, REENGAGEMENT_EMAILS_ENABLED: "true" } },
+            ],
+            [
+                "Domínio único",
+                {
+                    web: {
+                        NEXT_PUBLIC_APP_LAYOUT: "single",
+                        APP_ZONE_URL: "https://app.example.com",
+                    },
+                },
+                { web: { NEXT_PUBLIC_APP_LAYOUT: "single" } },
+            ],
+            [
+                "Google Analytics",
+                { app: analytics, web: analytics },
+                { web: analytics },
+            ],
+            [
+                "Limite de requisições (Arcjet)",
+                everywhere({ ARCJET_KEY: "ajkey_fake" }),
+                { api: { ARCJET_KEY: "ajkey_fake" } },
+            ],
+            [
+                "Relato de erros (Sentry)",
+                everywhere({ SENTRY_DSN: "https://fake@example.com/1" }),
+                { api: { SENTRY_DSN: "https://fake@example.com/1" } },
+            ],
+        ];
+
+        for (const [label, complete, partial] of cases) {
+            assert.equal(read(complete, label).state, "ligado", label);
+            assert.equal(read(partial, label).state, "incompleto", label);
+        }
     });
 
     it("accepts only the exact value in the billing switches", () => {
