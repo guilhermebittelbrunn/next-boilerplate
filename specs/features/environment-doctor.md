@@ -1,16 +1,16 @@
 ---
 id: environment-doctor
 title: Diagnóstico do ambiente por comando
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: dx
 area: [scripts, docs]
 mode: ambos
 depends_on: []
-contends_on: [package.json, packages/auth/keys.ts]
-feature: "-"
-updated: 2026-12-23
+contends_on: [package.json, pnpm-workspace.yaml, pnpm-lock.yaml, turbo.json]
+feature: environment-doctor
+updated: 2026-12-24
 ---
 
 # Diagnóstico do ambiente por comando
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** um comando confere variáveis e conexões do fork e diz o que falta, com o passo para corrigir.
 > - **Por quê:** configurar três apps e quatro serviços à mão é onde todo fork novo perde tempo.
-> - **Status:** `proposed` · valor alto · esforço M · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço M · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
