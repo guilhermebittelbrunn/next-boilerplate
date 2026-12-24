@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: subscription
 depends_on: []
 contends_on: [packages/sdk/src/types/notification/notification.ts, apps/app/shared/lib/notifications.ts, "apps/api/(shared)/lib/credits.ts", apps/api/env.ts]
-feature: -
+feature: "-"
 updated: 2026-12-24
 ---
 
