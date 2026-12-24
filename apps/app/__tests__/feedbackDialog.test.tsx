@@ -1,12 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-    cleanup,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-} from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { createMock, panelMock } = vi.hoisted(() => ({
     createMock: vi.fn(),
@@ -67,8 +61,6 @@ vi.stubGlobal(
         disconnect = vi.fn();
     }
 );
-
-afterEach(cleanup);
 
 describe("FeedbackDialog", () => {
     it("shows the page it sends, and clears the draft once accepted", async () => {

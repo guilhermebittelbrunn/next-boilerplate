@@ -1,8 +1,8 @@
 import { globalTranslations } from "@repo/internationalization/translations/global";
 import { FeedbackStatus } from "@repo/sdk/src/types";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type Column = {
     dataIndex: string;
@@ -77,8 +77,6 @@ beforeEach(() => {
         refetch: vi.fn(),
     });
 });
-
-afterEach(cleanup);
 
 describe("FeedbackListClient", () => {
     it("starts on every status and marks an unavailable account", () => {
