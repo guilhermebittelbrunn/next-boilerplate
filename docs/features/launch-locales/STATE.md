@@ -5,7 +5,7 @@ task: -
 spec: launch-locales
 branch: feat/launch-locales
 epic: -
-updated: 2026-12-24 16:48
+updated: 2026-12-24 16:54
 ---
 
 # Pipeline — Escolher os idiomas que o produto publica
@@ -14,7 +14,7 @@ updated: 2026-12-24 16:48
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-24 16:32 | analyze/plan.md | `NEXT_PUBLIC_LAUNCH_LOCALES` separa idioma publicado de suportado; proxies redirecionam com 307 e mantêm os parâmetros; seletor, preferências, onboarding, sitemap, `hreflang` e e-mails seguem a lista; valor inválido falha no `next.config.ts` dos três apps |
 | develop | done    | 2026-12-24 16:48 | develop/handoff.md | Blueprint implementado; `turbo run test` 14/14 com as duas variáveis definidas; build falha com lista inválida nos três apps; smoke da landing com `pt-br` |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2026-12-24 16:54 | review/review.md | Sem bloqueante; quatro correções de documentação; 12 itens para medir no `/test`; gates estáticos verdes |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
