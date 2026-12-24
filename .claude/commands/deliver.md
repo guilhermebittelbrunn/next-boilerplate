@@ -65,8 +65,8 @@ Regra em [`.claude/rules/writing-skills.md`](../rules/writing-skills.md).
 ## Passo 2 — Infra e hardening (parte 2)
 
 1. Rode as verificações de terminal de [`02-infra-hardening.md`](../../docs/delivery/02-infra-hardening.md)
-   (`gitleaks --redact`, `gh api` de leitura, o `curl` de bot do 2.12). O que a conferência do Passo 0 já
-   mediu não se repete. Nunca rode `gitleaks` sem `--redact`.
+   (`gitleaks --redact`, `gh api` de leitura e os `curl` que o roteiro mantém, como o do 2.3 e o do 2.12). O
+   que a conferência do Passo 0 já mediu não se repete. Nunca rode `gitleaks` sem `--redact`.
 2. Gere o prompt do Cowork já preenchido: copie o bloco de
    [`cowork-infra-prompt.md`](../../docs/delivery/cowork-infra-prompt.md) para
    `docs/delivery/reports/<data>/cowork-prompt.md`, trocando os `{{...}}` pelos identificadores públicos do
