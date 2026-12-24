@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: subscription
 depends_on: []
 contends_on: ["apps/api/(shared)/lib/billing-sync.ts", "apps/api/(shared)/lib/billing-summary.ts", "apps/api/(shared)/lib/account-erasure.ts"]
-feature: -
+feature: "-"
 updated: 2026-12-23
 ---
 
