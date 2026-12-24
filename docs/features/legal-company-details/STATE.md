@@ -5,7 +5,7 @@ task: -
 spec: legal-company-details
 branch: feat/legal-company-details
 epic: -
-updated: 2026-12-24 16:13
+updated: 2026-12-24 16:15
 ---
 
 # Pipeline — Dados da empresa nas páginas legais
@@ -16,7 +16,7 @@ updated: 2026-12-24 16:13
 | develop | done    | 2026-12-24 15:53 | develop/handoff.md | `getLegalDetails()`, blocos nas páginas legais, rótulos em 3 idiomas e guias; typecheck, lint e testes verdes; layout só medido em pt-br |
 | review  | done    | 2026-12-24 15:59 | review/review.md | nenhum bloqueante; contato do encarregado com cara de URL não vira mais `mailto:` quebrado; typecheck, lint e paridade verdes |
 | test    | done    | 2026-12-24 16:13 | test/report.md  | 17 critérios aprovados no build de produção; sem defeito; 9 testes novos; suítes verdes |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-24 16:15 | observacao.md   | Dados da empresa e data nas páginas legais, com aviso de deploy na Vercel para o responsável pelo fork |
 
 ## Notas
 
