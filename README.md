@@ -203,7 +203,9 @@ packages/
 ├── next-config/           config Next, variáveis comuns e marca (getBrand)
 └── analytics/ · security/ · seo/ · typescript-config/
 scripts/
-└── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
+├── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
+├── env-doctor/            tabela de qual app lê cada variável de ambiente
+└── vercel-provision/      `pnpm vercel:provision`: cria os projetos da Vercel e envia as variáveis
 specs/
 ├── BACKLOG.md             a fila do que falta no core, em uma página
 ├── features/              uma spec por arquivo, com bloco Resumo no topo
@@ -353,6 +355,7 @@ pnpm emulators              # Auth + Firestore
 pnpm seed                   # apaga e repovoa o emulador
 pnpm --filter api create-dev-admin <email> <senha>
 pnpm kickoff                # formulário do começo de um fork (:3010)
+pnpm vercel:provision --name=<produto>   # projetos e variáveis da Vercel; --apply envia
 ```
 
 </td><td valign="top">

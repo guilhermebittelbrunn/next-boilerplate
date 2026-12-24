@@ -427,6 +427,8 @@ Passo a passo:
    que ninguém divulga.
 3. No projeto da `web`, defina `APP_ZONE_URL` com a URL de produção estável do projeto da `app` (ex.:
    `https://<projeto-app>.vercel.app`). Ela é lida no build: trocar o valor exige novo deploy da `web`.
+   Pelo comando da [seção 6](#6-vercel), rode `--apply --only=app`, copie a URL mostrada para o
+   `.env.vercel` e rode de novo sem `--only`.
 4. Desligue o Deployment Protection (Vercel Authentication) no ambiente de produção do projeto da `app`, ou
    configure o bypass para o rewrite. Com ele ligado, o rewrite recebe a tela de login da Vercel.
 5. `NEXT_PUBLIC_APP_LAYOUT=single` nos três projetos (`web`, `app`, `api`). É inlinada no build: trocar exige
@@ -463,6 +465,48 @@ nele. O teste `apps/app/__tests__/appZoneContract.test.ts` falha até o segmento
 painel.
 
 ## 6. Vercel
+
+### Por comando
+
+`pnpm vercel:provision` cria os três projetos e envia a cada um as variáveis de Production que aquele app lê.
+Você escreve cada valor uma vez, num arquivo na raiz:
+
+```bash
+cp scripts/vercel-provision/.env.example .env.vercel     # preencher
+pnpm vercel:provision --name=<produto>                   # simula: não acessa a rede
+read -rs VERCEL_TOKEN && export VERCEL_TOKEN             # o token não fica no histórico do shell
+pnpm vercel:provision --name=<produto> --apply
+```
+
+Antes do `--apply`:
+
+- Crie o token em Account Settings > Tokens, na Vercel, com validade curta, e revogue depois do uso. Para
+  projetos de um time, acrescente `--team=<slug>`.
+- Instale o aplicativo da Vercel no GitHub e libere o repositório (GitHub > Settings > Applications >
+  Vercel > Configure). Sem isso a criação do projeto falha.
+- O repositório sai do `origin` do Git. Para outro, use `--repo=<dono/repo>`.
+- Rode o comando antes do push que vai gerar o primeiro deploy: um build sem variáveis falha.
+
+A simulação lista os nomes por projeto, sem nenhum valor, e diz o que é segredo (marcado como Sensitive na
+Vercel). O comando recusa o arquivo, antes de chamar a Vercel, se encontrar host de emulador, endereço
+local, o projeto `demo-` do Firebase, variável obrigatória vazia, chave privada cortada ou um nome que ele
+não conhece. A Resend é obrigatória: sem ela não há recuperação de senha.
+
+Rodar de novo reaproveita os projetos e atualiza os valores. A configuração de um projeto que já existia não
+é alterada, e o comando para se a pasta raiz ou o repositório dele não conferirem. `--only=api|app|web`
+limita a um projeto, para repetir um envio que falhou.
+
+Continua manual:
+
+- ligar os domínios e fazer os deploys, na ordem descrita abaixo;
+- preencher a Preview, se for usar. Os builds de Preview ficam sem variáveis até lá, e em projeto que já
+  existia vale conferir as variáveis de Preview depois do envio;
+- apagar uma variável. Esvaziar o valor no arquivo não a remove da Vercel.
+
+Valor novo só vale num deploy novo. O `.env.vercel` reúne todos os segredos do produto: apague-o depois ou
+guarde num cofre.
+
+### Pelo painel
 
 Crie **três projetos** a partir do mesmo repositório, um por app:
 
@@ -614,6 +658,8 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `FIREBASE_STORAGE_BUCKET` | api | opcional | Liga o upload de arquivo | `POST /files` responde `STORAGE_NOT_CONFIGURED`. Cai para `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` |
 | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | app | opcional | Mostra o seletor de arquivo e libera o host do bucket na CSP | Formulário com campo de URL |
 | `FIRESTORE_EMULATOR_HOST` · `FIREBASE_AUTH_EMULATOR_HOST` · `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` | api, app, web | só em dev | Aponta para os emuladores | Usa o projeto real. **Não defina em produção** |
+| `FIREBASE_STORAGE_EMULATOR_HOST` | api | só em dev | Manda o upload para o emulador do Storage | Com os outros emuladores ligados, o upload fica desligado. **Não defina em produção** |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST` | app | só em dev | Mostra o seletor de arquivo sem bucket e libera as imagens do emulador | Vale o bucket real, se houver. **Não defina em produção** |
 
 ### URLs e sessão
 
@@ -641,6 +687,12 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` | api, app | opcional | `"true"` liga membros e convites: a página "Equipe" e o aceite em `/invite`. Mesmo valor nas duas. Ver "Ligar membros e convites" abaixo | Produto B2C: nenhuma tela nova, rotas de membros em 404 |
 | `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` | api, web | opcional | `"true"` troca o "Criar conta" da landing pelo formulário da lista de espera e abre `POST /waitlist`. Mesmo valor nas duas. Ver "Ligar a lista de espera" abaixo | Landing como antes; `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE` |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | web | recomendada | Endereço publicado como canal de privacidade nas páginas legais | As páginas apontam para o formulário de `/contact` |
+| `EMAIL_LINK_SIGN_IN_ENABLED` | api | opcional | `"true"` liga o login com link por e-mail. Precisa da Resend, de `NEXT_PUBLIC_APP_URL` e do provedor habilitado no Firebase | Desligado |
+| `GITHUB_SIGN_IN_ENABLED` | api | opcional | `"true"` mostra o botão do GitHub e aceita o provedor, que também precisa ser habilitado no Firebase | Desligado |
+| `MICROSOFT_SIGN_IN_ENABLED` | api | opcional | `"true"` mostra o botão da Microsoft e aceita o provedor, que também precisa ser habilitado no Firebase | Desligado |
+| `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` | api, app | opcional | Demonstração do bloqueio por plano: criar `entity` exige assinatura com essa feature da Stripe. Mesmo valor nas duas | CRUD sem bloqueio |
+| `ENTITY_FREE_LIMIT` | api | opcional | Demonstração de limite por plano: quantas `entity` uma organização mantém sem assinatura | Sem limite |
+| `ENTITY_CREDIT_COST` | api | opcional | Demonstração de créditos: quanto cada `entity` criada debita | Não debita |
 
 ### Marca e SEO
 
@@ -663,6 +715,12 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
+| `BILLING_CURRENCY_BY_COUNTRY` | api | opcional | Pares `<PAÍS>:<moeda>` (ex.: `BR:brl,US:usd`). Vence o idioma | Cada preço na moeda padrão |
+| `BILLING_CURRENCY_BY_LOCALE` | api | opcional | Pares `<idioma>:<moeda>` (ex.: `pt-br:brl,en:usd`) | Cada preço na moeda padrão |
+| `BILLING_AUTOMATIC_TAX_ENABLED` | api | opcional | `"true"` liga o Stripe Tax no checkout | Sem cálculo de imposto |
+| `BILLING_PROMOTION_CODES_ENABLED` | api | opcional | `"true"` mostra o campo de código promocional no checkout | Campo oculto |
+| `AUTH_SECOND_FACTOR_KEY` | api | opcional | 32 bytes em base64 que ligam a verificação em duas etapas. Guarde num cofre: trocar ou perder tranca quem a ativou | Recurso desligado |
+| `SENTRY_DSN` | api, app, web | opcional | Envia erros de servidor a um Sentry ou compatível | Erros só no log |
 
 ### Só de desenvolvimento
 
