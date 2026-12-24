@@ -187,7 +187,7 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 
 | Job | Quando roda | Executa | Teto |
 |-----|-------------|---------|------|
-| `verify` | toda PR e todo push em `main` | `pnpm turbo run lint typecheck test test:emulator` | 15 min |
+| `verify` | toda PR e todo push em `main` | `pnpm turbo run lint typecheck test test:emulator` e `pnpm core:status:test` | 15 min |
 | `secrets` | toda PR e todo push em `main` | Gitleaks `8.30.1` sobre os commits novos (ver [Varredura de segredo](#varredura-de-segredo)) | 5 min |
 | `audit` | toda PR e todo push em `main` | `pnpm audit --prod --audit-level=high` (ver [Auditoria de dependências](#auditoria-de-dependências)) | 5 min |
 | `changes` | toda PR e todo push em `main` | decide se o diff alcança o produto (ver abaixo) | 5 min |
@@ -211,7 +211,9 @@ check obrigatório, então exigir `e2e` não trava PR de documentação.
 Consequências que valem entender antes de mexer:
 
 - **O comando é o mesmo dos dois lados.** `pnpm turbo run lint typecheck test test:emulator` roda igual no
-  seu terminal e no runner. Nada de lint só do diff no CI: isso reintroduz o "passa aqui, quebra lá".
+  seu terminal e no runner. Nada de lint só do diff no CI: isso reintroduz o "passa aqui, quebra lá". Depois
+  dele, o `verify` roda `pnpm core:status:test`, os testes do relatório de atualização do fork
+  ([`docs/FORKING.md`](FORKING.md#atualizar-a-partir-do-core)), que ficam em `scripts/`, fora dos workspaces.
 - **`test:emulator` é o único gate que precisa de Java.** Por isso o `verify` instala o Temurin 21. Ele não
   entra no `build`, que depende só de `test`, então o deploy na Vercel continua sem Java.
 - **`build` está fora de propósito.** `apps/api` exige `FIREBASE_ADMIN_PROJECT_ID`, `_CLIENT_EMAIL` e

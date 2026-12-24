@@ -52,6 +52,8 @@ jobs:
 
       - run: pnpm turbo run lint typecheck test test:emulator
 
+      - run: pnpm core:status:test
+
   secrets:
     name: secrets
     runs-on: ubuntu-26.04
