@@ -25,6 +25,8 @@
     "kickoff": "node scripts/kickoff/server.mjs",
     "kickoff:render": "node scripts/kickoff/server.mjs --render",
     "kickoff:test": "node --test scripts/kickoff/__tests__/*.test.mjs",
+    "core:status": "node scripts/core-status.mjs",
+    "core:status:test": "node --test scripts/__tests__/*.test.mjs",
     "analyze": "turbo analyze",
     "bump-deps": "npx npm-check-updates --deep -u -x recharts && pnpm install",
     "bump-ui": "npx shadcn@latest add --all --overwrite -c packages/design-system",
