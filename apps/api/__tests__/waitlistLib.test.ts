@@ -1,5 +1,5 @@
 import { Timestamp } from "firebase-admin/firestore";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { envMock, sendEmailMock } = vi.hoisted(() => ({
     envMock: {} as Record<string, string | undefined>,
@@ -196,5 +196,23 @@ describe("deliverWaitlistConfirmation", () => {
         const logged = warn.mock.calls.flat().join(" ");
         expect(logged).not.toContain("qa-waitlist@example.com");
         expect(logged).not.toContain("secret-token");
+    });
+});
+
+describe("waitlistEntryMapper with a restricted list", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("keeps the sign-up language even when it is no longer published", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+
+        const dto = waitlistEntryMapper.toDTO({
+            id: "hash",
+            email: "qa-waitlist@example.com",
+            locale: "en",
+        });
+
+        expect(dto.locale).toBe("en");
     });
 });
