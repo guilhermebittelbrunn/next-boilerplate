@@ -71,6 +71,10 @@ describe("getLegalDetails", () => {
         ["+55 11 99999-0000", null],
         ["javascript:alert(1)", null],
         ["http://example.com", null],
+        ["http://example.com/@dpo.team", null],
+        ["mailto:dpo@example.com", null],
+        ["example.com/@dpo.team", null],
+        ["dpo@example.com?bcc=other@example.com", null],
     ])("links the contact %s as %s", (contact, href) => {
         vi.stubEnv("NEXT_PUBLIC_DPO_NAME", "Jane Roe");
         vi.stubEnv("NEXT_PUBLIC_DPO_CONTACT", contact);
