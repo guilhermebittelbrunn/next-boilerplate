@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/email, packages/internationali
 mode: ambos
 depends_on: []
 contends_on: [packages/email/index.ts, apps/api/vercel.json, apps/api/(shared)/repositories/waitlist-entry.repository.ts]
-feature: -
+feature: "-"
 updated: 2026-12-24
 ---
 
