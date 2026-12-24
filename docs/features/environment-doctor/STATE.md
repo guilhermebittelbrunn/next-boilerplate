@@ -5,7 +5,7 @@ task: -
 spec: environment-doctor
 branch: feat/environment-doctor
 epic: -
-updated: 2026-12-24 00:16
+updated: 2026-12-24 00:31
 ---
 
 # Pipeline: Diagnóstico do ambiente por comando
@@ -13,7 +13,7 @@ updated: 2026-12-24 00:16
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-24 00:16 | analyze/plan.md | Comando `env:doctor` no workspace `scripts/env-doctor`: importa os schemas Zod por um loader do Node (medido em 22.12, 22.13 e 24.21), lê os arquivos com o `@next/env` do repo e entra no `verify` pelo `turbo run test`; nada muda em `apps/*` ou `packages/*` |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-24 00:31 | develop/handoff.md | Comando entregue em `scripts/env-doctor` com 41 testes e documentação; `turbo run lint typecheck test` passa, `test:emulator` e conexões com os provedores ficam para o `/test` |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
