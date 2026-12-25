@@ -155,7 +155,7 @@ voltam a esta página até você mexer.
 ## Entregues
 
 <details>
-<summary>68 specs entregues e arquivadas junto da feature que as implementou</summary>
+<summary>69 specs entregues e arquivadas junto da feature que as implementou</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -241,6 +241,11 @@ voltam a esta página até você mexer.
 | `vercel-fork-provisioning` | 2026-12-24 (aguardando merge) | [spec](../docs/features/vercel-fork-provisioning/spec.md) |
 | `production-smoke-check` | 2026-12-24 (aguardando merge) | [spec](../docs/features/production-smoke-check/spec.md) |
 | `fork-setup-command` | 2026-12-24 (aguardando merge) | [spec](../docs/features/fork-setup-command/spec.md) |
+| `stripe-catalog-setup` | 2026-12-24 (aguardando merge) | [spec](../docs/features/stripe-catalog-setup/spec.md) |
+| `core-update-report` | 2026-12-24 (aguardando merge) | [spec](../docs/features/core-update-report/spec.md) |
+| `legal-company-details` | 2026-12-24 (aguardando merge) | [spec](../docs/features/legal-company-details/spec.md) |
+| `launch-locales` | 2026-12-24 (aguardando merge) | [spec](../docs/features/launch-locales/spec.md) |
+| `cancellation-reasons-insight` | 2026-12-25 (aguardando merge) | [spec](../docs/features/cancellation-reasons-insight/spec.md) |
 | `admin-weekly-digest` | 2026-12-25 (aguardando merge) | [spec](../docs/features/admin-weekly-digest/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em

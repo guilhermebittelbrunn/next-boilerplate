@@ -24,8 +24,10 @@ import {
     toPurchaseRecord,
 } from "@/(shared)/lib/purchase-state";
 import { subscriptionAuditActionsFor } from "@/(shared)/lib/subscription-audit";
+import { toCancellationRecord } from "@/(shared)/lib/subscription-cancellation";
 import { subscriptionNotificationFor } from "@/(shared)/lib/subscription-notifications";
 import { purchaseRepository } from "@/(shared)/repositories/purchase.repository";
+import { subscriptionCancellationRepository } from "@/(shared)/repositories/subscription-cancellation.repository";
 import { userRepository } from "@/(shared)/repositories/user.repository";
 
 /**
@@ -40,6 +42,8 @@ export type BillingSyncOrigin = {
 };
 
 export const CHECKOUT_RETURN_ORIGIN_TYPE = "checkout.return";
+
+const MS_PER_SECOND = 1000;
 
 export const webhookOrigin = (event: Stripe.Event): BillingSyncOrigin => ({
     type: event.type,
@@ -235,6 +239,36 @@ async function findSubscriptionOwner(
     return byMetadata;
 }
 
+/**
+ * Throws on failure, so the provider delivers the event again. An event the profile refused
+ * as outdated is ignored unless it ends the subscription: an ending is never undone.
+ */
+async function recordCancellation(
+    origin: BillingSyncOrigin,
+    subscription: Stripe.Subscription,
+    outdated: boolean,
+    requestId: string | null
+): Promise<void> {
+    const cancellation = toCancellationRecord(
+        subscription,
+        origin.createdSeconds
+    );
+    if (outdated && !cancellation?.ended) {
+        return;
+    }
+    const result = await subscriptionCancellationRepository.reconcile(
+        subscription.id,
+        cancellation,
+        new Date(origin.createdSeconds * MS_PER_SECOND)
+    );
+    if (result === "written") {
+        logEvent("payments", "webhook-cancellation-recorded", {
+            eventType: origin.type,
+            requestId,
+        });
+    }
+}
+
 /** The plan name belongs to the price, so it is resolved even when no profile matches. */
 export async function reconcileSubscription(
     stripe: Stripe,
@@ -244,6 +278,7 @@ export async function reconcileSubscription(
 ): Promise<void> {
     const state = toSubscriptionState(subscription, origin.createdSeconds);
     const profile = await findSubscriptionOwner(subscription);
+    let outdated = false;
 
     if (profile) {
         const { result, previous } =
@@ -252,6 +287,7 @@ export async function reconcileSubscription(
                 state,
                 origin.type
             );
+        outdated = result === "skipped";
         logEvent("payments", "webhook-subscription-reconciled", {
             eventType: origin.type,
             result,
@@ -290,6 +326,12 @@ export async function reconcileSubscription(
         }
     } else {
         logProfileNotFound(origin.type, requestId);
+    }
+
+    // The checkout return carries a subscription that was just born, and a failure here
+    // must not take the payment confirmation down with it.
+    if (origin.type !== CHECKOUT_RETURN_ORIGIN_TYPE) {
+        await recordCancellation(origin, subscription, outdated, requestId);
     }
 
     if (state.priceId) {
@@ -354,8 +396,6 @@ export function isSyncableCheckoutMode(
 ): mode is "subscription" | "payment" {
     return SYNCABLE_MODES.includes(mode);
 }
-
-const MS_PER_SECOND = 1000;
 
 /**
  * Writes what a completed session proves, through the same functions the webhook uses, so

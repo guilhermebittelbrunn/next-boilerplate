@@ -1,4 +1,4 @@
-import { locales } from "@repo/internationalization/utils";
+import { getPublishedLocales } from "@repo/internationalization/utils";
 import {
     OPEN_GRAPH_IMAGE_SIZE,
     resolveOpenGraphCard,
@@ -9,7 +9,7 @@ export const size = OPEN_GRAPH_IMAGE_SIZE;
 export const contentType = "image/png";
 
 export function generateStaticParams() {
-    return locales.map((locale) => ({ locale }));
+    return getPublishedLocales().map((locale) => ({ locale }));
 }
 
 export default async function OpenGraphImage({

@@ -7,6 +7,7 @@ import {
     APP_PATH_HEADER,
     buildOnboardingPath,
     isOnboardingEnabled,
+    offeredOnboardingSteps,
     readOnboardingState,
 } from "@/shared/lib/onboarding";
 
@@ -26,7 +27,10 @@ export async function resolvePendingOnboarding(): Promise<OnboardingStateDTO | n
     }
 
     const state = readOnboardingState((await getAppSessionUser())?.onboarding);
-    return state?.completedAt === null ? state : null;
+    const isOwed =
+        state?.completedAt === null &&
+        offeredOnboardingSteps().some(({ id }) => id === state.step);
+    return isOwed ? state : null;
 }
 
 export async function resolveOnboardingRedirect(

@@ -171,6 +171,22 @@ describe("runReengagementJob", () => {
         );
     });
 
+    it("points the links at the same language as the body", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        pageOf([profile("p1")]);
+
+        await runReengagementJob(NOW);
+
+        expect(sendEmailMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                locale: "pt-br",
+                data: expect.objectContaining({
+                    appUrl: "https://app.example.com/pt-br",
+                }),
+            })
+        );
+    });
+
     it("sends nothing on a second run once the send is stamped", async () => {
         pageOf([
             profile("p1", {

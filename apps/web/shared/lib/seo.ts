@@ -1,8 +1,9 @@
 import { globalTranslations } from "@repo/internationalization/translations/global";
 import {
     getDefaultLocale,
+    getPublishedLocales,
+    isPublishedLocale,
     type Locale,
-    locales,
     resolveLocale,
 } from "@repo/internationalization/utils";
 import { getBrand } from "@repo/next-config/brand";
@@ -58,7 +59,7 @@ export function blogFeedTitle(locale: Locale): string {
 
 /**
  * Page metadata with i18n SEO: canonical + hreflang `alternates` for every
- * locale (+ x-default) and a locale-specific Open Graph locale. `path` is the
+ * published locale (+ x-default) and a locale-specific Open Graph locale. `path` is the
  * route without the locale prefix (e.g. "" for home, "/pricing"). Content that is not
  * translated into every language narrows the alternates with `availableLocales`.
  *
@@ -75,7 +76,7 @@ export function buildLocaleMetadata({
     locale,
     path = "",
     indexable = true,
-    availableLocales = locales,
+    availableLocales = getPublishedLocales(),
     feedPath,
     article,
 }: {
@@ -89,11 +90,12 @@ export function buildLocaleMetadata({
 }): Metadata {
     const card = resolveOpenGraphCard(locale);
     const languages: Record<string, string> = {};
-    for (const supported of availableLocales) {
+    const published = availableLocales.filter(isPublishedLocale);
+    for (const supported of published) {
         languages[supported] = `/${supported}${path}`;
     }
     const defaultLocale = resolveLocale(getDefaultLocale());
-    if (availableLocales.includes(defaultLocale)) {
+    if (published.includes(defaultLocale)) {
         languages["x-default"] = `/${defaultLocale}${path}`;
     }
 

@@ -14,6 +14,8 @@ export default defineConfig({
         // taking 7s purely waiting to be scheduled. Loose enough not to produce a false
         // negative, tight enough to still catch a genuine hang.
         testTimeout: 20_000,
+        // The language variables of the deploying project must not reach the suite.
+        env: { NEXT_PUBLIC_DEFAULT_LOCALE: "", NEXT_PUBLIC_LAUNCH_LOCALES: "" },
     },
     resolve: {
         // The source imports deep paths of sibling packages that their `exports` maps do

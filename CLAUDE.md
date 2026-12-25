@@ -54,6 +54,7 @@ pnpm vercel:provision --name=<produto>   # simula os três projetos da Vercel a 
 pnpm --silent run production:smoke --help   # confere o produto publicado, de fora (docs/delivery/README.md)
 pnpm fork:setup     # no fork: aplica o kickoff.json (nome, .firebaserc, README, .env); recusa no core
 pnpm test:scripts   # testes de scripts/ (node --test)
+pnpm core:status    # no fork: o que chegou no core e o que vai conflitar
 
 pnpm turbo run lint typecheck test test:emulator   # os gates do job verify do CI, na mesma linha
 ```

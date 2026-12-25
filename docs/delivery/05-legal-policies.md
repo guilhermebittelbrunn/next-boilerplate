@@ -32,8 +32,8 @@ Quase tudo aqui é leitura: as páginas públicas da `web`, os formulários da `
 (`packages/internationalization/translations/`). O que pede navegador (banner, teclado) roda com o
 `agent-browser`, contra a preview que vai virar produção ou contra o ambiente local com emuladores.
 
-Nos comandos abaixo, `$WEB` e `$APP` são as URLs base (sem barra no fim) e `$LOCALE` é um dos três idiomas
-(`pt-br`, `en`, `es`).
+Nos comandos abaixo, `$WEB` e `$APP` são as URLs base (sem barra no fim) e `$LOCALE` é cada idioma
+publicado: os de `NEXT_PUBLIC_LAUNCH_LOCALES` ou, com ela vazia, `pt-br`, `en` e `es`.
 
 ## 5.1 Política de privacidade
 
@@ -47,6 +47,9 @@ para ela. O texto é um **modelo**: quatro seções genéricas e um aviso "Este 
 Substitua por sua política real antes de publicar."
 (`packages/internationalization/translations/apps/web/pages/legal/index.ts`). O canal de privacidade sai
 de `NEXT_PUBLIC_PRIVACY_CONTACT` ou, sem ela, do formulário de contato (`apps/web/shared/lib/privacyContact.ts`).
+Razão social, documento, endereço, encarregado e data da última atualização aparecem quando as variáveis de
+`getLegalDetails()` (`packages/next-config/legal-details.ts`) estão preenchidas
+([`FORKING.md`](../FORKING.md#dados-da-empresa-nas-páginas-legais)).
 
 **Como medir.**
 
@@ -57,7 +60,7 @@ publicada. A leitura do texto é manual, e o `git grep` olha o repositório:
 git grep -n "modelo do boilerplate\|boilerplate template\|plantilla del boilerplate" -- packages/internationalization
 ```
 
-Leia a página nos três idiomas e confira se ela cobre:
+Leia a página em cada idioma publicado e confira se ela cobre:
 
 - quem é o controlador (razão social, CNPJ e contato) e o encarregado (item 5.7);
 - cada dado coletado, a finalidade e a base legal de cada tratamento;
@@ -68,7 +71,7 @@ Leia a página nos três idiomas e confira se ela cobre:
 - os direitos do titular e como exercê-los (no produto: Minha conta › Privacidade);
 - data da última atualização.
 
-**Aprovado quando** a página responde 200 nos três idiomas, o aviso de modelo sumiu, os sete pontos acima
+**Aprovado quando** a página responde 200 em cada idioma publicado, o aviso de modelo sumiu, os sete pontos acima
 estão no texto e nada nele contradiz o código (um cookie que não existe, um direito que o produto não
 oferece). Gravidade: 🔴 se o aviso de modelo ainda está publicado ou a página não existe; 🟡 nos demais
 casos.
@@ -81,7 +84,8 @@ do Consumidor exige informação clara sobre o serviço e o preço
 ([Lei 8.078/1990, art. 6º, III](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.htm)).
 
 **O core já faz.** A página `/<locale>/legal/terms` existe nos três idiomas, com três seções genéricas e o
-mesmo aviso de modelo. **O cadastro não mostra link para os termos nem para a política**, nem na `app` nem
+mesmo aviso de modelo. Os dados da empresa e a data da última atualização vêm de `getLegalDetails()`,
+quando preenchidos. **O cadastro não mostra link para os termos nem para a política**, nem na `app` nem
 na landing.
 
 **Como medir.** O [comando de conferência](README.md#conferência-do-produto-no-ar) confere o status e o aviso de
@@ -92,7 +96,7 @@ de reembolso, 5.5), suspensão e encerramento da conta, limitação de responsab
 termos, lei aplicável e foro, dados da empresa (5.11). Depois abra o cadastro da `app` e o da landing e
 confira se há, perto do botão de criar conta, uma frase com link para os termos e para a política.
 
-**Aprovado quando** a página responde 200 nos três idiomas sem o aviso de modelo, cobre os pontos acima, e
+**Aprovado quando** a página responde 200 em cada idioma publicado sem o aviso de modelo, cobre os pontos acima, e
 as duas telas de cadastro apontam para termos e política. Gravidade: 🔴 se o aviso de modelo segue
 publicado num produto que cobra; 🟡 nos demais casos.
 
@@ -109,7 +113,7 @@ rodapé (`apps/web/app/[locale]/components/cookiePreferencesButton.tsx`). O GA s
 
 **Como medir.** Em aba anônima, com o `agent-browser`, na landing e na `app`:
 
-1. O banner aparece na primeira visita, nos três idiomas, e tem link para a política de privacidade.
+1. O banner aparece na primeira visita, em cada idioma publicado, e tem link para a política de privacidade.
 2. "Recusar" está no mesmo nível visual de "Aceitar" (mesmo tamanho, sem esconder em "mais opções").
 3. Recuse, recarregue: o banner não volta, e nenhum cookie além dos necessários foi gravado
    (`document.cookie` e a aba Application do navegador).
@@ -206,7 +210,8 @@ mas continua obrigado a ter um canal de comunicação com o titular.
 `apps/api/app/(routes)/account/export` e `account/deletion`), com anonimização dos registros da trilha de
 auditoria. Os modelos [`ROPA.md`](../ROPA.md), [`SUBPROCESSORS.md`](../SUBPROCESSORS.md),
 [`INCIDENT-RESPONSE.md`](../INCIDENT-RESPONSE.md) e [`BACKUP.md`](../BACKUP.md), preenchidos com o que o
-core faz e com marcadores `[FORK]` para o resto ([`PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) §14).
+core faz e com marcadores `[FORK]` para o resto ([`PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) §14). A
+política publica o encarregado quando `NEXT_PUBLIC_DPO_NAME` está preenchida (`getLegalDetails()`).
 
 **Como medir.**
 
@@ -264,7 +269,7 @@ nem número de uso; o recorte do painel no hero tem dados marcados como ilustrat
 social só entra quando o fork tiver depoimento ou número real, com a origem escrita (regra também em
 [`DESIGN.md`](../DESIGN.md)).
 
-**Como medir.** Leia a landing inteira, nos três idiomas, e para cada afirmação verificável escreva no
+**Como medir.** Leia a landing inteira, em cada idioma publicado, e para cada afirmação verificável escreva no
 relatório de onde ela vem:
 
 - depoimentos e avaliações: pessoa real, com autorização por escrito para uso do nome e da foto;
@@ -305,7 +310,9 @@ CPF), endereço físico e eletrônico e as demais informações para localizaç�
 ([Decreto 7.962/2013, art. 2º](https://www.planalto.gov.br/ccivil_03/_ato2011-2014/2013/decreto/d7962.htm)).
 Mesmo fora do comércio eletrônico, é o que dá confiança a quem paga e o que a Stripe pede no site.
 
-**O core já faz.** Nada. O rodapé mostra a marca e os links legais, sem dados da empresa.
+**O core já faz.** A política e os termos mostram razão social, documento e endereço quando preenchidos
+(`getLegalDetails()`). O rodapé mostra a marca e os links legais, sem dados da empresa. Preencher as
+variáveis não aprova este item, que pede os dados no rodapé ou numa página de "sobre" com link nele.
 
 **Como medir.** Abra o rodapé da landing e os termos e confira: razão social, CNPJ, endereço, e-mail e
 um canal de atendimento. Os dados precisam ser os mesmos da conta da Stripe e da política de privacidade.

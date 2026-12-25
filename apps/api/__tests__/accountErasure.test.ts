@@ -775,7 +775,9 @@ describe("runAccountErasure", () => {
             inputWithSubscription("past_due")
         );
 
-        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa");
+        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa", {
+            cancellation_details: { comment: "account_closed_by_product" },
+        });
         expect(statusOf(report, "billing")).toEqual({
             step: "billing",
             status: "done",
@@ -789,7 +791,9 @@ describe("runAccountErasure", () => {
             inputWithSubscription("incomplete")
         );
 
-        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa");
+        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa", {
+            cancellation_details: { comment: "account_closed_by_product" },
+        });
         expect(statusOf(report, "billing")?.status).toBe("done");
         expect(calls[0]).toBe("billing");
     });

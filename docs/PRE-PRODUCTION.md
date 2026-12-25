@@ -679,6 +679,9 @@ existe, e diz isso em voz alta em vez de fingir.
 - [ ] Reescrever a política de privacidade com os dados reais do fork
 - [ ] Acrescentar à seção de cookies os que o fork gravar além dos do core
 - [ ] `NEXT_PUBLIC_PRIVACY_CONTACT` com o endereço do fork (vazio: o canal cai no formulário de `/contact`)
+- [ ] No projeto da `web`, as variáveis `NEXT_PUBLIC_COMPANY_*`, `NEXT_PUBLIC_DPO_*` e
+      `NEXT_PUBLIC_*_UPDATED_AT` de produção, seguidas de um deploy novo
+      (["Dados da empresa nas páginas legais"](FORKING.md#dados-da-empresa-nas-páginas-legais))
 - [ ] Listar na política de privacidade os subprocessadores que o fork liga, a partir de [`SUBPROCESSORS.md`](SUBPROCESSORS.md)
 - [ ] `SESSION_COOKIE_DOMAIN` definida em produção, **se** `web` e `app` rodam em subdomínios distintos
 - [ ] Conferir no painel do Google que o Consent Mode chega como esperado
@@ -748,15 +751,18 @@ curl -s -L -H 'Cookie: bp:cookie-consent=v1:analytics=granted' http://localhost:
 Numerado depois dos recomendados para não mudar a numeração que outros documentos citam. É bloqueador
 para quem vende assinatura; quem não vende pula inteiro.
 
-- [ ] Produtos e preços **recorrentes** criados no Dashboard da Stripe
+- [ ] `pnpm --filter api stripe-setup --apply` rodado na conta de teste e na real (ou o cadastro à mão do passo a
+      passo abaixo), com o segredo do webhook em `STRIPE_WEBHOOK_SECRET` na Vercel
+- [ ] Produtos e preços **recorrentes** na conta Stripe
 - [ ] Customer Portal configurado (cancelamento, troca de plano, cartão; reembolso conforme a lei)
+- [ ] Pergunta de motivo do cancelamento ligada no portal, em sandbox e em live (passo 2)
+- [ ] 🔒 Medir na sandbox o roteiro de cancelamento (passo 2)
 - [ ] E-mails de cobrança da Stripe ligados em Settings → Billing → Customer emails (pagamento falho, fim de
       teste grátis 7 dias antes, renovação, cartão vencendo), com o link apontando para o Customer Portal. O core
       não manda e-mail próprio para esses casos. Só têm efeito em modo live: na sandbox a Stripe envia apenas para
       membros do time
-- [ ] Endpoint `https://<api>/webhooks/payments` registrado na versão `2025-09-30.clover`, com os dez eventos
-      (inclui `invoice.paid`, `entitlements.active_entitlement_summary.updated`, os dois
-      `checkout.session.async_payment_*`, `invoice.payment_failed` e `mandate.updated`)
+- [ ] Endpoint `https://<api>/webhooks/payments` registrado na versão `2025-09-30.clover`, com os eventos de
+      [`packages/payments/account-setup.ts`](../packages/payments/account-setup.ts)
 - [ ] Recursos (Product catalog → Features) cadastrados com o `lookup_key` que o código do fork pede e ligados
       aos produtos que os incluem, se o fork usa gate por recurso
 - [ ] Conferir na conta Stripe se o Entitlements tem custo: a documentação lida em 2026-09-30 não fala em preço
@@ -843,6 +849,10 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
 
 **Passo a passo:**
 
+Os passos 1 a 3 têm um atalho. `pnpm --filter api stripe-setup` cria catálogo, webhook e portal a partir do
+`kickoff.json` ([`PAYMENTS.md`](PAYMENTS.md), "Cadastro na Stripe pelo kickoff"). Quem montou o catálogo à mão
+precisa ler aquela seção antes de rodar o comando, para não criar planos repetidos.
+
 1. **Catálogo.** Dashboard → Product catalog → *Add product*, com preço **recorrente** (mensal, anual…). A
    aba lista os preços recorrentes ativos cujo produto está ativo, do mais barato ao mais caro; nome,
    descrição e *marketing features* do produto aparecem no card, no idioma em que foram escritos. Preço
@@ -852,14 +862,21 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
    configure o reembolso da janela de arrependimento. Habilite também a edição do e-mail em *Customer
    information*: a troca de e-mail na conta não atualiza o `customer` da Stripe, e o portal é o caminho
    do titular para mudar o endereço de cobrança.
+
+   Em *Cancellations*, ligue a pergunta de motivo (em sandbox e em live). Sem ela, todo pedido aparece como
+   "Não informado" na home do admin. A documentação da Stripe se contradiz sobre o padrão, então confira.
+
+   **🔒 Roteiro de sandbox dos cancelamentos.** Nada disto foi medido com uma conta Stripe. (a) Cancelar
+   pelo portal escolhendo "muito caro": soma um nesse grupo e a aba de cobrança mostra "termina em".
+   (b) Anotar o formato do agendamento (`cancel_at_period_end` ou `cancel_at`), se `cancel_at` é igual ao
+   `current_period_end` do item e se `reason` e `canceled_at` já vêm no agendamento. (c) Ver se o motivo chega
+   no mesmo evento ou num posterior. (d) Excluir uma conta com assinatura e conferir se o
+   `customer.subscription.deleted` traz `cancellation_details.comment = "account_closed_by_product"` e se o
+   `feedback` anterior continua. (e) Ver que valor um motivo personalizado do portal traz.
 3. **Endpoint do webhook.** Dashboard → Developers → Webhooks → *Add endpoint*:
    - URL: `https://<host-da-api>/webhooks/payments`
-   - Versão de API: **`2025-09-30.clover`** (a mesma de `packages/payments/index.ts`)
-   - Eventos: `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
-     `checkout.session.async_payment_failed`, `customer.subscription.created`,
-     `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`,
-     `invoice.payment_failed`, `mandate.updated`, `entitlements.active_entitlement_summary.updated` e,
-     só se o fork vende compra avulsa, `charge.refunded`
+   - Versão de API: **`2025-09-30.clover`** (a mesma de `packages/payments/client.ts`)
+   - Eventos: os de [`packages/payments/account-setup.ts`](../packages/payments/account-setup.ts)
 
    Num endpoint que já existe, edite-o e acrescente o que faltar. `invoice.paid` alimenta a receita e as
    contratações recentes da home do admin; `entitlements.active_entitlement_summary.updated` grava no perfil
@@ -867,7 +884,7 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
 
    Copie o *Signing secret* (`whsec_…`).
 4. **Variáveis**, no painel da Vercel de cada app:
-   - `apps/api` → `STRIPE_SECRET_KEY` (`sk_live_…` ou `sk_test_…`) e `STRIPE_WEBHOOK_SECRET` (passo 3)
+   - `apps/api` → `STRIPE_SECRET_KEY` (`sk_live_…`, `rk_live_…` ou as de teste) e `STRIPE_WEBHOOK_SECRET` (passo 3)
    - `apps/api` e `apps/web` → `NEXT_PUBLIC_APP_URL` com o host real da `apps/app`
    - `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor em `apps/api`, `apps/app` e `apps/web` (ausente vale
      `subscription`)
@@ -875,7 +892,7 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
      para a criação de `entity` exigir aquele recurso. Na `apps/app` o valor entra no build: mudar pede
      novo deploy.
 
-   Uma chave com o prefixo errado (`pk_` no lugar de `sk_`) derruba o `next build` da API com
+   Uma chave com o prefixo errado (`pk_` no lugar de `sk_` ou `rk_`) derruba o `next build` da API com
    `Invalid environment variables`. `apps/app` e `apps/web` não leem as chaves da Stripe.
 5. **Recursos do plano (só para gate por recurso).** Dashboard → Product catalog → Features → *Create
    feature*, com o `lookup_key` exato que o código pede (até 80 caracteres). Depois, em cada produto que
@@ -883,9 +900,9 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
    ciclo, segundo a documentação de Entitlements da Stripe.
 6. **TTL.** `paymentEvent` é apagado pela política da §1.15.
 
-   Não aplique TTL em `paidInvoice` nem em `subscriptionActivation`. São o livro de faturas pagas e a data
-   da primeira cobrança de cada assinatura; a home do admin soma a receita a partir deles, e um documento
-   expirado some do número sem aviso.
+   Não aplique TTL em `paidInvoice`, `subscriptionActivation` nem `subscriptionCancellation`. São o livro
+   de faturas pagas, a data da primeira cobrança de cada assinatura e os cancelamentos; a home do admin lê os
+   números deles, e um documento expirado some sem aviso.
 7. **Boleto e Pix (opcional).** Settings → Payment methods: ligue os métodos. A Stripe lista o Pix como
    "invite only" para empresa no Brasil, então confira a elegibilidade da conta. Configure o e-mail do
    voucher do boleto e o prazo de vencimento. No Customer Portal, habilite o histórico de faturas: é o
@@ -1280,7 +1297,18 @@ dia. Detalhes em [`FORKING.md`](FORKING.md), "Tarefas em segundo plano".
 
 ⛔ O envio real pela fila e o disparo pela Vercel não rodaram em nenhum ambiente.
 
-### 30. Resumo semanal do produto — só se o fork liga
+
+### 30. Idiomas publicados — só se o fork desliga algum idioma
+
+Sem `NEXT_PUBLIC_LAUNCH_LOCALES`, `pt-br`, `en` e `es` ficam no ar e nada aqui se aplica.
+
+- [ ] `NEXT_PUBLIC_LAUNCH_LOCALES` com o mesmo valor nos projetos de `api`, `app` e `web`.
+- [ ] `NEXT_PUBLIC_DEFAULT_LOCALE` nos três, inclusive na `api`, quando a lista não tiver `pt-br`.
+- [ ] Deploy novo dos três. As duas variáveis entram no build.
+- [ ] Reenviar o `sitemap.xml` no Search Console se um idioma já indexado foi desligado.
+
+
+### 31. Resumo semanal do produto — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda
 `GET /cron/weekly-digest` todo dia às 11h UTC. Sem destinatários a rota responde 200 e nada sai, então o fork que

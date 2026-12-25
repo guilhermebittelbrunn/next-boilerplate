@@ -1,3 +1,4 @@
+import { resolveLocale } from "@repo/internationalization/utils";
 import type {
     AccountDTO,
     ResolvedUserPreferences,
@@ -11,11 +12,11 @@ import {
     signReadUrl,
 } from "./storage";
 
-const DEFAULT_PREFERENCES: ResolvedUserPreferences = {
+const defaultPreferences = (): ResolvedUserPreferences => ({
     theme: "system",
-    locale: "pt-br",
+    locale: resolveLocale(null),
     reengagementEmails: true,
-};
+});
 
 /**
  * An absent `reengagementEmails` reads as subscribed: every reminder carries an unsubscribe
@@ -23,12 +24,12 @@ const DEFAULT_PREFERENCES: ResolvedUserPreferences = {
  */
 export function resolvePreferences(raw: unknown): ResolvedUserPreferences {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-        return { ...DEFAULT_PREFERENCES };
+        return defaultPreferences();
     }
     const stored = raw as Partial<UserPreferences>;
     return {
-        theme: stored.theme ?? DEFAULT_PREFERENCES.theme,
-        locale: stored.locale ?? DEFAULT_PREFERENCES.locale,
+        theme: stored.theme ?? defaultPreferences().theme,
+        locale: stored.locale ?? defaultPreferences().locale,
         reengagementEmails: stored.reengagementEmails !== false,
     };
 }

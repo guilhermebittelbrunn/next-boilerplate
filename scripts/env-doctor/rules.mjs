@@ -150,6 +150,11 @@ export const VARIABLES = {
         same: true,
         empty: "o lado vazio usa `pt-br`",
     },
+    NEXT_PUBLIC_LAUNCH_LOCALES: {
+        apps: ALL,
+        same: true,
+        empty: "os três idiomas ficam no ar",
+    },
     NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED: {
         apps: ["api", "app"],
         same: true,
@@ -188,6 +193,30 @@ export const VARIABLES = {
         recommended: true,
         empty: "as páginas legais apontam para o formulário de contato",
     },
+    ...each(
+        [
+            "NEXT_PUBLIC_COMPANY_LEGAL_NAME",
+            "NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE",
+            "NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER",
+            "NEXT_PUBLIC_COMPANY_ADDRESS",
+        ],
+        {
+            apps: ["web"],
+            recommended: true,
+            empty: 'as páginas legais ficam sem o bloco "Quem somos"',
+        }
+    ),
+    ...each(
+        ["NEXT_PUBLIC_PRIVACY_UPDATED_AT", "NEXT_PUBLIC_TERMS_UPDATED_AT"],
+        {
+            apps: ["web"],
+            recommended: true,
+            empty: "o documento legal fica sem a data de atualização",
+        }
+    ),
+    ...each(["NEXT_PUBLIC_DPO_NAME", "NEXT_PUBLIC_DPO_CONTACT"], {
+        apps: ["web"],
+    }),
     ARCJET_KEY: {
         apps: ALL,
         recommended: true,

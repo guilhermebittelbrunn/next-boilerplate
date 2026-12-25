@@ -66,9 +66,9 @@ telas e a paleta aplicada nos temas claro e escuro. O Salvar (ou `⌘S`) grava e
 | `screens/` | O design de cada tela, arrastado para o quadro dela no formulário (PNG, JPG, WebP ou HTML) |
 
 O formato do `kickoff.json` é um contrato publicado em
-[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 3).
-Arquivos das versões 1 e 2 são migrados ao abrir e gravados na versão atual sem perder campo; o da versão 2 entra
-como `split` não confirmado. O formulário e o
+[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 4).
+Arquivos das versões 1, 2 e 3 são migrados ao abrir e gravados na versão atual sem perder campo; os das versões 1
+e 2 entram como `split` não confirmado. O formulário e o
 `pnpm kickoff:render` recusam arquivo fora do schema e dizem qual campo está errado
 (`monetization.plans.0.currency: valor fora da lista`). Quem gera o arquivo fora deste repositório valida
 contra o mesmo schema.
@@ -99,7 +99,7 @@ tela nas specs, os segmentos de rota e a lista de variáveis do Passo 3 do `/kic
 ```
 <raiz do fork>/
   docs/product/
-    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v3)
+    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v4)
     PRODUCT.md, DOMAIN.md, SCREENS.md, DESIGN-PROMPT.md   ← gerados (pnpm kickoff:render)
     screens/             ← design por tela (PNG, JPG, WebP, HTML)
     research/            ← opcional; pesquisa do produto em .md, nome livre
@@ -160,42 +160,67 @@ O `version` do `package.json` da raiz é a versão do core que o fork incorporou
 campo: cada merge do core atualiza o número sozinho. Se o produto precisa de versão própria, use o
 `package.json` de uma app.
 
-1. Traga as versões do core:
+1. Veja o que mudou e quanto custa:
 
    ```bash
-   git fetch upstream --tags
-   node -p "require('./package.json').version"   # versão de partida
-   git tag -l 'v*' --sort=-v:refname | head -1   # última versão do core
+   pnpm core:status
    ```
 
-   Se a versão de partida é `5.2.3`, o fork nasceu antes da 1.0.0. Use o ponto em comum com o core,
-   `git merge-base HEAD upstream/main`, e troque `v<partida>` por esse SHA nos passos abaixo. Nesse
-   primeiro merge o `package.json` da raiz pode conflitar no topo: fique com o `name` do fork e com o
-   `"private": true` e o `version` do core. Se o fork apagou ou reescreveu o `CHANGELOG.md` seguindo a
-   tabela de resíduos antiga, fique com o do core (`git checkout v<nova> -- CHANGELOG.md`); se reescreveu o
-   `.autorc`, apague (`git rm .autorc`).
+   O comando busca as versões do core e mostra as entregas desde a sua, os passos manuais de cada versão e os
+   arquivos que vão conflitar. Ele não muda arquivo, branch nem índice; só guarda as tags do core em
+   `refs/core/`, separadas das tags do produto. Precisa do git 2.38 ou mais novo.
 
-2. Leia o que mudou antes de mergear:
+   Se o fork ainda não tem o comando, rode a cópia do core a partir da raiz do fork:
 
    ```bash
-   git diff v<partida> v<nova> -- CHANGELOG.md   # as entregas e "O que o fork precisa fazer"
-   git log --oneline v<partida>..v<nova>
-   git diff --stat v<partida> v<nova>            # cruze com os arquivos que o fork personalizou
+   git fetch --no-tags --no-prune-tags upstream
+   git show upstream/main:scripts/core-status.mjs > /tmp/core-status.mjs
+   node /tmp/core-status.mjs
    ```
 
-3. Faça o merge numa branch, a partir da tag e não da `main` do core, que pode ter trabalho em
+2. Faça o merge numa branch, a partir da tag e não da `main` do core, que pode ter trabalho em
    "Não lançado":
 
    ```bash
    git switch -c chore/core-update-<nova-com-hifens>   # ex.: chore/core-update-1-1-0
-   git merge v<nova>
+   git merge core/v<nova>
    pnpm install
    pnpm turbo run lint typecheck test test:emulator
    ```
 
-4. Faça cada item de "O que o fork precisa fazer" das versões entre a de partida e a nova, e abra a PR.
+3. Faça cada item de "Passos manuais" do relatório e abra a PR. Onde o changelog citar a tag `v1.0.0`, use
+   `core/v1.0.0`.
+
+4. Feche a PR com **merge commit**, sem squash nem rebase. É o merge commit que registra no histórico qual
+   versão do core entrou; sem ele, a próxima atualização conflita de novo no que você já resolveu.
 
 Atualize com frequência: cada versão pulada acumula conflito nos arquivos que o fork personalizou.
+
+#### Fork anterior à 1.0.0
+
+O `version` do fork diz `5.2.3` ou o número que o produto pôs no lugar. O relatório usa o ponto em comum com o
+core como partida. Nesse primeiro merge o `package.json` da raiz pode conflitar no topo: fique com o `name` do
+fork e com o `"private": true` e o `version` do core. Se o fork apagou ou reescreveu o `CHANGELOG.md` seguindo a
+tabela de resíduos antiga, fique com o do core (`git checkout core/v<nova> -- CHANGELOG.md`); se reescreveu o
+`.autorc`, apague (`git rm .autorc`).
+
+#### Se a atualização entrou por squash
+
+O relatório avisa quando o `version` e o `CHANGELOG.md` já são da versão nova mas o histórico não tem o merge.
+Numa branch, registre a versão que o fork já contém, sem mudar nenhum arquivo:
+
+```bash
+git merge -s ours core/v<version-do-package.json>
+```
+
+Rode só depois desse aviso, com a versão que o `version` do fork já mostra. Com uma versão mais nova, o git
+marcaria como incorporado um código que o fork não tem. Essa PR também precisa de merge commit.
+
+#### Avisar quando sair versão nova
+
+`node scripts/core-status.mjs --exit-code` sai com 2 quando há versão nova, 0 quando não há e 1 quando não
+conseguiu verificar. No GitHub Actions, use `fetch-depth: 0` no checkout e adicione o remoto `upstream` antes,
+com uma credencial que leia o core.
 
 ### Resíduos do projeto de origem
 
@@ -327,15 +352,60 @@ Um fork reescreve principalmente:
 | `packages/email` | Assunto e corpo dos e-mails transacionais |
 
 Ao mudar qualquer chave, mantenha os três idiomas em paridade. A skill `/i18n-sync` faz isso e o teste de
-paridade do pacote falha se um idioma ficar para trás. Se o produto não vai atender algum idioma, ainda
-assim mantenha as chaves: a lista `locales` em `packages/internationalization/utils.ts` alimenta rotas,
-`sitemap.xml` e `hreflang`.
+paridade do pacote falha se um idioma ficar para trás. Se o produto não vai atender algum idioma, mantenha as
+chaves mesmo assim e desligue o idioma com `NEXT_PUBLIC_LAUNCH_LOCALES` (seção 3.4).
 
-### 3.4 Idioma padrão
+#### Dados da empresa nas páginas legais
+
+Quem responde pelos dados é definido uma vez, em variáveis do projeto da landing, e aparece na política de
+privacidade e nos termos nos três idiomas. Todas são opcionais. São públicas e gravadas no build: trocar
+qualquer uma pede deploy novo.
+
+| Variável | Conteúdo |
+|----------|----------|
+| `NEXT_PUBLIC_COMPANY_LEGAL_NAME` | Razão social |
+| `NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE` | Rótulo livre do documento (`CNPJ`, `NIF`, `EIN`). Não é traduzido |
+| `NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER` | Número, sem máscara nem validação |
+| `NEXT_PUBLIC_COMPANY_ADDRESS` | Endereço em uma linha |
+| `NEXT_PUBLIC_DPO_NAME` | Nome do encarregado de dados |
+| `NEXT_PUBLIC_DPO_CONTACT` | E-mail ou URL `https` (viram link), ou outro texto, como telefone |
+| `NEXT_PUBLIC_PRIVACY_UPDATED_AT` | Data da última atualização da política, `AAAA-MM-DD` |
+| `NEXT_PUBLIC_TERMS_UPDATED_AT` | Data da última atualização dos termos, `AAAA-MM-DD` |
+
+Preenchimento parcial:
+
+- "Quem somos" aparece quando há razão social, número do documento ou endereço, e mostra só as linhas
+  preenchidas. O nome do produto entra junto se `NEXT_PUBLIC_APP_NAME` estiver definida.
+- Número sem tipo usa o rótulo "Documento" no idioma da página. Tipo sem número é ignorado.
+- O bloco do encarregado aparece só na política e exige o nome. Contato sem nome é ignorado; nome sem
+  contato aponta para o canal de privacidade, que continua no fim da página.
+- Data fora do formato ou de um dia que não existe não aparece.
+
+Quem opera como pessoa física publicaria o CPF e o endereço de casa. Documento e endereço são opcionais:
+avalie antes de preencher.
+
+Preencher essas variáveis não reescreve o texto legal, que continua sendo um modelo, e não põe os dados no
+rodapé da landing. Quem vende ao consumidor ainda precisa do rodapé ou de uma página "sobre" com link nele
+([etapa de entrega, item 5.11](delivery/05-legal-policies.md#511-dados-da-empresa)).
+
+### 3.4 Idioma padrão e idiomas publicados
 
 `NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br`, `en` ou `es`; padrão `pt-br`) decide o idioma quando a URL não traz
-prefixo. Defina o mesmo valor em `api`, `app` e `web`: a API usa a variável nos e-mails de quem não tem idioma
-gravado, o resumo semanal entre eles.
+prefixo.
+
+`NEXT_PUBLIC_LAUNCH_LOCALES` é a lista, separada por vírgula, dos idiomas que o produto oferece (ex.: `pt-br`
+ou `pt-br,en`). Vazia, os três ficam no ar. Um idioma fora da lista:
+
+- sai dos seletores (com um idioma só, o seletor some), do onboarding e das preferências;
+- tem as URLs redirecionadas com 307 para o idioma padrão, mantendo caminho e parâmetros;
+- sai do `sitemap.xml`, do `hreflang` e da imagem social;
+- deixa de ser usado em e-mail e checkout, mesmo para quem o tinha salvo.
+
+Mudar a lista não reescreve o idioma salvo na conta. Com um idioma só no ar, salvar as preferências também o
+mantém; com dois ou mais, salvar grava o idioma que aparece no campo.
+
+Use os mesmos valores das duas variáveis em `api`, `app` e `web`: a API os usa nos e-mails de quem não tem
+idioma gravado, o resumo semanal entre eles. As duas são lidas no build, e o build falha se a lista tiver um idioma desconhecido ou não contiver o idioma padrão.
 
 ### 3.5 Blog da landing
 
@@ -672,17 +742,28 @@ tentado e a confirmação responde como sempre. O e-mail de retorno para quem so
 
 Só se o produto cobra. Sem as chaves, a cobrança fica desligada e o resto funciona: a aba de cobrança mostra
 "em breve", a página de preços da landing mostra "Planos em breve" e as rotas de pagamento respondem
-`PAYMENTS_NOT_CONFIGURED`. Com as chaves, os produtos e preços recorrentes criados no passo 1 aparecem
+`PAYMENTS_NOT_CONFIGURED`. Com as chaves, os produtos e preços recorrentes da conta aparecem
 sozinhos na página de preços, sem editar o dicionário.
 
-1. Crie os produtos e preços **recorrentes** no Dashboard.
-2. Configure o Customer Portal (cancelamento, troca de plano, cartão).
-3. Registre o webhook `https://api.example.com/webhooks/payments`, na versão de API `2025-09-30.clover`, com
-   os eventos `checkout.session.completed`, `customer.subscription.created`,
-   `customer.subscription.updated`, `customer.subscription.deleted` e `invoice.paid`.
-4. `STRIPE_SECRET_KEY` (`sk_…`) e `STRIPE_WEBHOOK_SECRET` (`whsec_…`) **só na `api`**, o único app que as lê.
-5. `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor nos três apps, e diferente de `simple`.
-6. Ligue os e-mails de cobrança da própria Stripe em Settings → Billing → Customer emails: pagamento falho,
+O cadastro na conta Stripe sai dos planos do `docs/product/kickoff.json`:
+
+1. Simule com a chave de teste: `pnpm --filter api stripe-setup --api-url=https://api.example.com`. Nada é
+   escrito.
+2. Repita com `--apply`. O comando cria produtos, preços recorrentes, o webhook e uma configuração do portal, e
+   imprime o segredo do webhook.
+3. Na conta real, rode de novo com a chave `sk_live_` ou `rk_live_` no terminal, `--apply` e
+   `--allow-live-mode`.
+
+Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Cadastro na Stripe pelo kickoff". Se preferir fazer à mão: crie os
+preços recorrentes no Dashboard, configure o Customer Portal (cancelamento, troca de plano, cartão) e registre o
+webhook `https://api.example.com/webhooks/payments` na versão de API `2025-09-30.clover`, com os eventos de
+[`packages/payments/account-setup.ts`](../packages/payments/account-setup.ts).
+
+Depois, nos dois caminhos:
+
+1. `STRIPE_SECRET_KEY` (`sk_…` ou `rk_…`) e `STRIPE_WEBHOOK_SECRET` (`whsec_…`) **só na `api`**, o único app que as lê.
+2. `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor nos três apps, e diferente de `simple`.
+3. Ligue os e-mails de cobrança da própria Stripe em Settings → Billing → Customer emails: pagamento falho,
    aviso de fim de teste grátis (7 dias antes), aviso de renovação e cartão vencendo. Aponte o link desses
    e-mails para o Customer Portal. O core não manda e-mail próprio para esses casos. Na sandbox a Stripe só
    envia para membros do time da conta, então o teste com cliente real fica para o modo live.
@@ -793,8 +874,9 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `NEXT_PUBLIC_PRODUCT_MODE` | api, app, web | opcional | Interruptor da cobrança. `subscription` liga planos e checkout; `simple` esconde a cobrança. Não muda a navegação. Mesmo valor nos três. Ver [`PAYMENTS.md`](PAYMENTS.md) | `subscription` |
-| `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma | Onboarding ligado |
-| `NEXT_PUBLIC_DEFAULT_LOCALE` | api, app, web | opcional | Idioma quando a URL não traz prefixo e, na `api`, dos e-mails sem idioma gravado | `pt-br` |
+| `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma (com um idioma publicado, o passo de idioma já não aparece) | Onboarding ligado |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` | api, app, web | obrigatória quando a lista abaixo não tem `pt-br` | Idioma padrão, também dos e-mails sem idioma gravado (na `api`) | `pt-br` |
+| `NEXT_PUBLIC_LAUNCH_LOCALES` | api, app, web | opcional | Idiomas publicados, separados por vírgula. Mesmo valor nos três; lida no build. Ver seção 3.4 | Os três no ar |
 | `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` | api, app | opcional | `"true"` liga membros e convites: a página "Equipe" e o aceite em `/invite`. Mesmo valor nas duas. Ver "Ligar membros e convites" abaixo | Produto B2C: nenhuma tela nova, rotas de membros em 404 |
 | `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` | api, web | opcional | `"true"` troca o "Criar conta" da landing pelo formulário da lista de espera e abre `POST /waitlist`. Mesmo valor nas duas. Ver "Ligar a lista de espera" abaixo | Landing como antes; `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE` |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | web | recomendada | Endereço publicado como canal de privacidade nas páginas legais | As páginas apontam para o formulário de `/contact` |
@@ -804,6 +886,9 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` | api, app | opcional | Demonstração do bloqueio por plano: criar `entity` exige assinatura com essa feature da Stripe. Mesmo valor nas duas | CRUD sem bloqueio |
 | `ENTITY_FREE_LIMIT` | api | opcional | Demonstração de limite por plano: quantas `entity` uma organização mantém sem assinatura | Sem limite |
 | `ENTITY_CREDIT_COST` | api | opcional | Demonstração de créditos: quanto cada `entity` criada debita | Não debita |
+| `NEXT_PUBLIC_COMPANY_LEGAL_NAME`, `NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE`, `NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER`, `NEXT_PUBLIC_COMPANY_ADDRESS` | web | recomendada | "Quem somos" nas páginas legais ([seção 3.3](#dados-da-empresa-nas-páginas-legais)) | Sem o bloco |
+| `NEXT_PUBLIC_DPO_NAME`, `NEXT_PUBLIC_DPO_CONTACT` | web | opcional | Encarregado de dados na política | Só o canal de privacidade |
+| `NEXT_PUBLIC_PRIVACY_UPDATED_AT`, `NEXT_PUBLIC_TERMS_UPDATED_AT` | web | recomendada | Data da última atualização de cada documento | Sem a linha de data |
 
 ### Marca e SEO
 
@@ -1000,7 +1085,7 @@ A marca de envio fica na coleção `weeklyDigest`, um documento por destinatári
 Se a Resend aceita o e-mail e a gravação da marca falha em seguida, o resumo da mesma semana pode chegar de novo no
 dia seguinte; o log registra `weekly-digest-mark-failed` quando a API percebe a falha.
 Tirar um endereço da variável não apaga o documento dele. Se o fork precisa apagar, o id é o SHA-256 do endereço
-em minúsculas. Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 30.
+em minúsculas. Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 31.
 
 ### Tarefas em segundo plano
 
@@ -1104,6 +1189,8 @@ Com os três apps no ar:
 - [ ] Nome, logo e ícones do produto aparecem no painel, na landing e nos e-mails; nenhum
       `next-boilerplate` à vista.
 - [ ] Política de privacidade e termos reescritos para o produto.
+- [ ] Dados da empresa, encarregado e datas preenchidos e conferidos nas páginas legais
+      ([seção 3.3](#dados-da-empresa-nas-páginas-legais)).
 - [ ] Se cobra: um checkout em modo de teste chega ao painel como assinatura ativa, e o evento aparece
       entregue no Dashboard da Stripe.
 - [ ] O primeiro admin entra em `/admin`.

@@ -111,3 +111,15 @@ describe("web proxy in front of the app zone", () => {
         expect(cookieSetMock).toHaveBeenCalled();
     });
 });
+
+describe("web proxy in front of the app zone with a restricted list", () => {
+    it("leaves an unpublished panel path for the panel to redirect", async () => {
+        vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
+        vi.stubEnv("APP_ZONE_URL", "http://localhost:3000");
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+
+        const response = await proxy(makeRequest("/en/dashboard"));
+
+        expect(response.headers.get("location")).toBeNull();
+    });
+});

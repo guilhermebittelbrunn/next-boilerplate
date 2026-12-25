@@ -82,6 +82,9 @@ Usado por `apps/app` e `apps/web` (sign-in/sign-up no cliente, sessão).
 | `NEXT_PUBLIC_APP_LAYOUT` | `api`, `app`, `web` | `split` (default: landing e painel em domínios próprios) \| `single` (o domínio da landing também serve o painel, home em `/{locale}/dashboard`). Mesmo valor nos três. Ver [`docs/AUTH-SSO.md`](AUTH-SSO.md) e "Um domínio só" em [`docs/FORKING.md`](FORKING.md). |
 | `NEXT_PUBLIC_PRODUCT_MODE` | `api`, `app`, `web` | Interruptor da cobrança: `subscription` (planos e checkout ligados) \| `simple` (cobrança escondida). Default `subscription`. Não muda a navegação. Ver [`docs/PAYMENTS.md`](PAYMENTS.md). |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | `web` | Endereço publicado como canal de privacidade nas páginas legais. Vazio: o canal cai no formulário de `/contact`, que entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL`. |
+| `NEXT_PUBLIC_COMPANY_LEGAL_NAME`, `NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE`, `NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER`, `NEXT_PUBLIC_COMPANY_ADDRESS` | `web` | Bloco "Quem somos" da política e dos termos. Opcionais e gravadas no build. Ver "Dados da empresa nas páginas legais" em [`FORKING.md`](FORKING.md). |
+| `NEXT_PUBLIC_DPO_NAME`, `NEXT_PUBLIC_DPO_CONTACT` | `web` | Bloco do encarregado de dados, só na política. Sem o nome, o bloco não aparece. |
+| `NEXT_PUBLIC_PRIVACY_UPDATED_AT`, `NEXT_PUBLIC_TERMS_UPDATED_AT` | `web` | Data da última atualização de cada documento, em `AAAA-MM-DD`. Data inválida não aparece. |
 | `SESSION_COOKIE_DOMAIN` | `app`, `web` | **Vazio em dev** (cookie host-only em `localhost`, compartilhado entre portas). Em prod: domínio registrável pai (`example.com`) para `app.example.com` + `example.com` compartilharem a sessão. Nunca um public suffix (`vercel.app`). |
 | `SESSION_COOKIE_MAX_AGE_DAYS` | `app`, `web` | Duração da sessão em dias (Firebase: ~0.0035–14). Default 5. |
 | `SESSION_ABSOLUTE_MAX_AGE_DAYS` | `app`, `web` | Teto absoluto da sessão em dias, contado da autenticação original. Enquanto a aba está aberta o cookie é renovado; passado o teto a renovação é recusada com `AUTH_SESSION_EXPIRED` e o cookie é limpo. Default 30, grampeado entre `SESSION_COOKIE_MAX_AGE_DAYS` e 90. |
@@ -104,10 +107,12 @@ Todas opcionais. Vazias ou ausentes, valem os padrões neutros, e valor malforma
 ### i18n · `@repo/internationalization`
 `NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br` | `en` | `es`, default `pt-br`) — locale usado quando a URL não traz prefixo de idioma. Mesmo valor em `api`, `app` e `web`: a API o lê como idioma dos e-mails enviados a quem não tem preferência gravada.
 
+`NEXT_PUBLIC_LAUNCH_LOCALES` (lista separada por vírgula, vazia = os três) — idiomas que o produto publica. Mesmo valor em `api`, `app` e `web`; o idioma padrão tem de estar na lista, senão o build falha. Ver [`FORKING.md`](FORKING.md) §3.4.
+
 ### Stripe — pagamentos · pacote `@repo/payments` (`packages/payments/keys.ts`)
 | Var | Obrigatória | Onde obter |
 |-----|-------------|-----------|
-| `STRIPE_SECRET_KEY` | p/ pagamentos | Stripe Dashboard → Developers → API keys (`sk_...`) |
+| `STRIPE_SECRET_KEY` | p/ pagamentos | Stripe Dashboard → Developers → API keys (`sk_...` ou `rk_...`) |
 | `STRIPE_WEBHOOK_SECRET` | p/ webhooks | `stripe listen` imprime `whsec_...`, ou Dashboard → Webhooks |
 
 Opcionais: vazias ou ausentes, a API sobe com a cobrança desligada (a aba billing mostra o placeholder e as
@@ -274,7 +279,8 @@ check obrigatório, então exigir `e2e` não trava PR de documentação.
 Consequências que valem entender antes de mexer:
 
 - **A mesma linha roda os testes de `scripts/`** (`//#test:scripts`, com `node --test`), como dependência do
-  `test:emulator`. Para rodar só eles: `pnpm test:scripts`.
+  `test:emulator`. Para rodar só eles: `pnpm test:scripts`. Entre eles estão os do relatório de atualização do
+  fork (`pnpm core:status`, [`docs/FORKING.md`](FORKING.md#atualizar-a-partir-do-core)).
 - **O comando é o mesmo dos dois lados.** `pnpm turbo run lint typecheck test test:emulator` roda igual no
   seu terminal e no runner. Nada de lint só do diff no CI: isso reintroduz o "passa aqui, quebra lá".
 - **`test:emulator` é o único gate que precisa de Java.** Por isso o `verify` instala o Temurin 21. Ele não

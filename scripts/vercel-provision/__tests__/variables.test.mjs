@@ -6,7 +6,7 @@ import { parseEnv } from "node:util";
 import { PLATFORM_VARIABLES, VARIABLES } from "../../env-doctor/rules.mjs";
 import { APPS, isNeverSent, isSecret, receives } from "../variables.mjs";
 
-const SENDABLE_COUNT = 61;
+const SENDABLE_COUNT = 70;
 const repoRoot = path.join(import.meta.dirname, "..", "..", "..");
 const read = (file) => readFileSync(path.join(repoRoot, file), "utf8");
 const exampleNames = (file) => Object.keys(parseEnv(read(file)));

@@ -13,6 +13,7 @@ import {
     formatPrice,
     inferMentions,
     launchLocalesLine,
+    launchLocalesVariable,
     layoutValidation,
     MONETIZATION_MODELS,
     normalizeKickoff,
@@ -21,6 +22,7 @@ import {
     radiusToRem,
     recommendAppLayout,
     resolveAppLayout,
+    restoreLookupKeys,
     STYLE_PRESETS,
     slugify,
     VALIDATION_VERDICTS,
@@ -282,7 +284,7 @@ const renderMarketForm = () => {
             "Onde e em que idiomas o produto lança.",
             `<div class="grid">
                 ${listField({ path: "market.countries", label: "Países", separator: ",", hint: "Código de duas letras, separados por vírgula.", placeholder: "BR, PT" })}
-                <div class="field wide"><span>Idiomas de lançamento</span>${choiceChips({ path: "market.launchLocales", pairs: Object.entries(LOCALE_LABELS), rerender: true, locked: state.kickoff.product.defaultLocale })}<small>O idioma padrão fica sempre marcado.</small></div>
+                <div class="field wide"><span>Idiomas de lançamento</span>${choiceChips({ path: "market.launchLocales", pairs: Object.entries(LOCALE_LABELS), rerender: true, locked: state.kickoff.product.defaultLocale })}<small>O idioma padrão fica sempre marcado. Variável: <code>${escapeHtml(launchLocalesVariable(state.kickoff))}</code></small></div>
                 ${selectField({
                     path: "product.defaultLocale",
                     label: "Idioma padrão",
@@ -662,8 +664,10 @@ const previewMarket = () => {
     <div class="preview-card"><strong>Veredito</strong><p>${escapeHtml(VALIDATION_VERDICTS[validation.verdict] ?? validation.verdict)}${validation.decidedAt ? ` · ${escapeHtml(validation.decidedAt)}` : ""}</p></div>`;
 };
 
-const layoutVariables = ({ appLayout, product }) =>
+const layoutVariables = ({ appLayout, product, market }) =>
     [
+        `NEXT_PUBLIC_DEFAULT_LOCALE=${product.defaultLocale}`,
+        launchLocalesVariable({ market }),
         `NEXT_PUBLIC_APP_LAYOUT=${appLayout.value}`,
         ...(appLayout.value === "single" ? ["APP_ZONE_URL"] : []),
         `NEXT_PUBLIC_PRODUCT_MODE=${product.mode}`,
@@ -1071,6 +1075,25 @@ const save = async () => {
     renderSteps();
 };
 
+const restorePlanKeys = (saved) => {
+    state.kickoff.monetization.plans = restoreLookupKeys(
+        state.kickoff.monetization.plans,
+        saved.monetization.plans
+    );
+};
+
+// stripe-setup may have written plan keys to the file while this tab sat in the background.
+const syncPlanKeys = async () => {
+    try {
+        const response = await fetch("/api/kickoff");
+        if (response.ok) {
+            restorePlanKeys(normalizeKickoff(await response.json()));
+        }
+    } catch {
+        // The server restores the keys again on save.
+    }
+};
+
 const load = async () => {
     const response = await fetch("/api/kickoff");
     const saved = normalizeKickoff(await response.json());
@@ -1083,6 +1106,7 @@ const load = async () => {
             state.kickoff.appLayout.value,
             saved.appLayout
         );
+        restorePlanKeys(saved);
         markDirty();
     } else {
         localStorage.removeItem(DRAFT_KEY);
@@ -1464,6 +1488,7 @@ const init = () => {
         }
     });
     bindDragAndDrop();
+    window.addEventListener("focus", syncPlanKeys);
     window.addEventListener("resize", renderPreview);
     load();
 };

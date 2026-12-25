@@ -20,16 +20,19 @@ import { handleClientError } from "@repo/shared/utils/helpers/handleClientError"
 import { CreditCardIcon, TriangleAlertIcon } from "lucide-react";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { useBillingSummary } from "../(hooks)/useBillingSummary";
+import { BillingCancellationsCard } from "./BillingCancellationsCard";
 import { BillingPlansCard } from "./BillingPlansCard";
 import { BillingRevenueCard } from "./BillingRevenueCard";
 import { ConversionFunnelCard } from "./ConversionFunnelCard";
 import { RecentActivationsCard } from "./RecentActivationsCard";
 
-function isWithoutAnySale(summary: BillingSummaryDataDTO): boolean {
+function hasNoBillingData(summary: BillingSummaryDataDTO): boolean {
     return (
         summary.plans.length === 0 &&
         summary.recentActivations.length === 0 &&
-        summary.revenue.trackingSince === null
+        summary.revenue.trackingSince === null &&
+        summary.cancellations.requested.length === 0 &&
+        summary.cancellations.otherCauses.length === 0
     );
 }
 
@@ -70,6 +73,7 @@ export function BillingInsightsSection() {
                     <Skeleton className="h-44 w-full rounded-xl" />
                     <Skeleton className="h-44 w-full rounded-xl" />
                     <Skeleton className="h-96 w-full rounded-xl lg:col-span-2" />
+                    <Skeleton className="h-72 w-full rounded-xl lg:col-span-2" />
                 </div>
             );
         }
@@ -82,7 +86,7 @@ export function BillingInsightsSection() {
             />
         );
 
-        if (isWithoutAnySale(summary)) {
+        if (hasNoBillingData(summary)) {
             return (
                 <>
                     {conversionCard}
@@ -133,6 +137,12 @@ export function BillingInsightsSection() {
                         className="lg:col-span-2"
                         copy={billingCopy.plans}
                         plans={summary.plans}
+                    />
+                    <BillingCancellationsCard
+                        cancellations={summary.cancellations}
+                        className="lg:col-span-2"
+                        copy={billingCopy.cancellations}
+                        locale={locale}
                     />
                 </div>
             </>

@@ -27,7 +27,7 @@ const CORE_REMOTE_HINT = /git remote rename origin upstream/;
 const SECRET = /s3cr3t/;
 const RUN_KICKOFF = /pnpm kickoff/;
 const UNREADABLE = /não pôde ser lido/;
-const WRONG_VERSION = /version: esperado 3/;
+const WRONG_VERSION = /version: esperado 4/;
 const EMPTY_NAME = /product\.name/;
 const WRONG_MODE = /product\.mode: valor fora da lista/;
 const USAGE_TEXT = /Uso: pnpm fork:setup/;
@@ -220,7 +220,7 @@ describe("fork:setup refusals", () => {
                 () => write(root, "docs/product/kickoff.json", "{ broken"),
                 UNREADABLE,
             ],
-            [() => writeKickoff(root, { version: 4 }), WRONG_VERSION],
+            [() => writeKickoff(root, { version: 99 }), WRONG_VERSION],
             [() => writeKickoff(root, { product: { name: "  " } }), EMPTY_NAME],
             [
                 () => writeKickoff(root, { product: { mode: "freemium" } }),
