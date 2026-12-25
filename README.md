@@ -101,9 +101,10 @@ eles.
 **🏠 Painel comum**
 
 - Home com widgets de resumo
-- CRUD de exemplo `entity` (lista paginada, busca, criar, editar, ativar/desativar, upload de foto 🔌),
+- CRUD de exemplo `entity` (lista paginada, busca, criar, editar, ativar/desativar, upload de foto 🔌, anexos de documento 🔌),
   com a criação liberada por plano 🔌
 - Central de notificações no sino, com contador de não lidas
+- "Enviar feedback" no menu do perfil, com limite diário por pessoa e aviso à caixa de suporte 🔌
 - Equipe: organização com membros, convite por e-mail e transferência de propriedade 🔌
 - `playground` com o catálogo do design system
 
@@ -115,6 +116,8 @@ eles.
   acesso); o admin não consegue se trancar fora do painel
 - Impersonação em modo leitura: o admin vê o painel como o usuário
 - Trilha de auditoria das ações sensíveis, com filtros
+- Chaves de recurso: ligar um recurso para todos ou para contas escolhidas, sem deploy
+- Lista do feedback enviado pelo painel, com filtro por situação
 
 </td></tr>
 </table>
@@ -123,6 +126,7 @@ eles.
 
 - Home com hero dividido (texto e recorte do painel), passos de uso, o que cada fork herda, os gates de qualidade, FAQ e chamada para ação. Sem números, logos de cliente nem depoimentos inventados: o fork acrescenta quando tiver os reais
 - Página de preços montada a partir do catálogo da Stripe 🔌
+- Blog em MDX no repositório: um arquivo por idioma, com imagem social, dados estruturados e RSS
 - Formulário de contato que entrega na caixa de suporte da marca, pela API
 - Login e cadastro na própria landing
 - Política de privacidade e termos de uso como modelo, nos 3 idiomas
@@ -139,17 +143,20 @@ eles.
 | 👤 Conta | `account` (perfil), `account/password`, `account/password/set`, `account/email`, `account/sessions/*`, `account/sign-in-methods/*`, `account/onboarding`, `account/export`, `account/deletion` |
 | 📦 Recurso de exemplo | `entities` (CRUD com paginação por cursor), `entities/summary` |
 | 🔔 Notificações | `notifications`, `notifications/unread-count`, `notifications/read-all`, `notifications/:id/read` |
+| 📣 Avisos | `announcements/active` (o aviso no ar, lido pelo painel comum) |
 | 👥 Organização 🔌 | `organization`, `organization/members/*` (inclui transferência de propriedade), `organization/invitations/*`, `organization/leave`, `invitations/preview`, `invitations/accept` |
-| 🛡️ Admin | `users` (CRUD), `users/summary`, `users/activity-summary`, `audit-events` |
+| 🛡️ Admin | `users` (CRUD), `users/summary`, `users/activity-summary`, `audit-events`, `announcements` |
+| 🚩 Chaves de recurso | `feature-flags`, `feature-flags/:key`, `feature-flags/decisions`, `feature-flags/example` |
 | 💳 Pagamentos 🔌 | `payments/catalog`, `payments/plans`, `payments/checkout`, `payments/portal`, `payments/summary`, `webhooks/payments` |
-| 📁 Arquivos 🔌 | `files` (upload com URL assinada) |
+| 📁 Arquivos 🔌 | `files` (upload com URL assinada), `attachments` (envio direto ao bucket, conferido pela API) |
 | ✉️ Contato | `contact` |
+| 💬 Feedback | `feedback`, `feedback/:id` |
 | ❤️ Saúde | `health`, `health/ready` |
 
 As rotas de negócio passam por guard de autorização (`requireCommonPanelApi`, `requireOwnAccountApi`,
 `requireOrganizationApi`, `requireAdminApi`; o `requirePlanApi` existe para o fork, e nenhuma rota do core o
 usa); as públicas, cada uma com o motivo, estão em [`docs/SECURITY.md`](docs/SECURITY.md). Toda rota que
-recebe JSON valida a entrada com Zod na borda e recusa corpo acima de 100 KiB (o upload tem teto próprio de
+recebe JSON valida a entrada com Zod na borda e recusa corpo acima de 100 KiB (o upload por `/files` tem teto próprio de
 4 MiB), e toda rota responde erro por código (`{ error: { code } }`). Na borda HTTP: CSP e cabeçalhos de
 segurança, CORS por allowlist e limite de requisições com Arcjet 🔌.
 
@@ -203,8 +210,8 @@ packages/
 ├── next-config/           config Next, variáveis comuns e marca (getBrand)
 └── analytics/ · security/ · seo/ · typescript-config/
 scripts/
+├── env-doctor/            `pnpm run env:doctor`, o diagnóstico das variáveis de ambiente
 ├── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
-├── env-doctor/            tabela de qual app lê cada variável de ambiente
 └── vercel-provision/      `pnpm vercel:provision`: cria os projetos da Vercel e envia as variáveis
 specs/
 ├── BACKLOG.md             a fila do que falta no core, em uma página
@@ -335,7 +342,8 @@ O caminho completo:
 4. Siga com `/analyze <spec>`, ou `/cycle` para rodar a fila.
 
 `pnpm kickoff:render` regenera os `.md` sem abrir o navegador. O formulário escuta só em `127.0.0.1` e não
-instala dependência. Detalhes em [`docs/FORKING.md`](docs/FORKING.md) §0 e no comando
+instala dependência. `pnpm kickoff:brand [--logo <arquivo>]` leva a cor principal, o raio e o logo para os
+temas, os e-mails e os ícones, depois de mostrar o que muda. Detalhes em [`docs/FORKING.md`](docs/FORKING.md) §0 e no comando
 [`/kickoff`](.claude/commands/kickoff.md).
 
 ---
@@ -355,6 +363,7 @@ pnpm emulators              # Auth + Firestore
 pnpm seed                   # apaga e repovoa o emulador
 pnpm --filter api create-dev-admin <email> <senha>
 pnpm kickoff                # formulário do começo de um fork (:3010)
+pnpm kickoff:brand          # aplica cor, raio e logo do kickoff
 pnpm vercel:provision --name=<produto>   # projetos e variáveis da Vercel; --apply envia
 ```
 
@@ -363,6 +372,7 @@ pnpm vercel:provision --name=<produto>   # projetos e variáveis da Vercel; --ap
 **✅ Verificar**
 
 ```bash
+pnpm run env:doctor         # variáveis de ambiente dos três apps
 pnpm check                  # lint e formatação (Biome)
 pnpm fix                    # corrige o que der
 pnpm --filter <app> typecheck
@@ -434,6 +444,8 @@ Código em inglês; documentação e conversa em português.
 
 O recurso `entity` implementa o fluxo inteiro e serve de modelo para recursos novos. A skill `/new-crud`
 gera um recurso novo nesse formato.
+
+Para recurso da organização, `pnpm crud` cria SDK, API, telas, traduções e testes. Ele pergunta no terminal ou lê as respostas com `--args <arquivo.json>`.
 
 | Camada | Onde |
 |--------|------|

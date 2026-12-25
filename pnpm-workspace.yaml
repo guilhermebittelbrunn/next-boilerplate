@@ -1,4 +1,6 @@
 packages:
   - "apps/*"
   - "packages/*"
+  - "turbo/generators"
+  - "scripts/env-doctor"
   - "scripts/vercel-provision"

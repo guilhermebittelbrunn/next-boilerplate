@@ -50,7 +50,8 @@ const securityOptions = buildApiOptions();
  *
  * `/files` is the exception that is authenticated: a guard is no budget when the caller
  * is a legitimate user in a loop, and every accepted request writes to the fork's bucket
- * and is billed as storage and egress. The two data-rights endpoints are the same kind of
+ * and is billed as storage and egress. `/attachments` is another: each call authorizes a
+ * write straight to the bucket. The two data-rights endpoints are the same kind of
  * exception: the export reads the whole dossier on every call, and the deletion spends
  * Identity Toolkit quota on each password attempt. The email change request spends it
  * too, and sends two emails on top. Changing or setting the password spends it as well,
@@ -69,6 +70,9 @@ const securityOptions = buildApiOptions();
  * honeypot field and the one-document-per-address id are all that is left.
  * `/email-preferences/unsubscribe` is public and consumes a token for the same reason.
  *
+ * `/feedback` sends a notice to the support inbox on every accepted POST and counts only the
+ * POST; the admin list reads the same path. The daily ceiling per person holds without a budget.
+ *
  * Organization invitations: `/organization/invitations` sends an email on every accepted
  * POST and counts only the POST, since the owner's table reads it after every change.
  * `/invitations/preview` is public and answers whether a token is live, `/invitations/accept`
@@ -82,6 +86,9 @@ const securityOptions = buildApiOptions();
  * The second factor challenge and the account routes that take an authenticator code are
  * guessing surfaces: the per-session attempt limit stops one session, the budget stops a
  * caller that keeps opening new ones.
+ *
+ * `/ai/generations` calls a paid model. Only its POST counts, since the GET is read every
+ * time the playground opens.
  *
  * Matched exactly: a neighbour of a listed path falls back to the standard budget.
  */
@@ -98,6 +105,7 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/auth/email-verification/code",
     "/auth/email-verification/code/confirm",
     "/files",
+    "/attachments",
     "/account/export",
     "/account/deletion",
     "/account/email",
@@ -116,6 +124,8 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/invitations/accept",
     "/payments/checkout",
     "/payments/portal",
+    "/ai/generations",
+    "/feedback",
 ];
 
 /** Listed paths that count only these methods; every other listed path counts any method. */
@@ -124,6 +134,8 @@ const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/auth/email-verification/code", ["POST"]],
     ["/auth/sign-in/provider", ["POST"]],
     ["/waitlist", ["POST"]],
+    ["/ai/generations", ["POST"]],
+    ["/feedback", ["POST"]],
 ]);
 
 /** Stripe retries from a handful of addresses; a 429 here is a lost event. */

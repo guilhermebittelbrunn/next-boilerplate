@@ -222,6 +222,11 @@ export const VARIABLES = {
             "CRON_SECRET",
             "REENGAGEMENT_EMAILS_ENABLED",
             "REENGAGEMENT_INACTIVE_DAYS",
+            "AI_API_KEY",
+            "AI_MODEL",
+            "AI_BASE_URL",
+            "AI_CREDIT_COST",
+            "AI_DAILY_LIMIT",
         ],
         { apps: API }
     ),

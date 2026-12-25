@@ -5,7 +5,7 @@ import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
 import { EntityType } from "@repo/sdk/src/types";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Container } from "@/shared/components/ui/Container";
 import { Footer } from "@/shared/components/ui/Footer";
@@ -14,6 +14,7 @@ import { FormSurface } from "@/shared/components/ui/FormSurface";
 import { Header } from "@/shared/components/ui/Header";
 import { ImpersonationReadOnlyNotice } from "@/shared/components/ui/ImpersonationReadOnlyNotice";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
+import { useAttachments } from "@/shared/hooks/useAttachments";
 import { useFileUpload } from "@/shared/hooks/useFileUpload";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
@@ -50,6 +51,11 @@ export function EditEntityClient() {
         scope: "organization",
     });
 
+    const { uploadAttachment, downloadAttachment } = useAttachments(
+        entitiesForm.attachments.errors
+    );
+    const [isAttaching, setIsAttaching] = useState(false);
+
     const schema = useMemo(
         () => buildEntityFormSchema(dictionary),
         [dictionary]
@@ -62,33 +68,42 @@ export function EditEntityClient() {
             description: "",
             type: EntityType.CUSTOMER,
             photo: "",
+            attachments: [],
             genre: resolveEntityGenreFormValue(null),
             birthdate: "",
             enabled: true,
         },
     });
+    const { isDirty } = form.formState;
     const { confirmNavigation } = useUnsavedChangesGuard(
-        form.formState.isDirty
+        isDirty || isAttaching
     );
 
     useEffect(() => {
-        if (entity) {
+        // A refetch must not throw away unsaved changes, uploaded files included.
+        if (entity && !isDirty) {
             form.reset({
                 name: entity.name,
                 description: entity.description,
                 type: entity.type,
                 photo: entity.photo ?? "",
+                attachments: entity.attachments,
                 genre: resolveEntityGenreFormValue(entity.genre),
                 birthdate: entity.birthdate ?? "",
                 enabled: entity.enabled,
             });
         }
-    }, [entity, form]);
+    }, [entity, form, isDirty]);
 
     const onSubmit = (values: EntityFormValues) => {
-        if (entity) {
+        if (entity && !isAttaching) {
             updateEntityMutation.mutate(
-                { ...values, id: entity.id },
+                {
+                    ...values,
+                    id: entity.id,
+                    initialAttachments: (form.formState.defaultValues
+                        ?.attachments ?? []) as EntityFormValues["attachments"],
+                },
                 {
                     onSuccess: () => router.push(routes.entities.list.url),
                 }
@@ -131,6 +146,22 @@ export function EditEntityClient() {
                             <FormSurface>
                                 <FormContainer>
                                     <EntityFormFields
+                                        attachments={{
+                                            disabled:
+                                                isImpersonating ||
+                                                updateEntityMutation.isPending,
+                                            downloadableIds:
+                                                entity.attachments.map(
+                                                    (item) => item.id
+                                                ),
+                                            onDownload: (item) =>
+                                                downloadAttachment(
+                                                    entity.id,
+                                                    item
+                                                ),
+                                            onUploadingChange: setIsAttaching,
+                                            upload: uploadAttachment,
+                                        }}
                                         createdAtLabel={entitiesForm.createdAt}
                                         createdAtValue={entity.createdAt}
                                         mode="update"
@@ -146,7 +177,8 @@ export function EditEntityClient() {
                                     updateEntityMutation.isPending ||
                                     !entity ||
                                     isImpersonating ||
-                                    isUploading
+                                    isUploading ||
+                                    isAttaching
                                 }
                                 isLoading={updateEntityMutation.isPending}
                                 onBack={() =>

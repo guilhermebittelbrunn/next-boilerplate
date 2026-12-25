@@ -1,6 +1,8 @@
 import useAlert from "@repo/design-system/hooks/useAlert";
 import { getDictionary } from "@repo/internationalization/client";
 import type {
+    AttachmentChanges,
+    AttachmentDTO,
     CreateEntityRequest,
     EntityDTO,
     EntitySummaryDTO,
@@ -11,6 +13,7 @@ import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import {
     type InfiniteData,
+    type QueryKey,
     useMutation,
     useQueryClient,
 } from "@tanstack/react-query";
@@ -21,14 +24,42 @@ import {
     entityGenreUnset,
 } from "../(validations)/entityFormSchema";
 
-type UpdateEntityMutationInput = EntityFormValues & { id: string };
+type UpdateEntityMutationInput = EntityFormValues & {
+    id: string;
+    /** What the person saw when editing began, not the newest copy in the cache. */
+    initialAttachments: AttachmentDTO[];
+};
 
 type ToggleEntityStatusInput = { id: string; enabled: boolean };
+
+const idsMissingFrom = (
+    list: AttachmentDTO[],
+    other: AttachmentDTO[]
+): string[] => {
+    const known = new Set(other.map((item) => item.id));
+    return list.filter((item) => !known.has(item.id)).map((item) => item.id);
+};
+
+/** `undefined` when the files did not change, so the body carries nothing about them. */
+const attachmentChanges = (
+    initial: AttachmentDTO[],
+    current: AttachmentDTO[]
+): AttachmentChanges | undefined => {
+    const add = idsMissingFrom(current, initial);
+    const remove = idsMissingFrom(initial, current);
+    if (add.length === 0 && remove.length === 0) {
+        return;
+    }
+    return {
+        ...(add.length > 0 ? { add } : {}),
+        ...(remove.length > 0 ? { remove } : {}),
+    };
+};
 
 type EntityListPages = InfiniteData<PageDTO<EntityDTO>>;
 
 type ToggleEntityStatusContext = {
-    previousList?: EntityListPages;
+    previousLists: [QueryKey, EntityListPages | undefined][];
     previousDetail?: EntityDTO;
     previousSummary?: EntitySummaryDTO;
 };
@@ -55,6 +86,7 @@ export const useEntityCrud = () => {
                         ? null
                         : values.birthdate.trim(),
                 enabled: values.enabled,
+                attachments: attachmentChanges([], values.attachments),
             };
             return apiClient.entity.create(body);
         },
@@ -89,6 +121,10 @@ export const useEntityCrud = () => {
                         ? null
                         : input.birthdate.trim(),
                 enabled: input.enabled,
+                attachments: attachmentChanges(
+                    input.initialAttachments,
+                    input.attachments
+                ),
             };
             return apiClient.entity.update(input.id, body);
         },
@@ -126,9 +162,10 @@ export const useEntityCrud = () => {
                 queryKey: queryKeys.entities.summary(),
             });
 
-            const previousList = queryClient.getQueryData<EntityListPages>(
-                queryKeys.entities.list()
-            );
+            // By prefix: the row may be on screen through a search, cached under its own key.
+            const previousLists = queryClient.getQueriesData<EntityListPages>({
+                queryKey: queryKeys.entities.list(),
+            });
             const previousDetail = queryClient.getQueryData<EntityDTO>(
                 queryKeys.entities.detail(input.id)
             );
@@ -136,8 +173,8 @@ export const useEntityCrud = () => {
                 queryKeys.entities.summary()
             );
 
-            queryClient.setQueryData<EntityListPages>(
-                queryKeys.entities.list(),
+            queryClient.setQueriesData<EntityListPages>(
+                { queryKey: queryKeys.entities.list() },
                 (old) =>
                     old && {
                         ...old,
@@ -164,14 +201,11 @@ export const useEntityCrud = () => {
                     }
             );
 
-            return { previousList, previousDetail, previousSummary };
+            return { previousLists, previousDetail, previousSummary };
         },
         onError: (error, input, context) => {
-            if (context?.previousList) {
-                queryClient.setQueryData(
-                    queryKeys.entities.list(),
-                    context.previousList
-                );
+            for (const [key, data] of context?.previousLists ?? []) {
+                queryClient.setQueryData(key, data);
             }
             if (context?.previousDetail) {
                 queryClient.setQueryData(

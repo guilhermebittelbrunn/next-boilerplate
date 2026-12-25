@@ -53,6 +53,15 @@ const { logEvent: realLogEvent } = await vi.importActual<
     typeof import("@repo/shared/utils/helpers/log")
 >("@repo/shared/utils/helpers/log");
 
+const scheduleAlertMock = vi.hoisted(() => vi.fn());
+vi.mock("@/(shared)/lib/security-alerts", () => ({
+    scheduleSecurityAlert: scheduleAlertMock,
+}));
+const scheduleLinkedAlertMock = vi.hoisted(() => vi.fn());
+vi.mock("@/(shared)/lib/sign-in-method-link-alert", () => ({
+    scheduleSignInMethodLinkedAlert: scheduleLinkedAlertMock,
+}));
+
 const { DELETE: unlinkMethod } = await import(
     "@/app/(routes)/account/sign-in-methods/[id]/route"
 );
@@ -174,6 +183,8 @@ beforeEach(() => {
         revokeUserSessionsMock,
         recordAuditEventMock,
         logEventMock,
+        scheduleAlertMock,
+        scheduleLinkedAlertMock,
     ]) {
         mock.mockReset();
     }
@@ -190,6 +201,17 @@ describe("DELETE /account/sign-in-methods/[id]", () => {
         );
 
         expect(response.status).toBe(NO_CONTENT);
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: OWNER_UID,
+                to: OWNER_EMAIL,
+                event: {
+                    kind: "signInMethodUnlinked",
+                    providerId: "google.com",
+                },
+            })
+        );
         expect(updateUserMock).toHaveBeenCalledTimes(1);
         expect(updateUserMock).toHaveBeenCalledWith(OWNER_UID, {
             providersToUnlink: ["google.com"],
@@ -213,6 +235,17 @@ describe("DELETE /account/sign-in-methods/[id]", () => {
         );
 
         expect(response.status).toBe(NO_CONTENT);
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: OWNER_UID,
+                to: OWNER_EMAIL,
+                event: {
+                    kind: "signInMethodUnlinked",
+                    providerId: "password",
+                },
+            })
+        );
         expect(updateUserMock).toHaveBeenCalledTimes(2);
         expect(updateUserMock).toHaveBeenNthCalledWith(1, OWNER_UID, {
             providersToUnlink: ["password"],
@@ -267,6 +300,7 @@ describe("DELETE /account/sign-in-methods/[id]", () => {
         expect(await codeOf(response)).toBe("ACCOUNT_SIGN_IN_METHOD_LAST");
         expect(updateUserMock).not.toHaveBeenCalled();
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 
     it("responde 404 para um provedor que não está vinculado", async () => {
@@ -305,6 +339,7 @@ describe("DELETE /account/sign-in-methods/[id]", () => {
         expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
         expect(await codeOf(response)).toBe("ACCOUNT_UPDATE_FAILED");
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 
     it("não repete o desvínculo da senha quando o Firebase o recusa", async () => {
@@ -436,6 +471,7 @@ describe("DELETE /account/sign-in-methods/[id]", () => {
         expect(JSON.stringify(logEventMock.mock.calls)).not.toContain(
             OWNER_EMAIL
         );
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
     });
 
     it("mantém 500 ACCOUNT_UPDATE_FAILED quando a devolução do e-mail e a revogação falham", async () => {
@@ -458,6 +494,7 @@ describe("DELETE /account/sign-in-methods/[id]", () => {
             ["auth", "session-revoke-failed"],
             ["account", "password-unlink-email-restore-failed"],
         ]);
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
     });
 
     it("desvincula a senha de uma conta sem e-mail sem tentar devolvê-lo e revoga as sessões", async () => {
@@ -539,6 +576,13 @@ describe("POST /account/sign-in-methods/linked", () => {
             })
         );
         expect(updateUserMock).not.toHaveBeenCalled();
+        expect(scheduleLinkedAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: OWNER_UID,
+                to: OWNER_EMAIL,
+                providerId: "google.com",
+            })
+        );
     });
 
     it("responde 404 e não grava evento para um provedor ausente", async () => {
@@ -554,6 +598,7 @@ describe("POST /account/sign-in-methods/linked", () => {
         expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
         expect(await codeOf(response)).toBe("ACCOUNT_SIGN_IN_METHOD_NOT_FOUND");
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+        expect(scheduleLinkedAlertMock).not.toHaveBeenCalled();
     });
 
     it.each([

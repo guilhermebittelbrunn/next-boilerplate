@@ -71,7 +71,8 @@ nunca vê essa organização: ela tem um dono só, a própria pessoa, e nenhuma 
   documentos nascem num lote com `create()`, e pedidos simultâneos terminam com uma organização só.
 - **Recurso da organização × recurso da pessoa.** Dado de negócio pertence à organização: o documento grava
   `organizationId` (o escopo) e `userId` (quem criou, sem efeito sobre acesso). É o caso de `entity` e das fotos dele,
-  guardadas em `uploads/org-<organizationId>/`. Notificações, sessões, avatar e preferências continuam da pessoa,
+  guardadas em `uploads/org-<organizationId>/`, com os anexos em `uploads/org-<organizationId>/attachments/`, enviados
+  pelo navegador direto ao bucket (exige CORS e lifecycle, [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6). Notificações, sessões, avatar e preferências continuam da pessoa,
   filtrados pelo id do perfil, com o avatar em `uploads/<profileId>/`.
 - **Onde o escopo é decidido.** No guard `requireOrganizationApi` (`apps/api/app/(guards)/organization.ts`), que
   resolve a organização do sujeito e a entrega em `ctx.organization`, e no repositório, num helper privado
@@ -97,11 +98,29 @@ nunca vê essa organização: ela tem um dono só, a própria pessoa, e nenhuma 
 Recurso novo de negócio nasce escopado por organização, como `entity`. Recurso que descreve a pessoa, como
 `notification`, continua escopado pelo perfil.
 
+Todo recurso da organização entra em `apps/api/(shared)/lib/organization-records.ts`. A exclusão e a
+exportação de conta percorrem esse registro, e o `pnpm crud` o preenche.
+
+## Chaves de recurso
+
+O admin liga e desliga um recurso em `/admin/feature-flags`, sem deploy, em três modos: desligada, ligada para todos ou ligada para contas (organizações) escolhidas. Chave não substitui plano: o gate de plano continua valendo antes dela.
+
+- **Declarar:** uma linha em `packages/sdk/src/types/feature-flag/registry.ts`, com o padrão e a data de revisão, mais o nome e a descrição em `translations/apps/app/pages/admin/featureFlags.ts` nos três idiomas. Esses textos vão no dicionário para o navegador, então não podem carregar nome de cliente nem segredo. As chaves `decisions` e `example` são reservadas por serem rotas.
+- **Proteger a rota:** `requireOrganizationApi(whenFeatureEnabled("minhaChave", handler))`. Recurso desligado responde `403 FEATURE_DISABLED`.
+- **Esconder a entrada:** `useFeatureFlag("minhaChave")` no app. `GET /feature-flags/decisions` devolve só um booleano por chave para a conta de quem pergunta.
+- **Prazo:** a API guarda o valor por 15 s por processo e o app pergunta de novo a cada 40 s com a aba visível, então uma mudança chega em até um minuto.
+- **Falha de leitura:** vale o padrão do código, na API e no app. Um recurso já lançado deve passar a ter padrão ligado, ou perder a chave.
+- **Onde fica:** coleção `featureFlag`, um documento por chave. Cada mudança entra na trilha de auditoria (`featureFlag.update`), só com os nomes dos campos.
+- **Remover:** apague a linha do registro, os textos e os usos. O documento antigo é ignorado, mas volta a valer se uma chave com o mesmo nome for declarada de novo.
+
 ## Internacionalização
 
 - Pacote próprio `@repo/internationalization`, **sem serviço de terceiros**. Idiomas: `pt-br`, `en`, `es`.
 - Dicionário composto por arquivos-folha (cada um com as 3 chaves de idioma) que sobem por `index.ts` até `translations/global.ts`.
 - No servidor, `getDictionary()` de `@repo/internationalization/server` resolve o locale pelo segmento `[locale]` da URL, que os proxies de `apps/app` e `apps/web` repassam no header de requisição `x-request-locale`, sobrescrevendo o valor que o navegador tenha mandado. Sem header válido, cai no cookie `x-locale` e depois no padrão. Rota em que o proxy não resolve idioma (`/api/*`, que só recebe os cabeçalhos de segurança, e `_next/*`, fora do `matcher`) recebe o header como o navegador mandou; como `getDictionary()` só aceita um dos três idiomas, um valor forjado escolhe no máximo o idioma da própria resposta (é o caso do 404 de `/api/inexistente` na app). O cookie continua sendo gravado pelos proxies, mas só chega na requisição seguinte. No client, `getDictionary()` segue o segmento `[locale]` da URL por meio do `LocaleProvider`, montado nos root layouts de `apps/app` e `apps/web`, e usa o cookie só em árvore sem provider. Os dois aplicam fallback/default.
+- O navegador recebe um idioma e um app por vez. O root layout passa `getClientDictionary(app, locale)` ao `LocaleProvider`, que grava os textos num registro por idioma (`registry.ts`); `getDictionary()` do client e o `FormattedError` leem desse registro. Código que vai ao navegador não pode importar `translations/` por valor (só `import type`): `clientDictionaryGraph.test.ts`, em cada app, percorre os imports a partir dos arquivos `"use client"` do app e dos que os arquivos de servidor dele montam (como os providers dos pacotes), e falha se algum chegar lá.
+- Na `apps/app` o root layout fica acima de `[locale]` e não é refeito na navegação, então quem troca de idioma usa `navigateInLocale` (`shared/lib/localeNavigation.ts`), que busca os textos em `/api/dictionary/app/<idioma>` antes de navegar. A landing tem a rota equivalente, usada pelo `global-error`. No modo `single`, `/api/dictionary/app` é reescrito para o painel (`APP_ZONE_PATH_PREFIXES`).
+- Os textos viajam no HTML e no payload RSC de cada carga completa. Um fork com dicionário grande pode trocar isso por um arquivo por idioma mexendo no `LocaleProvider`.
 - Erros de API: a API responde `error.code` estável; o app traduz via `apiErrors` (`translations/packages/shared/utils.ts`) + `FormattedError`/`handleClientError`.
 
 ## UI, tema e responsividade
@@ -117,7 +136,7 @@ Recurso novo de negócio nasce escopado por organização, como `entity`. Recurs
 ## Build, deploy e tooling
 
 - **Turborepo** orquestra `dev`/`build`/`test`/`analyze` (`turbo.json`); `build` depende de `test`.
-- **pnpm workspaces** (`apps/*`, `packages/*` e `scripts/vercel-provision`, para os testes dele entrarem no `turbo run test`); `public-hoist-pattern[]=*` no `.npmrc` para resolução estável de libs no IDE.
+- **pnpm workspaces** (`apps/*`, `packages/*`, `scripts/env-doctor` e `scripts/vercel-provision`, para os testes deles entrarem no `turbo run test`); `public-hoist-pattern[]=*` no `.npmrc` para resolução estável de libs no IDE.
 - **Biome/Ultracite** para lint/format (`pnpm check` / `pnpm fix`); **Vitest** para testes.
 - **Deploy**: cada app é independente e pensado para a **Vercel**; a API também roda lá (Next no servidor) — ver `vercel.json` de cada app.
 

@@ -31,6 +31,17 @@
       "dependsOn": ["^test"],
       "env": []
     },
+    "env-doctor#test": {
+      "env": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/*/.env.example",
+        "$TURBO_ROOT$/apps/*/env.ts",
+        "$TURBO_ROOT$/apps/api/*/lib/*.ts",
+        "$TURBO_ROOT$/packages/*/*.ts",
+        "$TURBO_ROOT$/packages/shared/utils/helpers/*.ts"
+      ]
+    },
     "vercel-provision#test": {
       "env": [],
       "inputs": [

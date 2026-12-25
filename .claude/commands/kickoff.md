@@ -188,11 +188,13 @@ Grave as respostas **no `kickoff.json`** (nunca só nos `.md`, que são regenera
 3. Design pendente não bloqueia: as specs saem com "Design: pendente" e a tela entra quando chegar.
 4. Com design anexado, abra cada imagem (o `Read` mostra a imagem) e anote, por tela, os componentes e os
    estados que aparecem. Isso vai para a spec correspondente no Passo 4.
-5. Se o Claude Design devolveu tokens de cor, ofereça aplicá-los em
-   `packages/design-system/styles/globals.css` (claro e escuro) e a paleta dos e-mails em
-   `packages/email/brand.ts`, seguindo a seção 6 de [`docs/DESIGN.md`](../../docs/DESIGN.md) (o que troca
-   com a marca e o que fica). É mudança de código do fork: aplique só com o "sim" e rode `pnpm check` e
-   `pnpm --filter @repo/design-system test` (contraste).
+5. Aplique a marca quando `brand.primaryColor` ou `brand.radius` estiver fora do padrão, ou quando a pessoa
+   tiver um arquivo local de logo quadrado (pergunte o caminho). Rode `pnpm kickoff:brand [--logo <arquivo>]`,
+   que sem terminal só mostra o plano. Apresente o plano, peça o "sim" com `AskUserQuestion` e só então
+   repita com `--yes`: é mudança de código do fork. Cor recusada vira pergunta com a proposta do comando;
+   grave a escolha em `brand.primaryColor` no `kickoff.json`, rode `pnpm kickoff:render` e repita. Se o
+   Claude Design devolveu tokens de cor, a cor principal vai para o `kickoff.json`; os neutros continuam
+   manuais, pela seção 6 de [`docs/DESIGN.md`](../../docs/DESIGN.md). No fim, rode `pnpm check`.
 6. Ao anotar cada tela, confira o design contra o gate da seção 5 do `docs/DESIGN.md` (específico, estados,
    conteúdo real, um elemento vence). O que falhar vira nota na spec, não motivo para travar.
 
