@@ -127,6 +127,10 @@ tag é sempre manual.
   Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
   `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
 
+### Alterado
+
+- Enviar ao navegador só o idioma e o app em uso ([`client-dictionary-splitting`](docs/features/client-dictionary-splitting/spec.md))
+
 ## [1.0.0] - 2026-11-30
 
 Primeira versão do core. Reúne as 53 specs entregues até aqui, agrupadas por área. O detalhe de cada uma

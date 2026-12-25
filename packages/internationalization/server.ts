@@ -1,6 +1,11 @@
 import "server-only";
 
 import { cookies, headers } from "next/headers";
+import {
+    type ClientApp,
+    type ClientDictionary,
+    pickClientDictionary,
+} from "./clientDictionary";
 import { globalTranslations } from "./translations/global";
 import {
     type IGetDictionaryResponse,
@@ -14,6 +19,17 @@ const LOCALE_COOKIE = "x-locale";
 
 function isSupportedLocale(value: string | null): value is Locale {
     return value !== null && locales.includes(value as Locale);
+}
+
+/** Synchronous and request-free, so a layout that uses it can still be prerendered. */
+export function getClientDictionary(
+    app: ClientApp,
+    locale: string
+): ClientDictionary {
+    return pickClientDictionary(
+        app,
+        isSupportedLocale(locale) ? locale : resolveLocale(undefined)
+    );
 }
 
 // biome-ignore lint/suspicious/useAwait: os chamadores já fazem `await`; manter a assinatura async evita mexer em todos eles.

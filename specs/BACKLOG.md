@@ -147,10 +147,6 @@ junto com uma nota sem tarefa: o `app.js` do formulário do kickoff não tem tes
    do `/deliver` não o cobra. Recomendação: abrir uma tarefa direta para limitar as rotas `/api/*` da landing, ou ao
    menos registrar o risco no roteiro de segurança da entrega. Detalhe na
    [pendência 44](reference/AUDIT.md#pendências-vivas-sem-dono).
-4. Spec a escrever: dicionário por idioma e por app no cliente. Hoje o cliente recebe os três idiomas de todos os
-   apps; o ganho estimado é de ~45 KB gzip na landing e ~40 KB no painel, e mexe em mais de 130 chamadores. Saiu do
-   corte de `ui-ux-design-review` (§7.3 do plano). Recomendação: rodar `/spec` com essa ideia.
-
 Três perguntas que se repetiam saíram desta lista e ficaram registradas, com a recomendação, nas
 [decisões estacionadas](reference/AUDIT.md#decisões-estacionadas-51): a tag `v1.0.0`, que ainda não existe (E23); se
 tarefa direta entra no `CHANGELOG.md` (E24); e o laço entre painel e login quando a API está fora do ar (E25). Elas não
@@ -239,6 +235,7 @@ voltam a esta página até você mexer.
 | `crud-code-generator` | 2026-12-23 (aguardando merge) | [spec](../docs/features/crud-code-generator/spec.md) |
 | `list-bulk-actions` | 2026-12-23 (aguardando merge) | [spec](../docs/features/list-bulk-actions/spec.md) |
 | `environment-doctor` | 2026-12-24 (aguardando merge) | [spec](../docs/features/environment-doctor/spec.md) |
+| `client-dictionary-splitting` | 2026-12-24 (aguardando merge) | [spec](../docs/features/client-dictionary-splitting/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
