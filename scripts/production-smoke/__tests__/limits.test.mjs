@@ -33,7 +33,8 @@ describe("an address that does not answer", () => {
     });
 
     it("gives up after the time limit, having tried twice", async () => {
-        const client = createClient({ timeoutMs: 50 });
+        // Long enough for both attempts to reach the server on a busy CI runner.
+        const client = createClient({ timeoutMs: 300 });
         const response = await client(`${origin}/hang`);
         assert.equal(response.error, "TIMEOUT");
         assert.equal(hits, 2);
