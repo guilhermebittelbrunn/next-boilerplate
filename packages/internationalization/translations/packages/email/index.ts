@@ -164,6 +164,28 @@ export const emailTranslations = {
             footerNote:
                 "Você recebeu este e-mail porque tem uma conta em {brand} e não entra há algum tempo.",
         },
+        weeklyDigest: {
+            subject: "{brand}: resumo da semana",
+            preview: "{brand} de {period}",
+            title: "Resumo da semana",
+            columns: {
+                current: "Na semana",
+                previous: "Semana anterior",
+            },
+            metrics: {
+                signUps: "Cadastros",
+                newSubscriptions: "Novas assinaturas",
+                oneTimePurchases: "Compras avulsas",
+                revenue: "Receita de assinaturas",
+                waitlistEntries: "Entradas na lista de espera",
+            },
+            cta: "Abrir o painel do admin",
+            utcNote: "A semana fecha em UTC, de segunda 00:00 a segunda 00:00.",
+            revenueNote:
+                "A receita soma as faturas de assinatura pagas, sem impostos, e não inclui compras avulsas.",
+            footerNote:
+                "Você recebeu este e-mail porque este endereço está na lista do resumo semanal de {brand}. Para deixar de receber, fale com quem administra o produto.",
+        },
         contact: {
             subject: "Nova mensagem do formulário de contato",
             preview: "Nova mensagem de {name}",
@@ -350,6 +372,28 @@ export const emailTranslations = {
             unsubscribeLink: "Stop receiving them",
             footerNote:
                 "You received this email because you have a {brand} account and have not signed in for a while.",
+        },
+        weeklyDigest: {
+            subject: "{brand}: weekly summary",
+            preview: "{brand}, {period}",
+            title: "Weekly summary",
+            columns: {
+                current: "This week",
+                previous: "Week before",
+            },
+            metrics: {
+                signUps: "Sign-ups",
+                newSubscriptions: "New subscriptions",
+                oneTimePurchases: "One-off purchases",
+                revenue: "Subscription revenue",
+                waitlistEntries: "Waitlist sign-ups",
+            },
+            cta: "Open the admin panel",
+            utcNote: "Weeks close in UTC, from Monday 00:00 to Monday 00:00.",
+            revenueNote:
+                "Revenue adds up paid subscription invoices, excluding tax, and leaves out one-off purchases.",
+            footerNote:
+                "You received this email because this address is on the {brand} weekly summary list. To stop receiving it, contact whoever runs the product.",
         },
         contact: {
             subject: "New message from the contact form",
@@ -541,6 +585,28 @@ export const emailTranslations = {
             unsubscribeLink: "Dejar de recibirlos",
             footerNote:
                 "Recibiste este correo porque tienes una cuenta en {brand} y no entras desde hace un tiempo.",
+        },
+        weeklyDigest: {
+            subject: "{brand}: resumen de la semana",
+            preview: "{brand}, {period}",
+            title: "Resumen de la semana",
+            columns: {
+                current: "En la semana",
+                previous: "Semana anterior",
+            },
+            metrics: {
+                signUps: "Registros",
+                newSubscriptions: "Nuevas suscripciones",
+                oneTimePurchases: "Compras únicas",
+                revenue: "Ingresos por suscripciones",
+                waitlistEntries: "Altas en la lista de espera",
+            },
+            cta: "Abrir el panel de administración",
+            utcNote: "La semana cierra en UTC, de lunes 00:00 a lunes 00:00.",
+            revenueNote:
+                "Los ingresos suman las facturas de suscripción pagadas, sin impuestos, y no incluyen compras únicas.",
+            footerNote:
+                "Recibiste este correo porque esta dirección está en la lista del resumen semanal de {brand}. Para dejar de recibirlo, habla con quien administra el producto.",
         },
         contact: {
             subject: "Nuevo mensaje del formulario de contacto",

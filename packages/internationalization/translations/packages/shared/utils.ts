@@ -179,6 +179,8 @@ export const sharedUtilsTranslations = {
             CRON_UNAUTHORIZED: "Chamada da tarefa agendada sem autorização.",
             REENGAGEMENT_UNAVAILABLE:
                 "Os e-mails de retorno não estão ligados neste ambiente.",
+            WEEKLY_DIGEST_UNAVAILABLE:
+                "O resumo semanal não está configurado neste ambiente.",
             EMAIL_UNSUBSCRIBE_LINK_INVALID:
                 "Este link de descadastro não vale mais. Desligue os lembretes nas preferências da conta.",
             AUTH_OOB_CODE_INVALID: "Este link não é válido. Peça um novo.",
@@ -448,6 +450,8 @@ export const sharedUtilsTranslations = {
             CRON_UNAUTHORIZED: "Scheduled job call without authorization.",
             REENGAGEMENT_UNAVAILABLE:
                 "Re-engagement emails are not turned on in this environment.",
+            WEEKLY_DIGEST_UNAVAILABLE:
+                "The weekly summary is not configured in this environment.",
             EMAIL_UNSUBSCRIBE_LINK_INVALID:
                 "This unsubscribe link no longer works. Turn the reminders off in your account preferences.",
             AUTH_OOB_CODE_INVALID: "This link is not valid. Request a new one.",
@@ -729,6 +733,8 @@ export const sharedUtilsTranslations = {
                 "Llamada a la tarea programada sin autorización.",
             REENGAGEMENT_UNAVAILABLE:
                 "Los correos de regreso no están activados en este entorno.",
+            WEEKLY_DIGEST_UNAVAILABLE:
+                "El resumen semanal no está configurado en este entorno.",
             EMAIL_UNSUBSCRIBE_LINK_INVALID:
                 "Este enlace de baja ya no sirve. Desactiva los recordatorios en las preferencias de la cuenta.",
             AUTH_OOB_CODE_INVALID:
