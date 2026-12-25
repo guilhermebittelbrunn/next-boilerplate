@@ -51,6 +51,7 @@ tag é sempre manual.
 - Chaves de recurso ligadas pelo admin, sem deploy ([`runtime-feature-flags`](docs/features/runtime-feature-flags/spec.md))
 - Avisos de segurança da conta por e-mail ([`security-alert-emails`](docs/features/security-alert-emails/spec.md))
 - Gerador de CRUD por comando ([`crud-code-generator`](docs/features/crud-code-generator/spec.md))
+- Avisos do admin para todos no painel ([`admin-announcements`](docs/features/admin-announcements/spec.md))
 
 ### Corrigido
 

@@ -16,6 +16,12 @@ export const queryKeys = {
         secondFactor: () => [...queryKeys.account.all, "secondFactor"] as const,
         activity: () => [...queryKeys.account.all, "activity"] as const,
     },
+    announcements: {
+        all: ["announcements"] as const,
+        list: () => [...queryKeys.announcements.all, "list"] as const,
+        detail: (id: string) =>
+            [...queryKeys.announcements.all, "detail", id] as const,
+    },
     auth: {
         all: ["auth"] as const,
         emailLinkAvailability: () =>

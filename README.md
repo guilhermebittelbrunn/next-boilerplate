@@ -141,8 +141,9 @@ eles.
 | 👤 Conta | `account` (perfil), `account/password`, `account/password/set`, `account/email`, `account/sessions/*`, `account/sign-in-methods/*`, `account/onboarding`, `account/export`, `account/deletion` |
 | 📦 Recurso de exemplo | `entities` (CRUD com paginação por cursor), `entities/summary` |
 | 🔔 Notificações | `notifications`, `notifications/unread-count`, `notifications/read-all`, `notifications/:id/read` |
+| 📣 Avisos | `announcements/active` (o aviso no ar, lido pelo painel comum) |
 | 👥 Organização 🔌 | `organization`, `organization/members/*` (inclui transferência de propriedade), `organization/invitations/*`, `organization/leave`, `invitations/preview`, `invitations/accept` |
-| 🛡️ Admin | `users` (CRUD), `users/summary`, `users/activity-summary`, `audit-events` |
+| 🛡️ Admin | `users` (CRUD), `users/summary`, `users/activity-summary`, `audit-events`, `announcements` |
 | 🚩 Chaves de recurso | `feature-flags`, `feature-flags/:key`, `feature-flags/decisions`, `feature-flags/example` |
 | 💳 Pagamentos 🔌 | `payments/catalog`, `payments/plans`, `payments/checkout`, `payments/portal`, `payments/summary`, `webhooks/payments` |
 | 📁 Arquivos 🔌 | `files` (upload com URL assinada), `attachments` (envio direto ao bucket, conferido pela API) |

@@ -3,6 +3,7 @@
 import { getDictionaryForLocale } from "@repo/internationalization/client";
 import {
     ListRestartIcon,
+    MegaphoneIcon,
     ScrollTextIcon,
     ToggleRightIcon,
     UserIcon,
@@ -49,6 +50,12 @@ export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
                 icon: ToggleRightIcon,
             },
             {
+                title: dictionary.apps.app.pages.admin.routes.platform
+                    .announcements.list,
+                url: routes.announcements.list.url,
+                icon: MegaphoneIcon,
+            },
+            {
                 title: dictionary.apps.app.pages.admin.routes.platform.account,
                 url: routes.account.url,
                 icon: UserIcon,
@@ -59,11 +66,13 @@ export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
             dictionary.apps.app.pages.admin.routes.platform.audit,
             dictionary.apps.app.pages.admin.routes.platform.jobs,
             dictionary.apps.app.pages.admin.routes.platform.featureFlags,
+            dictionary.apps.app.pages.admin.routes.platform.announcements,
             dictionary.apps.app.pages.admin.routes.platform.account,
             routes.users.list.url,
             routes.audit.list.url,
             routes.jobs.list.url,
             routes.featureFlags.list.url,
+            routes.announcements.list.url,
             routes.account.url,
         ]
     );

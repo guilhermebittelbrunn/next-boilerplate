@@ -17,6 +17,11 @@ export const adminRoutesTranslations = {
             featureFlags: {
                 list: "Chaves de recurso",
             },
+            announcements: {
+                list: "Avisos",
+                create: "Criar aviso",
+                update: "Editar aviso",
+            },
             account: "Minha conta",
             settings: {
                 list: "Configurações",
@@ -43,6 +48,11 @@ export const adminRoutesTranslations = {
             featureFlags: {
                 list: "Feature flags",
             },
+            announcements: {
+                list: "Announcements",
+                create: "Create announcement",
+                update: "Edit announcement",
+            },
             account: "My account",
             settings: {
                 list: "Settings",
@@ -68,6 +78,11 @@ export const adminRoutesTranslations = {
             },
             featureFlags: {
                 list: "Control de funciones",
+            },
+            announcements: {
+                list: "Avisos",
+                create: "Crear aviso",
+                update: "Editar aviso",
             },
             account: "Mi cuenta",
             settings: {

@@ -216,6 +216,9 @@ export const commonAccountPageTranslations = {
                         "O cancelamento da assinatura foi agendado",
                     "subscription.end": "Sua assinatura terminou",
                     "featureFlag.update": "Chave de recurso alterada",
+                    "announcement.create": "Você publicou um aviso",
+                    "announcement.update": "Você alterou um aviso",
+                    "announcement.end": "Você encerrou um aviso",
                 },
                 byOthers: {
                     "impersonation.session":
@@ -705,6 +708,9 @@ export const commonAccountPageTranslations = {
                         "Your subscription cancellation was scheduled",
                     "subscription.end": "Your subscription ended",
                     "featureFlag.update": "Feature flag changed",
+                    "announcement.create": "You published an announcement",
+                    "announcement.update": "You changed an announcement",
+                    "announcement.end": "You ended an announcement",
                 },
                 byOthers: {
                     "impersonation.session":
@@ -1197,6 +1203,9 @@ export const commonAccountPageTranslations = {
                         "Se programó la cancelación de tu suscripción",
                     "subscription.end": "Tu suscripción terminó",
                     "featureFlag.update": "Control de función modificado",
+                    "announcement.create": "Publicaste un aviso",
+                    "announcement.update": "Modificaste un aviso",
+                    "announcement.end": "Finalizaste un aviso",
                 },
                 byOthers: {
                     "impersonation.session":
