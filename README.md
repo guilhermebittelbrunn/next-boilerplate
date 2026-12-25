@@ -210,6 +210,7 @@ packages/
 ├── next-config/           config Next, variáveis comuns e marca (getBrand)
 └── analytics/ · security/ · seo/ · typescript-config/
 scripts/
+├── env-doctor/            `pnpm run env:doctor`, o diagnóstico das variáveis de ambiente
 └── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
 specs/
 ├── BACKLOG.md             a fila do que falta no core, em uma página
@@ -367,6 +368,7 @@ pnpm kickoff                # formulário do começo de um fork (:3010)
 **✅ Verificar**
 
 ```bash
+pnpm run env:doctor         # variáveis de ambiente dos três apps
 pnpm check                  # lint e formatação (Biome)
 pnpm fix                    # corrige o que der
 pnpm --filter <app> typecheck

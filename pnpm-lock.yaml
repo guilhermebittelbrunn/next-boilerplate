@@ -867,6 +867,8 @@ importers:
 
   packages/typescript-config: {}
 
+  scripts/env-doctor: {}
+
   turbo/generators: {}
 
 packages:
