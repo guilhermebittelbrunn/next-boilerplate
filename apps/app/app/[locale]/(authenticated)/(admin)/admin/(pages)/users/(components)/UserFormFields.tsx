@@ -5,6 +5,7 @@ import { HookFormInputPassword } from "@repo/design-system/components/form/hookf
 import { HookFormSelect } from "@repo/design-system/components/form/hookform/hookformSelect";
 import { getDictionary } from "@repo/internationalization/client";
 import { UserType } from "@repo/sdk/src/types";
+import { MAX_DISPLAY_NAME_LENGTH } from "../(validations)/userFormSchema";
 
 type UserFormFieldsProps = {
     mode: "create" | "invite" | "update";
@@ -74,6 +75,7 @@ export function UserFormFields({
                     <HookFormInput
                         autoComplete="off"
                         label={adminUsers.form.displayName}
+                        maxLength={MAX_DISPLAY_NAME_LENGTH}
                         name="displayName"
                         placeholder={adminUsers.form.displayName}
                         type="text"
