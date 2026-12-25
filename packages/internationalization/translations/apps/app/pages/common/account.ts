@@ -200,6 +200,8 @@ export const commonAccountPageTranslations = {
                         "Você transferiu a propriedade da equipe",
                     "organization.invitation.send":
                         "Você convidou alguém para a equipe",
+                    "user.invitation.send": "Convite de usuário enviado",
+                    "user.invitation.accept": "Convite de usuário aceito",
                     "organization.invitation.accept":
                         "Você aceitou o convite para a equipe",
                     "organization.member.remove":
@@ -693,6 +695,8 @@ export const commonAccountPageTranslations = {
                         "You transferred ownership of the team",
                     "organization.invitation.send":
                         "You invited someone to the team",
+                    "user.invitation.send": "User invitation sent",
+                    "user.invitation.accept": "User invitation accepted",
                     "organization.invitation.accept":
                         "You accepted the team invitation",
                     "organization.member.remove": "You removed a team member",
@@ -1187,6 +1191,8 @@ export const commonAccountPageTranslations = {
                         "Transferiste la propiedad del equipo",
                     "organization.invitation.send":
                         "Invitaste a alguien al equipo",
+                    "user.invitation.send": "Invitación de usuario enviada",
+                    "user.invitation.accept": "Invitación de usuario aceptada",
                     "organization.invitation.accept":
                         "Aceptaste la invitación al equipo",
                     "organization.member.remove":

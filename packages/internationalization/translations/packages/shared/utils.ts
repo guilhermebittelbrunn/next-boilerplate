@@ -147,6 +147,15 @@ export const sharedUtilsTranslations = {
             USERS_AUTH_RATE_LIMITED:
                 "Muitas tentativas. Tente novamente em instantes.",
             USERS_AUTH_SIGN_UP_FAILED: "Não foi possível criar o usuário.",
+            USER_INVITATION_REQUIRED:
+                "Este produto envia convites por e-mail. Cadastre a pessoa pelo convite, sem senha.",
+            USER_INVITATION_RECENTLY_SENT:
+                "Este convite acabou de ser enviado. Espere um minuto para reenviar.",
+            USER_INVITATION_NOT_FOUND: "Convite não encontrado.",
+            USER_INVITATION_INVALID:
+                "Este convite não vale mais. Peça um novo a quem convidou você.",
+            USER_INVITATION_FAILED:
+                "Não foi possível concluir o convite agora. Tente novamente.",
             USERS_PROFILE_CREATE_FAILED:
                 "Não foi possível salvar o perfil do usuário.",
             COMMON_PANEL_FORBIDDEN:
@@ -422,6 +431,15 @@ export const sharedUtilsTranslations = {
             USERS_AUTH_INVALID_EMAIL: "Invalid email.",
             USERS_AUTH_RATE_LIMITED: "Too many attempts. Try again shortly.",
             USERS_AUTH_SIGN_UP_FAILED: "Could not create the user.",
+            USER_INVITATION_REQUIRED:
+                "This product sends invitations by email. Add the person through an invitation, without a password.",
+            USER_INVITATION_RECENTLY_SENT:
+                "This invitation was just sent. Wait a minute before sending it again.",
+            USER_INVITATION_NOT_FOUND: "Invitation not found.",
+            USER_INVITATION_INVALID:
+                "This invitation is no longer valid. Ask whoever invited you for a new one.",
+            USER_INVITATION_FAILED:
+                "Could not complete the invitation right now. Try again.",
             USERS_PROFILE_CREATE_FAILED: "Could not save the user profile.",
             COMMON_PANEL_FORBIDDEN:
                 "This action is not available for your account.",
@@ -701,6 +719,15 @@ export const sharedUtilsTranslations = {
             USERS_AUTH_RATE_LIMITED:
                 "Demasiados intentos. Inténtalo de nuevo en unos momentos.",
             USERS_AUTH_SIGN_UP_FAILED: "No se pudo crear el usuario.",
+            USER_INVITATION_REQUIRED:
+                "Este producto envía invitaciones por correo. Registra a la persona con una invitación, sin contraseña.",
+            USER_INVITATION_RECENTLY_SENT:
+                "Esta invitación se acaba de enviar. Espera un minuto para reenviarla.",
+            USER_INVITATION_NOT_FOUND: "Invitación no encontrada.",
+            USER_INVITATION_INVALID:
+                "Esta invitación ya no es válida. Pide una nueva a quien te invitó.",
+            USER_INVITATION_FAILED:
+                "No se pudo completar la invitación ahora. Inténtalo de nuevo.",
             USERS_PROFILE_CREATE_FAILED:
                 "No se pudo guardar el perfil del usuario.",
             COMMON_PANEL_FORBIDDEN:

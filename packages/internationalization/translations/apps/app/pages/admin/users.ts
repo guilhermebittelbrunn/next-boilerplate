@@ -30,6 +30,16 @@ export const adminUsersPageTranslations = {
                 active: "Ativo",
                 disabled: "Desativado",
             },
+            invitation: {
+                pending: "Convite pendente",
+                expired: "Convite vencido",
+                validUntil: "Vale até {date}",
+                resend: "Reenviar convite",
+                cancel: "Cancelar convite",
+                cancelConfirmTitle: "Cancelar este convite?",
+                cancelConfirmDescription:
+                    "O link enviado para {email} deixa de funcionar na hora.",
+            },
             archive: {
                 action: "Arquivar",
                 confirmTitle: "Arquivar usuário",
@@ -48,6 +58,10 @@ export const adminUsersPageTranslations = {
             save: "Salvar",
             cancel: "Cancelar",
             back: "Voltar",
+            invite: {
+                hint: "A pessoa recebe um link por e-mail e escolhe a própria senha. O link vale 7 dias.",
+                submit: "Enviar convite",
+            },
             validation: {
                 emailInvalid: "Informe um e-mail válido.",
                 passwordMin: "A senha deve ter pelo menos 8 caracteres.",
@@ -59,6 +73,12 @@ export const adminUsersPageTranslations = {
             updated: "Usuário atualizado com sucesso.",
             deleted: "Usuário arquivado com sucesso.",
             loadError: "Não foi possível carregar o usuário.",
+            invited: "Convite enviado.",
+            inviteResent: "Convite reenviado.",
+            inviteCanceled: "Convite cancelado.",
+            inviteDeliveryFailed:
+                "O convite foi criado, mas o e-mail não saiu. Reenvie pela lista em um minuto.",
+            invitationsLoadError: "Não foi possível carregar os convites.",
             listLoadError: "Não foi possível carregar os usuários.",
         },
     },
@@ -93,6 +113,16 @@ export const adminUsersPageTranslations = {
                 active: "Active",
                 disabled: "Disabled",
             },
+            invitation: {
+                pending: "Invitation pending",
+                expired: "Invitation expired",
+                validUntil: "Valid until {date}",
+                resend: "Resend invitation",
+                cancel: "Cancel invitation",
+                cancelConfirmTitle: "Cancel this invitation?",
+                cancelConfirmDescription:
+                    "The link sent to {email} stops working right away.",
+            },
             archive: {
                 action: "Archive",
                 confirmTitle: "Archive user",
@@ -110,6 +140,10 @@ export const adminUsersPageTranslations = {
             save: "Save",
             cancel: "Cancel",
             back: "Back",
+            invite: {
+                hint: "The person gets a link by email and chooses their own password. The link is valid for 7 days.",
+                submit: "Send invitation",
+            },
             validation: {
                 emailInvalid: "Enter a valid email address.",
                 passwordMin: "Password must be at least 8 characters.",
@@ -121,6 +155,12 @@ export const adminUsersPageTranslations = {
             updated: "User updated successfully.",
             deleted: "User archived successfully.",
             loadError: "Could not load the user.",
+            invited: "Invitation sent.",
+            inviteResent: "Invitation sent again.",
+            inviteCanceled: "Invitation canceled.",
+            inviteDeliveryFailed:
+                "The invitation was created, but the email did not go out. Resend it from the list in a minute.",
+            invitationsLoadError: "Could not load the invitations.",
             listLoadError: "Could not load the users.",
         },
     },
@@ -154,6 +194,16 @@ export const adminUsersPageTranslations = {
                 active: "Activo",
                 disabled: "Desactivado",
             },
+            invitation: {
+                pending: "Invitación pendiente",
+                expired: "Invitación vencida",
+                validUntil: "Válida hasta {date}",
+                resend: "Reenviar invitación",
+                cancel: "Cancelar invitación",
+                cancelConfirmTitle: "¿Cancelar esta invitación?",
+                cancelConfirmDescription:
+                    "El enlace enviado a {email} deja de funcionar de inmediato.",
+            },
             archive: {
                 action: "Archivar",
                 confirmTitle: "Archivar usuario",
@@ -172,6 +222,10 @@ export const adminUsersPageTranslations = {
             save: "Guardar",
             cancel: "Cancelar",
             back: "Volver",
+            invite: {
+                hint: "La persona recibe un enlace por correo y elige su propia contraseña. El enlace es válido por 7 días.",
+                submit: "Enviar invitación",
+            },
             validation: {
                 emailInvalid: "Introduce un correo válido.",
                 passwordMin: "La contraseña debe tener al menos 8 caracteres.",
@@ -183,6 +237,12 @@ export const adminUsersPageTranslations = {
             updated: "Usuario actualizado correctamente.",
             deleted: "Usuario archivado correctamente.",
             loadError: "No se pudo cargar el usuario.",
+            invited: "Invitación enviada.",
+            inviteResent: "Invitación reenviada.",
+            inviteCanceled: "Invitación cancelada.",
+            inviteDeliveryFailed:
+                "La invitación se creó, pero el correo no salió. Reenvíala desde la lista en un minuto.",
+            invitationsLoadError: "No se pudieron cargar las invitaciones.",
             listLoadError: "No se pudieron cargar los usuarios.",
         },
     },

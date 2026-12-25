@@ -10,6 +10,7 @@ import { onboardingTranslations } from "./onboarding";
 import { resetPasswordTranslations } from "./resetPassword";
 import { signInTranslations } from "./signIn";
 import { signUpTranslations } from "./signUp";
+import { userInvitationTranslations } from "./userInvitation";
 
 export const pagesTranslations = {
     "pt-br": {
@@ -25,6 +26,7 @@ export const pagesTranslations = {
         impersonation: impersonationTranslations["pt-br"],
         onboarding: onboardingTranslations["pt-br"],
         invitation: invitationTranslations["pt-br"],
+        userInvitation: userInvitationTranslations["pt-br"],
     },
     en: {
         signIn: signInTranslations.en,
@@ -39,6 +41,7 @@ export const pagesTranslations = {
         impersonation: impersonationTranslations.en,
         onboarding: onboardingTranslations.en,
         invitation: invitationTranslations.en,
+        userInvitation: userInvitationTranslations.en,
     },
     es: {
         signIn: signInTranslations.es,
@@ -53,5 +56,6 @@ export const pagesTranslations = {
         impersonation: impersonationTranslations.es,
         onboarding: onboardingTranslations.es,
         invitation: invitationTranslations.es,
+        userInvitation: userInvitationTranslations.es,
     },
 };

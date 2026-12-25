@@ -42,6 +42,8 @@ export const adminAuditTrailPageTranslations = {
                 "organization.ownership.transfer":
                     "Propriedade da equipe transferida",
                 "organization.invitation.send": "Convite para a equipe enviado",
+                "user.invitation.send": "Convite de usuário enviado",
+                "user.invitation.accept": "Convite de usuário aceito",
                 "organization.invitation.accept":
                     "Convite para a equipe aceito",
                 "organization.member.remove": "Membro removido da equipe",
@@ -117,6 +119,8 @@ export const adminAuditTrailPageTranslations = {
                 "account.delete": "Account deleted by its owner",
                 "organization.ownership.transfer": "Team ownership transferred",
                 "organization.invitation.send": "Team invitation sent",
+                "user.invitation.send": "User invitation sent",
+                "user.invitation.accept": "User invitation accepted",
                 "organization.invitation.accept": "Team invitation accepted",
                 "organization.member.remove": "Member removed from the team",
                 "organization.member.leave": "Left the team",
@@ -195,6 +199,8 @@ export const adminAuditTrailPageTranslations = {
                 "organization.ownership.transfer":
                     "Propiedad del equipo transferida",
                 "organization.invitation.send": "Invitación al equipo enviada",
+                "user.invitation.send": "Invitación de usuario enviada",
+                "user.invitation.accept": "Invitación de usuario aceptada",
                 "organization.invitation.accept":
                     "Invitación al equipo aceptada",
                 "organization.member.remove": "Miembro quitado del equipo",
