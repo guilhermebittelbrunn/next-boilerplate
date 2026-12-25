@@ -755,6 +755,8 @@ para quem vende assinatura; quem não vende pula inteiro.
       passo abaixo), com o segredo do webhook em `STRIPE_WEBHOOK_SECRET` na Vercel
 - [ ] Produtos e preços **recorrentes** na conta Stripe
 - [ ] Customer Portal configurado (cancelamento, troca de plano, cartão; reembolso conforme a lei)
+- [ ] Pergunta de motivo do cancelamento ligada no portal, em sandbox e em live (passo 2)
+- [ ] 🔒 Medir na sandbox o roteiro de cancelamento (passo 2)
 - [ ] E-mails de cobrança da Stripe ligados em Settings → Billing → Customer emails (pagamento falho, fim de
       teste grátis 7 dias antes, renovação, cartão vencendo), com o link apontando para o Customer Portal. O core
       não manda e-mail próprio para esses casos. Só têm efeito em modo live: na sandbox a Stripe envia apenas para
@@ -860,6 +862,17 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
    configure o reembolso da janela de arrependimento. Habilite também a edição do e-mail em *Customer
    information*: a troca de e-mail na conta não atualiza o `customer` da Stripe, e o portal é o caminho
    do titular para mudar o endereço de cobrança.
+
+   Em *Cancellations*, ligue a pergunta de motivo (em sandbox e em live). Sem ela, todo pedido aparece como
+   "Não informado" na home do admin. A documentação da Stripe se contradiz sobre o padrão, então confira.
+
+   **🔒 Roteiro de sandbox dos cancelamentos.** Nada disto foi medido com uma conta Stripe. (a) Cancelar
+   pelo portal escolhendo "muito caro": soma um nesse grupo e a aba de cobrança mostra "termina em".
+   (b) Anotar o formato do agendamento (`cancel_at_period_end` ou `cancel_at`), se `cancel_at` é igual ao
+   `current_period_end` do item e se `reason` e `canceled_at` já vêm no agendamento. (c) Ver se o motivo chega
+   no mesmo evento ou num posterior. (d) Excluir uma conta com assinatura e conferir se o
+   `customer.subscription.deleted` traz `cancellation_details.comment = "account_closed_by_product"` e se o
+   `feedback` anterior continua. (e) Ver que valor um motivo personalizado do portal traz.
 3. **Endpoint do webhook.** Dashboard → Developers → Webhooks → *Add endpoint*:
    - URL: `https://<host-da-api>/webhooks/payments`
    - Versão de API: **`2025-09-30.clover`** (a mesma de `packages/payments/client.ts`)
@@ -887,9 +900,9 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
    ciclo, segundo a documentação de Entitlements da Stripe.
 6. **TTL.** `paymentEvent` é apagado pela política da §1.15.
 
-   Não aplique TTL em `paidInvoice` nem em `subscriptionActivation`. São o livro de faturas pagas e a data
-   da primeira cobrança de cada assinatura; a home do admin soma a receita a partir deles, e um documento
-   expirado some do número sem aviso.
+   Não aplique TTL em `paidInvoice`, `subscriptionActivation` nem `subscriptionCancellation`. São o livro
+   de faturas pagas, a data da primeira cobrança de cada assinatura e os cancelamentos; a home do admin lê os
+   números deles, e um documento expirado some sem aviso.
 7. **Boleto e Pix (opcional).** Settings → Payment methods: ligue os métodos. A Stripe lista o Pix como
    "invite only" para empresa no Brasil, então confira a elegibilidade da conta. Configure o e-mail do
    voucher do boleto e o prazo de vencimento. No Customer Portal, habilite o histórico de faturas: é o

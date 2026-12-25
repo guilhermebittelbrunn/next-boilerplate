@@ -62,6 +62,12 @@ vi.mock("@/(shared)/lib/notifications", () => ({
     emitNotificationQuietly: vi.fn(),
 }));
 
+vi.mock("@/(shared)/repositories/subscription-cancellation.repository", () => ({
+    subscriptionCancellationRepository: {
+        reconcile: vi.fn(),
+    },
+}));
+
 vi.mock("@/(shared)/lib/plan-label", () => ({
     ensurePlanLabel: vi.fn(),
 }));

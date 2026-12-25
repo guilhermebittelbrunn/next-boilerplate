@@ -723,3 +723,30 @@ describe("trialDaysOf", () => {
         ).toBeNull();
     });
 });
+
+describe("toSubscriptionState — cancelamento agendado", () => {
+    const flexible = (cancelAt: number) =>
+        toSubscriptionState(
+            subscription({ cancel_at: cancelAt }),
+            EVENT_SECONDS
+        ).cancelAtPeriodEnd;
+
+    it("reconhece cancel_at no fim do período corrente", () => {
+        expect(flexible(PERIOD_END_SECONDS)).toBe(true);
+    });
+
+    it("não trata como agendado um término depois do período corrente", () => {
+        expect(flexible(PERIOD_END_SECONDS + 1)).toBe(false);
+    });
+
+    it("sem fim de período no payload, cancel_at basta", () => {
+        const withoutItems = subscription({
+            cancel_at: PERIOD_END_SECONDS,
+            items: { data: [] },
+        } as unknown as Partial<Stripe.Subscription>);
+
+        expect(
+            toSubscriptionState(withoutItems, EVENT_SECONDS).cancelAtPeriodEnd
+        ).toBe(true);
+    });
+});

@@ -65,6 +65,7 @@ tag é sempre manual.
 - Relatório de atualização do core para o fork ([`core-update-report`](docs/features/core-update-report/spec.md))
 - Dados da empresa nas páginas legais ([`legal-company-details`](docs/features/legal-company-details/spec.md))
 - Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
+- Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 
 ### Corrigido
 
@@ -157,6 +158,9 @@ tag é sempre manual.
   `NEXT_PUBLIC_PRIVACY_UPDATED_AT` e `NEXT_PUBLIC_TERMS_UPDATED_AT`. Vazias, as páginas legais ficam como estavam.
   Preencha no projeto da landing e faça um deploy; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
 - `launch-locales`: só se desligar algum idioma, definir `NEXT_PUBLIC_LAUNCH_LOCALES` em `api`, `app` e `web` e publicar os três de novo (item 26 do [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md)).
+- `cancellation-reasons-insight`: ligue a pergunta de motivo do cancelamento no Customer Portal da Stripe, em sandbox e
+  em live ([`PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12, passo 2). `BillingSummaryDataDTO` ganhou o campo
+  obrigatório `cancellations`: mock ou mapper que monta o objeto à mão reprova no `typecheck` até acrescentá-lo.
 
 ## [1.0.0] - 2026-11-30
 

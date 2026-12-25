@@ -107,6 +107,11 @@ const SUMMARY = {
             oneTimePurchases: 0,
         },
     },
+    cancellations: {
+        windowDays: 90,
+        requested: [{ reason: "too_expensive", count: 3 }],
+        otherCauses: [],
+    },
 };
 
 function summaryRequest(uid = ADMIN_UID): NextRequest {
