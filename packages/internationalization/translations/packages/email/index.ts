@@ -182,7 +182,7 @@ export const emailTranslations = {
             cta: "Abrir o painel do admin",
             utcNote: "A semana fecha em UTC, de segunda 00:00 a segunda 00:00.",
             revenueNote:
-                "A receita soma as faturas de assinatura pagas, sem impostos, e não inclui compras avulsas.",
+                "A receita soma as faturas pagas, sem impostos. Não desconta reembolsos nem inclui compras avulsas.",
             footerNote:
                 "Você recebeu este e-mail porque este endereço está na lista do resumo semanal de {brand}. Para deixar de receber, fale com quem administra o produto.",
         },
@@ -391,7 +391,7 @@ export const emailTranslations = {
             cta: "Open the admin panel",
             utcNote: "Weeks close in UTC, from Monday 00:00 to Monday 00:00.",
             revenueNote:
-                "Revenue adds up paid subscription invoices, excluding tax, and leaves out one-off purchases.",
+                "Revenue adds up paid invoices, excluding tax. Refunds are not deducted, and one-off purchases are left out.",
             footerNote:
                 "You received this email because this address is on the {brand} weekly summary list. To stop receiving it, contact whoever runs the product.",
         },
@@ -604,7 +604,7 @@ export const emailTranslations = {
             cta: "Abrir el panel de administración",
             utcNote: "La semana cierra en UTC, de lunes 00:00 a lunes 00:00.",
             revenueNote:
-                "Los ingresos suman las facturas de suscripción pagadas, sin impuestos, y no incluyen compras únicas.",
+                "Los ingresos suman las facturas pagadas, sin impuestos. No descuentan reembolsos ni incluyen compras únicas.",
             footerNote:
                 "Recibiste este correo porque esta dirección está en la lista del resumen semanal de {brand}. Para dejar de recibirlo, habla con quien administra el producto.",
         },
