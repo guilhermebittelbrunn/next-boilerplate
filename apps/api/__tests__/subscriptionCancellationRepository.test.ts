@@ -108,6 +108,27 @@ describe("subscriptionCancellationRepository.reconcile", () => {
         });
     });
 
+    it("conta de novo, com a data nova, quem relê um documento sem data e volta a cancelar", async () => {
+        rows.set(HASHED_ID, {
+            ...incoming,
+            feedback: null,
+            canceledAt: null,
+            lastEventAt: Timestamp.fromDate(REQUESTED_AT),
+            recordedAt: Timestamp.fromDate(REQUESTED_AT),
+        });
+
+        await subscriptionCancellationRepository.reconcile(
+            "sub_qa",
+            { ...incoming, canceledAt: EVENT_AT },
+            EVENT_AT
+        );
+
+        expect(rows.get(HASHED_ID)).toMatchObject({
+            canceledAt: EVENT_AT,
+            feedback: "too_expensive",
+        });
+    });
+
     it("não escreve quando não há nada a registrar", async () => {
         await expect(
             subscriptionCancellationRepository.reconcile(
