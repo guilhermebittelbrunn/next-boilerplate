@@ -6,6 +6,7 @@ import { env } from "@/env";
 import { userRepository } from "../repositories/user.repository";
 import { isRegionalCurrencyEnabled } from "./billing-currency";
 import { toOneTimeProductDTO, toPlanDTO } from "./billing-state";
+import { PRODUCT_CANCELLATION_COMMENT } from "./subscription-cancellation";
 
 const CATALOG_PAGE_SIZE = 100;
 const ENTITLEMENTS_PAGE_SIZE = 100;
@@ -397,7 +398,9 @@ export async function cancelSubscriptionForErasure(
     subscriptionId: string
 ): Promise<void> {
     try {
-        await stripe.subscriptions.cancel(subscriptionId);
+        await stripe.subscriptions.cancel(subscriptionId, {
+            cancellation_details: { comment: PRODUCT_CANCELLATION_COMMENT },
+        });
     } catch (error) {
         if (isStripeResourceMissing(error)) {
             return;
