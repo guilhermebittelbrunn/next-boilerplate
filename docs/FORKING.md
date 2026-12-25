@@ -880,14 +880,18 @@ dias a rota vê que a semana já foi enviada e não faz nada. Se a chamada de se
 envio, a do dia seguinte tenta de novo com a mesma semana. Quem liga o recurso, ou acrescenta um endereço, no meio
 da semana recebe a última semana fechada na execução seguinte.
 
-A semana fecha em UTC, de segunda 00:00 a segunda 00:00. Três limites dos números:
+A semana fecha em UTC, de segunda 00:00 a segunda 00:00. Quatro limites dos números:
 
 - A contagem da lista de espera só inclui quem continua inscrito na hora do envio, então o valor de uma mesma
   semana pode cair de um e-mail para o outro.
 - Perfis excluídos continuam na contagem de cadastros.
 - Uma fatura que o webhook entrega depois do envio só aparece na coluna da semana anterior do e-mail seguinte.
+- A receita soma toda fatura paga que chega pelo webhook, sem impostos e sem descontar reembolsos. Uma fatura avulsa
+  criada à mão no Dashboard da Stripe entra na conta, como na home do admin.
 
 A marca de envio fica na coleção `weeklyDigest`, um documento por destinatário, com o hash do endereço como id.
+Se a Resend aceita o e-mail e a gravação da marca falha em seguida, o resumo da mesma semana pode chegar de novo no
+dia seguinte; o log registra `weekly-digest-mark-failed` quando a API percebe a falha.
 Tirar um endereço da variável não apaga o documento dele. Se o fork precisa apagar, o id é o SHA-256 do endereço
 em minúsculas. Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 28.
 
