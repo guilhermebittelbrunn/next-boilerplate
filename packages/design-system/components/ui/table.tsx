@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@repo/design-system/components/ui/button";
+import { Checkbox } from "@repo/design-system/components/ui/checkbox";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -49,6 +50,14 @@ export type TablePagination =
       pageSizeOptions?: number[];
     };
 
+export interface TableSelection<T extends object> {
+  selectedKeys: readonly string[];
+  /** Also called with `[]` when the search or the page changes and rows leave the screen. */
+  onChange: (keys: string[]) => void;
+  /** Names the row's checkbox for a screen reader. */
+  getRowName: (row: T) => string;
+}
+
 export interface TableProps<T extends object = Record<string, unknown>> {
   columns: TableColumn<T>[];
   dataSource?: readonly T[] | T[];
@@ -82,6 +91,8 @@ export interface TableProps<T extends object = Record<string, unknown>> {
   hasMore?: boolean;
   loadMoreLoading?: boolean;
   loadMoreLabel?: string;
+  /** Adds a checkbox per row and one in the header for the visible rows. */
+  selection?: TableSelection<T>;
 }
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -159,6 +170,7 @@ export function Table<T extends Record<string, unknown>>({
   pagination,
   rowKey,
   variant = "card",
+  selection,
 }: TableProps<T>) {
   const { dictionary } = getDictionary();
   const tableCopy = dictionary.components.table;
@@ -220,7 +232,10 @@ export function Table<T extends Record<string, unknown>>({
     return () => clearTimeout(timer);
   }, [pageAnnouncement]);
 
+  const clearSelection = () => selection?.onChange([]);
+
   const updateSearch = (value: string) => {
+    clearSelection();
     if (searchControl) {
       searchControl.onChange(value);
     } else {
@@ -246,6 +261,7 @@ export function Table<T extends Record<string, unknown>>({
       .replace("{total}", String(total));
 
   const goToPage = (targetPage: number, total = pageCount) => {
+    clearSelection();
     setPage(targetPage);
     setPageAnnouncement(formatPageStatus(targetPage, total));
   };
@@ -258,6 +274,32 @@ export function Table<T extends Record<string, unknown>>({
   const visibleRows = pageConfig
     ? filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
     : filteredRows;
+
+  const selectedKeys = new Set(selection?.selectedKeys);
+  const visibleKeys = selection
+    ? visibleRows.map((row, index) => String(resolveRowKey(row, index, rowKey)))
+    : [];
+  const selectedVisible = visibleKeys.filter((key) =>
+    selectedKeys.has(key)
+  ).length;
+  let headerChecked: boolean | "indeterminate" = false;
+  if (selectedVisible > 0) {
+    headerChecked =
+      selectedVisible === visibleKeys.length || "indeterminate";
+  }
+  const columnCount = columns.length + (selection ? 1 : 0);
+
+  const toggleKeys = (keys: string[], checked: boolean) => {
+    const next = new Set(selectedKeys);
+    for (const key of keys) {
+      if (checked) {
+        next.add(key);
+      } else {
+        next.delete(key);
+      }
+    }
+    selection?.onChange([...next]);
+  };
 
   const showToolbar = Boolean(hasSearchField || onRefresh);
   const searchTerm = search.trim();
@@ -380,93 +422,132 @@ export function Table<T extends Record<string, unknown>>({
       ) : null}
 
       {errorContent ?? (
-        <div
-          className={cn(
-            "relative overflow-hidden rounded-xl",
-            variant === "card"
-              ? "bg-card shadow-card"
-              : "shadow-[inset_0_0_0_1px_var(--border)]"
-          )}
-          data-slot="table-container"
-        >
-          <div className="overflow-x-auto overscroll-x-contain">
-            <table
-              aria-busy={loading || undefined}
-              className="w-full caption-bottom border-collapse text-sm tabular-nums"
-              data-slot="table"
-            >
-              <thead className="bg-muted/60">
-                <tr className="border-border border-b">
-                  {columns.map((column) => (
-                    <th
-                      className={cn(
-                        "h-10 whitespace-nowrap px-4 font-medium text-muted-foreground text-xs",
-                        alignClass[column.align ?? "left"],
-                        column.className
-                      )}
-                      key={column.key ?? column.dataIndex}
-                      scope="col"
-                      style={column.width ? { width: column.width } : undefined}
-                    >
-                      {column.title}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody
-                className={cn(
-                  "divide-y divide-border transition-opacity duration-(--duration-fast)",
-                  loading && !showSkeleton && "opacity-60"
-                )}
-              >
-                {showSkeleton
-                  ? Array.from({ length: SKELETON_ROWS }, (_, rowIndex) => (
-                      // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
-                      <tr key={rowIndex}>
-                        {columns.map((column) => (
-                          <td className="h-12 px-4" key={column.key ?? column.dataIndex}>
-                            <Skeleton className="h-4 w-full max-w-40" />
-                          </td>
-                        ))}
-                      </tr>
-                    ))
-                  : null}
-                {!showSkeleton && visibleRows.length === 0 ? (
-                  <tr>
-                    <td className="px-4 py-12" colSpan={columns.length}>
-                      <div className="flex flex-col items-center gap-3 text-center">
-                        <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                          {searchEmptyText ? (
-                            <SearchXIcon aria-hidden="true" className="size-5" />
-                          ) : (
-                            <InboxIcon aria-hidden="true" className="size-5" />
-                          )}
-                        </span>
-                        <p className="max-w-sm text-muted-foreground text-sm wrap-anywhere">
-                          {searchEmptyText ?? locale?.emptyText}
-                        </p>
-                        {searchEmptyText ? (
-                          <Button
-                            onClick={clearSearch}
-                            size="sm"
-                            type="button"
-                            variant="outline"
-                          >
-                            {tableCopy.clearSearch}
-                          </Button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-xl",
+          variant === "card"
+            ? "bg-card shadow-card"
+            : "shadow-[inset_0_0_0_1px_var(--border)]"
+        )}
+        data-slot="table-container"
+      >
+        <div className="overflow-x-auto overscroll-x-contain">
+          <table
+            aria-busy={loading || undefined}
+            className="w-full caption-bottom border-collapse text-sm tabular-nums"
+            data-slot="table"
+          >
+            <thead className="bg-muted/60">
+              <tr className="border-border border-b">
+                {selection ? (
+                  <th className="h-10 w-10 pr-0 pl-4 text-left" scope="col">
+                    <Checkbox
+                      aria-label={tableCopy.selectAll}
+                      checked={headerChecked}
+                      className="hit-area align-middle"
+                      data-slot="table-select-all"
+                      disabled={showSkeleton || visibleKeys.length === 0}
+                      onCheckedChange={() =>
+                        toggleKeys(visibleKeys, headerChecked !== true)
+                      }
+                    />
+                  </th>
                 ) : null}
-                {showSkeleton
-                  ? null
-                  : visibleRows.map((row, rowIndex) => (
+                {columns.map((column) => (
+                  <th
+                    className={cn(
+                      "h-10 whitespace-nowrap px-4 font-medium text-muted-foreground text-xs",
+                      alignClass[column.align ?? "left"],
+                      column.className
+                    )}
+                    key={column.key ?? column.dataIndex}
+                    scope="col"
+                    style={column.width ? { width: column.width } : undefined}
+                  >
+                    {column.title}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody
+              className={cn(
+                "divide-y divide-border transition-opacity duration-(--duration-fast)",
+                loading && !showSkeleton && "opacity-60"
+              )}
+            >
+              {showSkeleton
+                ? Array.from({ length: SKELETON_ROWS }, (_, rowIndex) => (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
+                    <tr key={rowIndex}>
+                      {selection ? (
+                        <td className="h-12 pr-0 pl-4">
+                          <Skeleton className="size-4" />
+                        </td>
+                      ) : null}
+                      {columns.map((column) => (
+                        <td className="h-12 px-4" key={column.key ?? column.dataIndex}>
+                          <Skeleton className="h-4 w-full max-w-40" />
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                : null}
+              {!showSkeleton && visibleRows.length === 0 ? (
+                <tr>
+                  <td className="px-4 py-12" colSpan={columnCount}>
+                    <div className="flex flex-col items-center gap-3 text-center">
+                      <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                        {searchEmptyText ? (
+                          <SearchXIcon aria-hidden="true" className="size-5" />
+                        ) : (
+                          <InboxIcon aria-hidden="true" className="size-5" />
+                        )}
+                      </span>
+                      <p className="max-w-sm text-muted-foreground text-sm wrap-anywhere">
+                        {searchEmptyText ?? locale?.emptyText}
+                      </p>
+                      {searchEmptyText ? (
+                        <Button
+                          onClick={clearSearch}
+                          size="sm"
+                          type="button"
+                          variant="outline"
+                        >
+                          {tableCopy.clearSearch}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </td>
+                </tr>
+              ) : null}
+              {showSkeleton
+                ? null
+                : visibleRows.map((row, rowIndex) => {
+                    const key = resolveRowKey(row, rowIndex, rowKey);
+                    const selected = selectedKeys.has(String(key));
+                    return (
                       <tr
-                        className="transition-colors hover:bg-accent/50"
+                        className="transition-colors hover:bg-accent/50 data-[state=selected]:bg-accent/60"
                         data-slot="table-row"
-                        key={resolveRowKey(row, rowIndex, rowKey)}
+                        data-state={selected ? "selected" : undefined}
+                        key={key}
                       >
+                        {selection ? (
+                          <td className="h-12 w-10 py-2 pr-0 pl-4 align-middle">
+                            <Checkbox
+                              aria-label={tableCopy.selectRow.replace(
+                                "{name}",
+                                // A replacer function keeps `$` in a name literal.
+                                () => selection.getRowName(row)
+                              )}
+                              checked={selected}
+                              className="hit-area align-middle"
+                              onCheckedChange={(checked) =>
+                                toggleKeys([String(key)], checked === true)
+                              }
+                            />
+                          </td>
+                        ) : null}
                         {columns.map((column) => {
                           const value = (row as Record<string, unknown>)[
                             column.dataIndex
@@ -487,16 +568,17 @@ export function Table<T extends Record<string, unknown>>({
                           );
                         })}
                       </tr>
-                    ))}
-              </tbody>
-            </table>
-          </div>
-          {loading ? (
-            <span className="sr-only" role="status">
-              {tableCopy.loading}
-            </span>
-          ) : null}
+                    );
+                  })}
+            </tbody>
+          </table>
         </div>
+        {loading ? (
+          <span className="sr-only" role="status">
+            {tableCopy.loading}
+          </span>
+        ) : null}
+      </div>
       )}
       {hasSearchField ? (
         <p aria-atomic="true" className="sr-only" role="status">

@@ -10,6 +10,7 @@ import { getDictionary } from "@repo/internationalization/client";
 import {
     type EntityDTO,
     EntityType,
+    type EntityUsageDTO,
     LIST_SEARCH_MAX_LENGTH,
     PLAN_LIMIT_REACHED,
 } from "@repo/sdk/src/types";
@@ -30,10 +31,89 @@ import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
 import { LIST_SEARCH_DEBOUNCE_MS } from "@/shared/lib/pagination";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { COMMON_ROUTES } from "../../../../paths";
+import { EntitySelectionBar } from "../../(components)/EntitySelectionBar";
 import { useEntityCrud } from "../../(hooks)/useEntityCrud";
 import { useEntityExport } from "../../(hooks)/useEntityExport";
+import { useEntitySelection } from "../../(hooks)/useEntitySelection";
 import { useEntityUsage } from "../../(hooks)/useEntityUsage";
 import { useListEntities } from "../../(hooks)/useListEntities";
+
+type EntityTypeLabels = Record<
+    "franchise" | "customer" | "collaborator",
+    string
+>;
+
+function entityTypeLabel(type: EntityType, labels: EntityTypeLabels) {
+    if (type === EntityType.FRANCHISE) {
+        return labels.franchise;
+    }
+    if (type === EntityType.CUSTOMER) {
+        return labels.customer;
+    }
+    return labels.collaborator;
+}
+
+function formatUsage(
+    template: string,
+    usage: EntityUsageDTO | undefined,
+    locale: string
+) {
+    if (usage?.limit == null || usage.used == null) {
+        return;
+    }
+    const numberFormat = new Intl.NumberFormat(locale);
+    return template
+        .replace("{used}", numberFormat.format(usage.used))
+        .replace("{limit}", numberFormat.format(usage.limit));
+}
+
+function EntityEnabledSwitch(props: {
+    checked: boolean;
+    label: string;
+    locked: boolean;
+    toggling: boolean;
+    onToggle: (enabled: boolean) => void;
+}) {
+    const { checked, label, locked, toggling, onToggle } = props;
+    return (
+        <div className="flex justify-center">
+            <Switch
+                aria-label={label}
+                checked={checked}
+                className="hit-area"
+                disabled={locked || toggling}
+                onCheckedChange={(next) => {
+                    if (next !== checked) {
+                        onToggle(next);
+                    }
+                }}
+            />
+        </div>
+    );
+}
+
+/** What the selection adds to the page; nothing while impersonating, which is read-only. */
+function selectionViewOf(
+    selection: ReturnType<typeof useEntitySelection>,
+    isImpersonating: boolean,
+    hasLoadError: boolean
+) {
+    if (isImpersonating) {
+        return { footer: undefined, status: null, table: undefined };
+    }
+    return {
+        footer:
+            !hasLoadError && selection.bar.count > 0 ? (
+                <EntitySelectionBar {...selection.bar} />
+            ) : undefined,
+        status: (
+            <output aria-atomic="true" className="sr-only">
+                {selection.status}
+            </output>
+        ),
+        table: selection.table,
+    };
+}
 
 export function EntitiesListClient() {
     const [searchInput, setSearchInput] = useState("");
@@ -65,32 +145,25 @@ export function EntitiesListClient() {
     const { deleteEntityMutation, toggleEntityStatusMutation } =
         useEntityCrud();
     const { data: usage } = useEntityUsage();
+    const selection = useEntitySelection(
+        entities,
+        toggleEntityStatusMutation.isPending
+    );
     const { exportList, isExporting } = useEntityExport();
 
     const routes = COMMON_ROUTES(dictionary, locale);
     const entitiesCopy = dictionary.apps.app.pages.common.entities;
     const entitiesList = entitiesCopy.list;
     const atLimit = usage?.limit != null && usage.used >= usage.limit;
-    const numberFormat = new Intl.NumberFormat(locale);
-    const usageText =
-        usage?.limit != null
-            ? entitiesList.usage
-                  .replace("{used}", numberFormat.format(usage.used))
-                  .replace("{limit}", numberFormat.format(usage.limit))
-            : undefined;
+    const usageText = formatUsage(entitiesList.usage, usage, locale);
     const listLoadError = listError
         ? handleClientError(new FormattedError(listError, locale))
         : null;
-
-    const typeLabel = (type: EntityType) => {
-        if (type === EntityType.FRANCHISE) {
-            return entitiesList.typeLabels.franchise;
-        }
-        if (type === EntityType.CUSTOMER) {
-            return entitiesList.typeLabels.customer;
-        }
-        return entitiesList.typeLabels.collaborator;
-    };
+    const selectionView = selectionViewOf(
+        selection,
+        isImpersonating,
+        Boolean(listLoadError)
+    );
 
     const columns = [
         {
@@ -126,7 +199,9 @@ export function EntitiesListClient() {
             title: entitiesList.columns.type,
             dataIndex: "type",
             render: (value: EntityType) => (
-                <Badge variant="secondary">{typeLabel(value)}</Badge>
+                <Badge variant="secondary">
+                    {entityTypeLabel(value, entitiesList.typeLabels)}
+                </Badge>
             ),
         },
         {
@@ -143,34 +218,30 @@ export function EntitiesListClient() {
             dataIndex: "enabled",
             align: "center" as const,
             render: (value: boolean, record: EntityDTO) => (
-                <div className="flex justify-center">
-                    <Switch
-                        aria-label={entitiesList.enabledToggle.replace(
-                            "{name}",
-                            record.name
-                        )}
-                        checked={value}
-                        className="hit-area"
-                        disabled={
-                            isImpersonating ||
-                            // A toggle cancels list requests in flight, which would
-                            // leave the pending search without an answer.
-                            isSearchPending ||
-                            (toggleEntityStatusMutation.isPending &&
-                                toggleEntityStatusMutation.variables?.id ===
-                                    record.id)
-                        }
-                        onCheckedChange={(checked) => {
-                            if (checked === value) {
-                                return;
-                            }
-                            toggleEntityStatusMutation.mutate({
-                                id: record.id,
-                                enabled: checked,
-                            });
-                        }}
-                    />
-                </div>
+                <EntityEnabledSwitch
+                    checked={value}
+                    label={entitiesList.enabledToggle.replace(
+                        "{name}",
+                        record.name
+                    )}
+                    locked={
+                        isImpersonating ||
+                        selection.pendingIds?.includes(record.id) ||
+                        // A toggle cancels list requests in flight, which would
+                        // leave the pending search without an answer.
+                        isSearchPending
+                    }
+                    onToggle={(enabled) =>
+                        toggleEntityStatusMutation.mutate({
+                            id: record.id,
+                            enabled,
+                        })
+                    }
+                    toggling={
+                        toggleEntityStatusMutation.isPending &&
+                        toggleEntityStatusMutation.variables?.id === record.id
+                    }
+                />
             ),
         },
         {
@@ -204,6 +275,7 @@ export function EntitiesListClient() {
                 page={routes.entities.list.label}
             />
             <Container
+                footer={selectionView.footer}
                 header={
                     <PageHeader
                         actions={
@@ -256,6 +328,7 @@ export function EntitiesListClient() {
             >
                 <div className="flex w-full flex-col gap-6">
                     <ImpersonationReadOnlyNotice />
+                    {selectionView.status}
                     {atLimit ? (
                         <PlanGateInvite denial={PLAN_LIMIT_REACHED} />
                     ) : null}
@@ -288,6 +361,7 @@ export function EntitiesListClient() {
                             maxLength: LIST_SEARCH_MAX_LENGTH,
                         }}
                         searchPlaceholder={entitiesList.searchPlaceholder}
+                        selection={selectionView.table}
                     />
                 </div>
             </Container>

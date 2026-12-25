@@ -1,4 +1,5 @@
 import {
+    ENTITY_BULK_MAX_IDS,
     ENTITY_IMPORT_BATCH_MAX_ROWS,
     ENTITY_IMPORT_MAX_ROWS,
     EntityType,
@@ -112,6 +113,19 @@ export type ImportEntitiesInput = {
     rejected: number[];
 };
 
+const bulkIdsSchema = z
+    .array(z.string().min(1))
+    .min(1)
+    .max(ENTITY_BULK_MAX_IDS)
+    .transform((ids) => [...new Set(ids)]);
+
+export const bulkEntitySchema = z.object({ ids: bulkIdsSchema });
+
+export const bulkEntityStatusSchema = z.object({
+    ids: bulkIdsSchema,
+    enabled: z.boolean(),
+});
+
 export type CreateEntityInput = z.infer<typeof createEntitySchema>;
 export type UpdateEntityInput = z.infer<typeof updateEntitySchema>;
 
@@ -179,3 +193,37 @@ export function parseImportEntities(
         value: { importId: parsed.data.importId, rows, rejected },
     };
 }
+
+const exceedsBulkLimit = (error: z.ZodError) =>
+    error.issues.some(
+        (issue) =>
+            issue.code === "too_big" &&
+            issue.path.length === 1 &&
+            issue.path[0] === "ids"
+    );
+
+function parseBulk<Schema extends z.ZodTypeAny>(
+    schema: Schema,
+    body: unknown
+): { ok: true; value: z.output<Schema> } | { ok: false; response: Response } {
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+        const code = exceedsBulkLimit(parsed.error)
+            ? "BULK_LIMIT_EXCEEDED"
+            : "VALIDATION_FAILED";
+        return {
+            ok: false,
+            response: Response.json(
+                { error: { code } },
+                { status: HTTP_STATUS.BAD_REQUEST }
+            ),
+        };
+    }
+    return { ok: true, value: parsed.data };
+}
+
+export const parseBulkEntity = (body: unknown) =>
+    parseBulk(bulkEntitySchema, body);
+
+export const parseBulkEntityStatus = (body: unknown) =>
+    parseBulk(bulkEntityStatusSchema, body);

@@ -186,6 +186,33 @@ a página deixa qualquer conta gerar, dentro do teto e dos créditos.
 O texto digitado sai para o provedor. Atualize [`SUBPROCESSORS.md`](SUBPROCESSORS.md), [`ROPA.md`](ROPA.md) e a
 política de privacidade. Para produção, [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 26.
 
+### Conferir o ambiente
+
+```bash
+pnpm run env:doctor                # o que o Next leria em desenvolvimento
+pnpm run env:doctor --production   # regras de produção
+```
+
+O comando lê os arquivos de ambiente dos três apps, lista cada problema com o app, a variável e a correção, e
+mostra cada recurso opcional como ligado, desligado ou incompleto. Ele não escreve em arquivo nenhum e não
+imprime valor de variável.
+
+| Opção | O que faz |
+|-------|-----------|
+| `--production` | Lê `.env.production.local`, `.env.local`, `.env.production` e `.env`, exige o que é obrigatório em produção e recusa endereço local, emulador ligado e projeto `demo-` |
+| `--api=`, `--app=`, `--web=` | Lê só o arquivo indicado para aquele app |
+| `--connection` | Testa Firebase, Stripe e Resend com as credenciais dos arquivos, em chamadas de leitura |
+
+O código de saída é 0 sem erro, 1 com erro (inclusive conexão recusada) e 2 para opção desconhecida ou arquivo
+que não existe. Aviso não muda o código.
+
+O diagnóstico lê só os arquivos. No Next, uma variável definida no terminal vence o arquivo; o comando avisa
+quais são, pelo nome.
+
+As regras de formato vêm dos `env.ts` e `keys.ts`. O que eles não dizem (obrigatória em produção, mesmo valor
+entre apps) está em `scripts/env-doctor/rules.mjs`: variável nova precisa de uma entrada lá, e o teste falha
+com o nome dela.
+
 ## Rodando
 
 O caminho local padrão são **três comandos**, em dois terminais — sem conta no Google e sem tocar em dado real:

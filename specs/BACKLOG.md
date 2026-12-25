@@ -237,6 +237,8 @@ voltam a esta página até você mexer.
 | `list-csv-import-export` | 2026-12-23 (aguardando merge) | [spec](../docs/features/list-csv-import-export/spec.md) |
 | `security-alert-emails` | 2026-12-23 (aguardando merge) | [spec](../docs/features/security-alert-emails/spec.md) |
 | `crud-code-generator` | 2026-12-23 (aguardando merge) | [spec](../docs/features/crud-code-generator/spec.md) |
+| `list-bulk-actions` | 2026-12-23 (aguardando merge) | [spec](../docs/features/list-bulk-actions/spec.md) |
+| `environment-doctor` | 2026-12-24 (aguardando merge) | [spec](../docs/features/environment-doctor/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
