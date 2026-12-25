@@ -41,6 +41,10 @@ const READABLE = new Set([
     "ENTITY_CREDIT_COST",
     "REENGAGEMENT_EMAILS_ENABLED",
     "REENGAGEMENT_INACTIVE_DAYS",
+    "AI_MODEL",
+    "AI_BASE_URL",
+    "AI_CREDIT_COST",
+    "AI_DAILY_LIMIT",
 ]);
 
 export const isNeverSent = (name) =>

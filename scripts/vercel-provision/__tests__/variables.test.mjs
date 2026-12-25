@@ -6,7 +6,7 @@ import { parseEnv } from "node:util";
 import { PLATFORM_VARIABLES, VARIABLES } from "../../env-doctor/rules.mjs";
 import { APPS, isNeverSent, isSecret, receives } from "../variables.mjs";
 
-const SENDABLE_COUNT = 55;
+const SENDABLE_COUNT = 60;
 const repoRoot = path.join(import.meta.dirname, "..", "..", "..");
 const read = (file) => readFileSync(path.join(repoRoot, file), "utf8");
 const exampleNames = (file) => Object.keys(parseEnv(read(file)));
@@ -85,6 +85,7 @@ describe("variable map", () => {
 
     it("marks exactly the server secrets as sensitive", () => {
         assert.deepEqual(sendable.filter(isSecret).sort(), [
+            "AI_API_KEY",
             "ARCJET_KEY",
             "AUTH_SECOND_FACTOR_KEY",
             "CRON_SECRET",
