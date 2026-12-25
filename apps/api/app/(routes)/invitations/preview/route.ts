@@ -1,8 +1,6 @@
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
-import {
-    hashInvitationToken,
-    isOrganizationActive,
-} from "@/(shared)/lib/organization-invitation";
+import { hashInvitationToken } from "@/(shared)/lib/invitation";
+import { isOrganizationActive } from "@/(shared)/lib/organization-invitation";
 import { whenOrganizationMembersEnabled } from "@/(shared)/lib/organization-members";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { organizationInvitationRepository } from "@/(shared)/repositories/organization-invitation.repository";

@@ -1,11 +1,11 @@
 import { readFirestoreInstant } from "@repo/shared/utils";
 import type {
-    DocumentData,
     DocumentSnapshot,
     Query,
     Transaction,
 } from "firebase-admin/firestore";
 import db from "../infra/database";
+import { isInvitationOpen, isInvitationRecentlySent } from "../lib/invitation";
 import {
     type OrganizationInvitationRecord,
     organizationInvitationMapper,
@@ -60,15 +60,6 @@ export type AcceptInvitationOutcome =
     | { status: "email-mismatch" }
     | { status: "already-member" }
     | { status: "owner-has-members" };
-
-/** Not accepted, not soft-deleted and still inside its validity window. */
-function isOpen(data: DocumentData | undefined, now: Date): boolean {
-    if (!data || data.acceptedAt != null || data.deletedAt != null) {
-        return false;
-    }
-    const expiresAt = readFirestoreInstant(data.expiresAt);
-    return expiresAt !== null && expiresAt.getTime() > now.getTime();
-}
 
 function isLive(snapshot: DocumentSnapshot): boolean {
     return snapshot.exists && snapshot.get("deletedAt") == null;
@@ -128,19 +119,20 @@ class OrganizationInvitationRepository extends BaseRepository<OrganizationInvita
                 tx.get(this.ofOrganization(input.organizationId)),
             ]);
 
-            const currentData = current.data();
-            const lastSentAt = readFirestoreInstant(currentData?.lastSentAt);
             if (
-                isOpen(currentData, input.now) &&
-                lastSentAt &&
-                lastSentAt.getTime() > input.resendNotBefore.getTime()
+                isInvitationRecentlySent(
+                    current.data(),
+                    input.now,
+                    input.resendNotBefore
+                )
             ) {
                 return { status: "recently-sent" };
             }
 
             const openElsewhere = all.docs.filter(
                 (docSnap) =>
-                    docSnap.id !== input.id && isOpen(docSnap.data(), input.now)
+                    docSnap.id !== input.id &&
+                    isInvitationOpen(docSnap.data(), input.now)
             ).length;
             if (openElsewhere >= input.pendingMax) {
                 return { status: "limit-reached" };

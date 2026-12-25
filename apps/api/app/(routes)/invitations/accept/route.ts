@@ -3,11 +3,11 @@ import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
-import { emitNotificationQuietly } from "@/(shared)/lib/notifications";
 import {
     hashInvitationToken,
     normalizeInvitationEmail,
-} from "@/(shared)/lib/organization-invitation";
+} from "@/(shared)/lib/invitation";
+import { emitNotificationQuietly } from "@/(shared)/lib/notifications";
 import { whenOrganizationMembersEnabled } from "@/(shared)/lib/organization-members";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import type { AcceptInvitationOutcome } from "@/(shared)/repositories/organization-invitation.repository";
