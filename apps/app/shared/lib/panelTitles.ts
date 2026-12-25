@@ -45,6 +45,12 @@ export const PANEL_PAGE_TITLES = {
         dictionary.apps.app.pages.admin.routes.platform.jobs.list,
     "/admin/feature-flags": (dictionary: Dictionary) =>
         dictionary.apps.app.pages.admin.routes.platform.featureFlags.list,
+    "/admin/announcements": (dictionary: Dictionary) =>
+        dictionary.apps.app.pages.admin.routes.platform.announcements.list,
+    "/admin/announcements/create": (dictionary: Dictionary) =>
+        dictionary.apps.app.pages.admin.routes.platform.announcements.create,
+    "/admin/announcements/edit/[id]": (dictionary: Dictionary) =>
+        dictionary.apps.app.pages.admin.routes.platform.announcements.update,
     "/admin/account": (dictionary: Dictionary) =>
         dictionary.apps.app.pages.admin.routes.platform.account,
 } as const;

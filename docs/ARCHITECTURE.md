@@ -98,6 +98,9 @@ nunca vê essa organização: ela tem um dono só, a própria pessoa, e nenhuma 
 Recurso novo de negócio nasce escopado por organização, como `entity`. Recurso que descreve a pessoa, como
 `notification`, continua escopado pelo perfil.
 
+Todo recurso da organização entra em `apps/api/(shared)/lib/organization-records.ts`. A exclusão e a
+exportação de conta percorrem esse registro, e o `pnpm crud` o preenche.
+
 ## Chaves de recurso
 
 O admin liga e desliga um recurso em `/admin/feature-flags`, sem deploy, em três modos: desligada, ligada para todos ou ligada para contas (organizações) escolhidas. Chave não substitui plano: o gate de plano continua valendo antes dela.

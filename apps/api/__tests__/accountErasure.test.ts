@@ -60,6 +60,10 @@ const {
 /** Records the order the orchestrator touched each collaborator in. */
 const calls: string[] = [];
 
+vi.mock("@/(shared)/lib/organization-records", () => ({
+    registeredRecordSources: () => [],
+}));
+
 vi.mock("@/(shared)/lib/storage", () => ({
     isStorageConfigured: () => isStorageConfiguredMock(),
     ownerPrefix: (ownerId: string) => `uploads/${ownerId}/`,

@@ -8,6 +8,7 @@ export * from "./formatPlanPrice";
 export * from "./formattedError";
 export * from "./handleClientError";
 export * from "./httpStatus";
+export * from "./linkTarget";
 export * from "./log";
 export * from "./normalizeFirestoreInstant";
 export * from "./passwordPolicy";

@@ -211,8 +211,8 @@ com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, q
 ### CI
 
 O workflow `.github/workflows/ci.yml` roda no fork sem ajuste: `verify` (lint, typecheck, test), `secrets`
-(Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e` e
-`coverage`. Ele não precisa de segredo. Ligue a proteção da `main` exigindo `verify`, `e2e`, `secrets` e
+(Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e`,
+`coverage` e `generator` (confere o `pnpm crud`). Ele não precisa de segredo. Ligue a proteção da `main` exigindo `verify`, `e2e`, `secrets` e
 `audit`: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 9, e [`SETUP.md`](SETUP.md), seção "Runbook — branch
 protection". O `.github/dependabot.yml` abre PRs semanais de dependências e de actions, mas os alertas de
 segurança do Dependabot são ligados no painel do GitHub (mesmo item 9).
@@ -741,7 +741,9 @@ admin".
   continuem entrando por `git merge upstream/main` sem conflito. As exceções são os pacotes de integração
   (`auth`, `email`, `payments`).
 - **Recurso novo segue o CRUD `entity`**: SDK, rota na API com guard e Zod, repositório e mapper do
-  Firestore, hooks e telas no app, chaves nos três idiomas. A skill `/new-crud` gera a estrutura.
+  Firestore, hooks e telas no app, chaves nos três idiomas. `pnpm crud` gera a estrutura (a skill `/new-crud` monta o arquivo de respostas).
+  Cada recurso gerado traz um índice do Firestore a publicar antes de subir a API, e o dado novo entra no
+  [`ROPA.md`](ROPA.md).
 - **Dado de negócio pertence à organização.** Como `entity`, o recurso novo grava `organizationId` e `userId`
   (quem criou), passa por `requireOrganizationApi` e decide o escopo num helper privado do repositório. Assim um
   fork que um dia ligar membros e convites não precisa migrar nada. O que descreve a pessoa (preferência,

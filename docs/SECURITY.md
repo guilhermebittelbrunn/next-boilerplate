@@ -18,7 +18,7 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 ## Autorização (guards da API)
 
-São **82** arquivos de rota em `apps/api/app/(routes)/`. **Cinquenta e sete** exportam o handler embrulhado num
+São **86** arquivos de rota em `apps/api/app/(routes)/`. **Sessenta e um** exportam o handler embrulhado num
 guard, que roda **antes** da lógica; **vinte e cinco** exportam handler nu. A tabela abaixo detalha o motivo de 21
 deles; ficam fora dela `/waitlist`, `/waitlist/leave`, `/cron/reengagement` e `/email-preferences/unsubscribe`
 (medido em 2026-12-23 com `find "apps/api/app/(routes)" -name route.ts` e
@@ -32,10 +32,13 @@ deles; ficam fora dela `/waitlist`, `/waitlist/leave`, `/cron/reengagement` e `/
 | `/payments/catalog` | 1 | a landing mostra os planos a visitantes que ainda não têm conta. Só lê o catálogo da Stripe; sem cobrança configurada responde `{ enabled: false, plans: [] }` |
 | `/contact` | 1 | o formulário de contato da landing recebe quem ainda não tem conta. O destino é fixo no servidor (a caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL`), então quem chama não escolhe para quem o e-mail vai; o corpo é validado com Zod e a rota está na lista de rate limit. Sem caixa ou sem Resend responde `503 CONTACT_UNAVAILABLE` antes de ler o corpo |
 | `/invitations/preview` | 1 | o convidado abre o link do convite antes de entrar, muitas vezes antes de ter conta. O token (32 bytes aleatórios) vai no corpo, não na URL da API, e é procurado pelo hash: o Firestore nunca guarda o token. A resposta mostra só o e-mail convidado, o e-mail de quem convidou e a validade, o que o próprio e-mail do convite já carregava. Com `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` diferente de `"true"` responde `404 ORGANIZATION_MEMBERS_DISABLED` antes de ler qualquer coisa. Está na lista de rate limit |
+| `/waitlist`, `/waitlist/leave` | 2 | a lista de espera recebe quem ainda não tem conta. O corpo é validado com Zod |
+| `/email-preferences/unsubscribe` | 1 | o link de descadastro é aberto sem sessão; quem autoriza é o token do link |
+| `/cron/reengagement` | 1 | chamada pelo agendador, autenticada por segredo (`CRON_SECRET`), não por sessão |
 
-As **cinquenta e sete** rotas de negócio restantes (`account/*` ×19, `entities` ×5, `files`, `users` ×4,
-`audit-events`, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7, `invitations/accept`, `waitlist/*` ×2 e
-`feature-flags/*` ×4) passam por um dos seis guards (o `files` usa dois). As de chave de recurso são `GET /feature-flags`
+As **sessenta e uma** rotas de negócio restantes (`account/*` ×19, `entities` ×5, `files`, `users` ×4,
+`audit-events`, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7, `invitations/accept`, `waitlist/*` ×2,
+`announcements/*` ×4 e `feature-flags/*` ×4) passam por um dos seis guards (o `files` usa dois). As de chave de recurso são `GET /feature-flags`
 e `PUT /feature-flags/:key`, só de admin, e `GET /feature-flags/decisions` e `GET /feature-flags/example`, da conta. A
 segunda ainda passa por `whenFeatureEnabled` e responde `403 FEATURE_DISABLED` quando a chave está desligada:
 

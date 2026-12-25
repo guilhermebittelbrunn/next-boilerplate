@@ -412,6 +412,9 @@ linha antes de repetir com `--apply`.
 Sem o backfill, nada quebra: os eventos antigos só ficam de fora do filtro "Sensível". Para conferir, rode o
 dry-run de novo depois do `--apply`; a contagem de "would be updated" tem de sair `0`.
 
+Cada recurso criado com `pnpm crud` acrescenta um índice a `firestore.indexes.json`. Publique-o no fork antes
+de subir a API; sem ele a listagem responde `503 PAGINATION_INDEX_MISSING`.
+
 ### 2. Service account do Firebase Admin
 
 - [ ] `FIREBASE_ADMIN_PROJECT_ID` · `FIREBASE_ADMIN_CLIENT_EMAIL` · `FIREBASE_ADMIN_PRIVATE_KEY`
@@ -632,12 +635,13 @@ que existe uma política, e a política não descreve o tratamento real. Quem re
 boilerplate.
 
 **A declaração de cookies é parte desse texto, e o modelo já a carrega.** A política em `apps/web` tem uma
-seção "Cookies que usamos" nos 3 idiomas, com os nove nomes abaixo; o teste
+seção "Cookies que usamos" nos 3 idiomas, com os dez nomes abaixo; o teste
 `packages/internationalization/__tests__/legalSections.test.ts` falha se um deles sumir de algum idioma. O
 que o fork acrescenta é o que ele mesmo gravar.
 
 Recontado no código em 2026-12-02: a contagem de 2026-09-16 dizia "sete", e o `x-timezone` não constava
-nem aqui nem na política. São **nove gravados pelo próprio repositório**, mais dois do Google:
+nem aqui nem na política. Em 2026-12-23 entrou o `bp:dismissed-announcements`. São **dez gravados pelo
+próprio repositório**, mais dois do Google:
 
 | cookie | onde | categoria |
 |--------|------|-----------|
@@ -650,6 +654,7 @@ nem aqui nem na política. São **nove gravados pelo próprio repositório**, ma
 | `x-timezone` | `apps/app/shared/lib/displayTimeZone.ts:3` · `apps/app/shared/providers/DisplayTimeZoneProvider.tsx:46` | preferência |
 | `sidebar_state` | `packages/design-system/components/ui/sidebar.tsx:29` | preferência |
 | `bp:last-sign-in-method` | `packages/auth/last-sign-in-method.ts:7` | preferência (sem dado pessoal: só o método, nunca o e-mail) |
+| `bp:dismissed-announcements` | `apps/app/shared/lib/dismissedAnnouncements.ts:1` | preferência (sem dado pessoal: só as chaves dos avisos fechados, até dez) |
 | `_ga` · `_ga_<id>` | Google Analytics | medição — só depois do consentimento |
 
 Um fork que acrescente ferramenta acrescenta cookie, e a lista precisa acompanhar. Conte no código antes de
