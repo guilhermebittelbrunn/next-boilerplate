@@ -45,6 +45,17 @@ não manter teste de emulador para esta coleção. Os demais módulos tocados j�
 | Teste de emulador para `subscriptionCancellation` | Aberta por decisão do plano |
 | Desistência processada antes do agendamento, sem perfil nem registro | Aberta e aceita; não reproduzi |
 
+## Base mesclada depois da medição
+
+A `main` recebeu o gerador de CRUD (#110) e os avisos do admin (#111) depois desta rodada. Mesclei as duas na branch
+(`471dd201`) e resolvi três conflitos de documentação, em `CHANGELOG.md`, `docs/SUBPROCESSORS.md` e
+`specs/BACKLOG.md`, mantendo os dois lados. Os dois arquivos do cartão não mudaram na base.
+
+No código mesclado, `pnpm turbo run lint typecheck test test:emulator --continue` passou com JDK 21: 33 de 33
+tarefas, nenhuma do cache. A `api` ficou com 3245 testes (523 com emulador), a `app` com 2185 e a `web` com 544.
+
+Não repeti o navegador. As medições da seção "Navegador" são anteriores ao merge.
+
 ## Itens de "Verificar no /test"
 
 | # | Item | Veredito | O que medi |
