@@ -8,11 +8,16 @@ import { Badge } from "@repo/design-system/components/ui/badge";
 import { Switch } from "@repo/design-system/components/ui/switch";
 import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
-import { UserType, type UserWithAuthDTO } from "@repo/sdk/src/types";
-import { EyeIcon } from "lucide-react";
+import {
+    type UserInvitationDTO,
+    UserType,
+    type UserWithAuthDTO,
+} from "@repo/sdk/src/types";
+import { EyeIcon, SendIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Container } from "@/shared/components/ui/Container";
 import { Header } from "@/shared/components/ui/Header";
+import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { RecordAvatar } from "@/shared/components/ui/RecordAvatar";
 import { useListUsers } from "@/shared/hooks/useListUsers";
@@ -20,7 +25,10 @@ import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
 import { impersonationTargetOf } from "@/shared/lib/impersonationTarget";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { ADMIN_ROUTES } from "../../../../paths";
+import { useListUserInvitations } from "../../(hooks)/useListUserInvitations";
 import { useUserCrud } from "../../(hooks)/useUserCrud";
+import { useUserInvitationActions } from "../../(hooks)/useUserInvitationActions";
+import { buildUserListRows, type UserListRow } from "./userListRows";
 
 export function UsersListClient() {
     const {
@@ -30,12 +38,20 @@ export function UsersListClient() {
         refetch,
         isFetching,
     } = useListUsers();
+    const invitations = useListUserInvitations();
+    const { inviteUserMutation, cancelInvitationMutation } =
+        useUserInvitationActions();
     const router = useRouter();
     const { dictionary, locale } = getDictionary();
     const formatDateTime = useFormatDisplayDateTime();
     const { deleteUserMutation, toggleUserStatusMutation } = useUserCrud();
     const { user: signedInUser } = useAuth();
     const { setPanelEnvironment } = useAuthRequestPanel();
+
+    const refresh = () => {
+        refetch();
+        invitations.refetch();
+    };
 
     const isOwnRow = (record: UserWithAuthDTO) =>
         record.uid === signedInUser?.uid;
@@ -83,6 +99,136 @@ export function UsersListClient() {
         );
     };
 
+    const renderStatus = (record: UserListRow) => {
+        if (record.kind === "invitation") {
+            const expired = record.invitation.status === "expired";
+            return (
+                <Badge variant={expired ? "warning" : "secondary"}>
+                    {expired
+                        ? adminUsersList.invitation.expired
+                        : adminUsersList.invitation.pending}
+                </Badge>
+            );
+        }
+
+        const { account } = record;
+        return (
+            <div className="flex justify-center">
+                <Switch
+                    aria-label={adminUsersList.statusToggle.replace(
+                        "{name}",
+                        account.displayName ?? account.email ?? ""
+                    )}
+                    checked={!account.disabled}
+                    className="hit-area"
+                    disabled={
+                        isOwnRow(account) ||
+                        (toggleUserStatusMutation.isPending &&
+                            toggleUserStatusMutation.variables?.id ===
+                                account.id)
+                    }
+                    onCheckedChange={(checked) => {
+                        const nextDisabled = !checked;
+                        if (nextDisabled === account.disabled) {
+                            return;
+                        }
+                        toggleUserStatusMutation.mutate({
+                            id: account.id,
+                            disabled: nextDisabled,
+                        });
+                    }}
+                    title={
+                        isOwnRow(account)
+                            ? adminUsersList.selfStatusLocked
+                            : undefined
+                    }
+                />
+            </div>
+        );
+    };
+
+    const renderValidity = (record: UserInvitationDTO) =>
+        record.status === "expired" ? (
+            <span className="text-muted-foreground">—</span>
+        ) : (
+            <span className="whitespace-nowrap text-muted-foreground">
+                {adminUsersList.invitation.validUntil.replace(
+                    "{date}",
+                    formatDateTime(record.expiresAt)
+                )}
+            </span>
+        );
+
+    const renderInvitationActions = (invitation: UserInvitationDTO) => (
+        <ActionsMenu
+            deleteLabels={{
+                action: adminUsersList.invitation.cancel,
+                confirmTitle: adminUsersList.invitation.cancelConfirmTitle,
+                confirmDescription:
+                    adminUsersList.invitation.cancelConfirmDescription.replace(
+                        "{email}",
+                        invitation.email
+                    ),
+            }}
+            items={
+                invitations.data?.enabled
+                    ? [
+                          {
+                              icon: <SendIcon aria-hidden className="size-4" />,
+                              key: "resend-invitation",
+                              label: adminUsersList.invitation.resend,
+                              onClick: () => {
+                                  if (inviteUserMutation.isPending) {
+                                      return;
+                                  }
+                                  inviteUserMutation.mutate({
+                                      email: invitation.email,
+                                      type: invitation.type,
+                                      displayName:
+                                          invitation.displayName ?? undefined,
+                                      isResend: true,
+                                  });
+                              },
+                          },
+                      ]
+                    : undefined
+            }
+            onDelete={() => cancelInvitationMutation.mutateAsync(invitation.id)}
+        />
+    );
+
+    const renderAccountActions = (record: UserWithAuthDTO) => (
+        <ActionsMenu
+            deleteLabels={{
+                action: adminUsersList.archive.action,
+                confirmTitle: adminUsersList.archive.confirmTitle,
+                confirmDescription: adminUsersList.archive.confirmDescription,
+            }}
+            items={
+                record.type === UserType.COMMON
+                    ? [
+                          {
+                              icon: <EyeIcon aria-hidden className="size-4" />,
+                              key: "view-account",
+                              label: adminUsersList.viewAccount,
+                              onClick: () =>
+                                  setPanelEnvironment(
+                                      UserRoleLevel.COMMON,
+                                      impersonationTargetOf(record)
+                                  ),
+                          },
+                      ]
+                    : undefined
+            }
+            onDelete={
+                isOwnRow(record)
+                    ? undefined
+                    : () => deleteUserMutation.mutate(record.id)
+            }
+            onEdit={() => router.push(routes.users.update(record.id).url)}
+        />
+    );
+
     const columns = [
         {
             title: (
@@ -90,7 +236,7 @@ export function UsersListClient() {
             ),
             dataIndex: "photoURL",
             className: "w-14 pr-0",
-            render: (value: string | null, record: UserWithAuthDTO) => (
+            render: (value: string | null, record: UserListRow) => (
                 <RecordAvatar
                     name={
                         record.displayName ??
@@ -139,45 +285,15 @@ export function UsersListClient() {
             title: adminUsersList.columns.status,
             dataIndex: "disabled",
             align: "center" as const,
-            render: (value: boolean, record: UserWithAuthDTO) => (
-                <div className="flex justify-center">
-                    <Switch
-                        aria-label={adminUsersList.statusToggle.replace(
-                            "{name}",
-                            record.displayName ?? record.email ?? ""
-                        )}
-                        checked={!value}
-                        className="hit-area"
-                        disabled={
-                            isOwnRow(record) ||
-                            (toggleUserStatusMutation.isPending &&
-                                toggleUserStatusMutation.variables?.id ===
-                                    record.id)
-                        }
-                        onCheckedChange={(checked) => {
-                            const nextDisabled = !checked;
-                            if (nextDisabled === value) {
-                                return;
-                            }
-                            toggleUserStatusMutation.mutate({
-                                id: record.id,
-                                disabled: nextDisabled,
-                            });
-                        }}
-                        title={
-                            isOwnRow(record)
-                                ? adminUsersList.selfStatusLocked
-                                : undefined
-                        }
-                    />
-                </div>
-            ),
+            render: (_: unknown, record: UserListRow) => renderStatus(record),
         },
         {
             title: adminUsersList.columns.lastAccess,
             dataIndex: "lastAccessAt",
-            render: (_: unknown, record: UserWithAuthDTO) =>
-                renderLastAccess(record),
+            render: (_: unknown, record: UserListRow) =>
+                record.kind === "account"
+                    ? renderLastAccess(record.account)
+                    : renderValidity(record.invitation),
         },
         {
             title: (
@@ -188,45 +304,10 @@ export function UsersListClient() {
             dataIndex: "actions",
             align: "right" as const,
             className: "w-16",
-            render: (_: unknown, record: UserWithAuthDTO) => (
-                <ActionsMenu
-                    deleteLabels={{
-                        action: adminUsersList.archive.action,
-                        confirmTitle: adminUsersList.archive.confirmTitle,
-                        confirmDescription:
-                            adminUsersList.archive.confirmDescription,
-                    }}
-                    items={
-                        record.type === UserType.COMMON
-                            ? [
-                                  {
-                                      icon: (
-                                          <EyeIcon
-                                              aria-hidden
-                                              className="size-4"
-                                          />
-                                      ),
-                                      key: "view-account",
-                                      label: adminUsersList.viewAccount,
-                                      onClick: () =>
-                                          setPanelEnvironment(
-                                              UserRoleLevel.COMMON,
-                                              impersonationTargetOf(record)
-                                          ),
-                                  },
-                              ]
-                            : undefined
-                    }
-                    onDelete={
-                        isOwnRow(record)
-                            ? undefined
-                            : () => deleteUserMutation.mutate(record.id)
-                    }
-                    onEdit={() =>
-                        router.push(routes.users.update(record.id).url)
-                    }
-                />
-            ),
+            render: (_: unknown, record: UserListRow) =>
+                record.kind === "account"
+                    ? renderAccountActions(record.account)
+                    : renderInvitationActions(record.invitation),
         },
     ];
 
@@ -262,17 +343,30 @@ export function UsersListClient() {
                 retrying={isFetching}
             >
                 <div className="flex w-full flex-col gap-6">
-                    <Table<UserWithAuthDTO>
+                    {invitations.isError && (
+                        <LoadErrorState
+                            message={
+                                dictionary.apps.app.pages.admin.users.messages
+                                    .invitationsLoadError
+                            }
+                            onRetry={() => invitations.refetch()}
+                            retrying={invitations.isFetching}
+                        />
+                    )}
+                    <Table<UserListRow>
                         columns={columns}
-                        dataSource={users ?? []}
+                        dataSource={buildUserListRows(
+                            users ?? [],
+                            invitations.data?.items ?? []
+                        )}
                         locale={{ emptyText: adminUsersList.empty }}
-                        onRefresh={() => refetch()}
+                        onRefresh={refresh}
                         pagination={{
                             pageSize: 10,
                             showSizeChanger: true,
                             hideOnSinglePage: true,
                         }}
-                        refreshLoading={isFetching}
+                        refreshLoading={isFetching || invitations.isFetching}
                         rowKey={(row) => row.id}
                         searchFields={["displayName", "email"]}
                         searchPlaceholder={adminUsersList.searchPlaceholder}

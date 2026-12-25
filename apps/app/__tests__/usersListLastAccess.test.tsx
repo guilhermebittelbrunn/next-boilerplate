@@ -38,6 +38,28 @@ vi.mock(
 );
 
 vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(hooks)/useListUserInvitations",
+    () => ({
+        useListUserInvitations: () => ({
+            data: undefined,
+            isError: false,
+            isFetching: false,
+            refetch: vi.fn(),
+        }),
+    })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(hooks)/useUserInvitationActions",
+    () => ({
+        useUserInvitationActions: () => ({
+            inviteUserMutation: { mutate: vi.fn(), isPending: false },
+            cancelInvitationMutation: { mutateAsync: vi.fn() },
+        }),
+    })
+);
+
+vi.mock(
     "@repo/design-system/components/ui/add-button",
     () => import("@repo/design-system/components/ui")
 );

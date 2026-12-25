@@ -27,6 +27,8 @@ vi.mock("@/shared/lib/client", () => ({
             list: (...args: unknown[]) => listMock(...args),
             update: (...args: unknown[]) => updateMock(...args),
             delete: vi.fn(),
+            listInvitations: () =>
+                Promise.resolve({ enabled: false, items: [] }),
         },
     },
 }));

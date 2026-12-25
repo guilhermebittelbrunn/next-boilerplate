@@ -21,10 +21,16 @@ export default async function UsersPage() {
     if (!(await isImpersonating())) {
         const client = await getServerApiClient("admin");
         if (client) {
-            await queryClient.prefetchQuery({
-                queryKey: queryKeys.users.list(),
-                queryFn: () => client.user.list(),
-            });
+            await Promise.all([
+                queryClient.prefetchQuery({
+                    queryKey: queryKeys.users.list(),
+                    queryFn: () => client.user.list(),
+                }),
+                queryClient.prefetchQuery({
+                    queryKey: queryKeys.users.invitations(),
+                    queryFn: () => client.user.listInvitations(),
+                }),
+            ]);
         }
     }
 
