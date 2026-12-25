@@ -11,6 +11,7 @@ import AuthActions from "../actions/auth/action";
 import ContactActions from "../actions/contact/action";
 import EntityActions from "../actions/entity/action";
 import FeatureFlagActions from "../actions/feature-flag/action";
+import FeedbackActions from "../actions/feedback/action";
 import FileActions from "../actions/file/action";
 import JobActions from "../actions/job/action";
 import NotificationActions from "../actions/notification/action";
@@ -29,6 +30,7 @@ export class Client extends BaseClient {
     featureFlag!: FeatureFlagActions;
     file!: FileActions;
     job!: JobActions;
+    feedback!: FeedbackActions;
     account!: AccountActions;
     ai!: AiActions;
     announcement!: AnnouncementActions;
@@ -52,6 +54,7 @@ export class Client extends BaseClient {
         this.featureFlag = new FeatureFlagActions(this);
         this.file = new FileActions(this);
         this.job = new JobActions(this);
+        this.feedback = new FeedbackActions(this);
         this.audit = new AuditActions(this);
         this.payments = new PaymentsActions(this);
         this.contact = new ContactActions(this);

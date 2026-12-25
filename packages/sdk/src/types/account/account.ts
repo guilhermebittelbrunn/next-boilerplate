@@ -1,5 +1,6 @@
 import type { AuditAction } from "../audit/audit";
 import type { EntityDTO } from "../entity/entity";
+import type { FeedbackDTO } from "../feedback";
 import type { NotificationDTO } from "../notification/notification";
 import type { OrganizationMembershipDTO } from "../organization/organization";
 import type { CheckoutPaymentStateDTO } from "../payments/checkout-payment";
@@ -163,6 +164,7 @@ export type AccountDataExportDTO = {
     storageObjects: { path: string }[];
     sessions: { items: AccountDataExportSession[]; truncated: boolean };
     notifications: { items: NotificationDTO[]; truncated: boolean };
+    feedback: { items: FeedbackDTO[]; truncated: boolean };
     /** Present only for someone who ever checked out a one-off purchase. */
     purchases?: { items: PurchaseDTO[]; truncated: boolean };
     /** Present only for someone who ever held or moved credits. */

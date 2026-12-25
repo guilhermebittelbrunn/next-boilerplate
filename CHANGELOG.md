@@ -53,6 +53,7 @@ tag é sempre manual.
 - Gerador de CRUD por comando ([`crud-code-generator`](docs/features/crud-code-generator/spec.md))
 - Avisos do admin para todos no painel ([`admin-announcements`](docs/features/admin-announcements/spec.md))
 - Busca que enxerga a listagem inteira ([`server-side-list-search`](docs/features/server-side-list-search/spec.md))
+- Sugestão ou problema enviado de dentro do painel, com lista no admin ([`in-app-feedback`](docs/features/in-app-feedback/spec.md))
 
 ### Corrigido
 
@@ -120,6 +121,9 @@ tag é sempre manual.
 - `background-job-queue`: defina `CRON_SECRET` na `apps/api`; sem ele o envio que falha não é repetido. Ver
 - `background-job-queue`: índice composto novo `job (status ASC, createdAt DESC)` em `firestore.indexes.json`;
   publique antes de abrir `/admin/jobs`. Mesmo item.
+- `in-app-feedback`: índice composto novo `feedback (status ASC, createdAt DESC)` em `firestore.indexes.json`.
+  Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
+  `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
 
 ## [1.0.0] - 2026-11-30
 
