@@ -1,7 +1,7 @@
 ---
 id: admin-weekly-digest
 title: Resumo semanal do produto por e-mail
-status: proposed
+status: in-progress
 value: médio
 effort: P
 audience: produto
@@ -9,8 +9,8 @@ area: [apps/api, packages/email, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [apps/api/vercel.json, apps/api/env.ts]
-feature: "-"
-updated: 2026-12-23
+feature: admin-weekly-digest
+updated: 2026-12-25
 ---
 
 # Resumo semanal do produto por e-mail
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** um e-mail por semana com os números do produto, comparados com a semana anterior.
 > - **Por quê:** quem mantém vários produtos pequenos não abre o admin de cada um para saber se algo mudou.
-> - **Status:** `proposed` · valor médio · esforço P · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço P · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
