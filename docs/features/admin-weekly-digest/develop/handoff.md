@@ -103,3 +103,37 @@ A base legal do resumo ficou marcada como `[FORK]` no registro 4 da `ROPA.md`.
 ## Bloqueios
 
 Nenhum.
+
+## Retrabalho: valores em tela estreita
+
+O `/test` mostrou os valores de receita estourando a tabela do e-mail em 320 e 375 px. Só mudaram
+`packages/email/templates/weekly-digest.tsx` e `packages/email/__tests__/weeklyDigest.test.tsx`.
+
+| Mudança | Instrumento |
+|---|---|
+| Tabela com `table-layout: fixed`. As larguras de 50% vêm do `thead`, que é a primeira linha | HTML renderizado, no teste |
+| Células de valor com `padding-right: 8px` e `overflow-wrap: anywhere` | HTML renderizado, no teste |
+| Valores em `text-sm` (`0.875rem`, 14 px com raiz de 16 px) no lugar de `text-lg`, em qualquer largura | HTML renderizado, no teste |
+| Valores monetários com espaço comum no lugar de U+00A0 e U+202F | HTML sem normalização, nos 3 idiomas, no teste |
+
+O teste novo falhou nos 3 idiomas com o template anterior e passa com o atual.
+
+Atalhos deliberados:
+
+- A fonte menor vale também no desktop. Uma media query manteria 18 px nas telas largas, mas o suporte varia entre
+  clientes de e-mail.
+- Em `en`, o real sai sem espaço (`R$1,234,567.89`), então não há ponto de quebra entre símbolo e número. Se o valor
+  não couber na coluna, o `overflow-wrap` parte o número.
+
+Validação: `pnpm --filter @repo/email test` (9 arquivos, 333 testes), `pnpm check` (1929 arquivos, sem erro),
+`pnpm turbo run typecheck --filter=...@repo/email` (2 de 2) e `sloplint` no template (0 `FAIL`, 0 `REFLEX`,
+0 `WARN`). Não subi app nem abri o e-mail em navegador.
+
+A verificar no `/test`:
+
+- 320 e 375 px, nos 3 idiomas, com `R$ 1.234.567,89`, `US$ 1.234.567,89` e `CLP 123.456.789` nas duas colunas:
+  `scrollWidth` igual à largura, número inteiro numa linha e colunas sem encostar. Quando houver quebra, ela deve
+  cair entre símbolo e número.
+- `en` com `R$1,234,567.89` em 320 px, pelo caso dos atalhos.
+- 1280 px: a hierarquia entre rótulo e valor, agora os dois em 14 px.
+- Cliente de e-mail real: o suporte a `overflow-wrap` e `table-layout` não foi medido.

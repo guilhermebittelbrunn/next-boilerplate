@@ -5,7 +5,7 @@ task: -
 spec: admin-weekly-digest
 branch: feat/admin-weekly-digest
 epic: -
-updated: 2026-12-25 16:04
+updated: 2026-12-25 16:09
 ---
 
 # Pipeline — Resumo semanal do produto por e-mail
@@ -13,7 +13,7 @@ updated: 2026-12-25 16:04
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-25 13:56 | analyze/plan.md | Cron diário `GET /cron/weekly-digest` envia a semana fechada uma vez por destinatário, com marca em coleção própria; template novo nos 3 idiomas; sem destinatários responde 200 e nada sai |
-| develop | done    | 2026-12-25 14:27 | develop/handoff.md | Rota, marca por destinatário, template e textos nos 3 idiomas; turbo lint/typecheck/test e emulador verdes; nenhum e-mail enviado |
+| develop | done    | 2026-12-25 16:09 | develop/handoff.md | Rota, marca por destinatário, template e textos nos 3 idiomas; retrabalho dos valores em tela estreita com testes, typecheck e `pnpm check` verdes; layout a medir no `/test` |
 | review  | done    | 2026-12-25 14:49 | review/review.md | Sem bloqueante; nota da receita corrigida nos 3 idiomas, totais do `SECURITY.md` remedidos e envio repetido documentado; 7 itens para o `/test` |
 | test    | blocked | 2026-12-25 16:04 | test/report.md  | Gates e rota ponta a ponta verdes (21 critérios ✅, 3 🔒); 1 ❌: valores grandes da receita estouram a tabela do e-mail em 320 e 375 px |
 | observe | pending | -                | -               | - (opcional)     |
