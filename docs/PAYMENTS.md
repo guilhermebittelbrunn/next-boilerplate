@@ -625,6 +625,20 @@ A importação em lote cobra o mesmo custo por registro criado, com o motivo `en
 pedaço. A ordem lá é outra: o teto é conferido antes do saldo, então quem estoura os dois recebe
 `PLAN_LIMIT_REACHED`, e não há par de débito e devolução.
 
+**Geração com IA.** `AI_CREDIT_COST`, só na `apps/api`, é o custo fixo de cada geração, com o motivo
+`aiGeneration`. Como a resposta chega aos poucos, o débito passa a valer no primeiro texto recebido do provedor:
+
+| Situação | Débito |
+|---|---|
+| Provedor recusa, passa de 60 s, bloqueia a resposta ou encerra sem texto | devolvido |
+| A pessoa para antes do primeiro texto | devolvido |
+| A pessoa para depois do primeiro texto | mantido |
+| O provedor cai, estoura o prazo ou bloqueia o resto da resposta (`content_filter`) depois do primeiro texto | mantido, com aviso de resposta interrompida |
+| Resposta cortada pelo teto de saída | mantido, com aviso de resposta cortada |
+
+Na Vercel, parar antes do primeiro texto só devolve o crédito quando a desconexão chega à função
+([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 26). Detalhes de configuração em [`SETUP.md`](SETUP.md).
+
 **Cobrar dentro de uma transação.** Quando o que se paga é gravado no próprio Firestore, use
 `creditRepository.stageDebit(tx, …)` como última leitura da transação: o débito e a gravação entram juntos,
 sem devolução para fazer. `chargeCredits` continua sendo o caminho para a ação que não cabe numa transação.

@@ -36,6 +36,7 @@ export const adminAuditTrailPageTranslations = {
                 "account.secondFactor.recoveryUsed":
                     "Código de recuperação usado",
                 "account.email.change": "E-mail alterado pelo titular",
+                "job.retry": "Tarefa em segundo plano repetida",
                 "account.data.export": "Dados exportados",
                 "account.delete": "Conta excluída pelo titular",
                 "organization.ownership.transfer":
@@ -107,6 +108,7 @@ export const adminAuditTrailPageTranslations = {
                     "Recovery codes generated",
                 "account.secondFactor.recoveryUsed": "Recovery code used",
                 "account.email.change": "Email changed by the account holder",
+                "job.retry": "Background job retried",
                 "account.data.export": "Data exported",
                 "account.delete": "Account deleted by its owner",
                 "organization.ownership.transfer": "Team ownership transferred",
@@ -179,6 +181,7 @@ export const adminAuditTrailPageTranslations = {
                 "account.secondFactor.recoveryUsed":
                     "Código de recuperación usado",
                 "account.email.change": "Correo cambiado por el titular",
+                "job.retry": "Tarea en segundo plano reintentada",
                 "account.data.export": "Datos exportados",
                 "account.delete": "Cuenta eliminada por su titular",
                 "organization.ownership.transfer":

@@ -11,6 +11,9 @@ export const adminRoutesTranslations = {
             audit: {
                 list: "Auditoria",
             },
+            jobs: {
+                list: "Tarefas em segundo plano",
+            },
             account: "Minha conta",
             settings: {
                 list: "Configurações",
@@ -31,6 +34,9 @@ export const adminRoutesTranslations = {
             audit: {
                 list: "Audit trail",
             },
+            jobs: {
+                list: "Background jobs",
+            },
             account: "My account",
             settings: {
                 list: "Settings",
@@ -50,6 +56,9 @@ export const adminRoutesTranslations = {
             },
             audit: {
                 list: "Auditoría",
+            },
+            jobs: {
+                list: "Tareas en segundo plano",
             },
             account: "Mi cuenta",
             settings: {

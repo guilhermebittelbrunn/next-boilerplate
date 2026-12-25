@@ -39,6 +39,7 @@ export const commonEntitiesPageTranslations = {
             sections: {
                 identity: "Identificação",
                 profile: "Dados pessoais",
+                documents: "Documentos",
                 status: "Situação",
             },
             save: "Salvar",
@@ -60,6 +61,37 @@ export const commonEntitiesPageTranslations = {
                     typeNotAllowed:
                         "Formato não aceito. Escolha JPG, PNG ou WebP.",
                     failed: "Não foi possível enviar a imagem. Tente de novo.",
+                },
+            },
+            attachments: {
+                label: "Anexos",
+                choose: "Escolher arquivos",
+                drop: "ou arraste para cá",
+                dropActive: "Solte para anexar",
+                hint: "{formats}. Até {size} cada, no máximo {count}.",
+                queued: "Na fila",
+                uploading: "Enviando",
+                checking: "Conferindo",
+                retry: "Tentar de novo",
+                retryFile: "Tentar enviar {name} de novo",
+                download: "Baixar {name}",
+                remove: "Remover {name}",
+                cancel: "Cancelar envio de {name}",
+                progress: "Envio de {name}",
+                attached: "{name} anexado.",
+                limitReached: "Limite de {count} arquivos atingido.",
+                errors: {
+                    tooLarge: "O arquivo passa de {size}.",
+                    typeNotAllowed: "Formato não aceito. Envie {formats}.",
+                    empty: "O arquivo está vazio.",
+                    overflow:
+                        "{count} arquivos ficaram de fora por causa do limite.",
+                    overflowOne: "1 arquivo ficou de fora por causa do limite.",
+                    failed: "Não foi possível enviar o arquivo. Tente de novo.",
+                    blocked:
+                        "O envio não chegou ao armazenamento. Confira sua conexão e tente de novo. Se continuar, fale com o suporte e informe o código ATTACHMENT_UPLOAD_BLOCKED.",
+                    refused:
+                        "O armazenamento recusou o arquivo. Tente de novo.",
                 },
             },
             validation: {
@@ -256,6 +288,7 @@ export const commonEntitiesPageTranslations = {
             sections: {
                 identity: "Basics",
                 profile: "Personal details",
+                documents: "Documents",
                 status: "Status",
             },
             save: "Save",
@@ -277,6 +310,36 @@ export const commonEntitiesPageTranslations = {
                     typeNotAllowed:
                         "Format not accepted. Choose JPG, PNG or WebP.",
                     failed: "Could not upload the image. Try again.",
+                },
+            },
+            attachments: {
+                label: "Attachments",
+                choose: "Choose files",
+                drop: "or drag them here",
+                dropActive: "Drop to attach",
+                hint: "{formats}. Up to {size} each, {count} at most.",
+                queued: "Queued",
+                uploading: "Uploading",
+                checking: "Checking",
+                retry: "Try again",
+                retryFile: "Try uploading {name} again",
+                download: "Download {name}",
+                remove: "Remove {name}",
+                cancel: "Cancel upload of {name}",
+                progress: "Upload of {name}",
+                attached: "{name} attached.",
+                limitReached: "Limit of {count} files reached.",
+                errors: {
+                    tooLarge: "The file is over {size}.",
+                    typeNotAllowed: "Format not accepted. Send {formats}.",
+                    empty: "The file is empty.",
+                    overflow:
+                        "{count} files were left out because of the limit.",
+                    overflowOne: "1 file was left out because of the limit.",
+                    failed: "The file could not be uploaded. Try again.",
+                    blocked:
+                        "The upload did not reach storage. Check your connection and try again. If it keeps failing, contact support with the code ATTACHMENT_UPLOAD_BLOCKED.",
+                    refused: "Storage refused the file. Try again.",
                 },
             },
             validation: {
@@ -472,6 +535,7 @@ export const commonEntitiesPageTranslations = {
             sections: {
                 identity: "Identificación",
                 profile: "Datos personales",
+                documents: "Documentos",
                 status: "Estado",
             },
             save: "Guardar",
@@ -493,6 +557,36 @@ export const commonEntitiesPageTranslations = {
                     typeNotAllowed:
                         "Formato no aceptado. Elige JPG, PNG o WebP.",
                     failed: "No se pudo subir la imagen. Inténtalo de nuevo.",
+                },
+            },
+            attachments: {
+                label: "Adjuntos",
+                choose: "Elegir archivos",
+                drop: "o arrástralos aquí",
+                dropActive: "Suelta para adjuntar",
+                hint: "{formats}. Hasta {size} cada uno, {count} como máximo.",
+                queued: "En cola",
+                uploading: "Enviando",
+                checking: "Comprobando",
+                retry: "Reintentar",
+                retryFile: "Reintentar el envío de {name}",
+                download: "Descargar {name}",
+                remove: "Quitar {name}",
+                cancel: "Cancelar el envío de {name}",
+                progress: "Envío de {name}",
+                attached: "{name} adjuntado.",
+                limitReached: "Límite de {count} archivos alcanzado.",
+                errors: {
+                    tooLarge: "El archivo supera {size}.",
+                    typeNotAllowed: "Formato no admitido. Envía {formats}.",
+                    empty: "El archivo está vacío.",
+                    overflow: "{count} archivos quedaron fuera por el límite.",
+                    overflowOne: "1 archivo quedó fuera por el límite.",
+                    failed: "No se pudo enviar el archivo. Inténtalo de nuevo.",
+                    blocked:
+                        "El envío no llegó al almacenamiento. Revisa tu conexión e inténtalo de nuevo. Si continúa, contacta con soporte e indica el código ATTACHMENT_UPLOAD_BLOCKED.",
+                    refused:
+                        "El almacenamiento rechazó el archivo. Inténtalo de nuevo.",
                 },
             },
             validation: {

@@ -121,6 +121,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "O seu plano não inclui este recurso.",
             PLAN_LIMIT_REACHED:
                 "Você atingiu o limite do seu plano. Mude de plano para continuar.",
+            AI_NOT_CONFIGURED: "A geração com IA não está disponível.",
+            AI_PROVIDER_FAILED:
+                "Não foi possível gerar a resposta agora. Tente de novo em instantes.",
+            AI_DAILY_LIMIT_REACHED:
+                "Você atingiu o limite de gerações de hoje. Tente de novo amanhã.",
+            AI_RESPONSE_INTERRUPTED:
+                "A resposta foi interrompida antes do fim. O texto recebido continua na tela.",
             CREDITS_INSUFFICIENT:
                 "Você não tem créditos suficientes. Compre um pacote na aba Cobrança da sua conta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este passo não pode ser pulado.",
@@ -195,6 +202,15 @@ export const sharedUtilsTranslations = {
             API_NOT_CONFIGURED: "O painel não está disponível neste ambiente.",
             STORAGE_NOT_CONFIGURED:
                 "O envio de arquivos não está configurado. Fale com o suporte.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "O conteúdo do arquivo não corresponde a um formato aceito.",
+            ATTACHMENT_TOO_LARGE: "O arquivo passa do tamanho máximo.",
+            ATTACHMENT_NOT_FOUND: "Este anexo não está mais disponível.",
+            ATTACHMENT_INVALID:
+                "Um dos anexos expirou. Remova-o e envie de novo.",
+            ATTACHMENT_LIMIT_REACHED: "O registro atingiu o limite de anexos.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "Não foi possível guardar o arquivo agora. Tente de novo em instantes.",
             UPLOAD_FILE_MISSING: "Nenhum arquivo foi enviado.",
             UPLOAD_FILE_TOO_LARGE: "O arquivo excede o tamanho máximo de 4 MB.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:
@@ -204,6 +220,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Imagem inválida para esta entidade.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "O serviço está indisponível no momento.",
+            JOB_NOT_FOUND: "Esta tarefa não existe mais.",
+            JOB_NOT_RETRYABLE: "Esta tarefa já voltou para a fila.",
             PAGINATION_CURSOR_INVALID:
                 "A navegação expirou. Recarregue a lista.",
             PAGINATION_INDEX_MISSING:
@@ -363,6 +381,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Your plan does not include this feature.",
             PLAN_LIMIT_REACHED:
                 "You've reached your plan's limit. Change plans to keep going.",
+            AI_NOT_CONFIGURED: "AI generation is not available.",
+            AI_PROVIDER_FAILED:
+                "We could not generate a response right now. Try again in a moment.",
+            AI_DAILY_LIMIT_REACHED:
+                "You have reached today's generation limit. Try again tomorrow.",
+            AI_RESPONSE_INTERRUPTED:
+                "The response was cut off before it finished. The text received so far is still on screen.",
             CREDITS_INSUFFICIENT:
                 "You don't have enough credits. Buy a pack in the Billing tab of your account.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "This step cannot be skipped.",
@@ -435,6 +460,16 @@ export const sharedUtilsTranslations = {
                 "The dashboard is not available in this environment.",
             STORAGE_NOT_CONFIGURED:
                 "File uploads are not configured. Contact support.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "The file content does not match an accepted format.",
+            ATTACHMENT_TOO_LARGE: "The file is over the maximum size.",
+            ATTACHMENT_NOT_FOUND: "This attachment is no longer available.",
+            ATTACHMENT_INVALID:
+                "One of the attachments expired. Remove it and upload it again.",
+            ATTACHMENT_LIMIT_REACHED:
+                "The record reached its attachment limit.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "The file could not be stored right now. Try again shortly.",
             UPLOAD_FILE_MISSING: "No file was sent.",
             UPLOAD_FILE_TOO_LARGE: "The file exceeds the 4 MB limit.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:
@@ -444,6 +479,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Invalid image for this record.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "The service is unavailable right now.",
+            JOB_NOT_FOUND: "This job no longer exists.",
+            JOB_NOT_RETRYABLE: "This job is already back in the queue.",
             PAGINATION_CURSOR_INVALID:
                 "This page reference expired. Reload the list.",
             PAGINATION_INDEX_MISSING:
@@ -607,6 +644,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Tu plan no incluye esta función.",
             PLAN_LIMIT_REACHED:
                 "Alcanzaste el límite de tu plan. Cambia de plan para continuar.",
+            AI_NOT_CONFIGURED: "La generación con IA no está disponible.",
+            AI_PROVIDER_FAILED:
+                "No pudimos generar la respuesta ahora. Inténtalo de nuevo en unos instantes.",
+            AI_DAILY_LIMIT_REACHED:
+                "Alcanzaste el límite de generaciones de hoy. Inténtalo de nuevo mañana.",
+            AI_RESPONSE_INTERRUPTED:
+                "La respuesta se interrumpió antes de terminar. El texto recibido sigue en pantalla.",
             CREDITS_INSUFFICIENT:
                 "No tienes créditos suficientes. Compra un paquete en la pestaña Facturación de tu cuenta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este paso no se puede omitir.",
@@ -685,6 +729,16 @@ export const sharedUtilsTranslations = {
             API_NOT_CONFIGURED: "El panel no está disponible en este entorno.",
             STORAGE_NOT_CONFIGURED:
                 "La subida de archivos no está configurada. Contacta al soporte.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "El contenido del archivo no corresponde a un formato admitido.",
+            ATTACHMENT_TOO_LARGE: "El archivo supera el tamaño máximo.",
+            ATTACHMENT_NOT_FOUND: "Este adjunto ya no está disponible.",
+            ATTACHMENT_INVALID:
+                "Uno de los adjuntos caducó. Quítalo y envíalo de nuevo.",
+            ATTACHMENT_LIMIT_REACHED:
+                "El registro alcanzó el límite de adjuntos.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "No se pudo guardar el archivo ahora. Inténtalo de nuevo en unos instantes.",
             UPLOAD_FILE_MISSING: "No se envió ningún archivo.",
             UPLOAD_FILE_TOO_LARGE: "El archivo supera el límite de 4 MB.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:
@@ -694,6 +748,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Imagen no válida para este registro.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "El servicio no está disponible en este momento.",
+            JOB_NOT_FOUND: "Esta tarea ya no existe.",
+            JOB_NOT_RETRYABLE: "Esta tarea ya volvió a la cola.",
             PAGINATION_CURSOR_INVALID:
                 "La navegación expiró. Vuelve a cargar la lista.",
             PAGINATION_INDEX_MISSING:

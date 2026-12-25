@@ -61,6 +61,17 @@ describe("firestore.indexes.json", () => {
         });
     });
 
+    it("declares the index the failed job listing needs", () => {
+        expect(indexes).toContainEqual({
+            collectionGroup: "job",
+            queryScope: "COLLECTION",
+            fields: [
+                { fieldPath: "status", order: "ASCENDING" },
+                { fieldPath: "createdAt", order: "DESCENDING" },
+            ],
+        });
+    });
+
     /**
      * Listing and counting are scoped by organization: an index keyed by the author has
      * no query left to serve, and keeping it would only cost writes.

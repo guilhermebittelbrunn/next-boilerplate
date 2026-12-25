@@ -1,4 +1,5 @@
 /** biome-ignore-all lint/style/noEnum: stable string union for API */
+import type { AttachmentChanges, AttachmentDTO } from "../attachment";
 import type { PlanUsageDTO } from "../payments";
 
 export enum EntityType {
@@ -24,6 +25,7 @@ export type EntityDTO = {
      * sending it on a write would store a signature that is already expiring.
      */
     photoUrl?: string | null;
+    attachments: AttachmentDTO[];
     genre: string | null;
     birthdate: string | null;
     enabled: boolean;
@@ -37,6 +39,7 @@ export type CreateEntityRequest = {
     description: string;
     type: EntityType;
     photo?: string | null;
+    attachments?: Pick<AttachmentChanges, "add">;
     genre?: string | null;
     birthdate?: string | null;
     enabled?: boolean;
@@ -47,6 +50,7 @@ export type UpdateEntityRequest = {
     description?: string;
     type?: EntityType;
     photo?: string | null;
+    attachments?: AttachmentChanges;
     genre?: string | null;
     birthdate?: string | null;
     enabled?: boolean;
