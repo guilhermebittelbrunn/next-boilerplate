@@ -236,3 +236,21 @@ describe("resolveAppPostLoginPath", () => {
         expect(path).toBe("/pt-br");
     });
 });
+
+describe("idioma da conta que saiu do ar", () => {
+    it("grava o padrão e não muda o destino de idioma", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        meMock.mockResolvedValue({
+            type: UserType.ADMIN,
+            preferences: { locale: "en" },
+        });
+
+        const path = await resolveDefaultPostLoginForApp({
+            idToken: ID_TOKEN,
+            locale: "pt-br",
+        });
+
+        expect(path).toBe("/pt-br/admin");
+        expect(readCookie("x-locale")).toBe("pt-br");
+    });
+});

@@ -1,4 +1,8 @@
-import { type Locale, locales } from "@repo/internationalization/utils";
+import {
+    isPublishedLocale,
+    type Locale,
+    locales,
+} from "@repo/internationalization/utils";
 import type { MDXContent } from "mdx/types";
 import { z } from "zod";
 import { WEB_PATHS } from "../../../app/[locale]/paths";
@@ -45,13 +49,17 @@ function parseArticle(path: string, metadata: unknown): Article {
     return { ...parsed.data, slug, locale };
 }
 
-/** Every file is validated before drafts are dropped, newest first. */
+/**
+ * Every file is validated before drafts and languages the product does not publish are
+ * dropped, newest first.
+ */
 function publishedArticles(): Article[] {
     const showDrafts = process.env.NODE_ENV !== "production";
 
     return Object.entries(articleMetadata)
         .map(([path, metadata]) => parseArticle(path, metadata))
         .filter((article) => showDrafts || !article.draft)
+        .filter((article) => isPublishedLocale(article.locale))
         .sort(
             (first, second) =>
                 second.publishedAt.localeCompare(first.publishedAt) ||

@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { HookFormSelect } from "@repo/design-system/components/form/hookform/hookformSelect";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
+import { isPublishedLocale } from "@repo/internationalization/utils";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Footer } from "@/shared/components/ui/Footer";
@@ -58,7 +59,9 @@ export function OnboardingPreferencesStep({
                         <HookFormSelect
                             label={onboardingPreferencesCopy.language}
                             name="locale"
-                            options={languageOptions}
+                            options={languageOptions.filter(({ value }) =>
+                                isPublishedLocale(value)
+                            )}
                             placeholder={onboardingPreferencesCopy.language}
                             searchable={false}
                         />

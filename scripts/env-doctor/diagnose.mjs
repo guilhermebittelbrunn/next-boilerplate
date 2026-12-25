@@ -106,8 +106,8 @@ const ignoredByRepo = [
     ],
     [
         "NEXT_PUBLIC_DEFAULT_LOCALE",
-        () => i18n.getLocales().includes(i18n.getDefaultLocale()),
-        `use um destes: ${i18n.getLocales().join(", ")}`,
+        () => i18n.locales.includes(i18n.getDefaultLocale()),
+        `use um destes: ${i18n.locales.join(", ")}`,
     ],
 ];
 

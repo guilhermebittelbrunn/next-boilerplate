@@ -103,3 +103,14 @@ describe("app as a zone of the single layout", () => {
         ]);
     });
 });
+
+describe("launch locales at build time", () => {
+    it("stops the build on a list without the default language", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "en");
+        vi.resetModules();
+
+        await expect(import("@/next.config")).rejects.toThrow(
+            "NEXT_PUBLIC_LAUNCH_LOCALES"
+        );
+    });
+});

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { isStorageConfiguredMock, signReadUrlMock } = vi.hoisted(() => ({
     isStorageConfiguredMock: vi.fn(),
@@ -107,5 +107,23 @@ describe("withAvatarUrl", () => {
 
         expect(account.avatarUrl).toBe("https://cdn.example.com/a.png");
         expect(signReadUrlMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("resolvePreferences with another default language", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("uses it when nothing is stored and leaves a stored choice raw", async () => {
+        vi.stubEnv("NEXT_PUBLIC_DEFAULT_LOCALE", "en");
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "en");
+        const { resolvePreferences } = await import(
+            "@/(shared)/lib/account-avatar"
+        );
+
+        expect(resolvePreferences(undefined).locale).toBe("en");
+        expect(resolvePreferences({ theme: "dark" }).locale).toBe("en");
+        expect(resolvePreferences({ locale: "es" }).locale).toBe("es");
     });
 });

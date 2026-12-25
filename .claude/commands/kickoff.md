@@ -204,7 +204,9 @@ Grave as respostas **no `kickoff.json`** (nunca só nos `.md`, que são regenera
 Monte, a partir do `PRODUCT.md`, a lista do que configurar seguindo o
 [`FORKING.md`](../../docs/FORKING.md) §3 e §8: `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_LOGO_URL`,
 `NEXT_PUBLIC_PRODUCT_MODE` (cobrança ligada com `subscription`, desligada com `simple`),
-`NEXT_PUBLIC_DEFAULT_LOCALE` (vem de `product.defaultLocale`) e as variáveis de cada recurso ligado. Do bloco
+`NEXT_PUBLIC_DEFAULT_LOCALE` (vem de `product.defaultLocale`),
+`NEXT_PUBLIC_LAUNCH_LOCALES` (vem de `market.launchLocales`, separados por vírgula, o mesmo valor em `api`,
+`app` e `web`) e as variáveis de cada recurso ligado. Do bloco
 "Como o produto roda" do `PRODUCT.md`, traga `NEXT_PUBLIC_APP_LAYOUT` com o valor escolhido, o significado de
 `NEXT_PUBLIC_APP_URL` naquele modo (no `split`, o endereço do painel; no `single`, o domínio único, na `api` e na
 `app`) e os projetos de deploy. No `single`, aponte o item 25 do `docs/PRE-PRODUCTION.md`. Sugira primeiro o `pnpm fork:setup` (opções em [`FORKING.md`](../../docs/FORKING.md) §1, "Preparar o fork"):
@@ -212,8 +214,7 @@ ele grava nos `.env` de desenvolvimento nome, logo, cobrança, arranjo, idioma e
 variável, e lista o que pede credencial ou console. Com o comando sugerido, a lista fica com o que ele não
 cobre: credenciais, variáveis de produção e projetos de deploy. Não rode o comando por conta própria.
 
-Mostre como lista; **não grave `.env`** (pode conter segredo e é por ambiente). Idiomas
-fora de `market.launchLocales` podem sair do seletor da landing, mas é decisão do fork: só liste.
+Mostre como lista; **não grave `.env`** (pode conter segredo e é por ambiente).
 
 ## Passo 4 — Specs do MVP
 
