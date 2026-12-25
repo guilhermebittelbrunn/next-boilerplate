@@ -241,6 +241,7 @@ voltam a esta página até você mexer.
 | `vercel-fork-provisioning` | 2026-12-24 (aguardando merge) | [spec](../docs/features/vercel-fork-provisioning/spec.md) |
 | `production-smoke-check` | 2026-12-24 (aguardando merge) | [spec](../docs/features/production-smoke-check/spec.md) |
 | `fork-setup-command` | 2026-12-24 (aguardando merge) | [spec](../docs/features/fork-setup-command/spec.md) |
+| `admin-weekly-digest` | 2026-12-25 (aguardando merge) | [spec](../docs/features/admin-weekly-digest/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
@@ -253,6 +254,6 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 
 ---
 
-`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 68. Última
+`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 69. Última
 auditoria: 2026-12-17 (quinta do dia, na branch `feat/app-layout-single-domain`), no
 [registro de auditoria](reference/AUDIT.md).

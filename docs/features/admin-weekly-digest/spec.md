@@ -1,7 +1,7 @@
 ---
 id: admin-weekly-digest
 title: Resumo semanal do produto por e-mail
-status: in-progress
+status: done
 value: médio
 effort: P
 audience: produto
@@ -18,8 +18,8 @@ updated: 2026-12-25
 > **Resumo**
 > - **O quê:** um e-mail por semana com os números do produto, comparados com a semana anterior.
 > - **Por quê:** quem mantém vários produtos pequenos não abre o admin de cada um para saber se algo mudou.
-> - **Status:** `in-progress` · valor médio · esforço P · produto
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço P · produto
+> - **Próximo passo:** nenhum, entregue
 
 ## Problema
 
@@ -49,7 +49,7 @@ abre, e descobre tarde que os cadastros pararam ou que a primeira venda acontece
 - O plano Hobby da Vercel aceita tarefas que rodam até uma vez por dia, disparadas em algum momento dentro da hora
   marcada em UTC. Página de 2026-11-05.
 - Prevalência entre starters: não medida. O argumento é o uso do core como base de portfólio, registrado na
-  [rodada de 2026-12-04](../reference/AUDIT.md#spec-dirigida-de-2026-12-04-portfólio-de-forks) do backlog.
+  [rodada de 2026-12-04](../../../specs/reference/AUDIT.md#spec-dirigida-de-2026-12-04-portfólio-de-forks) do backlog.
 - Fontes, consultadas em 2026-12-23: <https://plausible.io/docs/email-reports> ·
   <https://vercel.com/docs/cron-jobs/usage-and-pricing>
 
@@ -74,7 +74,7 @@ abre, e descobre tarde que os cadastros pararam ou que a primeira venda acontece
 - Receita de compras avulsas: o core não a soma hoje nem no painel do admin (`docs/PAYMENTS.md:454`). O e-mail traz a
   quantidade de compras.
 - Churn e receita recorrente: a Stripe já calcula, e a decisão de não repetir isso está na
-  [mesma rodada](../reference/AUDIT.md#avaliadas-e-não-especificadas) do backlog.
+  [mesma rodada](../../../specs/reference/AUDIT.md#avaliadas-e-não-especificadas) do backlog.
 - Visitas da landing: o core não mede visitas no servidor.
 
 ## Impacto por camada
@@ -117,3 +117,31 @@ abre, e descobre tarde que os cadastros pararam ou que a primeira venda acontece
 ## Perguntas em aberto
 
 Nenhuma. A do idioma foi resolvida pela recomendação da proposta e está no corte: idioma padrão do produto.
+
+## Conferência da entrega
+
+Conferido em 2026-12-25 na branch `feat/admin-weekly-digest`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Semana fechada, toda segunda, com os cinco números | `apps/api/(shared)/lib/weekly-digest.ts:24`, `apps/api/(shared)/lib/weekly-digest-delivery.ts:161`, cron diário em `apps/api/vercel.json` |
+| Semana anterior ao lado | `packages/email/templates/weekly-digest.tsx:158` |
+| Assunto com o nome do produto | `packages/email/templates/weekly-digest.tsx:230` |
+| Link para o admin, sem dado de cliente | `apps/api/(shared)/lib/weekly-digest-delivery.ts:97` |
+| Semana em UTC e receita sem compras avulsas | `packages/email/templates/weekly-digest.tsx:217` e `:221` |
+| Seções desligadas não aparecem | `apps/api/(shared)/lib/weekly-digest-delivery.ts:29` e `:72` |
+| Semana sem movimento sai com zeros | `apps/api/(shared)/lib/weekly-digest-delivery.ts:161`, `packages/email/templates/weekly-digest.tsx:108` |
+| Destinatários opcionais, com limite de 5 | `apps/api/(shared)/lib/weekly-digest.ts:14`, `apps/api/app/(routes)/cron/weekly-digest/route.ts:28` |
+| Idioma padrão do produto | `apps/api/(shared)/lib/weekly-digest-delivery.ts:177` |
+
+**`/test`:** 22 critérios aprovados, nenhum reprovado e 3 não verificados (entrega em caixa real, disparo pela
+Vercel, janela de idempotência e limite de envio da Resend). Relatório em [`test/report.md`](test/report.md).
+
+**Deriva:** a tarefa roda todo dia, e a marca por destinatário impede o reenvio. O e-mail continua saindo uma vez
+por semana, e uma falha é tentada de novo no dia seguinte.
+
+**Aberto:** em inglês e tela estreita, um valor grande de receita quebra no meio do número, sem rolagem horizontal.
+
+**Pendências de infra:** item 30 de [`docs/PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md), só para o fork que liga o
+resumo.
+
