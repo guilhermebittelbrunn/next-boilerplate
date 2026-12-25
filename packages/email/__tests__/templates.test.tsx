@@ -228,6 +228,27 @@ describe("action-link template", () => {
         );
     });
 
+    it.each(locales)(
+        "does not tell an invitee they already have an account, in %s",
+        async (locale) => {
+            const data = {
+                ...actionLinkPreviewData,
+                action: "userInvitation" as const,
+            };
+            const html = await render(actionLinkEmail.render({ locale, data }));
+            const copy = emailCopy(locale);
+            const brand = getBrand().name;
+
+            expect(html).toContain(copy.actionLink.actions.userInvitation.body);
+            expect(html).toContain(
+                interpolate(copy.actionLink.inviteeFooterNote, { brand })
+            );
+            expect(html).not.toContain(
+                interpolate(copy.layout.footerNote, { brand })
+            );
+        }
+    );
+
     it("resolves the subject of the requested action", () => {
         expect(
             actionLinkEmail.subject(emailCopy("es"), actionLinkPreviewData)

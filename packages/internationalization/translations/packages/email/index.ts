@@ -16,6 +16,8 @@ export const emailTranslations = {
             cta: "Acessar o painel",
         },
         actionLink: {
+            inviteeFooterNote:
+                "Você recebeu este e-mail porque alguém convidou você para {brand}.",
             ignoreNote:
                 "Se você não pediu isso, ignore este e-mail — nada será alterado.",
             actions: {
@@ -46,6 +48,13 @@ export const emailTranslations = {
                     title: "Confirme seu novo e-mail",
                     body: "Recebemos um pedido para usar este endereço na sua conta. O e-mail da conta só muda quando você usar o botão abaixo. O link é pessoal e tem prazo de validade.",
                     cta: "Confirmar novo e-mail",
+                },
+                userInvitation: {
+                    subject: "Você foi convidado para {brand}",
+                    preview: "Crie sua senha para entrar em {brand}",
+                    title: "{name} convidou você para {brand}",
+                    body: "Use o botão abaixo para escolher sua senha e entrar. O convite vale por 7 dias e só pode ser usado uma vez.",
+                    cta: "Criar minha senha",
                 },
                 organizationInvitation: {
                     subject: "Você foi convidado para uma equipe em {brand}",
@@ -204,6 +213,8 @@ export const emailTranslations = {
             cta: "Go to the dashboard",
         },
         actionLink: {
+            inviteeFooterNote:
+                "You received this email because someone invited you to {brand}.",
             ignoreNote:
                 "If you did not ask for this, ignore this email — nothing will change.",
             actions: {
@@ -234,6 +245,13 @@ export const emailTranslations = {
                     title: "Confirm your new email",
                     body: "We received a request to use this address for your account. The account email only changes when you use the button below. This link is personal and expires.",
                     cta: "Confirm new email",
+                },
+                userInvitation: {
+                    subject: "You have been invited to {brand}",
+                    preview: "Create your password to sign in to {brand}",
+                    title: "{name} invited you to {brand}",
+                    body: "Use the button below to choose your password and sign in. The invitation is valid for 7 days and can only be used once.",
+                    cta: "Create my password",
                 },
                 organizationInvitation: {
                     subject: "You have been invited to a team at {brand}",
@@ -391,6 +409,8 @@ export const emailTranslations = {
             cta: "Ir al panel",
         },
         actionLink: {
+            inviteeFooterNote:
+                "Recibiste este correo porque alguien te invitó a {brand}.",
             ignoreNote:
                 "Si no solicitaste esto, ignora este correo — no se cambiará nada.",
             actions: {
@@ -421,6 +441,13 @@ export const emailTranslations = {
                     title: "Confirma tu nuevo correo",
                     body: "Recibimos una solicitud para usar esta dirección en tu cuenta. El correo de la cuenta solo cambia cuando uses el botón de abajo. El enlace es personal y tiene fecha de vencimiento.",
                     cta: "Confirmar nuevo correo",
+                },
+                userInvitation: {
+                    subject: "Te invitaron a {brand}",
+                    preview: "Crea tu contraseña para entrar en {brand}",
+                    title: "{name} te invitó a {brand}",
+                    body: "Usa el botón de abajo para elegir tu contraseña y entrar. La invitación es válida por 7 días y solo se puede usar una vez.",
+                    cta: "Crear mi contraseña",
                 },
                 organizationInvitation: {
                     subject: "Te invitaron a un equipo en {brand}",

@@ -27,8 +27,15 @@ const ActionLinkEmail = ({ locale, data }: ActionLinkEmailProps) => {
     const copy = emailCopy(locale).actionLink;
     const actionCopy = copy.actions[data.action];
 
+    // The default footer says the reader has an account, which an invitee does not.
+    const footerNote =
+        data.action === "userInvitation"
+            ? interpolate(copy.inviteeFooterNote, { brand: getBrand().name })
+            : undefined;
+
     return (
         <EmailLayout
+            footerNote={footerNote}
             locale={locale}
             preview={interpolate(actionCopy.preview, {
                 brand: getBrand().name,
