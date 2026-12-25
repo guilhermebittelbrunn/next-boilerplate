@@ -17,7 +17,7 @@ export const commonEntitiesPageTranslations = {
                     "Depois de excluir, você tem alguns segundos para desfazer.",
                 confirmCancel: "Cancelar",
             },
-            searchPlaceholder: "Buscar por nome ou descrição",
+            searchPlaceholder: "Buscar por nome",
             enabledToggle: "Entidade ativa: {name}",
             usage: "{used} de {limit} entidades no seu plano",
             empty: "Nenhuma entidade cadastrada.",
@@ -55,6 +55,7 @@ export const commonEntitiesPageTranslations = {
             sections: {
                 identity: "Identificação",
                 profile: "Dados pessoais",
+                documents: "Documentos",
                 status: "Situação",
             },
             save: "Salvar",
@@ -76,6 +77,37 @@ export const commonEntitiesPageTranslations = {
                     typeNotAllowed:
                         "Formato não aceito. Escolha JPG, PNG ou WebP.",
                     failed: "Não foi possível enviar a imagem. Tente de novo.",
+                },
+            },
+            attachments: {
+                label: "Anexos",
+                choose: "Escolher arquivos",
+                drop: "ou arraste para cá",
+                dropActive: "Solte para anexar",
+                hint: "{formats}. Até {size} cada, no máximo {count}.",
+                queued: "Na fila",
+                uploading: "Enviando",
+                checking: "Conferindo",
+                retry: "Tentar de novo",
+                retryFile: "Tentar enviar {name} de novo",
+                download: "Baixar {name}",
+                remove: "Remover {name}",
+                cancel: "Cancelar envio de {name}",
+                progress: "Envio de {name}",
+                attached: "{name} anexado.",
+                limitReached: "Limite de {count} arquivos atingido.",
+                errors: {
+                    tooLarge: "O arquivo passa de {size}.",
+                    typeNotAllowed: "Formato não aceito. Envie {formats}.",
+                    empty: "O arquivo está vazio.",
+                    overflow:
+                        "{count} arquivos ficaram de fora por causa do limite.",
+                    overflowOne: "1 arquivo ficou de fora por causa do limite.",
+                    failed: "Não foi possível enviar o arquivo. Tente de novo.",
+                    blocked:
+                        "O envio não chegou ao armazenamento. Confira sua conexão e tente de novo. Se continuar, fale com o suporte e informe o código ATTACHMENT_UPLOAD_BLOCKED.",
+                    refused:
+                        "O armazenamento recusou o arquivo. Tente de novo.",
                 },
             },
             validation: {
@@ -125,6 +157,138 @@ export const commonEntitiesPageTranslations = {
             undo: "Desfazer",
             loadError: "Não foi possível carregar a entidade.",
         },
+        export: {
+            action: "Exportar todas",
+            fileName: "entidades",
+            success: {
+                one: "1 entidade exportada.",
+                other: "{count} entidades exportadas.",
+            },
+            truncated: "O arquivo tem só as {count} entidades mais recentes.",
+        },
+        import: {
+            action: "Importar planilha",
+            steps: {
+                label: "Etapas da importação",
+                file: "Arquivo",
+                columns: "Colunas",
+                review: "Conferência",
+                result: "Resultado",
+            },
+            file: {
+                title: "Escolha o arquivo",
+                description:
+                    "Envie um CSV com uma linha de cabeçalho e até {max} linhas.",
+                choose: "Escolher arquivo",
+                replace: "Trocar arquivo",
+                hint: "CSV de até 10 MB.",
+                template: "Baixar modelo",
+                templateFileName: "modelo-entidades",
+                columnsTitle: "Colunas do arquivo",
+                required: "obrigatória",
+                accepts: {
+                    name: "Texto de 1 a 255 caracteres.",
+                    type: "Franquia, Cliente ou Colaborador.",
+                    description: "Texto de até 10.000 caracteres.",
+                    genre: "Masculino, Feminino, Outro ou vazio.",
+                    birthdate: "AAAA-MM-DD, DD/MM/AAAA ou vazio.",
+                    enabled: "Sim ou Não. Vazio vale Sim.",
+                },
+                errors: {
+                    tooLarge: "O arquivo passa de 10 MB.",
+                    notText:
+                        "Este arquivo não é um CSV. Na planilha, use “Salvar como” e escolha CSV.",
+                    empty: "O arquivo não tem linhas para importar.",
+                    tooManyRows:
+                        "O arquivo tem {count} linhas e o limite é {max}. Divida-o em arquivos menores.",
+                    unclosedQuote:
+                        "A linha {line} abre aspas que nunca fecham. Corrija o arquivo e envie de novo.",
+                    unreadable:
+                        "Não foi possível ler o arquivo. Tente de novo.",
+                },
+            },
+            mapping: {
+                title: "Confira as colunas",
+                description:
+                    "Cada campo recebe uma coluna do arquivo. Troque o que a sugestão errou.",
+                choose: "Escolha uma coluna",
+                skip: "Não importar",
+                unnamedColumn: "Coluna {position}",
+                sample: "Exemplo: {value}",
+                required: "Escolha a coluna deste campo.",
+                duplicated: "Esta coluna já foi usada em outro campo.",
+                continue: "Conferir linhas",
+                back: "Trocar arquivo",
+            },
+            review: {
+                title: "Confira antes de importar",
+                totals: {
+                    rows: "Linhas no arquivo",
+                    ready: "Prontas",
+                    invalid: "Com erro",
+                },
+                columns: {
+                    line: "Linha",
+                    field: "Campo",
+                    problem: "Problema",
+                },
+                wholeRow: "Linha inteira",
+                noInvalid: "Nenhuma linha com erro.",
+                noReady: "Nenhuma linha pronta para importar.",
+                limit: {
+                    one: "Cabe 1 das {total} linhas no seu plano.",
+                    other: "Cabem {fit} das {total} linhas no seu plano.",
+                },
+                creditCost:
+                    "Custo da importação: {cost} créditos. Seu saldo: {balance}.",
+                creditInsufficient: {
+                    title: "Créditos insuficientes",
+                    description: {
+                        one: "Custo da importação: {cost} créditos. Seu saldo: {balance}. Cabe 1 das {total} linhas.",
+                        other: "Custo da importação: {cost} créditos. Seu saldo: {balance}. Cabem {fit} das {total} linhas.",
+                    },
+                },
+                buyCredits: "Ver créditos",
+                confirm: {
+                    one: "Importar 1 linha",
+                    other: "Importar {count} linhas",
+                },
+                downloadErrors: "Baixar linhas com erro",
+                back: "Ajustar colunas",
+            },
+            rowErrors: {
+                type: "Tipo não reconhecido. Use Franquia, Cliente ou Colaborador.",
+                genre: "Gênero não reconhecido. Use Masculino, Feminino, Outro ou deixe vazio.",
+                birthdate: "Data inválida. Use AAAA-MM-DD ou DD/MM/AAAA.",
+                enabled: "Valor não reconhecido. Use Sim, Não ou deixe vazio.",
+                extraColumns:
+                    "A linha tem mais valores que o cabeçalho. Procure um separador sem aspas.",
+                refusedByServer: "A API recusou esta linha.",
+                notSent: "A linha não foi enviada.",
+                unconfirmed:
+                    "O envio caiu antes da resposta. Confira na lista se este registro já entrou antes de enviar de novo.",
+            },
+            result: {
+                title: "Resultado",
+                sending: "Importando…",
+                progress: "{done} de {total}",
+                imported: {
+                    one: "1 linha importada",
+                    other: "{count} linhas importadas",
+                },
+                leftOut: {
+                    one: "1 linha ficou de fora.",
+                    other: "{count} linhas ficaram de fora.",
+                },
+                interrupted: "A importação parou",
+                resume: "Continuar",
+                finish: "Encerrar",
+                viewList: "Ver entidades",
+                errorColumn: "Erro",
+                errorLine: "Linha {line}: {message}",
+                errorsFileName: "entidades-com-erro",
+            },
+        },
     },
     en: {
         list: {
@@ -144,7 +308,7 @@ export const commonEntitiesPageTranslations = {
                     "After deleting, you have a few seconds to undo.",
                 confirmCancel: "Cancel",
             },
-            searchPlaceholder: "Search by name or description",
+            searchPlaceholder: "Search by name",
             enabledToggle: "Entity enabled: {name}",
             usage: "{used} of {limit} entities on your plan",
             empty: "No entities yet.",
@@ -182,6 +346,7 @@ export const commonEntitiesPageTranslations = {
             sections: {
                 identity: "Basics",
                 profile: "Personal details",
+                documents: "Documents",
                 status: "Status",
             },
             save: "Save",
@@ -203,6 +368,36 @@ export const commonEntitiesPageTranslations = {
                     typeNotAllowed:
                         "Format not accepted. Choose JPG, PNG or WebP.",
                     failed: "Could not upload the image. Try again.",
+                },
+            },
+            attachments: {
+                label: "Attachments",
+                choose: "Choose files",
+                drop: "or drag them here",
+                dropActive: "Drop to attach",
+                hint: "{formats}. Up to {size} each, {count} at most.",
+                queued: "Queued",
+                uploading: "Uploading",
+                checking: "Checking",
+                retry: "Try again",
+                retryFile: "Try uploading {name} again",
+                download: "Download {name}",
+                remove: "Remove {name}",
+                cancel: "Cancel upload of {name}",
+                progress: "Upload of {name}",
+                attached: "{name} attached.",
+                limitReached: "Limit of {count} files reached.",
+                errors: {
+                    tooLarge: "The file is over {size}.",
+                    typeNotAllowed: "Format not accepted. Send {formats}.",
+                    empty: "The file is empty.",
+                    overflow:
+                        "{count} files were left out because of the limit.",
+                    overflowOne: "1 file was left out because of the limit.",
+                    failed: "The file could not be uploaded. Try again.",
+                    blocked:
+                        "The upload did not reach storage. Check your connection and try again. If it keeps failing, contact support with the code ATTACHMENT_UPLOAD_BLOCKED.",
+                    refused: "Storage refused the file. Try again.",
                 },
             },
             validation: {
@@ -252,6 +447,137 @@ export const commonEntitiesPageTranslations = {
             undo: "Undo",
             loadError: "Could not load the entity.",
         },
+        export: {
+            action: "Export all",
+            fileName: "entities",
+            success: {
+                one: "1 entity exported.",
+                other: "{count} entities exported.",
+            },
+            truncated: "The file only has the {count} most recent entities.",
+        },
+        import: {
+            action: "Import spreadsheet",
+            steps: {
+                label: "Import steps",
+                file: "File",
+                columns: "Columns",
+                review: "Review",
+                result: "Result",
+            },
+            file: {
+                title: "Choose the file",
+                description:
+                    "Upload a CSV with a header row and up to {max} rows.",
+                choose: "Choose file",
+                replace: "Replace file",
+                hint: "CSV up to 10 MB.",
+                template: "Download template",
+                templateFileName: "entities-template",
+                columnsTitle: "File columns",
+                required: "required",
+                accepts: {
+                    name: "Text, 1 to 255 characters.",
+                    type: "Franchise, Customer or Collaborator.",
+                    description: "Text up to 10,000 characters.",
+                    genre: "Male, Female, Other or empty.",
+                    birthdate: "YYYY-MM-DD, MM/DD/YYYY or empty.",
+                    enabled: "Yes or No. Empty means Yes.",
+                },
+                errors: {
+                    tooLarge: "The file is larger than 10 MB.",
+                    notText:
+                        "This file is not a CSV. In your spreadsheet, use “Save as” and choose CSV.",
+                    empty: "The file has no rows to import.",
+                    tooManyRows:
+                        "The file has {count} rows and the limit is {max}. Split it into smaller files.",
+                    unclosedQuote:
+                        "Row {line} opens a quote that never closes. Fix the file and upload it again.",
+                    unreadable: "Could not read the file. Try again.",
+                },
+            },
+            mapping: {
+                title: "Check the columns",
+                description:
+                    "Each field takes one column of the file. Change what the suggestion got wrong.",
+                choose: "Choose a column",
+                skip: "Do not import",
+                unnamedColumn: "Column {position}",
+                sample: "Example: {value}",
+                required: "Choose the column for this field.",
+                duplicated: "This column is already used by another field.",
+                continue: "Check rows",
+                back: "Replace file",
+            },
+            review: {
+                title: "Check before importing",
+                totals: {
+                    rows: "Rows in the file",
+                    ready: "Ready",
+                    invalid: "With errors",
+                },
+                columns: {
+                    line: "Row",
+                    field: "Field",
+                    problem: "Problem",
+                },
+                wholeRow: "Whole row",
+                noInvalid: "No rows with errors.",
+                noReady: "No rows ready to import.",
+                limit: {
+                    one: "Only 1 of the {total} rows fits your plan.",
+                    other: "Only {fit} of the {total} rows fit your plan.",
+                },
+                creditCost:
+                    "Import cost: {cost} credits. Your balance: {balance}.",
+                creditInsufficient: {
+                    title: "Not enough credits",
+                    description: {
+                        one: "Import cost: {cost} credits. Your balance: {balance}. Only 1 of the {total} rows fits.",
+                        other: "Import cost: {cost} credits. Your balance: {balance}. Only {fit} of the {total} rows fit.",
+                    },
+                },
+                buyCredits: "View credits",
+                confirm: {
+                    one: "Import 1 row",
+                    other: "Import {count} rows",
+                },
+                downloadErrors: "Download rows with errors",
+                back: "Adjust columns",
+            },
+            rowErrors: {
+                type: "Unknown type. Use Franchise, Customer or Collaborator.",
+                genre: "Unknown gender. Use Male, Female, Other or leave it empty.",
+                birthdate: "Invalid date. Use YYYY-MM-DD or MM/DD/YYYY.",
+                enabled: "Unknown value. Use Yes, No or leave it empty.",
+                extraColumns:
+                    "The row has more values than the header. Look for a separator without quotes.",
+                refusedByServer: "The API refused this row.",
+                notSent: "The row was not sent.",
+                unconfirmed:
+                    "The connection dropped before the answer. Check the list for this record before sending it again.",
+            },
+            result: {
+                title: "Result",
+                sending: "Importing…",
+                progress: "{done} of {total}",
+                imported: {
+                    one: "1 row imported",
+                    other: "{count} rows imported",
+                },
+                leftOut: {
+                    one: "1 row was left out.",
+                    other: "{count} rows were left out.",
+                },
+                interrupted: "The import stopped",
+                resume: "Continue",
+                finish: "Finish",
+                viewList: "View entities",
+                errorColumn: "Error",
+                errorLine: "Row {line}: {message}",
+                errorsFileName: "entities-with-errors",
+            },
+        },
     },
     es: {
         list: {
@@ -271,7 +597,7 @@ export const commonEntitiesPageTranslations = {
                     "Después de eliminar, tienes unos segundos para deshacer.",
                 confirmCancel: "Cancelar",
             },
-            searchPlaceholder: "Buscar por nombre o descripción",
+            searchPlaceholder: "Buscar por nombre",
             enabledToggle: "Entidad activa: {name}",
             usage: "{used} de {limit} entidades en tu plan",
             empty: "No hay entidades registradas.",
@@ -309,6 +635,7 @@ export const commonEntitiesPageTranslations = {
             sections: {
                 identity: "Identificación",
                 profile: "Datos personales",
+                documents: "Documentos",
                 status: "Estado",
             },
             save: "Guardar",
@@ -330,6 +657,36 @@ export const commonEntitiesPageTranslations = {
                     typeNotAllowed:
                         "Formato no aceptado. Elige JPG, PNG o WebP.",
                     failed: "No se pudo subir la imagen. Inténtalo de nuevo.",
+                },
+            },
+            attachments: {
+                label: "Adjuntos",
+                choose: "Elegir archivos",
+                drop: "o arrástralos aquí",
+                dropActive: "Suelta para adjuntar",
+                hint: "{formats}. Hasta {size} cada uno, {count} como máximo.",
+                queued: "En cola",
+                uploading: "Enviando",
+                checking: "Comprobando",
+                retry: "Reintentar",
+                retryFile: "Reintentar el envío de {name}",
+                download: "Descargar {name}",
+                remove: "Quitar {name}",
+                cancel: "Cancelar el envío de {name}",
+                progress: "Envío de {name}",
+                attached: "{name} adjuntado.",
+                limitReached: "Límite de {count} archivos alcanzado.",
+                errors: {
+                    tooLarge: "El archivo supera {size}.",
+                    typeNotAllowed: "Formato no admitido. Envía {formats}.",
+                    empty: "El archivo está vacío.",
+                    overflow: "{count} archivos quedaron fuera por el límite.",
+                    overflowOne: "1 archivo quedó fuera por el límite.",
+                    failed: "No se pudo enviar el archivo. Inténtalo de nuevo.",
+                    blocked:
+                        "El envío no llegó al almacenamiento. Revisa tu conexión e inténtalo de nuevo. Si continúa, contacta con soporte e indica el código ATTACHMENT_UPLOAD_BLOCKED.",
+                    refused:
+                        "El almacenamiento rechazó el archivo. Inténtalo de nuevo.",
                 },
             },
             validation: {
@@ -378,6 +735,139 @@ export const commonEntitiesPageTranslations = {
             restored: "Entidad restaurada.",
             undo: "Deshacer",
             loadError: "No se pudo cargar la entidad.",
+        },
+        export: {
+            action: "Exportar todas",
+            fileName: "entidades",
+            success: {
+                one: "1 entidad exportada.",
+                other: "{count} entidades exportadas.",
+            },
+            truncated:
+                "El archivo solo tiene las {count} entidades más recientes.",
+        },
+        import: {
+            action: "Importar hoja de cálculo",
+            steps: {
+                label: "Pasos de la importación",
+                file: "Archivo",
+                columns: "Columnas",
+                review: "Revisión",
+                result: "Resultado",
+            },
+            file: {
+                title: "Elige el archivo",
+                description:
+                    "Sube un CSV con una fila de encabezado y hasta {max} filas.",
+                choose: "Elegir archivo",
+                replace: "Cambiar archivo",
+                hint: "CSV de hasta 10 MB.",
+                template: "Descargar plantilla",
+                templateFileName: "plantilla-entidades",
+                columnsTitle: "Columnas del archivo",
+                required: "obligatoria",
+                accepts: {
+                    name: "Texto de 1 a 255 caracteres.",
+                    type: "Franquicia, Cliente o Colaborador.",
+                    description: "Texto de hasta 10.000 caracteres.",
+                    genre: "Masculino, Femenino, Otro o vacío.",
+                    birthdate: "AAAA-MM-DD, DD/MM/AAAA o vacío.",
+                    enabled: "Sí o No. Vacío vale Sí.",
+                },
+                errors: {
+                    tooLarge: "El archivo supera los 10 MB.",
+                    notText:
+                        "Este archivo no es un CSV. En la hoja de cálculo, usa “Guardar como” y elige CSV.",
+                    empty: "El archivo no tiene filas para importar.",
+                    tooManyRows:
+                        "El archivo tiene {count} filas y el límite es {max}. Divídelo en archivos más pequeños.",
+                    unclosedQuote:
+                        "La fila {line} abre comillas que nunca se cierran. Corrige el archivo y súbelo de nuevo.",
+                    unreadable:
+                        "No se pudo leer el archivo. Inténtalo de nuevo.",
+                },
+            },
+            mapping: {
+                title: "Revisa las columnas",
+                description:
+                    "Cada campo recibe una columna del archivo. Cambia lo que la sugerencia haya errado.",
+                choose: "Elige una columna",
+                skip: "No importar",
+                unnamedColumn: "Columna {position}",
+                sample: "Ejemplo: {value}",
+                required: "Elige la columna de este campo.",
+                duplicated: "Esta columna ya se usó en otro campo.",
+                continue: "Revisar filas",
+                back: "Cambiar archivo",
+            },
+            review: {
+                title: "Revisa antes de importar",
+                totals: {
+                    rows: "Filas en el archivo",
+                    ready: "Listas",
+                    invalid: "Con error",
+                },
+                columns: {
+                    line: "Fila",
+                    field: "Campo",
+                    problem: "Problema",
+                },
+                wholeRow: "Fila completa",
+                noInvalid: "Ninguna fila con error.",
+                noReady: "Ninguna fila lista para importar.",
+                limit: {
+                    one: "Cabe 1 de las {total} filas en tu plan.",
+                    other: "Caben {fit} de las {total} filas en tu plan.",
+                },
+                creditCost:
+                    "Costo de la importación: {cost} créditos. Tu saldo: {balance}.",
+                creditInsufficient: {
+                    title: "Créditos insuficientes",
+                    description: {
+                        one: "Costo de la importación: {cost} créditos. Tu saldo: {balance}. Cabe 1 de las {total} filas.",
+                        other: "Costo de la importación: {cost} créditos. Tu saldo: {balance}. Caben {fit} de las {total} filas.",
+                    },
+                },
+                buyCredits: "Ver créditos",
+                confirm: {
+                    one: "Importar 1 fila",
+                    other: "Importar {count} filas",
+                },
+                downloadErrors: "Descargar filas con error",
+                back: "Ajustar columnas",
+            },
+            rowErrors: {
+                type: "Tipo no reconocido. Usa Franquicia, Cliente o Colaborador.",
+                genre: "Género no reconocido. Usa Masculino, Femenino, Otro o déjalo vacío.",
+                birthdate: "Fecha no válida. Usa AAAA-MM-DD o DD/MM/AAAA.",
+                enabled: "Valor no reconocido. Usa Sí, No o déjalo vacío.",
+                extraColumns:
+                    "La fila tiene más valores que el encabezado. Busca un separador sin comillas.",
+                refusedByServer: "La API rechazó esta fila.",
+                notSent: "La fila no se envió.",
+                unconfirmed:
+                    "El envío se cortó antes de la respuesta. Revisa en la lista si este registro ya entró antes de enviarlo de nuevo.",
+            },
+            result: {
+                title: "Resultado",
+                sending: "Importando…",
+                progress: "{done} de {total}",
+                imported: {
+                    one: "1 fila importada",
+                    other: "{count} filas importadas",
+                },
+                leftOut: {
+                    one: "1 fila quedó fuera.",
+                    other: "{count} filas quedaron fuera.",
+                },
+                interrupted: "La importación se detuvo",
+                resume: "Continuar",
+                finish: "Terminar",
+                viewList: "Ver entidades",
+                errorColumn: "Error",
+                errorLine: "Fila {line}: {message}",
+                errorsFileName: "entidades-con-error",
+            },
         },
     },
 };

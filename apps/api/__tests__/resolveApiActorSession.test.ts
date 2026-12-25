@@ -65,6 +65,10 @@ vi.mock("@/(shared)/repositories/session.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/lib/new-device-alert", () => ({
+    scheduleNewDeviceCheck: vi.fn(),
+}));
+
 const { resolveApiActor, resolveApiCredential } = await import(
     "@/(shared)/lib/resolve-api-actor"
 );

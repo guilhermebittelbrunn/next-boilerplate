@@ -85,6 +85,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível identificar esta sessão. Entre novamente e tente de novo.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "Não é possível exportar os dados enquanto você atua como outro usuário.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "Não é possível exportar a listagem enquanto você atua como outro usuário.",
             ACCOUNT_EXPORT_FAILED:
                 "Não foi possível gerar o arquivo com os seus dados. Tente de novo.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -119,6 +121,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "O seu plano não inclui este recurso.",
             PLAN_LIMIT_REACHED:
                 "Você atingiu o limite do seu plano. Mude de plano para continuar.",
+            AI_NOT_CONFIGURED: "A geração com IA não está disponível.",
+            AI_PROVIDER_FAILED:
+                "Não foi possível gerar a resposta agora. Tente de novo em instantes.",
+            AI_DAILY_LIMIT_REACHED:
+                "Você atingiu o limite de gerações de hoje. Tente de novo amanhã.",
+            AI_RESPONSE_INTERRUPTED:
+                "A resposta foi interrompida antes do fim. O texto recebido continua na tela.",
             CREDITS_INSUFFICIENT:
                 "Você não tem créditos suficientes. Compre um pacote na aba Cobrança da sua conta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este passo não pode ser pulado.",
@@ -142,8 +151,18 @@ export const sharedUtilsTranslations = {
                 "Não foi possível salvar o perfil do usuário.",
             COMMON_PANEL_FORBIDDEN:
                 "Esta ação não está disponível para o seu perfil.",
+            ANNOUNCEMENT_NOT_FOUND: "Aviso não encontrado.",
+            ANNOUNCEMENT_ENDED:
+                "Este aviso já foi encerrado e não pode mais ser alterado.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "O fim precisa ser depois do início e no futuro.",
             ENTITY_NOT_FOUND: "Entidade não encontrada.",
             ROUTE_NOT_FOUND: "Este endereço não existe na API.",
+            FEATURE_DISABLED:
+                "Este recurso não está disponível para a sua conta.",
+            FEATURE_FLAG_NOT_FOUND: "Esta chave de recurso não existe mais.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "Uma das contas escolhidas não existe mais. Atualize a página e tente de novo.",
             METHOD_NOT_ALLOWED: "Este endereço da API não aceita esse método.",
             ENTITY_CREATE_FAILED:
                 "Não foi possível concluir o cadastro da entidade.",
@@ -195,6 +214,15 @@ export const sharedUtilsTranslations = {
             API_NOT_CONFIGURED: "O painel não está disponível neste ambiente.",
             STORAGE_NOT_CONFIGURED:
                 "O envio de arquivos não está configurado. Fale com o suporte.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "O conteúdo do arquivo não corresponde a um formato aceito.",
+            ATTACHMENT_TOO_LARGE: "O arquivo passa do tamanho máximo.",
+            ATTACHMENT_NOT_FOUND: "Este anexo não está mais disponível.",
+            ATTACHMENT_INVALID:
+                "Um dos anexos expirou. Remova-o e envie de novo.",
+            ATTACHMENT_LIMIT_REACHED: "O registro atingiu o limite de anexos.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "Não foi possível guardar o arquivo agora. Tente de novo em instantes.",
             UPLOAD_FILE_MISSING: "Nenhum arquivo foi enviado.",
             UPLOAD_FILE_TOO_LARGE: "O arquivo excede o tamanho máximo de 4 MB.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:
@@ -204,6 +232,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Imagem inválida para esta entidade.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "O serviço está indisponível no momento.",
+            JOB_NOT_FOUND: "Esta tarefa não existe mais.",
+            JOB_NOT_RETRYABLE: "Esta tarefa já voltou para a fila.",
             PAGINATION_CURSOR_INVALID:
                 "A navegação expirou. Recarregue a lista.",
             PAGINATION_INDEX_MISSING:
@@ -211,6 +241,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "O resumo está indisponível no momento. Tente de novo em instantes.",
             NOTIFICATION_NOT_FOUND: "Notificação não encontrada.",
+            FEEDBACK_UNAVAILABLE: "O envio de feedback não está disponível.",
+            FEEDBACK_LIMIT_REACHED:
+                "Você chegou ao limite de envios de hoje. Tente de novo amanhã.",
+            FEEDBACK_NOT_FOUND: "Feedback não encontrado.",
             NOTIFICATIONS_INDEX_MISSING:
                 "As notificações estão indisponíveis no momento. Tente de novo em instantes.",
             ORGANIZATION_MEMBERS_DISABLED:
@@ -326,6 +360,8 @@ export const sharedUtilsTranslations = {
                 "This session could not be identified. Sign in again and retry.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "Data cannot be exported while you are acting as another user.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "The list cannot be exported while you are acting as another user.",
             ACCOUNT_EXPORT_FAILED:
                 "Your data file could not be generated. Try again.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -361,6 +397,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Your plan does not include this feature.",
             PLAN_LIMIT_REACHED:
                 "You've reached your plan's limit. Change plans to keep going.",
+            AI_NOT_CONFIGURED: "AI generation is not available.",
+            AI_PROVIDER_FAILED:
+                "We could not generate a response right now. Try again in a moment.",
+            AI_DAILY_LIMIT_REACHED:
+                "You have reached today's generation limit. Try again tomorrow.",
+            AI_RESPONSE_INTERRUPTED:
+                "The response was cut off before it finished. The text received so far is still on screen.",
             CREDITS_INSUFFICIENT:
                 "You don't have enough credits. Buy a pack in the Billing tab of your account.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "This step cannot be skipped.",
@@ -382,8 +425,17 @@ export const sharedUtilsTranslations = {
             USERS_PROFILE_CREATE_FAILED: "Could not save the user profile.",
             COMMON_PANEL_FORBIDDEN:
                 "This action is not available for your account.",
+            ANNOUNCEMENT_NOT_FOUND: "Announcement not found.",
+            ANNOUNCEMENT_ENDED:
+                "This announcement has already ended and can no longer be changed.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "The end must be after the start and in the future.",
             ENTITY_NOT_FOUND: "Entity not found.",
             ROUTE_NOT_FOUND: "This API route does not exist.",
+            FEATURE_DISABLED: "This feature is not available for your account.",
+            FEATURE_FLAG_NOT_FOUND: "This feature flag no longer exists.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "One of the chosen accounts no longer exists. Refresh the page and try again.",
             METHOD_NOT_ALLOWED: "This API route does not accept that method.",
             ENTITY_CREATE_FAILED: "Could not finish creating the entity.",
             AUTH_RATE_LIMITED:
@@ -435,6 +487,16 @@ export const sharedUtilsTranslations = {
                 "The dashboard is not available in this environment.",
             STORAGE_NOT_CONFIGURED:
                 "File uploads are not configured. Contact support.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "The file content does not match an accepted format.",
+            ATTACHMENT_TOO_LARGE: "The file is over the maximum size.",
+            ATTACHMENT_NOT_FOUND: "This attachment is no longer available.",
+            ATTACHMENT_INVALID:
+                "One of the attachments expired. Remove it and upload it again.",
+            ATTACHMENT_LIMIT_REACHED:
+                "The record reached its attachment limit.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "The file could not be stored right now. Try again shortly.",
             UPLOAD_FILE_MISSING: "No file was sent.",
             UPLOAD_FILE_TOO_LARGE: "The file exceeds the 4 MB limit.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:
@@ -444,6 +506,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Invalid image for this record.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "The service is unavailable right now.",
+            JOB_NOT_FOUND: "This job no longer exists.",
+            JOB_NOT_RETRYABLE: "This job is already back in the queue.",
             PAGINATION_CURSOR_INVALID:
                 "This page reference expired. Reload the list.",
             PAGINATION_INDEX_MISSING:
@@ -451,6 +515,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "The summary is unavailable right now. Try again shortly.",
             NOTIFICATION_NOT_FOUND: "Notification not found.",
+            FEEDBACK_UNAVAILABLE: "Sending feedback is not available.",
+            FEEDBACK_LIMIT_REACHED:
+                "You reached today's limit. Try again tomorrow.",
+            FEEDBACK_NOT_FOUND: "Feedback not found.",
             NOTIFICATIONS_INDEX_MISSING:
                 "Notifications are unavailable right now. Try again shortly.",
             ORGANIZATION_MEMBERS_DISABLED:
@@ -569,6 +637,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo identificar esta sesión. Inicia sesión de nuevo e inténtalo otra vez.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "No se pueden exportar los datos mientras actúas como otro usuario.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "No se puede exportar la lista mientras actúas como otro usuario.",
             ACCOUNT_EXPORT_FAILED:
                 "No se pudo generar el archivo con tus datos. Inténtalo de nuevo.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -605,6 +675,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Tu plan no incluye esta función.",
             PLAN_LIMIT_REACHED:
                 "Alcanzaste el límite de tu plan. Cambia de plan para continuar.",
+            AI_NOT_CONFIGURED: "La generación con IA no está disponible.",
+            AI_PROVIDER_FAILED:
+                "No pudimos generar la respuesta ahora. Inténtalo de nuevo en unos instantes.",
+            AI_DAILY_LIMIT_REACHED:
+                "Alcanzaste el límite de generaciones de hoy. Inténtalo de nuevo mañana.",
+            AI_RESPONSE_INTERRUPTED:
+                "La respuesta se interrumpió antes de terminar. El texto recibido sigue en pantalla.",
             CREDITS_INSUFFICIENT:
                 "No tienes créditos suficientes. Compra un paquete en la pestaña Facturación de tu cuenta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este paso no se puede omitir.",
@@ -628,8 +705,17 @@ export const sharedUtilsTranslations = {
                 "No se pudo guardar el perfil del usuario.",
             COMMON_PANEL_FORBIDDEN:
                 "Esta acción no está disponible para tu cuenta.",
+            ANNOUNCEMENT_NOT_FOUND: "Aviso no encontrado.",
+            ANNOUNCEMENT_ENDED:
+                "Este aviso ya finalizó y no se puede modificar.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "El fin debe ser posterior al inicio y estar en el futuro.",
             ENTITY_NOT_FOUND: "Entidad no encontrada.",
             ROUTE_NOT_FOUND: "Esta ruta de la API no existe.",
+            FEATURE_DISABLED: "Esta función no está disponible para tu cuenta.",
+            FEATURE_FLAG_NOT_FOUND: "Este control de función ya no existe.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "Una de las cuentas elegidas ya no existe. Actualiza la página e inténtalo de nuevo.",
             METHOD_NOT_ALLOWED: "Esta ruta de la API no acepta ese método.",
             ENTITY_CREATE_FAILED:
                 "No se pudo completar el registro de la entidad.",
@@ -685,6 +771,16 @@ export const sharedUtilsTranslations = {
             API_NOT_CONFIGURED: "El panel no está disponible en este entorno.",
             STORAGE_NOT_CONFIGURED:
                 "La subida de archivos no está configurada. Contacta al soporte.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "El contenido del archivo no corresponde a un formato admitido.",
+            ATTACHMENT_TOO_LARGE: "El archivo supera el tamaño máximo.",
+            ATTACHMENT_NOT_FOUND: "Este adjunto ya no está disponible.",
+            ATTACHMENT_INVALID:
+                "Uno de los adjuntos caducó. Quítalo y envíalo de nuevo.",
+            ATTACHMENT_LIMIT_REACHED:
+                "El registro alcanzó el límite de adjuntos.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "No se pudo guardar el archivo ahora. Inténtalo de nuevo en unos instantes.",
             UPLOAD_FILE_MISSING: "No se envió ningún archivo.",
             UPLOAD_FILE_TOO_LARGE: "El archivo supera el límite de 4 MB.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:
@@ -694,6 +790,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Imagen no válida para este registro.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "El servicio no está disponible en este momento.",
+            JOB_NOT_FOUND: "Esta tarea ya no existe.",
+            JOB_NOT_RETRYABLE: "Esta tarea ya volvió a la cola.",
             PAGINATION_CURSOR_INVALID:
                 "La navegación expiró. Vuelve a cargar la lista.",
             PAGINATION_INDEX_MISSING:
@@ -701,6 +799,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "El resumen no está disponible ahora. Inténtalo de nuevo en unos instantes.",
             NOTIFICATION_NOT_FOUND: "Notificación no encontrada.",
+            FEEDBACK_UNAVAILABLE: "El envío de comentarios no está disponible.",
+            FEEDBACK_LIMIT_REACHED:
+                "Llegaste al límite de envíos de hoy. Inténtalo de nuevo mañana.",
+            FEEDBACK_NOT_FOUND: "Comentario no encontrado.",
             NOTIFICATIONS_INDEX_MISSING:
                 "Las notificaciones no están disponibles ahora. Inténtalo de nuevo en unos instantes.",
             ORGANIZATION_MEMBERS_DISABLED:

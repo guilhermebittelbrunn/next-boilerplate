@@ -38,6 +38,8 @@ Para **inputs compostos, `Switch`, `DateInput` e `HookForm*`**, use a secção *
 
 ## Padrões API e app (CRUD, cache, auth)
 
+- **Recurso novo da organização** começa por `pnpm crud` (perguntas no terminal ou `--args <arquivo.json>`). Feito à mão, ele também precisa entrar em `apps/api/(shared)/lib/organization-records.ts`, senão fica fora da exclusão e da exportação de conta.
+
 ### API (`apps/api`)
 
 - **JSON do body**: use `parseRequestJson` em `apps/api/(shared)/lib/parse-request-json.ts` em POST/PUT em vez de repetir `try { await req.json() }`.
