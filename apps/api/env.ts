@@ -70,6 +70,9 @@ export const env = createEnv({
         // Whole number of days without signing in before the reminder. Empty or malformed
         // means 30.
         REENGAGEMENT_INACTIVE_DAYS: z.string().optional(),
+        // Comma-separated addresses that receive the weekly product digest, five at most.
+        // Empty keeps it off. Checked by the route, so a typo never stops the API from booting.
+        WEEKLY_DIGEST_RECIPIENTS: z.string().optional(),
     },
     // Base of the links the account action emails carry. Redeclared here even though
     // `core()` already provides it: `skipValidation` makes createEnv answer with this
@@ -128,6 +131,8 @@ export const env = createEnv({
             process.env.REENGAGEMENT_EMAILS_ENABLED || undefined,
         REENGAGEMENT_INACTIVE_DAYS:
             process.env.REENGAGEMENT_INACTIVE_DAYS || undefined,
+        WEEKLY_DIGEST_RECIPIENTS:
+            process.env.WEEKLY_DIGEST_RECIPIENTS || undefined,
         NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
         NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE:
             process.env.NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE || undefined,

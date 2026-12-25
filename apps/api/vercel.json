@@ -3,6 +3,7 @@
   "ignoreCommand": "node scripts/skip-ci.js",
   "crons": [
     { "path": "/cron/reengagement", "schedule": "0 12 * * *" },
-    { "path": "/cron/jobs", "schedule": "0 13 * * *" }
+    { "path": "/cron/jobs", "schedule": "0 13 * * *" },
+    { "path": "/cron/weekly-digest", "schedule": "0 11 * * *" }
   ]
 }

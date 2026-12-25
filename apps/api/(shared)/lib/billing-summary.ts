@@ -41,7 +41,7 @@ export function previousUtcMonthRange(now: Date): { start: Date; end: Date } {
     );
 }
 
-async function countFunnelMonth(range: {
+export async function countFunnelPeriod(range: {
     start: Date;
     end: Date;
 }): Promise<BillingFunnelMonthDTO> {
@@ -161,8 +161,8 @@ export async function buildBillingSummary(
         userRepository.countLiveSubscriptionsByPrice(),
         paidInvoiceRepository.listPaidBetween(month.start, month.end),
         paidInvoiceRepository.firstPaidAt(),
-        countFunnelMonth(month),
-        countFunnelMonth(previousUtcMonthRange(now)),
+        countFunnelPeriod(month),
+        countFunnelPeriod(previousUtcMonthRange(now)),
     ]);
 
     const priceIds = [...planCounts, ...activations]
