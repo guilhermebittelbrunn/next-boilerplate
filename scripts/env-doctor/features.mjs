@@ -187,6 +187,10 @@ export const readFeatures = (given) => {
                 "NEXT_PUBLIC_WEB_URL",
             ])
         ),
+        "Geração com IA": wanted(
+            Boolean(api.AI_API_KEY || api.AI_MODEL),
+            lacking(api, "api", ["AI_API_KEY", "AI_MODEL"])
+        ),
         "Limite gratuito de entidades": filledAndAccepted(
             api,
             ["ENTITY_FREE_LIMIT"],
