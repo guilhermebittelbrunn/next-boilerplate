@@ -4,6 +4,7 @@
  */
 export type LogScope =
     | "account"
+    | "ai"
     | "audit"
     | "auth"
     | "auth-action-link"

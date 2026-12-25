@@ -2,7 +2,9 @@
 
 import { UserRoleLevel } from "@repo/auth/types";
 import AccountActions from "../actions/account/action";
+import AiActions from "../actions/ai/action";
 import ApplicationActions from "../actions/application/application";
+import AttachmentActions from "../actions/attachment/action";
 import AuditActions from "../actions/audit/action";
 import AuthActions from "../actions/auth/action";
 import ContactActions from "../actions/contact/action";
@@ -18,12 +20,14 @@ import BaseClient, { type Config } from "./base";
 
 export class Client extends BaseClient {
     application!: ApplicationActions;
+    attachment!: AttachmentActions;
     authApi!: AuthActions;
     user!: UserActions;
     entity!: EntityActions;
     file!: FileActions;
     job!: JobActions;
     account!: AccountActions;
+    ai!: AiActions;
     audit!: AuditActions;
     payments!: PaymentsActions;
     contact!: ContactActions;
@@ -34,7 +38,9 @@ export class Client extends BaseClient {
     constructor(config: Config) {
         super(config);
         this.account = new AccountActions(this);
+        this.ai = new AiActions(this);
         this.application = new ApplicationActions(this);
+        this.attachment = new AttachmentActions(this);
         this.authApi = new AuthActions(this);
         this.user = new UserActions(this);
         this.entity = new EntityActions(this);

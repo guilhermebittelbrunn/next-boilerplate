@@ -617,6 +617,20 @@ grade de compras únicas. O histórico de compras continua listando cada pacote 
 validação, plano exigido, saldo, teto do plano; quem bate no teto com saldo tem o débito devolvido e recebe
 403 `PLAN_LIMIT_REACHED`, e o extrato mostra o par débito e devolução. Restaurar uma `entity` não debita.
 
+**Geração com IA.** `AI_CREDIT_COST`, só na `apps/api`, é o custo fixo de cada geração, com o motivo
+`aiGeneration`. Como a resposta chega aos poucos, o débito passa a valer no primeiro texto recebido do provedor:
+
+| Situação | Débito |
+|---|---|
+| Provedor recusa, passa de 60 s, bloqueia a resposta ou encerra sem texto | devolvido |
+| A pessoa para antes do primeiro texto | devolvido |
+| A pessoa para depois do primeiro texto | mantido |
+| O provedor cai, estoura o prazo ou bloqueia o resto da resposta (`content_filter`) depois do primeiro texto | mantido, com aviso de resposta interrompida |
+| Resposta cortada pelo teto de saída | mantido, com aviso de resposta cortada |
+
+Na Vercel, parar antes do primeiro texto só devolve o crédito quando a desconexão chega à função
+([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 26). Detalhes de configuração em [`SETUP.md`](SETUP.md).
+
 **Limites.** Todo débito de uma pessoa disputa o mesmo documento de saldo. O Firestore sustenta cerca de
 uma escrita por segundo por documento de forma contínua, e a transação do Admin SDK tenta de novo em
 contenção; rajadas maiores ficam mais lentas. Acima disso o fork precisa fatiar o saldo. Termos de

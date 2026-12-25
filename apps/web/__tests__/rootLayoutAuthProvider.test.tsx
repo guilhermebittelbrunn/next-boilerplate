@@ -19,6 +19,11 @@ vi.mock("@repo/auth/provider", () => ({
     default: () => ({ accessToken: null }),
 }));
 
+vi.mock("@/shared/lib/blog/source", () => ({
+    articleMetadata: {},
+    articleBodies: {},
+}));
+
 vi.mock("@repo/analytics/server", () => ({
     resolveConsentConfig: () => ({}),
 }));

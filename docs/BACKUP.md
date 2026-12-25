@@ -44,7 +44,7 @@ segurança do produto.
   assinatura gravado no perfil volta ao da data do backup; confira com o painel da Stripe.
 - **Variáveis de ambiente e a service account.** Ficam no painel da Vercel e no console do Firebase.
 - **Políticas de TTL.** A de `paymentEvent` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 12, passo 6) e a
-  de `notification` (mesmo arquivo, §1.9), além da opcional de `job.expiresAt` (item 26), não vão no backup e precisam ser reaplicadas se o banco restaurado
+  de `notification` (mesmo arquivo, §1.9), além da opcional de `job.expiresAt` (item 27), não vão no backup e precisam ser reaplicadas se o banco restaurado
   virar o banco em uso.
 
 ## Ligar o backup agendado (Blaze)

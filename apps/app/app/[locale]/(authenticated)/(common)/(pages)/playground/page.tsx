@@ -114,12 +114,17 @@ import { ScrollToTopButton } from "@/shared/components/ui/ScrollToTopButton";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { withLocalePath } from "@/shared/lib/localePath";
 import { COMMON_ROUTES } from "../../paths";
+import { AiExample } from "./(components)/AiExample";
+import { useFindAiAvailability } from "./(hooks)/useFindAiAvailability";
 
 type PlaygroundCopy = ReturnType<
     typeof getDictionary
 >["dictionary"]["apps"]["app"]["pages"]["common"]["playground"];
 
-const buildSectionGroups = (playgroundCopy: PlaygroundCopy) => [
+const buildSectionGroups = (
+    playgroundCopy: PlaygroundCopy,
+    aiEnabled: boolean
+) => [
     {
         label: playgroundCopy.nav.foundation,
         items: [
@@ -161,6 +166,14 @@ const buildSectionGroups = (playgroundCopy: PlaygroundCopy) => [
             { id: "ds-catalog", label: playgroundCopy.catalog.title },
         ],
     },
+    ...(aiEnabled
+        ? [
+              {
+                  label: playgroundCopy.nav.integrations,
+                  items: [{ id: "ai", label: playgroundCopy.ai.title }],
+              },
+          ]
+        : []),
 ];
 
 const designSystemComponents = [
@@ -416,14 +429,20 @@ function PlaygroundVariant(props: {
     );
 }
 
-function PlaygroundNav(props: { playgroundCopy: PlaygroundCopy }) {
-    const { playgroundCopy } = props;
+function PlaygroundNav(props: {
+    playgroundCopy: PlaygroundCopy;
+    aiEnabled: boolean;
+}) {
+    const { playgroundCopy, aiEnabled } = props;
     return (
         <nav
             aria-label={playgroundCopy.nav.label}
-            className="grid gap-5 rounded-xl bg-card p-5 shadow-card sm:grid-cols-3 sm:p-6"
+            className={cn(
+                "grid gap-5 rounded-xl bg-card p-5 shadow-card sm:p-6",
+                aiEnabled ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"
+            )}
         >
-            {buildSectionGroups(playgroundCopy).map((group) => (
+            {buildSectionGroups(playgroundCopy, aiEnabled).map((group) => (
                 <div className="flex flex-col gap-2" key={group.label}>
                     <p className="font-medium text-muted-foreground text-xs">
                         {group.label}
@@ -458,6 +477,8 @@ export default function CommonPlaygroundClient() {
     const formatPrice = (value: number) =>
         value.toLocaleString(locale, { style: "currency", currency: "BRL" });
     const { successAlert, infoAlert, warningAlert, errorAlert } = useAlert();
+
+    const aiEnabled = useFindAiAvailability().data?.enabled === true;
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [acceptTerms, setAcceptTerms] = useState(false);
@@ -500,7 +521,10 @@ export default function CommonPlaygroundClient() {
                 }
             >
                 <div className="flex flex-col gap-6 pb-8">
-                    <PlaygroundNav playgroundCopy={playgroundCopy} />
+                    <PlaygroundNav
+                        aiEnabled={aiEnabled}
+                        playgroundCopy={playgroundCopy}
+                    />
 
                     <PlaygroundSection
                         description={playgroundCopy.tokens.description}
@@ -1778,6 +1802,16 @@ export default function CommonPlaygroundClient() {
                             ))}
                         </ul>
                     </PlaygroundSection>
+
+                    {aiEnabled ? (
+                        <PlaygroundSection
+                            description={playgroundCopy.ai.description}
+                            id="ai"
+                            title={playgroundCopy.ai.title}
+                        >
+                            <AiExample />
+                        </PlaygroundSection>
+                    ) : null}
                 </div>
             </Container>
             <ScrollToTopButton />

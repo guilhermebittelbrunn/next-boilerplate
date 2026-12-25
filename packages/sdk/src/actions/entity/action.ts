@@ -1,6 +1,7 @@
 import type { Client } from "../../client/index";
 import type { Response } from "../../client/type";
 import type {
+    AttachmentLinkDTO,
     CreateEntityRequest,
     EntityDTO,
     EntitySummaryDTO,
@@ -54,6 +55,20 @@ export default class EntityActions {
             url: `/entities/${id}`,
             method: "GET",
         });
+
+        return data.data;
+    }
+
+    async attachmentLink(
+        entityId: string,
+        attachmentId: string
+    ): Promise<AttachmentLinkDTO> {
+        const { data } = await this.client.request<Response<AttachmentLinkDTO>>(
+            {
+                url: `/entities/${entityId}/attachments/${attachmentId}`,
+                method: "GET",
+            }
+        );
 
         return data.data;
     }

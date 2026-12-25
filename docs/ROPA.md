@@ -160,11 +160,11 @@ Existe só com o bucket configurado (`FIREBASE_STORAGE_BUCKET`).
 | Bloco | Conteúdo |
 |---|---|
 | Categorias de titulares | Titulares em geral. |
-| Dados pessoais | Outros: imagens enviadas (avatar e foto de `entity`), que podem mostrar o rosto do titular ou de terceiros. |
+| Dados pessoais | Outros: imagens enviadas (avatar e foto de `entity`), que podem mostrar o rosto do titular ou de terceiros. Documentos anexados a um registro de `entity` (PDF e imagem), com nome original, tipo e tamanho. O conteúdo é livre e pode trazer dado pessoal sensível. `[FORK]` confirmar a hipótese legal antes de aceitar documento de cliente. |
 | Compartilhamento | Google (Cloud Storage for Firebase). |
 | Medidas de segurança | `storage.rules` nega acesso direto de cliente; leitura só por URL assinada e expirável, depois de conferir a posse. |
-| Período de armazenamento | O avatar fica sob `uploads/<profileId>/` até a exclusão da conta, que varre esse prefixo. A foto de `entity` pertence à organização e fica sob `uploads/org-<organizationId>/`: sai quando o dono exclui a conta (cada organização de que ele é dono é apagada com tudo dela). Fotos de `entity` enviadas antes de existirem organizações continuam no prefixo pessoal de quem enviou e saem na exclusão dessa pessoa. `[FORK]` confirmar. |
-| Processo, finalidade e hipótese legal | Processo: guarda de arquivos do usuário. Finalidade: exibir as imagens no produto. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar. |
+| Período de armazenamento | O avatar fica sob `uploads/<profileId>/` até a exclusão da conta, que varre esse prefixo. A foto de `entity` pertence à organização e fica sob `uploads/org-<organizationId>/`: sai quando o dono exclui a conta (cada organização de que ele é dono é apagada com tudo dela). Fotos de `entity` enviadas antes de existirem organizações continuam no prefixo pessoal de quem enviou e saem na exclusão dessa pessoa. `[FORK]` confirmar. Anexos ficam em `uploads/org-<organizationId>/attachments/` até alguém removê-los e salvar, ou até a exclusão da conta do dono; excluir o registro não os apaga. Envio abandonado (`.pending`) expira em um dia se o fork aplicar `storage.lifecycle.json`. Com soft delete ligado no bucket, o objeto apagado segue restaurável pelo período configurado. |
+| Processo, finalidade e hipótese legal | Processo: guarda de arquivos do usuário. Finalidade: exibir as imagens e guardar, para download, os documentos anexados ao registro. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar. |
 | Observações | Onde está no código: `apps/api/(shared)/lib/storage.ts` (`buildObjectPath`, `ownerPrefix`, `organizationOwnerSegment`), `apps/api/app/(routes)/files/route.ts` (`?scope=organization`), [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6. |
 
 ### 10. Notificações no painel
@@ -239,7 +239,21 @@ aceito.
 | Processo, finalidade e hipótese legal | Processo: e-mails de ciclo de vida da conta. Finalidade: dar boas-vindas a quem acabou de entrar e lembrar quem sumiu de que a conta continua lá. Hipótese: `[FORK]` escolher e registrar. Legítimo interesse (art. 7º, IX), com teste de balanceamento registrado, combina com o padrão do código, em que quem nunca mexeu na opção conta como inscrito. Consentimento (art. 7º, I) exige trocar esse padrão (ver [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos"). Revogação ou oposição, nos dois casos: o link de descadastro, que funciona sem login, e o switch da aba de preferências (art. 8º, § 5º; art. 18, § 2º). |
 | Observações | Onde está no código: `apps/api/(shared)/lib/lifecycle-emails.ts`, `apps/api/(shared)/lib/lifecycle-email-delivery.ts`, `apps/api/(shared)/lib/welcome-email.ts`, `apps/api/(shared)/repositories/job.repository.ts`, `apps/api/app/(routes)/cron/reengagement/`, `apps/api/app/(routes)/email-preferences/unsubscribe/`, `apps/api/(shared)/repositories/email-unsubscribe-token.repository.ts` e `apps/web/app/[locale]/email-preferences/unsubscribe/`. Transferência: dados da conta Resend nos Estados Unidos. |
 
-### 15. `[FORK]` Dados do domínio do produto
+### 15. Geração com IA (opcional)
+
+Existe só com `AI_API_KEY` e `AI_MODEL` definidas na API.
+
+| Bloco | Conteúdo |
+|---|---|
+| Categorias de titulares | Titulares em geral (usuários do painel comum). |
+| Dados pessoais | Outros: o texto livre digitado, que pode conter qualquer coisa que a pessoa escreva, e a contagem de gerações do dia (coleção `aiUsage`, com o id do perfil). |
+| Compartilhamento | O provedor de IA configurado, que recebe o texto. Google (Cloud Firestore) para `aiUsage`. |
+| Medidas de segurança | A chave fica só na API. O texto e a resposta não são gravados nem vão para log. Sessão exigida, teto diário por pessoa e rota na lista de rate limit. A tela pede para não incluir dado pessoal. |
+| Período de armazenamento | O core não guarda o texto. No provedor, `[FORK]` conferir a política do escolhido. `aiUsage` sai na exclusão da conta e não entra na exportação. |
+| Processo, finalidade e hipótese legal | Processo: geração de texto a pedido do titular. Finalidade: responder ao pedido e limitar o gasto. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar. |
+| Observações | Onde está no código: `apps/api/app/(routes)/ai/generations/route.ts`, `apps/api/(shared)/lib/ai-provider.ts`, `apps/api/(shared)/repositories/ai-usage.repository.ts`. Transferência: depende do provedor ([`SUBPROCESSORS.md`](SUBPROCESSORS.md)). |
+
+### 16. `[FORK]` Dados do domínio do produto
 
 O recurso `entity` do boilerplate é exemplo e sai quando o fork o substitui pelo domínio real. Ele pertence à
 organização (`organizationId`) e guarda quem o criou (`userId`); o registro 11 descreve o que a exclusão faz com ele.
