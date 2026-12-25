@@ -1,0 +1,23 @@
+---
+slug: cancellation-reasons-insight
+title: Por que as pessoas cancelam, no painel do admin
+task: -
+spec: cancellation-reasons-insight
+branch: feat/cancellation-reasons-insight
+epic: -
+updated: 2026-12-25 11:12
+---
+
+# Pipeline: motivos de cancelamento no painel do admin
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-25 11:12 | analyze/plan.md | Coleção `subscriptionCancellation` com chave por hash e sem vínculo com a pessoa, gravada pelo webhook com e sem perfil; marca na Stripe para cancelamento feito pelo produto; cartão com duas listas e contagem em 90 dias; correção de `cancel_at` (modo `flexible`) em `billing-state.ts`, só para término até o fim do período corrente |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+- Análise sem ninguém para responder: 11 decisões estão em "Perguntas em aberto" no plano, 6 delas de produto.
+- O comportamento real do portal da Stripe não foi confirmado, por falta de conta de teste. O roteiro está na seção 8 do plano.
