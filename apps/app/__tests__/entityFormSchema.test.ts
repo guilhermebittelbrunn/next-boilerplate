@@ -13,6 +13,7 @@ const base = {
     description: "",
     type: EntityType.CUSTOMER,
     photo: "",
+    attachments: [],
     genre: entityGenreUnset,
     birthdate: "",
     enabled: true,

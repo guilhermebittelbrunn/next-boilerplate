@@ -50,7 +50,8 @@ const securityOptions = buildApiOptions();
  *
  * `/files` is the exception that is authenticated: a guard is no budget when the caller
  * is a legitimate user in a loop, and every accepted request writes to the fork's bucket
- * and is billed as storage and egress. The two data-rights endpoints are the same kind of
+ * and is billed as storage and egress. `/attachments` is another: each call authorizes a
+ * write straight to the bucket. The two data-rights endpoints are the same kind of
  * exception: the export reads the whole dossier on every call, and the deletion spends
  * Identity Toolkit quota on each password attempt. The email change request spends it
  * too, and sends two emails on top. Changing or setting the password spends it as well,
@@ -101,6 +102,7 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/auth/email-verification/code",
     "/auth/email-verification/code/confirm",
     "/files",
+    "/attachments",
     "/account/export",
     "/account/deletion",
     "/account/email",
