@@ -40,6 +40,10 @@ const {
     findAllFeedbackMock: vi.fn(),
 }));
 
+vi.mock("@/(shared)/lib/organization-records", () => ({
+    registeredRecordSources: () => [],
+}));
+
 vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
     resolveApiActor: (...args: unknown[]) => resolveApiActorMock(...args),
 }));

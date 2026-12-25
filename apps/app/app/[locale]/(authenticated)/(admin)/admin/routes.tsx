@@ -3,8 +3,11 @@
 import { getDictionaryForLocale } from "@repo/internationalization/client";
 import { isFeedbackEnabled } from "@repo/shared/utils/helpers/feedback";
 import {
+    ListRestartIcon,
+    MegaphoneIcon,
     MessageSquareTextIcon,
     ScrollTextIcon,
+    ToggleRightIcon,
     UserIcon,
     UsersIcon,
 } from "lucide-react";
@@ -47,6 +50,24 @@ export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
                   ]
                 : []),
             {
+                title: dictionary.apps.app.pages.admin.routes.platform.jobs
+                    .list,
+                url: routes.jobs.list.url,
+                icon: ListRestartIcon,
+            },
+            {
+                title: dictionary.apps.app.pages.admin.routes.platform
+                    .featureFlags.list,
+                url: routes.featureFlags.list.url,
+                icon: ToggleRightIcon,
+            },
+            {
+                title: dictionary.apps.app.pages.admin.routes.platform
+                    .announcements.list,
+                url: routes.announcements.list.url,
+                icon: MegaphoneIcon,
+            },
+            {
                 title: dictionary.apps.app.pages.admin.routes.platform.account,
                 url: routes.account.url,
                 icon: UserIcon,
@@ -56,10 +77,16 @@ export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
             dictionary.apps.app.pages.admin.routes.platform.users,
             dictionary.apps.app.pages.admin.routes.platform.audit,
             dictionary.apps.app.pages.admin.routes.platform.feedback,
+            dictionary.apps.app.pages.admin.routes.platform.jobs,
+            dictionary.apps.app.pages.admin.routes.platform.featureFlags,
+            dictionary.apps.app.pages.admin.routes.platform.announcements,
             dictionary.apps.app.pages.admin.routes.platform.account,
             routes.users.list.url,
             routes.audit.list.url,
             routes.feedback.list.url,
+            routes.jobs.list.url,
+            routes.featureFlags.list.url,
+            routes.announcements.list.url,
             routes.account.url,
         ]
     );

@@ -18,6 +18,11 @@ const SIGNED_URL_TTL_MINUTES = 15;
 const SIGNED_URL_TTL_MS =
     SIGNED_URL_TTL_MINUTES * SECONDS_PER_MINUTE * MS_PER_SECOND;
 const UPLOAD_PREFIX = "uploads";
+const PRIVATE_CACHE_CONTROL = "private, max-age=0, no-store";
+/** The bucket's lifecycle rule in `storage.lifecycle.json` expires whatever ends in this. */
+export const ATTACHMENT_PENDING_SUFFIX = ".pending";
+const HTTP_NOT_FOUND = 404;
+const HTTP_PRECONDITION_FAILED = 412;
 
 /**
  * Owner segment is the Firestore profile id, object name is a v4 UUID and the extension
@@ -77,7 +82,7 @@ export async function putObject(
         .save(body, {
             contentType,
             resumable: false,
-            metadata: { cacheControl: "private, max-age=0, no-store" },
+            metadata: { cacheControl: PRIVATE_CACHE_CONTROL },
         });
 }
 
@@ -136,4 +141,151 @@ export async function deleteObjectsByPrefix(prefix: string): Promise<number> {
     );
 
     return files.length;
+}
+
+/**
+ * Lets the browser write one object, with one type and at most `maxBytes`, straight to the
+ * bucket. The emulator checks no policy, so it gets the bare form fields.
+ */
+export async function signUploadPolicy(
+    path: string,
+    { contentType, maxBytes }: { contentType: string; maxBytes: number }
+): Promise<{
+    url: string;
+    fields: Record<string, string>;
+    expiresAt: string;
+}> {
+    const expires = Date.now() + SIGNED_URL_TTL_MS;
+    const expiresAt = new Date(expires).toISOString();
+    const fields = {
+        "Content-Type": contentType,
+        success_action_status: "204",
+    };
+    const emulatorHost = storageEmulatorHost();
+
+    if (emulatorHost) {
+        return {
+            url: `http://${emulatorHost}/${DEMO_STORAGE_BUCKET}/`,
+            fields: { key: path, ...fields },
+            expiresAt,
+        };
+    }
+
+    const [policy] = await bucket()
+        .file(path)
+        .generateSignedPostPolicyV4({
+            expires,
+            conditions: [["content-length-range", 1, maxBytes]],
+            fields: { ...fields },
+        });
+
+    return { url: policy.url, fields: policy.fields, expiresAt };
+}
+
+export type ObjectInfo = {
+    generation: string;
+    size: number;
+    contentType: string;
+    metadata: Record<string, string>;
+};
+
+const hasStatus = (error: unknown, status: number): boolean =>
+    (error as { code?: unknown } | null)?.code === status;
+
+export async function findObject(path: string): Promise<ObjectInfo | null> {
+    try {
+        const [metadata] = await bucket().file(path).getMetadata();
+        return {
+            generation: String(metadata.generation),
+            size: Number(metadata.size),
+            contentType: metadata.contentType ?? "",
+            metadata: (metadata.metadata ?? {}) as Record<string, string>,
+        };
+    } catch (error) {
+        if (hasStatus(error, HTTP_NOT_FOUND)) {
+            return null;
+        }
+        throw error;
+    }
+}
+
+/** Pinned to a generation, so an object rewritten halfway fails instead of mixing bytes. */
+export async function readObject(
+    path: string,
+    { generation, end }: { generation: string; end?: number }
+): Promise<Buffer> {
+    const [body] = await bucket()
+        .file(path, { generation })
+        .download(end === undefined ? {} : { start: 0, end });
+    return body;
+}
+
+/** `false` when the object already exists; it is never overwritten. */
+const unlessItExists = async (write: () => Promise<unknown>) => {
+    try {
+        await write();
+        return true;
+    } catch (error) {
+        if (hasStatus(error, HTTP_PRECONDITION_FAILED)) {
+            return false;
+        }
+        throw error;
+    }
+};
+
+type StoredAs = { contentType: string; metadata: Record<string, string> };
+
+export function createObject(
+    path: string,
+    body: Buffer,
+    { contentType, metadata }: StoredAs
+): Promise<boolean> {
+    return unlessItExists(() =>
+        bucket()
+            .file(path)
+            .save(body, {
+                contentType,
+                resumable: false,
+                metadata: { cacheControl: PRIVATE_CACHE_CONTROL, metadata },
+                preconditionOpts: { ifGenerationMatch: 0 },
+            })
+    );
+}
+
+export function copyObject(
+    from: string,
+    to: string,
+    { generation, contentType, metadata }: StoredAs & { generation: string }
+): Promise<boolean> {
+    return unlessItExists(() =>
+        bucket()
+            .file(from, { generation })
+            .copy(bucket().file(to), {
+                contentType,
+                cacheControl: PRIVATE_CACHE_CONTROL,
+                metadata,
+                preconditionOpts: { ifGenerationMatch: 0 },
+            })
+    );
+}
+
+export async function signDownloadUrl(
+    path: string,
+    { contentType, disposition }: { contentType: string; disposition: string }
+): Promise<{ url: string; expiresAt: string }> {
+    // The emulator serves neither override, so there is nothing to ask it for.
+    if (storageEmulatorHost()) {
+        return signReadUrl(path);
+    }
+
+    const expires = Date.now() + SIGNED_URL_TTL_MS;
+    const [url] = await bucket().file(path).getSignedUrl({
+        version: "v4",
+        action: "read",
+        expires,
+        responseDisposition: disposition,
+        responseType: contentType,
+    });
+
+    return { url, expiresAt: new Date(expires).toISOString() };
 }

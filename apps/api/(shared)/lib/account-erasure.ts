@@ -2,12 +2,14 @@ import { getAuthInstance, revokeUserSessions } from "@repo/auth/server";
 import { getStripe } from "@repo/payments";
 import type { UserDTO } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
+import { aiUsageRepository } from "../repositories/ai-usage.repository";
 import { auditEventRepository } from "../repositories/audit-event.repository";
 import { creditRepository } from "../repositories/credit.repository";
 import { emailUnsubscribeTokenRepository } from "../repositories/email-unsubscribe-token.repository";
 import { emailVerificationCodeRepository } from "../repositories/email-verification-code.repository";
 import { entityRepository } from "../repositories/entity.repository";
 import { feedbackRepository } from "../repositories/feedback.repository";
+import { jobRepository } from "../repositories/job.repository";
 import { notificationRepository } from "../repositories/notification.repository";
 import {
     type OrganizationRecord,
@@ -22,6 +24,10 @@ import { userSecondFactorRepository } from "../repositories/user-second-factor.r
 import { cancelSubscriptionForErasure } from "./billing";
 import { isCancellableSubscription } from "./billing-state";
 import {
+    type RegisteredRecordKey,
+    registeredRecordSources,
+} from "./organization-records";
+import {
     deleteObjectsByPrefix,
     isStorageConfigured,
     organizationOwnerSegment,
@@ -32,6 +38,7 @@ export type ErasureStepName =
     | "storage"
     | "billing"
     | "entities"
+    | RegisteredRecordKey
     | "organization"
     | "auditTrail"
     | "sessions"
@@ -141,6 +148,22 @@ async function eraseEntities(
     return scoped + unscoped;
 }
 
+async function eraseRegisteredRecords(
+    owned: OwnedOrganizations
+): Promise<ErasureStepResult[]> {
+    const results: ErasureStepResult[] = [];
+    for (const { key, source } of registeredRecordSources()) {
+        results.push(
+            await runStep(key, async () =>
+                sumOver(await owned(), (organizationId) =>
+                    source.purgeByOrganization(organizationId)
+                )
+            )
+        );
+    }
+    return results;
+}
+
 async function eraseOrganization(
     profileId: string,
     email: string | null,
@@ -209,9 +232,10 @@ function cancelBilling(profile: UserDTO): Promise<ErasureStepResult> {
     );
 }
 
-const STEPS_AFTER_BILLING: ErasureStepName[] = [
+const stepsAfterBilling = (): ErasureStepName[] => [
     "storage",
     "entities",
+    ...registeredRecordSources().map(({ key }) => key),
     "organization",
     "auditTrail",
     "sessions",
@@ -232,6 +256,7 @@ async function eraseData(
     return [
         await eraseStorage(profileId, owned),
         await runStep("entities", () => eraseEntities(profileId, owned)),
+        ...(await eraseRegisteredRecords(owned)),
         await runStep("organization", () =>
             eraseOrganization(profileId, input.email, owned)
         ),
@@ -256,6 +281,9 @@ async function eraseData(
         await runStep("profile", async () => {
             await emailUnsubscribeTokenRepository.purgeByUserId(profileId);
             await userRepository.purgeProfile(profileId);
+            await jobRepository.purgeBySubject(input.uid);
+            // Last, so a failure on a bare counter cannot leave the profile behind.
+            await aiUsageRepository.purgeByUserId(profileId);
         }),
         await runStep("authAccount", async () => {
             await emailVerificationCodeRepository.purgeByUid(input.uid);
@@ -286,7 +314,7 @@ export async function runAccountErasure(
         billing.status === "failed"
             ? [
                   billing,
-                  ...STEPS_AFTER_BILLING.map(
+                  ...stepsAfterBilling().map(
                       (step): ErasureStepResult => ({
                           step,
                           status: "skipped",

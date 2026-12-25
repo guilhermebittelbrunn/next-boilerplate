@@ -18,6 +18,10 @@ import { organizationMemberRepository } from "../repositories/organization-membe
 import { purchaseRepository } from "../repositories/purchase.repository";
 import { sessionRepository } from "../repositories/session.repository";
 import { resolvePreferences } from "./account-avatar";
+import {
+    type RegisteredRecords,
+    registeredRecordSources,
+} from "./organization-records";
 import { isStorageConfigured, listObjectPaths, ownerPrefix } from "./storage";
 import { getMergedUserByFirestoreDocId } from "./user-merge";
 
@@ -141,6 +145,21 @@ async function readStorageObjects(
     }
 }
 
+async function readRegisteredRecords(profileId: string) {
+    const reads = await Promise.all(
+        registeredRecordSources().map(async ({ key, source }) => ({
+            key,
+            ...(await source.findAllByUserId(profileId, EXPORT_MAX_RECORDS)),
+        }))
+    );
+    return {
+        records: Object.fromEntries(
+            reads.map(({ key, items }) => [key, items])
+        ) as RegisteredRecords,
+        truncated: reads.some((read) => read.truncated),
+    };
+}
+
 export async function buildAccountDataExport(
     profile: UserDTO
 ): Promise<AccountDataExportDTO> {
@@ -160,6 +179,7 @@ export async function buildAccountDataExport(
         creditBalance,
         creditEntries,
         feedback,
+        registered,
     ] = await Promise.all([
         entityRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
         auditEventRepository.findAllByInvolvedUserId(
@@ -177,6 +197,7 @@ export async function buildAccountDataExport(
         creditRepository.getBalance(profile.id),
         creditRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
         feedbackRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
+        readRegisteredRecords(profile.id),
     ]);
 
     return {
@@ -186,7 +207,8 @@ export async function buildAccountDataExport(
         account: toExportAccount(merged),
         records: {
             entities: entities.items,
-            truncated: entities.truncated,
+            ...registered.records,
+            truncated: entities.truncated || registered.truncated,
         },
         auditEvents: {
             items: auditEvents.items.map((event) =>
