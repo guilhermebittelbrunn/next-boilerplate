@@ -1,7 +1,7 @@
 ---
 id: admin-user-invitation
 title: Admin convida o usuário em vez de criar a senha dele
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: confianca
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, packages/sdk, packages/email, packages/internationali
 mode: ambos
 depends_on: []
 contends_on: ["apps/api/app/(routes)/users/route.ts", apps/api/proxy.ts]
-feature: "-"
-updated: 2026-12-23
+feature: admin-user-invitation
+updated: 2026-12-25
 ---
 
 # Admin convida o usuário em vez de criar a senha dele
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o cadastro pelo admin manda um convite por e-mail, e a pessoa define a própria senha.
 > - **Por quê:** hoje o admin conhece a senha de quem cadastrou e precisa enviá-la por WhatsApp ou e-mail comum.
-> - **Status:** `proposed` · valor médio · esforço M · confianca
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · confianca
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
