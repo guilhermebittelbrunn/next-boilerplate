@@ -11,6 +11,7 @@ export const AUDIT_EVENTS_PAGE_SIZE = 20;
 
 export const FAILED_JOBS_PAGE_SIZE = 20;
 export const ANNOUNCEMENTS_PAGE_SIZE = 20;
+export const FEEDBACK_PAGE_SIZE = 20;
 
 export const ACCOUNT_ACTIVITY_PAGE_SIZE = 20;
 

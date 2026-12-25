@@ -1,9 +1,11 @@
 "use client";
 
 import { getDictionaryForLocale } from "@repo/internationalization/client";
+import { isFeedbackEnabled } from "@repo/shared/utils/helpers/feedback";
 import {
     ListRestartIcon,
     MegaphoneIcon,
+    MessageSquareTextIcon,
     ScrollTextIcon,
     ToggleRightIcon,
     UserIcon,
@@ -37,6 +39,16 @@ export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
                 url: routes.audit.list.url,
                 icon: ScrollTextIcon,
             },
+            ...(isFeedbackEnabled()
+                ? [
+                      {
+                          title: dictionary.apps.app.pages.admin.routes.platform
+                              .feedback.list,
+                          url: routes.feedback.list.url,
+                          icon: MessageSquareTextIcon,
+                      },
+                  ]
+                : []),
             {
                 title: dictionary.apps.app.pages.admin.routes.platform.jobs
                     .list,
@@ -64,12 +76,14 @@ export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
         [
             dictionary.apps.app.pages.admin.routes.platform.users,
             dictionary.apps.app.pages.admin.routes.platform.audit,
+            dictionary.apps.app.pages.admin.routes.platform.feedback,
             dictionary.apps.app.pages.admin.routes.platform.jobs,
             dictionary.apps.app.pages.admin.routes.platform.featureFlags,
             dictionary.apps.app.pages.admin.routes.platform.announcements,
             dictionary.apps.app.pages.admin.routes.platform.account,
             routes.users.list.url,
             routes.audit.list.url,
+            routes.feedback.list.url,
             routes.jobs.list.url,
             routes.featureFlags.list.url,
             routes.announcements.list.url,

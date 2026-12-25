@@ -16,6 +16,7 @@ const {
     anonymizeUserLabelsMock,
     purgeSessionsMock,
     purgeNotificationsMock,
+    purgeFeedbackMock,
     purgeProfileMock,
     revokeUserSessionsMock,
     deleteUserMock,
@@ -47,6 +48,7 @@ const {
     anonymizeUserLabelsMock: vi.fn(),
     purgeSessionsMock: vi.fn(),
     purgeNotificationsMock: vi.fn(),
+    purgeFeedbackMock: vi.fn(),
     purgeProfileMock: vi.fn(),
     revokeUserSessionsMock: vi.fn(),
     deleteUserMock: vi.fn(),
@@ -157,6 +159,15 @@ vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
         purgeByUid: (...args: unknown[]) => {
             calls.push("secondFactor");
             return purgeSecondFactorMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/feedback.repository", () => ({
+    feedbackRepository: {
+        purgeAllByUserId: (userId: string) => {
+            calls.push("feedback");
+            return purgeFeedbackMock(userId);
         },
     },
 }));
@@ -331,6 +342,7 @@ beforeEach(() => {
         anonymizeUserLabelsMock,
         purgeSessionsMock,
         purgeNotificationsMock,
+        purgeFeedbackMock,
         purgePurchasesMock,
         purgeCreditsMock,
         purgeProfileMock,
@@ -369,6 +381,7 @@ beforeEach(() => {
     anonymizeUserLabelsMock.mockResolvedValue(ANONYMIZED_EVENTS);
     purgeSessionsMock.mockResolvedValue(PURGED_SESSIONS);
     purgeNotificationsMock.mockResolvedValue(PURGED_NOTIFICATIONS);
+    purgeFeedbackMock.mockResolvedValue(0);
     purgePurchasesMock.mockResolvedValue(PURGED_PURCHASES);
     purgeCreditsMock.mockResolvedValue(PURGED_CREDIT_ENTRIES);
     purgeProfileMock.mockResolvedValue(undefined);
@@ -390,6 +403,7 @@ describe("runAccountErasure", () => {
             "auditTrail",
             "sessions",
             "notifications",
+            "feedback",
             "purchases",
             "credits",
             "unsubscribeTokens",
@@ -436,6 +450,7 @@ describe("runAccountErasure", () => {
             "auditTrail",
             "sessions",
             "notifications",
+            "feedback",
             "purchases",
             "credits",
             "profile",

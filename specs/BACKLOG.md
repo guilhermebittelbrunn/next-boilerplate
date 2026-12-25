@@ -243,6 +243,7 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 | `runtime-feature-flags` | 2026-12-23 (aguardando merge) | [spec](../docs/features/runtime-feature-flags/spec.md) |
 | `admin-announcements` | 2026-12-23 (aguardando merge) | [spec](../docs/features/admin-announcements/spec.md) |
 | `server-side-list-search` | 2026-12-23 | [spec](../docs/features/server-side-list-search/spec.md) (aguardando merge) |
+| `in-app-feedback` | 2026-12-23 (aguardando merge) | [spec](../docs/features/in-app-feedback/spec.md) |
 
 </details>
 

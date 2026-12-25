@@ -104,6 +104,7 @@ eles.
 - CRUD de exemplo `entity` (lista paginada, busca, criar, editar, ativar/desativar, upload de foto 🔌, anexos de documento 🔌),
   com a criação liberada por plano 🔌
 - Central de notificações no sino, com contador de não lidas
+- "Enviar feedback" no menu do perfil, com limite diário por pessoa e aviso à caixa de suporte 🔌
 - Equipe: organização com membros, convite por e-mail e transferência de propriedade 🔌
 - `playground` com o catálogo do design system
 
@@ -116,6 +117,7 @@ eles.
 - Impersonação em modo leitura: o admin vê o painel como o usuário
 - Trilha de auditoria das ações sensíveis, com filtros
 - Chaves de recurso: ligar um recurso para todos ou para contas escolhidas, sem deploy
+- Lista do feedback enviado pelo painel, com filtro por situação
 
 </td></tr>
 </table>
@@ -148,6 +150,7 @@ eles.
 | 💳 Pagamentos 🔌 | `payments/catalog`, `payments/plans`, `payments/checkout`, `payments/portal`, `payments/summary`, `webhooks/payments` |
 | 📁 Arquivos 🔌 | `files` (upload com URL assinada), `attachments` (envio direto ao bucket, conferido pela API) |
 | ✉️ Contato | `contact` |
+| 💬 Feedback | `feedback`, `feedback/:id` |
 | ❤️ Saúde | `health`, `health/ready` |
 
 As rotas de negócio passam por guard de autorização (`requireCommonPanelApi`, `requireOwnAccountApi`,

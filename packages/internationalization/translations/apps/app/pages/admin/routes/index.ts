@@ -22,6 +22,9 @@ export const adminRoutesTranslations = {
                 create: "Criar aviso",
                 update: "Editar aviso",
             },
+            feedback: {
+                list: "Feedback",
+            },
             account: "Minha conta",
             settings: {
                 list: "Configurações",
@@ -53,6 +56,9 @@ export const adminRoutesTranslations = {
                 create: "Create announcement",
                 update: "Edit announcement",
             },
+            feedback: {
+                list: "Feedback",
+            },
             account: "My account",
             settings: {
                 list: "Settings",
@@ -83,6 +89,9 @@ export const adminRoutesTranslations = {
                 list: "Avisos",
                 create: "Crear aviso",
                 update: "Editar aviso",
+            },
+            feedback: {
+                list: "Comentarios",
             },
             account: "Mi cuenta",
             settings: {

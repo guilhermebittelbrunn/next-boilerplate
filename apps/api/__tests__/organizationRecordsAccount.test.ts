@@ -54,6 +54,9 @@ vi.mock("@/(shared)/repositories/email-verification-code.repository", () => ({
 vi.mock("@/(shared)/repositories/entity.repository", () => ({
     entityRepository: emptyRepository(),
 }));
+vi.mock("@/(shared)/repositories/feedback.repository", () => ({
+    feedbackRepository: emptyRepository(),
+}));
 vi.mock("@/(shared)/repositories/job.repository", () => ({
     jobRepository: emptyRepository(),
 }));

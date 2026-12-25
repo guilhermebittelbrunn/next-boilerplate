@@ -253,8 +253,8 @@ next-boilerplate-576d0`, contra as **7** entradas que
 declara **9**: as duas de `notification` (§1.9) entraram depois da medição e ninguém conferiu se estão
 publicadas. Em 2026-10-22 as três de `entity` trocaram `userId` por `organizationId` (§1.10); as novas também
 nunca foram medidas. Em 2026-11-26 entraram as duas de `auditEvent` por `level` (§1.11), e o arquivo passou
-a declarar **11**. A tabela não contava a de `creditEntry`, que também está no arquivo, e a busca por nome
-somou mais uma em `entity` (§1.13): são **13**. Contam como pendentes até alguém rodar o comando de novo.
+a declarar **11**. A tabela não contava a de `creditEntry`, que também está no arquivo, a busca por nome
+somou mais uma em `entity` (§1.13) e o filtro por situação do feedback outra (§1.14): são **14**. Contam como pendentes até alguém rodar o comando de novo.
 
 | coleção | campos | publicado no projeto de referência |
 |---------|--------|-----------------------------------|
@@ -271,6 +271,8 @@ somou mais uma em `entity` (§1.13): são **13**. Contam como pendentes até alg
 | `auditEvent` | `involvedUserIds` + `level` + `createdAt` | não medido (entrada posterior, §1.11) |
 | `notification` | `userId` + `createdAt` | não medido (entrada posterior) |
 | `notification` | `userId` + `readAt` | não medido (entrada posterior) |
+| `creditEntry` | `userId` + `createdAt` | não medido (entrada posterior, item 24) |
+| `feedback` | `status` + `createdAt` | não medido (entrada posterior, §1.14) |
 
 **Uma de sete.** As subseções acima marcam cada índice como pendente uma a uma, o que estava certo em
 substância e escondia que a de `reference_id` já tinha subido — provavelmente junto com a publicação das
@@ -445,6 +447,15 @@ Sem o índice, só a busca responde `503 PAGINATION_INDEX_MISSING`; a listagem c
 registro antigo aparece na lista e não na busca, sem erro nenhum. Depois de um rollback, rode o backfill de
 novo ao subir: edições feitas pela versão antiga deixam termos desatualizados. O emulador serve a consulta
 sem índice.
+
+#### 1.14 Índice do filtro por situação do feedback
+
+- [ ] índice `feedback` (`status` + `createdAt` desc) publicado no projeto de referência
+- [ ] índice publicado **no projeto do seu fork**
+
+`npx -y firebase-tools@latest deploy --only firestore:indexes`. Sem ele, a lista "Todas" de `/admin/feedback`
+funciona e só os filtros "Abertas" e "Resolvidas" respondem `503 PAGINATION_INDEX_MISSING`. O emulador serve a
+consulta sem índice. Para conferir: `npx -y firebase-tools@latest firestore:indexes` lista a entrada de `feedback`.
 
 ### 2. Service account do Firebase Admin
 
@@ -1592,12 +1603,12 @@ eventos chegando, e Administrador → Eventos mostra a chave "evento principal" 
 Não é pendência de configuração: é o que o fork precisa saber antes de prometer ao titular que a conta
 some inteira.
 
-`runAccountErasure` (`apps/api/(shared)/lib/account-erasure.ts`) roda nove passos nomeados e devolve o
-estado de cada um (contados no `STEPS_AFTER_BILLING` do arquivo, mais o `billing`, em 2026-10-22). Sete
+`runAccountErasure` (`apps/api/(shared)/lib/account-erasure.ts`) roda os passos nomeados e devolve o
+estado de cada um (contados no `STEPS_AFTER_BILLING` do arquivo, mais o `billing`, em 2026-10-22). Oito
 apagam de verdade no boilerplate como ele vem: os registros de `entity` da organização de casa do titular e
 os dele ainda sem carimbo de organização (`entities`), o vínculo dele, os vínculos, os convites e o documento da
 organização de casa e os convites enviados ao e-mail dele (`organization`), os rótulos pessoais na trilha de auditoria (`auditTrail`), os registros de
-sessão (`sessions`), as notificações do sino (`notifications`), o documento de perfil e os links de descadastro de e-mail
+sessão (`sessions`), as notificações do sino (`notifications`), os envios de feedback (`feedback`), o documento de perfil e os links de descadastro de e-mail
 (`profile`) e a conta no
 Firebase Auth (`authAccount`), que é o que libera o e-mail para um novo cadastro. Os outros dois dependem de
 infra do fork:
