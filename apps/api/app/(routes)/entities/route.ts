@@ -33,6 +33,7 @@ import { PaginationCursorError } from "@/(shared)/repositories/base.repository";
 import { entityRepository } from "@/(shared)/repositories/entity.repository";
 import { parseCreateEntity } from "@/(shared)/validation/entity.schema";
 import { parseListQuery } from "@/(shared)/validation/pagination.schema";
+import { parseSearchWords } from "@/(shared)/validation/search.schema";
 import { requireOrganizationApi } from "@/app/(guards)/organization";
 
 const STATUS_CREATED = 201;
@@ -43,11 +44,25 @@ export const GET = requireOrganizationApi(async (req, ctx) => {
         return parsedQuery.response;
     }
 
+    const parsedSearch = parseSearchWords(req);
+    if (!parsedSearch.ok) {
+        return parsedSearch.response;
+    }
+
     try {
-        const page = await entityRepository.listByOrganization(
-            ctx.organization.organizationId,
-            parsedQuery.value
-        );
+        const { organizationId } = ctx.organization;
+        const words = parsedSearch.value;
+        // An empty list is still a search: "@@" answers nothing, not the whole listing.
+        const page = words
+            ? await entityRepository.searchInOrganization(
+                  organizationId,
+                  words,
+                  parsedQuery.value
+              )
+            : await entityRepository.listByOrganization(
+                  organizationId,
+                  parsedQuery.value
+              );
 
         return Response.json({
             data: {

@@ -274,6 +274,10 @@ alcance da exclusão de conta. `[FORK]` considerar os dois ao preencher a tabela
 | Processo, finalidade e hipótese legal | `[FORK]` |
 | Observações | `[FORK]` |
 
+A busca por nome de `entity` grava no registro os começos de cada palavra do nome (`searchTerms`), que são
+excluídos junto com ele. O termo digitado vai na URL da requisição, então o log de acesso da plataforma pode
+guardá-lo.
+
 ## Medidas que valem para todos os registros
 
 Preencha uma vez e cite nos registros:

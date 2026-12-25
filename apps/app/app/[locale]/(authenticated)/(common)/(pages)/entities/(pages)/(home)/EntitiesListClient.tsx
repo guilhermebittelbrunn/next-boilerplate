@@ -10,19 +10,24 @@ import { getDictionary } from "@repo/internationalization/client";
 import {
     type EntityDTO,
     EntityType,
+    LIST_SEARCH_MAX_LENGTH,
     PLAN_LIMIT_REACHED,
 } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Container } from "@/shared/components/ui/Container";
 import { Header } from "@/shared/components/ui/Header";
 import { ImpersonationReadOnlyNotice } from "@/shared/components/ui/ImpersonationReadOnlyNotice";
+import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { PlanGateInvite } from "@/shared/components/ui/PlanGate";
 import { RecordAvatar } from "@/shared/components/ui/RecordAvatar";
+import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
+import { LIST_SEARCH_DEBOUNCE_MS } from "@/shared/lib/pagination";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { COMMON_ROUTES } from "../../../../paths";
 import { useEntityCrud } from "../../(hooks)/useEntityCrud";
@@ -31,6 +36,14 @@ import { useEntityUsage } from "../../(hooks)/useEntityUsage";
 import { useListEntities } from "../../(hooks)/useListEntities";
 
 export function EntitiesListClient() {
+    const [searchInput, setSearchInput] = useState("");
+    const typedSearch = searchInput.trim();
+    const debouncedSearch = useDebouncedValue(
+        typedSearch,
+        LIST_SEARCH_DEBOUNCE_MS
+    );
+    // Clearing the field goes back to the list at once, without waiting for the pause.
+    const search = typedSearch ? debouncedSearch : "";
     const {
         data: entities,
         isLoading,
@@ -40,7 +53,11 @@ export function EntitiesListClient() {
         hasNextPage,
         isFetchingNextPage,
         error: listError,
-    } = useListEntities();
+        isPlaceholderData,
+    } = useListEntities(search);
+    const isSearchActive = typedSearch !== "";
+    const isSearchPending =
+        typedSearch !== search || isPlaceholderData || isLoading;
     const router = useRouter();
     const { isImpersonating } = useAuthRequestPanel();
     const { dictionary, locale } = getDictionary();
@@ -136,6 +153,9 @@ export function EntitiesListClient() {
                         className="hit-area"
                         disabled={
                             isImpersonating ||
+                            // A toggle cancels list requests in flight, which would
+                            // leave the pending search without an answer.
+                            isSearchPending ||
                             (toggleEntityStatusMutation.isPending &&
                                 toggleEntityStatusMutation.variables?.id ===
                                     record.id)
@@ -229,8 +249,8 @@ export function EntitiesListClient() {
                         title={routes.entities.list.label}
                     />
                 }
-                loadError={listLoadError}
-                loading={isLoading}
+                loadError={isSearchActive ? null : listLoadError}
+                loading={isLoading && !isSearchActive}
                 onRetry={() => refetch()}
                 retrying={isFetching}
             >
@@ -242,7 +262,19 @@ export function EntitiesListClient() {
                     <Table<EntityDTO>
                         columns={columns}
                         dataSource={entities}
+                        errorContent={
+                            isSearchActive &&
+                            listLoadError &&
+                            !isSearchPending ? (
+                                <LoadErrorState
+                                    message={listLoadError}
+                                    onRetry={() => refetch()}
+                                    retrying={isFetching}
+                                />
+                            ) : undefined
+                        }
                         hasMore={hasNextPage}
+                        loading={isSearchPending}
                         loadMoreLoading={isFetchingNextPage}
                         locale={{ emptyText: entitiesList.empty }}
                         onLoadMore={() => fetchNextPage()}
@@ -250,7 +282,11 @@ export function EntitiesListClient() {
                         pagination={false}
                         refreshLoading={isFetching}
                         rowKey={(row) => row.id}
-                        searchFields={["name", "description"]}
+                        search={{
+                            value: searchInput,
+                            onChange: setSearchInput,
+                            maxLength: LIST_SEARCH_MAX_LENGTH,
+                        }}
                         searchPlaceholder={entitiesList.searchPlaceholder}
                     />
                 </div>

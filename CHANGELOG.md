@@ -52,6 +52,7 @@ tag é sempre manual.
 - Avisos de segurança da conta por e-mail ([`security-alert-emails`](docs/features/security-alert-emails/spec.md))
 - Gerador de CRUD por comando ([`crud-code-generator`](docs/features/crud-code-generator/spec.md))
 - Avisos do admin para todos no painel ([`admin-announcements`](docs/features/admin-announcements/spec.md))
+- Busca que enxerga a listagem inteira ([`server-side-list-search`](docs/features/server-side-list-search/spec.md))
 
 ### Corrigido
 
@@ -64,6 +65,10 @@ tag é sempre manual.
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3 sobre o domínio de e-mail.
 - `crud-code-generator`: cada recurso criado com `pnpm crud` acrescenta um índice a `firestore.indexes.json`.
   Publique-o antes de usar a listagem; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `server-side-list-search`: busca da listagem de `entity` no servidor. Publique os índices do Firestore, suba a API antes do app e
+  rode `pnpm --filter api backfill-search-terms`, nesta ordem
+  ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13). A busca de `entity` passa a olhar só o nome,
+  pelo começo de cada palavra: deixa de achar pela descrição e pelo meio da palavra.
 - O `biome.jsonc` passou a proibir, em `apps/**`, o import pelos barrels
   `@repo/design-system/components/ui` e `@repo/design-system/components/form/hookform`: eles levavam
   bibliotecas pesadas para toda rota. Depois do merge, o `pnpm check` reprova cada import desses que o fork

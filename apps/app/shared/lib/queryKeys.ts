@@ -59,7 +59,12 @@ export const queryKeys = {
     },
     entities: {
         all: ["entities"] as const,
-        list: () => [...queryKeys.entities.all, "list"] as const,
+        // Without a term the key stays the plain list one, which the server prefetch uses
+        // and which is a prefix of every search, so invalidating it reaches them too.
+        list: (search?: string) =>
+            search
+                ? ([...queryKeys.entities.all, "list", search] as const)
+                : ([...queryKeys.entities.all, "list"] as const),
         summary: () => [...queryKeys.entities.all, "summary"] as const,
         usage: () => [...queryKeys.entities.all, "usage"] as const,
         detail: (id: string) =>

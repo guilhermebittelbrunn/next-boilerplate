@@ -10,6 +10,7 @@ import type {
     ImportEntitiesResultDTO,
     PageDTO,
     PageQuery,
+    SearchablePageQuery,
     UpdateEntityRequest,
 } from "../../types";
 
@@ -19,7 +20,7 @@ export default class EntityActions {
         this.client = client;
     }
 
-    async list(query?: PageQuery): Promise<PageDTO<EntityDTO>> {
+    async list(query?: SearchablePageQuery): Promise<PageDTO<EntityDTO>> {
         const { data } = await this.client.request<
             Response<PageDTO<EntityDTO>>
         >({
@@ -28,6 +29,7 @@ export default class EntityActions {
             params: {
                 ...(query?.limit ? { limit: query.limit } : {}),
                 ...(query?.cursor ? { cursor: query.cursor } : {}),
+                ...(query?.search ? { search: query.search } : {}),
             },
         });
 
