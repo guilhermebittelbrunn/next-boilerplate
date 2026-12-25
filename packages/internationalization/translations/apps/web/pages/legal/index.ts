@@ -15,6 +15,15 @@ type LegalCopy = {
     sectionTitle: string;
     sectionDescription: string;
     contact: LegalContact;
+    updatedAt: string;
+    company: {
+        title: string;
+        product: string;
+        legalName: string;
+        document: string;
+        address: string;
+    };
+    dpo: { title: string; name: string; contact: string };
     privacy: LegalDoc;
     terms: LegalDoc;
 };
@@ -29,6 +38,19 @@ export const legalTranslations: Record<"pt-br" | "en" | "es", LegalCopy> = {
             description:
                 "Fale com a gente para exercer os seus direitos ou tirar dúvidas sobre esta política.",
             formLabel: "Formulário de contato",
+        },
+        updatedAt: "Última atualização",
+        company: {
+            title: "Quem somos",
+            product: "Produto",
+            legalName: "Razão social",
+            document: "Documento",
+            address: "Endereço",
+        },
+        dpo: {
+            title: "Encarregado de dados",
+            name: "Nome",
+            contact: "Contato",
         },
         privacy: {
             meta: {
@@ -91,6 +113,19 @@ export const legalTranslations: Record<"pt-br" | "en" | "es", LegalCopy> = {
                 "Reach us to exercise your rights or to ask about this policy.",
             formLabel: "Contact form",
         },
+        updatedAt: "Last updated",
+        company: {
+            title: "Who we are",
+            product: "Product",
+            legalName: "Legal name",
+            document: "Registration number",
+            address: "Address",
+        },
+        dpo: {
+            title: "Data protection officer",
+            name: "Name",
+            contact: "Contact",
+        },
         privacy: {
             meta: {
                 title: "Privacy Policy",
@@ -150,6 +185,19 @@ export const legalTranslations: Record<"pt-br" | "en" | "es", LegalCopy> = {
             description:
                 "Escríbenos para ejercer tus derechos o resolver dudas sobre esta política.",
             formLabel: "Formulario de contacto",
+        },
+        updatedAt: "Última actualización",
+        company: {
+            title: "Quiénes somos",
+            product: "Producto",
+            legalName: "Razón social",
+            document: "Documento",
+            address: "Dirección",
+        },
+        dpo: {
+            title: "Delegado de protección de datos",
+            name: "Nombre",
+            contact: "Contacto",
         },
         privacy: {
             meta: {

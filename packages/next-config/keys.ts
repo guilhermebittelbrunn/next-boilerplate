@@ -56,6 +56,15 @@ export const keys = () =>
             NEXT_PUBLIC_APP_AUTHOR: z.string().optional(),
             NEXT_PUBLIC_APP_AUTHOR_URL: z.string().optional(),
             NEXT_PUBLIC_TWITTER_HANDLE: z.string().optional(),
+            /** Company and DPO identity on the legal pages. See `getLegalDetails()`. */
+            NEXT_PUBLIC_COMPANY_LEGAL_NAME: z.string().optional(),
+            NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE: z.string().optional(),
+            NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER: z.string().optional(),
+            NEXT_PUBLIC_COMPANY_ADDRESS: z.string().optional(),
+            NEXT_PUBLIC_DPO_NAME: z.string().optional(),
+            NEXT_PUBLIC_DPO_CONTACT: z.string().optional(),
+            NEXT_PUBLIC_PRIVACY_UPDATED_AT: z.string().optional(),
+            NEXT_PUBLIC_TERMS_UPDATED_AT: z.string().optional(),
         },
         runtimeEnv: {
             ANALYZE: process.env.ANALYZE,
@@ -83,6 +92,20 @@ export const keys = () =>
             NEXT_PUBLIC_APP_AUTHOR: process.env.NEXT_PUBLIC_APP_AUTHOR,
             NEXT_PUBLIC_APP_AUTHOR_URL: process.env.NEXT_PUBLIC_APP_AUTHOR_URL,
             NEXT_PUBLIC_TWITTER_HANDLE: process.env.NEXT_PUBLIC_TWITTER_HANDLE,
+            NEXT_PUBLIC_COMPANY_LEGAL_NAME:
+                process.env.NEXT_PUBLIC_COMPANY_LEGAL_NAME,
+            NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE:
+                process.env.NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE,
+            NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER:
+                process.env.NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER,
+            NEXT_PUBLIC_COMPANY_ADDRESS:
+                process.env.NEXT_PUBLIC_COMPANY_ADDRESS,
+            NEXT_PUBLIC_DPO_NAME: process.env.NEXT_PUBLIC_DPO_NAME,
+            NEXT_PUBLIC_DPO_CONTACT: process.env.NEXT_PUBLIC_DPO_CONTACT,
+            NEXT_PUBLIC_PRIVACY_UPDATED_AT:
+                process.env.NEXT_PUBLIC_PRIVACY_UPDATED_AT,
+            NEXT_PUBLIC_TERMS_UPDATED_AT:
+                process.env.NEXT_PUBLIC_TERMS_UPDATED_AT,
         },
         skipValidation: true,
     });

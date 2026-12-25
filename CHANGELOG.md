@@ -63,6 +63,7 @@ tag é sempre manual.
 - Preparar o fork com um comando ([`fork-setup-command`](docs/features/fork-setup-command/spec.md))
 - Catálogo da Stripe criado a partir do kickoff ([`stripe-catalog-setup`](docs/features/stripe-catalog-setup/spec.md))
 - Relatório de atualização do core para o fork ([`core-update-report`](docs/features/core-update-report/spec.md))
+- Dados da empresa nas páginas legais ([`legal-company-details`](docs/features/legal-company-details/spec.md))
 
 ### Corrigido
 
@@ -151,6 +152,9 @@ tag é sempre manual.
   `pnpm --filter api stripe-setup` (simulação; `--apply` escreve, chave real pede `--allow-live-mode`). O segredo do
   webhook aparece uma vez e vai para `STRIPE_WEBHOOK_SECRET` na `apps/api`. Ver
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12.
+- `legal-company-details`: variáveis novas e opcionais na `apps/web`: `NEXT_PUBLIC_COMPANY_*`, `NEXT_PUBLIC_DPO_*`,
+  `NEXT_PUBLIC_PRIVACY_UPDATED_AT` e `NEXT_PUBLIC_TERMS_UPDATED_AT`. Vazias, as páginas legais ficam como estavam.
+  Preencha no projeto da landing e faça um deploy; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
 
 ## [1.0.0] - 2026-11-30
 

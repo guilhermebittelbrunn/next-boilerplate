@@ -356,6 +356,39 @@ paridade do pacote falha se um idioma ficar para trás. Se o produto não vai at
 assim mantenha as chaves: a lista `locales` em `packages/internationalization/utils.ts` alimenta rotas,
 `sitemap.xml` e `hreflang`.
 
+#### Dados da empresa nas páginas legais
+
+Quem responde pelos dados é definido uma vez, em variáveis do projeto da landing, e aparece na política de
+privacidade e nos termos nos três idiomas. Todas são opcionais. São públicas e gravadas no build: trocar
+qualquer uma pede deploy novo.
+
+| Variável | Conteúdo |
+|----------|----------|
+| `NEXT_PUBLIC_COMPANY_LEGAL_NAME` | Razão social |
+| `NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE` | Rótulo livre do documento (`CNPJ`, `NIF`, `EIN`). Não é traduzido |
+| `NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER` | Número, sem máscara nem validação |
+| `NEXT_PUBLIC_COMPANY_ADDRESS` | Endereço em uma linha |
+| `NEXT_PUBLIC_DPO_NAME` | Nome do encarregado de dados |
+| `NEXT_PUBLIC_DPO_CONTACT` | E-mail ou URL `https` (viram link), ou outro texto, como telefone |
+| `NEXT_PUBLIC_PRIVACY_UPDATED_AT` | Data da última atualização da política, `AAAA-MM-DD` |
+| `NEXT_PUBLIC_TERMS_UPDATED_AT` | Data da última atualização dos termos, `AAAA-MM-DD` |
+
+Preenchimento parcial:
+
+- "Quem somos" aparece quando há razão social, número do documento ou endereço, e mostra só as linhas
+  preenchidas. O nome do produto entra junto se `NEXT_PUBLIC_APP_NAME` estiver definida.
+- Número sem tipo usa o rótulo "Documento" no idioma da página. Tipo sem número é ignorado.
+- O bloco do encarregado aparece só na política e exige o nome. Contato sem nome é ignorado; nome sem
+  contato aponta para o canal de privacidade, que continua no fim da página.
+- Data fora do formato ou de um dia que não existe não aparece.
+
+Quem opera como pessoa física publicaria o CPF e o endereço de casa. Documento e endereço são opcionais:
+avalie antes de preencher.
+
+Preencher essas variáveis não reescreve o texto legal, que continua sendo um modelo, e não põe os dados no
+rodapé da landing. Quem vende ao consumidor ainda precisa do rodapé ou de uma página "sobre" com link nele
+([etapa de entrega, item 5.11](delivery/05-legal-policies.md#511-dados-da-empresa)).
+
 ### 3.4 Idioma padrão
 
 `NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br`, `en` ou `es`; padrão `pt-br`) decide o idioma quando a URL não traz
@@ -839,6 +872,9 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` | api, app | opcional | Demonstração do bloqueio por plano: criar `entity` exige assinatura com essa feature da Stripe. Mesmo valor nas duas | CRUD sem bloqueio |
 | `ENTITY_FREE_LIMIT` | api | opcional | Demonstração de limite por plano: quantas `entity` uma organização mantém sem assinatura | Sem limite |
 | `ENTITY_CREDIT_COST` | api | opcional | Demonstração de créditos: quanto cada `entity` criada debita | Não debita |
+| `NEXT_PUBLIC_COMPANY_LEGAL_NAME`, `NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE`, `NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER`, `NEXT_PUBLIC_COMPANY_ADDRESS` | web | recomendada | "Quem somos" nas páginas legais ([seção 3.3](#dados-da-empresa-nas-páginas-legais)) | Sem o bloco |
+| `NEXT_PUBLIC_DPO_NAME`, `NEXT_PUBLIC_DPO_CONTACT` | web | opcional | Encarregado de dados na política | Só o canal de privacidade |
+| `NEXT_PUBLIC_PRIVACY_UPDATED_AT`, `NEXT_PUBLIC_TERMS_UPDATED_AT` | web | recomendada | Data da última atualização de cada documento | Sem a linha de data |
 
 ### Marca e SEO
 
@@ -1105,6 +1141,8 @@ Com os três apps no ar:
 - [ ] Nome, logo e ícones do produto aparecem no painel, na landing e nos e-mails; nenhum
       `next-boilerplate` à vista.
 - [ ] Política de privacidade e termos reescritos para o produto.
+- [ ] Dados da empresa, encarregado e datas preenchidos e conferidos nas páginas legais
+      ([seção 3.3](#dados-da-empresa-nas-páginas-legais)).
 - [ ] Se cobra: um checkout em modo de teste chega ao painel como assinatura ativa, e o evento aparece
       entregue no Dashboard da Stripe.
 - [ ] O primeiro admin entra em `/admin`.
