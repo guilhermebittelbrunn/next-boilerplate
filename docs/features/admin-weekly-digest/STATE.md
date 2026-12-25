@@ -5,7 +5,7 @@ task: -
 spec: admin-weekly-digest
 branch: feat/admin-weekly-digest
 epic: -
-updated: 2026-12-25 14:27
+updated: 2026-12-25 14:49
 ---
 
 # Pipeline — Resumo semanal do produto por e-mail
@@ -14,7 +14,7 @@ updated: 2026-12-25 14:27
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-25 13:56 | analyze/plan.md | Cron diário `GET /cron/weekly-digest` envia a semana fechada uma vez por destinatário, com marca em coleção própria; template novo nos 3 idiomas; sem destinatários responde 200 e nada sai |
 | develop | done    | 2026-12-25 14:27 | develop/handoff.md | Rota, marca por destinatário, template e textos nos 3 idiomas; turbo lint/typecheck/test e emulador verdes; nenhum e-mail enviado |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2026-12-25 14:49 | review/review.md | Sem bloqueante; nota da receita corrigida nos 3 idiomas, totais do `SECURITY.md` remedidos e envio repetido documentado; 7 itens para o `/test` |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
