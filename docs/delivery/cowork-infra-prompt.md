@@ -72,7 +72,8 @@ Para cada projeto:
 
 - Settings › Environment Variables: conferir que toda variável com `SECRET`, `TOKEN`, `KEY` ou
   `PRIVATE` no nome está marcada como **Sensitive** e existe só no projeto que a usa (`STRIPE_*` e
-  `RESEND_*` só no projeto da API). Conferir que `ARCJET_KEY` existe em Production nos três. **Não abra o
+  `RESEND_*` só no projeto da API). Exceção: as `NEXT_PUBLIC_*`, como `NEXT_PUBLIC_FIREBASE_API_KEY`,
+  vão para o JavaScript público e não precisam da marca. Conferir que `ARCJET_KEY` existe em Production nos três. **Não abra o
   valor** das variáveis; olhe só nome, ambientes e a marca de Sensitive.
 - Settings › Deployment Protection: ligar Vercel Authentication para Preview.
 - Settings › Domains: o domínio de produção está atribuído, com HTTPS ativo, e a variante sem `www` (ou com)

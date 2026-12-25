@@ -18,6 +18,25 @@ export type Config = {
     context: Context;
 };
 
+/**
+ * With a streamed response type the body of a refusal arrives as a stream too, which
+ * would hide `error.code` from every caller.
+ */
+async function restoreJsonErrorBody(error: unknown): Promise<void> {
+    if (!axios.isAxiosError(error)) {
+        return;
+    }
+    const { response } = error;
+    if (!(response && response.data instanceof ReadableStream)) {
+        return;
+    }
+    try {
+        response.data = await new globalThis.Response(response.data).json();
+    } catch {
+        response.data = undefined;
+    }
+}
+
 export default class BaseClient {
     config: Config;
 
@@ -76,6 +95,28 @@ export default class BaseClient {
      */
     request<T>(config: AxiosRequestConfig): Promise<AxiosResponse<T>> {
         return this.restClient.request<T>(config);
+    }
+
+    /**
+     * Same client, headers and errors as `request`, with the body handed over as it
+     * arrives. A response interceptor still sees a refusal body as a stream: the JSON is
+     * only restored for the caller of this method.
+     */
+    async requestStream(
+        config: AxiosRequestConfig
+    ): Promise<AxiosResponse<ReadableStream<Uint8Array>>> {
+        try {
+            return await this.restClient.request<ReadableStream<Uint8Array>>({
+                ...config,
+                adapter: "fetch",
+                responseType: "stream",
+                // The fetch adapter adds a User-Agent, which the API's CORS refuses.
+                headers: { ...config.headers, "User-Agent": false },
+            });
+        } catch (error) {
+            await restoreJsonErrorBody(error);
+            throw error;
+        }
     }
 
     setInterceptorError(callback: (error: FormattedError) => void) {

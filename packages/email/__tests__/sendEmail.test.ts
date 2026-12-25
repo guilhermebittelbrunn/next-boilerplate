@@ -348,3 +348,19 @@ describe("credential validation", () => {
         expect(() => isEmailEnabled()).toThrow();
     });
 });
+
+describe("sendEmail idempotency key", () => {
+    it("hands the key to the provider as the request option, and only when given", async () => {
+        configure(FROM, TOKEN);
+        const sendEmail = await loadSendEmail();
+        const input = { template: contactEmail, to: FROM, data: contactData };
+
+        await sendEmail({ ...input, idempotencyKey: "welcome/profile-1/abc" });
+        await sendEmail(input);
+
+        expect(sendMock.mock.calls[0]?.[1]).toEqual({
+            idempotencyKey: "welcome/profile-1/abc",
+        });
+        expect(sendMock.mock.calls[1]).toHaveLength(1);
+    });
+});

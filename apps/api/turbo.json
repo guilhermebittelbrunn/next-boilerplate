@@ -1,0 +1,13 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/firestore.indexes.json",
+        "$TURBO_ROOT$/docs/ROPA.md",
+        "$TURBO_ROOT$/scripts/firestore-free-plan.mjs"
+      ]
+    }
+  }
+}

@@ -23,6 +23,7 @@ reexecutados à mão numa revisão**, e um "está verde" só vale como resposta 
 | `pnpm test` | as suítes Vitest, **inclusive a paridade pt-br/en/es** do `@repo/internationalization` |
 | `test:emulator` (`apps/api`) | `firestore.rules` e `storage.rules` negando cliente anônimo e autenticado; upload, leitura pela URL devolvida, troca de avatar e expurgo contra o Storage emulado |
 | `pnpm e2e` (job `e2e`, pulado em PR só de documentação) | cadastro, login, CRUD de `entity`, troca de painel e landing no navegador, contra o emulador, e axe sem violação `critical`/`serious` fora da allowlist nas telas percorridas |
+| `pnpm crud:check` (job `generator`, pulado em PR só de documentação) | o código que o `pnpm crud` gera passa em lint, typecheck e test, e repetir o nome não altera arquivo |
 
 A consequência prática é onde a revisão humana precisa se concentrar — e é o resto deste arquivo:
 convenção de camada, autorização, ownership, escolha de `queryKey`, string de UI que existe nos 3 idiomas
@@ -58,6 +59,7 @@ responsabilidade da revisão e do deploy da Vercel.
 
 ## 1. `apps/api`
 
+- [ ] Recurso novo da organização está em `(shared)/lib/organization-records.ts` (exclusão e exportação de conta).
 - [ ] Handler é `export const GET = guard(async (req, ctx) => …)` — **nunca** `export async function GET`.
 - [ ] Protegido por guard: `requireOrganizationApi` (comum, dado da organização; expõe também
       `ctx.organization`), `requireCommonPanelApi` (comum, expõe `ctx.subjectProfile`),
@@ -114,7 +116,8 @@ responsabilidade da revisão e do deploy da Vercel.
       `@repo/design-system/components/form/hookform`); prop de erro é **`error`**, nunca `errorMessage`.
 - [ ] Layout do formulário: `FormContainer` + `Footer` **dentro** do `<form>` + `Container`
       (`contentOnly`, `loadError`) — os três vêm de `apps/app/shared/components/ui/`.
-- [ ] Lista: `Table` do design system com `searchFields`, `onRefresh`, `refreshLoading`, `rowKey`,
+- [ ] Lista: `Table` do design system com `searchFields` (lista inteira em memória) ou `search` (listagem
+      paginada pelo servidor), `onRefresh`, `refreshLoading`, `rowKey`,
       `locale.emptyText`; coluna `enabled` é `Switch` controlado (não texto Sim/Não); miniatura via
       `ResponsiveImage`; ações via `ActionsMenu`.
 - [ ] Estados cobertos: loading (skeleton), submit com `isPending` (bloqueia duplo clique), vazio, erro.

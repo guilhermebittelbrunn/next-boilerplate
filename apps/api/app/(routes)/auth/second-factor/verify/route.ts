@@ -6,6 +6,7 @@ import { recordAccountLifecycleEvent } from "@/(shared)/lib/audit-recorder";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { resolveApiCredential } from "@/(shared)/lib/resolve-api-actor";
 import { isSecondFactorAvailable } from "@/(shared)/lib/second-factor-key";
+import { scheduleSecurityAlert } from "@/(shared)/lib/security-alerts";
 import { userRepository } from "@/(shared)/repositories/user.repository";
 import { userSecondFactorRepository } from "@/(shared)/repositories/user-second-factor.repository";
 import { parseSecondFactorVerify } from "@/(shared)/validation/second-factor.schema";
@@ -80,6 +81,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (outcome.via === "recovery") {
+        // Ahead of the profile read: the code is already spent if that read fails.
+        scheduleSecurityAlert({
+            uid: credential.user.uid,
+            to: credential.user.email,
+            name: credential.user.displayName,
+            event: { kind: "recoveryCodeUsed" },
+            requestId: requestIdFrom(req),
+        });
         const profile = await userRepository.findByReferenceId(
             credential.user.uid
         );

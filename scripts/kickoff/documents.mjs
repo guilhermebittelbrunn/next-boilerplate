@@ -260,7 +260,12 @@ export const createEmptyKickoff = () => ({
     appLayout: { value: "split", confirmed: false, confirmedAt: "" },
 });
 
-const RADIUS_REM = { none: "0rem", sm: "0.375rem", md: "0.625rem", lg: "1rem" };
+export const RADIUS_REM = {
+    none: "0rem",
+    sm: "0.375rem",
+    md: "0.625rem",
+    lg: "1rem",
+};
 
 export const radiusToRem = (radius) => RADIUS_REM[radius] ?? RADIUS_REM.md;
 

@@ -5,8 +5,16 @@ vi.mock("next/navigation", () => ({
     useParams: () => ({ locale: "pt-br" }),
 }));
 
-async function settingsItemUrls() {
+async function resetWithDictionaries() {
     vi.resetModules();
+    const { registerAllDictionaries } = await import(
+        "@repo/internationalization/testing/registerDictionaries"
+    );
+    registerAllDictionaries("app");
+}
+
+async function settingsItemUrls() {
+    await resetWithDictionaries();
     const { useCommonNavRoutes } = await import(
         "@/app/[locale]/(authenticated)/(common)/routes"
     );
@@ -18,7 +26,7 @@ async function settingsItemUrls() {
 }
 
 async function settingsItemTitles() {
-    vi.resetModules();
+    await resetWithDictionaries();
     const { useCommonNavRoutes } = await import(
         "@/app/[locale]/(authenticated)/(common)/routes"
     );
@@ -30,7 +38,7 @@ async function settingsItemTitles() {
 }
 
 async function topLevelUrls() {
-    vi.resetModules();
+    await resetWithDictionaries();
     const { useCommonNavRoutes } = await import(
         "@/app/[locale]/(authenticated)/(common)/routes"
     );
