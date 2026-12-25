@@ -22,7 +22,7 @@ tudo lido de coleções que o webhook alimenta.
 | Rotas | `apps/api/app/(routes)/payments/{plans,checkout,checkout/confirm,portal}` | Catálogo, sessão de checkout, confirmação da volta do checkout e sessão de portal, todas com `requireCommonPanelApi`. |
 | Sincronização | `apps/api/(shared)/lib/billing-sync.ts` | Grava assinatura, recursos, pagamento pendente e compra avulsa no perfil. Usada pelo webhook e pela confirmação da volta. Ver "Confirmação na volta do checkout". |
 | Catálogo público | `apps/api/app/(routes)/payments/catalog`, `(shared)/lib/plan-catalog-cache.ts` | `GET /payments/catalog` sem guard, com o contrato de `GET /payments/plans` e cache de uma hora na memória do processo. Ver "Página de preços da landing". |
-| Resumo do admin | `apps/api/app/(routes)/payments/summary`, `(shared)/lib/billing-summary.ts` | `GET /payments/summary` com `requireAdminApi`: receita do mês por moeda, planos vigentes, contratações recentes as contagens do funil (cadastros, novas assinaturas e compras avulsas no mês corrente e no anterior) e os cancelamentos dos últimos 90 dias por motivo. Nunca chama a Stripe. Ver "Métricas do funil". |
+| Resumo do admin | `apps/api/app/(routes)/payments/summary`, `(shared)/lib/billing-summary.ts` | `GET /payments/summary` com `requireAdminApi`: receita do mês por moeda, planos vigentes, contratações recentes, as contagens do funil (cadastros, novas assinaturas e compras avulsas no mês corrente e no anterior) e os cancelamentos dos últimos 90 dias por motivo. Nunca chama a Stripe. Ver "Métricas do funil". |
 | Lógica | `apps/api/(shared)/lib/billing.ts`, `billing-state.ts`, `plan-label.ts` | Fala com a Stripe; converte assinatura, fatura e preço em snapshot/DTO/registro; decide se um evento pode sobrescrever o estado gravado; mantém o cache de nomes de plano. |
 | Pagamento assíncrono | `apps/api/(shared)/lib/checkout-payment-state.ts` | Estado da sessão paga com Boleto/Pix, regra de ordem e recusa de checkout enquanto está pendente. Ver "Pagamento assíncrono". |
 | Moeda e imposto | `apps/api/(shared)/lib/billing-currency.ts`, `isAutomaticTaxEnabled` em `billing.ts` | Opt-in por env. Ver "Moeda por região" e "Impostos (Stripe Tax)". |
@@ -149,7 +149,7 @@ Quatro coleções alimentam o resumo do admin, todas escritas só pelo webhook e
 Nenhuma delas guarda perfil, nome ou e-mail, e `subscriptionCancellation` também não guarda id da assinatura, do cliente nem o comentário. O assinante de uma contratação é achado na leitura, pelo
 `stripeCustomerId` do perfil; perfil apagado aparece como "Usuário removido". A contagem de planos lê
 `user.subscription` dos perfis não apagados com status em `LIVE_SUBSCRIPTION_STATUSES`. Nenhuma consulta pede
-índice composto. Cada abertura da home lê um documento por assinatura vigente um por fatura paga no mês e um por cancelamento em 90 dias;
+índice composto. Cada abertura da home lê um documento por assinatura vigente, um por fatura paga no mês e um por cancelamento em 90 dias;
 acima de 5 000 assinaturas vigentes, vale trocar por um documento de contagem mantido pelo webhook.
 
 ### Cancelamentos
