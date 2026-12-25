@@ -18,6 +18,7 @@ const LOCAL_ADDRESS =
     /(^|[/@,\s])(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])(?=[:/,\s]|$)/i;
 const TRAILING_SLASHES = /\/+$/;
 const GENERIC_REJECTION = "valor recusado; veja o comentário no .env.example";
+const PREFIX_CHOICE = /^\/\^\(([\w|]+)\)_\/$/;
 
 /** Only the kind of problem: `issue.message` and the value may carry a secret. */
 const describeIssue = (issue) => {
@@ -29,6 +30,12 @@ const describeIssue = (issue) => {
     }
     if (issue.format === "starts_with") {
         return `deve começar com ${issue.prefix}`;
+    }
+    const prefixes =
+        issue.format === "regex" && PREFIX_CHOICE.exec(issue.pattern);
+    if (prefixes) {
+        const choices = prefixes[1].split("|").map((prefix) => `${prefix}_`);
+        return `deve começar com ${choices.join(" ou ")}`;
     }
     if (issue.format === "url") {
         return "use uma URL completa";

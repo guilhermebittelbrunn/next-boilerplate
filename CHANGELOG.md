@@ -61,6 +61,7 @@ tag é sempre manual.
 - Projetos e variáveis da Vercel por comando ([`vercel-fork-provisioning`](docs/features/vercel-fork-provisioning/spec.md))
 - Conferência do produto no ar por comando ([`production-smoke-check`](docs/features/production-smoke-check/spec.md))
 - Preparar o fork com um comando ([`fork-setup-command`](docs/features/fork-setup-command/spec.md))
+- Catálogo da Stripe criado a partir do kickoff ([`stripe-catalog-setup`](docs/features/stripe-catalog-setup/spec.md))
 
 ### Corrigido
 
@@ -145,6 +146,10 @@ tag é sempre manual.
 - `vercel-fork-provisioning`: nada é obrigatório. Quem for usar o `pnpm vercel:provision` segue o item 26 do
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) para prová-lo numa conta real.
 - `fork-setup-command`: os três `.env.example` passam a listar `NEXT_PUBLIC_DEFAULT_LOCALE`, opcional (vazio é pt-br); nada em `docs/PRE-PRODUCTION.md`.
+- `stripe-catalog-setup`: fork que cobra pode criar produtos, preços, webhook e portal com
+  `pnpm --filter api stripe-setup` (simulação; `--apply` escreve, chave real pede `--allow-live-mode`). O segredo do
+  webhook aparece uma vez e vai para `STRIPE_WEBHOOK_SECRET` na `apps/api`. Ver
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12.
 
 ## [1.0.0] - 2026-11-30
 

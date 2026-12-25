@@ -25,8 +25,9 @@ ideia. O kickoff tem duas metades:
 Código do formulário: [`scripts/kickoff/`](../../scripts/kickoff/). O `kickoff.json` é a fonte; os `.md` são
 regenerados a cada salvamento (`pnpm kickoff:render` regenera sem abrir o navegador). O formato do
 `kickoff.json` é o contrato [`scripts/kickoff/kickoff.schema.json`](../../scripts/kickoff/kickoff.schema.json)
-(versão 3): o servidor e o `kickoff:render` recusam arquivo fora dele e dizem o caminho do campo. Arquivos das
-versões 1 e 2 são migrados ao abrir, e o da 2 entra como `split` não confirmado.
+(versão 4): o servidor e o `kickoff:render` recusam arquivo fora dele e dizem o caminho do campo. Arquivos das
+versões 1, 2 e 3 são migrados ao abrir, e os das versões 1 e 2 entram como `split` não confirmado. Ao editar
+`monetization.plans`, preserve a `lookupKey` de cada plano: ela liga o plano ao preço na Stripe.
 
 ## Regras de escrita
 

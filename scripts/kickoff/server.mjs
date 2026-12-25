@@ -7,6 +7,7 @@ import {
     normalizeKickoff,
     PRODUCT_DIR,
     resolveAppLayout,
+    restoreLookupKeys,
     slugify,
 } from "./documents.mjs";
 import { validateAgainstSchema } from "./validate.mjs";
@@ -132,12 +133,13 @@ const loadKickoff = async () => {
     }
 };
 
-const readSavedAppLayout = async () => {
+const readSavedKickoff = async () => {
     try {
-        return normalizeKickoff(JSON.parse(await readFile(kickoffFile, "utf8")))
-            .appLayout;
+        return normalizeKickoff(
+            JSON.parse(await readFile(kickoffFile, "utf8"))
+        );
     } catch {
-        return createEmptyKickoff().appLayout;
+        return createEmptyKickoff();
     }
 };
 
@@ -145,11 +147,19 @@ const LOADED_LAYOUT_HEADER = "x-kickoff-loaded-layout";
 
 const saveKickoff = async (input, loadedLayout) => {
     const normalized = normalizeKickoff(input);
+    const saved = await readSavedKickoff();
     const kickoff = {
         ...normalized,
+        monetization: {
+            ...normalized.monetization,
+            plans: restoreLookupKeys(
+                normalized.monetization.plans,
+                saved.monetization.plans
+            ),
+        },
         appLayout: resolveAppLayout(
             normalized.appLayout.value,
-            await readSavedAppLayout(),
+            saved.appLayout,
             loadedLayout
         ),
     };
