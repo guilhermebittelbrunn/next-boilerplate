@@ -150,6 +150,11 @@ export const VARIABLES = {
         same: true,
         empty: "o lado vazio usa `pt-br`",
     },
+    NEXT_PUBLIC_LAUNCH_LOCALES: {
+        apps: ALL,
+        same: true,
+        empty: "os três idiomas ficam no ar",
+    },
     NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED: {
         apps: ["api", "app"],
         same: true,

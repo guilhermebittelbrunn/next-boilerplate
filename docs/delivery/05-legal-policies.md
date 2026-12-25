@@ -32,8 +32,8 @@ Quase tudo aqui é leitura: as páginas públicas da `web`, os formulários da `
 (`packages/internationalization/translations/`). O que pede navegador (banner, teclado) roda com o
 `agent-browser`, contra a preview que vai virar produção ou contra o ambiente local com emuladores.
 
-Nos comandos abaixo, `$WEB` e `$APP` são as URLs base (sem barra no fim) e `$LOCALE` é um dos três idiomas
-(`pt-br`, `en`, `es`).
+Nos comandos abaixo, `$WEB` e `$APP` são as URLs base (sem barra no fim) e `$LOCALE` é cada idioma
+publicado: os de `NEXT_PUBLIC_LAUNCH_LOCALES` ou, com ela vazia, `pt-br`, `en` e `es`.
 
 ## 5.1 Política de privacidade
 
@@ -60,7 +60,7 @@ publicada. A leitura do texto é manual, e o `git grep` olha o repositório:
 git grep -n "modelo do boilerplate\|boilerplate template\|plantilla del boilerplate" -- packages/internationalization
 ```
 
-Leia a página nos três idiomas e confira se ela cobre:
+Leia a página em cada idioma publicado e confira se ela cobre:
 
 - quem é o controlador (razão social, CNPJ e contato) e o encarregado (item 5.7);
 - cada dado coletado, a finalidade e a base legal de cada tratamento;
@@ -71,7 +71,7 @@ Leia a página nos três idiomas e confira se ela cobre:
 - os direitos do titular e como exercê-los (no produto: Minha conta › Privacidade);
 - data da última atualização.
 
-**Aprovado quando** a página responde 200 nos três idiomas, o aviso de modelo sumiu, os sete pontos acima
+**Aprovado quando** a página responde 200 em cada idioma publicado, o aviso de modelo sumiu, os sete pontos acima
 estão no texto e nada nele contradiz o código (um cookie que não existe, um direito que o produto não
 oferece). Gravidade: 🔴 se o aviso de modelo ainda está publicado ou a página não existe; 🟡 nos demais
 casos.
@@ -96,7 +96,7 @@ de reembolso, 5.5), suspensão e encerramento da conta, limitação de responsab
 termos, lei aplicável e foro, dados da empresa (5.11). Depois abra o cadastro da `app` e o da landing e
 confira se há, perto do botão de criar conta, uma frase com link para os termos e para a política.
 
-**Aprovado quando** a página responde 200 nos três idiomas sem o aviso de modelo, cobre os pontos acima, e
+**Aprovado quando** a página responde 200 em cada idioma publicado sem o aviso de modelo, cobre os pontos acima, e
 as duas telas de cadastro apontam para termos e política. Gravidade: 🔴 se o aviso de modelo segue
 publicado num produto que cobra; 🟡 nos demais casos.
 
@@ -113,7 +113,7 @@ rodapé (`apps/web/app/[locale]/components/cookiePreferencesButton.tsx`). O GA s
 
 **Como medir.** Em aba anônima, com o `agent-browser`, na landing e na `app`:
 
-1. O banner aparece na primeira visita, nos três idiomas, e tem link para a política de privacidade.
+1. O banner aparece na primeira visita, em cada idioma publicado, e tem link para a política de privacidade.
 2. "Recusar" está no mesmo nível visual de "Aceitar" (mesmo tamanho, sem esconder em "mais opções").
 3. Recuse, recarregue: o banner não volta, e nenhum cookie além dos necessários foi gravado
    (`document.cookie` e a aba Application do navegador).
@@ -269,7 +269,7 @@ nem número de uso; o recorte do painel no hero tem dados marcados como ilustrat
 social só entra quando o fork tiver depoimento ou número real, com a origem escrita (regra também em
 [`DESIGN.md`](../DESIGN.md)).
 
-**Como medir.** Leia a landing inteira, nos três idiomas, e para cada afirmação verificável escreva no
+**Como medir.** Leia a landing inteira, em cada idioma publicado, e para cada afirmação verificável escreva no
 relatório de onde ela vem:
 
 - depoimentos e avaliações: pessoa real, com autorização por escrito para uso do nome e da foto;

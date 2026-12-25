@@ -64,6 +64,7 @@ tag é sempre manual.
 - Catálogo da Stripe criado a partir do kickoff ([`stripe-catalog-setup`](docs/features/stripe-catalog-setup/spec.md))
 - Relatório de atualização do core para o fork ([`core-update-report`](docs/features/core-update-report/spec.md))
 - Dados da empresa nas páginas legais ([`legal-company-details`](docs/features/legal-company-details/spec.md))
+- Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
 
 ### Corrigido
 
@@ -155,6 +156,7 @@ tag é sempre manual.
 - `legal-company-details`: variáveis novas e opcionais na `apps/web`: `NEXT_PUBLIC_COMPANY_*`, `NEXT_PUBLIC_DPO_*`,
   `NEXT_PUBLIC_PRIVACY_UPDATED_AT` e `NEXT_PUBLIC_TERMS_UPDATED_AT`. Vazias, as páginas legais ficam como estavam.
   Preencha no projeto da landing e faça um deploy; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `launch-locales`: só se desligar algum idioma, definir `NEXT_PUBLIC_LAUNCH_LOCALES` em `api`, `app` e `web` e publicar os três de novo (item 26 do [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md)).
 
 ## [1.0.0] - 2026-11-30
 

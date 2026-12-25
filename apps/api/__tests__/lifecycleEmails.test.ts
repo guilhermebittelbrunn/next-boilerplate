@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { envMock, isEmailEnabledMock } = vi.hoisted(() => ({
     envMock: {} as Record<string, string | undefined>,
@@ -180,5 +180,25 @@ describe("reengagementEmailsAvailable", () => {
         configure();
         isEmailEnabledMock.mockReturnValue(false);
         expect(reengagementEmailsAvailable()).toBe(false);
+    });
+});
+
+describe("lifecycleEmailLocale with a restricted list", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("sends an unpublished choice to the default, not to the sign-up language", async () => {
+        const { lifecycleEmailLocale } = await import(
+            "@/(shared)/lib/lifecycle-emails"
+        );
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br,es");
+
+        expect(
+            lifecycleEmailLocale({
+                preferences: { locale: "en" },
+                lifecycleEmails: { locale: "es" },
+            } as never)
+        ).toBe("pt-br");
     });
 });

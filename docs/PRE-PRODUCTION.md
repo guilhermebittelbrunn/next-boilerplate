@@ -1283,6 +1283,16 @@ dia. Detalhes em [`FORKING.md`](FORKING.md), "Tarefas em segundo plano".
 
 ⛔ O envio real pela fila e o disparo pela Vercel não rodaram em nenhum ambiente.
 
+
+### 30. Idiomas publicados — só se o fork desliga algum idioma
+
+Sem `NEXT_PUBLIC_LAUNCH_LOCALES`, `pt-br`, `en` e `es` ficam no ar e nada aqui se aplica.
+
+- [ ] `NEXT_PUBLIC_LAUNCH_LOCALES` com o mesmo valor nos projetos de `api`, `app` e `web`.
+- [ ] `NEXT_PUBLIC_DEFAULT_LOCALE` nos três, inclusive na `api`, quando a lista não tiver `pt-br`.
+- [ ] Deploy novo dos três. As duas variáveis entram no build.
+- [ ] Reenviar o `sitemap.xml` no Search Console se um idioma já indexado foi desligado.
+
 ---
 
 ## ⚠️ Fortemente recomendados

@@ -25,6 +25,8 @@ export const keys = () =>
             NEXT_PUBLIC_DOCS_URL: z.url().optional(),
             /** Default locale (e.g. pt-br). Used when URL has no locale; all dictionary consumers respect this. */
             NEXT_PUBLIC_DEFAULT_LOCALE: z.string().optional(),
+            /** Comma-separated languages the product offers. Empty offers all of them. */
+            NEXT_PUBLIC_LAUNCH_LOCALES: z.string().optional(),
             /**
              * How the two front-ends share the address bar. `split`: landing and panel on
              * their own domains. `single`: the landing domain also serves the panel,
@@ -80,6 +82,7 @@ export const keys = () =>
             NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
             NEXT_PUBLIC_DOCS_URL: process.env.NEXT_PUBLIC_DOCS_URL,
             NEXT_PUBLIC_DEFAULT_LOCALE: process.env.NEXT_PUBLIC_DEFAULT_LOCALE,
+            NEXT_PUBLIC_LAUNCH_LOCALES: process.env.NEXT_PUBLIC_LAUNCH_LOCALES,
             NEXT_PUBLIC_APP_LAYOUT:
                 process.env.NEXT_PUBLIC_APP_LAYOUT || undefined,
             NEXT_PUBLIC_PRODUCT_MODE: process.env.NEXT_PUBLIC_PRODUCT_MODE,

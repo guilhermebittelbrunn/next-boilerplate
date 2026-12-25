@@ -1,6 +1,10 @@
 "use client";
 
 import { postAuthRedirectTarget } from "@repo/auth/redirect";
+import {
+    isSupportedLocale,
+    resolveLocale,
+} from "@repo/internationalization/utils";
 import { UserType } from "@repo/sdk/src/types";
 import { setCookie } from "@repo/shared/utils";
 import { apiClient } from "@/shared/lib/client";
@@ -11,7 +15,6 @@ import {
 } from "@/shared/lib/themePreference";
 
 const themeValues = ["light", "dark", "system"];
-const localeValues = ["pt-br", "en", "es"];
 
 type StoredPreferences = { theme?: unknown; locale?: unknown };
 
@@ -40,9 +43,7 @@ function readPreferredLocale(raw: unknown): string | null {
     }
     const { locale } = raw as StoredPreferences;
 
-    return typeof locale === "string" && localeValues.includes(locale)
-        ? locale
-        : null;
+    return isSupportedLocale(locale) ? resolveLocale(locale) : null;
 }
 
 /**

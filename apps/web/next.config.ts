@@ -1,10 +1,13 @@
 import createMDX from "@next/mdx";
+import { assertLaunchLocales } from "@repo/internationalization/utils";
 import { config, withAnalyzer } from "@repo/next-config";
 import {
     buildAppZoneRewrites,
     isSingleLayout,
 } from "@repo/next-config/app-layout";
 import type { NextConfig } from "next";
+
+assertLaunchLocales();
 
 let nextConfig: NextConfig = config;
 

@@ -1,4 +1,7 @@
-import { resolveLocale } from "@repo/internationalization/utils";
+import {
+    isSupportedLocale,
+    resolveLocale,
+} from "@repo/internationalization/utils";
 import type { WaitlistEntryDTO, WaitlistSource } from "@repo/sdk/src/types";
 import type { AllOptional } from "@repo/shared/utils";
 import { normalizeFirestoreInstant } from "@repo/shared/utils";
@@ -16,9 +19,10 @@ class WaitlistEntryMapper extends Mapper<
     toDTO(row: FirestoreDocumentRow): WaitlistEntryDTO {
         return {
             email: String(row.email ?? ""),
-            locale: resolveLocale(
-                typeof row.locale === "string" ? row.locale : null
-            ),
+            // A record keeps the language of the sign-up, published today or not.
+            locale: isSupportedLocale(row.locale)
+                ? row.locale
+                : resolveLocale(null),
             source: isWaitlistSource(row.source) ? row.source : "home",
             consentVersion: String(row.consentVersion ?? ""),
             createdAt: normalizeFirestoreInstant(row.createdAt),

@@ -7,6 +7,11 @@ import { HookFormSwitch } from "@repo/design-system/components/form/hookform/hoo
 import { Form } from "@repo/design-system/components/ui/form";
 import type { RadioOption } from "@repo/design-system/components/ui/radio-group-input";
 import { getDictionary } from "@repo/internationalization/client";
+import {
+    hasLanguageChoice,
+    isPublishedLocale,
+    resolveLocale,
+} from "@repo/internationalization/utils";
 import type { AccountDTO } from "@repo/sdk/src/types";
 import { setCookie } from "@repo/shared/utils";
 import { useRouter } from "next/navigation";
@@ -55,13 +60,15 @@ export function AccountPreferencesForm({
         dictionary.apps.app.pages.common.account.preferences;
     const { updatePreferencesMutation } = useAccountMutations();
 
+    const canChooseLanguage = hasLanguageChoice();
+
     const schema = useMemo(() => buildAccountPreferencesSchema(), []);
 
     const form = useForm<AccountPreferencesFormValues>({
         resolver: zodResolver(schema),
         defaultValues: {
             theme: "system",
-            locale: "pt-br",
+            locale: resolveLocale(null),
             reengagementEmails: true,
         },
     });
@@ -71,7 +78,7 @@ export function AccountPreferencesForm({
         if (account) {
             form.reset({
                 theme: account.preferences.theme,
-                locale: account.preferences.locale,
+                locale: resolveLocale(account.preferences.locale),
                 reengagementEmails:
                     account.preferences.reengagementEmails !== false,
             });
@@ -88,8 +95,14 @@ export function AccountPreferencesForm({
     );
 
     const onSubmit = (values: AccountPreferencesFormValues) => {
+        // Without a language field, the stored choice is left as it is.
+        const { theme, reengagementEmails } = values;
         updatePreferencesMutation.mutate(
-            { preferences: values },
+            {
+                preferences: canChooseLanguage
+                    ? values
+                    : { theme, reengagementEmails },
+            },
             {
                 onSuccess: () => {
                     // Both cookies are read on the server for the first paint, so they
@@ -132,15 +145,19 @@ export function AccountPreferencesForm({
                                 options={themeOptions}
                             />
                         </div>
-                        <div className="col-span-1 md:col-span-2">
-                            <HookFormSelect
-                                label={accountPreferences.language}
-                                name="locale"
-                                options={languageOptions}
-                                placeholder={accountPreferences.language}
-                                searchable={false}
-                            />
-                        </div>
+                        {canChooseLanguage ? (
+                            <div className="col-span-1 md:col-span-2">
+                                <HookFormSelect
+                                    label={accountPreferences.language}
+                                    name="locale"
+                                    options={languageOptions.filter(
+                                        ({ value }) => isPublishedLocale(value)
+                                    )}
+                                    placeholder={accountPreferences.language}
+                                    searchable={false}
+                                />
+                            </div>
+                        ) : null}
                         {account?.reengagementEmailsAvailable ? (
                             <div className="col-span-1 flex flex-col gap-1 md:col-span-2">
                                 <HookFormSwitch

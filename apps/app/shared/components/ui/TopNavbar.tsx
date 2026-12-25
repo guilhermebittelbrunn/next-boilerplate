@@ -29,6 +29,7 @@ import {
 } from "@repo/design-system/components/ui/tooltip";
 import { cn } from "@repo/design-system/lib/utils";
 import { getDictionary } from "@repo/internationalization/client";
+import { hasLanguageChoice } from "@repo/internationalization/utils";
 import { getBrand } from "@repo/next-config/brand";
 import { ChevronDownIcon, GlobeIcon, MenuIcon } from "lucide-react";
 import Link from "next/link";
@@ -281,9 +282,14 @@ export default function TopNavbar({
             <div className="ml-auto flex min-w-0 items-center justify-end gap-2 sm:gap-3">
                 <PanelNavbarControls compact />
                 {notifications}
-                <div className="hidden sm:flex">
-                    <LanguageSwitcher icon triggerProps={ICON_BUTTON_PROPS} />
-                </div>
+                {hasLanguageChoice() ? (
+                    <div className="hidden sm:flex">
+                        <LanguageSwitcher
+                            icon
+                            triggerProps={ICON_BUTTON_PROPS}
+                        />
+                    </div>
+                ) : null}
                 {siteLink ? (
                     <Tooltip>
                         <TooltipTrigger asChild>
@@ -394,13 +400,15 @@ export default function TopNavbar({
                                 </span>
                             </a>
                         ) : null}
-                        <div className="border-border border-t pt-4 sm:hidden">
-                            <LanguageSwitcher
-                                triggerProps={{
-                                    className: "[&_[lang]]:inline",
-                                }}
-                            />
-                        </div>
+                        {hasLanguageChoice() ? (
+                            <div className="border-border border-t pt-4 sm:hidden">
+                                <LanguageSwitcher
+                                    triggerProps={{
+                                        className: "[&_[lang]]:inline",
+                                    }}
+                                />
+                            </div>
+                        ) : null}
                     </SheetContent>
                 </Sheet>
             </div>

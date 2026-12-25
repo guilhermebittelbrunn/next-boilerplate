@@ -33,7 +33,8 @@ pnpm --filter e2e e2e --project=mobile
 
 Ele cobre os fluxos principais em `pt-br` e no tema claro. O resto fica com o `agent-browser` (skill do
 repo): percorra as rotas públicas da `web` e as telas principais do `app` com viewport de **390 × 844**
-(iPhone 12 a 15) e depois de **360 × 800** (Android comum), em tema claro e escuro, nos três idiomas:
+(iPhone 12 a 15) e depois de **360 × 800** (Android comum), em tema claro e escuro, em cada idioma
+publicado:
 
 ```bash
 agent-browser set viewport 390 844
@@ -69,7 +70,7 @@ pnpm e2e
 ```
 
 Depois, monte o inventário de formulários do produto (os do core e os que o fork criou) e passe cada um
-por cinco casos, nos três idiomas:
+por cinco casos, em cada idioma publicado:
 
 | Caso | O que fazer | Esperado |
 |------|-------------|----------|
@@ -93,7 +94,7 @@ no mesmo contrato das outras rotas.
 landing, à API e ao painel. Sem sessão, o painel responde 307 para o login antes de resolver a rota; a página 404
 dele só aparece para quem está logado.
 
-Abra as duas páginas no navegador nos três idiomas e no celular, a do painel já logado.
+Abra as duas páginas no navegador em cada idioma publicado e no celular, a do painel já logado.
 
 **Aprovado quando** a landing responde 404 e o painel, logado, também (não 200 nem 500), a página está
 traduzida, tem a marca e um link para a home, e a API responde `404` em JSON com `error.code`. Gravidade: 🟡.
@@ -199,7 +200,7 @@ existe. Páginas criadas pelo fork entram na mesma conferência. O sitemap não 
 do build declararia todas as páginas alteradas a cada implantação.
 
 **Aprovado quando** toda URL usa o domínio de produção, responde 200 sem redirecionar, cada página pública
-aparece nos três idiomas com `hreflang` (artigo do blog só nos idiomas em que foi escrito), nenhuma URL é do painel, de autenticação ou da API, e o sitemap foi
+aparece em cada idioma publicado com `hreflang` (artigo do blog só nos idiomas em que foi escrito), nenhuma URL é do painel, de autenticação ou da API, e o sitemap foi
 enviado no Google Search Console. Gravidade: 🔴 se aparecer `localhost` ou domínio de preview; 🟡 nos demais
 casos.
 
@@ -323,8 +324,8 @@ idioma e o preço dos planos sai na moeda cadastrada na Stripe, formatado no idi
 
 **Como medir.**
 
-1. Liste os idiomas que o produto atende. Idioma que o fork não atende continua no dicionário (a lista
-   `locales` alimenta rotas, `sitemap.xml` e `hreflang`), mas não precisa desta passada.
+1. Liste os idiomas que o produto atende. Idioma que o fork não atende continua no dicionário e é desligado
+   por `NEXT_PUBLIC_LAUNCH_LOCALES`; ele não precisa desta passada.
 2. `pnpm --filter @repo/internationalization test` passa, e nenhuma tela nova tem texto fora do dicionário:
 
    ```bash
