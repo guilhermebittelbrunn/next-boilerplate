@@ -6,7 +6,7 @@ export const userInvitationTranslations = {
         },
         title: "Crie sua senha",
         description: "Você foi convidado. Escolha uma senha para entrar.",
-        loading: "Verificando o convite...",
+        loading: "Verificando o convite…",
         expiresAt: "Convite válido até {date}",
         form: {
             password: "Senha",
@@ -49,7 +49,7 @@ export const userInvitationTranslations = {
         },
         title: "Create your password",
         description: "You have been invited. Choose a password to sign in.",
-        loading: "Checking the invitation...",
+        loading: "Checking the invitation…",
         expiresAt: "Invitation valid until {date}",
         form: {
             password: "Password",
@@ -92,7 +92,7 @@ export const userInvitationTranslations = {
         },
         title: "Crea tu contraseña",
         description: "Te invitaron. Elige una contraseña para entrar.",
-        loading: "Comprobando la invitación...",
+        loading: "Comprobando la invitación…",
         expiresAt: "Invitación válida hasta {date}",
         form: {
             password: "Contraseña",
