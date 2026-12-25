@@ -1,0 +1,24 @@
+---
+slug: admin-user-invitation
+title: Admin convida o usuário em vez de criar a senha dele
+task: -
+spec: admin-user-invitation
+branch: feat/admin-user-invitation
+epic: -
+updated: 2026-12-25 17:03
+---
+
+# Pipeline: admin convida o usuário em vez de criar a senha dele
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-25 17:03 | analyze/plan.md | Convite em coleção própria `userInvitation`, conta criada só no aceite; token e envio extraídos do convite de organização; `GET /users/invitations` diz se há e-mail; página pública `/invite/account` com um código único de recusa; medição desligada em URL com token |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- Rodada dentro de um ciclo do board: as 23 decisões da §11 do plano já vêm aplicadas, e 16 delas são de produto ou visíveis.
+- Pendências de infraestrutura na §10.8 do plano: publicar o TTL de `userInvitation`; e-mail e `NEXT_PUBLIC_APP_URL` na `api`; `ARCJET_KEY`.
