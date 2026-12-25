@@ -5,7 +5,7 @@ task: -
 spec: admin-weekly-digest
 branch: feat/admin-weekly-digest
 epic: -
-updated: 2026-12-25 16:45
+updated: 2026-12-25 17:10
 ---
 
 # Pipeline — Resumo semanal do produto por e-mail
@@ -16,7 +16,7 @@ updated: 2026-12-25 16:45
 | develop | done    | 2026-12-25 16:09 | develop/handoff.md | Rota, marca por destinatário, template e textos nos 3 idiomas; retrabalho dos valores em tela estreita com testes, typecheck e `pnpm check` verdes; layout a medir no `/test` |
 | review  | done    | 2026-12-25 16:18 | review/review.md | Segunda rodada: retrabalho da tabela aprovado na leitura; corrigidos o teste do `vercel:provision`, que quebraria o CI, e o idioma padrão repetido no `.env.example`; layout a medir no `/test` |
 | test    | done    | 2026-12-25 16:45 | test/report.md  | Segunda rodada: 22 critérios ✅, 0 ❌, 3 🔒; tabela sem estouro em 320, 375 e 1280 px; aberto P2: número parte no meio em `en` em tela estreita |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-25 17:10 | observacao.md   | Resumo semanal por e-mail com a semana fechada ao lado da anterior; aviso: definir WEEKLY_DIGEST_RECIPIENTS na Vercel da API e conferir o primeiro envio |
 
 ## Notas
 
