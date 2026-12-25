@@ -41,6 +41,7 @@ function record({ organizationId, userId }: Scope, name: string) {
         description: "import",
         type: EntityType.CUSTOMER,
         photo: null,
+        attachments: [],
         genre: null,
         birthdate: null,
         enabled: true,

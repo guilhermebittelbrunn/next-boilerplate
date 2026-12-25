@@ -162,6 +162,7 @@ describe("POST /entities/import", () => {
                         organizationId: "org-1",
                         userId: "profile-1",
                         photo: null,
+                        attachments: [],
                     },
                 },
             ],

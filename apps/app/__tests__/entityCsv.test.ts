@@ -113,6 +113,7 @@ const ENTITY: EntityDTO = {
     description: "'=not a formula",
     type: EntityType.FRANCHISE,
     photo: null,
+    attachments: [],
     genre: "other",
     birthdate: "1990-07-03",
     enabled: false,

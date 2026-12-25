@@ -210,6 +210,7 @@ export function parseEntityCsvRow(
         description: cell("description"),
         type: converted.type ?? EntityType.CUSTOMER,
         photo: "",
+        attachments: [],
         genre: converted.genre ?? entityGenreUnset,
         birthdate: converted.birthdate ?? "",
         enabled: converted.enabled ?? true,
