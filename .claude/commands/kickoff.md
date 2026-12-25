@@ -206,7 +206,12 @@ Monte, a partir do `PRODUCT.md`, a lista do que configurar seguindo o
 `NEXT_PUBLIC_DEFAULT_LOCALE` (vem de `product.defaultLocale`) e as variáveis de cada recurso ligado. Do bloco
 "Como o produto roda" do `PRODUCT.md`, traga `NEXT_PUBLIC_APP_LAYOUT` com o valor escolhido, o significado de
 `NEXT_PUBLIC_APP_URL` naquele modo (no `split`, o endereço do painel; no `single`, o domínio único, na `api` e na
-`app`) e os projetos de deploy. No `single`, aponte o item 25 do `docs/PRE-PRODUCTION.md`. Mostre como lista; **não grave `.env`** (pode conter segredo e é por ambiente). Idiomas
+`app`) e os projetos de deploy. No `single`, aponte o item 25 do `docs/PRE-PRODUCTION.md`. Sugira primeiro o `pnpm fork:setup` (opções em [`FORKING.md`](../../docs/FORKING.md) §1, "Preparar o fork"):
+ele grava nos `.env` de desenvolvimento nome, logo, cobrança, arranjo, idioma e os recursos que se ligam por
+variável, e lista o que pede credencial ou console. Com o comando sugerido, a lista fica com o que ele não
+cobre: credenciais, variáveis de produção e projetos de deploy. Não rode o comando por conta própria.
+
+Mostre como lista; **não grave `.env`** (pode conter segredo e é por ambiente). Idiomas
 fora de `market.launchLocales` podem sair do seletor da landing, mas é decisão do fork: só liste.
 
 ## Passo 4 — Specs do MVP
@@ -255,7 +260,8 @@ revisar uma a uma.
 
 Mostre: specs criadas e a ordem, o que segue pendente de design, o modo de uso validado, a lista de configuração
 do Passo 3 e o
-próximo comando:
+próximo comando. Se o `name` do `package.json` da raiz ainda for `next-forge` e o `origin` não for o do core,
+lembre do `pnpm fork:setup`:
 
 ```
 /analyze <primeira-spec>     # ou /cycle para rodar a fila sem acompanhar

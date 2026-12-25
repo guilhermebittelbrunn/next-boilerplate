@@ -60,6 +60,7 @@ tag é sempre manual.
 - Aplicar a marca do kickoff no produto ([`brand-apply-command`](docs/features/brand-apply-command/spec.md))
 - Projetos e variáveis da Vercel por comando ([`vercel-fork-provisioning`](docs/features/vercel-fork-provisioning/spec.md))
 - Conferência do produto no ar por comando ([`production-smoke-check`](docs/features/production-smoke-check/spec.md))
+- Preparar o fork com um comando ([`fork-setup-command`](docs/features/fork-setup-command/spec.md))
 
 ### Corrigido
 
@@ -143,6 +144,7 @@ tag é sempre manual.
 - Enviar ao navegador só o idioma e o app em uso ([`client-dictionary-splitting`](docs/features/client-dictionary-splitting/spec.md))
 - `vercel-fork-provisioning`: nada é obrigatório. Quem for usar o `pnpm vercel:provision` segue o item 26 do
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) para prová-lo numa conta real.
+- `fork-setup-command`: os três `.env.example` passam a listar `NEXT_PUBLIC_DEFAULT_LOCALE`, opcional (vazio é pt-br); nada em `docs/PRE-PRODUCTION.md`.
 
 ## [1.0.0] - 2026-11-30
 

@@ -102,7 +102,7 @@ Todas opcionais. Vazias ou ausentes, valem os padrões neutros, e valor malforma
 | `NEXT_PUBLIC_TWITTER_HANDLE` | `app`, `web` | `twitter:creator`. |
 
 ### i18n · `@repo/internationalization`
-`NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br` | `en` | `es`, default `pt-br`) — locale usado quando a URL não traz prefixo de idioma.
+`NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br` | `en` | `es`, default `pt-br`) — locale usado quando a URL não traz prefixo de idioma. Mesmo valor em `api`, `app` e `web`.
 
 ### Stripe — pagamentos · pacote `@repo/payments` (`packages/payments/keys.ts`)
 | Var | Obrigatória | Onde obter |
@@ -221,9 +221,11 @@ pnpm dev         # terminal 2: todos os apps (3000/3001/3002/3003)
 
 Detalhes, credenciais do seed e como sair do emulador: [Emulador do Firebase](#emulador-do-firebase-caminho-local-padrão).
 
-Isso sobe o arranjo `split` (landing em `3001`, painel em `3000`). Para subir o `single`, com a landing e o painel
-em `localhost:3001`, crie um `.env.local` em cada app com as variáveis da seção "Um domínio só" de
-[`FORKING.md`](FORKING.md) (`NEXT_PUBLIC_APP_LAYOUT=single` nos três, `APP_ZONE_URL=http://localhost:3000` na web,
+Isso sobe o arranjo `split` (landing em `3001`, painel em `3000`). Num fork, o `pnpm fork:setup`
+([`FORKING.md`](FORKING.md), "Preparar o fork") cria os três `.env` a partir do kickoff, já no arranjo escolhido.
+Para subir o `single` à mão, com a landing e o painel em `localhost:3001`, ajuste o `.env` de cada app com as
+variáveis da seção "Um domínio só" do [`FORKING.md`](FORKING.md) (`NEXT_PUBLIC_APP_LAYOUT=single` nos três,
+`APP_ZONE_URL=http://localhost:3000` e `NEXT_PUBLIC_API_URL=http://localhost:3002` na web,
 `NEXT_PUBLIC_WEB_URL` e `NEXT_PUBLIC_APP_URL` em `http://localhost:3001` no app e `NEXT_PUBLIC_APP_URL` igual na
 api) e rode `pnpm dev`. O hot reload do painel pode não passar pelo `3001`; recarregue a página se ela não
 atualizar sozinha.
@@ -267,6 +269,8 @@ check obrigatório, então exigir `e2e` não trava PR de documentação.
 
 Consequências que valem entender antes de mexer:
 
+- **A mesma linha roda os testes de `scripts/`** (`//#test:scripts`, com `node --test`), como dependência do
+  `test:emulator`. Para rodar só eles: `pnpm test:scripts`.
 - **O comando é o mesmo dos dois lados.** `pnpm turbo run lint typecheck test test:emulator` roda igual no
   seu terminal e no runner. Nada de lint só do diff no CI: isso reintroduz o "passa aqui, quebra lá".
 - **`test:emulator` é o único gate que precisa de Java.** Por isso o `verify` instala o Temurin 21. Ele não
@@ -623,4 +627,4 @@ nessa conta e promove o perfil a admin. Rodar de novo é a forma de voltar a ent
 
 ## Pendências de higiene (recomendadas)
 
-- Os `.env.example` já não trazem chaves do projeto de origem (Clerk, `DATABASE_URL`, BetterStack, Svix, Knock, Liveblocks, BaseHub). O que sobrou dele está na raiz (`package.json`, `tsup.config.ts`) e a limpeza está descrita em [`FORKING.md`](FORKING.md), seção "Resíduos do projeto de origem".
+- Os `.env.example` já não trazem chaves do projeto de origem (Clerk, `DATABASE_URL`, BetterStack, Svix, Knock, Liveblocks, BaseHub). O que sobrou dele está descrito em [`FORKING.md`](FORKING.md), seção "Resíduos do projeto de origem".
