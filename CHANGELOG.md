@@ -62,6 +62,7 @@ tag é sempre manual.
 - Conferência do produto no ar por comando ([`production-smoke-check`](docs/features/production-smoke-check/spec.md))
 - Preparar o fork com um comando ([`fork-setup-command`](docs/features/fork-setup-command/spec.md))
 - Catálogo da Stripe criado a partir do kickoff ([`stripe-catalog-setup`](docs/features/stripe-catalog-setup/spec.md))
+- Relatório de atualização do core para o fork ([`core-update-report`](docs/features/core-update-report/spec.md))
 
 ### Corrigido
 

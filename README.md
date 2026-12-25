@@ -210,6 +210,7 @@ packages/
 ├── next-config/           config Next, variáveis comuns e marca (getBrand)
 └── analytics/ · security/ · seo/ · typescript-config/
 scripts/
+├── core-status.mjs        `pnpm core:status`: no fork, o que chegou no core e o que vai conflitar
 ├── env-doctor/            `pnpm run env:doctor`, o diagnóstico das variáveis de ambiente
 ├── fork-setup/            `pnpm fork:setup`, que aplica o kickoff ao repositório
 ├── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
@@ -383,6 +384,7 @@ pnpm fix                    # corrige o que der
 pnpm --filter <app> typecheck
 pnpm test                   # Vitest em todos os workspaces + suíte contra emulador (JDK 21)
 pnpm turbo run lint typecheck test test:emulator
+pnpm core:status            # no fork: o que chegou no core e o que vai conflitar
 pnpm e2e                    # Playwright + axe
 pnpm coverage               # cobertura em coverage/
 pnpm --silent run production:smoke --help   # confere o produto publicado

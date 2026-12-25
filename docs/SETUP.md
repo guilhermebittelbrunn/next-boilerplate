@@ -270,7 +270,8 @@ check obrigatório, então exigir `e2e` não trava PR de documentação.
 Consequências que valem entender antes de mexer:
 
 - **A mesma linha roda os testes de `scripts/`** (`//#test:scripts`, com `node --test`), como dependência do
-  `test:emulator`. Para rodar só eles: `pnpm test:scripts`.
+  `test:emulator`. Para rodar só eles: `pnpm test:scripts`. Entre eles estão os do relatório de atualização do
+  fork (`pnpm core:status`, [`docs/FORKING.md`](FORKING.md#atualizar-a-partir-do-core)).
 - **O comando é o mesmo dos dois lados.** `pnpm turbo run lint typecheck test test:emulator` roda igual no
   seu terminal e no runner. Nada de lint só do diff no CI: isso reintroduz o "passa aqui, quebra lá".
 - **`test:emulator` é o único gate que precisa de Java.** Por isso o `verify` instala o Temurin 21. Ele não
