@@ -51,7 +51,15 @@ export const useUserCrud = () => {
             });
             successAlert(messages.created);
         },
-        onError: (error) => errorAlert(formatClientError(error)),
+        onError: async (error) => {
+            errorAlert(formatClientError(error));
+            // The configuration changed under the open screen: read it again.
+            if (apiErrorCodeOf(error) === "USER_INVITATION_REQUIRED") {
+                await queryClient.invalidateQueries({
+                    queryKey: queryKeys.users.invitations(),
+                });
+            }
+        },
     });
 
     const updateUserMutation = useMutation({

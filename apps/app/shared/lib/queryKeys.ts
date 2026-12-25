@@ -95,6 +95,11 @@ export const queryKeys = {
         preview: (token: string) =>
             [...queryKeys.invitation.all, "preview", token] as const,
     },
+    userInvitation: {
+        all: ["userInvitation"] as const,
+        preview: (token: string) =>
+            [...queryKeys.userInvitation.all, "preview", token] as const,
+    },
     organization: {
         all: ["organization"] as const,
         detail: () => [...queryKeys.organization.all, "detail"] as const,
@@ -109,6 +114,7 @@ export const queryKeys = {
         list: (type?: string) =>
             [...queryKeys.users.all, "list", type ?? "all"] as const,
         summary: () => [...queryKeys.users.all, "summary"] as const,
+        invitations: () => [...queryKeys.users.all, "invitations"] as const,
         activitySummary: () =>
             [...queryKeys.users.all, "activitySummary"] as const,
         detail: (id: string) => [...queryKeys.users.all, "detail", id] as const,

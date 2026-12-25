@@ -32,6 +32,20 @@ export type CreateUserFormValues = z.infer<
     ReturnType<typeof buildCreateUserFormSchema>
 >;
 
+export function buildInviteUserFormSchema(dictionary: Dictionary) {
+    const v = dictionary.apps.app.pages.admin.users.form.validation;
+
+    return z.object({
+        email: z.string().trim().email(v.emailInvalid),
+        displayName: z.string().trim().max(MAX_DISPLAY_NAME_LENGTH).optional(),
+        type: z.nativeEnum(UserType),
+    });
+}
+
+export type InviteUserFormValues = z.infer<
+    ReturnType<typeof buildInviteUserFormSchema>
+>;
+
 export function buildUpdateUserFormSchema(_dictionary: Dictionary) {
     return z.object({
         // Read-only in the form (shown for context); never sent to the API.
