@@ -54,6 +54,7 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plano alterado",
                 "subscription.cancellation.schedule": "Cancelamento agendado",
                 "subscription.end": "Assinatura encerrada",
+                "featureFlag.update": "Chave de recurso alterada",
             },
         },
         filters: {
@@ -124,6 +125,7 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plan changed",
                 "subscription.cancellation.schedule": "Cancellation scheduled",
                 "subscription.end": "Subscription ended",
+                "featureFlag.update": "Feature flag changed",
             },
         },
         filters: {
@@ -199,6 +201,7 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plan cambiado",
                 "subscription.cancellation.schedule": "Cancelación programada",
                 "subscription.end": "Suscripción finalizada",
+                "featureFlag.update": "Control de función modificado",
             },
         },
         filters: {

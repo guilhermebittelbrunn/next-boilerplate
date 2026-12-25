@@ -98,6 +98,18 @@ nunca vê essa organização: ela tem um dono só, a própria pessoa, e nenhuma 
 Recurso novo de negócio nasce escopado por organização, como `entity`. Recurso que descreve a pessoa, como
 `notification`, continua escopado pelo perfil.
 
+## Chaves de recurso
+
+O admin liga e desliga um recurso em `/admin/feature-flags`, sem deploy, em três modos: desligada, ligada para todos ou ligada para contas (organizações) escolhidas. Chave não substitui plano: o gate de plano continua valendo antes dela.
+
+- **Declarar:** uma linha em `packages/sdk/src/types/feature-flag/registry.ts`, com o padrão e a data de revisão, mais o nome e a descrição em `translations/apps/app/pages/admin/featureFlags.ts` nos três idiomas. Esses textos vão no dicionário para o navegador, então não podem carregar nome de cliente nem segredo. As chaves `decisions` e `example` são reservadas por serem rotas.
+- **Proteger a rota:** `requireOrganizationApi(whenFeatureEnabled("minhaChave", handler))`. Recurso desligado responde `403 FEATURE_DISABLED`.
+- **Esconder a entrada:** `useFeatureFlag("minhaChave")` no app. `GET /feature-flags/decisions` devolve só um booleano por chave para a conta de quem pergunta.
+- **Prazo:** a API guarda o valor por 15 s por processo e o app pergunta de novo a cada 40 s com a aba visível, então uma mudança chega em até um minuto.
+- **Falha de leitura:** vale o padrão do código, na API e no app. Um recurso já lançado deve passar a ter padrão ligado, ou perder a chave.
+- **Onde fica:** coleção `featureFlag`, um documento por chave. Cada mudança entra na trilha de auditoria (`featureFlag.update`), só com os nomes dos campos.
+- **Remover:** apague a linha do registro, os textos e os usos. O documento antigo é ignorado, mas volta a valer se uma chave com o mesmo nome for declarada de novo.
+
 ## Internacionalização
 
 - Pacote próprio `@repo/internationalization`, **sem serviço de terceiros**. Idiomas: `pt-br`, `en`, `es`.

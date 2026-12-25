@@ -235,9 +235,11 @@ voltam a esta página até você mexer.
 | `ai-provider-toolkit` | 2026-12-23 (aguardando merge) | [spec](../docs/features/ai-provider-toolkit/spec.md) |
 | `background-job-queue` | 2026-12-23 (aguardando merge) | [spec](../docs/features/background-job-queue/spec.md) |
 | `list-csv-import-export` | 2026-12-23 (aguardando merge) | [spec](../docs/features/list-csv-import-export/spec.md) |
+| `security-alert-emails` | 2026-12-23 (aguardando merge) | [spec](../docs/features/security-alert-emails/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
+| `runtime-feature-flags` | 2026-12-23 (aguardando merge) | [spec](../docs/features/runtime-feature-flags/spec.md) |
 
 </details>
 

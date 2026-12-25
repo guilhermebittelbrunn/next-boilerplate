@@ -72,6 +72,11 @@ vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
     userSecondFactorRepository: repo,
 }));
 
+const scheduleAlertMock = vi.hoisted(() => vi.fn());
+vi.mock("@/(shared)/lib/security-alerts", () => ({
+    scheduleSecurityAlert: scheduleAlertMock,
+}));
+
 const statusRoute = await import("@/app/(routes)/account/second-factor/route");
 const setupRoute = await import(
     "@/app/(routes)/account/second-factor/setup/route"
@@ -330,6 +335,13 @@ describe("POST /account/second-factor/enable", () => {
         expect(JSON.stringify(recordLifecycleMock.mock.calls)).not.toContain(
             codes[0]
         );
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: OWNER_UID,
+                event: { kind: "secondFactorEnabled" },
+            })
+        );
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
     });
 
     it.each([
@@ -363,6 +375,7 @@ describe("POST /account/second-factor/enable", () => {
         expect(
             await outcome(await enableRoute.POST(request("POST", {})))
         ).toEqual(error(HTTP_STATUS.BAD_REQUEST, "VALIDATION_FAILED"));
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 });
 
@@ -389,6 +402,13 @@ describe("POST /account/second-factor/disable", () => {
                 action: AuditAction.ACCOUNT_SECOND_FACTOR_DISABLE,
             })
         );
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: OWNER_UID,
+                event: { kind: "secondFactorDisabled" },
+            })
+        );
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
     });
 
     it.each([
@@ -406,6 +426,7 @@ describe("POST /account/second-factor/disable", () => {
                 await disableRoute.POST(request("POST", { code: "000000" }))
             )
         ).toEqual(error(httpStatus, code));
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 });
 

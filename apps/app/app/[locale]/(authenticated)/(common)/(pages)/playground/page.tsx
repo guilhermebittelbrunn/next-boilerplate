@@ -112,9 +112,12 @@ import PanelNavbarControls from "@/shared/components/ui/PanelNavbarControls";
 import ProfileDropdown from "@/shared/components/ui/ProfileDropdown";
 import { ScrollToTopButton } from "@/shared/components/ui/ScrollToTopButton";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
+import { useFeatureFlag } from "@/shared/hooks/useFeatureFlag";
 import { withLocalePath } from "@/shared/lib/localePath";
 import { COMMON_ROUTES } from "../../paths";
 import { AiExample } from "./(components)/AiExample";
+import { FeatureFlagSection } from "./(components)/FeatureFlagSection";
+import { PlaygroundSection } from "./(components)/PlaygroundSection";
 import { useFindAiAvailability } from "./(hooks)/useFindAiAvailability";
 
 type PlaygroundCopy = ReturnType<
@@ -123,6 +126,7 @@ type PlaygroundCopy = ReturnType<
 
 const buildSectionGroups = (
     playgroundCopy: PlaygroundCopy,
+    showFeatureExample: boolean,
     aiEnabled: boolean
 ) => [
     {
@@ -164,6 +168,14 @@ const buildSectionGroups = (
             { id: "ds-disclosure", label: playgroundCopy.disclosure.title },
             { id: "ds-misc", label: playgroundCopy.misc.title },
             { id: "ds-catalog", label: playgroundCopy.catalog.title },
+            ...(showFeatureExample
+                ? [
+                      {
+                          id: "feature-flag",
+                          label: playgroundCopy.featureFlag.title,
+                      },
+                  ]
+                : []),
         ],
     },
     ...(aiEnabled
@@ -369,37 +381,6 @@ const SAMPLE_AVATAR =
 
 const noop = () => null;
 
-function PlaygroundSection(props: {
-    id: string;
-    title: string;
-    description?: string;
-    children: ReactNode;
-}) {
-    const { id, title, description, children } = props;
-    return (
-        <section
-            aria-labelledby={`${id}-title`}
-            className="flex scroll-mt-24 flex-col gap-5 rounded-xl bg-card p-5 text-card-foreground shadow-card sm:p-6"
-            id={id}
-        >
-            <div className="flex flex-col gap-1">
-                <h2
-                    className="font-semibold text-lg tracking-tight"
-                    id={`${id}-title`}
-                >
-                    {title}
-                </h2>
-                {description ? (
-                    <p className="max-w-prose text-pretty text-muted-foreground text-sm">
-                        {description}
-                    </p>
-                ) : null}
-            </div>
-            {children}
-        </section>
-    );
-}
-
 function PlaygroundVariants(props: { children: ReactNode }) {
     return (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -431,9 +412,10 @@ function PlaygroundVariant(props: {
 
 function PlaygroundNav(props: {
     playgroundCopy: PlaygroundCopy;
+    showFeatureExample: boolean;
     aiEnabled: boolean;
 }) {
-    const { playgroundCopy, aiEnabled } = props;
+    const { playgroundCopy, showFeatureExample, aiEnabled } = props;
     return (
         <nav
             aria-label={playgroundCopy.nav.label}
@@ -442,7 +424,11 @@ function PlaygroundNav(props: {
                 aiEnabled ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"
             )}
         >
-            {buildSectionGroups(playgroundCopy, aiEnabled).map((group) => (
+            {buildSectionGroups(
+                playgroundCopy,
+                showFeatureExample,
+                aiEnabled
+            ).map((group) => (
                 <div className="flex flex-col gap-2" key={group.label}>
                     <p className="font-medium text-muted-foreground text-xs">
                         {group.label}
@@ -477,6 +463,7 @@ export default function CommonPlaygroundClient() {
     const formatPrice = (value: number) =>
         value.toLocaleString(locale, { style: "currency", currency: "BRL" });
     const { successAlert, infoAlert, warningAlert, errorAlert } = useAlert();
+    const showFeatureExample = useFeatureFlag("playgroundExample");
 
     const aiEnabled = useFindAiAvailability().data?.enabled === true;
 
@@ -524,6 +511,7 @@ export default function CommonPlaygroundClient() {
                     <PlaygroundNav
                         aiEnabled={aiEnabled}
                         playgroundCopy={playgroundCopy}
+                        showFeatureExample={showFeatureExample}
                     />
 
                     <PlaygroundSection
@@ -1803,6 +1791,7 @@ export default function CommonPlaygroundClient() {
                         </ul>
                     </PlaygroundSection>
 
+                    {showFeatureExample ? <FeatureFlagSection /> : null}
                     {aiEnabled ? (
                         <PlaygroundSection
                             description={playgroundCopy.ai.description}
