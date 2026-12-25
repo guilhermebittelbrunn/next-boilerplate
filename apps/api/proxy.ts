@@ -77,6 +77,8 @@ const securityOptions = buildApiOptions();
  * POST and counts only the POST, since the owner's table reads it after every change.
  * `/invitations/preview` is public and answers whether a token is live, `/invitations/accept`
  * consumes one. The pending ceiling and the resend interval still hold without a budget.
+ * The admin's `/users/invitations` and its public `preview` and `accept` follow the same
+ * rule, with the resend interval alone.
  *
  * The email verification code counts only the POST that sends mail and the confirmation,
  * since the confirm screen reads the challenge every time it opens. Its resend interval,
