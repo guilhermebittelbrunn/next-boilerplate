@@ -11,6 +11,12 @@ export const adminRoutesTranslations = {
             audit: {
                 list: "Auditoria",
             },
+            jobs: {
+                list: "Tarefas em segundo plano",
+            },
+            featureFlags: {
+                list: "Chaves de recurso",
+            },
             announcements: {
                 list: "Avisos",
                 create: "Criar aviso",
@@ -36,6 +42,12 @@ export const adminRoutesTranslations = {
             audit: {
                 list: "Audit trail",
             },
+            jobs: {
+                list: "Background jobs",
+            },
+            featureFlags: {
+                list: "Feature flags",
+            },
             announcements: {
                 list: "Announcements",
                 create: "Create announcement",
@@ -60,6 +72,12 @@ export const adminRoutesTranslations = {
             },
             audit: {
                 list: "Auditoría",
+            },
+            jobs: {
+                list: "Tareas en segundo plano",
+            },
+            featureFlags: {
+                list: "Control de funciones",
             },
             announcements: {
                 list: "Avisos",

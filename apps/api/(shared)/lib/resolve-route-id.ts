@@ -11,3 +11,15 @@ export async function resolveIdFromContext(
     const resolvedParams = await ctx.params;
     return resolvedParams.id;
 }
+
+export type EntityAttachmentParamsContext = {
+    params:
+        | { id: string; attachmentId: string }
+        | Promise<{ id: string; attachmentId: string }>;
+};
+
+export async function resolveAttachmentParamsFromContext(
+    ctx: EntityAttachmentParamsContext
+): Promise<{ id: string; attachmentId: string }> {
+    return await ctx.params;
+}

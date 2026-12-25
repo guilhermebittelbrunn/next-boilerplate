@@ -211,8 +211,8 @@ com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, q
 ### CI
 
 O workflow `.github/workflows/ci.yml` roda no fork sem ajuste: `verify` (lint, typecheck, test), `secrets`
-(Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e` e
-`coverage`. Ele não precisa de segredo. Ligue a proteção da `main` exigindo `verify`, `e2e`, `secrets` e
+(Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e`,
+`coverage` e `generator` (confere o `pnpm crud`). Ele não precisa de segredo. Ligue a proteção da `main` exigindo `verify`, `e2e`, `secrets` e
 `audit`: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 9, e [`SETUP.md`](SETUP.md), seção "Runbook — branch
 protection". O `.github/dependabot.yml` abre PRs semanais de dependências e de actions, mas os alertas de
 segurança do Dependabot são ligados no painel do GitHub (mesmo item 9).
@@ -296,6 +296,45 @@ assim mantenha as chaves: a lista `locales` em `packages/internationalization/ut
 
 `NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br`, `en` ou `es`; padrão `pt-br`) decide o idioma quando a URL não traz
 prefixo. Defina o mesmo valor em `app` e `web`.
+
+### 3.5 Blog da landing
+
+Um artigo é o arquivo `apps/web/content/blog/<slug>/<idioma>.mdx`, com o idioma em `pt-br`, `en` ou `es`.
+Criar o arquivo publica a página em `/<idioma>/blog/<slug>`, a entrada na listagem, no sitemap e no RSS.
+O `slug` usa letras minúsculas, números e hífen. O arquivo começa com os metadados:
+
+```mdx
+export const metadata = {
+    title: "Título da página e da listagem",
+    description: "Resumo na listagem, nos buscadores e no RSS",
+    publishedAt: "2026-12-23", // AAAA-MM-DD
+    draft: false, // opcional; true deixa fora da produção
+};
+
+O texto começa aqui.
+```
+
+Campo faltando, data em outro formato ou chave desconhecida interrompem o build com o caminho do arquivo.
+
+- **Tradução:** outro arquivo de idioma na mesma pasta. Quem abre um artigo num idioma sem tradução vai para
+  a listagem daquele idioma, ou para a home quando ele não tem artigo nenhum.
+- **Rascunho:** `draft: true` aparece no `pnpm dev`, com um selo, e some do build de produção. O preview da
+  Vercel também é build de produção: para revisar lá, envie a PR já com `draft: false`.
+- **Data futura** publica na hora. Não há agendamento.
+- **Imagem:** guarde o arquivo na pasta do artigo, importe e use `<Image>`. A sintaxe `![]()` e arquivos em
+  `public/` não funcionam.
+
+```mdx
+import photo from "./photo.png";
+
+<Image alt="O que a imagem mostra" src={photo} />
+```
+
+- **Sem artigos** num idioma, a rota responde 404 e o link "Blog" não aparece.
+- **Exemplo:** apague `apps/web/content/blog/hello-world/` quando publicar o primeiro artigo.
+- **RSS:** `/<idioma>/blog/rss.xml`.
+- **MDX é código.** Ele roda no build e no servidor, então artigo passa por revisão de PR como qualquer outro
+  arquivo.
 
 ## 4. Projeto Firebase
 
@@ -508,6 +547,9 @@ Sem e-mail, quem esquece a senha perde a conta: o pedido de redefinição respon
 3. `NEXT_PUBLIC_APP_URL` na `api`, apontando para o painel: é a base dos links de redefinição de senha e de
    verificação de e-mail.
 
+Com a Resend configurada, os avisos de segurança da conta (senha, métodos de login, segundo fator e acesso de
+navegador novo) ficam ligados. Não há variável própria para eles.
+
 Quando `RESEND_FROM` é só o endereço (`hi@example.com`) e `NEXT_PUBLIC_APP_NAME` está definido, o envio sai
 como `Nome <hi@example.com>`. Se `RESEND_FROM` já traz um nome (`Outro <hi@example.com>`), ele é usado como
 está. Sem nome configurado, sai o endereço puro.
@@ -592,6 +634,9 @@ há faixa gratuita.
 
 - `FIREBASE_STORAGE_BUCKET` na `api` e `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` no `app`, com o mesmo valor.
 - Conceda `roles/storage.objectAdmin` à service account e publique o `storage.rules`.
+- Para os anexos de documento, libere o CORS do bucket para a origem do app e aplique
+  `storage.lifecycle.json` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6). Tipos, tamanho (20 MB) e quantidade
+  (10 por registro) mudam num arquivo só: `packages/shared/utils/helpers/attachmentPolicy.ts`.
 
 Sem o bucket, o formulário mostra um campo de URL no lugar do seletor de arquivo e o avatar do perfil não
 aparece. Passo a passo: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 6.
@@ -657,7 +702,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `RESEND_TOKEN` · `RESEND_FROM` | api | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente; o formulário de contato entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
-| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement` | A rota responde `503 CRON_NOT_CONFIGURED` |
+| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement` e `GET /cron/jobs` | As duas rotas respondem `503 CRON_NOT_CONFIGURED`, e a tarefa em segundo plano que falha na primeira tentativa fica pendente, fora da tela do admin |
 | `REENGAGEMENT_EMAILS_ENABLED` | api | opcional | `"true"` liga o e-mail de retorno a inativos e mostra o switch na aba de preferências. Ver "Ligar o e-mail de retorno a inativos" | Job responde `503 REENGAGEMENT_UNAVAILABLE`; switch oculto |
 | `REENGAGEMENT_INACTIVE_DAYS` | api | opcional | Dias sem entrar até o lembrete (inteiro, 1 ou mais) | 30 dias |
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
@@ -696,18 +741,32 @@ admin".
   continuem entrando por `git merge upstream/main` sem conflito. As exceções são os pacotes de integração
   (`auth`, `email`, `payments`).
 - **Recurso novo segue o CRUD `entity`**: SDK, rota na API com guard e Zod, repositório e mapper do
-  Firestore, hooks e telas no app, chaves nos três idiomas. A skill `/new-crud` gera a estrutura.
+  Firestore, hooks e telas no app, chaves nos três idiomas. `pnpm crud` gera a estrutura (a skill `/new-crud` monta o arquivo de respostas).
+  Cada recurso gerado traz um índice do Firestore a publicar antes de subir a API, e o dado novo entra no
+  [`ROPA.md`](ROPA.md).
 - **Dado de negócio pertence à organização.** Como `entity`, o recurso novo grava `organizationId` e `userId`
   (quem criou), passa por `requireOrganizationApi` e decide o escopo num helper privado do repositório. Assim um
   fork que um dia ligar membros e convites não precisa migrar nada. O que descreve a pessoa (preferência,
   notificação) continua escopado pelo perfil. Ver "Escopo de dados: organização" em
   [`ARCHITECTURE.md`](ARCHITECTURE.md).
+- **Importar e exportar CSV também vem do `entity`.** O que é reaproveitável já está fora dele: leitor e
+  gerador de CSV, correspondência de colunas e divisão em pedaços (`apps/app/shared/lib/`), o `FilePicker`,
+  o `createManyOnce` do `BaseRepository` e o `stageDebit` de créditos. O recurso novo escreve as colunas e a
+  conversão de valores (`entities/(validations)/entityCsv.ts`), a tela, as rotas `import` e `export` e os
+  textos.
 - **Coleção nova com consulta composta** precisa de entrada em `firestore.indexes.json` e de um novo
   `deploy --only firestore:indexes`.
 - **Origem externa nova** (uma API de terceiro, um CDN de imagem) precisa entrar na CSP do proxy do app
   correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia.
 - **O `entity` de exemplo** pode ficar como referência ou ser removido. Se remover, apague as quatro camadas
   juntas (as pastas estão no [README](../README.md#-crud-de-referência)).
+
+### Ligar um recurso aos poucos
+
+Declare a primeira chave em `packages/sdk/src/types/feature-flag/registry.ts` e escreva o nome e a descrição nos três
+idiomas. Os dois textos chegam ao navegador de qualquer pessoa, então não ponha neles nome de cliente nem segredo.
+Proteger a rota, esconder a entrada, prazo e remoção estão em "Chaves de recurso", em
+[`ARCHITECTURE.md`](ARCHITECTURE.md). Não reaproveite o nome de uma chave apagada: o valor salvo volta junto.
 
 ### Ligar membros e convites
 
@@ -779,6 +838,51 @@ Resend.
 O botão do e-mail leva à home do painel: `NEXT_PUBLIC_APP_URL/{locale}` no `split` e
 `NEXT_PUBLIC_APP_URL/{locale}/dashboard` no `single` (`apps/api/(shared)/lib/lifecycle-email-delivery.ts`).
 Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 23.
+
+### Tarefas em segundo plano
+
+A confirmação da lista de espera e o e-mail de boas-vindas viram um documento na coleção `job`. A primeira
+tentativa roda logo depois da resposta. Se falhar, `GET /cron/jobs` tenta de novo, com esperas de 5 minutos,
+30 minutos, 2 horas e 12 horas, até 5 tentativas. O que esgota aparece em `/admin/jobs` por 30 dias, com um botão
+para tentar de novo. Os concluídos são apagados depois de 7 dias pelo próprio cron, sem depender de TTL.
+
+Tudo isso depende de `CRON_SECRET`. Sem ele, a falha temporária do provedor deixa a tarefa pendente para sempre, e
+`/admin/jobs` não mostra os pendentes. O mesmo vale para a repetição pelo admin: se falhar de novo, a linha não
+volta para a tela.
+
+O `apps/api/vercel.json` agenda a rota uma vez por dia (13h UTC), o que o plano Hobby da Vercel aceita. Nessa
+agenda, cada nova tentativa espera a execução do dia seguinte, e uma falha persistente leva cerca de 4 dias para
+aparecer como falha. Para repetir de hora em hora no Hobby, existe o Vercel Schedules (beta, cota de 5.000
+execuções por período para o time inteiro):
+
+```json
+{
+  "schedules": {
+    "background-jobs": {
+      "schedule": "0 * * * *",
+      "path": "/cron/jobs",
+      "requestMethod": "GET"
+    }
+  }
+}
+```
+
+Quem adotar o trecho tira o item `/cron/jobs` de `crons` no mesmo deploy, senão a rota roda em dobro. A Resend
+guarda a chave de idempotência por 24 horas. A documentação dela não diz se um pedido que falhou é repetido com a
+mesma resposta dentro dessa janela; se for, as 5 tentativas de hora em hora podem falhar todas. Confira isso antes
+de encurtar a agenda.
+
+Um tipo de tarefa do produto entra em quatro passos:
+
+1. Acrescente o membro em `JobType` (`packages/sdk/src/types/job/job.ts`).
+2. Declare os dados em `JobPayloads` (`apps/api/(shared)/lib/jobs/types.ts`). Guarde só ids, nunca e-mail ou token.
+3. Escreva o handler e registre em `apps/api/(shared)/lib/jobs/handlers.ts`. Ele pode rodar mais de uma vez para
+   a mesma tarefa, então precisa conferir o estado antes de agir.
+4. Acrescente o nome em `typeLabels` (`translations/apps/app/pages/admin/backgroundJobs.ts`), nos três idiomas.
+
+A tarefa é criada com `jobQueue.enqueue` e executada com `after(() => jobQueue.run(id))`. Se ela trata de uma
+pessoa com conta, `subjectId` tem de ser o uid dela: é por ele que a exclusão de conta apaga as tarefas. Pendências de
+infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 27.
 
 ### Avisar o usuário: um tipo de notificação novo
 
@@ -852,6 +956,7 @@ relatório versionado. Sem ela o produto não é entregue.
 | `packages/internationalization/translations/apps/web/pages/*` | Textos da landing, preços e contato | [3.3](#33-textos) |
 | `packages/internationalization/translations/apps/web/pages/legal/*` | Política de privacidade e termos | [3.3](#33-textos) |
 | `packages/internationalization/translations/packages/email/*` | Textos dos e-mails | [3.3](#33-textos) |
+| `packages/sdk/src/types/feature-flag/registry.ts`, `translations/apps/app/pages/admin/featureFlags.ts` | Chaves de recurso do produto | [10](#ligar-um-recurso-aos-poucos) |
 | `firestore.indexes.json` | Índices das coleções novas do produto | [10](#10-onde-entra-o-código-do-produto) |
 | `apps/app/proxy.ts`, `apps/web/proxy.ts` | Origens externas novas na CSP | [10](#10-onde-entra-o-código-do-produto) |
 | `packages/sdk/src/types/notification/notification.ts`, `translations/apps/app/shared/notifications.ts`, `apps/app/shared/lib/notifications.ts` | Tipos de notificação do produto | [10](#avisar-o-usuário-um-tipo-de-notificação-novo) |

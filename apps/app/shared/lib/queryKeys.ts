@@ -34,6 +34,10 @@ export const queryKeys = {
         codeStatus: () =>
             [...queryKeys.emailVerification.all, "codeStatus"] as const,
     },
+    ai: {
+        all: ["ai"] as const,
+        availability: () => [...queryKeys.ai.all, "availability"] as const,
+    },
     auditEvents: {
         all: ["auditEvents"] as const,
         // The filters belong in the key because the API resolves each combination as a
@@ -60,6 +64,11 @@ export const queryKeys = {
         usage: () => [...queryKeys.entities.all, "usage"] as const,
         detail: (id: string) =>
             [...queryKeys.entities.all, "detail", id] as const,
+    },
+    featureFlags: {
+        all: ["featureFlags"] as const,
+        list: () => [...queryKeys.featureFlags.all, "list"] as const,
+        decisions: () => [...queryKeys.featureFlags.all, "decisions"] as const,
     },
     notifications: {
         all: ["notifications"] as const,
@@ -106,6 +115,10 @@ export const queryKeys = {
     waitlist: {
         all: ["waitlist"] as const,
         summary: () => [...queryKeys.waitlist.all, "summary"] as const,
+    },
+    failedJobs: {
+        all: ["failedJobs"] as const,
+        list: () => [...queryKeys.failedJobs.all, "list"] as const,
     },
     health: () => ["health"] as const,
 } as const;

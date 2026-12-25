@@ -36,6 +36,7 @@ export const adminAuditTrailPageTranslations = {
                 "account.secondFactor.recoveryUsed":
                     "Código de recuperação usado",
                 "account.email.change": "E-mail alterado pelo titular",
+                "job.retry": "Tarefa em segundo plano repetida",
                 "account.data.export": "Dados exportados",
                 "account.delete": "Conta excluída pelo titular",
                 "organization.ownership.transfer":
@@ -53,6 +54,7 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plano alterado",
                 "subscription.cancellation.schedule": "Cancelamento agendado",
                 "subscription.end": "Assinatura encerrada",
+                "featureFlag.update": "Chave de recurso alterada",
                 "announcement.create": "Aviso publicado",
                 "announcement.update": "Aviso alterado",
                 "announcement.end": "Aviso encerrado",
@@ -110,6 +112,7 @@ export const adminAuditTrailPageTranslations = {
                     "Recovery codes generated",
                 "account.secondFactor.recoveryUsed": "Recovery code used",
                 "account.email.change": "Email changed by the account holder",
+                "job.retry": "Background job retried",
                 "account.data.export": "Data exported",
                 "account.delete": "Account deleted by its owner",
                 "organization.ownership.transfer": "Team ownership transferred",
@@ -125,6 +128,7 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plan changed",
                 "subscription.cancellation.schedule": "Cancellation scheduled",
                 "subscription.end": "Subscription ended",
+                "featureFlag.update": "Feature flag changed",
                 "announcement.create": "Announcement published",
                 "announcement.update": "Announcement changed",
                 "announcement.end": "Announcement ended",
@@ -185,6 +189,7 @@ export const adminAuditTrailPageTranslations = {
                 "account.secondFactor.recoveryUsed":
                     "Código de recuperación usado",
                 "account.email.change": "Correo cambiado por el titular",
+                "job.retry": "Tarea en segundo plano reintentada",
                 "account.data.export": "Datos exportados",
                 "account.delete": "Cuenta eliminada por su titular",
                 "organization.ownership.transfer":
@@ -202,6 +207,7 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plan cambiado",
                 "subscription.cancellation.schedule": "Cancelación programada",
                 "subscription.end": "Suscripción finalizada",
+                "featureFlag.update": "Control de función modificado",
                 "announcement.create": "Aviso publicado",
                 "announcement.update": "Aviso modificado",
                 "announcement.end": "Aviso finalizado",

@@ -27,8 +27,8 @@ const {
 
 class FakeToolkitError extends Error {}
 
-const { deliverWelcomeEmailOnceMock, afterTasks } = vi.hoisted(() => ({
-    deliverWelcomeEmailOnceMock: vi.fn(),
+const { scheduleWelcomeEmailMock, afterTasks } = vi.hoisted(() => ({
+    scheduleWelcomeEmailMock: vi.fn(),
     afterTasks: [] as Array<() => unknown>,
 }));
 
@@ -38,9 +38,9 @@ vi.mock("next/server", () => ({
     },
 }));
 
-vi.mock("@/(shared)/lib/lifecycle-email-delivery", () => ({
-    deliverWelcomeEmailOnce: (...args: unknown[]) =>
-        deliverWelcomeEmailOnceMock(...args),
+vi.mock("@/(shared)/lib/schedule-welcome-email", () => ({
+    scheduleWelcomeEmail: (...args: unknown[]) =>
+        scheduleWelcomeEmailMock(...args),
 }));
 
 vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
@@ -265,7 +265,7 @@ describe("POST /auth/email-verification/confirm", () => {
         expect(response.status).toBe(HTTP_STATUS.OK);
 
         await Promise.all(afterTasks.map((task) => task()));
-        expect(deliverWelcomeEmailOnceMock).toHaveBeenCalledWith(
+        expect(scheduleWelcomeEmailMock).toHaveBeenCalledWith(
             expect.objectContaining({ uid: "uid-1" })
         );
     });

@@ -17,8 +17,8 @@ const INFO_ACTIONS = [
     AuditAction.SUBSCRIPTION_END,
 ];
 
-/** The 18 actions recorded before levels existed, `user.create`, the four second factor and the three announcement ones. */
-const SENSITIVE_ACTION_COUNT = 26;
+/** The 18 actions recorded before levels existed, `user.create`, the four second factor actions, `job.retry`, the feature flag change and the three announcement ones. */
+const SENSITIVE_ACTION_COUNT = 28;
 const DAYS_IN_A_NON_LEAP_YEAR = 365;
 
 const ALL_ACTIONS = Object.values(AuditAction);
@@ -33,7 +33,7 @@ describe("auditLevelOf", () => {
         );
     });
 
-    it("keeps the 18 pre-existing, user.create, second factor and announcement actions sensitive", () => {
+    it("keeps every action that changes access or data sensitive", () => {
         expect(SENSITIVE_ACTIONS).toHaveLength(SENSITIVE_ACTION_COUNT);
         expect(SENSITIVE_ACTIONS).toContain(AuditAction.USER_CREATE);
         expect(SENSITIVE_ACTIONS).toContain(
