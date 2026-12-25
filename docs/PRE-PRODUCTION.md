@@ -442,6 +442,8 @@ responde `CONTACT_UNAVAILABLE` (503) e a pessoa vê o aviso de canal indisponív
 feita com preview local e placeholder — **nenhuma mensagem saiu de verdade**, porque isso exige o passo de
 DNS, que não tem contorno. Depois de configurar, rode o ciclo real uma vez: pedir redefinição → receber →
 definir a senha nova → entrar.
+Nesse mesmo ciclo, confira que o aviso de senha redefinida chega. Os avisos de segurança da conta saem a cada
+mudança de credencial e a cada navegador novo, e contam na cota de envio da Resend.
 
 Rode também o ciclo da troca de e-mail: na aba Perfil, pedir a troca → receber o aviso no endereço antigo
 e o link no novo → abrir o link → entrar com o endereço novo e ver a sessão antiga cair. Com
@@ -1718,6 +1720,9 @@ ligar um Google ou uma senha à conta sem passar pela API: sem a janela de 5 min
 e sem evento na trilha. É a mesma classe de limite da política de senha acima. O Firebase não oferece gancho
 de servidor no vínculo do plano gratuito. Se as blocking functions do Identity Platform cobrem o vínculo,
 ninguém verificou.
+
+O que é feito por esse caminho também não gera o aviso de segurança por e-mail, que sai das rotas da API.
+O mesmo vale para o vínculo que o Firebase cria sozinho no primeiro login social de uma conta existente.
 
 **Configuração que o fork decide.** O "User account linking" do projeto (uma conta por e-mail ou uma por
 provedor) muda o que acontece no primeiro login com Google de uma conta com senha. Explicação em
