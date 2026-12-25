@@ -83,6 +83,7 @@ const FORM_VALUES = {
     description: "",
     type: "franchise",
     photo: "",
+    attachments: [],
     genre: "unset",
     birthdate: "",
     enabled: true,
@@ -219,6 +220,7 @@ describe("useEntityCrud · the usage against the plan limit", () => {
 
         result.current.updateEntityMutation.mutate({
             ...(FORM_VALUES as object),
+            initialAttachments: [],
             id: "1",
         } as never);
         await waitFor(() =>

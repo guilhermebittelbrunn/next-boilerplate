@@ -23,6 +23,8 @@ export type SendEmailInput<TData> = {
     data: TData;
     locale?: string | null;
     replyTo?: string;
+    /** Repeating a send with the same key does not deliver a second email while the provider remembers it. */
+    idempotencyKey?: string;
 };
 
 let cachedClient: Resend | null = null;
@@ -92,6 +94,7 @@ export const sendEmail = async <TData>({
     data,
     locale,
     replyTo,
+    idempotencyKey,
 }: SendEmailInput<TData>): Promise<SendResult> => {
     const resolvedLocale = resolveLocale(locale);
     const { RESEND_FROM: from, RESEND_TOKEN: token } = keys();
@@ -110,13 +113,16 @@ export const sendEmail = async <TData>({
     }
 
     try {
-        const { data: sent, error } = await client.emails.send({
+        const message = {
             from: withBrandSender(from),
             to: recipients,
             replyTo,
             subject: template.subject(emailCopy(resolvedLocale), data),
             react: template.render({ locale: resolvedLocale, data }),
-        });
+        };
+        const { data: sent, error } = await (idempotencyKey
+            ? client.emails.send(message, { idempotencyKey })
+            : client.emails.send(message));
 
         if (error) {
             logEmail("failed", template.id, "provider-error", resolvedLocale);

@@ -43,6 +43,12 @@ tag é sempre manual.
 - Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
 - Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
 - Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
+- Anexos de documentos com envio direto ao bucket ([`document-attachments`](docs/features/document-attachments/spec.md))
+- Blog da landing em MDX, com SEO pronto ([`landing-blog-content`](docs/features/landing-blog-content/spec.md))
+- Geração de texto por IA pela API, com streaming, teto diário e débito em créditos, opcional ([`ai-provider-toolkit`](docs/features/ai-provider-toolkit/spec.md))
+- Tarefas em segundo plano com nova tentativa ([`background-job-queue`](docs/features/background-job-queue/spec.md))
+- Importar e exportar listagens em CSV ([`list-csv-import-export`](docs/features/list-csv-import-export/spec.md))
+- Chaves de recurso ligadas pelo admin, sem deploy ([`runtime-feature-flags`](docs/features/runtime-feature-flags/spec.md))
 - Avisos de segurança da conta por e-mail ([`security-alert-emails`](docs/features/security-alert-emails/spec.md))
 
 ### Corrigido
@@ -98,6 +104,13 @@ tag é sempre manual.
   servidor, lida no build) com a URL do deploy da `apps/app`, e os projetos na Vercel pedem os passos de
   [`docs/FORKING.md`](docs/FORKING.md), seção "Um domínio só", e o item 25 do
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `document-attachments`: quem usa bucket libera o CORS para `POST`, aplica a regra de `storage.lifecycle.json` e faz as provas em bucket real ([`PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 6).
+- `ai-provider-toolkit`: variáveis novas e opcionais na `apps/api`: `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`,
+  `AI_CREDIT_COST` e `AI_DAILY_LIMIT`. Sem chave e modelo, nada muda. Para ligar, siga
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 26.
+- `background-job-queue`: defina `CRON_SECRET` na `apps/api`; sem ele o envio que falha não é repetido. Ver
+- `background-job-queue`: índice composto novo `job (status ASC, createdAt DESC)` em `firestore.indexes.json`;
+  publique antes de abrir `/admin/jobs`. Mesmo item.
 
 ## [1.0.0] - 2026-11-30
 

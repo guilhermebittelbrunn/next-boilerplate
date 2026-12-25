@@ -18,9 +18,10 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 ## Autorização (guards da API)
 
-São **69** arquivos de rota em `apps/api/app/(routes)/`. **Quarenta e oito** exportam o handler embrulhado num
-guard, que roda **antes** da lógica; **vinte e um** exportam handler nu, e cada grupo tem um motivo próprio
-(medido em 2026-12-01 com `find "apps/api/app/(routes)" -name route.ts` e
+São **82** arquivos de rota em `apps/api/app/(routes)/`. **Cinquenta e sete** exportam o handler embrulhado num
+guard, que roda **antes** da lógica; **vinte e cinco** exportam handler nu. A tabela abaixo detalha o motivo de 21
+deles; ficam fora dela `/waitlist`, `/waitlist/leave`, `/cron/reengagement` e `/email-preferences/unsubscribe`
+(medido em 2026-12-23 com `find "apps/api/app/(routes)" -name route.ts` e
 `grep -LE "require(CommonPanel|OwnAccount|Admin|Plan|Organization|AccountDataRights)Api"`):
 
 | grupo | quantas | por que não tem guard |
@@ -32,14 +33,16 @@ guard, que roda **antes** da lógica; **vinte e um** exportam handler nu, e cada
 | `/contact` | 1 | o formulário de contato da landing recebe quem ainda não tem conta. O destino é fixo no servidor (a caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL`), então quem chama não escolhe para quem o e-mail vai; o corpo é validado com Zod e a rota está na lista de rate limit. Sem caixa ou sem Resend responde `503 CONTACT_UNAVAILABLE` antes de ler o corpo |
 | `/invitations/preview` | 1 | o convidado abre o link do convite antes de entrar, muitas vezes antes de ter conta. O token (32 bytes aleatórios) vai no corpo, não na URL da API, e é procurado pelo hash: o Firestore nunca guarda o token. A resposta mostra só o e-mail convidado, o e-mail de quem convidou e a validade, o que o próprio e-mail do convite já carregava. Com `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` diferente de `"true"` responde `404 ORGANIZATION_MEMBERS_DISABLED` antes de ler qualquer coisa. Está na lista de rate limit |
 
-As **quarenta e oito** rotas de negócio restantes — `account/*` ×19, `entities` ×4, `files`, `users` ×4,
-`audit-events`, `payments/*` ×7, `notifications/*` ×4, `organization/*` ×7 e `invitations/accept` — passam
-por um dos seis guards (o `files` usa dois):
+As **cinquenta e sete** rotas de negócio restantes (`account/*` ×19, `entities` ×5, `files`, `users` ×4,
+`audit-events`, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7, `invitations/accept`, `waitlist/*` ×2 e
+`feature-flags/*` ×4) passam por um dos seis guards (o `files` usa dois). As de chave de recurso são `GET /feature-flags`
+e `PUT /feature-flags/:key`, só de admin, e `GET /feature-flags/decisions` e `GET /feature-flags/example`, da conta. A
+segunda ainda passa por `whenFeatureEnabled` e responde `403 FEATURE_DISABLED` quando a chave está desligada:
 
 - `requireCommonPanelApi` — exige um usuário comum válido; resolve `ctx.subjectProfile` (titular **ou** usuário personificado).
 - `requireOwnAccountApi` — para a conta da própria pessoa (`apps/api/app/(guards)/common-panel.ts`): aceita o sujeito comum, como o `requireCommonPanelApi`, ou o próprio admin sem personificação. Usado por `GET`/`PUT /account`, `POST /account/password`, `POST /account/password/set`, pelas cinco rotas do segundo fator (`account/second-factor`, `/setup`, `/enable`, `/disable` e `/recovery-codes`) e pelo upload pessoal de `POST /files`. Detalhe em `docs/AUTH-PANEL.md`, §3, item "Conta da própria pessoa".
 - `requireAccountDataRightsApi` — o `requireCommonPanelApi` sem a recusa por e-mail não confirmado (`apps/api/app/(guards)/common-panel.ts`). Usado só por `GET /account/export` e `POST /account/deletion`: exportar e excluir a conta são direitos do titular, e quem digitou o endereço errado nunca recebe o código de confirmação. O resto do guard comum continua valendo, e as duas rotas mantêm a própria recusa à personificação: a exportação responde `403 ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN` e a exclusão `403 AUTH_REQUEST_IMPERSONATION_FORBIDDEN` quando o sujeito não é o ator.
-- `requireOrganizationApi` — composto sobre o `requireCommonPanelApi` (`apps/api/app/(guards)/organization.ts`); depois dele, aplica o gate de plano quando a rota pede e resolve a organização do sujeito em `ctx.organization` (`organizationId` e o papel `owner`/`member`, sem olhar o `UserType`). Com `role: "owner"`, recusa o membro com `403 ORGANIZATION_FORBIDDEN`. Usado por `entities` ×4, `files` e `organization/*` ×7; o `POST /entities` passa o requisito de plano. As rotas de `organization/*` e `invitations/*` ficam embrulhadas por `whenOrganizationMembersEnabled` (`apps/api/(shared)/lib/organization-members.ts`), que responde `404 ORGANIZATION_MEMBERS_DISABLED` antes de autenticar quando a chave da fase B está desligada. `invitations/accept` passa pelo `requireCommonPanelApi` e compara o e-mail da conta com o do convite numa transação.
+- `requireOrganizationApi` — composto sobre o `requireCommonPanelApi` (`apps/api/app/(guards)/organization.ts`); depois dele, aplica o gate de plano quando a rota pede e resolve a organização do sujeito em `ctx.organization` (`organizationId` e o papel `owner`/`member`, sem olhar o `UserType`). Com `role: "owner"`, recusa o membro com `403 ORGANIZATION_FORBIDDEN`. Usado por `entities`, `files`, `organization/*` ×7 e as duas rotas de chave de recurso da conta; o `POST /entities` passa o requisito de plano. As rotas de `organization/*` e `invitations/*` ficam embrulhadas por `whenOrganizationMembersEnabled` (`apps/api/(shared)/lib/organization-members.ts`), que responde `404 ORGANIZATION_MEMBERS_DISABLED` antes de autenticar quando a chave da fase B está desligada. `invitations/accept` passa pelo `requireCommonPanelApi` e compara o e-mail da conta com o do convite numa transação.
 - `requirePlanApi` — composto sobre o `requireCommonPanelApi` (`apps/api/app/(guards)/plan.ts`); depois dele, recusa quem não tem o plano exigido. Nenhuma rota usa hoje; o `requireOrganizationApi` aplica a mesma checagem (`refusePlanRequirement`).
 - `requireAdminApi` — exige perfil admin.
   - `PUT` e `DELETE /users/:id` recusam com `403 USERS_SELF_LOCKOUT_FORBIDDEN` desativar, rebaixar (`type` diferente de `ADMIN`) ou arquivar a própria conta, comparando o `reference_id` do perfil alvo com o uid de quem chama (`apps/api/app/(routes)/users/[id]/route.ts:50-52`, `:138-140`, `:197-199`). Nenhum admin tira o próprio acesso pelo painel, mas isso não garante que sobre um admin ativo: dois admins que desativam um ao outro em pedidos simultâneos passam pelo guard antes de qualquer gravação. O console do Firebase e o Firestore direto continuam fora desse alcance.
@@ -104,12 +107,14 @@ Esperado **403** (`PERMISSION_DENIED`). Com rules permissivas o mesmo comando de
 - **Firebase MCP** (já conectado): use a skill `firebase:firebase-security-rules-auditor` para avaliar a robustez das rules — especialmente útil **se** adotar o modelo alternativo (regras por dono) comentado em `firestore.rules`. Para `allow ... if false` o resultado é trivialmente "máximo de restrição".
 - CLI: `npx -y firebase-tools@latest deploy --only firestore:rules --dry-run` para validar sintaxe.
 
-## Cloud Storage: bucket privado, leitura por URL assinada
+## Cloud Storage: bucket privado, envio e leitura por URL assinada
 
 Mesma postura do Firestore — **a API é a única autoridade** — com uma diferença que engana: aqui são
 **duas** camadas de acesso, e publicar as rules fecha só uma.
 
-- O upload atravessa a API (`POST /files`, sob guard de painel comum), que valida **tipo real** (magic
+- Há dois caminhos de envio. A **foto e o avatar** atravessam a API; os **anexos de documento** vão do
+  navegador direto ao bucket (descritos logo abaixo).
+- A foto e o avatar sobem por `POST /files`, sob guard de painel comum, que valida **tipo real** (magic
   bytes) e tamanho. O caminho do objeto é derivado no servidor: dono (o perfil, ou `org-<organizationId>` com
   `?scope=organization`) + UUID + extensão do tipo sniffado —
   nada que o cliente envia entra no path.
@@ -131,6 +136,21 @@ Mesma postura do Firestore — **a API é a única autoridade** — com uma dife
   A exceção é o emulador de Storage (`FIREBASE_STORAGE_EMULATOR_HOST` preenchido): ali a URL é o caminho do
   objeto no emulador, `http://127.0.0.1:9199/<bucket>/<objeto>`, sem assinatura, porque o emulador não
   confere assinatura e assinar exigiria uma chave que o projeto `demo-` não tem. O ramo de produção não muda.
+- **Anexos: autorização, envio e conferência.** `POST /attachments` (membro da organização, sem
+  personificação) devolve uma **POST policy V4** que fixa o caminho, o `Content-Type` e o tamanho de 1 byte até
+  o teto, por 15 minutos. O navegador envia ao bucket sem o token da sessão, e `POST /attachments/<id>/confirm`
+  lê o que chegou antes de qualquer link existir: tamanho, assinatura do arquivo igual ao tipo declarado e, em
+  imagem, a mesma remoção de metadados da foto. O que não passa é apagado. PDF é conferido pelos 5 primeiros
+  bytes (`%PDF-`) e copiado sem passar pela função.
+- **Três estados do objeto.** `…/attachments/<id>.raw.pending` é o único caminho em que o navegador escreve
+  (e continua escrevendo até a policy vencer). `<id>.checked.pending` é a cópia conferida, escrita só pela
+  API. `<id>` sem sufixo é o definitivo, criado quando o registro é salvo. O que termina em `.pending` expira
+  pela regra de [`storage.lifecycle.json`](../storage.lifecycle.json), que cada fork precisa aplicar.
+- **Download.** `GET /entities/<id>/attachments/<anexo>` só assina id que está no registro da organização, com
+  `response-content-disposition: attachment`: o arquivo é baixado, não aberto no domínio do Google.
+- ⚠️ **Não há antivírus.** A conferência garante o formato, não o conteúdo: um PDF malicioso passa. Fork que
+  receba arquivo de terceiros desconhecidos precisa de um antivírus antes de entregar o download.
+- Tipos, tamanho e quantidade ficam em `packages/shared/utils/helpers/attachmentPolicy.ts`.
 - [`storage.rules`](../storage.rules) é `deny-all` e governa `firebasestorage.googleapis.com`. Quem fecha
   `storage.googleapis.com` — de onde saem as URLs assinadas — é a **ausência de IAM público**.
 
@@ -140,7 +160,8 @@ desenho. Verificação: `curl -o /dev/null -w '%{http_code}' https://storage.goo
 → **403**.
 
 Ativação, permissões e custo (exige plano **Blaze**): [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6. Sem
-configurar, a capacidade fica desligada e `POST /files` responde `STORAGE_NOT_CONFIGURED` (503).
+configurar, a capacidade fica desligada e `POST /files` e `POST /attachments` respondem
+`STORAGE_NOT_CONFIGURED` (503).
 
 ## Borda HTTP: cabeçalhos, CSP, CORS e limite de requisições
 
@@ -213,7 +234,7 @@ Refletir a origem **após** conferir a allowlist é a implementação canônica 
 | `GET`, `HEAD` e `OPTIONS` fora da lista estrita | nenhum | — | — |
 | `/webhooks/payments` | nenhum | — | — |
 
-A **lista estrita** tem **27 caminhos**, casados por igualdade exata (`STRICT_RATE_LIMITED_PATHS`, `apps/api/proxy.ts`): `/auth/sign-in`, `/auth/sign-up`, `/auth/sign-in/provider`, `/auth/sign-in/email-link/request`, `/auth/password/reset-request`, `/auth/password/reset`, `/auth/email-verification/send`, `/auth/email-verification/confirm`, `/auth/email-change/confirm`, `/auth/email-verification/code`, `/auth/email-verification/code/confirm`, `/files`, `/account/export`, `/account/deletion`, `/account/email`, `/account/password`, `/account/password/set`, `/auth/second-factor/verify`, `/account/second-factor/enable`, `/account/second-factor/disable`, `/account/second-factor/recovery-codes`, `/contact`, `/organization/invitations`, `/invitations/preview`, `/invitations/accept`, `/payments/checkout` e `/payments/portal`. Cada um gasta cota do Identity Toolkit, manda e-mail, grava no bucket, abre sessão na Stripe por conta do fork ou recebe um código de segundo fator, que é superfície de adivinhação. Em `/organization/invitations` só o `POST` conta, porque cada um manda um e-mail e a tabela de convites do dono lê o mesmo caminho por `GET` depois de cada convite e de cada revogação (`STRICT_RATE_LIMITED_METHODS`, `apps/api/proxy.ts`). Em `/auth/email-verification/code` também só o `POST` conta: a tela de confirmação lê o estado do código por `GET` toda vez que abre. Em `/auth/sign-in/provider` também só o `POST` conta: o `GET` diz às telas de login quais provedores estão ligados. O `/contact` é público e cada envio aceito manda um e-mail para a caixa de suporte do fork; quem chama é o navegador do visitante, então o IP contado é o dele.
+A **lista estrita** tem **32 caminhos**, casados por igualdade exata (`STRICT_RATE_LIMITED_PATHS`, `apps/api/proxy.ts`): `/auth/sign-in`, `/auth/sign-up`, `/auth/sign-in/provider`, `/auth/sign-in/email-link/request`, `/auth/password/reset-request`, `/auth/password/reset`, `/auth/email-verification/send`, `/auth/email-verification/confirm`, `/auth/email-change/confirm`, `/auth/email-verification/code`, `/auth/email-verification/code/confirm`, `/files`, `/attachments`, `/account/export`, `/account/deletion`, `/account/email`, `/account/password`, `/account/password/set`, `/auth/second-factor/verify`, `/account/second-factor/enable`, `/account/second-factor/disable`, `/account/second-factor/recovery-codes`, `/contact`, `/waitlist`, `/waitlist/leave`, `/email-preferences/unsubscribe`, `/organization/invitations`, `/invitations/preview`, `/invitations/accept`, `/payments/checkout`, `/payments/portal` e `/ai/generations`. Cada um gasta cota do Identity Toolkit, manda e-mail, grava no bucket, abre sessão na Stripe por conta do fork ou recebe um código de segundo fator, que é superfície de adivinhação. O `/waitlist` e o `/email-preferences/unsubscribe` são públicos (e-mail e consumo de token), e o `/ai/generations` chama um modelo pago. Em `/organization/invitations` só o `POST` conta, porque cada um manda um e-mail e a tabela de convites do dono lê o mesmo caminho por `GET` depois de cada convite e de cada revogação (`STRICT_RATE_LIMITED_METHODS`, `apps/api/proxy.ts`). Em `/auth/email-verification/code` também só o `POST` conta: a tela de confirmação lê o estado do código por `GET` toda vez que abre. Em `/auth/sign-in/provider` também só o `POST` conta: o `GET` diz às telas de login quais provedores estão ligados. O mesmo vale para `/waitlist` e para `/ai/generations`, cujo `GET` roda ao abrir o `playground`. A geração com IA tem ainda um teto diário por pessoa (`AI_DAILY_LIMIT`, 50 por padrão), gravado em `aiUsage` e decidido em transação, que vale sem `ARCJET_KEY` e sem Stripe. O `/contact` é público e cada envio aceito manda um e-mail para a caixa de suporte do fork; quem chama é o navegador do visitante, então o IP contado é o dele.
 
 **Código de confirmação do cadastro.** Com a Resend configurada, a conta comum que ainda não confirmou o e-mail recebe `403 AUTH_EMAIL_VERIFICATION_REQUIRED` em toda rota do `requireCommonPanelApi` (e, por composição, do `requireOwnAccountApi` e do `requireOrganizationApi`). A exceção é exportar e excluir a própria conta, que usam o `requireAccountDataRightsApi` e passam sem a confirmação, porque um endereço digitado errado nunca recebe o código. O guard lê o `emailVerified` do registro do Firebase buscado a cada requisição, não o claim do token, então a confirmação vale na requisição seguinte, sem renovar o token. Admin e admin personificando não são recusados. O código tem 6 dígitos e fica no Firestore (`emailVerificationCode/{uid}`) só como SHA-256 com salt aleatório, preso ao hash do endereço para o qual foi enviado. Os limites moram no próprio documento e valem sem `ARCJET_KEY`: 10 minutos de validade, 5 tentativas erradas por código, 60 segundos entre envios, 5 envios por hora e 20 envios em 24 horas, tudo decidido em transação. As duas janelas são fixas e abrem no primeiro envio delas. Isso dá no máximo 25 palpites por janela de uma hora e 100 por janela de 24 horas num espaço de um milhão. Como as janelas são fixas, a virada de cada uma deixa passar quase o dobro em sequência: 9 envios em menos de 10 minutos na virada da janela por hora e 39 em pouco mais de 7 horas na virada da diária, com o teto por hora segurando o ritmo. Depois disso a conta espera a nova janela diária vencer. Os dois tetos respondem o mesmo `429 EMAIL_VERIFICATION_CODE_SEND_LIMIT`, com `Retry-After` até o fim da janela cheia que mais demora a fechar. Com o banco vazado, 6 dígitos caem por força bruta em pouco tempo; o que protege é a validade curta e o fato de só a service account ler a coleção. As três rotas (`GET`/`POST /auth/email-verification/code` e `POST /auth/email-verification/code/confirm`) resolvem o ator real, nunca o personificado, e nenhuma recebe endereço no corpo. O código não sai em resposta nem em log.
 
@@ -242,11 +263,13 @@ Para mudar o comportamento, o fork edita as listas em `apps/api/proxy.ts`: endpo
 
 ### Tamanho do corpo
 
-O `parseRequestJson` (`apps/api/(shared)/lib/parse-request-json.ts`) lê o corpo de todas as rotas que recebem JSON (26 handlers, contados em 2026-10-23) e recusa acima de **100 KiB** com `413 VALIDATION_FAILED`, antes do `JSON.parse` e do Zod. Um `content-length` declarado acima do teto é recusado sem ler o corpo. Sem o header, ou com um valor menor que o real, o helper soma os bytes enquanto lê e para de ler ao passar do teto, soltando o stream sem cancelá-lo: no corpo que o Next monta sobre o `Readable` do Node, o cancelamento deixa um `unhandledRejection` (`AbortError`) no log a cada recusa. O maior corpo legítimo de hoje é o da criação de entidade: cerca de 74 KB no pior caso, com todo caractere escapado como `\uXXXX`.
+O `parseRequestJson` (`apps/api/(shared)/lib/parse-request-json.ts`) lê o corpo de todas as rotas que recebem JSON (38 handlers, contados em 2026-12-23) e recusa acima de **100 KiB** (teto padrão) com `413 VALIDATION_FAILED`, antes do `JSON.parse` e do Zod. Um `content-length` declarado acima do teto é recusado sem ler o corpo. Sem o header, ou com um valor menor que o real, o helper soma os bytes enquanto lê e para de ler ao passar do teto, soltando o stream sem cancelá-lo: no corpo que o Next monta sobre o `Readable` do Node, o cancelamento deixa um `unhandledRejection` (`AbortError`) no log a cada recusa. O maior corpo legítimo sob o teto padrão é o da criação de entidade: cerca de 74 KB no pior caso, com todo caractere escapado como `\uXXXX`.
 
 A resposta 413 sai com `connection: close`. O helper não lê o resto do corpo, e sem esse header o Node mantém o socket aberto esperando por ele até o `requestTimeout` (300 s por padrão). Medido em `next start` no dia 2026-10-20, com 50 envios simultâneos de 5 MiB para `/auth/sign-in`: sem o header, 40 das 50 conexões com corpo em `chunked` continuavam ESTABLISHED 2 s e 60 s depois; com ele, nenhuma ficou aberta aos 60 s, em três rajadas. Com `content-length` declarado, com ou sem `Expect: 100-continue`, o `curl` encerra a conexão por conta própria ao receber o 413, e nenhuma ficou aberta antes nem depois da mudança.
 
 Fechar a conexão tem um custo para o cliente que ainda está enviando quando o 413 chega. O `fetch` do Node 22 mandando 5 MiB pelo localhost recebeu o 413 em 230 de 240 tentativas. Nas outras 10 (8 com `content-length`, 2 em `chunked`; 9 delas em lotes de 30 envios simultâneos), a escrita falhou com `ECONNRESET` ou `EPIPE` e o cliente não viu o 413 nem o `error.code`. Sem o header, as 120 tentativas de controle receberam o 413. Através de um proxy local que atrasa cada sentido em 25 ms ou 100 ms, as 40 tentativas receberam o 413, mas esse proxy não reproduz como uma rede real entrega o `RST`. Na Vercel nada disso foi medido. Corpo acima de 100 KiB não é uso legítimo, então um erro de socket nesse caso é aceitável. O 400 de JSON inválido mantém a conexão, porque nele o corpo foi lido inteiro.
+
+`POST /entities/import` passa um teto próprio de **1 MiB** ao helper, para um pedaço de até 100 linhas com descrições longas caber numa requisição. A rota usa o orçamento de rate limit padrão (60 por minuto), o que permite até 6.000 documentos gravados por minuto por pessoa, contra 60 pela criação manual. O `ENTITY_FREE_LIMIT` contém o plano gratuito. Fork sem teto de registros deve pesar isso contra a cota de escrita do Firestore.
 
 Duas rotas leem o corpo por fora do helper: `/webhooks/payments`, que precisa dos bytes crus para conferir a assinatura da Stripe, e `/files`, que tem teto próprio de 4 MiB (`file.schema.ts`). O `/files` usa o mesmo leitor com contagem (`apps/api/(shared)/lib/read-capped-body.ts`) com teto de 4 MiB mais 64 KiB de envelope multipart: sem `content-length`, para de ler ao passar do teto e responde `413 UPLOAD_FILE_TOO_LARGE` com `connection: close`, como o `parseRequestJson`.
 

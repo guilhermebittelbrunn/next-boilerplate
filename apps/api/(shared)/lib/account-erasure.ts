@@ -2,11 +2,13 @@ import { getAuthInstance, revokeUserSessions } from "@repo/auth/server";
 import { getStripe } from "@repo/payments";
 import type { UserDTO } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
+import { aiUsageRepository } from "../repositories/ai-usage.repository";
 import { auditEventRepository } from "../repositories/audit-event.repository";
 import { creditRepository } from "../repositories/credit.repository";
 import { emailUnsubscribeTokenRepository } from "../repositories/email-unsubscribe-token.repository";
 import { emailVerificationCodeRepository } from "../repositories/email-verification-code.repository";
 import { entityRepository } from "../repositories/entity.repository";
+import { jobRepository } from "../repositories/job.repository";
 import { notificationRepository } from "../repositories/notification.repository";
 import {
     type OrganizationRecord,
@@ -250,6 +252,9 @@ async function eraseData(
         await runStep("profile", async () => {
             await emailUnsubscribeTokenRepository.purgeByUserId(profileId);
             await userRepository.purgeProfile(profileId);
+            await jobRepository.purgeBySubject(input.uid);
+            // Last, so a failure on a bare counter cannot leave the profile behind.
+            await aiUsageRepository.purgeByUserId(profileId);
         }),
         await runStep("authAccount", async () => {
             await emailVerificationCodeRepository.purgeByUid(input.uid);

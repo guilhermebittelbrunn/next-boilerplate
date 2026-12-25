@@ -33,6 +33,12 @@ vi.mock(
     () => ({ useEntityUsage: () => ({ data: entityUsageMock() }) })
 );
 vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityExport",
+    () => ({
+        useEntityExport: () => ({ exportList: vi.fn(), isExporting: false }),
+    })
+);
+vi.mock(
     "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityCrud",
     () => ({
         useEntityCrud: () => ({
@@ -208,6 +214,9 @@ describe("EntitiesListClient while acting as another user", () => {
         render(<EntitiesListClient />);
 
         expect(isDisabled(screen.getByTestId("add-entity"))).toBe(true);
+        for (const name of ["Exportar todas", "Importar planilha"]) {
+            expect(isDisabled(screen.getByRole("button", { name }))).toBe(true);
+        }
         expect(isDisabled(firstSwitch())).toBe(true);
         expect(
             screen.getByRole("switch", {
