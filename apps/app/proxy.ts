@@ -40,6 +40,10 @@ const isAnalyticsEnabled = Boolean(
     env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.startsWith("G-")
 );
 const isStorageConfigured = Boolean(env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET);
+/** Browser uploads post to the bucket; the path keeps other buckets of the host out. */
+const storageUploadSource = isStorageConfigured
+    ? `${STORAGE_ORIGIN}/${env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}/`
+    : null;
 const firebaseAuthOrigin = env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
     ? `https://${env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}`
     : null;
@@ -66,6 +70,8 @@ const securityOptions = buildBrowserAppOptions({
         IDENTITY_TOOLKIT_ORIGIN,
         SECURE_TOKEN_ORIGIN,
         ...(authEmulatorOrigin ? [authEmulatorOrigin] : []),
+        ...(storageUploadSource ? [storageUploadSource] : []),
+        ...(storageEmulatorOrigin ? [storageEmulatorOrigin] : []),
         ...(isAnalyticsEnabled ? GOOGLE_ANALYTICS_ORIGINS : []),
     ],
     imgSrc: [

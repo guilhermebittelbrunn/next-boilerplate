@@ -38,7 +38,7 @@ Usado pelos **três** apps: `apps/api` (guards verificam o ID token), e `apps/ap
 | `FIREBASE_ADMIN_CLIENT_EMAIL` | sim | idem (gerar chave privada de service account) |
 | `FIREBASE_ADMIN_PRIVATE_KEY` | sim | idem — manter `\n` escapados; o código faz `replace(/\\n/g, "\n")` |
 | `FIREBASE_WEB_API_KEY` | sim | Web API key (Identity Toolkit, usada no sign-in/sign-up REST). Faz fallback p/ `NEXT_PUBLIC_FIREBASE_API_KEY` |
-| `FIREBASE_STORAGE_BUCKET` | **não** | Bucket do Cloud Storage (ex.: `<project-id>.firebasestorage.app`). **Chave do upload de arquivo**: vazia, `POST /files` responde `STORAGE_NOT_CONFIGURED` (503) e o painel mantém o campo de URL. Faz fallback p/ `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`. ⚠️ Exige plano **Blaze** — ver [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6 |
+| `FIREBASE_STORAGE_BUCKET` | **não** | Bucket do Cloud Storage (ex.: `<project-id>.firebasestorage.app`). **Chave do upload de arquivo**: vazia, `POST /files` e `POST /attachments` respondem `STORAGE_NOT_CONFIGURED` (503), o painel mantém o campo de URL e esconde os anexos. Faz fallback p/ `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`. ⚠️ Exige plano **Blaze** — ver [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6 |
 
 \* `FIREBASE_ADMIN_PROJECT_ID` cai para `NEXT_PUBLIC_FIREBASE_PROJECT_ID` se omitido (mesmo projeto).
 
@@ -60,7 +60,8 @@ Usado por `apps/app` e `apps/web` (sign-in/sign-up no cliente, sessão).
 
 > 📦 **`NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` é também o interruptor do upload de arquivo** no `apps/app`:
 > preenchida, o formulário mostra o seletor de arquivo e o host do bucket entra na política de imagem;
-> vazia, ele mantém o campo de URL. Deve ter o **mesmo valor** de `FIREBASE_STORAGE_BUCKET` na `apps/api`.
+> vazia, ele mantém o campo de URL e esconde os anexos. Anexos também exigem CORS e lifecycle no bucket
+> ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6). Deve ter o **mesmo valor** de `FIREBASE_STORAGE_BUCKET` na `apps/api`.
 > Ativação, permissões da service account e custo: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6.
 
 ### URLs entre apps
@@ -153,6 +154,34 @@ a API avisa no boot. Passos de produção em [`docs/PRE-PRODUCTION.md`](PRE-PROD
 ### Analytics (opcional) · `@repo/analytics`
 `NEXT_PUBLIC_GA_MEASUREMENT_ID` (Google Analytics). Opcional; deixe vazio para desligar.
 
+### Geração com IA (opcional) · só na `apps/api`
+A IA liga com `AI_API_KEY` e `AI_MODEL` preenchidas. O nome do modelo vem da lista do provedor. Com uma das duas
+vazia, a API responde `503 AI_NOT_CONFIGURED`, o exemplo some do `playground` e o boot avisa qual falta.
+
+| Variável | Vazia significa |
+|---|---|
+| `AI_API_KEY` | IA desligada |
+| `AI_MODEL` | IA desligada |
+| `AI_BASE_URL` | AI Gateway da Vercel (`https://ai-gateway.vercel.sh/v1`) |
+| `AI_CREDIT_COST` | não debita créditos |
+| `AI_DAILY_LIMIT` | 50 gerações por pessoa por dia UTC |
+
+**Trocar de provedor.** A API chama `POST {AI_BASE_URL}/chat/completions`, no formato Chat Completions da OpenAI,
+com `max_completion_tokens` e `stream_options`. A chave vai para o host configurado: quem tem chave de outro
+provedor precisa preencher `AI_BASE_URL`, senão ela é enviada ao AI Gateway. Só `https` é aceito, e `http` apenas em
+`localhost`. A compatibilidade de cada provedor é com quem liga conferir; a da Anthropic, pela própria documentação,
+não é recomendada para produção.
+
+**Limites.** Cada pedido aceita 4.000 caracteres de entrada, 2.048 tokens de saída e 60 segundos. O teto diário é
+por conta e conta também a tentativa que teve o crédito devolvido. A recusa por falta de saldo não conta. O teto não
+impede cadastro em massa: o limite do projeto é o orçamento no painel do provedor.
+
+**Quem vê o exemplo.** O `playground` aparece para toda conta comum, em todo ambiente. Um fork que liga a IA e mantém
+a página deixa qualquer conta gerar, dentro do teto e dos créditos.
+
+O texto digitado sai para o provedor. Atualize [`SUBPROCESSORS.md`](SUBPROCESSORS.md), [`ROPA.md`](ROPA.md) e a
+política de privacidade. Para produção, [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 26.
+
 ### Conferir o ambiente
 
 ```bash
@@ -210,7 +239,7 @@ configuráveis pelo `firebase.json` e entram na conta de "porta ocupada derruba 
 
 ## CI — GitHub Actions
 
-O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São seis jobs:
+O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São sete jobs:
 
 | Job | Quando roda | Executa | Teto |
 |-----|-------------|---------|------|
@@ -220,6 +249,7 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 | `changes` | toda PR e todo push em `main` | decide se o diff alcança o produto (ver abaixo) | 5 min |
 | `e2e` | quando `changes` diz que sim | `pnpm e2e` (ver [Testes E2E](#testes-e2e-playwright)) | 25 min |
 | `coverage` | quando `changes` diz que sim | `pnpm coverage` e o resumo por workspace no sumário do job | 15 min |
+| `generator` | quando `changes` diz que sim | `pnpm crud:check`: gera recursos numa cópia e roda lint, typecheck e test | 15 min |
 
 | Item | Valor |
 |------|-------|
@@ -230,8 +260,8 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 | Concorrência | execuções concorrentes na mesma ref são canceladas |
 | Actions | pinadas pelo SHA do commit, com a versão em comentário (`@<sha> # v7.0.1`). O Dependabot (`.github/dependabot.yml`) atualiza SHA e comentário juntos, uma vez por semana |
 
-O `changes` pula `e2e` e `coverage` numa PR que só mexe em `docs/`, `specs/`, `.claude/` ou arquivos `.md`.
-Qualquer outro arquivo liga os dois, inclusive `packages/auth`, o `pnpm-lock.yaml` ou o `firebase.json`, que
+O `changes` pula `e2e`, `coverage` e `generator` numa PR que só mexe em `docs/`, `specs/`, `.claude/` ou
+arquivos `.md`. Qualquer outro arquivo liga os três, inclusive `packages/auth`, o `pnpm-lock.yaml` ou o `firebase.json`, que
 quebram o login sem tocar `apps/`. Push em `main` roda sempre. Job pulado por `if` conta como sucesso para
 check obrigatório, então exigir `e2e` não trava PR de documentação.
 

@@ -73,6 +73,7 @@ const ENTITY = {
     description: "A customer",
     type: EntityType.CUSTOMER,
     photo: null,
+    attachments: [],
     genre: null,
     birthdate: "2000-05-10",
     enabled: true,
