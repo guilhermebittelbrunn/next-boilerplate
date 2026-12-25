@@ -25,6 +25,7 @@ const ROPA_ROW =
 const WITHOUT_TTL: Record<string, string> = {
     emailVerificationCode:
         "the same document holds the send limits, which must outlive the code",
+    job: "the cron route deletes done and failed jobs with a range query on `expiresAt`, which needs the field's indexes",
     user: "only `checkoutPayment`, inside the profile, expires; the profile does not",
     userSecondFactor:
         "`expiresAt` is only in the answer; the document stores `pendingCreatedAt`",
@@ -142,9 +143,16 @@ describe("Firestore retention", () => {
         );
     });
 
-    it("never queries an expiry field, whose single-field indexes are off", () => {
+    it("never queries an expiry field with a policy, whose single-field indexes are off", () => {
+        const withPolicy = new Set(
+            policies.map((policy) => policy.collectionGroup)
+        );
         const querying = repositories
-            .filter(({ code }) => EXPIRY_QUERY.test(code))
+            .filter(
+                ({ code }) =>
+                    EXPIRY_QUERY.test(code) &&
+                    withPolicy.has(code.match(TABLE)?.[1] ?? "")
+            )
             .map(({ file }) => file);
 
         expect(querying).toEqual([]);

@@ -1271,7 +1271,8 @@ dia. Detalhes em [`FORKING.md`](FORKING.md), "Tarefas em segundo plano".
       `/admin/jobs` em produção. Sem ele só essa lista responde `503 PAGINATION_INDEX_MISSING`.
 - [ ] Opcional: trocar `crons` por `schedules` para repetir de hora em hora.
 - [ ] Opcional: TTL em `job.expiresAt` (exige Blaze). Só faz falta para quem não configura o cron, e apaga concluídos e
-      falhos; os pendentes não têm data de expiração.
+      falhos; os pendentes não têm data de expiração. Ligue pelo console, sem desligar os índices do campo, que o cron
+      usa. Uma política ligada à mão sai no próximo `--force` se não for copiada para `fieldOverrides` (§1.15).
 - [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com o segredo, `200` com
       `{ "data": { "due", "done", "retried", "failed", "skipped", "purged" } }`. Conferir também o cron no painel
       da Vercel.
