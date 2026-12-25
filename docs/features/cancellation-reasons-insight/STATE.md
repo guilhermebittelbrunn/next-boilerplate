@@ -5,7 +5,7 @@ task: -
 spec: cancellation-reasons-insight
 branch: feat/cancellation-reasons-insight
 epic: -
-updated: 2026-12-25 13:02
+updated: 2026-12-25 13:31
 ---
 
 # Pipeline: motivos de cancelamento no painel do admin
@@ -15,7 +15,7 @@ updated: 2026-12-25 13:02
 | analyze | done    | 2026-12-25 11:12 | analyze/plan.md | Coleção `subscriptionCancellation` com chave por hash e sem vínculo com a pessoa, gravada pelo webhook com e sem perfil; marca na Stripe para cancelamento feito pelo produto; cartão com duas listas e contagem em 90 dias; correção de `cancel_at` (modo `flexible`) em `billing-state.ts`, só para término até o fim do período corrente |
 | develop | done    | 2026-12-25 12:36 | develop/handoff.md | Registro por hash gravado pelo webhook, marca do cancelamento feito pelo produto, correção de `cancel_at`, resumo de 90 dias e cartão com duas listas nos 3 idiomas; gates e testes passando, nada visto em navegador |
 | review  | done    | 2026-12-25 13:02 | review/review.md | Um bloqueante corrigido: quem desistia e cancelava de novo não voltava à conta (data nula relida como 1970); sem vulnerabilidade no diff; 10 itens a medir no `/test` |
-| test    | pending | -                | -               | -                |
+| test    | done    | 2026-12-25 13:31 | test/report.md  | Itens do review medidos com emuladores e navegador, 18 critérios aprovados e 1 não verificável (portal real da Stripe); 3176 testes na API, 505 no emulador e 2139 no app; um teste de regressão novo |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
