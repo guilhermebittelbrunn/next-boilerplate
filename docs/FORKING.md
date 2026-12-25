@@ -1000,7 +1000,7 @@ A marca de envio fica na coleção `weeklyDigest`, um documento por destinatári
 Se a Resend aceita o e-mail e a gravação da marca falha em seguida, o resumo da mesma semana pode chegar de novo no
 dia seguinte; o log registra `weekly-digest-mark-failed` quando a API percebe a falha.
 Tirar um endereço da variável não apaga o documento dele. Se o fork precisa apagar, o id é o SHA-256 do endereço
-em minúsculas. Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 28.
+em minúsculas. Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 30.
 
 ### Tarefas em segundo plano
 

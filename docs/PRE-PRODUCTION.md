@@ -1148,7 +1148,7 @@ dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
 uma vez por dia em todo fork que faz deploy da `api` na Vercel (os outros dois, `GET /cron/jobs` e
-`GET /cron/weekly-digest`, estão nos itens 27 e 28).
+`GET /cron/weekly-digest`, estão nos itens 27 e 30).
 Enquanto `CRON_SECRET` não existe, a rota responde
 `503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
 não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
@@ -1280,7 +1280,7 @@ dia. Detalhes em [`FORKING.md`](FORKING.md), "Tarefas em segundo plano".
 
 ⛔ O envio real pela fila e o disparo pela Vercel não rodaram em nenhum ambiente.
 
-### 28. Resumo semanal do produto — só se o fork liga
+### 30. Resumo semanal do produto — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda
 `GET /cron/weekly-digest` todo dia às 11h UTC. Sem destinatários a rota responde 200 e nada sai, então o fork que
