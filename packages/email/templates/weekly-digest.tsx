@@ -43,6 +43,8 @@ type WeeklyDigestEmailProps = {
 
 type Row = { readonly current: string; readonly previous: string };
 
+const NON_BREAKING_SPACES = /[\u00a0\u202f]/g;
+
 const formatPeriod = (data: WeeklyDigestData, locale: Locale): string =>
     new Intl.DateTimeFormat(locale, {
         dateStyle: "long",
@@ -57,8 +59,12 @@ const formatMoney = (
     currency: string,
     locale: Locale
 ): string =>
-    formatPlanPrice(amount, currency, locale) ??
-    `${amount} ${currency.toUpperCase()}`.trim();
+    // `Intl` glues symbol and number with a non-breaking space, so a long amount
+    // could only wrap in the middle of the digits on a narrow screen.
+    formatPlanPrice(amount, currency, locale)?.replace(
+        NON_BREAKING_SPACES,
+        " "
+    ) ?? `${amount} ${currency.toUpperCase()}`.trim();
 
 const metricRows = (
     data: WeeklyDigestData,
@@ -110,6 +116,11 @@ const metricRows = (
 };
 
 const cellStyle = { width: "50%", verticalAlign: "top" } as const;
+const valueStyle = {
+    ...cellStyle,
+    paddingRight: "8px",
+    overflowWrap: "anywhere",
+} as const;
 
 const WeeklyDigestEmail = ({ locale, data }: WeeklyDigestEmailProps) => {
     const copy = emailCopy(locale).weeklyDigest;
@@ -135,7 +146,11 @@ const WeeklyDigestEmail = ({ locale, data }: WeeklyDigestEmailProps) => {
             <table
                 cellPadding={0}
                 cellSpacing={0}
-                style={{ width: "100%", borderCollapse: "collapse" }}
+                style={{
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    tableLayout: "fixed",
+                }}
             >
                 <thead>
                     <tr>
@@ -174,17 +189,17 @@ const WeeklyDigestEmail = ({ locale, data }: WeeklyDigestEmailProps) => {
                             // biome-ignore lint/suspicious/noArrayIndexKey: static markup rendered once
                             <tr key={index}>
                                 <td
-                                    className="pb-2 font-semibold text-lg"
+                                    className="pb-2 font-semibold text-sm"
                                     style={{
-                                        ...cellStyle,
+                                        ...valueStyle,
                                         color: emailBrand.textColor,
                                     }}
                                 >
                                     {row.current}
                                 </td>
                                 <td
-                                    className="pb-2 text-lg"
-                                    style={{ ...cellStyle, ...muted }}
+                                    className="pb-2 text-sm"
+                                    style={{ ...valueStyle, ...muted }}
                                 >
                                     {row.previous}
                                 </td>

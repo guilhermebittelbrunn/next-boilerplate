@@ -20,6 +20,7 @@ const htmlOf = async (
         .replace(SPECIAL_SPACES, " ");
 
 const UNFILLED_VALUE = /\{\w+\}|undefined|>null</;
+const NON_BREAKING_SPACE = /[\u00a0\u202f]/;
 const TEXT_CELL = /<td[^>]*>([^<]+)<\/td>/g;
 
 const cells = (html: string) =>
@@ -97,6 +98,51 @@ describe("weekly digest email", () => {
             ])
         );
     });
+
+    // Read from the raw HTML: `htmlOf` would turn non-breaking spaces into plain ones.
+    it.each(locales)(
+        "lets a long amount wrap between symbol and number in %s",
+        async (locale) => {
+            const html = await render(
+                weeklyDigestEmail.render({
+                    locale,
+                    data: {
+                        ...weeklyDigestPreviewData,
+                        billing: billing && {
+                            ...billing,
+                            revenue: [
+                                {
+                                    currency: "brl",
+                                    current: 123_456_789,
+                                    previous: 0,
+                                },
+                                {
+                                    currency: "clp",
+                                    current: 123_456_789,
+                                    previous: 0,
+                                },
+                            ],
+                        },
+                    },
+                })
+            );
+            const clpAmounts = cells(html).filter((cell) =>
+                cell.includes("CLP")
+            );
+
+            expect(clpAmounts).toEqual([
+                expect.stringContaining(" "),
+                expect.stringContaining(" "),
+            ]);
+            expect(cells(html).join()).not.toMatch(NON_BREAKING_SPACE);
+            expect(html).toContain("table-layout:fixed");
+            for (const [cell] of html.matchAll(TEXT_CELL)) {
+                expect(cell).toContain("overflow-wrap:anywhere");
+                expect(cell).toContain("padding-right:8px");
+                expect(cell).toContain("font-size:0.875rem");
+            }
+        }
+    );
 
     it("names a week that crosses the year, ending on the Sunday", async () => {
         const html = await htmlOf({
