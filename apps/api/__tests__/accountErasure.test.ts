@@ -114,6 +114,10 @@ vi.mock("@/(shared)/repositories/organization-member.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/user-invitation.repository", () => ({
+    userInvitationRepository: { purgeByEmail: vi.fn().mockResolvedValue(0) },
+}));
+
 vi.mock("@/(shared)/repositories/organization-invitation.repository", () => ({
     organizationInvitationRepository: {
         purgeByOrganization: (...args: unknown[]) => {

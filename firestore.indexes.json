@@ -147,6 +147,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "userInvitation",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "paymentEvent",
       "fieldPath": "expiresAt",
       "ttl": true,

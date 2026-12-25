@@ -56,6 +56,12 @@ O registro é também uma resposta pronta: a ANPD pode pedi-lo durante a apuraç
 | Processo, finalidade e hipótese legal | Processo: cadastro de usuários. Finalidade: dar acesso ao produto e, com a verificação em duas etapas, proteger o acesso à conta. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar. |
 | Observações | Onde está no código: `apps/api/app/(routes)/auth/sign-up/route.ts`, `packages/sdk/src/types/user/user.ts`, `apps/api/(shared)/validation/account.schema.ts`, `apps/api/(shared)/repositories/user-second-factor.repository.ts`, `apps/api/app/(routes)/account/second-factor/`. Atendimento ao titular: exportação em `/account/export` e exclusão em `/account/deletion`. Canal do titular: `NEXT_PUBLIC_PRIVACY_CONTACT` (vazio, o canal é o formulário de `/contact`). Transferência: Firebase Authentication processa só nos Estados Unidos. `[FORK]` encarregado (publicado na política por `NEXT_PUBLIC_DPO_NAME` e `NEXT_PUBLIC_DPO_CONTACT`). |
 
+Convite do admin (com a Resend configurada): o admin informa e-mail, nome opcional e tipo de conta, e o documento de
+`userInvitation` guarda esses três dados, o hash do token, a validade de 7 dias e o último envio. A pessoa convidada
+ainda não tem conta. A Resend entrega o e-mail, que leva o endereço convidado e o de quem convidou. Aceitar ou cancelar
+apaga o documento na hora; o convite vencido sai pela política de TTL, e a exclusão de uma conta apaga o convite
+pendente para o mesmo e-mail.
+
 ### 2. Sessão e registro de acesso
 
 | Bloco | Conteúdo |
@@ -306,7 +312,8 @@ registro correspondente acima, que o teste não lê.
 |---------|-------|-------|---------------------|
 | `auditEvent` | `expiresAt` | 365 dias | `AUDIT_INFO_RETENTION_DAYS` em `apps/api/(shared)/lib/audit-level.ts` |
 | `notification` | `expiresAt` | 90 dias | `NOTIFICATION_RETENTION_DAYS` em `apps/api/(shared)/lib/notifications.ts` |
-| `organizationInvitation` | `expiresAt` | 7 dias | `ORGANIZATION_INVITATION_TTL_DAYS` em `apps/api/(shared)/lib/organization-invitation.ts` |
+| `organizationInvitation` | `expiresAt` | 7 dias | `INVITATION_TTL_DAYS` em `apps/api/(shared)/lib/invitation.ts` |
+| `userInvitation` | `expiresAt` | 7 dias | `INVITATION_TTL_DAYS` em `apps/api/(shared)/lib/invitation.ts` |
 | `paymentEvent` | `expiresAt` | 30 dias | `RETENTION_DAYS` em `apps/api/(shared)/repositories/payment-event.repository.ts` |
 
 Em `auditEvent`, só os eventos informativos têm a data; os sensíveis não vencem. `emailVerificationCode` também grava

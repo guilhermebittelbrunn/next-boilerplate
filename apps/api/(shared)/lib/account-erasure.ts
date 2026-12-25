@@ -2,6 +2,7 @@ import { getAuthInstance, revokeUserSessions } from "@repo/auth/server";
 import { getStripe } from "@repo/payments";
 import type { UserDTO } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
+import { normalizeInvitationEmail } from "../lib/invitation";
 import { aiUsageRepository } from "../repositories/ai-usage.repository";
 import { auditEventRepository } from "../repositories/audit-event.repository";
 import { creditRepository } from "../repositories/credit.repository";
@@ -20,6 +21,7 @@ import { organizationMemberRepository } from "../repositories/organization-membe
 import { purchaseRepository } from "../repositories/purchase.repository";
 import { sessionRepository } from "../repositories/session.repository";
 import { userRepository } from "../repositories/user.repository";
+import { userInvitationRepository } from "../repositories/user-invitation.repository";
 import { userSecondFactorRepository } from "../repositories/user-second-factor.repository";
 import { cancelSubscriptionForErasure } from "./billing";
 import { isCancellableSubscription } from "./billing-state";
@@ -174,11 +176,13 @@ async function eraseOrganization(
     const membership =
         await organizationMemberRepository.findByUserId(profileId);
 
-    let removed = email
-        ? await organizationInvitationRepository.purgeByEmail(
-              email.trim().toLowerCase()
-          )
-        : 0;
+    let removed = 0;
+    if (email) {
+        const address = normalizeInvitationEmail(email);
+        removed +=
+            (await organizationInvitationRepository.purgeByEmail(address)) +
+            (await userInvitationRepository.purgeByEmail(address));
+    }
     if (
         membership &&
         !ownedIds.has(membership.organizationId) &&
