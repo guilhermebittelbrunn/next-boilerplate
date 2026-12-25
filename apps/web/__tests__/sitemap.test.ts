@@ -3,8 +3,29 @@ import { join, sep } from "node:path";
 import type { Metadata } from "next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getDictionaryMock } = vi.hoisted(() => ({
-    getDictionaryMock: vi.fn(),
+const { getDictionaryMock, articles, fixtures } = vi.hoisted(() => {
+    const metadata = (extra: object = {}) => ({
+        title: "Title",
+        description: "Description",
+        publishedAt: "2026-01-01",
+        ...extra,
+    });
+    return {
+        getDictionaryMock: vi.fn(),
+        articles: {} as Record<string, unknown>,
+        fixtures: {
+            "/content/blog/everywhere/pt-br.mdx": metadata(),
+            "/content/blog/everywhere/en.mdx": metadata(),
+            "/content/blog/everywhere/es.mdx": metadata(),
+            "/content/blog/only-pt/pt-br.mdx": metadata(),
+            "/content/blog/wip/en.mdx": metadata({ draft: true }),
+        },
+    };
+});
+
+vi.mock("@/shared/lib/blog/source", () => ({
+    articleMetadata: articles,
+    articleBodies: {},
 }));
 
 vi.mock("@repo/internationalization/server", async (importOriginal) => ({
@@ -26,6 +47,9 @@ const { globalTranslations } = await import(
     "@repo/internationalization/translations/global"
 );
 const { locales } = await import("@repo/internationalization/utils");
+const { listArticleLocales, listBlogLocales } = await import(
+    "@/shared/lib/blog/catalog"
+);
 const { default: sitemap } = await import("@/app/sitemap");
 
 const BASE_URL = "https://landing.example";
@@ -71,14 +95,27 @@ const splitLocale = (url: string) => {
     return { locale, path: rest.length ? `/${rest.join("/")}` : "" };
 };
 
+const ARTICLE_PATH_PREFIX = "/blog/";
+
 const sitemapPathsFor = (locale: string) =>
     sitemap()
         .map((entry) => splitLocale(entry.url))
         .filter((entry) => entry.locale === locale)
+        .filter((entry) => !entry.path.startsWith(ARTICLE_PATH_PREFIX))
         .map((entry) => entry.path)
         .sort();
 
+const localesOf = (path: string) => {
+    if (path === "/blog") {
+        return listBlogLocales();
+    }
+    return path.startsWith(ARTICLE_PATH_PREFIX)
+        ? listArticleLocales(path.slice(ARTICLE_PATH_PREFIX.length))
+        : [...locales];
+};
+
 beforeEach(() => {
+    Object.assign(articles, fixtures);
     vi.stubEnv("NEXT_PUBLIC_WEB_URL", BASE_URL);
 });
 
@@ -91,9 +128,9 @@ describe("landing sitemap", () => {
     it.each(locales)(
         "lists exactly the indexable pages of app/[locale] in %s",
         (locale) => {
-            const indexablePaths = discoverPagePaths().filter(
-                (path) => !(path in NON_INDEXABLE_PAGES)
-            );
+            const indexablePaths = discoverPagePaths()
+                .filter((path) => !(path in NON_INDEXABLE_PAGES))
+                .filter((path) => localesOf(path).includes(locale));
 
             expect(sitemapPathsFor(locale)).toEqual(indexablePaths);
         }
@@ -134,13 +171,50 @@ describe("landing sitemap", () => {
             expect(entry.url.startsWith(`${BASE_URL}/`)).toBe(true);
             expect(entry.alternates?.languages).toEqual(
                 Object.fromEntries(
-                    locales.map((locale) => [
+                    localesOf(path).map((locale) => [
                         locale,
                         `${BASE_URL}/${locale}${path}`,
                     ])
                 )
             );
         }
+    });
+
+    const articleUrls = () =>
+        sitemap()
+            .map((entry) => new URL(entry.url).pathname)
+            .filter((path) => path.includes(ARTICLE_PATH_PREFIX))
+            .sort();
+
+    it("lists each article only in the languages it exists in", () => {
+        expect(articleUrls()).toEqual([
+            "/en/blog/everywhere",
+            "/en/blog/wip",
+            "/es/blog/everywhere",
+            "/pt-br/blog/everywhere",
+            "/pt-br/blog/only-pt",
+        ]);
+    });
+
+    it("leaves drafts out of a production build", () => {
+        vi.stubEnv("NODE_ENV", "production");
+
+        expect(articleUrls()).not.toContain("/en/blog/wip");
+    });
+
+    it("has no blog entry without articles", () => {
+        for (const key of Object.keys(articles)) {
+            delete articles[key];
+        }
+
+        expect(
+            sitemap().filter((entry) => entry.url.includes("/blog"))
+        ).toEqual([]);
+        expect(sitemap()).toHaveLength(
+            discoverPagePaths().filter(
+                (path) => !(path in NON_INDEXABLE_PAGES) && path !== "/blog"
+            ).length * locales.length
+        );
     });
 
     it("does not depend on the time it is generated", () => {

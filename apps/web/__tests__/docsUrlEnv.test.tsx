@@ -83,8 +83,12 @@ function docsLinkText(html: string): string | undefined {
     return html.match(link)?.[1]?.replace(TAG, "").trim();
 }
 
-beforeEach(() => {
+beforeEach(async () => {
     vi.resetModules();
+    const { registerAllDictionaries } = await import(
+        "@repo/internationalization/testing/registerDictionaries"
+    );
+    registerAllDictionaries("web");
 });
 
 afterEach(() => {

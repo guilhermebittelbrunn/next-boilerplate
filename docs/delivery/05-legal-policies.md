@@ -50,8 +50,10 @@ de `NEXT_PUBLIC_PRIVACY_CONTACT` ou, sem ela, do formulário de contato (`apps/w
 
 **Como medir.**
 
+O [comando de conferência](README.md#conferência-do-produto-no-ar) confere o status e o aviso de modelo na página
+publicada. A leitura do texto é manual, e o `git grep` olha o repositório:
+
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' "$WEB/$LOCALE/legal/privacy"     # esperado: 200
 git grep -n "modelo do boilerplate\|boilerplate template\|plantilla del boilerplate" -- packages/internationalization
 ```
 
@@ -82,11 +84,8 @@ do Consumidor exige informação clara sobre o serviço e o preço
 mesmo aviso de modelo. **O cadastro não mostra link para os termos nem para a política**, nem na `app` nem
 na landing.
 
-**Como medir.**
-
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' "$WEB/$LOCALE/legal/terms"       # esperado: 200
-```
+**Como medir.** O [comando de conferência](README.md#conferência-do-produto-no-ar) confere o status e o aviso de
+modelo. O resto é leitura.
 
 Leia os termos e confira: descrição do serviço, regras de uso, planos e cobrança (com link para a política
 de reembolso, 5.5), suspensão e encerramento da conta, limitação de responsabilidade, alterações nos
