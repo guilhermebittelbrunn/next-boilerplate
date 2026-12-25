@@ -1,5 +1,7 @@
+import { logEvent } from "@repo/shared/utils/helpers/log";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { hashWaitlistToken } from "@/(shared)/lib/waitlist";
+import { jobRepository } from "@/(shared)/repositories/job.repository";
 import { waitlistEntryRepository } from "@/(shared)/repositories/waitlist-entry.repository";
 import { parseLeaveWaitlist } from "@/(shared)/validation/waitlist.schema";
 
@@ -19,9 +21,15 @@ export async function POST(req: Request) {
         return parsed.response;
     }
 
-    await waitlistEntryRepository.leaveByTokenHash(
+    const entryId = await waitlistEntryRepository.leaveByTokenHash(
         hashWaitlistToken(parsed.value.token)
     );
+    // The person is already off the list; a leftover job finds no entry and ends.
+    if (entryId) {
+        await jobRepository
+            .purgeBySubject(entryId)
+            .catch(() => logEvent("jobs", "waitlist-job-purge-failed"));
+    }
 
     return Response.json({ data: { left: true } });
 }

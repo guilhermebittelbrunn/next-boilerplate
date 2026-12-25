@@ -46,7 +46,14 @@ pnpm bump-ui        # re-sincroniza componentes shadcn no design-system
 pnpm e2e            # suíte Playwright (apps/e2e): sobe emulador + api/app/web e roda os fluxos críticos
 pnpm coverage       # cobertura Vitest consolidada do repo em coverage/ (sem limiar)
 pnpm lighthouse     # Lighthouse mobile do build de produção da landing (medição, não gate)
+pnpm crud           # gera um CRUD da organização (SDK, API, painel, i18n, testes)
+pnpm crud:check     # gera numa cópia descartável e roda lint, typecheck e test
+pnpm run env:doctor # confere as variáveis de ambiente dos três apps (--production, --connection)
 pnpm kickoff        # formulário visual do começo de um fork (http://localhost:3010) → docs/product/
+pnpm vercel:provision --name=<produto>   # simula os três projetos da Vercel a partir do .env.vercel; --apply envia (docs/FORKING.md §6)
+pnpm --silent run production:smoke --help   # confere o produto publicado, de fora (docs/delivery/README.md)
+pnpm fork:setup     # no fork: aplica o kickoff.json (nome, .firebaserc, README, .env); recusa no core
+pnpm test:scripts   # testes de scripts/ (node --test)
 pnpm core:status    # no fork: o que chegou no core e o que vai conflitar
 
 pnpm turbo run lint typecheck test test:emulator   # os gates do job verify do CI, na mesma linha
@@ -57,8 +64,7 @@ relação a variáveis de ambiente). `lint` é task da **raiz** (`//#lint`) porq
 inteiro a partir de um único `biome.jsonc`. `test:emulator` é a exceção: roda a suíte da `apps/api` contra
 os emuladores de Firestore e Storage (security rules, upload, expurgo), nunca vem do cache e **exige JDK
 21**. `pnpm test` roda `test` e `test:emulator`; `pnpm turbo run test` e o `build` continuam sem Java.
-**O CI roda essa linha e, depois, `pnpm core:status:test`** (testes de `scripts/`, fora dos workspaces): se
-os dois passam no seu terminal, passa no GitHub Actions. O pipeline está
+A mesma linha roda os testes de `scripts/` (`//#test:scripts`). **O CI roda exatamente essa linha** — se passa no seu terminal, passa no GitHub Actions. O pipeline está
 em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) e descrito em [`docs/SETUP.md`](docs/SETUP.md). O
 `pnpm e2e` fica fora dessa linha de propósito (precisa de JDK 21, browser e servidores de pé) e roda num job
 próprio, `e2e`, em toda PR que não é só documentação.
@@ -140,7 +146,8 @@ descartou. Pendências que exigem infra externa vão para [`docs/PRE-PRODUCTION.
 
 **`/kickoff`** é o **começo de um fork**: o formulário do `pnpm kickoff` descreve produto, domínio, telas e
 marca (com pré-visualização ao vivo e o prompt de design para o Claude Design) e salva em `docs/product/`; o
-comando lê isso, completa as lacunas e gera as specs do MVP. Passo a passo em [`docs/FORKING.md`](docs/FORKING.md) §0.
+comando lê isso, completa as lacunas e gera as specs do MVP. Depois o `pnpm fork:setup` aplica o kickoff ao
+repositório do produto. Passo a passo em [`docs/FORKING.md`](docs/FORKING.md) §0 e §1.
 
 **`/deliver`** é a **etapa de entrega**, obrigatória antes da entrega final de todo fork: segurança, infra e
 hardening, qualidade do produto, documentação e políticas legais, cada parte com a sua especificação em
@@ -163,7 +170,7 @@ os artefatos do fluxo no código) e
 
 - **`/market-research`** — pesquisa de mercado **com fontes** para decidir se uma feature merece entrar no core (prevalência entre starters, exigência de provedor/lei, custo herdado pelos forks); grava nota citável em `specs/reference/research/`.
 - **`/spec-audit`** — reconcilia o backlog `specs/` com a realidade do código (fecha o loop; é o motor do `/spec --close` e do `/spec --sync`).
-- **`/new-crud`** — scaffold de um CRUD vertical completo (SDK → API → app → i18n), seguindo o padrão `entity`.
+- **`/new-crud`** — scaffold de um CRUD vertical completo (SDK → API → app → i18n), seguindo o padrão `entity`; recurso da organização sai do `pnpm crud`.
 - **`/new-api-route`** — cria rota na `apps/api` (validação, guard, repo+mapper, `error.code`).
 - **`/i18n-sync`** — adiciona/valida chaves nos 3 idiomas + `apiErrors` (com teste de paridade determinístico).
 - **`/payments-flow`** — fluxo de assinatura Stripe (planos, checkout, portal, webhook). Ver [`docs/PAYMENTS.md`](docs/PAYMENTS.md).

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@repo/design-system/components/ui/button";
+import { Checkbox } from "@repo/design-system/components/ui/checkbox";
 import {
   NativeSelect,
   NativeSelectOption,
@@ -49,6 +50,14 @@ export type TablePagination =
       pageSizeOptions?: number[];
     };
 
+export interface TableSelection<T extends object> {
+  selectedKeys: readonly string[];
+  /** Also called with `[]` when the search or the page changes and rows leave the screen. */
+  onChange: (keys: string[]) => void;
+  /** Names the row's checkbox for a screen reader. */
+  getRowName: (row: T) => string;
+}
+
 export interface TableProps<T extends object = Record<string, unknown>> {
   columns: TableColumn<T>[];
   dataSource?: readonly T[] | T[];
@@ -62,6 +71,17 @@ export interface TableProps<T extends object = Record<string, unknown>> {
   /** When set, shows a search field and filters rows by these keys (string values, case-insensitive). */
   searchFields?: string[];
   searchPlaceholder?: string;
+  /**
+   * Search resolved by the caller, usually on the server. The table shows `dataSource`
+   * as it is; wins over `searchFields`.
+   */
+  search?: {
+    value: string;
+    onChange: (value: string) => void;
+    maxLength?: number;
+  };
+  /** Takes the place of the rows when they could not be loaded; the toolbar stays. */
+  errorContent?: ReactNode;
   /** Optional refresh action (e.g. refetch query). */
   onRefresh?: () => void;
   refreshLoading?: boolean;
@@ -71,6 +91,8 @@ export interface TableProps<T extends object = Record<string, unknown>> {
   hasMore?: boolean;
   loadMoreLoading?: boolean;
   loadMoreLabel?: string;
+  /** Adds a checkbox per row and one in the header for the visible rows. */
+  selection?: TableSelection<T>;
 }
 
 const DEFAULT_PAGE_SIZE = 10;
@@ -106,7 +128,9 @@ export function TableRefreshButton({
     >
       <RotateCwIcon
         aria-hidden="true"
-        className={cn(loading && "animate-spin")}
+        className={cn(
+          loading && "animate-spin motion-reduce:[animation-duration:3s]"
+        )}
       />
       {label}
     </Button>
@@ -131,6 +155,8 @@ export function Table<T extends Record<string, unknown>>({
   className,
   searchFields,
   searchPlaceholder,
+  search: searchControl,
+  errorContent,
   onRefresh,
   refreshLoading,
   refreshLabel,
@@ -144,12 +170,15 @@ export function Table<T extends Record<string, unknown>>({
   pagination,
   rowKey,
   variant = "card",
+  selection,
 }: TableProps<T>) {
   const { dictionary } = getDictionary();
   const tableCopy = dictionary.components.table;
   const searchId = useId();
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const [search, setSearch] = useState("");
+  const [localSearch, setLocalSearch] = useState("");
+  const isControlledSearch = searchControl !== undefined;
+  const search = searchControl?.value ?? localSearch;
   const [settledSearch, setSettledSearch] = useState("");
   const [page, setPage] = useState(1);
   const [pageAnnouncement, setPageAnnouncement] = useState("");
@@ -166,7 +195,7 @@ export function Table<T extends Record<string, unknown>>({
   const filteredRows = useMemo(() => {
     const rows = [...(dataSource ?? [])];
     const query = search.trim().toLowerCase();
-    if (!(searchFields?.length && query)) {
+    if (isControlledSearch || !(searchFields?.length && query)) {
       return rows;
     }
     return rows.filter((row) =>
@@ -176,9 +205,9 @@ export function Table<T extends Record<string, unknown>>({
           .includes(query)
       )
     );
-  }, [dataSource, search, searchFields]);
+  }, [dataSource, isControlledSearch, search, searchFields]);
 
-  const hasSearchField = Boolean(searchFields?.length);
+  const hasSearchField = isControlledSearch || Boolean(searchFields?.length);
   useEffect(() => {
     if (!hasSearchField) {
       return;
@@ -203,8 +232,15 @@ export function Table<T extends Record<string, unknown>>({
     return () => clearTimeout(timer);
   }, [pageAnnouncement]);
 
+  const clearSelection = () => selection?.onChange([]);
+
   const updateSearch = (value: string) => {
-    setSearch(value);
+    clearSelection();
+    if (searchControl) {
+      searchControl.onChange(value);
+    } else {
+      setLocalSearch(value);
+    }
     setSettledSearch("");
     setPage(1);
     setPageAnnouncement("");
@@ -225,6 +261,7 @@ export function Table<T extends Record<string, unknown>>({
       .replace("{total}", String(total));
 
   const goToPage = (targetPage: number, total = pageCount) => {
+    clearSelection();
     setPage(targetPage);
     setPageAnnouncement(formatPageStatus(targetPage, total));
   };
@@ -238,6 +275,32 @@ export function Table<T extends Record<string, unknown>>({
     ? filteredRows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
     : filteredRows;
 
+  const selectedKeys = new Set(selection?.selectedKeys);
+  const visibleKeys = selection
+    ? visibleRows.map((row, index) => String(resolveRowKey(row, index, rowKey)))
+    : [];
+  const selectedVisible = visibleKeys.filter((key) =>
+    selectedKeys.has(key)
+  ).length;
+  let headerChecked: boolean | "indeterminate" = false;
+  if (selectedVisible > 0) {
+    headerChecked =
+      selectedVisible === visibleKeys.length || "indeterminate";
+  }
+  const columnCount = columns.length + (selection ? 1 : 0);
+
+  const toggleKeys = (keys: string[], checked: boolean) => {
+    const next = new Set(selectedKeys);
+    for (const key of keys) {
+      if (checked) {
+        next.add(key);
+      } else {
+        next.delete(key);
+      }
+    }
+    selection?.onChange([...next]);
+  };
+
   const showToolbar = Boolean(hasSearchField || onRefresh);
   const searchTerm = search.trim();
   const isSearching = hasSearchField && searchTerm !== "";
@@ -245,10 +308,11 @@ export function Table<T extends Record<string, unknown>>({
   // still pending does not mean the record is absent — saying "nothing here" would be
   // false.
   const searchMissesPendingPages = isSearching && Boolean(hasMore);
+  // A caller-resolved search has already narrowed `dataSource`, so no rows means no match.
   const searchFoundNothing =
     isSearching &&
     filteredRows.length === 0 &&
-    (dataSource?.length ?? 0) > 0;
+    (isControlledSearch || (dataSource?.length ?? 0) > 0);
   const noResultsText = tableCopy.searchNoResults.replace("{term}", searchTerm);
 
   let searchEmptyText: string | null = null;
@@ -261,13 +325,23 @@ export function Table<T extends Record<string, unknown>>({
   const showSkeleton = Boolean(loading) && filteredRows.length === 0;
 
   const resultAnnouncement = () => {
-    if (!isSearching || settledSearch !== search || showSkeleton) {
+    // Rows on screen during a caller-resolved search still belong to the previous term.
+    const resultsPending =
+      showSkeleton || (isControlledSearch && Boolean(loading));
+    const failed = Boolean(errorContent);
+    if (!isSearching || settledSearch !== search || resultsPending || failed) {
       return "";
     }
     if (filteredRows.length === 0) {
       return searchMissesPendingPages
         ? tableCopy.searchPendingPages
         : noResultsText;
+    }
+    if (isControlledSearch && hasMore) {
+      return tableCopy.searchResultsMore.replace(
+        "{count}",
+        String(filteredRows.length)
+      );
     }
     if (filteredRows.length === 1) {
       return tableCopy.searchResultsOne;
@@ -284,6 +358,7 @@ export function Table<T extends Record<string, unknown>>({
     ? Math.min(configuredPageSize, ...pageSizeOptions)
     : pageSize;
   const showPager =
+    !errorContent &&
     pageConfig !== null &&
     filteredRows.length > 0 &&
     !(pageConfig.hideOnSinglePage && filteredRows.length <= singlePageLimit);
@@ -297,7 +372,7 @@ export function Table<T extends Record<string, unknown>>({
         <div
           className={cn(
             "flex flex-col gap-2 sm:flex-row sm:items-center",
-            searchFields?.length ? "sm:justify-between" : "sm:justify-end"
+            hasSearchField ? "sm:justify-between" : "sm:justify-end"
           )}
         >
           {hasSearchField ? (
@@ -314,6 +389,7 @@ export function Table<T extends Record<string, unknown>>({
                 className="h-9 w-full rounded-md border border-input bg-card pr-9 pl-9 text-base shadow-xs outline-none transition-[border-color,box-shadow] placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/30 md:text-sm [&::-webkit-search-cancel-button]:appearance-none"
                 data-slot="table-search"
                 id={searchId}
+                maxLength={searchControl?.maxLength}
                 onChange={(event) => updateSearch(event.target.value)}
                 placeholder={searchPlaceholder ?? tableCopy.searchPlaceholder}
                 ref={searchInputRef}
@@ -345,6 +421,7 @@ export function Table<T extends Record<string, unknown>>({
         </div>
       ) : null}
 
+      {errorContent ?? (
       <div
         className={cn(
           "relative overflow-hidden rounded-xl",
@@ -362,6 +439,20 @@ export function Table<T extends Record<string, unknown>>({
           >
             <thead className="bg-muted/60">
               <tr className="border-border border-b">
+                {selection ? (
+                  <th className="h-10 w-10 pr-0 pl-4 text-left" scope="col">
+                    <Checkbox
+                      aria-label={tableCopy.selectAll}
+                      checked={headerChecked}
+                      className="hit-area align-middle"
+                      data-slot="table-select-all"
+                      disabled={showSkeleton || visibleKeys.length === 0}
+                      onCheckedChange={() =>
+                        toggleKeys(visibleKeys, headerChecked !== true)
+                      }
+                    />
+                  </th>
+                ) : null}
                 {columns.map((column) => (
                   <th
                     className={cn(
@@ -388,6 +479,11 @@ export function Table<T extends Record<string, unknown>>({
                 ? Array.from({ length: SKELETON_ROWS }, (_, rowIndex) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: placeholder rows have no identity
                     <tr key={rowIndex}>
+                      {selection ? (
+                        <td className="h-12 pr-0 pl-4">
+                          <Skeleton className="size-4" />
+                        </td>
+                      ) : null}
                       {columns.map((column) => (
                         <td className="h-12 px-4" key={column.key ?? column.dataIndex}>
                           <Skeleton className="h-4 w-full max-w-40" />
@@ -398,7 +494,7 @@ export function Table<T extends Record<string, unknown>>({
                 : null}
               {!showSkeleton && visibleRows.length === 0 ? (
                 <tr>
-                  <td className="px-4 py-12" colSpan={columns.length}>
+                  <td className="px-4 py-12" colSpan={columnCount}>
                     <div className="flex flex-col items-center gap-3 text-center">
                       <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                         {searchEmptyText ? (
@@ -426,33 +522,54 @@ export function Table<T extends Record<string, unknown>>({
               ) : null}
               {showSkeleton
                 ? null
-                : visibleRows.map((row, rowIndex) => (
-                    <tr
-                      className="transition-colors hover:bg-accent/50"
-                      data-slot="table-row"
-                      key={resolveRowKey(row, rowIndex, rowKey)}
-                    >
-                      {columns.map((column) => {
-                        const value = (row as Record<string, unknown>)[
-                          column.dataIndex
-                        ];
-                        return (
-                          <td
-                            className={cn(
-                              "h-12 px-4 py-2 align-middle",
-                              alignClass[column.align ?? "left"],
-                              column.className
-                            )}
-                            key={column.key ?? column.dataIndex}
-                          >
-                            {column.render
-                              ? column.render(value, row, rowIndex)
-                              : (value as ReactNode)}
+                : visibleRows.map((row, rowIndex) => {
+                    const key = resolveRowKey(row, rowIndex, rowKey);
+                    const selected = selectedKeys.has(String(key));
+                    return (
+                      <tr
+                        className="transition-colors hover:bg-accent/50 data-[state=selected]:bg-accent/60"
+                        data-slot="table-row"
+                        data-state={selected ? "selected" : undefined}
+                        key={key}
+                      >
+                        {selection ? (
+                          <td className="h-12 w-10 py-2 pr-0 pl-4 align-middle">
+                            <Checkbox
+                              aria-label={tableCopy.selectRow.replace(
+                                "{name}",
+                                // A replacer function keeps `$` in a name literal.
+                                () => selection.getRowName(row)
+                              )}
+                              checked={selected}
+                              className="hit-area align-middle"
+                              onCheckedChange={(checked) =>
+                                toggleKeys([String(key)], checked === true)
+                              }
+                            />
                           </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
+                        ) : null}
+                        {columns.map((column) => {
+                          const value = (row as Record<string, unknown>)[
+                            column.dataIndex
+                          ];
+                          return (
+                            <td
+                              className={cn(
+                                "h-12 px-4 py-2 align-middle",
+                                alignClass[column.align ?? "left"],
+                                column.className
+                              )}
+                              key={column.key ?? column.dataIndex}
+                            >
+                              {column.render
+                                ? column.render(value, row, rowIndex)
+                                : (value as ReactNode)}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    );
+                  })}
             </tbody>
           </table>
         </div>
@@ -462,6 +579,7 @@ export function Table<T extends Record<string, unknown>>({
           </span>
         ) : null}
       </div>
+      )}
       {hasSearchField ? (
         <p aria-atomic="true" className="sr-only" role="status">
           {resultAnnouncement()}
@@ -521,7 +639,7 @@ export function Table<T extends Record<string, unknown>>({
         </div>
       ) : null}
 
-      {onLoadMore && hasMore ? (
+      {!errorContent && onLoadMore && hasMore ? (
         <div className="flex justify-center">
           <Button
             disabled={loadMoreLoading}

@@ -21,6 +21,7 @@ import {
     radiusToRem,
     recommendAppLayout,
     resolveAppLayout,
+    restoreLookupKeys,
     STYLE_PRESETS,
     slugify,
     VALIDATION_VERDICTS,
@@ -1071,6 +1072,25 @@ const save = async () => {
     renderSteps();
 };
 
+const restorePlanKeys = (saved) => {
+    state.kickoff.monetization.plans = restoreLookupKeys(
+        state.kickoff.monetization.plans,
+        saved.monetization.plans
+    );
+};
+
+// stripe-setup may have written plan keys to the file while this tab sat in the background.
+const syncPlanKeys = async () => {
+    try {
+        const response = await fetch("/api/kickoff");
+        if (response.ok) {
+            restorePlanKeys(normalizeKickoff(await response.json()));
+        }
+    } catch {
+        // The server restores the keys again on save.
+    }
+};
+
 const load = async () => {
     const response = await fetch("/api/kickoff");
     const saved = normalizeKickoff(await response.json());
@@ -1083,6 +1103,7 @@ const load = async () => {
             state.kickoff.appLayout.value,
             saved.appLayout
         );
+        restorePlanKeys(saved);
         markDirty();
     } else {
         localStorage.removeItem(DRAFT_KEY);
@@ -1464,6 +1485,7 @@ const init = () => {
         }
     });
     bindDragAndDrop();
+    window.addEventListener("focus", syncPlanKeys);
     window.addEventListener("resize", renderPreview);
     load();
 };

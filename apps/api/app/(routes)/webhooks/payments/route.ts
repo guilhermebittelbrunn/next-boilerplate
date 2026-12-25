@@ -1,5 +1,9 @@
 import type { Stripe } from "@repo/payments";
 import { getStripe, getWebhookSecret } from "@repo/payments";
+import {
+    STRIPE_WEBHOOK_EVENTS,
+    type StripeWebhookEvent,
+} from "@repo/payments/account-setup";
 import { alertEvent } from "@repo/shared/utils/helpers/errorCollector";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
@@ -105,11 +109,23 @@ async function recordPaidInvoice(
     });
 }
 
+type HandledEvent = Extract<Stripe.Event, { type: StripeWebhookEvent }>;
+
+const isHandledEvent = (event: Stripe.Event): event is HandledEvent =>
+    (STRIPE_WEBHOOK_EVENTS as readonly string[]).includes(event.type);
+
 async function dispatch(
     stripe: Stripe,
     event: Stripe.Event,
     requestId: string | null
 ): Promise<void> {
+    if (!isHandledEvent(event)) {
+        logEvent("payments", "webhook-unhandled-event", {
+            eventType: event.type,
+        });
+        return;
+    }
+
     const origin = webhookOrigin(event);
     switch (event.type) {
         case "checkout.session.completed": {
@@ -220,9 +236,8 @@ async function dispatch(
             break;
         }
         default: {
-            logEvent("payments", "webhook-unhandled-event", {
-                eventType: event.type,
-            });
+            const unhandled: never = event;
+            return unhandled;
         }
     }
 }

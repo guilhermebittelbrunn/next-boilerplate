@@ -5,3 +5,8 @@ useDefault = true
 [[allowlists]]
 description = "Fake TOTP secret in test fixtures"
 regexes = ['''^(GEZDGNBVGY3TQOJQ)+$''']
+
+# The tests of the published-product check pass it to prove the key never reaches the output.
+[[allowlists]]
+description = "Fake Firebase browser key in test fixtures"
+regexes = ['''^AIzaSecretKey-123$''']

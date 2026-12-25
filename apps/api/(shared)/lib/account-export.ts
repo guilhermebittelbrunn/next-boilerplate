@@ -12,11 +12,16 @@ import type { SessionRecord } from "../mappers/session.mapper";
 import { auditEventRepository } from "../repositories/audit-event.repository";
 import { creditRepository } from "../repositories/credit.repository";
 import { entityRepository } from "../repositories/entity.repository";
+import { feedbackRepository } from "../repositories/feedback.repository";
 import { notificationRepository } from "../repositories/notification.repository";
 import { organizationMemberRepository } from "../repositories/organization-member.repository";
 import { purchaseRepository } from "../repositories/purchase.repository";
 import { sessionRepository } from "../repositories/session.repository";
 import { resolvePreferences } from "./account-avatar";
+import {
+    type RegisteredRecords,
+    registeredRecordSources,
+} from "./organization-records";
 import { isStorageConfigured, listObjectPaths, ownerPrefix } from "./storage";
 import { getMergedUserByFirestoreDocId } from "./user-merge";
 
@@ -140,6 +145,21 @@ async function readStorageObjects(
     }
 }
 
+async function readRegisteredRecords(profileId: string) {
+    const reads = await Promise.all(
+        registeredRecordSources().map(async ({ key, source }) => ({
+            key,
+            ...(await source.findAllByUserId(profileId, EXPORT_MAX_RECORDS)),
+        }))
+    );
+    return {
+        records: Object.fromEntries(
+            reads.map(({ key, items }) => [key, items])
+        ) as RegisteredRecords,
+        truncated: reads.some((read) => read.truncated),
+    };
+}
+
 export async function buildAccountDataExport(
     profile: UserDTO
 ): Promise<AccountDataExportDTO> {
@@ -158,6 +178,8 @@ export async function buildAccountDataExport(
         purchases,
         creditBalance,
         creditEntries,
+        feedback,
+        registered,
     ] = await Promise.all([
         entityRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
         auditEventRepository.findAllByInvolvedUserId(
@@ -174,6 +196,8 @@ export async function buildAccountDataExport(
         purchaseRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
         creditRepository.getBalance(profile.id),
         creditRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
+        feedbackRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
+        readRegisteredRecords(profile.id),
     ]);
 
     return {
@@ -183,7 +207,8 @@ export async function buildAccountDataExport(
         account: toExportAccount(merged),
         records: {
             entities: entities.items,
-            truncated: entities.truncated,
+            ...registered.records,
+            truncated: entities.truncated || registered.truncated,
         },
         auditEvents: {
             items: auditEvents.items.map((event) =>
@@ -201,6 +226,7 @@ export async function buildAccountDataExport(
             truncated: notifications.truncated,
         },
         membership: membership ? toOrganizationMembershipDTO(membership) : null,
+        feedback,
         ...(purchases.items.length > 0 ? { purchases } : {}),
         ...(creditBalance !== 0 || creditEntries.items.length > 0
             ? { credits: { balance: creditBalance, entries: creditEntries } }
