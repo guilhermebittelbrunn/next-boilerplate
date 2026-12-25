@@ -92,3 +92,17 @@ export type EntityUsageDTO = PlanUsageDTO & {
     /** Credits one record costs; `null` when nothing is charged. */
     creditCost: number | null;
 };
+
+/** How many ids one bulk request takes. The panel blocks the action above it too. */
+export const ENTITY_BULK_MAX_IDS = 100;
+
+export type BulkEntityRequest = { ids: string[] };
+
+export type BulkEntityStatusRequest = BulkEntityRequest & { enabled: boolean };
+
+/**
+ * `applied` counts the records now in the requested state; `changedIds` are the ones this
+ * request changed. An id left out of both is never explained: telling "not found" from
+ * "someone else's" would confirm that the record exists.
+ */
+export type BulkEntityResultDTO = { applied: number; changedIds: string[] };
