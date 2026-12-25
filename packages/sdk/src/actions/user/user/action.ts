@@ -3,9 +3,15 @@
 import type { Client } from "../../../client";
 import type { Response } from "../../../client/type";
 import type {
+    AcceptUserInvitationRequest,
+    AcceptUserInvitationResponse,
     AdminCreateUserRequest,
     AdminUpdateUserRequest,
+    CreateUserInvitationRequest,
+    CreateUserInvitationResponse,
     UserActivitySummaryDTO,
+    UserInvitationPreviewDTO,
+    UserInvitationsDTO,
     UserSummaryDTO,
     UserType,
     UserWithAuthDTO,
@@ -87,5 +93,52 @@ export default class UserActions {
             url: `/users/${id}`,
             method: "DELETE",
         });
+    }
+
+    async listInvitations(): Promise<UserInvitationsDTO> {
+        const { data } = await this.client.request<
+            Response<UserInvitationsDTO>
+        >({ url: "/users/invitations", method: "GET" });
+
+        return data.data;
+    }
+
+    async invite(
+        body: CreateUserInvitationRequest
+    ): Promise<CreateUserInvitationResponse> {
+        const { data } = await this.client.request<
+            Response<CreateUserInvitationResponse>
+        >({ url: "/users/invitations", method: "POST", data: body });
+
+        return data.data;
+    }
+
+    async cancelInvitation(id: string): Promise<void> {
+        await this.client.request<void>({
+            url: `/users/invitations/${id}`,
+            method: "DELETE",
+        });
+    }
+
+    async previewInvitation(token: string): Promise<UserInvitationPreviewDTO> {
+        const { data } = await this.client.request<
+            Response<UserInvitationPreviewDTO>
+        >({
+            url: "/users/invitations/preview",
+            method: "POST",
+            data: { token },
+        });
+
+        return data.data;
+    }
+
+    async acceptInvitation(
+        body: AcceptUserInvitationRequest
+    ): Promise<AcceptUserInvitationResponse> {
+        const { data } = await this.client.request<
+            Response<AcceptUserInvitationResponse>
+        >({ url: "/users/invitations/accept", method: "POST", data: body });
+
+        return data.data;
     }
 }

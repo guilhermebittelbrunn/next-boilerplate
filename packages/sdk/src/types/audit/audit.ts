@@ -23,6 +23,8 @@ export enum AuditAction {
     ORGANIZATION_MEMBER_REMOVE = "organization.member.remove",
     ORGANIZATION_MEMBER_LEAVE = "organization.member.leave",
     USER_CREATE = "user.create",
+    USER_INVITATION_SEND = "user.invitation.send",
+    USER_INVITATION_ACCEPT = "user.invitation.accept",
     ACCOUNT_SIGN_UP = "account.signUp",
     ACCOUNT_EMAIL_VERIFY = "account.email.verify",
     ACCOUNT_ONBOARDING_COMPLETE = "account.onboarding.complete",
