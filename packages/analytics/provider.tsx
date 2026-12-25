@@ -4,8 +4,10 @@ import { GoogleAnalytics } from "@next/third-parties/google";
 import { CookieConsent } from "@repo/design-system/components/ui/cookie-consent";
 import { getCookie, setCookie } from "@repo/shared/utils";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/react";
+import { useSearchParams } from "next/navigation";
 import {
     type ReactNode,
+    Suspense,
     useCallback,
     useMemo,
     useState,
@@ -49,6 +51,27 @@ const DENIED_ADVERTISING_SIGNALS = {
     ad_user_data: "denied",
     ad_personalization: "denied",
 } as const;
+
+/** Also matches the parameter nested inside an encoded `?redirect=`. */
+const CREDENTIAL_IN_QUERY = /(?:^|[?&]|%3F|%26)(?:token|oobCode)(?:=|%3D)/i;
+
+function MeasurementTags({
+    gaMeasurementId,
+}: {
+    readonly gaMeasurementId: string | null | undefined;
+}) {
+    const searchParams = useSearchParams();
+    // Both tags report the full address, and these parameters open an account by themselves.
+    if (CREDENTIAL_IN_QUERY.test(searchParams?.toString() ?? "")) {
+        return null;
+    }
+    return (
+        <>
+            <VercelAnalytics />
+            {gaMeasurementId && <GoogleAnalytics gaId={gaMeasurementId} />}
+        </>
+    );
+}
 
 type ConsentSignals = Record<string, "granted" | "denied">;
 
@@ -164,9 +187,11 @@ export const AnalyticsProvider = ({
                 </AnalyticsMeasuringContext.Provider>
             </AnalyticsEventsContext.Provider>
             <ConsentModeDefaults script={consentModeDefaults} />
-            {measuring && <VercelAnalytics />}
-            {measuring && gaMeasurementId && (
-                <GoogleAnalytics gaId={gaMeasurementId} />
+            {/* `useSearchParams` without a boundary breaks the build of static pages. */}
+            {measuring && (
+                <Suspense fallback={null}>
+                    <MeasurementTags gaMeasurementId={gaMeasurementId} />
+                </Suspense>
             )}
             <CookieConsent
                 analyticsGranted={snapshot?.analytics ?? false}
