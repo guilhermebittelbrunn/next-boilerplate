@@ -1164,7 +1164,8 @@ dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
 ### 23. E-mail de retorno a inativos — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
-uma vez por dia em todo fork que faz deploy da `api` na Vercel (o outro cron, `GET /cron/jobs`, está no item 27).
+uma vez por dia em todo fork que faz deploy da `api` na Vercel (os outros dois, `GET /cron/jobs` e
+`GET /cron/weekly-digest`, estão nos itens 27 e 30).
 Enquanto `CRON_SECRET` não existe, a rota responde
 `503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
 não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
@@ -1305,6 +1306,25 @@ Sem `NEXT_PUBLIC_LAUNCH_LOCALES`, `pt-br`, `en` e `es` ficam no ar e nada aqui s
 - [ ] `NEXT_PUBLIC_DEFAULT_LOCALE` nos três, inclusive na `api`, quando a lista não tiver `pt-br`.
 - [ ] Deploy novo dos três. As duas variáveis entram no build.
 - [ ] Reenviar o `sitemap.xml` no Search Console se um idioma já indexado foi desligado.
+
+
+### 31. Resumo semanal do produto — só se o fork liga
+
+Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda
+`GET /cron/weekly-digest` todo dia às 11h UTC. Sem destinatários a rota responde 200 e nada sai, então o fork que
+não usa não acumula falha no painel. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o resumo semanal".
+
+- [ ] `WEEKLY_DIGEST_RECIPIENTS` na `apps/api` da Vercel, até 5 endereços.
+- [ ] `CRON_SECRET`, item 3 (domínio verificado na Resend) e `NEXT_PUBLIC_APP_URL` na `apps/api`.
+- [ ] `NEXT_PUBLIC_DEFAULT_LOCALE` na `apps/api`, se o produto não é em português.
+- [ ] Destinatários registrados no registro 4 da [`ROPA.md`](ROPA.md).
+- [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com o segredo, `200` com
+      `{ "data": { "enabled": true, "week", "sent", "failed", "skipped" } }`. A primeira chamada envia de
+      verdade. Conferir também o cron no painel da Vercel.
+
+Nenhum índice e nenhuma regra nova do Firestore: a coleção `weeklyDigest` fica fechada ao cliente pela negação
+padrão. ⛔ A entrega numa caixa de entrada real, a inversão de cores de cada cliente de e-mail no modo escuro e o
+disparo pela Vercel não rodaram em nenhum ambiente.
 
 ---
 

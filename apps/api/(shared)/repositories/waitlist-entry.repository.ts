@@ -126,6 +126,15 @@ class WaitlistEntryRepository extends BaseRepository<WaitlistEntryDTO> {
         return { total, last7Days };
     }
 
+    countCreatedBetween(start: Date, end: Date): Promise<number> {
+        return this.countQuery(
+            this.db
+                .collection(this.table)
+                .where("createdAt", ">=", start)
+                .where("createdAt", "<", end)
+        );
+    }
+
     async listForExport(): Promise<WaitlistEntryDTO[]> {
         const snapshot = await this.db
             .collection(this.table)

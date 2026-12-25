@@ -251,6 +251,7 @@ export const VARIABLES = {
             "CRON_SECRET",
             "REENGAGEMENT_EMAILS_ENABLED",
             "REENGAGEMENT_INACTIVE_DAYS",
+            "WEEKLY_DIGEST_RECIPIENTS",
             "AI_API_KEY",
             "AI_MODEL",
             "AI_BASE_URL",

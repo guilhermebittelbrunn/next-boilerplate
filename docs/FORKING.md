@@ -404,8 +404,8 @@ ou `pt-br,en`). Vazia, os três ficam no ar. Um idioma fora da lista:
 Mudar a lista não reescreve o idioma salvo na conta. Com um idioma só no ar, salvar as preferências também o
 mantém; com dois ou mais, salvar grava o idioma que aparece no campo.
 
-Use os mesmos valores das duas variáveis em `api`, `app` e `web`: a API os usa nos e-mails. As duas são lidas no
-build, e o build falha se a lista tiver um idioma desconhecido ou não contiver o idioma padrão.
+Use os mesmos valores das duas variáveis em `api`, `app` e `web`: a API os usa nos e-mails de quem não tem
+idioma gravado, o resumo semanal entre eles. As duas são lidas no build, e o build falha se a lista tiver um idioma desconhecido ou não contiver o idioma padrão.
 
 ### 3.5 Blog da landing
 
@@ -875,7 +875,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 |-----|------|------|------------|-------|
 | `NEXT_PUBLIC_PRODUCT_MODE` | api, app, web | opcional | Interruptor da cobrança. `subscription` liga planos e checkout; `simple` esconde a cobrança. Não muda a navegação. Mesmo valor nos três. Ver [`PAYMENTS.md`](PAYMENTS.md) | `subscription` |
 | `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma (com um idioma publicado, o passo de idioma já não aparece) | Onboarding ligado |
-| `NEXT_PUBLIC_DEFAULT_LOCALE` | api, app, web | obrigatória quando a lista abaixo não tem `pt-br` | Idioma padrão | `pt-br` |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` | api, app, web | obrigatória quando a lista abaixo não tem `pt-br` | Idioma padrão, também dos e-mails sem idioma gravado (na `api`) | `pt-br` |
 | `NEXT_PUBLIC_LAUNCH_LOCALES` | api, app, web | opcional | Idiomas publicados, separados por vírgula. Mesmo valor nos três; lida no build. Ver seção 3.4 | Os três no ar |
 | `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` | api, app | opcional | `"true"` liga membros e convites: a página "Equipe" e o aceite em `/invite`. Mesmo valor nas duas. Ver "Ligar membros e convites" abaixo | Produto B2C: nenhuma tela nova, rotas de membros em 404 |
 | `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` | api, web | opcional | `"true"` troca o "Criar conta" da landing pelo formulário da lista de espera e abre `POST /waitlist`. Mesmo valor nas duas. Ver "Ligar a lista de espera" abaixo | Landing como antes; `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE` |
@@ -905,9 +905,10 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `RESEND_TOKEN` · `RESEND_FROM` | api | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente; o formulário de contato entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
-| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement` e `GET /cron/jobs` | As duas rotas respondem `503 CRON_NOT_CONFIGURED`, e a tarefa em segundo plano que falha na primeira tentativa fica pendente, fora da tela do admin |
+| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement`, `GET /cron/jobs` e `GET /cron/weekly-digest` | As rotas respondem `503 CRON_NOT_CONFIGURED` (o resumo semanal, sem destinatários, responde 200), e a tarefa em segundo plano que falha na primeira tentativa fica pendente, fora da tela do admin |
 | `REENGAGEMENT_EMAILS_ENABLED` | api | opcional | `"true"` liga o e-mail de retorno a inativos e mostra o switch na aba de preferências. Ver "Ligar o e-mail de retorno a inativos" | Job responde `503 REENGAGEMENT_UNAVAILABLE`; switch oculto |
 | `REENGAGEMENT_INACTIVE_DAYS` | api | opcional | Dias sem entrar até o lembrete (inteiro, 1 ou mais) | 30 dias |
+| `WEEKLY_DIGEST_RECIPIENTS` | api | opcional | Endereços separados por vírgula, até 5, que recebem o resumo semanal do produto. Ver "Ligar o resumo semanal" | Nada é enviado; `GET /cron/weekly-digest` responde 200 com `enabled: false` |
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
@@ -1052,6 +1053,39 @@ Resend.
 O botão do e-mail leva à home do painel: `NEXT_PUBLIC_APP_URL/{locale}` no `split` e
 `NEXT_PUBLIC_APP_URL/{locale}/dashboard` no `single` (`apps/api/(shared)/lib/lifecycle-email-delivery.ts`).
 Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 23.
+
+### Ligar o resumo semanal
+
+Cada endereço da lista recebe um e-mail com os números da semana que fechou, ao lado dos da semana anterior:
+cadastros, assinaturas novas, compras avulsas, receita de assinaturas por moeda e entradas na lista de espera.
+As seções de cobrança e de lista de espera só aparecem quando o recurso está ligado no produto. O e-mail leva só
+totais e um link para o painel do admin.
+
+1. `WEEKLY_DIGEST_RECIPIENTS="voce@seudominio.com,outra@seudominio.com"` na `apps/api`. O limite é de 5
+   endereços. O excedente e os endereços inválidos são ignorados, e o log registra quantos foram.
+2. `CRON_SECRET`, Resend com domínio verificado e `NEXT_PUBLIC_APP_URL` na `apps/api`. Se o produto não é em
+   português, também `NEXT_PUBLIC_DEFAULT_LOCALE`.
+3. Registre os destinatários no registro 4 da [`ROPA.md`](ROPA.md).
+
+O `apps/api/vercel.json` chama `GET /cron/weekly-digest` todo dia às 11h UTC. Na segunda o e-mail sai; nos outros
+dias a rota vê que a semana já foi enviada e não faz nada. Se a chamada de segunda falhar ou o provedor recusar o
+envio, a do dia seguinte tenta de novo com a mesma semana. Quem liga o recurso, ou acrescenta um endereço, no meio
+da semana recebe a última semana fechada na execução seguinte.
+
+A semana fecha em UTC, de segunda 00:00 a segunda 00:00. Quatro limites dos números:
+
+- A contagem da lista de espera só inclui quem continua inscrito na hora do envio, então o valor de uma mesma
+  semana pode cair de um e-mail para o outro.
+- Perfis excluídos continuam na contagem de cadastros.
+- Uma fatura que o webhook entrega depois do envio só aparece na coluna da semana anterior do e-mail seguinte.
+- A receita soma toda fatura paga que chega pelo webhook, sem impostos e sem descontar reembolsos. Uma fatura avulsa
+  criada à mão no Dashboard da Stripe entra na conta, como na home do admin.
+
+A marca de envio fica na coleção `weeklyDigest`, um documento por destinatário, com o hash do endereço como id.
+Se a Resend aceita o e-mail e a gravação da marca falha em seguida, o resumo da mesma semana pode chegar de novo no
+dia seguinte; o log registra `weekly-digest-mark-failed` quando a API percebe a falha.
+Tirar um endereço da variável não apaga o documento dele. Se o fork precisa apagar, o id é o SHA-256 do endereço
+em minúsculas. Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 31.
 
 ### Tarefas em segundo plano
 
