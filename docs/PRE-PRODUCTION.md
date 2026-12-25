@@ -679,6 +679,9 @@ existe, e diz isso em voz alta em vez de fingir.
 - [ ] Reescrever a política de privacidade com os dados reais do fork
 - [ ] Acrescentar à seção de cookies os que o fork gravar além dos do core
 - [ ] `NEXT_PUBLIC_PRIVACY_CONTACT` com o endereço do fork (vazio: o canal cai no formulário de `/contact`)
+- [ ] No projeto da `web`, as variáveis `NEXT_PUBLIC_COMPANY_*`, `NEXT_PUBLIC_DPO_*` e
+      `NEXT_PUBLIC_*_UPDATED_AT` de produção, seguidas de um deploy novo
+      (["Dados da empresa nas páginas legais"](FORKING.md#dados-da-empresa-nas-páginas-legais))
 - [ ] Listar na política de privacidade os subprocessadores que o fork liga, a partir de [`SUBPROCESSORS.md`](SUBPROCESSORS.md)
 - [ ] `SESSION_COOKIE_DOMAIN` definida em produção, **se** `web` e `app` rodam em subdomínios distintos
 - [ ] Conferir no painel do Google que o Consent Mode chega como esperado

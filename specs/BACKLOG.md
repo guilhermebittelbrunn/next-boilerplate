@@ -243,6 +243,7 @@ voltam a esta página até você mexer.
 | `fork-setup-command` | 2026-12-24 (aguardando merge) | [spec](../docs/features/fork-setup-command/spec.md) |
 | `stripe-catalog-setup` | 2026-12-24 (aguardando merge) | [spec](../docs/features/stripe-catalog-setup/spec.md) |
 | `core-update-report` | 2026-12-24 (aguardando merge) | [spec](../docs/features/core-update-report/spec.md) |
+| `legal-company-details` | 2026-12-24 (aguardando merge) | [spec](../docs/features/legal-company-details/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
