@@ -1,17 +1,18 @@
 # Handoff do develop: comparação de telas do design system
 
-**Estado: o contêiner funciona, mas só 2 das 78 referências estão gravadas** (`light/ds-button` e `dark/ds-button`).
-A máquina estava com load average entre 26 e 32, e cada execução gasta perto de 5 min no `setup` antes da primeira
-captura. A gravação completa não coube no tempo da etapa.
+**Estado: 60 das 78 referências gravadas.** Claro e escuro estão completos (26 cada). No celular há 8, faltam 18.
+A gravação parou no limite de 35 min do comando em segundo plano, com a máquina em load average entre 18 e 87.
 
 ## O que falta para fechar
 
-1. Ligar o Docker e exportar `JAVA_HOME=$(/usr/libexec/java_home -v 21)`. A imagem já está local.
-2. `pnpm visual:update` numa máquina sem outra carga pesada, com 1 worker (o padrão). Não use `--workers=3`.
-3. Abrir as imagens, rodar `pnpm visual` duas vezes e conferir que não há diferença.
-4. Medir o peso e rodar o teste do token de raio dos botões.
+1. Ligar o Docker e exportar `JAVA_HOME=$(/usr/libexec/java_home -v 21)`.
+2. `pnpm --filter e2e visual:update --project=mobile`.
+3. Abrir as imagens, rodar `pnpm visual` duas vezes e conferir que não há diferença. Nenhuma comparação completa foi
+   feita até aqui.
+4. Rodar o teste do token de raio dos botões.
 
-Não há estimativa confiável do tempo total: as capturas de `ds-button` levaram de 16 s a 1,4 min.
+Com 2 workers, o `setup` levou cerca de 10 min sob carga e as capturas de 9 s a 1 min. A execução não teve captura
+reprovada.
 
 ## O que mudou nesta retomada
 
@@ -29,7 +30,7 @@ Não há estimativa confiável do tempo total: as capturas de `ds-button` levara
 | Testes unitários | `apps/e2e/__tests__/{visualSections,visualSummary}.test.ts` |
 | 8, CI | `.github/workflows/ci.yml`: saída `visual` em `changes`, jobs `visual` e `visual-changed` |
 | 9, documentação | `docs/{SETUP,FORKING,DESIGN,review-checklist}.md`, `CLAUDE.md`, `README.md`, `packages/CLAUDE.md` |
-| Referências | 2 de 78: `apps/e2e/visual/references/{light,dark}/ds-button.png` |
+| Referências | 60 de 78 em `apps/e2e/visual/references/`: `light` 26, `dark` 26, `mobile` 8 |
 
 Contrato de API, SDK, i18n e `error.code`: nada mudou. Nenhuma dependência nova. Nenhuma tela nova, então `hallmark`,
 `sloplint` e as skills de design não se aplicam.
@@ -45,6 +46,10 @@ Contrato de API, SDK, i18n e `error.code`: nada mudou. Nenhuma dependência nova
 ## Atalhos deliberados
 
 Nenhum.
+
+Na segunda retomada só entraram imagens. `pnpm --filter e2e visual:update --workers=2` gravou 58 (contagem com
+`find`), e 4 delas foram abertas (`dark/ds-overlays`, `dark/ds-table`, `light/navbar`, `mobile/typography`): seção
+inteira e tema certo. As outras não foram abertas. Peso das 60: 1.356 KB (`du -ck`).
 
 ## Consequência de abrir a PR com as referências incompletas
 
@@ -78,7 +83,7 @@ O `ci.yml` mudou, então o job `visual` roda na própria PR. O esperado é as se
 | `SIGTERM` externo no comando deixa o contêiner de pé | a execução foi morta por limite de tempo: `docker ps` mostrou o contêiner e a porta 3030 ocupada. Parado com `docker stop` |
 | Gates depois da mudança | `pnpm check` sem correções; `pnpm --filter e2e test`: 51/51; `pnpm --filter e2e typecheck` sem erro |
 
-Peso medido: 28 KB por imagem, 56 KB as duas (`du -ch`). As 78 capturas do host, numa medição anterior, somaram 2,2 MB.
+Na primeira retomada, 28 KB por imagem (`du -ch`). As 78 capturas do host, numa medição anterior, somaram 2,2 MB.
 
 ## A verificar no `/test`
 
@@ -95,6 +100,6 @@ O `report.mjs` (leitura do arquivo, outputs e código de saída) não tem teste 
 
 ## Decisões em aberto e pendências
 
-- Gravar as 76 referências que faltam na máquina ou tirá-las do artefato da primeira execução do CI.
+- Gravar as 18 referências de celular que faltam na máquina ou tirá-las do artefato da primeira execução do CI.
 - Há dois conjuntos de emuladores Firebase de outras sessões rodando na máquina, em portas aleatórias. Não foram
   tocados.
