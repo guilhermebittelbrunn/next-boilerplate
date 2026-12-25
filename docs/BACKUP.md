@@ -45,7 +45,7 @@ segurança do produto.
 - **Variáveis de ambiente e a service account.** Ficam no painel da Vercel e no console do Firebase.
 - **Políticas de TTL.** Não vão no backup. Elas estão declaradas em `firestore.indexes.json`; se o banco
   restaurado virar o banco em uso, publique e confira de novo pelo passo de
-  [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.13.
+  [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15.
 
 ## Ligar o backup agendado (Blaze)
 
@@ -133,7 +133,7 @@ precisam voltar ao `(default)` por um dos dois caminhos do passo 3.
    ```
 
    Nesse caminho, publique de novo os índices e as políticas de TTL, com o mesmo comando, e confira os dois
-   como em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.13. A ativação apaga o que venceu desde a data do backup.
+   como em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15. A ativação apaga o que venceu desde a data do backup.
 4. **Reaplique as exclusões da lista do passo 1.** A restauração traz de volta o perfil e os registros de
    quem se excluiu depois do backup, e os rótulos pessoais na trilha voltam junto. O core não tem ferramenta
    para reaplicar uma exclusão de conta sobre um perfil cuja conta no Authentication já não existe.

@@ -47,3 +47,12 @@ Regras de escopo para a landing/CTA pública — marketing, SEO, performance e c
 ## Validação visual
 
 - Toda mudança de UI/fluxo deve ser validada com a skill **`agent-browser`** antes de concluir (ver regra de ouro 11 no `CLAUDE.md` raiz), checando responsivo, tema e estados.
+
+## Blog
+
+- Artigo é `content/blog/<slug>/<idioma>.mdx` com `export const metadata`. Guia do autor em
+  [`docs/FORKING.md`](../../docs/FORKING.md) §3.5.
+- O catálogo (`shared/lib/blog/catalog.ts`) lê os arquivos por `import.meta.glob`, resolvido no build. Não
+  leia `content/` com `fs`: em produção o disco da função não tem a pasta.
+- O Vitest não compila MDX. Teste que importa o layout, o sitemap ou o catálogo precisa de
+  `vi.mock("@/shared/lib/blog/source", …)`.

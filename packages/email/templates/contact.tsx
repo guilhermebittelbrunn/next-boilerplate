@@ -12,6 +12,10 @@ export type ContactData = {
     readonly name: string;
     readonly email: string;
     readonly message: string;
+    readonly feedback?: {
+        readonly type: "suggestion" | "problem" | "other";
+        readonly page: string;
+    };
 };
 
 type ContactEmailProps = {
@@ -21,12 +25,14 @@ type ContactEmailProps = {
 
 const ContactEmail = ({ locale, data }: ContactEmailProps) => {
     const copy = emailCopy(locale).contact;
+    const { feedback } = data;
 
     return (
         <EmailLayout
-            footerNote={interpolate(copy.footerNote, {
-                brand: getBrand().name,
-            })}
+            footerNote={interpolate(
+                feedback ? copy.feedback.footerNote : copy.footerNote,
+                { brand: getBrand().name }
+            )}
             locale={locale}
             preview={interpolate(copy.preview, { name: data.name })}
         >
@@ -37,7 +43,7 @@ const ContactEmail = ({ locale, data }: ContactEmailProps) => {
                 {interpolate(copy.title, { name: data.name })}
             </Text>
             <Text className="m-0" style={{ color: emailBrand.mutedTextColor }}>
-                {interpolate(copy.intro, {
+                {interpolate(feedback ? copy.feedback.intro : copy.intro, {
                     name: data.name,
                     email: data.email,
                 })}
@@ -46,6 +52,23 @@ const ContactEmail = ({ locale, data }: ContactEmailProps) => {
                 className="my-4"
                 style={{ borderColor: emailBrand.borderColor }}
             />
+            {feedback ? (
+                <>
+                    <Text
+                        className="m-0 text-sm"
+                        style={{ color: emailBrand.mutedTextColor }}
+                    >
+                        {copy.feedback.typeLabel}:{" "}
+                        {copy.feedback.types[feedback.type]}
+                    </Text>
+                    <Text
+                        className="mt-1 mb-4 break-all text-sm"
+                        style={{ color: emailBrand.mutedTextColor }}
+                    >
+                        {copy.feedback.pageLabel}: {feedback.page}
+                    </Text>
+                </>
+            ) : null}
             <Text
                 className="m-0 font-medium text-sm"
                 style={{ color: emailBrand.textColor }}
@@ -54,7 +77,11 @@ const ContactEmail = ({ locale, data }: ContactEmailProps) => {
             </Text>
             <Text
                 className="mt-1 mb-0"
-                style={{ color: emailBrand.mutedTextColor }}
+                style={{
+                    color: emailBrand.mutedTextColor,
+                    // The steps of a problem report would otherwise collapse into one line.
+                    ...(feedback ? { whiteSpace: "pre-wrap" as const } : {}),
+                }}
             >
                 {data.message}
             </Text>
@@ -64,7 +91,8 @@ const ContactEmail = ({ locale, data }: ContactEmailProps) => {
 
 export const contactEmail: EmailTemplate<ContactData> = {
     id: "contact",
-    subject: (copy) => copy.contact.subject,
+    subject: (copy, data) =>
+        data.feedback ? copy.contact.feedback.subject : copy.contact.subject,
     render: ({ locale, data }) => <ContactEmail data={data} locale={locale} />,
 };
 

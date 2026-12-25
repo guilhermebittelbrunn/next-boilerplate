@@ -32,6 +32,17 @@ marcada como **Sensitive**, e só no projeto que a usa (a API usa quase todas; `
 das chaves da Stripe nem da Resend). Production e Preview têm valores separados, e a Preview nunca usa
 chave `live` da Stripe.
 
+**Como verificar.** O ambiente de produção passa no diagnóstico, com um arquivo por app chamado
+`.env.production-check` (comando em [`FORKING.md`](../FORKING.md), seção 6):
+
+```bash
+pnpm run env:doctor --production --api=apps/api/.env.production-check \
+  --app=apps/app/.env.production-check --web=apps/web/.env.production-check
+```
+
+Os três arquivos contêm segredo: não versione e apague depois. O relatório da entrega recebe só a contagem de
+erros e avisos, nunca o arquivo.
+
 **Aprovado quando** o item 1.1 passou e o painel da Vercel mostra cada segredo como Sensitive, só no
 projeto certo. Gravidade: 🔴.
 
@@ -99,7 +110,7 @@ as rules serem publicadas.**
 **O que fazer.**
 
 ⛔ A última linha também publica a retenção (TTL): em base que já tem dados, a primeira ativação apaga o que já venceu,
-sem volta. Leia antes [`docs/PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) §1.13, que traz também o caminho para projeto sem
+sem volta. Leia antes [`docs/PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) §1.15, que traz também o caminho para projeto sem
 faturamento.
 
 ```bash
@@ -108,7 +119,7 @@ npx -y firebase-tools@latest deploy --only storage --project "$PROJECT"
 npx -y firebase-tools@latest deploy --only firestore:indexes --project "$PROJECT"
 ```
 
-Depois, confira as quatro políticas em `TTL(ACTIVE)` como na mesma §1.13. As rules do Firestore vão sozinhas porque, num
+Depois, confira as quatro políticas em `TTL(ACTIVE)` como na mesma §1.15. As rules do Firestore vão sozinhas porque, num
 projeto sem Storage criado, a CLI recusa o comando inteiro que inclui `storage`.
 
 A ordem e o rollback estão em [`docs/SECURITY.md`](../SECURITY.md), seção "Publicar rules e índices".
