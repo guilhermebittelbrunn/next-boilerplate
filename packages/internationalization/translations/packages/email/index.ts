@@ -172,6 +172,19 @@ export const emailTranslations = {
             messageLabel: "Mensagem",
             footerNote:
                 "Você recebeu este e-mail porque este é o endereço de contato de {brand}.",
+            feedback: {
+                subject: "Novo feedback do painel",
+                intro: "{name} enviou um feedback de dentro do painel:",
+                typeLabel: "Tipo",
+                pageLabel: "Página",
+                types: {
+                    suggestion: "Sugestão",
+                    problem: "Problema",
+                    other: "Outro",
+                },
+                footerNote:
+                    "Você recebeu este e-mail porque este é o endereço de suporte de {brand}.",
+            },
         },
     },
     en: {
@@ -346,6 +359,19 @@ export const emailTranslations = {
             messageLabel: "Message",
             footerNote:
                 "You received this email because this is the contact address for {brand}.",
+            feedback: {
+                subject: "New feedback from the panel",
+                intro: "{name} sent feedback from inside the panel:",
+                typeLabel: "Type",
+                pageLabel: "Page",
+                types: {
+                    suggestion: "Suggestion",
+                    problem: "Problem",
+                    other: "Other",
+                },
+                footerNote:
+                    "You received this email because this is the support address for {brand}.",
+            },
         },
     },
     es: {
@@ -524,6 +550,19 @@ export const emailTranslations = {
             messageLabel: "Mensaje",
             footerNote:
                 "Recibiste este correo porque esta es la dirección de contacto de {brand}.",
+            feedback: {
+                subject: "Nuevo comentario desde el panel",
+                intro: "{name} envió un comentario desde el panel:",
+                typeLabel: "Tipo",
+                pageLabel: "Página",
+                types: {
+                    suggestion: "Sugerencia",
+                    problem: "Problema",
+                    other: "Otro",
+                },
+                footerNote:
+                    "Recibiste este correo porque esta es la dirección de soporte de {brand}.",
+            },
         },
     },
 };

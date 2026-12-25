@@ -6,6 +6,10 @@ import { env } from "@/env";
 import { userRepository } from "../repositories/user.repository";
 import { isRegionalCurrencyEnabled } from "./billing-currency";
 import { toOneTimeProductDTO, toPlanDTO } from "./billing-state";
+import {
+    findPortalConfigurationId,
+    resetPortalConfigurationCache,
+} from "./portal-configuration";
 import { PRODUCT_CANCELLATION_COMMENT } from "./subscription-cancellation";
 
 const CATALOG_PAGE_SIZE = 100;
@@ -383,13 +387,21 @@ export async function createPortalSession(
     customerId: string,
     locale: Locale
 ): Promise<string> {
-    const session = await stripe.billingPortal.sessions.create({
-        customer: customerId,
-        return_url: billingReturnUrl(locale),
-        locale: toStripeLocale(locale),
-    });
+    const configuration = await findPortalConfigurationId(stripe);
 
-    return session.url;
+    try {
+        const session = await stripe.billingPortal.sessions.create({
+            customer: customerId,
+            return_url: billingReturnUrl(locale),
+            locale: toStripeLocale(locale),
+            ...(configuration ? { configuration } : {}),
+        });
+
+        return session.url;
+    } catch (error) {
+        resetPortalConfigurationCache();
+        throw error;
+    }
 }
 
 /** A subscription Stripe no longer has is already what the erasure wants. */

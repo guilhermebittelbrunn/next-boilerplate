@@ -1,5 +1,11 @@
 import { getTranslations } from "@repo/internationalization/server";
+import { getLegalDetails } from "@repo/next-config/legal-details";
 import type { Metadata } from "next";
+import {
+    buildCompanyFacts,
+    buildDpoFacts,
+    buildLegalUpdate,
+} from "@/shared/lib/legalFacts";
 import { ensureSupportedLocale } from "@/shared/lib/localeSegment";
 import { resolvePrivacyChannel } from "@/shared/lib/privacyContact";
 import { buildLocaleMetadata } from "@/shared/lib/seo";
@@ -26,6 +32,7 @@ export default async function PrivacyPage({ params }: LocalePageProps) {
     const dictionary = await getTranslations(locale);
     const legalCopy = dictionary.apps.web.pages.legal;
     const channel = resolvePrivacyChannel(locale, legalCopy.contact.formLabel);
+    const details = getLegalDetails();
 
     return (
         <LegalDocument
@@ -36,6 +43,15 @@ export default async function PrivacyPage({ params }: LocalePageProps) {
                 label: channel.label,
             }}
             doc={legalCopy.privacy}
+            facts={[
+                buildCompanyFacts(legalCopy.company, details.company),
+                buildDpoFacts(legalCopy.dpo, details.dpo, channel),
+            ]}
+            updated={buildLegalUpdate(
+                legalCopy.updatedAt,
+                details.privacyUpdatedAt,
+                locale
+            )}
         />
     );
 }

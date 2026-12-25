@@ -422,6 +422,20 @@ describe("POST /payments/checkout — sessão", () => {
         );
     });
 
+    it("aceita um idioma não publicado e responde no padrão", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+
+        await POST(request({ priceId: "price_pro", locale: "en" }));
+
+        expect(checkoutCreateMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                locale: "pt-BR",
+                cancel_url:
+                    "http://localhost:3000/pt-br/account?tab=billing&checkout=canceled",
+            })
+        );
+    });
+
     it("usa o idioma padrão quando o corpo não traz locale", async () => {
         await POST(request({ priceId: "price_pro" }));
 

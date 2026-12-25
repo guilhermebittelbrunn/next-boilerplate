@@ -12,6 +12,7 @@ import type { SessionRecord } from "../mappers/session.mapper";
 import { auditEventRepository } from "../repositories/audit-event.repository";
 import { creditRepository } from "../repositories/credit.repository";
 import { entityRepository } from "../repositories/entity.repository";
+import { feedbackRepository } from "../repositories/feedback.repository";
 import { notificationRepository } from "../repositories/notification.repository";
 import { organizationMemberRepository } from "../repositories/organization-member.repository";
 import { purchaseRepository } from "../repositories/purchase.repository";
@@ -177,6 +178,7 @@ export async function buildAccountDataExport(
         purchases,
         creditBalance,
         creditEntries,
+        feedback,
         registered,
     ] = await Promise.all([
         entityRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
@@ -194,6 +196,7 @@ export async function buildAccountDataExport(
         purchaseRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
         creditRepository.getBalance(profile.id),
         creditRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
+        feedbackRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
         readRegisteredRecords(profile.id),
     ]);
 
@@ -223,6 +226,7 @@ export async function buildAccountDataExport(
             truncated: notifications.truncated,
         },
         membership: membership ? toOrganizationMembershipDTO(membership) : null,
+        feedback,
         ...(purchases.items.length > 0 ? { purchases } : {}),
         ...(creditBalance !== 0 || creditEntries.items.length > 0
             ? { credits: { balance: creditBalance, entries: creditEntries } }

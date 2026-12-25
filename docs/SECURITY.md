@@ -18,7 +18,7 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 ## Autorização (guards da API)
 
-São **86** arquivos de rota em `apps/api/app/(routes)/`. **Sessenta e um** exportam o handler embrulhado num
+São **88** arquivos de rota em `apps/api/app/(routes)/`. **Sessenta e três** exportam o handler embrulhado num
 guard, que roda **antes** da lógica; **vinte e cinco** exportam handler nu. A tabela abaixo detalha o motivo de 21
 deles; ficam fora dela `/waitlist`, `/waitlist/leave`, `/cron/reengagement` e `/email-preferences/unsubscribe`
 (medido em 2026-12-23 com `find "apps/api/app/(routes)" -name route.ts` e
@@ -36,9 +36,11 @@ deles; ficam fora dela `/waitlist`, `/waitlist/leave`, `/cron/reengagement` e `/
 | `/email-preferences/unsubscribe` | 1 | o link de descadastro é aberto sem sessão; quem autoriza é o token do link |
 | `/cron/reengagement` | 1 | chamada pelo agendador, autenticada por segredo (`CRON_SECRET`), não por sessão |
 
-As **sessenta e uma** rotas de negócio restantes (`account/*` ×19, `entities` ×5, `files`, `users` ×4,
-`audit-events`, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7, `invitations/accept`, `waitlist/*` ×2,
-`announcements/*` ×4 e `feature-flags/*` ×4) passam por um dos seis guards (o `files` usa dois). As de chave de recurso são `GET /feature-flags`
+As **sessenta e três** rotas de negócio restantes (`account/*` ×19, `entities` ×5, `files`, `users` ×4,
+`audit-events`, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7, `invitations/accept`, `feedback` ×2, `waitlist/*` ×2,
+`announcements/*` ×4 e `feature-flags/*` ×4) passam por um dos seis guards (o `files` e o `feedback` usam dois). O
+`POST /feedback` usa o `requireCommonPanelApi` e aceita 10 envios por pessoa por dia (`429
+FEEDBACK_LIMIT_REACHED`, vale sem `ARCJET_KEY`); `GET /feedback` e `PUT /feedback/:id` usam o `requireAdminApi`. As de chave de recurso são `GET /feature-flags`
 e `PUT /feature-flags/:key`, só de admin, e `GET /feature-flags/decisions` e `GET /feature-flags/example`, da conta. A
 segunda ainda passa por `whenFeatureEnabled` e responde `403 FEATURE_DISABLED` quando a chave está desligada:
 
@@ -88,8 +90,11 @@ Consequências:
 ```bash
 npx -y firebase-tools@latest login                                          # uma vez por máquina
 npx -y firebase-tools@latest deploy --only firestore:rules --dry-run        # valida a sintaxe
-npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:rules
+npx -y firebase-tools@latest deploy --only firestore:indexes                # apaga o que já venceu: leia antes PRE-PRODUCTION.md §1.15
 ```
+
+As rules vão primeiro, num comando só delas: junto com os índices, um erro na fase de índices deixa as regras novas enviadas e inativas.
 
 O projeto alvo vem do [`.firebaserc`](../.firebaserc) versionado. **Um fork publica com `--project <id-do-fork>`** — ver [`docs/SETUP.md`](SETUP.md).
 
@@ -104,7 +109,12 @@ curl -s -o /dev/null -w '%{http_code}\n' \
   "https://firestore.googleapis.com/v1/projects/<projectId>/databases/(default)/documents/entity?key=<NEXT_PUBLIC_FIREBASE_API_KEY>"
 ```
 
-Esperado **403** (`PERMISSION_DENIED`). Com rules permissivas o mesmo comando devolve **200 com os dados** — é a medida da vulnerabilidade. Não salve o corpo da resposta: ele contém dados reais.
+Esperado **403** (`PERMISSION_DENIED`). Com rules permissivas o mesmo comando devolve **200 com os dados**, e
+essa é a medida da vulnerabilidade. Não salve o corpo da resposta: ele contém dados reais.
+
+O status sozinho não basta: a restrição da chave também responde 403, com motivo `API_KEY_...`, e isso não
+prova nada sobre as rules. A recusa das rules traz a mensagem `Missing or insufficient permissions.`. A
+[conferência do produto no ar](delivery/README.md#conferência-do-produto-no-ar) separa os dois casos.
 
 ### Auditar as rules
 - **Firebase MCP** (já conectado): use a skill `firebase:firebase-security-rules-auditor` para avaliar a robustez das rules — especialmente útil **se** adotar o modelo alternativo (regras por dono) comentado em `firestore.rules`. Para `allow ... if false` o resultado é trivialmente "máximo de restrição".
@@ -237,7 +247,7 @@ Refletir a origem **após** conferir a allowlist é a implementação canônica 
 | `GET`, `HEAD` e `OPTIONS` fora da lista estrita | nenhum | — | — |
 | `/webhooks/payments` | nenhum | — | — |
 
-A **lista estrita** tem **32 caminhos**, casados por igualdade exata (`STRICT_RATE_LIMITED_PATHS`, `apps/api/proxy.ts`): `/auth/sign-in`, `/auth/sign-up`, `/auth/sign-in/provider`, `/auth/sign-in/email-link/request`, `/auth/password/reset-request`, `/auth/password/reset`, `/auth/email-verification/send`, `/auth/email-verification/confirm`, `/auth/email-change/confirm`, `/auth/email-verification/code`, `/auth/email-verification/code/confirm`, `/files`, `/attachments`, `/account/export`, `/account/deletion`, `/account/email`, `/account/password`, `/account/password/set`, `/auth/second-factor/verify`, `/account/second-factor/enable`, `/account/second-factor/disable`, `/account/second-factor/recovery-codes`, `/contact`, `/waitlist`, `/waitlist/leave`, `/email-preferences/unsubscribe`, `/organization/invitations`, `/invitations/preview`, `/invitations/accept`, `/payments/checkout`, `/payments/portal` e `/ai/generations`. Cada um gasta cota do Identity Toolkit, manda e-mail, grava no bucket, abre sessão na Stripe por conta do fork ou recebe um código de segundo fator, que é superfície de adivinhação. O `/waitlist` e o `/email-preferences/unsubscribe` são públicos (e-mail e consumo de token), e o `/ai/generations` chama um modelo pago. Em `/organization/invitations` só o `POST` conta, porque cada um manda um e-mail e a tabela de convites do dono lê o mesmo caminho por `GET` depois de cada convite e de cada revogação (`STRICT_RATE_LIMITED_METHODS`, `apps/api/proxy.ts`). Em `/auth/email-verification/code` também só o `POST` conta: a tela de confirmação lê o estado do código por `GET` toda vez que abre. Em `/auth/sign-in/provider` também só o `POST` conta: o `GET` diz às telas de login quais provedores estão ligados. O mesmo vale para `/waitlist` e para `/ai/generations`, cujo `GET` roda ao abrir o `playground`. A geração com IA tem ainda um teto diário por pessoa (`AI_DAILY_LIMIT`, 50 por padrão), gravado em `aiUsage` e decidido em transação, que vale sem `ARCJET_KEY` e sem Stripe. O `/contact` é público e cada envio aceito manda um e-mail para a caixa de suporte do fork; quem chama é o navegador do visitante, então o IP contado é o dele.
+A **lista estrita** tem **33 caminhos**, casados por igualdade exata (`STRICT_RATE_LIMITED_PATHS`, `apps/api/proxy.ts`): `/auth/sign-in`, `/auth/sign-up`, `/auth/sign-in/provider`, `/auth/sign-in/email-link/request`, `/auth/password/reset-request`, `/auth/password/reset`, `/auth/email-verification/send`, `/auth/email-verification/confirm`, `/auth/email-change/confirm`, `/auth/email-verification/code`, `/auth/email-verification/code/confirm`, `/files`, `/attachments`, `/account/export`, `/account/deletion`, `/account/email`, `/account/password`, `/account/password/set`, `/auth/second-factor/verify`, `/account/second-factor/enable`, `/account/second-factor/disable`, `/account/second-factor/recovery-codes`, `/contact`, `/waitlist`, `/waitlist/leave`, `/email-preferences/unsubscribe`, `/feedback`, `/organization/invitations`, `/invitations/preview`, `/invitations/accept`, `/payments/checkout`, `/payments/portal` e `/ai/generations`. Cada um gasta cota do Identity Toolkit, manda e-mail, grava no bucket, abre sessão na Stripe por conta do fork ou recebe um código de segundo fator, que é superfície de adivinhação. O `/waitlist` e o `/email-preferences/unsubscribe` são públicos (e-mail e consumo de token), e o `/ai/generations` chama um modelo pago. Em `/organization/invitations` só o `POST` conta, porque cada um manda um e-mail e a tabela de convites do dono lê o mesmo caminho por `GET` depois de cada convite e de cada revogação (`STRICT_RATE_LIMITED_METHODS`, `apps/api/proxy.ts`). Em `/auth/email-verification/code` também só o `POST` conta: a tela de confirmação lê o estado do código por `GET` toda vez que abre. Em `/auth/sign-in/provider` também só o `POST` conta: o `GET` diz às telas de login quais provedores estão ligados. O mesmo vale para `/waitlist`, para `/feedback` e para `/ai/generations`, cujo `GET` roda ao abrir o `playground`. A geração com IA tem ainda um teto diário por pessoa (`AI_DAILY_LIMIT`, 50 por padrão), gravado em `aiUsage` e decidido em transação, que vale sem `ARCJET_KEY` e sem Stripe. O `/contact` é público e cada envio aceito manda um e-mail para a caixa de suporte do fork; quem chama é o navegador do visitante, então o IP contado é o dele.
 
 **Código de confirmação do cadastro.** Com a Resend configurada, a conta comum que ainda não confirmou o e-mail recebe `403 AUTH_EMAIL_VERIFICATION_REQUIRED` em toda rota do `requireCommonPanelApi` (e, por composição, do `requireOwnAccountApi` e do `requireOrganizationApi`). A exceção é exportar e excluir a própria conta, que usam o `requireAccountDataRightsApi` e passam sem a confirmação, porque um endereço digitado errado nunca recebe o código. O guard lê o `emailVerified` do registro do Firebase buscado a cada requisição, não o claim do token, então a confirmação vale na requisição seguinte, sem renovar o token. Admin e admin personificando não são recusados. O código tem 6 dígitos e fica no Firestore (`emailVerificationCode/{uid}`) só como SHA-256 com salt aleatório, preso ao hash do endereço para o qual foi enviado. Os limites moram no próprio documento e valem sem `ARCJET_KEY`: 10 minutos de validade, 5 tentativas erradas por código, 60 segundos entre envios, 5 envios por hora e 20 envios em 24 horas, tudo decidido em transação. As duas janelas são fixas e abrem no primeiro envio delas. Isso dá no máximo 25 palpites por janela de uma hora e 100 por janela de 24 horas num espaço de um milhão. Como as janelas são fixas, a virada de cada uma deixa passar quase o dobro em sequência: 9 envios em menos de 10 minutos na virada da janela por hora e 39 em pouco mais de 7 horas na virada da diária, com o teto por hora segurando o ritmo. Depois disso a conta espera a nova janela diária vencer. Os dois tetos respondem o mesmo `429 EMAIL_VERIFICATION_CODE_SEND_LIMIT`, com `Retry-After` até o fim da janela cheia que mais demora a fechar. Com o banco vazado, 6 dígitos caem por força bruta em pouco tempo; o que protege é a validade curta e o fato de só a service account ler a coleção. As três rotas (`GET`/`POST /auth/email-verification/code` e `POST /auth/email-verification/code/confirm`) resolvem o ator real, nunca o personificado, e nenhuma recebe endereço no corpo. O código não sai em resposta nem em log.
 
@@ -245,7 +255,7 @@ O **orçamento padrão** casa por método, não por caminho: uma rota mutável n
 
 Estouro, nos dois orçamentos, devolve `429 AUTH_RATE_LIMITED` + `Retry-After`. Ficam fora dos dois `/auth/me` (autenticada, hot path, e `GET`), `/webhooks/payments` (a Stripe faz retry agressivo de poucos endereços; um 429 nosso viraria evento perdido), `/health`, `/health/ready` e `/payments/catalog`. Esta última é pública, mas quem a chama é o servidor da landing em nome de cada visitante, de um endereço só: um orçamento por IP pararia a página de preços na 21ª visita do minuto. O cache de uma hora da rota já mantém a Stripe fora do caminho da requisição, e o pior caso de abuso é custo de invocação da função, como no `/health`.
 
-Para mudar o comportamento, o fork edita as listas em `apps/api/proxy.ts`: endpoint que confere segredo, manda e-mail ou custa dinheiro entra na lista estrita; endpoint chamado por um provedor que faz retry entra em `RATE_LIMIT_EXEMPT_PATHS`. O número do orçamento padrão é `STANDARD_RATE_LIMIT_MAX` em `packages/security/index.ts:22`. Uma importação em lote pelo painel bateria nos 60 por minuto; o core não tem nenhuma.
+Para mudar o comportamento, o fork edita as listas em `apps/api/proxy.ts`: endpoint que confere segredo, manda e-mail ou custa dinheiro entra na lista estrita; endpoint chamado por um provedor que faz retry entra em `RATE_LIMIT_EXEMPT_PATHS`. O número do orçamento padrão é `STANDARD_RATE_LIMIT_MAX` em `packages/security/index.ts:22`. Uma importação em lote pelo painel bateria nos 60 por minuto; o core não tem nenhuma. As ações em lote de `entity` (`POST /entities/bulk/*`) contam como uma requisição e gravam até 100 documentos (`ENTITY_BULK_MAX_IDS`), então uma pessoa consegue 6.000 escritas por minuto dentro da própria organização.
 
 `/auth/session` fica fora da lista estrita de propósito. Quem chama é o servidor dos front-ends, antes de gravar o cookie de sessão, no logout e no proxy da `apps/app`, e chama com o IP do servidor: um limite só por IP contaria todos os usuários juntos e derrubaria o login de todo mundo de uma vez. O `GET` não conta em orçamento nenhum. O `DELETE` (logout) é método mutável e cai no orçamento padrão: o servidor encaminha o cookie de sessão como bearer (`createSessionAuthority`, `packages/sdk/src/client/sessionAuthority.ts`), e esse cookie é um JWT com o `uid` no `sub`, então cada pessoa gasta o próprio balde mesmo saindo do IP do servidor. As rotas de sessão de `/account` passam pelo guard do painel comum e só leem ou escrevem documentos do próprio titular.
 

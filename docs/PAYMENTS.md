@@ -16,8 +16,9 @@ tudo lido de coleções que o webhook alimenta.
 
 | Camada | Onde | O que faz |
 |--------|------|-----------|
-| Config | `packages/payments/keys.ts` | `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET`, string vazia lida como ausência. Chave com prefixo errado (`pk_` no lugar de `sk_`) falha a validação: o `next build` da API sai com erro e, em runtime, toda requisição responde 500 com `Invalid environment variables` no log. |
-| Cliente | `packages/payments/index.ts` | `getStripe()` (devolve `null` sem chave), `getWebhookSecret()` e `isPaymentsConfigured()` (as duas chaves ou nada). |
+| Config | `packages/payments/keys.ts` | `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET`, string vazia lida como ausência. Chave com prefixo errado (`pk_` no lugar de `sk_` ou `rk_`) falha a validação: o `next build` da API sai com erro e, em runtime, toda requisição responde 500 com `Invalid environment variables` no log. |
+| Cliente | `packages/payments/index.ts`, `client.ts` | `getStripe()` (devolve `null` sem chave), `getWebhookSecret()` e `isPaymentsConfigured()` (as duas chaves ou nada). A versão da API está em `client.ts`. |
+| Cadastro | `packages/payments/account-setup.ts`, `apps/api/scripts/stripe-setup.mjs` | Lista dos eventos do webhook e o comando que cria a conta a partir do kickoff. Ver "Cadastro na Stripe pelo kickoff". |
 | Contrato | `packages/sdk/src/types/payments/`, `actions/payments/action.ts` | `PlanDTO`, `SubscriptionState`, `LIVE_SUBSCRIPTION_STATUSES`, `BillingSummaryDTO` (com `conversion`), `CheckoutConfirmationDTO` (com `amountTotal`, `currency` e `priceId`), `PlanAccessDTO`, `planAccessDenial`; `apiClient.payments.listPlans()`, `.listCatalog()`, `.createCheckout()`, `.confirmCheckout()`, `.openPortal()`, `.summary()`. |
 | Rotas | `apps/api/app/(routes)/payments/{plans,checkout,checkout/confirm,portal}` | Catálogo, sessão de checkout, confirmação da volta do checkout e sessão de portal, todas com `requireCommonPanelApi`. |
 | Sincronização | `apps/api/(shared)/lib/billing-sync.ts` | Grava assinatura, recursos, pagamento pendente e compra avulsa no perfil. Usada pelo webhook e pela confirmação da volta. Ver "Confirmação na volta do checkout". |
@@ -135,7 +136,7 @@ estorno total chega antes de a compra existir (ver "Compra avulsa"). As duas cae
 `firestore.rules`.
 
 Coleção `paymentEvent`: um documento por evento processado, com id igual ao `event.id`, `type`,
-`createdAt` e `expiresAt` (30 dias depois, para uma política de TTL opcional).
+`createdAt` e `expiresAt` (30 dias depois, lido pela política de TTL).
 
 Quatro coleções alimentam o resumo do admin, todas escritas só pelo webhook e nenhuma com TTL:
 
@@ -267,6 +268,47 @@ versão `2025-09-30.clover` (fixada em `getStripe()`) o entrega. Um endpoint reg
 2025-03-31 manda o campo em outro lugar, e o snapshot grava `currentPeriodEnd: null`; a UI então omite a
 data.
 
+## Cadastro na Stripe pelo kickoff
+
+`pnpm --filter api stripe-setup` lê os planos do `docs/product/kickoff.json` (ou da pasta em
+`KICKOFF_PRODUCT_DIR`) e compara com a conta da `STRIPE_SECRET_KEY`, lida do terminal ou do `apps/api/.env`.
+
+```bash
+pnpm --filter api stripe-setup --api-url=https://api.example.com           # simulação
+pnpm --filter api stripe-setup --api-url=https://api.example.com --apply   # cria o que falta
+```
+
+> **Fork que já montou o catálogo à mão:** o comando reconhece um preço só pela `lookup_key`. Sem ela, ele
+> propõe criar planos ao lado dos atuais. Antes de usar `--apply`, grave em cada preço do Dashboard uma
+> `lookup_key` e escreva a mesma chave em `monetization.plans[].lookupKey` no `kickoff.json`.
+
+- **Modo real.** Com `sk_live_` ou `rk_live_`, `--apply` pede `--allow-live-mode`.
+- **Permissões.** Uma chave restrita precisa de `product_write`, `plan_write`, `webhook_write` e
+  `customer_portal_write`. Use uma chave só para o cadastro, passada no terminal, fora da Vercel.
+- **O que cria.** Um preço por plano mensal ou anual pago. Mensal e anual com o mesmo nome, moeda e itens dividem
+  o produto. Plano avulso ou gratuito não é criado. Item com mais de 80 caracteres, plano com mais de 15 itens,
+  portal com mais de 10 produtos ou com dois preços do mesmo produto no mesmo intervalo param a execução antes de
+  qualquer escrita.
+- **O que não faz.** Não altera produto, preço nem webhook existente, e não apaga nada. Diferença de valor,
+  moeda, intervalo, nome ou itens é só relatada, assim como preço ou produto arquivado.
+- **Chave do plano.** A primeira aplicação grava `lookupKey` no `kickoff.json` antes de criar na Stripe. Não mude
+  à mão. Se ela se perder, a simulação lista o produto em "Not in kickoff.json" com a chave para recolocar.
+- **Webhook.** A identidade é a URL. O segredo aparece na criação; a API não o devolve de novo, mas o Dashboard
+  permite revelar. Em localhost o webhook não é criado: use `pnpm --filter api dev:with-stripe`.
+- **Retomada.** Se parar no meio, rode de novo: só o que falta é criado.
+- **Portal.** Sem portal salvo no Dashboard, o comando cria uma configuração própria (cancelamento no fim do
+  período, troca de plano com cobrança proporcional, cartão, e-mail e faturas) e `POST /payments/portal` a usa,
+  consultando a Stripe no máximo uma vez por hora por processo. Com portal salvo no Dashboard, nada é criado:
+  acrescente os planos lá. O Dashboard não edita a configuração do comando; para voltar ao portal padrão,
+  desative-a (acrescente `--live` na conta real):
+
+  ```bash
+  stripe post /v1/billing_portal/configurations/bpc_... -d active=false
+  ```
+
+A landing guarda o catálogo por até uma hora. Com Stripe Tax ligado, confira o comportamento de imposto dos
+preços, que o comando não define.
+
 ## Checkout, portal e erros
 
 - O checkout recusa quem já tem assinatura viva (`active`, `trialing`, `past_due`, `unpaid`, `paused`) com
@@ -289,13 +331,14 @@ data.
   `POST /payments/purchases` (ver "Compra avulsa").
 - O cliente Stripe é criado com a chave de idempotência `customer-<profileId>`, então clique duplo não gera
   dois clientes.
-- O portal exige `stripeCustomerId`: sem ele, 409 `PAYMENTS_CUSTOMER_NOT_FOUND`.
+- O portal exige `stripeCustomerId`: sem ele, 409 `PAYMENTS_CUSTOMER_NOT_FOUND`. A sessão abre com a
+  configuração criada pelo `stripe-setup`, se houver; sem ela, ou se a consulta falhar, com a padrão da conta.
 - Qualquer outra falha da Stripe (chave recusada, rede, 5xx) vira 503 `PAYMENTS_PROVIDER_UNAVAILABLE`.
 - Personificação é só leitura: checkout e portal respondem 403 `AUTH_REQUEST_IMPERSONATION_READ_ONLY`, e os
   botões ficam desabilitados.
 - Pagamento falho, fim do teste grátis, renovação e cartão vencendo são avisados pelos e-mails da própria
   Stripe, com link para o Customer Portal. O core não manda e-mail próprio para esses casos; o passo de ligar
-  está em [`FORKING.md`](FORKING.md), seção 7.2, passo 6.
+  está em [`FORKING.md`](FORKING.md), seção 7.2, passo 3 de "Depois, nos dois caminhos".
 
 Os códigos novos têm tradução nos 3 idiomas em `apiErrors`.
 
@@ -551,6 +594,8 @@ Cobrança por organização está fora do corte.
 
 **Restaurar conta como criar.** Desfazer uma exclusão passa pela mesma checagem, senão o teto se contornaria
 com criar, excluir, criar e restaurar.
+Na restauração em lote (`POST /entities/bulk/restore`) voltam os registros que cabem, na ordem em que os ids
+chegaram, e a resposta conta só esses; a rota não devolve `PLAN_LIMIT_REACHED`.
 
 **Rebaixamento.** Quem cai de 100 para 3 continua com os 100 registros. O teto só impede criar e restaurar;
 não apaga nem esconde nada.

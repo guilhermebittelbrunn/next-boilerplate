@@ -20,7 +20,12 @@ export default defineConfig({
         // The Vercel build runs these tests with the project's variables loaded, CI runs
         // them without. The layout default (`split`) is the baseline here; a test that
         // needs `single` sets it with `vi.stubEnv`.
-        env: { NEXT_PUBLIC_APP_LAYOUT: "", APP_ZONE_URL: "" },
+        env: {
+            NEXT_PUBLIC_APP_LAYOUT: "",
+            APP_ZONE_URL: "",
+            NEXT_PUBLIC_DEFAULT_LOCALE: "",
+            NEXT_PUBLIC_LAUNCH_LOCALES: "",
+        },
     },
     resolve: {
         alias: {

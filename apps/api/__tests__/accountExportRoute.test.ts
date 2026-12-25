@@ -17,6 +17,7 @@ const {
     recordAuditEventMock,
     findAllSessionsByUidMock,
     findAllNotificationsMock,
+    findAllFeedbackMock,
     findMembershipMock,
     listPurchasesMock,
     getCreditBalanceMock,
@@ -36,6 +37,7 @@ const {
     recordAuditEventMock: vi.fn(),
     findAllSessionsByUidMock: vi.fn(),
     findAllNotificationsMock: vi.fn(),
+    findAllFeedbackMock: vi.fn(),
 }));
 
 vi.mock("@/(shared)/lib/organization-records", () => ({
@@ -75,6 +77,12 @@ vi.mock("@/(shared)/repositories/audit-event.repository", () => ({
 vi.mock("@/(shared)/repositories/session.repository", () => ({
     sessionRepository: {
         findAllByUid: (...args: unknown[]) => findAllSessionsByUidMock(...args),
+    },
+}));
+
+vi.mock("@/(shared)/repositories/feedback.repository", () => ({
+    feedbackRepository: {
+        findAllByUserId: (...args: unknown[]) => findAllFeedbackMock(...args),
     },
 }));
 
@@ -247,6 +255,7 @@ beforeEach(() => {
     recordAuditEventMock.mockResolvedValue(undefined);
     findAllSessionsByUidMock.mockResolvedValue({ items: [], truncated: false });
     findAllNotificationsMock.mockResolvedValue({ items: [], truncated: false });
+    findAllFeedbackMock.mockResolvedValue({ items: [], truncated: false });
 });
 
 describe("GET /account/export", () => {
@@ -577,6 +586,28 @@ describe("GET /account/export", () => {
         });
     });
 
+    it("leva o feedback enviado pelo titular, com o aviso de corte", async () => {
+        const sent = {
+            id: "f1",
+            userId: "profile-1",
+            type: "problem",
+            message: "broken",
+            page: "/entities",
+        };
+        findAllFeedbackMock.mockResolvedValue({
+            items: [sent],
+            truncated: true,
+        });
+
+        const payload = await payloadOf(await exportData(request()));
+
+        expect(findAllFeedbackMock).toHaveBeenCalledWith(
+            "profile-1",
+            EXPORT_MAX_RECORDS
+        );
+        expect(payload.feedback).toEqual({ items: [sent], truncated: true });
+    });
+
     it("registra a exportação na trilha", async () => {
         await exportData(request());
 
@@ -652,6 +683,7 @@ describe("GET /account/export — compras avulsas", () => {
             [
                 "account",
                 "auditEvents",
+                "feedback",
                 "format",
                 "generatedAt",
                 "membership",

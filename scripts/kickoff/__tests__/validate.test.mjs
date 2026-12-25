@@ -25,6 +25,7 @@ const schema = JSON.parse(
 
 const FRACTIONAL_AMOUNT = 19.9;
 const NEXT_VERSION = KICKOFF_VERSION + 1;
+const OVERSIZED_LOOKUP_KEY = 201;
 
 const validate = (kickoff) => validateAgainstSchema(schema, kickoff);
 const paths = (kickoff) => validate(kickoff).map((issue) => issue.path);
@@ -138,6 +139,31 @@ describe("validateAgainstSchema", () => {
             "market.toString",
             "monetization.constructor",
         ]);
+    });
+
+    it("accepts a plan with or without a lookupKey", () => {
+        const kickoff = fullKickoff();
+        assert.deepEqual(validate(kickoff), []);
+        kickoff.monetization.plans[0].lookupKey = "Pro.BRL:month_1-a";
+        assert.deepEqual(validate(kickoff), []);
+    });
+
+    it("refuses an empty, spaced or oversized lookupKey", () => {
+        for (const lookupKey of [
+            "",
+            "pro month",
+            "a".repeat(OVERSIZED_LOOKUP_KEY),
+        ]) {
+            const kickoff = fullKickoff();
+            kickoff.monetization.plans[0].lookupKey = lookupKey;
+            assert.deepEqual(paths(kickoff), [
+                "monetization.plans.0.lookupKey",
+            ]);
+        }
+    });
+
+    it("accepts the schema example", () => {
+        assert.deepEqual(validate(schema.examples[0]), []);
     });
 
     it("refuses a newer format version", () => {

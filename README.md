@@ -104,6 +104,7 @@ eles.
 - CRUD de exemplo `entity` (lista paginada, busca, criar, editar, ativar/desativar, upload de foto 🔌, anexos de documento 🔌),
   com a criação liberada por plano 🔌
 - Central de notificações no sino, com contador de não lidas
+- "Enviar feedback" no menu do perfil, com limite diário por pessoa e aviso à caixa de suporte 🔌
 - Equipe: organização com membros, convite por e-mail e transferência de propriedade 🔌
 - `playground` com o catálogo do design system
 
@@ -116,6 +117,7 @@ eles.
 - Impersonação em modo leitura: o admin vê o painel como o usuário
 - Trilha de auditoria das ações sensíveis, com filtros
 - Chaves de recurso: ligar um recurso para todos ou para contas escolhidas, sem deploy
+- Lista do feedback enviado pelo painel, com filtro por situação
 
 </td></tr>
 </table>
@@ -148,6 +150,7 @@ eles.
 | 💳 Pagamentos 🔌 | `payments/catalog`, `payments/plans`, `payments/checkout`, `payments/portal`, `payments/summary`, `webhooks/payments` |
 | 📁 Arquivos 🔌 | `files` (upload com URL assinada), `attachments` (envio direto ao bucket, conferido pela API) |
 | ✉️ Contato | `contact` |
+| 💬 Feedback | `feedback`, `feedback/:id` |
 | ❤️ Saúde | `health`, `health/ready` |
 
 As rotas de negócio passam por guard de autorização (`requireCommonPanelApi`, `requireOwnAccountApi`,
@@ -207,7 +210,12 @@ packages/
 ├── next-config/           config Next, variáveis comuns e marca (getBrand)
 └── analytics/ · security/ · seo/ · typescript-config/
 scripts/
-└── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
+├── core-status.mjs        `pnpm core:status`: no fork, o que chegou no core e o que vai conflitar
+├── env-doctor/            `pnpm run env:doctor`, o diagnóstico das variáveis de ambiente
+├── fork-setup/            `pnpm fork:setup`, que aplica o kickoff ao repositório
+├── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
+├── production-smoke/      conferência de fora do produto publicado
+└── vercel-provision/      `pnpm vercel:provision`: cria os projetos da Vercel e envia as variáveis
 specs/
 ├── BACKLOG.md             a fila do que falta no core, em uma página
 ├── features/              uma spec por arquivo, com bloco Resumo no topo
@@ -334,10 +342,13 @@ O caminho completo:
 3. No Claude Code, rode **`/kickoff`**. Ele propõe os campos, tipos e relações de cada entidade a partir do
    papel dela, pergunta o que ficou faltando, lê os designs anexados, oferece aplicar os tokens de cor no
    design system e gera as specs do MVP em `specs/features/`, na ordem de dependência.
-4. Siga com `/analyze <spec>`, ou `/cycle` para rodar a fila.
+4. No fork, rode `pnpm fork:setup`: ele aplica nome, README e `.env` de desenvolvimento a partir do
+   `kickoff.json` ([`docs/FORKING.md`](docs/FORKING.md), "Preparar o fork").
+5. Siga com `/analyze <spec>`, ou `/cycle` para rodar a fila.
 
 `pnpm kickoff:render` regenera os `.md` sem abrir o navegador. O formulário escuta só em `127.0.0.1` e não
-instala dependência. Detalhes em [`docs/FORKING.md`](docs/FORKING.md) §0 e no comando
+instala dependência. `pnpm kickoff:brand [--logo <arquivo>]` leva a cor principal, o raio e o logo para os
+temas, os e-mails e os ícones, depois de mostrar o que muda. Detalhes em [`docs/FORKING.md`](docs/FORKING.md) §0 e no comando
 [`/kickoff`](.claude/commands/kickoff.md).
 
 ---
@@ -357,6 +368,9 @@ pnpm emulators              # Auth + Firestore
 pnpm seed                   # apaga e repovoa o emulador
 pnpm --filter api create-dev-admin <email> <senha>
 pnpm kickoff                # formulário do começo de um fork (:3010)
+pnpm kickoff:brand          # aplica cor, raio e logo do kickoff
+pnpm vercel:provision --name=<produto>   # projetos e variáveis da Vercel; --apply envia
+pnpm fork:setup             # aplica o kickoff ao fork (recusa no core)
 ```
 
 </td><td valign="top">
@@ -364,13 +378,16 @@ pnpm kickoff                # formulário do começo de um fork (:3010)
 **✅ Verificar**
 
 ```bash
+pnpm run env:doctor         # variáveis de ambiente dos três apps
 pnpm check                  # lint e formatação (Biome)
 pnpm fix                    # corrige o que der
 pnpm --filter <app> typecheck
 pnpm test                   # Vitest em todos os workspaces + suíte contra emulador (JDK 21)
 pnpm turbo run lint typecheck test test:emulator
+pnpm core:status            # no fork: o que chegou no core e o que vai conflitar
 pnpm e2e                    # Playwright + axe
 pnpm coverage               # cobertura em coverage/
+pnpm --silent run production:smoke --help   # confere o produto publicado
 ```
 
 </td></tr>

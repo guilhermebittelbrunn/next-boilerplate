@@ -9,13 +9,23 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { panelMock, updatePreferencesMutateMock, setThemeMock, pushMock } =
-    vi.hoisted(() => ({
-        panelMock: vi.fn(),
-        updatePreferencesMutateMock: vi.fn(),
-        setThemeMock: vi.fn(),
-        pushMock: vi.fn(),
-    }));
+const {
+    panelMock,
+    updatePreferencesMutateMock,
+    setThemeMock,
+    pushMock,
+    navigateInLocaleMock,
+} = vi.hoisted(() => ({
+    panelMock: vi.fn(),
+    updatePreferencesMutateMock: vi.fn(),
+    setThemeMock: vi.fn(),
+    pushMock: vi.fn(),
+    navigateInLocaleMock: vi.fn(),
+}));
+
+vi.mock("@/shared/lib/localeNavigation", () => ({
+    navigateInLocale: navigateInLocaleMock,
+}));
 
 vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
     useAuthRequestPanel: () => panelMock(),
@@ -83,10 +93,71 @@ describe("AccountPreferencesForm", () => {
             }
         };
         vi.clearAllMocks();
+        navigateInLocaleMock.mockImplementation(
+            (_locale: string, _href: string, navigate: () => void) => navigate()
+        );
         panelMock.mockReturnValue({ isImpersonating: false });
     });
 
-    afterEach(cleanup);
+    afterEach(() => {
+        cleanup();
+        vi.unstubAllEnvs();
+    });
+
+    it("com um idioma publicado esconde o campo e salva sem tocar no idioma", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        render(<AccountPreferencesForm account={accountWith("en", "dark")} />);
+
+        expect(
+            screen.queryByRole("combobox", {
+                name: accountPreferences.language,
+            })
+        ).toBeNull();
+
+        fireEvent.click(
+            screen.getByRole("button", { name: accountPreferences.save })
+        );
+
+        await waitFor(() => {
+            expect(updatePreferencesMutateMock).toHaveBeenCalledTimes(1);
+        });
+        expect(updatePreferencesMutateMock.mock.calls[0]?.[0]).toEqual({
+            preferences: { theme: "dark", reengagementEmails: true },
+        });
+    });
+
+    it("mostra o padrão quando o idioma salvo saiu do ar", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br,en");
+        render(<AccountPreferencesForm account={accountWith("es", "light")} />);
+
+        await waitFor(() => {
+            expect(
+                screen.getByRole("combobox", {
+                    name: accountPreferences.language,
+                }).textContent
+            ).toContain("Português");
+        });
+    });
+
+    it("com dois idiomas, salvar grava o padrão no lugar do idioma que saiu do ar", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br,en");
+        render(<AccountPreferencesForm account={accountWith("es", "light")} />);
+
+        fireEvent.click(
+            screen.getByRole("button", { name: accountPreferences.save })
+        );
+
+        await waitFor(() => {
+            expect(updatePreferencesMutateMock).toHaveBeenCalledTimes(1);
+        });
+        expect(updatePreferencesMutateMock.mock.calls[0]?.[0]).toEqual({
+            preferences: {
+                theme: "light",
+                locale: "pt-br",
+                reengagementEmails: true,
+            },
+        });
+    });
 
     it("mantém o idioma da conta quando o dado chega depois do primeiro render", async () => {
         const { rerender } = render(
@@ -226,4 +297,33 @@ describe("AccountPreferencesForm", () => {
             });
         }
     );
+
+    it("só navega depois que os textos do novo idioma estão disponíveis", async () => {
+        removeCookie("x-locale");
+        navigateInLocaleMock.mockReset();
+        updatePreferencesMutateMock.mockImplementation(
+            (_body, options: { onSuccess: () => void }) => options.onSuccess()
+        );
+        render(<AccountPreferencesForm account={accountWith("en", "dark")} />);
+        await waitFor(() => {
+            expect(
+                screen.getByRole("combobox", {
+                    name: accountPreferences.language,
+                }).textContent
+            ).toContain("English");
+        });
+
+        fireEvent.click(
+            screen.getByRole("button", { name: accountPreferences.save })
+        );
+
+        await waitFor(() => {
+            expect(navigateInLocaleMock).toHaveBeenCalledWith(
+                "en",
+                "/en/account?tab=preferences",
+                expect.any(Function)
+            );
+        });
+        expect(pushMock).not.toHaveBeenCalled();
+    });
 });

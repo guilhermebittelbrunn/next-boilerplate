@@ -237,14 +237,18 @@ O contrato não muda; a marca sim. Em ordem:
 1. Rode o pacote `founder-*` (pelo menos `founder-board`, `founder-competitors` e `founder-brand`) ou
    o `/kickoff`, que já pede marca, tom e referências. O `docs/product/DESIGN-PROMPT.md` gerado leva
    este contrato para o Claude Design.
-2. Troque `--primary`, `--ring`, `--sidebar-primary` e `--chart-1` nos dois temas de `globals.css`.
-   Mantenha os neutros na mesma matiz do primário (croma baixo) para os cinzas não brigarem com a
-   marca.
+2. Ponha a cor principal na etapa Marca do `pnpm kickoff` e rode `pnpm kickoff:brand`. Ele mostra o
+   contraste dos dois temas, recusa cor que não passa (e propõe a mais próxima) e, com confirmação, grava
+   o tema e os e-mails. Rodar de novo recalcula o tema escuro e desfaz ajuste manual nele. À mão, troque
+   `--primary`, `--ring`, `--chart-1`, `--sidebar-primary` e `--sidebar-ring` nos dois temas de
+   `globals.css` e confira `--primary-foreground` e `--sidebar-primary-foreground`. Nos dois casos,
+   mantenha os neutros na mesma matiz do primário (croma baixo) para os cinzas não brigarem com a marca;
+   o comando não mexe neles.
 3. Ajuste `--radius` só se a marca pedir: `0.5rem` para fintech e ferramenta de dev, `1rem` para
-   produto de consumo.
+   produto de consumo. O comando aplica o raio escolhido na etapa Marca.
 4. Fonte própria só com licença. Troque em `packages/design-system/lib/fonts.ts`; o resto do sistema
    lê `--font-sans` e `--font-mono`.
-5. Rode `pnpm --filter @repo/design-system test` (contraste) e espelhe as cores em
+5. Se fez a troca à mão, rode `pnpm --filter @repo/design-system test` (contraste) e espelhe as cores em
    `packages/email/brand.ts`, que precisa de hex. Se mexer em `--background`, atualize também o hex dos
    dois temas em `packages/design-system/lib/themeColor.ts` (a cor da barra do navegador móvel); o mesmo
    teste falha enquanto os dois não baterem.

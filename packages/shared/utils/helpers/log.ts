@@ -11,6 +11,7 @@ export type LogScope =
     | "email"
     | "jobs"
     | "feature-flag"
+    | "feedback"
     | "notifications"
     | "organization"
     | "payments"

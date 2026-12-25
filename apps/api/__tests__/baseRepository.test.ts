@@ -52,6 +52,10 @@ const { fakeDb } = vi.hoisted(() => {
 
     const matches = (row: Record<string, unknown>, clauses: Clause[]) =>
         clauses.every(([field, op, value]) => {
+            if (op === "array-contains") {
+                const list = row[field];
+                return Array.isArray(list) && list.includes(value);
+            }
             if (op !== "==") {
                 throw new Error(`Unsupported query operator: ${op}`);
             }
@@ -233,6 +237,22 @@ const { fakeDb } = vi.hoisted(() => {
     });
 
     const db = {
+        runTransaction<T>(
+            work: (tx: {
+                get: (ref: { get: () => unknown }) => unknown;
+                update: (
+                    ref: { update: (patch: Row) => unknown },
+                    patch: Row
+                ) => void;
+            }) => Promise<T>
+        ) {
+            return work({
+                get: (ref) => ref.get(),
+                update: (ref, patch) => {
+                    ref.update(patch);
+                },
+            });
+        },
         batch() {
             const removals: { id: string; table: string }[] = [];
             const patches: {
@@ -338,6 +358,7 @@ vi.mock("@repo/auth/server", () => ({
     getCurrentUser: vi.fn(),
 }));
 
+const { buildSearchTerms } = await import("@/(shared)/lib/search-terms.mjs");
 const { BaseRepository, PaginationCursorError, PurgeNotFinishedError } =
     await import("@/(shared)/repositories/base.repository");
 const { entityMapper } = await import("@/(shared)/mappers/entity.mapper");
@@ -1683,5 +1704,221 @@ describe("EntityRepository.claimUnscopedByUserId", () => {
             clauses: [["userId", "==", "profile-1"]],
             orders: [],
         });
+    });
+});
+
+const newEntity = (name: string) => ({
+    organizationId: "org-1",
+    userId: "profile-1",
+    name,
+    description: "an entity",
+    type: EntityType.CUSTOMER,
+    photo: null,
+    attachments: [],
+    genre: null,
+    birthdate: null,
+    enabled: true,
+});
+
+describe("BaseRepository search terms", () => {
+    const storedTerms = (id: string) => fakeDb.read("entity", id)?.searchTerms;
+
+    it("stores them on create and keeps them out of the DTO", async () => {
+        const created = await repository.create(newEntity("Sá"));
+
+        expect(storedTerms(created.id)).toEqual(["s", "sa"]);
+        expect(created).not.toHaveProperty("searchTerms");
+        await expect(
+            repository.findById(created.id)
+        ).resolves.not.toHaveProperty("searchTerms");
+    });
+
+    it("keeps them out of a repository that has no mapper", async () => {
+        const unmapped = new BaseRepository<EntityDTO>(
+            fakeDb as never,
+            "entity"
+        );
+
+        const created = await unmapped.create(newEntity("Sá"));
+
+        expect(created).not.toHaveProperty("searchTerms");
+        await expect(unmapped.findById(created.id)).resolves.not.toHaveProperty(
+            "searchTerms"
+        );
+        const [listed] = await unmapped.findAll();
+        expect(listed).not.toHaveProperty("searchTerms");
+    });
+
+    it("rebuilds them on a rename and leaves them alone otherwise", async () => {
+        const { id } = await repository.create(newEntity("Sá"));
+
+        await repository.update({ id, enabled: false });
+        await repository.delete(id);
+        await repository.restore(id);
+        expect(storedTerms(id)).toEqual(["s", "sa"]);
+
+        await repository.update({ id, name: "Bo" });
+        expect(storedTerms(id)).toEqual(["b", "bo"]);
+    });
+
+    it("ignores terms sent in a patch that renames", async () => {
+        const { id } = await repository.create(newEntity("Sá"));
+
+        await repository.update({
+            id,
+            name: "Bo",
+            searchTerms: ["forged"],
+        } as never);
+
+        expect(storedTerms(id)).toEqual(["b", "bo"]);
+    });
+
+    it("keeps the other field's terms when a patch carries only one of two", async () => {
+        const twoFields = new BaseRepository<EntityDTO>(
+            fakeDb as never,
+            "entity",
+            undefined,
+            ["name", "description"]
+        );
+        const { id } = await twoFields.create({
+            ...newEntity("Sá"),
+            description: "Ox",
+        });
+
+        await twoFields.update({ id, name: "Bo" });
+
+        expect(storedTerms(id)).toEqual(["b", "bo", "o", "ox"]);
+    });
+
+    it("writes no terms for a collection that declares no search", async () => {
+        const plain = new BaseRepository<EntityDTO>(fakeDb as never, "other");
+
+        const { id } = await plain.create(newEntity("Sá"));
+
+        expect(fakeDb.read("other", id)).not.toHaveProperty("searchTerms");
+    });
+});
+
+describe("EntityRepository.searchInOrganization", () => {
+    const BASE = Date.parse(CREATED_AT_ISO);
+    const PAGE_LIMIT = 20;
+    const SCAN_MAX = 300;
+    /** More matches of the anchor word than one request reads. */
+    const PAST_THE_SCAN = SCAN_MAX + PAGE_LIMIT;
+    const SEVERAL_PAGES = 130;
+    const ID_WIDTH = 3;
+    const MATCH_EVERY = 3;
+    const idOf = (index: number) => `r${String(index).padStart(ID_WIDTH, "0")}`;
+
+    /** Seeded newest first: `r000` is the newest, so the listing order is the id order. */
+    function seedNames(names: string[]) {
+        names.forEach((name, index) => {
+            fakeDb.seed(
+                "entity",
+                idOf(index),
+                entityRow({
+                    name,
+                    searchTerms: buildSearchTerms({ name }, ["name"]),
+                    createdAt: new Date(BASE - index),
+                })
+            );
+        });
+    }
+
+    const search = (
+        words: string[],
+        limit = PAGE_LIMIT,
+        cursorId: string | null = null
+    ) =>
+        entityRepository.searchInOrganization("org-1", words, {
+            limit,
+            cursorId,
+        });
+
+    it("narrows by the longest word inside the organization's live records", async () => {
+        seedNames(["João da Silva"]);
+        fakeDb.seed(
+            "entity",
+            "foreign",
+            entityRow({
+                organizationId: "org-2",
+                searchTerms: ["silva", "joao"],
+                name: "João Silva",
+            })
+        );
+        fakeDb.seed(
+            "entity",
+            "gone",
+            entityRow({
+                deletedAt: new Date(),
+                searchTerms: ["silva", "joao"],
+                name: "João Silva",
+            })
+        );
+
+        const page = await search(["joao", "silva"]);
+
+        expect(page.items.map((row) => row.id)).toEqual([idOf(0)]);
+        expect(fakeDb.queries.at(-1)?.clauses).toEqual([
+            ["organizationId", "==", "org-1"],
+            ["deletedAt", "==", null],
+            ["searchTerms", "array-contains", "silva"],
+        ]);
+    });
+
+    it("walks every match once across pages and chunks", async () => {
+        const names = Array.from({ length: SEVERAL_PAGES }, (_, index) =>
+            index % MATCH_EVERY === 0 ? "Silva Joao" : "Silva Ana"
+        );
+        seedNames(names);
+        const expected = names.flatMap((name, index) =>
+            name.endsWith("Joao") ? [idOf(index)] : []
+        );
+
+        const seen: string[] = [];
+        let cursor: string | null = null;
+        do {
+            const page = await search(["silva", "joao"], PAGE_LIMIT, cursor);
+            expect(page.items.length).toBeLessThanOrEqual(PAGE_LIMIT);
+            seen.push(...page.items.map((row) => row.id));
+            cursor = page.nextCursorId;
+        } while (cursor);
+
+        expect(seen).toEqual(expected);
+    });
+
+    it("stops at 300 documents and points the cursor at the last one read", async () => {
+        seedNames([
+            ...Array.from({ length: PAST_THE_SCAN }, () => "Silva Ana"),
+            "Silva Jo",
+        ]);
+
+        const first = await search(["silva", "jo"]);
+
+        expect(first).toEqual({
+            items: [],
+            nextCursorId: idOf(SCAN_MAX - 1),
+        });
+
+        const second = await search(
+            ["silva", "jo"],
+            PAGE_LIMIT,
+            first.nextCursorId
+        );
+
+        expect(second.items.map((row) => row.id)).toEqual([
+            idOf(PAST_THE_SCAN),
+        ]);
+        expect(second.nextCursorId).toBeNull();
+    });
+
+    it("answers empty without querying when there is no word to look for", async () => {
+        seedNames(["Ana"]);
+
+        await expect(search([])).resolves.toEqual({
+            items: [],
+            nextCursorId: null,
+        });
+        expect(fakeDb.queries).toHaveLength(0);
     });
 });

@@ -30,7 +30,7 @@ e-mails de verdade são renderizados e enviados pela `api`, inclusive o do formu
 
 0. [Definir o produto](#0-kickoff-da-ideia-ao-backlog) com o `pnpm kickoff` e o `/kickoff`: da ideia ao
    modo de uso, às telas e às specs do MVP.
-1. [Criar o repositório](#1-criar-o-repositório-do-produto) e limpar os resíduos do projeto de origem.
+1. [Criar o repositório](#1-criar-o-repositório-do-produto) e [prepará-lo](#preparar-o-fork) com `pnpm fork:setup`.
 2. [Rodar localmente](#2-rodar-localmente) com os emuladores.
 3. [Definir a identidade](#3-identidade-do-produto): marca, ícones, cores, textos e idioma padrão.
 4. [Criar o projeto Firebase](#4-projeto-firebase) e publicar rules e índices.
@@ -66,9 +66,9 @@ telas e a paleta aplicada nos temas claro e escuro. O Salvar (ou `⌘S`) grava e
 | `screens/` | O design de cada tela, arrastado para o quadro dela no formulário (PNG, JPG, WebP ou HTML) |
 
 O formato do `kickoff.json` é um contrato publicado em
-[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 3).
-Arquivos das versões 1 e 2 são migrados ao abrir e gravados na versão atual sem perder campo; o da versão 2 entra
-como `split` não confirmado. O formulário e o
+[`scripts/kickoff/kickoff.schema.json`](../scripts/kickoff/kickoff.schema.json) (JSON Schema, versão atual 4).
+Arquivos das versões 1, 2 e 3 são migrados ao abrir e gravados na versão atual sem perder campo; os das versões 1
+e 2 entram como `split` não confirmado. O formulário e o
 `pnpm kickoff:render` recusam arquivo fora do schema e dizem qual campo está errado
 (`monetization.plans.0.currency: valor fora da lista`). Quem gera o arquivo fora deste repositório valida
 contra o mesmo schema.
@@ -79,12 +79,14 @@ Code: ele pergunta o que ficou faltando e gera as specs do MVP em `specs/feature
 dependência. A partir daí o fluxo é o de sempre (`/analyze`, ou `/cycle`).
 
 `pnpm kickoff:render` regenera os `.md` sem abrir o navegador. O formulário escuta só em `127.0.0.1`.
+Com a marca preenchida, `pnpm kickoff:brand` leva cor, raio e logo para o produto ([§3.2](#32-ícones-imagens-e-cores)).
 
 **Modo de uso.** A etapa Recursos e regras pergunta como o produto roda: landing e painel separados (`split`) ou
 tudo num endereço só (`single`, ver [§5](#5-domínios-e-topologia), "Um domínio só"). O `/kickoff` recomenda um
 modo com o motivo (até três módulos na área do usuário e sem organizações, `single`; acima disso, `split`), pede a
 sua validação e só depois gera as specs. A validação fica no `kickoff.json` e não é perguntada de novo; trocar o
-modo no formulário a desfaz. Com specs já escritas, trocar o modo não as reescreve: revise à mão a área de cada
+modo no formulário a desfaz. Com o modo validado, rode [`pnpm fork:setup`](#preparar-o-fork), que grava a escolha
+nos `.env`. Com specs já escritas, trocar o modo não as reescreve: revise à mão a área de cada
 tela nas specs, os segmentos de rota e a lista de variáveis do Passo 3 do `/kickoff`.
 
 ### Duas entradas: do zero ou com dossiê
@@ -97,7 +99,7 @@ tela nas specs, os segmentos de rota e a lista de variáveis do Passo 3 do `/kic
 ```
 <raiz do fork>/
   docs/product/
-    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v3)
+    kickoff.json         ← obrigatório; contrato em scripts/kickoff/kickoff.schema.json (v4)
     PRODUCT.md, DOMAIN.md, SCREENS.md, DESIGN-PROMPT.md   ← gerados (pnpm kickoff:render)
     screens/             ← design por tela (PNG, JPG, WebP, HTML)
     research/            ← opcional; pesquisa do produto em .md, nome livre
@@ -126,48 +128,99 @@ git remote add origin <url-do-repositorio-do-produto>
 git push -u origin main
 ```
 
+### Preparar o fork
+
+Depois do `pnpm kickoff` (e, de preferência, do `/kickoff`), um comando leva as respostas para o repositório:
+
+```bash
+pnpm fork:setup                                  # mostra a lista de mudanças e pergunta
+pnpm fork:setup --firebase-project <id>          # também troca o projeto padrão do .firebaserc
+pnpm fork:setup --clear-core-specs               # também remove as specs herdadas do core
+pnpm fork:setup --yes                            # grava sem perguntar (obrigatório sem terminal interativo)
+```
+
+Ele usa só módulos do Node, então roda antes do `pnpm install`, e lê `docs/product/kickoff.json`. O que muda:
+
+- o `name` do `package.json` da raiz, se ainda for `next-forge`;
+- o projeto padrão do `.firebaserc`, quando você passa `--firebase-project` (o kickoff não pergunta o id);
+- o `README.md`, se ainda for o do boilerplate e não tiver mudança sem commit;
+- `apps/api/.env`, `apps/app/.env` e `apps/web/.env`, criados a partir dos exemplos e apontados para os
+  emuladores. Um app que já tem `.env`, `.env.local`, `.env.development` ou `.env.development.local` é pulado.
+
+No fim ele lista o que ainda depende de você: marcadores do README, recursos que pedem credencial ou passo em
+console e, se faltar, o remoto do core. Ele nunca pede nem grava segredo.
+
+No repositório do core o comando recusa rodar. O sinal é o `origin`: num clone que ainda aponta para o
+boilerplate, ajuste os remotos (acima) antes. Rodar de novo aplica só o que falta, e serve também para outra
+pessoa que clonou o fork e precisa dos `.env`.
+
 ### Atualizar a partir do core
 
 O `version` do `package.json` da raiz é a versão do core que o fork incorporou por último. Não edite esse
 campo: cada merge do core atualiza o número sozinho. Se o produto precisa de versão própria, use o
 `package.json` de uma app.
 
-1. Traga as versões do core:
+1. Veja o que mudou e quanto custa:
 
    ```bash
-   git fetch upstream --tags
-   node -p "require('./package.json').version"   # versão de partida
-   git tag -l 'v*' --sort=-v:refname | head -1   # última versão do core
+   pnpm core:status
    ```
 
-   Se a versão de partida é `5.2.3`, o fork nasceu antes da 1.0.0. Use o ponto em comum com o core,
-   `git merge-base HEAD upstream/main`, e troque `v<partida>` por esse SHA nos passos abaixo. Nesse
-   primeiro merge o `package.json` da raiz pode conflitar no topo: fique com o `name` do fork e com o
-   `"private": true` e o `version` do core. Se o fork apagou ou reescreveu o `CHANGELOG.md` seguindo a
-   tabela de resíduos antiga, fique com o do core (`git checkout v<nova> -- CHANGELOG.md`); se reescreveu o
-   `.autorc`, apague (`git rm .autorc`).
+   O comando busca as versões do core e mostra as entregas desde a sua, os passos manuais de cada versão e os
+   arquivos que vão conflitar. Ele não muda arquivo, branch nem índice; só guarda as tags do core em
+   `refs/core/`, separadas das tags do produto. Precisa do git 2.38 ou mais novo.
 
-2. Leia o que mudou antes de mergear:
+   Se o fork ainda não tem o comando, rode a cópia do core a partir da raiz do fork:
 
    ```bash
-   git diff v<partida> v<nova> -- CHANGELOG.md   # as entregas e "O que o fork precisa fazer"
-   git log --oneline v<partida>..v<nova>
-   git diff --stat v<partida> v<nova>            # cruze com os arquivos que o fork personalizou
+   git fetch --no-tags --no-prune-tags upstream
+   git show upstream/main:scripts/core-status.mjs > /tmp/core-status.mjs
+   node /tmp/core-status.mjs
    ```
 
-3. Faça o merge numa branch, a partir da tag e não da `main` do core, que pode ter trabalho em
+2. Faça o merge numa branch, a partir da tag e não da `main` do core, que pode ter trabalho em
    "Não lançado":
 
    ```bash
    git switch -c chore/core-update-<nova-com-hifens>   # ex.: chore/core-update-1-1-0
-   git merge v<nova>
+   git merge core/v<nova>
    pnpm install
    pnpm turbo run lint typecheck test test:emulator
    ```
 
-4. Faça cada item de "O que o fork precisa fazer" das versões entre a de partida e a nova, e abra a PR.
+3. Faça cada item de "Passos manuais" do relatório e abra a PR. Onde o changelog citar a tag `v1.0.0`, use
+   `core/v1.0.0`.
+
+4. Feche a PR com **merge commit**, sem squash nem rebase. É o merge commit que registra no histórico qual
+   versão do core entrou; sem ele, a próxima atualização conflita de novo no que você já resolveu.
 
 Atualize com frequência: cada versão pulada acumula conflito nos arquivos que o fork personalizou.
+
+#### Fork anterior à 1.0.0
+
+O `version` do fork diz `5.2.3` ou o número que o produto pôs no lugar. O relatório usa o ponto em comum com o
+core como partida. Nesse primeiro merge o `package.json` da raiz pode conflitar no topo: fique com o `name` do
+fork e com o `"private": true` e o `version` do core. Se o fork apagou ou reescreveu o `CHANGELOG.md` seguindo a
+tabela de resíduos antiga, fique com o do core (`git checkout core/v<nova> -- CHANGELOG.md`); se reescreveu o
+`.autorc`, apague (`git rm .autorc`).
+
+#### Se a atualização entrou por squash
+
+O relatório avisa quando o `version` e o `CHANGELOG.md` já são da versão nova mas o histórico não tem o merge.
+Numa branch, registre a versão que o fork já contém, sem mudar nenhum arquivo:
+
+```bash
+git merge -s ours core/v<version-do-package.json>
+```
+
+Rode só depois desse aviso, com a versão que o `version` do fork já mostra. Com uma versão mais nova, o git
+marcaria como incorporado um código que o fork não tem. Essa PR também precisa de merge commit.
+
+#### Avisar quando sair versão nova
+
+`node scripts/core-status.mjs --exit-code` sai com 2 quando há versão nova, 0 quando não há e 1 quando não
+conseguiu verificar. No GitHub Actions, use `fetch-depth: 0` no checkout e adicione o remoto `upstream` antes,
+com uma credencial que leia o core.
 
 ### Resíduos do projeto de origem
 
@@ -176,10 +229,9 @@ deles afeta build ou teste, mas todos confundem quem abre o fork:
 
 | Arquivo | O que tem hoje | O que fazer |
 |---------|----------------|-------------|
-| `package.json` (raiz) | `"name": "next-forge"`, `engines.node` em `>=18` enquanto o `.nvmrc` fixa `22.12.0`, e as dependências `@clack/prompts` e `commander`, que nenhum arquivo importa | Trocar o `name` pelo do produto, alinhar `engines.node` com o `.nvmrc` e remover as duas dependências (depois, `pnpm install`). Não mude o `version`: é a versão do core (veja [Atualizar a partir do core](#atualizar-a-partir-do-core)) |
-| `tsup.config.ts` | Build do CLI a partir de `scripts/index.ts`, que não existe | Apagar |
+| `package.json` (raiz) | `"name": "next-forge"` | O `pnpm fork:setup` troca pelo nome do produto. Não mude o `version`: é a versão do core (veja [Atualizar a partir do core](#atualizar-a-partir-do-core)) |
 | `license.md` | MIT com o copyright original | A MIT exige manter o aviso original nas cópias; acrescente a sua linha de copyright ou troque a licença do seu código, se for o caso |
-| `.firebaserc` | `default` apontando para o projeto Firebase do boilerplate | Ver [seção 4](#4-projeto-firebase) |
+| `.firebaserc` | `default` apontando para o projeto Firebase do boilerplate | `pnpm fork:setup --firebase-project <id>`, ou veja a [seção 4](#4-projeto-firebase) |
 
 O `CHANGELOG.md` da raiz não é resíduo: é o changelog do core. Mantenha sem editar, porque é nele que o
 fork lê o que chegou em cada versão. O histórico do starter de origem está em
@@ -188,7 +240,8 @@ fork lê o que chegou em cada versão. O histórico do starter de origem está e
 ### README do produto
 
 O `README.md` do boilerplate descreve o boilerplate. No fork, ele é substituído pelo
-[modelo da casa](templates/README.template.md), copiado para a raiz e preenchido:
+[modelo da casa](templates/README.template.md). O `pnpm fork:setup` faz a troca, preenche nome, frase e modo de
+uso e lista os marcadores que sobraram. Sem o `kickoff.json`, copie à mão:
 
 ```bash
 cp docs/templates/README.template.md README.md
@@ -205,7 +258,10 @@ na mesma parte 4.
 
 `specs/` é o backlog de funcionalidades do boilerplate e `docs/features/` é o histórico de como cada uma foi
 construída. O fork pode manter as duas pastas como referência ou esvaziar `specs/` para começar o próprio
-backlog com `/spec`. O ciclo de IA (`/spec → /analyze → /develop → /review → /test`) funciona igual no fork,
+backlog com `/spec`. O `pnpm fork:setup --clear-core-specs` remove de `specs/features/` as specs idênticas a
+alguma versão do histórico do core. Para isso o remoto do core precisa existir e ter sido buscado
+(`git fetch upstream`). Uma spec editada no fork ou escrita por você fica. O `specs/BACKLOG.md` não muda, e uma
+spec apagada no fork e alterada no core vira conflito na atualização seguinte. O ciclo de IA (`/spec → /analyze → /develop → /review → /test`) funciona igual no fork,
 com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, que continua sendo o do core.
 
 ### CI
@@ -221,9 +277,12 @@ segurança do Dependabot são ligados no painel do GitHub (mesmo item 9).
 
 ```bash
 nvm use && pnpm install
-cp apps/api/.env.example apps/api/.env
-cp apps/app/.env.example apps/app/.env
-cp apps/web/.env.example apps/web/.env
+pnpm fork:setup  # cria os .env a partir do kickoff (ver "Preparar o fork")
+# sem kickoff.json, copie à mão:
+# cp apps/api/.env.example apps/api/.env
+# cp apps/app/.env.example apps/app/.env
+# cp apps/web/.env.example apps/web/.env
+pnpm run env:doctor   # diz o que falta em cada arquivo
 pnpm emulators   # terminal 1
 pnpm seed        # terminal 2
 pnpm dev         # terminal 2
@@ -266,13 +325,18 @@ Metadados de autoria, opcionais e declarados em `packages/next-config/keys.ts`: 
 
 ### 3.2 Ícones, imagens e cores
 
+`pnpm kickoff:brand [--logo <arquivo>]` aplica a cor principal e o raio do kickoff aos temas e aos e-mails
+e, com um logo quadrado local (PNG, JPEG ou WebP de 192 px ou mais, ou SVG), gera os ícones do painel e da
+landing. Ele mostra o que muda e só grava com confirmação (`--yes` dispensa a pergunta). Cor e raio iguais
+ao padrão do formulário são ignorados, a não ser com `--include-defaults`.
+
 | Arquivo | O que é |
 |---------|---------|
 | `apps/app/app/favicon.ico`, `icon.png` (32×32), `apple-icon.png` (192×192) | Ícones do painel. Se o `favicon.ico` levar um PNG embutido, ele tem de ser RGBA: o Next recusa outro formato ao compilar e toda rota do app responde 500. O teste `apps/app/__tests__/appIcons.test.ts` confere isso. |
-| `apps/web/app/[locale]/icon.png`, `apple-icon.png` | Ícones da landing. |
+| `apps/web/app/[locale]/icon.png`, `apple-icon.png` | Ícones da landing. O `kickoff:brand` gera estes e os do painel. |
 | `apps/web/app/[locale]/opengraph-image.tsx` | Imagem de compartilhamento da landing (1200 × 630, uma por idioma). É gerada no build a partir de `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_LOGO_URL` e da frase `apps.web.pages.home.meta.description` de cada idioma; sem logo, ou com o logo fora do ar, sai a inicial da marca num quadrado. O fork troca a marca e a frase, não a imagem. Depois de publicar com a marca nova, peça nova coleta nos validadores de Open Graph, porque a URL da imagem não muda. |
 | `packages/email/brand.ts` | Paleta dos e-mails, em hex literal, porque cliente de e-mail não entende `oklch()` nem `var()`. |
-| `packages/design-system/styles/globals.css` | Tokens do tema (light e dark). A cor principal é `--primary`; troque também `--ring`, `--sidebar-primary` e `--chart-1`, mantenha os neutros na matiz do primário e rode `pnpm --filter @repo/design-system test` (contraste). O passo a passo e o que não muda estão na seção 6 de [`DESIGN.md`](DESIGN.md#6-trocar-a-marca-num-fork). |
+| `packages/design-system/styles/globals.css` | Tokens do tema (light e dark). A cor principal é `--primary`, repetida em `--ring`, `--chart-1`, `--sidebar-primary` e `--sidebar-ring`; mantenha os neutros na matiz do primário e rode `pnpm --filter @repo/design-system test` (contraste). O passo a passo e o que não muda estão na seção 6 de [`DESIGN.md`](DESIGN.md#6-trocar-a-marca-num-fork). |
 
 ### 3.3 Textos
 
@@ -288,14 +352,60 @@ Um fork reescreve principalmente:
 | `packages/email` | Assunto e corpo dos e-mails transacionais |
 
 Ao mudar qualquer chave, mantenha os três idiomas em paridade. A skill `/i18n-sync` faz isso e o teste de
-paridade do pacote falha se um idioma ficar para trás. Se o produto não vai atender algum idioma, ainda
-assim mantenha as chaves: a lista `locales` em `packages/internationalization/utils.ts` alimenta rotas,
-`sitemap.xml` e `hreflang`.
+paridade do pacote falha se um idioma ficar para trás. Se o produto não vai atender algum idioma, mantenha as
+chaves mesmo assim e desligue o idioma com `NEXT_PUBLIC_LAUNCH_LOCALES` (seção 3.4).
 
-### 3.4 Idioma padrão
+#### Dados da empresa nas páginas legais
+
+Quem responde pelos dados é definido uma vez, em variáveis do projeto da landing, e aparece na política de
+privacidade e nos termos nos três idiomas. Todas são opcionais. São públicas e gravadas no build: trocar
+qualquer uma pede deploy novo.
+
+| Variável | Conteúdo |
+|----------|----------|
+| `NEXT_PUBLIC_COMPANY_LEGAL_NAME` | Razão social |
+| `NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE` | Rótulo livre do documento (`CNPJ`, `NIF`, `EIN`). Não é traduzido |
+| `NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER` | Número, sem máscara nem validação |
+| `NEXT_PUBLIC_COMPANY_ADDRESS` | Endereço em uma linha |
+| `NEXT_PUBLIC_DPO_NAME` | Nome do encarregado de dados |
+| `NEXT_PUBLIC_DPO_CONTACT` | E-mail ou URL `https` (viram link), ou outro texto, como telefone |
+| `NEXT_PUBLIC_PRIVACY_UPDATED_AT` | Data da última atualização da política, `AAAA-MM-DD` |
+| `NEXT_PUBLIC_TERMS_UPDATED_AT` | Data da última atualização dos termos, `AAAA-MM-DD` |
+
+Preenchimento parcial:
+
+- "Quem somos" aparece quando há razão social, número do documento ou endereço, e mostra só as linhas
+  preenchidas. O nome do produto entra junto se `NEXT_PUBLIC_APP_NAME` estiver definida.
+- Número sem tipo usa o rótulo "Documento" no idioma da página. Tipo sem número é ignorado.
+- O bloco do encarregado aparece só na política e exige o nome. Contato sem nome é ignorado; nome sem
+  contato aponta para o canal de privacidade, que continua no fim da página.
+- Data fora do formato ou de um dia que não existe não aparece.
+
+Quem opera como pessoa física publicaria o CPF e o endereço de casa. Documento e endereço são opcionais:
+avalie antes de preencher.
+
+Preencher essas variáveis não reescreve o texto legal, que continua sendo um modelo, e não põe os dados no
+rodapé da landing. Quem vende ao consumidor ainda precisa do rodapé ou de uma página "sobre" com link nele
+([etapa de entrega, item 5.11](delivery/05-legal-policies.md#511-dados-da-empresa)).
+
+### 3.4 Idioma padrão e idiomas publicados
 
 `NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br`, `en` ou `es`; padrão `pt-br`) decide o idioma quando a URL não traz
-prefixo. Defina o mesmo valor em `app` e `web`.
+prefixo.
+
+`NEXT_PUBLIC_LAUNCH_LOCALES` é a lista, separada por vírgula, dos idiomas que o produto oferece (ex.: `pt-br`
+ou `pt-br,en`). Vazia, os três ficam no ar. Um idioma fora da lista:
+
+- sai dos seletores (com um idioma só, o seletor some), do onboarding e das preferências;
+- tem as URLs redirecionadas com 307 para o idioma padrão, mantendo caminho e parâmetros;
+- sai do `sitemap.xml`, do `hreflang` e da imagem social;
+- deixa de ser usado em e-mail e checkout, mesmo para quem o tinha salvo.
+
+Mudar a lista não reescreve o idioma salvo na conta. Com um idioma só no ar, salvar as preferências também o
+mantém; com dois ou mais, salvar grava o idioma que aparece no campo.
+
+Use os mesmos valores das duas variáveis em `api`, `app` e `web`: a API os usa nos e-mails. As duas são lidas no
+build, e o build falha se a lista tiver um idioma desconhecido ou não contiver o idioma padrão.
 
 ### 3.5 Blog da landing
 
@@ -389,20 +499,26 @@ import photo from "./photo.png";
    e seria recusada por uma restrição de referenciador. Sem restrição, qualquer pessoa usa a chave pública
    contra qualquer API ligada no projeto. Como conferir: [etapa de entrega](delivery/02-infra-hardening.md),
    item 2.3, e [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 17.
-9. **Publique rules e índices** no projeto do fork, sem tocar no `.firebaserc` versionado:
+9. **Publique rules e índices** no projeto do fork, sem tocar no `.firebaserc` versionado. Os índices levam junto a
+   retenção: em base que já tem dados, a primeira publicação apaga o que já venceu, sem volta. Leia antes
+   [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15.
 
    ```bash
    npx -y firebase-tools@latest login
    npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules --dry-run
-   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules,firestore:indexes
+   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules
+   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:indexes   # com faturamento
+   pnpm firestore:indexes:free-plan --project <id-do-projeto>                              # sem faturamento
    ```
+
+   Rode a linha de índices que corresponde ao seu plano, sempre depois das rules.
 
    Faça isso **depois** que a API estiver no ar: as rules são `deny-all` e só a API (pelo Admin SDK) acessa
    a base. Sem publicar, qualquer pessoa com a chave pública lê e grava o Firestore direto. Como conferir e
    como fazer rollback: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 1, e [`SECURITY.md`](SECURITY.md).
 
-   Se preferir, troque o `default` do `.firebaserc` pelo id do seu projeto e faça o commit. A partir daí o
-   `--project` fica opcional.
+   Se preferir, troque o `default` do `.firebaserc` pelo id do seu projeto
+   (`pnpm fork:setup --firebase-project <id>`) e faça o commit. A partir daí o `--project` fica opcional.
 
 ⚠️ **Em produção, o bloco do emulador não existe.** Os `.env.example` trazem `FIRESTORE_EMULATOR_HOST`,
 `FIREBASE_AUTH_EMULATOR_HOST`, `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` e
@@ -466,6 +582,8 @@ Passo a passo:
    que ninguém divulga.
 3. No projeto da `web`, defina `APP_ZONE_URL` com a URL de produção estável do projeto da `app` (ex.:
    `https://<projeto-app>.vercel.app`). Ela é lida no build: trocar o valor exige novo deploy da `web`.
+   Pelo comando da [seção 6](#6-vercel), rode `--apply --only=app`, copie a URL mostrada para o
+   `.env.vercel` e rode de novo sem `--only`.
 4. Desligue o Deployment Protection (Vercel Authentication) no ambiente de produção do projeto da `app`, ou
    configure o bypass para o rewrite. Com ele ligado, o rewrite recebe a tela de login da Vercel.
 5. `NEXT_PUBLIC_APP_LAYOUT=single` nos três projetos (`web`, `app`, `api`). É inlinada no build: trocar exige
@@ -482,10 +600,11 @@ Passo a passo:
 Sem `APP_ZONE_URL` (ou com um valor que não é URL `http(s)`), o build da `web` passa com um aviso, sem
 rewrites, e os caminhos do painel respondem o 404 da landing.
 
-Localmente, para subir o `single` com `pnpm dev`, use `.env.local` em cada app (a `apps/web/.env.local`,
-por exemplo) com:
+Localmente, o [`pnpm fork:setup`](#preparar-o-fork) já grava o `single` nos `.env` quando o kickoff escolhe esse
+modo. Para ajustar à mão, use o `.env` de cada app (o `apps/web/.env`, por exemplo) com:
 
-- `apps/web`: `NEXT_PUBLIC_APP_LAYOUT=single` e `APP_ZONE_URL=http://localhost:3000`;
+- `apps/web`: `NEXT_PUBLIC_APP_LAYOUT=single`, `APP_ZONE_URL=http://localhost:3000` e
+  `NEXT_PUBLIC_API_URL=http://localhost:3002`;
 - `apps/app`: `NEXT_PUBLIC_APP_LAYOUT=single`, `NEXT_PUBLIC_WEB_URL=http://localhost:3001` e
   `NEXT_PUBLIC_APP_URL=http://localhost:3001`;
 - `apps/api`: `NEXT_PUBLIC_APP_LAYOUT=single` e `NEXT_PUBLIC_APP_URL=http://localhost:3001`.
@@ -503,6 +622,49 @@ painel.
 
 ## 6. Vercel
 
+### Por comando
+
+`pnpm vercel:provision` cria os três projetos e envia a cada um as variáveis de Production que aquele app lê.
+Você escreve cada valor uma vez, num arquivo na raiz:
+
+```bash
+cp scripts/vercel-provision/.env.example .env.vercel     # preencher
+pnpm vercel:provision --name=<produto>                   # simula: não acessa a rede
+read -rs VERCEL_TOKEN && export VERCEL_TOKEN             # o token não fica no histórico do shell
+pnpm vercel:provision --name=<produto> --apply
+```
+
+Antes do `--apply`:
+
+- Crie o token em Account Settings > Tokens, na Vercel, com validade curta, e revogue depois do uso. Para
+  projetos de um time, acrescente `--team=<slug>`.
+- Instale o aplicativo da Vercel no GitHub e libere o repositório (GitHub > Settings > Applications >
+  Vercel > Configure). Sem isso a criação do projeto falha.
+- O repositório sai do `origin` do Git. Para outro, use `--repo=<dono/repo>`.
+- Rode o comando antes do push que vai gerar o primeiro deploy: um build sem variáveis falha.
+
+A simulação lista os nomes por projeto, sem nenhum valor, e diz o que é segredo (marcado como Secret na
+Vercel). O comando recusa o arquivo, antes de chamar a Vercel, se encontrar host de emulador, endereço
+local, o projeto `demo-` do Firebase, variável obrigatória vazia, par incompleto (as duas chaves da Stripe,
+o bucket de upload na `app` e na `api`), chave privada cortada ou um nome que ele não conhece. A Resend é
+obrigatória: sem ela não há recuperação de senha.
+
+Rodar de novo reaproveita os projetos e atualiza os valores. A configuração de um projeto que já existia não
+é alterada, e o comando para se a pasta raiz ou o repositório dele não conferirem. `--only=api|app|web`
+limita a um projeto, para repetir um envio que falhou.
+
+Continua manual:
+
+- ligar os domínios e fazer os deploys, na ordem descrita abaixo;
+- preencher a Preview, se for usar. Os builds de Preview ficam sem variáveis até lá, e em projeto que já
+  existia vale conferir as variáveis de Preview depois do envio;
+- apagar uma variável. Esvaziar o valor no arquivo não a remove da Vercel.
+
+Valor novo só vale num deploy novo. O `.env.vercel` reúne todos os segredos do produto: apague-o depois ou
+guarde num cofre.
+
+### Pelo painel
+
 Crie **três projetos** a partir do mesmo repositório, um por app:
 
 | Projeto | Root Directory |
@@ -519,6 +681,19 @@ Crie **três projetos** a partir do mesmo repositório, um por app:
 - Ligue cada projeto ao seu domínio ([seção 5](#5-domínios-e-topologia)).
 - Preencha as variáveis de cada projeto com a [referência da seção 8](#8-referência-das-variáveis-de-ambiente),
   para Production e, se for usar, Preview.
+
+Antes do primeiro deploy, dá para conferir os valores de produção na sua máquina. Crie um
+`.env.production-check` em cada app com o que vai para o painel e rode:
+
+```bash
+pnpm run env:doctor --production \
+  --api=apps/api/.env.production-check \
+  --app=apps/app/.env.production-check \
+  --web=apps/web/.env.production-check
+```
+
+O nome é coberto pelo `.gitignore` e o Next não o carrega. O arquivo contém segredo: **não versione e apague
+depois**.
 
 Três cuidados:
 
@@ -567,17 +742,28 @@ tentado e a confirmação responde como sempre. O e-mail de retorno para quem so
 
 Só se o produto cobra. Sem as chaves, a cobrança fica desligada e o resto funciona: a aba de cobrança mostra
 "em breve", a página de preços da landing mostra "Planos em breve" e as rotas de pagamento respondem
-`PAYMENTS_NOT_CONFIGURED`. Com as chaves, os produtos e preços recorrentes criados no passo 1 aparecem
+`PAYMENTS_NOT_CONFIGURED`. Com as chaves, os produtos e preços recorrentes da conta aparecem
 sozinhos na página de preços, sem editar o dicionário.
 
-1. Crie os produtos e preços **recorrentes** no Dashboard.
-2. Configure o Customer Portal (cancelamento, troca de plano, cartão).
-3. Registre o webhook `https://api.example.com/webhooks/payments`, na versão de API `2025-09-30.clover`, com
-   os eventos `checkout.session.completed`, `customer.subscription.created`,
-   `customer.subscription.updated`, `customer.subscription.deleted` e `invoice.paid`.
-4. `STRIPE_SECRET_KEY` (`sk_…`) e `STRIPE_WEBHOOK_SECRET` (`whsec_…`) **só na `api`**, o único app que as lê.
-5. `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor nos três apps, e diferente de `simple`.
-6. Ligue os e-mails de cobrança da própria Stripe em Settings → Billing → Customer emails: pagamento falho,
+O cadastro na conta Stripe sai dos planos do `docs/product/kickoff.json`:
+
+1. Simule com a chave de teste: `pnpm --filter api stripe-setup --api-url=https://api.example.com`. Nada é
+   escrito.
+2. Repita com `--apply`. O comando cria produtos, preços recorrentes, o webhook e uma configuração do portal, e
+   imprime o segredo do webhook.
+3. Na conta real, rode de novo com a chave `sk_live_` ou `rk_live_` no terminal, `--apply` e
+   `--allow-live-mode`.
+
+Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Cadastro na Stripe pelo kickoff". Se preferir fazer à mão: crie os
+preços recorrentes no Dashboard, configure o Customer Portal (cancelamento, troca de plano, cartão) e registre o
+webhook `https://api.example.com/webhooks/payments` na versão de API `2025-09-30.clover`, com os eventos de
+[`packages/payments/account-setup.ts`](../packages/payments/account-setup.ts).
+
+Depois, nos dois caminhos:
+
+1. `STRIPE_SECRET_KEY` (`sk_…` ou `rk_…`) e `STRIPE_WEBHOOK_SECRET` (`whsec_…`) **só na `api`**, o único app que as lê.
+2. `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor nos três apps, e diferente de `simple`.
+3. Ligue os e-mails de cobrança da própria Stripe em Settings → Billing → Customer emails: pagamento falho,
    aviso de fim de teste grátis (7 dias antes), aviso de renovação e cartão vencendo. Aponte o link desses
    e-mails para o Customer Portal. O core não manda e-mail próprio para esses casos. Na sandbox a Stripe só
    envia para membros do time da conta, então o teste com cliente real fica para o modo live.
@@ -644,7 +830,11 @@ aparece. Passo a passo: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 6.
 ## 8. Referência das variáveis de ambiente
 
 As listas completas por app são os três `.env.example` (`apps/api`, `apps/app`, `apps/web`). A validação
-vive em `apps/*/env.ts` e nos `keys.ts` dos pacotes. Uma string vazia sempre conta como ausente.
+vive em `apps/*/env.ts` e nos `keys.ts` dos pacotes. O que é obrigatório em produção e o que precisa ter o
+mesmo valor entre apps está em `scripts/env-doctor/rules.mjs`, e o `pnpm run env:doctor`
+([`SETUP.md`](SETUP.md), "Conferir o ambiente") confere os arquivos contra essas regras. A tabela abaixo não
+repete todas as variáveis; as demais estão comentadas nos `.env.example`. Uma string vazia sempre conta como
+ausente.
 
 Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma função central não existe),
 **recomendada**, **opcional**.
@@ -655,10 +845,13 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 |-----|------|------|------------|-------|
 | `FIREBASE_ADMIN_PROJECT_ID` · `FIREBASE_ADMIN_CLIENT_EMAIL` · `FIREBASE_ADMIN_PRIVATE_KEY` | api, app, web | obrigatória | Credencial do servidor. Na `api` é o acesso ao Firestore; em `app` e `web` cria e verifica o cookie de sessão | A `api` não sobe nem faz build. `app` e `web` ficam sem sessão |
 | `FIREBASE_WEB_API_KEY` | api | obrigatória | Login, cadastro, confirmação de redefinição de senha e de verificação de e-mail pela API | Cai para `NEXT_PUBLIC_FIREBASE_API_KEY` |
-| `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID`, `_MESSAGING_SENDER_ID`, `_MEASUREMENT_ID` | app, web (`_PROJECT_ID` também na api) | obrigatória | Config do Firebase no browser. `_AUTH_DOMAIN` também entra na CSP | Em desenvolvimento o client cai num app de mentira; login real não funciona |
+| `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID` | app, web (`_PROJECT_ID` também na api) | obrigatória | Config do Firebase no browser. `_AUTH_DOMAIN` também entra na CSP | Em desenvolvimento o client cai num app de mentira; login real não funciona |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `_MEASUREMENT_ID` | app, web | opcional | Completam a config do Firebase no browser. Mesmo valor nas duas | O login funciona sem elas |
 | `FIREBASE_STORAGE_BUCKET` | api | opcional | Liga o upload de arquivo | `POST /files` responde `STORAGE_NOT_CONFIGURED`. Cai para `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` |
 | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | app | opcional | Mostra o seletor de arquivo e libera o host do bucket na CSP | Formulário com campo de URL |
 | `FIRESTORE_EMULATOR_HOST` · `FIREBASE_AUTH_EMULATOR_HOST` · `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` | api, app, web | só em dev | Aponta para os emuladores | Usa o projeto real. **Não defina em produção** |
+| `FIREBASE_STORAGE_EMULATOR_HOST` | api | só em dev | Manda o upload para o emulador do Storage | Com os outros emuladores ligados, o upload fica desligado. **Não defina em produção** |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST` | app | só em dev | Mostra o seletor de arquivo sem bucket e libera as imagens do emulador | Vale o bucket real, se houver. **Não defina em produção** |
 
 ### URLs e sessão
 
@@ -673,7 +866,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `CORS_ORIGIN` | api | obrigatória | Origens do browser que podem chamar a API, separadas por vírgula | Em produção a API não sobe. Fora dela vale `localhost:3000,3001` |
 | `SESSION_COOKIE_DOMAIN` | app, web | obrigatória com subdomínios | Domínio do cookie de sessão compartilhado | Cookie preso a um host; a sessão não passa da web para o painel |
 | `SESSION_COOKIE_MAX_AGE_DAYS` | app, web | opcional | Vida do cookie, de 0,0035 a 14 dias | 5 dias |
-| `SESSION_ABSOLUTE_MAX_AGE_DAYS` | app, web | opcional | Teto da sessão desde o login original; a renovação nunca passa dele | 30 dias, limitado entre a vida do cookie e 90 |
+| `SESSION_ABSOLUTE_MAX_AGE_DAYS` | api, app, web | opcional | Teto da sessão desde o login original; a renovação nunca passa dele | 30 dias, limitado entre a vida do cookie e 90 |
 | `VERCEL_PROJECT_PRODUCTION_URL` | api, app, web | automática na Vercel | Base do `metadataBase` | Sem URL absoluta na metadata |
 
 ### Produto
@@ -681,11 +874,21 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `NEXT_PUBLIC_PRODUCT_MODE` | api, app, web | opcional | Interruptor da cobrança. `subscription` liga planos e checkout; `simple` esconde a cobrança. Não muda a navegação. Mesmo valor nos três. Ver [`PAYMENTS.md`](PAYMENTS.md) | `subscription` |
-| `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma | Onboarding ligado |
-| `NEXT_PUBLIC_DEFAULT_LOCALE` | app, web | opcional | Idioma quando a URL não traz prefixo | `pt-br` |
+| `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma (com um idioma publicado, o passo de idioma já não aparece) | Onboarding ligado |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` | api, app, web | obrigatória quando a lista abaixo não tem `pt-br` | Idioma padrão | `pt-br` |
+| `NEXT_PUBLIC_LAUNCH_LOCALES` | api, app, web | opcional | Idiomas publicados, separados por vírgula. Mesmo valor nos três; lida no build. Ver seção 3.4 | Os três no ar |
 | `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` | api, app | opcional | `"true"` liga membros e convites: a página "Equipe" e o aceite em `/invite`. Mesmo valor nas duas. Ver "Ligar membros e convites" abaixo | Produto B2C: nenhuma tela nova, rotas de membros em 404 |
 | `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` | api, web | opcional | `"true"` troca o "Criar conta" da landing pelo formulário da lista de espera e abre `POST /waitlist`. Mesmo valor nas duas. Ver "Ligar a lista de espera" abaixo | Landing como antes; `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE` |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | web | recomendada | Endereço publicado como canal de privacidade nas páginas legais | As páginas apontam para o formulário de `/contact` |
+| `EMAIL_LINK_SIGN_IN_ENABLED` | api | opcional | `"true"` liga o login com link por e-mail. Precisa da Resend, de `NEXT_PUBLIC_APP_URL` e do provedor habilitado no Firebase | Desligado |
+| `GITHUB_SIGN_IN_ENABLED` | api | opcional | `"true"` mostra o botão do GitHub e aceita o provedor, que também precisa ser habilitado no Firebase | Desligado |
+| `MICROSOFT_SIGN_IN_ENABLED` | api | opcional | `"true"` mostra o botão da Microsoft e aceita o provedor, que também precisa ser habilitado no Firebase | Desligado |
+| `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` | api, app | opcional | Demonstração do bloqueio por plano: criar `entity` exige assinatura com essa feature da Stripe. Mesmo valor nas duas | CRUD sem bloqueio |
+| `ENTITY_FREE_LIMIT` | api | opcional | Demonstração de limite por plano: quantas `entity` uma organização mantém sem assinatura | Sem limite |
+| `ENTITY_CREDIT_COST` | api | opcional | Demonstração de créditos: quanto cada `entity` criada debita | Não debita |
+| `NEXT_PUBLIC_COMPANY_LEGAL_NAME`, `NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE`, `NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER`, `NEXT_PUBLIC_COMPANY_ADDRESS` | web | recomendada | "Quem somos" nas páginas legais ([seção 3.3](#dados-da-empresa-nas-páginas-legais)) | Sem o bloco |
+| `NEXT_PUBLIC_DPO_NAME`, `NEXT_PUBLIC_DPO_CONTACT` | web | opcional | Encarregado de dados na política | Só o canal de privacidade |
+| `NEXT_PUBLIC_PRIVACY_UPDATED_AT`, `NEXT_PUBLIC_TERMS_UPDATED_AT` | web | recomendada | Data da última atualização de cada documento | Sem a linha de data |
 
 ### Marca e SEO
 
@@ -708,6 +911,12 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
+| `BILLING_CURRENCY_BY_COUNTRY` | api | opcional | Pares `<PAÍS>:<moeda>` (ex.: `BR:brl,US:usd`). Vence o idioma | Cada preço na moeda padrão |
+| `BILLING_CURRENCY_BY_LOCALE` | api | opcional | Pares `<idioma>:<moeda>` (ex.: `pt-br:brl,en:usd`) | Cada preço na moeda padrão |
+| `BILLING_AUTOMATIC_TAX_ENABLED` | api | opcional | `"true"` liga o Stripe Tax no checkout | Sem cálculo de imposto |
+| `BILLING_PROMOTION_CODES_ENABLED` | api | opcional | `"true"` mostra o campo de código promocional no checkout | Campo oculto |
+| `AUTH_SECOND_FACTOR_KEY` | api | opcional | 32 bytes em base64 que ligam a verificação em duas etapas. Guarde num cofre: trocar ou perder tranca quem a ativou | Recurso desligado |
+| `SENTRY_DSN` | api, app, web | opcional | Envia erros de servidor a um Sentry ou compatível | Erros só no log |
 
 ### Só de desenvolvimento
 
@@ -756,6 +965,11 @@ admin".
   textos.
 - **Coleção nova com consulta composta** precisa de entrada em `firestore.indexes.json` e de um novo
   `deploy --only firestore:indexes`.
+- **Listagem com busca no servidor** declara os campos pesquisáveis em
+  `apps/api/(shared)/lib/searchable-fields.mjs`.
+- **Coleção que vence** grava `expiresAt` no repositório e ganha entrada em `fieldOverrides`, no mesmo arquivo. O
+  teste `firestoreRetention.test.ts` cobra a política ou uma exceção justificada. O prazo entra na tabela "Prazos de
+  retenção declarados" da [`ROPA.md`](ROPA.md).
 - **Origem externa nova** (uma API de terceiro, um CDN de imagem) precisa entrar na CSP do proxy do app
   correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia.
 - **O `entity` de exemplo** pode ficar como referência ou ser removido. Se remover, apague as quatro camadas
@@ -884,6 +1098,16 @@ A tarefa é criada com `jobQueue.enqueue` e executada com `after(() => jobQueue.
 pessoa com conta, `subjectId` tem de ser o uid dela: é por ele que a exclusão de conta apaga as tarefas. Pendências de
 infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 27.
 
+### Desligar o feedback do painel
+
+O item "Enviar feedback" vem ligado. Para esconder, troque o retorno de `isFeedbackEnabled` para `false` em
+`packages/shared/utils/helpers/feedback.ts`. Somem os dois itens de menu, `/admin/feedback` responde 404 e o
+`POST /feedback` responde `503 FEEDBACK_UNAVAILABLE`. Exportação e exclusão de conta continuam tratando o que já
+foi gravado.
+
+O envio grava o caminho da página, com os ids. Se o produto puser token ou dado pessoal no caminho, mascare-o em
+`apps/app/shared/lib/feedbackPage.ts` antes de abrir para usuários.
+
 ### Avisar o usuário: um tipo de notificação novo
 
 O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz dez tipos:
@@ -918,6 +1142,10 @@ notificação de um tipo que o build não conhece mais aparece com o texto gené
 
 Com os três apps no ar:
 
+- [ ] `pnpm run env:doctor --production --connection`, com um `.env.production-check` por app (seção 6),
+      termina sem erro. Apague os três arquivos em seguida.
+- [ ] A [conferência do produto no ar](delivery/README.md#conferência-do-produto-no-ar) termina sem 🔴
+      reprovado e sem 🔒 no item 2.4.
 - [ ] Uma leitura direta do Firestore com a chave pública responde **403**
       ([`SECURITY.md`](SECURITY.md), seção "Verificar que o furo está fechado").
 - [ ] Cadastro, login com e-mail e login com Google funcionam no domínio de produção.
@@ -927,6 +1155,8 @@ Com os três apps no ar:
 - [ ] Nome, logo e ícones do produto aparecem no painel, na landing e nos e-mails; nenhum
       `next-boilerplate` à vista.
 - [ ] Política de privacidade e termos reescritos para o produto.
+- [ ] Dados da empresa, encarregado e datas preenchidos e conferidos nas páginas legais
+      ([seção 3.3](#dados-da-empresa-nas-páginas-legais)).
 - [ ] Se cobra: um checkout em modo de teste chega ao painel como assinatura ativa, e o evento aparece
       entregue no Dashboard da Stripe.
 - [ ] O primeiro admin entra em `/admin`.
@@ -942,12 +1172,11 @@ relatório versionado. Sem ela o produto não é entregue.
 
 | Arquivo | Por quê | Seção |
 |---------|---------|-------|
-| `package.json` (raiz) | Nome, `engines` e resíduos do CLI de origem | [1](#1-criar-o-repositório-do-produto) |
-| `README.md` | Substituído pelo [modelo da casa](templates/README.template.md) | [1](#readme-do-produto) |
+| `package.json` (raiz) | Nome (`pnpm fork:setup`) | [1](#preparar-o-fork) |
+| `README.md` | Substituído pelo [modelo da casa](templates/README.template.md) (`pnpm fork:setup`) | [1](#readme-do-produto) |
 | `apps/web/public/showcase/*`, `apps/e2e/showcase/shots.ts` | Vídeo e GIF do produto, e a lista de telas capturadas para eles | [Etapa de entrega, parte 4](delivery/04-documentation.md) |
-| `tsup.config.ts` | Resíduo do projeto de origem | [1](#1-criar-o-repositório-do-produto) |
 | `license.md` | Copyright do produto | [1](#1-criar-o-repositório-do-produto) |
-| `.firebaserc` | Projeto Firebase padrão (ou use `--project`) | [4](#4-projeto-firebase) |
+| `.firebaserc` | Projeto Firebase padrão (`pnpm fork:setup --firebase-project`, ou use `--project`) | [4](#4-projeto-firebase) |
 | `apps/app/app/favicon.ico`, `icon.png`, `apple-icon.png` | Ícones do painel | [3.2](#32-ícones-imagens-e-cores) |
 | `apps/web/app/[locale]/icon.png`, `apple-icon.png` | Ícones da landing | [3.2](#32-ícones-imagens-e-cores) |
 | `apps.web.pages.home.meta.description` (3 idiomas) | Frase da imagem social da landing, gerada por `opengraph-image.tsx` | [3.2](#32-ícones-imagens-e-cores) |
@@ -957,7 +1186,8 @@ relatório versionado. Sem ela o produto não é entregue.
 | `packages/internationalization/translations/apps/web/pages/legal/*` | Política de privacidade e termos | [3.3](#33-textos) |
 | `packages/internationalization/translations/packages/email/*` | Textos dos e-mails | [3.3](#33-textos) |
 | `packages/sdk/src/types/feature-flag/registry.ts`, `translations/apps/app/pages/admin/featureFlags.ts` | Chaves de recurso do produto | [10](#ligar-um-recurso-aos-poucos) |
-| `firestore.indexes.json` | Índices das coleções novas do produto | [10](#10-onde-entra-o-código-do-produto) |
+| `packages/shared/utils/helpers/feedback.ts` | Desligar o feedback do painel | [10](#desligar-o-feedback-do-painel) |
+| `firestore.indexes.json` | Índices e retenção das coleções novas do produto | [10](#10-onde-entra-o-código-do-produto) |
 | `apps/app/proxy.ts`, `apps/web/proxy.ts` | Origens externas novas na CSP | [10](#10-onde-entra-o-código-do-produto) |
 | `packages/sdk/src/types/notification/notification.ts`, `translations/apps/app/shared/notifications.ts`, `apps/app/shared/lib/notifications.ts` | Tipos de notificação do produto | [10](#avisar-o-usuário-um-tipo-de-notificação-novo) |
 | Painel da Vercel dos três projetos | Todas as variáveis de produção | [6](#6-vercel), [8](#8-referência-das-variáveis-de-ambiente) |

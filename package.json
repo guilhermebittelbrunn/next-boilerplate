@@ -16,6 +16,8 @@
     "dev": "turbo dev",
     "emulators": "firebase emulators:start --only auth,firestore,storage --project demo-next-boilerplate",
     "seed": "pnpm --filter api seed",
+    "firestore:indexes:free-plan": "node scripts/firestore-free-plan.mjs && firebase deploy --config .firebase/free-plan/firebase.json --only firestore:indexes",
+    "vercel:provision": "node scripts/vercel-provision/cli.mjs",
     "check": "biome check --no-errors-on-unmatched ./",
     "fix": "biome check --write --no-errors-on-unmatched ./",
     "lint": "pnpm run check",
@@ -23,9 +25,16 @@
     "coverage": "NODE_ENV=test vitest run --coverage",
     "e2e": "pnpm --filter e2e e2e",
     "lighthouse": "pnpm --filter e2e lighthouse",
+    "env:doctor": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/env-doctor/cli.mjs",
+    "production:smoke": "node scripts/production-smoke/cli.mjs",
+    "fork:setup": "node scripts/fork-setup/cli.mjs",
     "kickoff": "node scripts/kickoff/server.mjs",
+    "kickoff:brand": "node scripts/kickoff/brand.mjs",
     "kickoff:render": "node scripts/kickoff/server.mjs --render",
     "kickoff:test": "node --test scripts/kickoff/__tests__/*.test.mjs",
+    "core:status": "node scripts/core-status.mjs",
+    "core:status:test": "node --test scripts/__tests__/*.test.mjs",
+    "test:scripts": "node --test scripts/__tests__/*.test.mjs scripts/kickoff/__tests__/*.test.mjs scripts/fork-setup/__tests__/*.test.mjs",
     "analyze": "turbo analyze",
     "crud": "gen run crud",
     "crud:check": "node scripts/crud-check.mjs",
@@ -41,6 +50,7 @@
     "@types/node": "^24.9.1",
     "@vitest/coverage-v8": "4.0.3",
     "firebase-tools": "15.30.1",
+    "sharp": "^0.35.5",
     "tsup": "^8.5.0",
     "turbo": "^2.5.8",
     "typescript": "^5.9.3",
@@ -48,7 +58,7 @@
     "vitest": "^4.0.3"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12.0"
   },
   "packageManager": "pnpm@10.19.0",
   "dependencies": {

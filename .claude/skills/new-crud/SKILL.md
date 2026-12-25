@@ -32,6 +32,8 @@ Para os demais casos, alinhe:
 ## 2. Camada API (`apps/api`)
 Siga [`/new-api-route`](../new-api-route/SKILL.md) na íntegra: validação Zod (`<recurso>.schema.ts`), mapper se houver normalização, repositório (`BaseRepository<XDTO>`), handlers em `(routes)/<plural>/route.ts` e `(routes)/<plural>/[id]/route.ts`, guards, `error.code`. Garanta os `apiErrors` correspondentes nos 3 idiomas.
 
+**Busca na listagem (opcional, para listagem paginada pelo servidor).** Declare os campos em `apps/api/(shared)/lib/searchable-fields.mjs`, some o índice composto com `searchTerms` (`arrayConfig: CONTAINS`) em `firestore.indexes.json`, leia o termo com `parseSearchWords`, exponha no repositório um método sobre `paginateSearch`, aceite `SearchablePageQuery` na action e, no app, passe o termo ao hook e use a prop `search` do `Table`. `entity` é o exemplo.
+
 ## 3. Hooks de dados no app
 Colocados em `apps/app/app/[locale]/(authenticated)/(<contexto>)/(pages)/<plural>/(hooks)/`. Espelhe os hooks de `entities`:
 - **`useListX.tsx`**: exporta `LIST_X_QUERY_KEY`, `fetchXList()` (chama `apiClient.x.list()`) e `useListX()` (`useQuery`).

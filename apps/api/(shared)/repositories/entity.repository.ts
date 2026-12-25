@@ -1,17 +1,20 @@
 import { createHash } from "node:crypto";
 import type {
     AttachmentDTO,
+    BulkEntityResultDTO,
     EntityDTO,
     EntitySummaryDTO,
 } from "@repo/sdk/src/types";
 import { EntityType } from "@repo/sdk/src/types";
 import type {
+    DocumentData,
     DocumentSnapshot,
     Query,
     WriteBatch,
 } from "firebase-admin/firestore";
 import db from "../infra/database";
 import type { CreditCharge } from "../lib/credits";
+import { isUsableDocumentId } from "../lib/pagination";
 import { entityMapper } from "../mappers/entity.mapper";
 import {
     BaseRepository,
@@ -38,6 +41,17 @@ const importKeyOf = (organizationId: string, importId: string): string =>
         .update(`${organizationId}:${importId}`)
         .digest("hex")
         .slice(0, IMPORT_KEY_LENGTH);
+
+/** Leaves the descriptions, up to 10k characters each, out of a bulk read. */
+const BULK_FIELDS = ["organizationId", "deletedAt", "enabled"];
+
+type BulkVerdict = "change" | "settled" | "unreachable";
+
+type BulkWrite = {
+    judge: (docSnap: DocumentSnapshot) => BulkVerdict;
+    patch: DocumentData;
+    limit?: number | null;
+};
 
 /**
  * A record written before organizations existed has no `organizationId` at all, and an
@@ -234,12 +248,122 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         );
     }
 
+    deleteBulkInOrganization(
+        ids: string[],
+        organizationId: string
+    ): Promise<BulkEntityResultDTO> {
+        const now = new Date();
+        return this.writeBulk(ids, organizationId, {
+            judge: (docSnap) =>
+                docSnap.get("deletedAt") == null ? "change" : "settled",
+            patch: { deletedAt: now, updatedAt: now },
+        });
+    }
+
+    /** A record that does not fit in `limit` is left deleted and out of both counts. */
+    restoreBulkInOrganization(
+        ids: string[],
+        organizationId: string,
+        limit: number | null
+    ): Promise<BulkEntityResultDTO> {
+        return this.writeBulk(ids, organizationId, {
+            judge: (docSnap) =>
+                docSnap.get("deletedAt") == null ? "settled" : "change",
+            patch: { deletedAt: null, updatedAt: new Date() },
+            limit,
+        });
+    }
+
+    setEnabledBulkInOrganization(
+        ids: string[],
+        organizationId: string,
+        enabled: boolean
+    ): Promise<BulkEntityResultDTO> {
+        return this.writeBulk(ids, organizationId, {
+            judge: (docSnap) => {
+                if (docSnap.get("deletedAt") != null) {
+                    return "unreachable";
+                }
+                // An absent field reads as enabled, the same default the mapper applies.
+                return (docSnap.get("enabled") ?? true) === enabled
+                    ? "settled"
+                    : "change";
+            },
+            patch: { enabled, updatedAt: new Date() },
+        });
+    }
+
+    /**
+     * One transaction, so ownership is decided on the same version of the document that is
+     * written, and a failure leaves no half-applied batch. Order follows `ids`: when `limit`
+     * leaves room for only some of them, the first ones win.
+     */
+    private async writeBulk(
+        ids: string[],
+        organizationId: string,
+        { judge, patch, limit = null }: BulkWrite
+    ): Promise<BulkEntityResultDTO> {
+        const refs = [...new Set(ids)]
+            .filter(isUsableDocumentId)
+            .map((id) => this.db.collection(this.table).doc(id));
+        if (!organizationId || refs.length === 0) {
+            return { applied: 0, changedIds: [] };
+        }
+
+        return await this.db.runTransaction(async (tx) => {
+            const snapshots = await tx.getAll(...refs, {
+                fieldMask: BULK_FIELDS,
+            });
+            const owned = snapshots.filter(
+                (docSnap) =>
+                    docSnap.exists &&
+                    docSnap.get("organizationId") === organizationId
+            );
+            const settled = owned.filter(
+                (docSnap) => judge(docSnap) === "settled"
+            );
+            let changing = owned.filter(
+                (docSnap) => judge(docSnap) === "change"
+            );
+
+            if (limit !== null && changing.length > 0) {
+                const counted = await tx.get(
+                    this.activeInOrganization(organizationId).count()
+                );
+                changing = changing.slice(
+                    0,
+                    Math.max(0, limit - counted.data().count)
+                );
+            }
+
+            for (const docSnap of changing) {
+                tx.update(docSnap.ref, patch);
+            }
+            return {
+                applied: settled.length + changing.length,
+                changedIds: changing.map((docSnap) => docSnap.id),
+            };
+        });
+    }
+
     listByOrganization(
         organizationId: string,
         page: PageRequest
     ): Promise<RepositoryPage<EntityDTO>> {
         return this.paginate(
             this.inOrganization(organizationId).where("deletedAt", "==", null),
+            page
+        );
+    }
+
+    searchInOrganization(
+        organizationId: string,
+        words: readonly string[],
+        page: PageRequest
+    ): Promise<RepositoryPage<EntityDTO>> {
+        return this.paginateSearch(
+            this.activeInOrganization(organizationId),
+            words,
             page
         );
     }

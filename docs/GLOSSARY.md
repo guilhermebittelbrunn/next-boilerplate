@@ -92,7 +92,8 @@ exemplos de `entity`).
   primitivos ao React Hook Form. A prop de erro é **`error`**, nunca `errorMessage`.
 - **`Container` / `FormContainer` / `Footer`** — o casco de página/formulário. ⚠️ Ficam em
   **`apps/app/shared/components/ui/`**, não no design system.
-- **`Table`** — a tabela do design system, em HTML semântico, com `searchFields` (busca em memória),
+- **`Table`** — a tabela do design system, em HTML semântico, com `searchFields` (busca em memória,
+  para lista carregada inteira), `search` (busca controlada, para listagem paginada pelo servidor),
   `onRefresh`, `refreshLoading`, paginação no cliente, esqueleto e estado vazio próprios.
 - **Contrato de design** — [`docs/DESIGN.md`](DESIGN.md): tokens, regras de componente, estados
   obrigatórios e o **gate** de 6 perguntas (específico, evidência, estados, conteúdo, hierarquia,

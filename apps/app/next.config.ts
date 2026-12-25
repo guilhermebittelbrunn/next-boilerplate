@@ -1,11 +1,14 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertLaunchLocales } from "@repo/internationalization/utils";
 import { config, withAnalyzer } from "@repo/next-config";
 import {
     APP_ZONE_ASSET_PREFIX,
     isSingleLayout,
 } from "@repo/next-config/app-layout";
 import type { NextConfig } from "next";
+
+assertLaunchLocales();
 
 const monorepoRoot = path.join(
     path.dirname(fileURLToPath(import.meta.url)),

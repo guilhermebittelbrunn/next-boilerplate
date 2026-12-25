@@ -1,5 +1,5 @@
 import { globalTranslations } from "@repo/internationalization/translations/global";
-import { locales } from "@repo/internationalization/utils";
+import { getPublishedLocales } from "@repo/internationalization/utils";
 import { listArticles } from "@/shared/lib/blog/catalog";
 import { buildArticleFeed } from "@/shared/lib/blog/feed";
 import { ensureSupportedLocale } from "@/shared/lib/localeSegment";
@@ -8,7 +8,7 @@ import { blogFeedTitle } from "@/shared/lib/seo";
 export const dynamic = "force-static";
 
 export function generateStaticParams() {
-    return locales.map((locale) => ({ locale }));
+    return getPublishedLocales().map((locale) => ({ locale }));
 }
 
 export async function GET(

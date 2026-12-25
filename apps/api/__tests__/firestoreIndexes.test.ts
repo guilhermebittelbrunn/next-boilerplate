@@ -40,6 +40,19 @@ describe("firestore.indexes.json", () => {
         });
     });
 
+    it("declares the composite index the entity name search needs", () => {
+        expect(indexes).toContainEqual({
+            collectionGroup: "entity",
+            queryScope: "COLLECTION",
+            fields: [
+                { fieldPath: "organizationId", order: "ASCENDING" },
+                { fieldPath: "deletedAt", order: "ASCENDING" },
+                { fieldPath: "searchTerms", arrayConfig: "CONTAINS" },
+                { fieldPath: "createdAt", order: "DESCENDING" },
+            ],
+        });
+    });
+
     it("declares the indexes the entity summary counts need", () => {
         expect(indexes).toContainEqual({
             collectionGroup: "entity",
@@ -154,6 +167,17 @@ describe("firestore.indexes.json", () => {
             fields: [
                 { fieldPath: "userId", order: "ASCENDING" },
                 { fieldPath: "readAt", order: "ASCENDING" },
+            ],
+        });
+    });
+
+    it("declares the index the feedback list filtered by status needs", () => {
+        expect(indexes).toContainEqual({
+            collectionGroup: "feedback",
+            queryScope: "COLLECTION",
+            fields: [
+                { fieldPath: "status", order: "ASCENDING" },
+                { fieldPath: "createdAt", order: "DESCENDING" },
             ],
         });
     });

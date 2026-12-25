@@ -472,3 +472,15 @@ describe("TopNavbar — Voltar ao site", () => {
         ).toBe("/pt-br");
     });
 });
+
+describe("TopNavbar — um idioma publicado", () => {
+    it("não deixa o seletor nem a caixa dele na barra e no menu", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        renderBar();
+
+        const sheet = await openSheet();
+
+        expect(screen.queryAllByTestId("language")).toHaveLength(0);
+        expect(sheet.querySelector(".border-t.sm\\:hidden")).toBeNull();
+    });
+});
