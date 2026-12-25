@@ -84,6 +84,9 @@ const securityOptions = buildApiOptions();
  * guessing surfaces: the per-session attempt limit stops one session, the budget stops a
  * caller that keeps opening new ones.
  *
+ * `/ai/generations` calls a paid model. Only its POST counts, since the GET is read every
+ * time the playground opens.
+ *
  * Matched exactly: a neighbour of a listed path falls back to the standard budget.
  */
 const STRICT_RATE_LIMITED_PATHS = [
@@ -118,6 +121,7 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/invitations/accept",
     "/payments/checkout",
     "/payments/portal",
+    "/ai/generations",
 ];
 
 /** Listed paths that count only these methods; every other listed path counts any method. */
@@ -126,6 +130,7 @@ const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/auth/email-verification/code", ["POST"]],
     ["/auth/sign-in/provider", ["POST"]],
     ["/waitlist", ["POST"]],
+    ["/ai/generations", ["POST"]],
 ]);
 
 /** Stripe retries from a handful of addresses; a 429 here is a lost event. */

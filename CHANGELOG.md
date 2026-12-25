@@ -45,6 +45,7 @@ tag é sempre manual.
 - Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
 - Anexos de documentos com envio direto ao bucket ([`document-attachments`](docs/features/document-attachments/spec.md))
 - Blog da landing em MDX, com SEO pronto ([`landing-blog-content`](docs/features/landing-blog-content/spec.md))
+- Geração de texto por IA pela API, com streaming, teto diário e débito em créditos, opcional ([`ai-provider-toolkit`](docs/features/ai-provider-toolkit/spec.md))
 
 ### Corrigido
 
@@ -97,6 +98,9 @@ tag é sempre manual.
   [`docs/FORKING.md`](docs/FORKING.md), seção "Um domínio só", e o item 25 do
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
 - `document-attachments`: quem usa bucket libera o CORS para `POST`, aplica a regra de `storage.lifecycle.json` e faz as provas em bucket real ([`PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 6).
+- `ai-provider-toolkit`: variáveis novas e opcionais na `apps/api`: `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`,
+  `AI_CREDIT_COST` e `AI_DAILY_LIMIT`. Sem chave e modelo, nada muda. Para ligar, siga
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 26.
 
 ## [1.0.0] - 2026-11-30
 

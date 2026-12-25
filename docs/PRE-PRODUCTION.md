@@ -1176,6 +1176,33 @@ tela de login da Vercel.
 ⛔ O rewrite na borda da Vercel, o cookie num domínio real e o desafio do segundo fator atrás do rewrite ainda não
 rodaram em nenhum ambiente. O que rodou foi `build && start` das duas zonas em `localhost`.
 
+### 26. Geração com IA — só se o fork liga
+
+Sem `AI_API_KEY` e `AI_MODEL`, nada aqui se aplica: o exemplo não aparece e `POST /ai/generations` responde
+`503 AI_NOT_CONFIGURED`. Configuração em [`SETUP.md`](SETUP.md).
+
+- [ ] `AI_API_KEY` e `AI_MODEL` no projeto `api` da Vercel. Com chave de outro provedor que não o AI Gateway,
+      também `AI_BASE_URL`.
+- [ ] Orçamento máximo no painel do provedor. O teto do código é por pessoa, não por projeto.
+- [ ] `ARCJET_KEY` (item 8), para o limite de taxa existir.
+- [ ] Política de privacidade e lista de suboperadores do fork com o provedor escolhido.
+- [ ] Testar num deploy de preview o cancelamento da função. Sem a opção abaixo, "Parar" encerra a leitura na tela,
+      mas o provedor pode seguir gerando até 2.048 tokens, e uma parada antes do primeiro texto pode ser cobrada.
+      Ela não vem ligada porque a documentação da Vercel se contradiz sobre aceitá-la em Next.js. Acrescente ao
+      `apps/api/vercel.json` e confirme que o build passa, que a função recebe a opção e que desconectar encerra a
+      chamada ao provedor:
+
+```json
+{
+  "functions": {
+    "app/**/ai/generations/route.ts": { "supportsCancellation": true }
+  }
+}
+```
+
+⛔ Provedor real, cancelamento na Vercel e a requisição de streaming em Firefox e Safari ainda não rodaram em nenhum
+ambiente.
+
 ---
 
 ## ⚠️ Fortemente recomendados
