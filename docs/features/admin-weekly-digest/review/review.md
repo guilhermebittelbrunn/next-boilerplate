@@ -1,5 +1,8 @@
 # Resumo semanal do produto por e-mail: revisão
 
+Este arquivo tem duas rodadas. As seções até "Commits realizados" são da primeira. A segunda, feita depois do
+retrabalho dos valores em tela estreita, está no fim e é a que vale.
+
 Escopo: `git diff origin/main...HEAD` em `5abd7b1a`. Leitura de código e gates estáticos; nada foi executado.
 
 **Veredito: aprovado, sem bloqueante.** Cinco pontos corrigidos no working tree e um risco aceito.
@@ -121,3 +124,104 @@ variável do schema, então o merge também declara `WEEKLY_DIGEST_RECIPIENTS` e
 - `a1a6c511` docs: update route counts and weekly digest limits
 
 O commit com este arquivo fecha a revisão. O push para `origin/feat/admin-weekly-digest` vem logo em seguida.
+
+## Segunda rodada
+
+Escopo: `git diff origin/main...HEAD` em `5e19dc0a`, com foco em `b759051b` (testes da reserva), `35c3851c` (tabela do
+e-mail) e no que a `main` trouxe. O resto da feature foi relido inteiro. Não subi app nem abri navegador.
+
+**Veredito: aprovado, sem nada que exija reimplementar.** O retrabalho está certo na leitura. Três problemas
+vieram do encontro com a `main` e estão corrigidos; o primeiro deixaria o CI vermelho. Um ponto menor do template fica
+para medir no `/test`.
+
+### Achados
+
+| Sev. | Onde | Problema | Ação |
+|---|---|---|---|
+| 🔴 | `scripts/vercel-provision/.env.example:79`, `scripts/vercel-provision/__tests__/variables.test.mjs:9`, `:98` | O modelo do `vercel:provision` não listava `WEEKLY_DIGEST_RECIPIENTS`. Dois testes de `variables.test.mjs` falhavam, e a task `vercel-provision#test` faz parte do `turbo run test` do CI. Quem preenche o `.env.vercel` a partir do modelo também não veria a variável | Variável incluída no modelo, no total (61) e na lista de segredos do teste |
+| 🟡 | `apps/api/.env.example:138` | `NEXT_PUBLIC_DEFAULT_LOCALE` aparecia duas vezes: uma da branch, outra da `main`. O `pnpm fork:setup` preenche só a primeira e o dotenv fica com a última, vazia. Num fork com `en`, a API recebia vazio, e o resumo e os e-mails sem idioma gravado sairiam em português | Ficou a entrada da `main`, com a nota sobre os e-mails |
+| 🟡 | `docs/PRE-PRODUCTION.md:1283` | Dois itens com o número 28: o resumo semanal e a prova do `vercel:provision`, que veio da `main` | O resumo passou a ser o item 30, com as duas referências atualizadas |
+| 🟢 | `packages/email/templates/weekly-digest.tsx:119` | Em `en`, moedas como `R$` e `MX$` saem sem espaço antes do número. Com sete dígitos em 320 px, a coluna tem cerca de 103 px úteis e o número pode partir no meio | Não corrigido: a tabela não estoura, e a largura depende da fonte. Vai para o `/test` |
+
+### O que a leitura confirmou
+
+- **Tabela:** o `thead` é a primeira linha e fixa as duas colunas em 50%, então o `colSpan` dos rótulos não muda a
+  largura. O respiro de 8 px e a quebra valem só para as células de valor. O caminho de moeda inválida já usa espaço
+  comum.
+- **Espaço comum no valor:** as Web Interface Guidelines pedem espaço inseparável entre número e unidade. Aqui a troca é
+  de propósito, porque a quebra precisa cair entre símbolo e número. O comentário no código explica isso.
+- **Testes de `b759051b`:** cobrem a reserva ainda válida, a vencida e a falha de `release`.
+- **Resto da feature:** rota, semana, reserva, chave de idempotência, contagens e env seguem como na primeira rodada.
+- **Segurança (`security-audit`, modo de orientação):** nenhum achado. O segredo é conferido antes dos destinatários. Log,
+  resposta e Firestore não recebem endereço, e o e-mail só leva totais. No `vercel:provision`, a lista de destinatários
+  vai como Secret, porque traz e-mail de pessoa.
+- **`fork:setup`:** não pergunta pelo resumo, que continua desligado até alguém preencher os destinatários.
+- **`docs/SECURITY.md`:** remedido depois do merge, os totais continuam 101 rotas, 74 com guard e 27 sem.
+
+### Correções aplicadas
+
+- `apps/api/.env.example`: uma entrada só de `NEXT_PUBLIC_DEFAULT_LOCALE`. Com `defaultLocale: "en"`, o arquivo gerado
+  pelo `buildEnvFile` do `fork:setup` dava vazio na `api`; agora dá `en` nos três apps.
+- `scripts/vercel-provision/.env.example` e `__tests__/variables.test.mjs`: `WEEKLY_DIGEST_RECIPIENTS`.
+- `docs/PRE-PRODUCTION.md` e `docs/FORKING.md`: item 30.
+
+### Raio de impacto
+
+As correções não mudam código de produção. O retrabalho altera só o template do resumo; `formatPlanPrice`, usado também
+pelo painel e pela landing, continua igual.
+
+### Decisões
+
+| Decisão | Regra | Produto | Alternativa descartada |
+|---|---|---|---|
+| Enviar `WEEKLY_DIGEST_RECIPIENTS` à Vercel como Secret | `repo_pattern` | não | Deixar legível no painel, como `RESEND_FROM`: exporia e-mail de pessoa. O custo é redigitar a lista para mudá-la |
+| Renumerar o item do resumo, e não o do `vercel:provision` | `least_impact` | não | Mudar o número que já está na `main` |
+| Não tratar a chave repetida dentro do `fork:setup` | `least_impact` | não | Trocar todas as ocorrências no `setEnvValue`: muda uma ferramenta de outra feature, e o defeito era o arquivo |
+| Manter a escolha do develop: valores em 14 px em qualquer largura | `least_impact` | sim | Media query com 18 px no desktop: o suporte varia entre clientes de e-mail |
+
+### Verificar no `/test`
+
+Os itens 1 a 6 da primeira rodada já foram confirmados, e a rota não mudou depois disso. Falta o visual:
+
+1. **Tela estreita.** Em 320 e 375 px, nos 3 idiomas, com `R$ 1.234.567,89`, `US$ 1.234.567,89` e `CLP 123.456.789` nas
+   duas colunas: `scrollWidth` igual à largura, colunas sem encostar e quebra só entre símbolo e número.
+2. **Inglês sem espaço.** `R$1,234,567.89` e `MX$1,234,567.89` em 320 px: a tabela não pode estourar. Se o número partir
+   no meio, registrar a partir de quantos dígitos.
+3. **Tela larga.** Em 1280 px, conferir se rótulo e valor continuam distinguíveis, agora os dois em 14 px.
+4. **Escuro.** Repetir uma passada com o tamanho novo.
+
+O suporte a `overflow-wrap` e `table-layout` num cliente de e-mail real só se mede com uma caixa de entrada.
+
+### Lacunas de teste
+
+| Lacuna | Veredito |
+|---|---|
+| Reserva vencida permite nova tentativa | fechada em `b759051b` |
+| `release` que falha | fechada em `b759051b` |
+| `env-doctor` com destinatários inválidos | fora de escopo |
+| Nenhum teste recusa chave repetida nos `.env.example`; os testes de `fork-setup` e `env-doctor` passavam com a duplicata | aberta, e não é desta feature |
+
+### Pendências de infra
+
+Sem mudança em relação à primeira rodada.
+
+### Gates
+
+| Comando | Resultado |
+|---|---|
+| `pnpm check`, depois das correções | 1933 arquivos, sem erro |
+| `node --test` em todos os `scripts/**/*.test.mjs`, depois das correções | 318 de 318 |
+| `variables.test.mjs`, antes das correções | 3 de 5 |
+| `pnpm turbo run typecheck`, no merge | 16 de 16; as correções não tocam TypeScript |
+| `sloplint` no template | 0 `FAIL`, 0 `REFLEX`, 0 `WARN` |
+
+Paridade de i18n não repetida: nenhuma tradução mudou nesta rodada. O nome da branch continua válido no regex do padrão.
+
+### Commits realizados
+
+- `5e19dc0a` Merge remote-tracking branch 'origin/main' into feat/admin-weekly-digest
+- `90784d1c` fix(api): declare the default locale once in the env example
+- `8aa7f8fd` fix: list the weekly digest recipients in the vercel provision model
+- `1f5141e2` docs: renumber the weekly digest pre-production item
+
+O commit com este arquivo fecha a rodada, e o push para `origin/feat/admin-weekly-digest` vem logo em seguida.
