@@ -1,5 +1,5 @@
 import type { globalTranslations } from "@repo/internationalization/translations/global";
-import { EntityType } from "@repo/sdk/src/types";
+import { type AttachmentDTO, EntityType } from "@repo/sdk/src/types";
 import { z } from "zod";
 
 type Dictionary = (typeof globalTranslations)[keyof typeof globalTranslations];
@@ -48,6 +48,7 @@ export type EntityFormValues = {
     description: string;
     type: EntityType;
     photo: string;
+    attachments: AttachmentDTO[];
     genre: typeof entityGenreUnset | (typeof entityGenreValues)[number];
     birthdate: string;
     enabled: boolean;
@@ -69,6 +70,16 @@ export function buildEntityFormSchema(dictionary: Dictionary) {
             .string()
             .max(PHOTO_URL_MAX, validation.photoMax)
             .refine(isPhotoReference, { message: validation.photoReference }),
+        // No ceiling here: a record left above it has to stay saveable. The field stops
+        // new files and the API has the last word.
+        attachments: z.array(
+            z.object({
+                id: z.string(),
+                name: z.string(),
+                contentType: z.string(),
+                size: z.number(),
+            })
+        ),
         genre: z.union([
             z.literal(entityGenreUnset),
             z.enum(entityGenreValues),

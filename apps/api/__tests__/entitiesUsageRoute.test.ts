@@ -18,13 +18,19 @@ const {
     countActiveMock: vi.fn(),
     resolveMembershipMock: vi.fn(),
     isBillingEnabledMock: vi.fn(),
-    envMock: { ENTITY_FREE_LIMIT: undefined as string | undefined },
+    envMock: {
+        ENTITY_FREE_LIMIT: undefined as string | undefined,
+        ENTITY_CREDIT_COST: undefined as string | undefined,
+    },
 }));
 
 vi.mock("@/(shared)/lib/billing", () => ({
     isBillingEnabled: () => isBillingEnabledMock(),
 }));
 vi.mock("@/env", () => ({ env: envMock }));
+vi.mock("@/(shared)/repositories/credit.repository", () => ({
+    creditRepository: {},
+}));
 
 vi.mock("@/(shared)/lib/organization-membership", () => ({
     resolveOrganizationMembership: (...args: unknown[]) =>
@@ -84,6 +90,7 @@ beforeEach(() => {
         mock.mockReset();
     }
     envMock.ENTITY_FREE_LIMIT = undefined;
+    envMock.ENTITY_CREDIT_COST = undefined;
     isBillingEnabledMock.mockReturnValue(true);
     resolveApiActorMock.mockResolvedValue({ uid: OWNER_UID });
     findByReferenceIdMock.mockResolvedValue(PROFILE);
@@ -100,7 +107,7 @@ describe("GET /entities/usage", () => {
 
         expect(response.status).toBe(HTTP_STATUS.OK);
         expect(await response.json()).toEqual({
-            data: { limit: null, used: null },
+            data: { limit: null, used: null, creditCost: null },
         });
         expect(countActiveMock).not.toHaveBeenCalled();
     });
@@ -112,7 +119,7 @@ describe("GET /entities/usage", () => {
         const response = await GET(usageRequest());
 
         expect(await response.json()).toEqual({
-            data: { limit: null, used: null },
+            data: { limit: null, used: null, creditCost: null },
         });
         expect(countActiveMock).not.toHaveBeenCalled();
     });
@@ -123,7 +130,30 @@ describe("GET /entities/usage", () => {
         const response = await GET(usageRequest());
 
         expect(response.status).toBe(HTTP_STATUS.OK);
-        expect(await response.json()).toEqual({ data: { limit: 3, used: 2 } });
+        expect(await response.json()).toEqual({
+            data: { limit: 3, used: 2, creditCost: null },
+        });
         expect(countActiveMock).toHaveBeenCalledWith("org-1");
+    });
+
+    it("answers the credit cost of one record while billing is on", async () => {
+        envMock.ENTITY_CREDIT_COST = "5";
+
+        const response = await GET(usageRequest());
+
+        expect(await response.json()).toEqual({
+            data: { limit: null, used: null, creditCost: 5 },
+        });
+    });
+
+    it("answers no credit cost while billing is off", async () => {
+        envMock.ENTITY_CREDIT_COST = "5";
+        isBillingEnabledMock.mockReturnValue(false);
+
+        const response = await GET(usageRequest());
+
+        expect(await response.json()).toEqual({
+            data: { limit: null, used: null, creditCost: null },
+        });
     });
 });

@@ -87,6 +87,8 @@ export function HookFormSelect<T extends FieldValues>(
                         </FormLabel>
                         <FormControl>
                             <Select
+                                // The primitive names itself by the placeholder otherwise.
+                                aria-label={label}
                                 disabled={disabled || formState.isSubmitting}
                                 emptyMessage={emptyMessage}
                                 onValueChange={(next) => {

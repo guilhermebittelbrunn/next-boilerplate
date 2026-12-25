@@ -101,7 +101,7 @@ eles.
 **🏠 Painel comum**
 
 - Home com widgets de resumo
-- CRUD de exemplo `entity` (lista paginada, busca, criar, editar, ativar/desativar, upload de foto 🔌),
+- CRUD de exemplo `entity` (lista paginada, busca, criar, editar, ativar/desativar, upload de foto 🔌, anexos de documento 🔌),
   com a criação liberada por plano 🔌
 - Central de notificações no sino, com contador de não lidas
 - Equipe: organização com membros, convite por e-mail e transferência de propriedade 🔌
@@ -115,6 +115,7 @@ eles.
   acesso); o admin não consegue se trancar fora do painel
 - Impersonação em modo leitura: o admin vê o painel como o usuário
 - Trilha de auditoria das ações sensíveis, com filtros
+- Chaves de recurso: ligar um recurso para todos ou para contas escolhidas, sem deploy
 
 </td></tr>
 </table>
@@ -123,6 +124,7 @@ eles.
 
 - Home com hero dividido (texto e recorte do painel), passos de uso, o que cada fork herda, os gates de qualidade, FAQ e chamada para ação. Sem números, logos de cliente nem depoimentos inventados: o fork acrescenta quando tiver os reais
 - Página de preços montada a partir do catálogo da Stripe 🔌
+- Blog em MDX no repositório: um arquivo por idioma, com imagem social, dados estruturados e RSS
 - Formulário de contato que entrega na caixa de suporte da marca, pela API
 - Login e cadastro na própria landing
 - Política de privacidade e termos de uso como modelo, nos 3 idiomas
@@ -141,15 +143,16 @@ eles.
 | 🔔 Notificações | `notifications`, `notifications/unread-count`, `notifications/read-all`, `notifications/:id/read` |
 | 👥 Organização 🔌 | `organization`, `organization/members/*` (inclui transferência de propriedade), `organization/invitations/*`, `organization/leave`, `invitations/preview`, `invitations/accept` |
 | 🛡️ Admin | `users` (CRUD), `users/summary`, `users/activity-summary`, `audit-events` |
+| 🚩 Chaves de recurso | `feature-flags`, `feature-flags/:key`, `feature-flags/decisions`, `feature-flags/example` |
 | 💳 Pagamentos 🔌 | `payments/catalog`, `payments/plans`, `payments/checkout`, `payments/portal`, `payments/summary`, `webhooks/payments` |
-| 📁 Arquivos 🔌 | `files` (upload com URL assinada) |
+| 📁 Arquivos 🔌 | `files` (upload com URL assinada), `attachments` (envio direto ao bucket, conferido pela API) |
 | ✉️ Contato | `contact` |
 | ❤️ Saúde | `health`, `health/ready` |
 
 As rotas de negócio passam por guard de autorização (`requireCommonPanelApi`, `requireOwnAccountApi`,
 `requireOrganizationApi`, `requireAdminApi`; o `requirePlanApi` existe para o fork, e nenhuma rota do core o
 usa); as públicas, cada uma com o motivo, estão em [`docs/SECURITY.md`](docs/SECURITY.md). Toda rota que
-recebe JSON valida a entrada com Zod na borda e recusa corpo acima de 100 KiB (o upload tem teto próprio de
+recebe JSON valida a entrada com Zod na borda e recusa corpo acima de 100 KiB (o upload por `/files` tem teto próprio de
 4 MiB), e toda rota responde erro por código (`{ error: { code } }`). Na borda HTTP: CSP e cabeçalhos de
 segurança, CORS por allowlist e limite de requisições com Arcjet 🔌.
 

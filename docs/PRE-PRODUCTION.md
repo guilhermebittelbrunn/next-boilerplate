@@ -445,6 +445,8 @@ responde `CONTACT_UNAVAILABLE` (503) e a pessoa vê o aviso de canal indisponív
 feita com preview local e placeholder — **nenhuma mensagem saiu de verdade**, porque isso exige o passo de
 DNS, que não tem contorno. Depois de configurar, rode o ciclo real uma vez: pedir redefinição → receber →
 definir a senha nova → entrar.
+Nesse mesmo ciclo, confira que o aviso de senha redefinida chega. Os avisos de segurança da conta saem a cada
+mudança de credencial e a cada navegador novo, e contam na cota de envio da Resend.
 
 Rode também o ciclo da troca de e-mail: na aba Perfil, pedir a troca → receber o aviso no endereço antigo
 e o link no novo → abrir o link → entrar com o endereço novo e ver a sessão antiga cair. Com
@@ -496,16 +498,22 @@ preview sem a variável que a função responde erro, e não 200.
 - [ ] `storage.rules` publicado
 - [ ] Verificado que o objeto **não** abre sem assinatura
 - [ ] Verificado que a exclusão de conta apaga os objetos sob `uploads/<profileId>/` e `uploads/org-<organizationId>/`
+- [ ] **Anexos:** CORS do bucket liberando `POST` para a origem do app, em cada ambiente
+- [ ] **Anexos:** regra de lifecycle de [`storage.lifecycle.json`](../storage.lifecycle.json) aplicada
+- [ ] **Anexos:** retenção por soft delete do bucket conferida
+- [ ] **Anexos:** provas em bucket real feitas (lista abaixo)
+- [ ] **Anexos:** item 9 da [`ROPA.md`](ROPA.md) e política de privacidade revisados antes de aceitar documento de cliente
 
 **Este item é pulável, e pular é uma escolha legítima.** A capacidade é opt-in por env: sem as variáveis o
 app sobe, o build passa e o fork **continua no plano Spark, sem cartão**. Só siga adiante se o produto
 precisa de upload.
 
-**São três os consumidores hoje** — pulando o item, os três degradam e nada quebra:
+**São quatro os consumidores hoje** — pulando o item, os quatro degradam e nada quebra:
 
 | Consumidor | Sem Storage |
 |---|---|
 | Foto da entidade de exemplo (`entities`) | O campo volta a ser uma caixa de URL de texto, que aceita só foto do Google (`https://lh3.googleusercontent.com/...`). Outra URL volta com o erro traduzido `ENTITY_PHOTO_INVALID`. |
+| **Anexos da entidade de exemplo** (`POST /attachments`) | A seção "Documentos" não aparece no formulário e as rotas de anexo respondem `STORAGE_NOT_CONFIGURED`. Um registro que já tinha anexos os mantém ao ser editado. |
 | **Foto de perfil na área de conta** (`/account`, aba Perfil) | O campo de avatar vira uma caixa de URL de texto com a mesma regra (outra URL recebe `ACCOUNT_AVATAR_INVALID`); o resto da aba (nome, telefone) funciona normalmente. |
 | **Exclusão de conta pelo titular** (`POST /account/deletion`) | O passo `storage` do expurgo reporta `skipped: storage-not-configured`. Sem bucket não há objeto para deixar para trás; o que fica pendente é conferir esse passo **depois** de ativar o Storage. A permissão que ele exige (listar e apagar por prefixo) já vem de `roles/storage.objectAdmin`, acima. |
 
@@ -554,9 +562,49 @@ primeiro byte.
    Esperado **403**. Se devolver **200**, o bucket está público — revise o passo 3. A URL assinada que a
    API emite, essa sim, deve devolver 200 enquanto não expirar (15 min).
 
-**CORS no bucket: não é necessário.** O browser nunca fala com o bucket a não ser por `GET` de imagem
-(`<img src>`), que não é requisição CORS. O upload atravessa a `apps/api` (`POST /files`), servidor a
-servidor. Se algum dia o upload virar direto-ao-bucket, aí sim CORS passa a ser obrigatório.
+**CORS no bucket: obrigatório para anexos.** O navegador envia o anexo direto a
+`https://storage.googleapis.com/<bucket>/`, e o acompanhamento de progresso força um preflight. Sem a regra,
+**todo envio falha** com o código `ATTACHMENT_UPLOAD_BLOCKED` na tela. A foto e o avatar não dependem disso:
+atravessam a `apps/api`. Salve em `cors.json`, com a origem real do app de cada ambiente:
+
+```json
+[{ "origin": ["https://app.example.com"], "method": ["POST"], "responseHeader": ["Content-Type"], "maxAgeSeconds": 3600 }]
+```
+
+```bash
+gcloud storage buckets update gs://<bucket> --cors-file=cors.json
+curl -i -X OPTIONS "https://storage.googleapis.com/<bucket>/" \
+  -H "Origin: https://app.example.com" -H "Access-Control-Request-Method: POST"
+```
+
+A resposta tem de trazer `access-control-allow-origin`. A CSP do painel já libera só o caminho deste bucket,
+lido de `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, então esse valor precisa ser igual ao da `api`.
+
+**Lifecycle para envios abandonados.** Arquivo enviado e nunca ligado a um registro termina em `.pending`. Sem
+a regra ele fica no bucket, sem link para ninguém, até a exclusão da conta:
+
+```bash
+gcloud storage buckets describe gs://<bucket> --format="json(lifecycle_config)"
+gcloud storage buckets update gs://<bucket> --lifecycle-file=storage.lifecycle.json
+```
+
+⚠️ `--lifecycle-file` **substitui** a configuração inteira. Se o `describe` mostrar regras, junte-as no
+arquivo antes de aplicar.
+
+**Soft delete.** Enquanto a retenção por soft delete do bucket durar, um objeto apagado ainda pode ser
+restaurado, inclusive depois da exclusão da conta. Confira o valor e, se a política de privacidade promete
+remoção imediata, ajuste com `gcloud storage buckets update gs://<bucket> --soft-delete-duration=0`.
+
+**Provas que só um bucket real dá.** O emulador não confere assinatura, tamanho, validade nem precondição de
+geração, e ignora o nome no download. Antes de produção, confirme:
+
+1. arquivo acima do teto é recusado pelo bucket;
+2. policy vencida e assinatura alterada são recusadas;
+3. o CORS deixa o envio passar, em Chrome, Safari e Firefox;
+4. a segunda cópia para o mesmo destino responde 412;
+5. o download sai com o nome original, com acento e emoji, e o Safari não bloqueia a aba;
+6. um `.pending` some depois de um dia;
+7. o tempo da conferência de uma imagem no teto cabe nos 60 segundos da função.
 
 ⚠️ **Duas camadas diferentes, e só uma é `storage.rules`.** As rules governam
 `firebasestorage.googleapis.com` (a API do Firebase). Quem fecha `storage.googleapis.com` — de onde saem as
@@ -1050,7 +1098,8 @@ dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
 ### 23. E-mail de retorno a inativos — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
-uma vez por dia em todo fork que faz deploy da `api` na Vercel. Enquanto `CRON_SECRET` não existe, a rota responde
+uma vez por dia em todo fork que faz deploy da `api` na Vercel (o outro cron, `GET /cron/jobs`, está no item 27).
+Enquanto `CRON_SECRET` não existe, a rota responde
 `503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
 não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
 
@@ -1132,6 +1181,53 @@ tela de login da Vercel.
 
 ⛔ O rewrite na borda da Vercel, o cookie num domínio real e o desafio do segundo fator atrás do rewrite ainda não
 rodaram em nenhum ambiente. O que rodou foi `build && start` das duas zonas em `localhost`.
+
+### 26. Geração com IA — só se o fork liga
+
+Sem `AI_API_KEY` e `AI_MODEL`, nada aqui se aplica: o exemplo não aparece e `POST /ai/generations` responde
+`503 AI_NOT_CONFIGURED`. Configuração em [`SETUP.md`](SETUP.md).
+
+- [ ] `AI_API_KEY` e `AI_MODEL` no projeto `api` da Vercel. Com chave de outro provedor que não o AI Gateway,
+      também `AI_BASE_URL`.
+- [ ] Orçamento máximo no painel do provedor. O teto do código é por pessoa, não por projeto.
+- [ ] `ARCJET_KEY` (item 8), para o limite de taxa existir.
+- [ ] Política de privacidade e lista de suboperadores do fork com o provedor escolhido.
+- [ ] Testar num deploy de preview o cancelamento da função. Sem a opção abaixo, "Parar" encerra a leitura na tela,
+      mas o provedor pode seguir gerando até 2.048 tokens, e uma parada antes do primeiro texto pode ser cobrada.
+      Ela não vem ligada porque a documentação da Vercel se contradiz sobre aceitá-la em Next.js. Acrescente ao
+      `apps/api/vercel.json` e confirme que o build passa, que a função recebe a opção e que desconectar encerra a
+      chamada ao provedor:
+
+```json
+{
+  "functions": {
+    "app/**/ai/generations/route.ts": { "supportsCancellation": true }
+  }
+}
+```
+
+⛔ Provedor real, cancelamento na Vercel e a requisição de streaming em Firefox e Safari ainda não rodaram em nenhum
+ambiente.
+
+### 27. Tarefas em segundo plano
+
+Numerado depois dos demais pelo mesmo motivo do item 12. Vale para todo fork com Resend configurada: a confirmação
+da lista de espera e o boas-vindas passam pela fila. O `apps/api/vercel.json` agenda `GET /cron/jobs` uma vez por
+dia. Detalhes em [`FORKING.md`](FORKING.md), "Tarefas em segundo plano".
+
+- [ ] `CRON_SECRET` na `apps/api` da Vercel. Sem ele há só a primeira tentativa: o envio que o provedor
+      recusou fica pendente, ninguém repete, e `/admin/jobs` não mostra, porque lista só os falhos. Os concluídos
+      também não são apagados.
+- [ ] Publicar o índice composto `job (status ASC, createdAt DESC)`, já em `firestore.indexes.json`, antes de abrir
+      `/admin/jobs` em produção. Sem ele só essa lista responde `503 PAGINATION_INDEX_MISSING`.
+- [ ] Opcional: trocar `crons` por `schedules` para repetir de hora em hora.
+- [ ] Opcional: TTL em `job.expiresAt` (exige Blaze). Só faz falta para quem não configura o cron, e apaga concluídos e
+      falhos; os pendentes não têm data de expiração.
+- [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com o segredo, `200` com
+      `{ "data": { "due", "done", "retried", "failed", "skipped", "purged" } }`. Conferir também o cron no painel
+      da Vercel.
+
+⛔ O envio real pela fila e o disparo pela Vercel não rodaram em nenhum ambiente.
 
 ---
 
@@ -1476,7 +1572,7 @@ infra do fork:
 | Passo | Estado no boilerplate | O que destrava |
 |---|---|---|
 | `billing` | Roda **primeiro**. `skipped: no-subscription` para quem não tem assinatura viva nem `incomplete`; com assinatura viva ou `incomplete` (um boleto compensado depois a ativaria), cancela na Stripe (imediato, sem reembolso proporcional) e reporta `done`. | Configurar a Stripe (item 12). Se o cancelamento falhar, ou se a Stripe estiver desligada e o perfil tiver assinatura viva gravada, o expurgo **para antes de apagar qualquer coisa**: os outros passos saem como `skipped: billing-failed` e a rota responde 503 `ACCOUNT_DELETION_BILLING_FAILED`. Apagar o perfil com a assinatura ativa deixaria a pessoa sendo cobrada sem vínculo para descobrir de quem é a assinatura. O cliente Stripe (e-mail e histórico de faturas) **continua** na Stripe: apagá-lo é decisão fiscal e jurídica de cada fork. As coleções `paidInvoice` e `subscriptionActivation` também ficam: guardam só ids da Stripe, valor, moeda e datas, sem perfil, nome ou e-mail. Depois do expurgo, a contratação aparece na home do admin como "Usuário removido" e o valor pago continua na receita. |
-| `storage` | `skipped: storage-not-configured` | Ativar o Cloud Storage (item 6). Sem bucket não existe objeto para apagar. Com bucket, varre o prefixo pessoal (`uploads/<profileId>/`) e o da organização de casa (`uploads/org-<organizationId>/`). |
+| `storage` | `skipped: storage-not-configured` | Ativar o Cloud Storage (item 6). Sem bucket não existe objeto para apagar. Com bucket, varre o prefixo pessoal (`uploads/<profileId>/`) e o da organização de casa (`uploads/org-<organizationId>/`), anexos e pendentes incluídos. |
 
 **O que fica com a organização.** Os registros que o titular criou como membro da organização de outra pessoa
 ficam lá, com as fotos: são dados daquela organização, e o `userId` deles passa a apontar para um perfil que não
@@ -1627,6 +1723,9 @@ ligar um Google ou uma senha à conta sem passar pela API: sem a janela de 5 min
 e sem evento na trilha. É a mesma classe de limite da política de senha acima. O Firebase não oferece gancho
 de servidor no vínculo do plano gratuito. Se as blocking functions do Identity Platform cobrem o vínculo,
 ninguém verificou.
+
+O que é feito por esse caminho também não gera o aviso de segurança por e-mail, que sai das rotas da API.
+O mesmo vale para o vínculo que o Firebase cria sozinho no primeiro login social de uma conta existente.
 
 **Configuração que o fork decide.** O "User account linking" do projeto (uma conta por e-mail ou uma por
 provedor) muda o que acontece no primeiro login com Google de uma conta com senha. Explicação em
