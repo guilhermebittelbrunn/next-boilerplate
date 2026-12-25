@@ -102,7 +102,7 @@ Todas opcionais. Vazias ou ausentes, valem os padrões neutros, e valor malforma
 | `NEXT_PUBLIC_TWITTER_HANDLE` | `app`, `web` | `twitter:creator`. |
 
 ### i18n · `@repo/internationalization`
-`NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br` | `en` | `es`, default `pt-br`) — locale usado quando a URL não traz prefixo de idioma.
+`NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br` | `en` | `es`, default `pt-br`) — locale usado quando a URL não traz prefixo de idioma. A `apps/api` também o lê, como idioma dos e-mails enviados a quem não tem preferência gravada.
 
 ### Stripe — pagamentos · pacote `@repo/payments` (`packages/payments/keys.ts`)
 | Var | Obrigatória | Onde obter |
@@ -117,6 +117,10 @@ no boot. Uma chave com prefixo errado (`pk_` como secret, por exemplo) falha a v
 
 ### Resend — e-mail · pacote `@repo/email` (`packages/email/keys.ts`)
 `RESEND_TOKEN` (API key `re_...`) e `RESEND_FROM` (remetente verificado).
+
+O resumo semanal do produto é opcional e nasce desligado: `WEEKLY_DIGEST_RECIPIENTS` na `apps/api`, com até 5
+endereços separados por vírgula, liga. Também exige `CRON_SECRET` e `NEXT_PUBLIC_APP_URL`
+([`docs/FORKING.md`](FORKING.md), "Ligar o resumo semanal").
 
 Entrar com GitHub e com Microsoft é opcional e nasce desligado: `GITHUB_SIGN_IN_ENABLED="true"` e
 `MICROSOFT_SIGN_IN_ENABLED="true"` na `apps/api` ligam cada um. Ligado, o botão aparece no login e no cadastro

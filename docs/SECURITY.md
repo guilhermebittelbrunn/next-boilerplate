@@ -18,10 +18,9 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 ## Autorização (guards da API)
 
-São **88** arquivos de rota em `apps/api/app/(routes)/`. **Sessenta e três** exportam o handler embrulhado num
-guard, que roda **antes** da lógica; **vinte e cinco** exportam handler nu. A tabela abaixo detalha o motivo de 21
-deles; ficam fora dela `/waitlist`, `/waitlist/leave`, `/cron/reengagement` e `/email-preferences/unsubscribe`
-(medido em 2026-12-23 com `find "apps/api/app/(routes)" -name route.ts` e
+São **98** arquivos de rota em `apps/api/app/(routes)/`. **Setenta e um** exportam o handler embrulhado num
+guard, que roda **antes** da lógica; **vinte e sete** exportam handler nu, e a tabela abaixo diz o motivo de cada um
+(medido em 2026-12-25 com `find "apps/api/app/(routes)" -name route.ts` e
 `grep -LE "require(CommonPanel|OwnAccount|Admin|Plan|Organization|AccountDataRights)Api"`):
 
 | grupo | quantas | por que não tem guard |
@@ -34,11 +33,12 @@ deles; ficam fora dela `/waitlist`, `/waitlist/leave`, `/cron/reengagement` e `/
 | `/invitations/preview` | 1 | o convidado abre o link do convite antes de entrar, muitas vezes antes de ter conta. O token (32 bytes aleatórios) vai no corpo, não na URL da API, e é procurado pelo hash: o Firestore nunca guarda o token. A resposta mostra só o e-mail convidado, o e-mail de quem convidou e a validade, o que o próprio e-mail do convite já carregava. Com `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` diferente de `"true"` responde `404 ORGANIZATION_MEMBERS_DISABLED` antes de ler qualquer coisa. Está na lista de rate limit |
 | `/waitlist`, `/waitlist/leave` | 2 | a lista de espera recebe quem ainda não tem conta. O corpo é validado com Zod |
 | `/email-preferences/unsubscribe` | 1 | o link de descadastro é aberto sem sessão; quem autoriza é o token do link |
-| `/cron/reengagement` | 1 | chamada pelo agendador, autenticada por segredo (`CRON_SECRET`), não por sessão |
+| `/cron/reengagement`, `/cron/jobs` | 2 | chamadas pelo agendador, autenticadas por segredo (`CRON_SECRET`), não por sessão |
+| `/cron/weekly-digest` | 1 | também autenticada por `CRON_SECRET`. A exceção é o fork sem `WEEKLY_DIGEST_RECIPIENTS` e sem o segredo: responde `200 { enabled: false }` a qualquer um, sem ler o banco nem enviar nada |
 
-As **sessenta e três** rotas de negócio restantes (`account/*` ×19, `entities` ×5, `files`, `users` ×4,
-`audit-events`, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7, `invitations/accept`, `feedback` ×2, `waitlist/*` ×2,
-`announcements/*` ×4 e `feature-flags/*` ×4) passam por um dos seis guards (o `files` e o `feedback` usam dois). O
+As **setenta e uma** rotas de negócio restantes (`account/*` ×19, `entities/*` ×8, `attachments/*` ×2, `files`,
+`users` ×4, `audit-events`, `ai`, `jobs/*` ×2, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7,
+`invitations/accept`, `feedback` ×2, `waitlist/*` ×2, `announcements/*` ×4 e `feature-flags/*` ×4) passam por um dos seis guards (o `files` e o `feedback` usam dois). O
 `POST /feedback` usa o `requireCommonPanelApi` e aceita 10 envios por pessoa por dia (`429
 FEEDBACK_LIMIT_REACHED`, vale sem `ARCJET_KEY`); `GET /feedback` e `PUT /feedback/:id` usam o `requireAdminApi`. As de chave de recurso são `GET /feature-flags`
 e `PUT /feature-flags/:key`, só de admin, e `GET /feature-flags/decisions` e `GET /feature-flags/example`, da conta. A
