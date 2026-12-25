@@ -439,8 +439,9 @@ consulta sem índice. Para conferir: `npx -y firebase-tools@latest firestore:ind
 - [ ] políticas de TTL publicadas e ativas no projeto de referência
 - [ ] políticas de TTL publicadas e ativas **no projeto do seu fork** (exige faturamento ativo)
 
-Quatro coleções gravam `expiresAt`, e o Firestore apaga o documento vencido: `auditEvent` (só eventos informativos, 365
-dias), `notification` (90), `organizationInvitation` (7) e `paymentEvent` (30). As políticas estão em
+Cinco coleções gravam `expiresAt`, e o Firestore apaga o documento vencido: `auditEvent` (só eventos informativos, 365
+dias), `notification` (90), `organizationInvitation` (7), `userInvitation` (7) e
+`paymentEvent` (30). As políticas estão em
 [`firestore.indexes.json`](../firestore.indexes.json), em `fieldOverrides`, e sobem com os índices.
 
 ⛔ **A primeira ativação apaga em massa tudo o que já venceu.** Não dá para desfazer, e cada remoção é cobrada como
@@ -459,7 +460,7 @@ npx -y firebase-tools@latest deploy --only firestore:indexes
 npx -y firebase-tools@latest firestore:indexes --pretty
 ```
 
-A saída precisa ter uma linha `[<coleção>.expiresAt] -- (no indexes) TTL(ACTIVE)` para cada uma das quatro. `CREATING`
+A saída precisa ter uma linha `[<coleção>.expiresAt] -- (no indexes) TTL(ACTIVE)` para cada uma das cinco. `CREATING`
 quer dizer que o Firestore ainda percorre os documentos existentes: espere e repita. Em `NEEDS_REPAIR`, publicar de novo
 não adianta, porque a CLI só confere se a política existe; trate pelo console do Firestore. A remoção costuma acontecer
 em até 24 horas depois do vencimento, então não dá para observá-la num teste curto.
@@ -1042,7 +1043,7 @@ reaproveitado) ou apagado na exclusão da conta do dono. Há no máximo um docum
 
 **O que o convite guarda.** O endereço convidado, o e-mail de quem convidou e o hash `sha256` do token. O token
 só existe no link do e-mail; um vazamento do banco não entrega links que funcionam. A validade de 7 dias é a
-constante `ORGANIZATION_INVITATION_TTL_DAYS` em `apps/api/(shared)/lib/organization-invitation.ts`, e a cópia do
+constante `INVITATION_TTL_DAYS` em `apps/api/(shared)/lib/invitation.ts`, e a cópia do
 e-mail diz "7 dias" nos três idiomas: mudar uma exige mudar a outra.
 
 **Desligar depois de ter membros não desfaz a equipe.** Os vínculos continuam, os membros seguem vendo os

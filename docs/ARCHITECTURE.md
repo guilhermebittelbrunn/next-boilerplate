@@ -86,6 +86,9 @@ nunca vê essa organização: ela tem um dono só, a própria pessoa, e nenhuma 
 - **Registros de antes das organizações.** O primeiro pedido de cada pessoa carimba com a organização de casa os
   `entity` dela que ainda não têm `organizationId`, sem mexer em `updatedAt`. A migração é idempotente e não precisa de
   script nem de janela de manutenção.
+- **Convite de usuário.** Com e-mail configurado, o admin não define senha: `POST /users/invitations` grava
+  `userInvitation` (um documento por endereço, só o hash do token, 7 dias, uso único) e a conta nasce quando a pessoa
+  aceita em `/invite/account`. Sem e-mail, vale o cadastro com senha.
 - **Membros e convites (B2B).** Com `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED="true"` na `api` e na `app`, o dono
   convida por e-mail (`organizationInvitation`, um documento por organização e endereço, só o hash do token,
   7 dias, uso único), o convidado aceita em `/invite` com uma conta do mesmo e-mail e passa a membro. O dono

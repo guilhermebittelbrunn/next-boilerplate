@@ -119,7 +119,7 @@ npx -y firebase-tools@latest deploy --only storage --project "$PROJECT"
 npx -y firebase-tools@latest deploy --only firestore:indexes --project "$PROJECT"
 ```
 
-Depois, confira as quatro políticas em `TTL(ACTIVE)` como na mesma §1.15. As rules do Firestore vão sozinhas porque, num
+Depois, confira as cinco políticas em `TTL(ACTIVE)` como na mesma §1.15. As rules do Firestore vão sozinhas porque, num
 projeto sem Storage criado, a CLI recusa o comando inteiro que inclui `storage`.
 
 A ordem e o rollback estão em [`docs/SECURITY.md`](../SECURITY.md), seção "Publicar rules e índices".
