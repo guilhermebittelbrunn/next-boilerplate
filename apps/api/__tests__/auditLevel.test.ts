@@ -17,8 +17,8 @@ const INFO_ACTIONS = [
     AuditAction.SUBSCRIPTION_END,
 ];
 
-/** The 18 actions recorded before levels existed, `user.create` and the four second factor actions. */
-const SENSITIVE_ACTION_COUNT = 23;
+/** The 18 actions recorded before levels existed, `user.create`, the four second factor actions and `job.retry`. */
+const SENSITIVE_ACTION_COUNT = 24;
 const DAYS_IN_A_NON_LEAP_YEAR = 365;
 
 const ALL_ACTIONS = Object.values(AuditAction);

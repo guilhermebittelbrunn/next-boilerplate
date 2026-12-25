@@ -699,7 +699,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `RESEND_TOKEN` · `RESEND_FROM` | api | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente; o formulário de contato entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
-| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement` | A rota responde `503 CRON_NOT_CONFIGURED` |
+| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement` e `GET /cron/jobs` | As duas rotas respondem `503 CRON_NOT_CONFIGURED`, e a tarefa em segundo plano que falha na primeira tentativa fica pendente, fora da tela do admin |
 | `REENGAGEMENT_EMAILS_ENABLED` | api | opcional | `"true"` liga o e-mail de retorno a inativos e mostra o switch na aba de preferências. Ver "Ligar o e-mail de retorno a inativos" | Job responde `503 REENGAGEMENT_UNAVAILABLE`; switch oculto |
 | `REENGAGEMENT_INACTIVE_DAYS` | api | opcional | Dias sem entrar até o lembrete (inteiro, 1 ou mais) | 30 dias |
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
@@ -821,6 +821,51 @@ Resend.
 O botão do e-mail leva à home do painel: `NEXT_PUBLIC_APP_URL/{locale}` no `split` e
 `NEXT_PUBLIC_APP_URL/{locale}/dashboard` no `single` (`apps/api/(shared)/lib/lifecycle-email-delivery.ts`).
 Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 23.
+
+### Tarefas em segundo plano
+
+A confirmação da lista de espera e o e-mail de boas-vindas viram um documento na coleção `job`. A primeira
+tentativa roda logo depois da resposta. Se falhar, `GET /cron/jobs` tenta de novo, com esperas de 5 minutos,
+30 minutos, 2 horas e 12 horas, até 5 tentativas. O que esgota aparece em `/admin/jobs` por 30 dias, com um botão
+para tentar de novo. Os concluídos são apagados depois de 7 dias pelo próprio cron, sem depender de TTL.
+
+Tudo isso depende de `CRON_SECRET`. Sem ele, a falha temporária do provedor deixa a tarefa pendente para sempre, e
+`/admin/jobs` não mostra os pendentes. O mesmo vale para a repetição pelo admin: se falhar de novo, a linha não
+volta para a tela.
+
+O `apps/api/vercel.json` agenda a rota uma vez por dia (13h UTC), o que o plano Hobby da Vercel aceita. Nessa
+agenda, cada nova tentativa espera a execução do dia seguinte, e uma falha persistente leva cerca de 4 dias para
+aparecer como falha. Para repetir de hora em hora no Hobby, existe o Vercel Schedules (beta, cota de 5.000
+execuções por período para o time inteiro):
+
+```json
+{
+  "schedules": {
+    "background-jobs": {
+      "schedule": "0 * * * *",
+      "path": "/cron/jobs",
+      "requestMethod": "GET"
+    }
+  }
+}
+```
+
+Quem adotar o trecho tira o item `/cron/jobs` de `crons` no mesmo deploy, senão a rota roda em dobro. A Resend
+guarda a chave de idempotência por 24 horas. A documentação dela não diz se um pedido que falhou é repetido com a
+mesma resposta dentro dessa janela; se for, as 5 tentativas de hora em hora podem falhar todas. Confira isso antes
+de encurtar a agenda.
+
+Um tipo de tarefa do produto entra em quatro passos:
+
+1. Acrescente o membro em `JobType` (`packages/sdk/src/types/job/job.ts`).
+2. Declare os dados em `JobPayloads` (`apps/api/(shared)/lib/jobs/types.ts`). Guarde só ids, nunca e-mail ou token.
+3. Escreva o handler e registre em `apps/api/(shared)/lib/jobs/handlers.ts`. Ele pode rodar mais de uma vez para
+   a mesma tarefa, então precisa conferir o estado antes de agir.
+4. Acrescente o nome em `typeLabels` (`translations/apps/app/pages/admin/backgroundJobs.ts`), nos três idiomas.
+
+A tarefa é criada com `jobQueue.enqueue` e executada com `after(() => jobQueue.run(id))`. Se ela trata de uma
+pessoa com conta, `subjectId` tem de ser o uid dela: é por ele que a exclusão de conta apaga as tarefas. Pendências de
+infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 27.
 
 ### Avisar o usuário: um tipo de notificação novo
 

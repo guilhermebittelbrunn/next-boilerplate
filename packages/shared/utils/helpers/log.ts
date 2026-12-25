@@ -9,6 +9,7 @@ export type LogScope =
     | "auth"
     | "auth-action-link"
     | "email"
+    | "jobs"
     | "notifications"
     | "organization"
     | "payments"

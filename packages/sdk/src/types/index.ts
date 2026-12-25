@@ -6,6 +6,7 @@ export * from "./audit";
 export * from "./contact";
 export * from "./entity";
 export * from "./file";
+export * from "./job";
 export * from "./notification";
 export * from "./organization";
 export * from "./pagination";

@@ -105,5 +105,9 @@ export const queryKeys = {
         all: ["waitlist"] as const,
         summary: () => [...queryKeys.waitlist.all, "summary"] as const,
     },
+    failedJobs: {
+        all: ["failedJobs"] as const,
+        list: () => [...queryKeys.failedJobs.all, "list"] as const,
+    },
     health: () => ["health"] as const,
 } as const;
