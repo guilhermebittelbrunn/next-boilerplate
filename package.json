@@ -26,6 +26,7 @@
     "e2e": "pnpm --filter e2e e2e",
     "lighthouse": "pnpm --filter e2e lighthouse",
     "env:doctor": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/env-doctor/cli.mjs",
+    "production:smoke": "node scripts/production-smoke/cli.mjs",
     "kickoff": "node scripts/kickoff/server.mjs",
     "kickoff:brand": "node scripts/kickoff/brand.mjs",
     "kickoff:render": "node scripts/kickoff/server.mjs --render",

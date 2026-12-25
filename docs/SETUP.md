@@ -300,11 +300,11 @@ gitleaks git --redact --no-banner --pre-commit --staged .            # o que est
 gitleaks git --redact --no-banner --pre-commit .                     # o que mudou fora do índice
 ```
 
-Não há allowlist (`.gitleaks.toml`). Um único fixture dispara com a configuração padrão, o token fictício de
-`packages/auth/__tests__/serverErrorLogging.test.ts`, e a linha dele leva o comentário `gitleaks:allow`.
-Se aparecer outro falso positivo, use o mesmo comentário na linha. Um `.gitleaksignore` não serve para o
-job: no modo `git` a impressão digital inclui o SHA do commit, que muda no rebase e no squash do merge, e
-o próximo commit que tocar a linha gera outra. Um segredo de verdade não se resolve assim: revogue a chave
+Para um falso positivo, use o comentário `gitleaks:allow` na linha, como o token fictício de
+`packages/auth/__tests__/serverErrorLogging.test.ts`. O comentário não alcança um commit que já subiu sem ele:
+nesse caso, libere o valor exato no `.gitleaks.toml`, que hoje tem só valores falsos de teste.
+Um `.gitleaksignore` não serve para o job: no modo `git` a impressão digital inclui o SHA do commit, que
+muda no rebase e no squash do merge, e o próximo commit que tocar a linha gera outra. Um segredo de verdade não se resolve assim: revogue a chave
 no provedor e reescreva a branch antes do merge.
 
 ### Auditoria de dependências

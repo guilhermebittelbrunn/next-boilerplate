@@ -109,7 +109,12 @@ curl -s -o /dev/null -w '%{http_code}\n' \
   "https://firestore.googleapis.com/v1/projects/<projectId>/databases/(default)/documents/entity?key=<NEXT_PUBLIC_FIREBASE_API_KEY>"
 ```
 
-Esperado **403** (`PERMISSION_DENIED`). Com rules permissivas o mesmo comando devolve **200 com os dados** — é a medida da vulnerabilidade. Não salve o corpo da resposta: ele contém dados reais.
+Esperado **403** (`PERMISSION_DENIED`). Com rules permissivas o mesmo comando devolve **200 com os dados**, e
+essa é a medida da vulnerabilidade. Não salve o corpo da resposta: ele contém dados reais.
+
+O status sozinho não basta: a restrição da chave também responde 403, com motivo `API_KEY_...`, e isso não
+prova nada sobre as rules. A recusa das rules traz a mensagem `Missing or insufficient permissions.`. A
+[conferência do produto no ar](delivery/README.md#conferência-do-produto-no-ar) separa os dois casos.
 
 ### Auditar as rules
 - **Firebase MCP** (já conectado): use a skill `firebase:firebase-security-rules-auditor` para avaliar a robustez das rules — especialmente útil **se** adotar o modelo alternativo (regras por dono) comentado em `firestore.rules`. Para `allow ... if false` o resultado é trivialmente "máximo de restrição".

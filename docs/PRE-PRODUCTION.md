@@ -1602,7 +1602,7 @@ eventos chegando, e Administrador → Eventos mostra a chave "evento principal" 
 
 ---
 
-### 26. Provar o `vercel:provision` numa conta real — só se o fork usa o comando
+### 28. Provar o `vercel:provision` numa conta real — só se o fork usa o comando
 
 O comando foi testado só com respostas simuladas da API. **Ele ainda não rodou contra uma conta real da
 Vercel**, e a documentação da API não responde tudo. Na primeira vez:
@@ -1617,6 +1617,16 @@ Vercel**, e a documentação da API não responde tudo. Na primeira vez:
 - [ ] No `single`, conferir que a URL mostrada por `--only=app` abre o painel.
 
 Passo a passo: [`FORKING.md`](FORKING.md#6-vercel).
+
+### 29. Conferir o produto publicado com o comando
+
+- [ ] `pnpm --silent run production:smoke` rodado contra os endereços publicados, com `--firebase-project` e
+      `--firebase-key`, depois do deploy
+
+O comando está em [`delivery/README.md`](delivery/README.md#conferência-do-produto-no-ar). Ele foi medido contra os três
+apps em `localhost`. Falta ver, num produto publicado, se a Arcjet deixa as requisições dele passarem, se o
+redirecionamento para HTTPS aparece como aprovado e se a recusa do Firestore de produção é reconhecida como vinda das
+regras. Item que sair como não verificado se confere pelo roteiro antes da entrega.
 
 ---
 

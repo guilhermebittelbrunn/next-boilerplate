@@ -1025,6 +1025,8 @@ Com os três apps no ar:
 
 - [ ] `pnpm run env:doctor --production --connection`, com um `.env.production-check` por app (seção 6),
       termina sem erro. Apague os três arquivos em seguida.
+- [ ] A [conferência do produto no ar](delivery/README.md#conferência-do-produto-no-ar) termina sem 🔴
+      reprovado e sem 🔒 no item 2.4.
 - [ ] Uma leitura direta do Firestore com a chave pública responde **403**
       ([`SECURITY.md`](SECURITY.md), seção "Verificar que o furo está fechado").
 - [ ] Cadastro, login com e-mail e login com Google funcionam no domínio de produção.

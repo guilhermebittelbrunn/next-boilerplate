@@ -212,6 +212,7 @@ packages/
 scripts/
 ├── env-doctor/            `pnpm run env:doctor`, o diagnóstico das variáveis de ambiente
 ├── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
+├── production-smoke/      conferência de fora do produto publicado
 └── vercel-provision/      `pnpm vercel:provision`: cria os projetos da Vercel e envia as variáveis
 specs/
 ├── BACKLOG.md             a fila do que falta no core, em uma página
@@ -380,6 +381,7 @@ pnpm test                   # Vitest em todos os workspaces + suíte contra emul
 pnpm turbo run lint typecheck test test:emulator
 pnpm e2e                    # Playwright + axe
 pnpm coverage               # cobertura em coverage/
+pnpm --silent run production:smoke --help   # confere o produto publicado
 ```
 
 </td></tr>

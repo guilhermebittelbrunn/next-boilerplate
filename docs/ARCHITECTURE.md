@@ -136,7 +136,7 @@ O admin liga e desliga um recurso em `/admin/feature-flags`, sem deploy, em trê
 ## Build, deploy e tooling
 
 - **Turborepo** orquestra `dev`/`build`/`test`/`analyze` (`turbo.json`); `build` depende de `test`.
-- **pnpm workspaces** (`apps/*`, `packages/*`, `scripts/env-doctor` e `scripts/vercel-provision`, para os testes deles entrarem no `turbo run test`); `public-hoist-pattern[]=*` no `.npmrc` para resolução estável de libs no IDE.
+- **pnpm workspaces** (`apps/*`, `packages/*`, `scripts/env-doctor`, `scripts/production-smoke` e `scripts/vercel-provision`, para os testes deles entrarem no `turbo run test`); `public-hoist-pattern[]=*` no `.npmrc` para resolução estável de libs no IDE.
 - **Biome/Ultracite** para lint/format (`pnpm check` / `pnpm fix`); **Vitest** para testes.
 - **Deploy**: cada app é independente e pensado para a **Vercel**; a API também roda lá (Next no servidor) — ver `vercel.json` de cada app.
 
