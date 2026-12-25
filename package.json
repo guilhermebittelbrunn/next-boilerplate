@@ -16,6 +16,7 @@
     "dev": "turbo dev",
     "emulators": "firebase emulators:start --only auth,firestore,storage --project demo-next-boilerplate",
     "seed": "pnpm --filter api seed",
+    "firestore:indexes:free-plan": "node scripts/firestore-free-plan.mjs && firebase deploy --config .firebase/free-plan/firebase.json --only firestore:indexes",
     "check": "biome check --no-errors-on-unmatched ./",
     "fix": "biome check --write --no-errors-on-unmatched ./",
     "lint": "pnpm run check",

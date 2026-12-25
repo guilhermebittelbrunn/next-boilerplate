@@ -35,13 +35,21 @@ de [`SECURITY.md`](SECURITY.md#verificar-que-o-furo-está-fechado) devolveu **40
 a base nasce aberta e o passo abaixo é obrigatório. O runbook continua aqui por isso: ele é o procedimento
 para **ambiente novo**, não dívida em aberto do projeto de referência.
 
+⛔ **O comando de índices também liga a retenção.** Em base que já tem dados, a primeira publicação apaga em massa, sem
+volta, o que já venceu. Vale para todo passo deste arquivo que publica índices: leia a §1.15 antes.
+
 A `apps/api` acessa o Firestore pelo Admin SDK e **ignora** as rules, então publicar não quebra a API:
 
 ```bash
 npx -y firebase-tools@latest login
 npx -y firebase-tools@latest deploy --only firestore:rules --dry-run   # valida a sintaxe
-npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:rules
+npx -y firebase-tools@latest deploy --only firestore:indexes           # projeto com faturamento; leia a §1.15 antes
 ```
+
+Publique as regras primeiro, sozinhas. No mesmo comando, um erro nos índices impede a ativação das regras novas. Em
+projeto **sem faturamento**, troque a última linha por `pnpm firestore:indexes:free-plan --project <project-id>`, aqui e
+em todo passo deste arquivo que publica índices.
 
 Conferir depois de publicar — uma leitura direta com a chave pública deve devolver **403
 `PERMISSION_DENIED`**; se devolver **200 com os dados**, as rules não pegaram. O roteiro está em
@@ -69,7 +77,7 @@ e os dois de §1.5 **antes** de subir a API que escopa `entity` por organizaçã
 [`firestore.indexes.json`](../firestore.indexes.json); publicar é o mesmo comando de sempre:
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **Enquanto não rodar, a listagem responde `503 PAGINATION_INDEX_MISSING`** e a tela mostra o estado de
@@ -116,28 +124,12 @@ existe, use a contagem de documentos de `auditEvent` no console do Firestore.
 **Eventos informativos têm prazo próprio.** Os eventos de nível `info` (cadastro, e-mail confirmado,
 onboarding concluído e os quatro de assinatura) nascem com `expiresAt` 365 dias depois de `createdAt`. O
 prazo está na constante `AUDIT_INFO_RETENTION_DAYS`, em `apps/api/(shared)/lib/audit-level.ts`, e o fork
-ajusta ali. Gravar o campo não apaga nada: quem apaga é a TTL policy, que não vem ligada.
+ajusta ali. A política que apaga os vencidos está declarada no repositório e sobe com os índices (§1.15).
 
-- [ ] TTL em `auditEvent.expiresAt` ligada (exige faturamento ativo, plano Blaze)
-
-```bash
-gcloud firestore fields ttls update expiresAt \
-  --collection-group=auditEvent --enable-ttl --project=<project-id>
-```
-
-Por que ligar: sem ela, o prazo de 12 meses declarado no [`ROPA.md`](ROPA.md) §7 não acontece, e os eventos
-informativos ficam até a exclusão da conta, como os sensíveis. Nada quebra e nenhuma tela muda; o que deixa
-de valer é a promessa de retenção. No plano Spark o comando é recusado, porque a remoção por TTL não tem uso
-gratuito, e o campo fica gravado sem efeito.
-
-A policy é por campo e ignora documento sem `expiresAt`. Com ela ligada, só os eventos informativos
+A política é por campo e ignora documento sem `expiresAt`. Com ela ativa, só os eventos informativos
 vencidos saem; os sensíveis continuam intocados. A remoção roda no servidor do Firestore, fora da API: a
 regra "nenhuma rota edita ou apaga evento" continua valendo, mas a trilha deixa de ser só crescente para
 os informativos.
-
-Para conferir: `gcloud firestore fields ttls list --project=<project-id>` mostra `expiresAt` ativo em
-`auditEvent`. Segundo a documentação do Firestore, a remoção costuma acontecer em até 24 horas depois do
-vencimento, então não dá para observá-la num teste curto.
 
 ⚠️ **Não existe prazo legal para trilha de auditoria de negócio no Brasil.** O Decreto 8.771/2016, art. 13
 §2º aponta no sentido oposto: reter a menor quantidade possível de dado pessoal e excluir assim que a
@@ -184,7 +176,7 @@ composto por isso — agregação não escapa da regra. São três entradas nova
 | `user` | `deletedAt` + `type` | cartão de administradores da home admin |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **Sem eles, `GET /entities/summary` e `GET /users/summary` respondem `503 SUMMARY_INDEX_MISSING`** e os
@@ -232,7 +224,7 @@ agregação que combina igualdade em `deletedAt` com um intervalo em `lastAccess
 | `user` | `deletedAt` + `lastAccessAt` | as quatro contagens por faixa de `GET /users/activity-summary` |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **Sem ele, `GET /users/activity-summary` responde `503 SUMMARY_INDEX_MISSING`.** O bloco de atividade
@@ -290,7 +282,6 @@ ordena por `FieldPath.documentId()` sobre um `array-contains`, e todo índice de
 
 - [ ] índices de `notification` publicados no projeto de referência
 - [ ] índices de `notification` publicados **no projeto do seu fork**
-- [ ] política de TTL em `notification.expiresAt` ligada (exige faturamento ativo)
 
 O sino do painel comum lê duas consultas que pedem índice composto. As duas estão declaradas em
 [`firestore.indexes.json`](../firestore.indexes.json) e cobertas por
@@ -302,7 +293,7 @@ O sino do painel comum lê duas consultas que pedem índice composto. As duas es
 | `notification` | `userId` + `readAt` | a contagem de `GET /notifications/unread-count` e o lote de `POST /notifications/read-all` |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **Sem os índices, nada responde 500.** A lista responde `503 PAGINATION_INDEX_MISSING`, e a contagem e o
@@ -314,23 +305,8 @@ contagem funciona antes do deploy, mas o índice continua declarado para manter 
 às não lidas do dono. Mesmo aviso das outras entradas: o emulador serve as duas consultas com ou sem
 índice.
 
-**Retenção.** Cada notificação nasce com `expiresAt` em 90 dias. Quem apaga o documento vencido é a
-política de TTL do Firestore, que não vem ligada:
-
-```bash
-gcloud firestore fields ttls update expiresAt \
-  --collection-group=notification --enable-ttl --project=<project-id>
-```
-
-A TTL exige faturamento ativo no projeto (a página de cotas do Firestore lista as remoções por TTL entre o
-que não tem uso gratuito). Sem ela, nada quebra: as notificações ficam até a exclusão da conta, que as
-apaga num passo próprio (`notifications` no log `erasure-step`). A lista é paginada e a contagem para em
-100, então o volume não pesa na tela. O que deixa de valer é o prazo de 90 dias declarado no
-[`ROPA.md`](ROPA.md). A política também não entra no backup agendado; ver [`BACKUP.md`](BACKUP.md).
-
-Para conferir depois de publicar: `npx -y firebase-tools@latest firestore:indexes` lista as duas entradas
-de `notification`, e `gcloud firestore fields ttls list --project=<project-id>` mostra `expiresAt` ativo em
-`notification`.
+**Retenção.** Cada notificação nasce com `expiresAt` em 90 dias, e a política da §1.15 apaga a vencida. Sem ela, a
+notificação fica até a exclusão da conta.
 
 #### 1.10 `entity` escopado por organização: índices antes do deploy
 
@@ -343,7 +319,7 @@ A listagem e os resumos de `entity` filtram por `organizationId` desde 2026-10-2
 `userId`.
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **A ordem importa num fork em produção.** Se a API nova subir antes de o índice ficar pronto, a lista responde
@@ -382,7 +358,7 @@ ordenando por `createdAt` decrescente. As duas combinações pedem índice compo
 | `auditEvent` | `involvedUserIds` (contains) + `level` + `createdAt` (desc) | filtro por usuário e nível juntos |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **Sem os índices, só o filtro por nível falha.** Escolher "Sensível" ou "Informativo" responde
@@ -456,6 +432,46 @@ sem índice.
 `npx -y firebase-tools@latest deploy --only firestore:indexes`. Sem ele, a lista "Todas" de `/admin/feedback`
 funciona e só os filtros "Abertas" e "Resolvidas" respondem `503 PAGINATION_INDEX_MISSING`. O emulador serve a
 consulta sem índice. Para conferir: `npx -y firebase-tools@latest firestore:indexes` lista a entrada de `feedback`.
+
+
+#### 1.15 Retenção: publicar e conferir as políticas de TTL
+
+- [ ] políticas de TTL publicadas e ativas no projeto de referência
+- [ ] políticas de TTL publicadas e ativas **no projeto do seu fork** (exige faturamento ativo)
+
+Quatro coleções gravam `expiresAt`, e o Firestore apaga o documento vencido: `auditEvent` (só eventos informativos, 365
+dias), `notification` (90), `organizationInvitation` (7) e `paymentEvent` (30). As políticas estão em
+[`firestore.indexes.json`](../firestore.indexes.json), em `fieldOverrides`, e sobem com os índices.
+
+⛔ **A primeira ativação apaga em massa tudo o que já venceu.** Não dá para desfazer, e cada remoção é cobrada como
+exclusão. Vale também para a base que já tem dados e vai publicar índices por outro motivo. Antes da primeira
+publicação, confira no console do Firestore quantos documentos de cada coleção têm `expiresAt` no passado, e faça um
+backup se algum deles ainda interessa ([`BACKUP.md`](BACKUP.md)). Depois de publicar, o console não filtra mais por esse
+campo, porque os índices simples dele são desligados.
+
+```bash
+npx -y firebase-tools@latest deploy --only firestore:indexes
+```
+
+**Confira o estado, não só o fim do comando.** A CLI não espera a ativação terminar:
+
+```bash
+npx -y firebase-tools@latest firestore:indexes --pretty
+```
+
+A saída precisa ter uma linha `[<coleção>.expiresAt] -- (no indexes) TTL(ACTIVE)` para cada uma das quatro. `CREATING`
+quer dizer que o Firestore ainda percorre os documentos existentes: espere e repita. Em `NEEDS_REPAIR`, publicar de novo
+não adianta, porque a CLI só confere se a política existe; trate pelo console do Firestore. A remoção costuma acontecer
+em até 24 horas depois do vencimento, então não dá para observá-la num teste curto.
+
+**Projeto sem faturamento.** A TTL exige faturamento ativo. Publique os índices com
+`pnpm firestore:indexes:free-plan --project <project-id>`, que usa o mesmo arquivo sem as políticas. Os vencidos ficam
+guardados, e o prazo da [`ROPA.md`](ROPA.md) não é cumprido até o projeto passar para o Blaze e rodar o comando normal. A
+exclusão da conta apaga as notificações e os convites; em `auditEvent` ela só tira os rótulos pessoais, e em
+`paymentEvent` não mexe. O `--dry-run` não acusa a falta de faturamento.
+
+**Quem já ligou a TTL à mão** não precisa desfazer nada. Política ou isenção de índice que exista no projeto e não esteja
+no arquivo é removida por `--force`: copie a entrada para `fieldOverrides` antes.
 
 ### 2. Service account do Firebase Admin
 
@@ -750,7 +766,7 @@ para quem vende assinatura; quem não vende pula inteiro.
       demonstração; o fork declara os tetos reais em `planLimits()`, em `apps/api/(shared)/lib/plan-limits.ts`
 - [ ] `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` na `apps/api` (Vercel)
 - [ ] `NEXT_PUBLIC_APP_URL` na `apps/api` e na `apps/web`; `NEXT_PUBLIC_PRODUCT_MODE` igual nos três apps
-- [ ] Opcional: TTL do Firestore em `paymentEvent.expiresAt`, e em nenhuma outra coleção de cobrança
+- [ ] Nenhuma TTL em outra coleção de cobrança além de `paymentEvent`
 - [ ] Antes do release, decidir se o checkout passa a consultar a Stripe contra assinatura duplicada (ver
       "Risco aceito" abaixo)
 - [ ] Opcional, Boleto/Pix: métodos ligados em Settings → Payment methods, elegibilidade do Pix conferida,
@@ -865,12 +881,7 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
    feature*, com o `lookup_key` exato que o código pede (até 80 caracteres). Depois, em cada produto que
    inclui o recurso, acrescente-o em *Features*. Quem já assina recebe o recurso só a partir do próximo
    ciclo, segundo a documentação de Entitlements da Stripe.
-6. **TTL (opcional).** A coleção `paymentEvent` guarda um documento por evento processado. Para ela não
-   crescer para sempre:
-   ```bash
-   gcloud firestore fields ttls update expiresAt \
-     --collection-group=paymentEvent --enable-ttl --project=<project-id>
-   ```
+6. **TTL.** `paymentEvent` é apagado pela política da §1.15.
 
    Não aplique TTL em `paidInvoice` nem em `subscriptionActivation`. São o livro de faturas pagas e a data
    da primeira cobrança de cada assinatura; a home do admin soma a receita a partir deles, e um documento
@@ -1019,17 +1030,11 @@ A organização implícita de cada conta existe nos dois casos (§1.10).
 - [ ] Item 8 (`ARCJET_KEY`). Sem ele, `/organization/invitations`, `/invitations/preview` e `/invitations/accept`
       ficam sem limite por IP. O teto de 20 convites pendentes por organização e o intervalo de 60 s entre reenvios
       para o mesmo endereço continuam valendo.
-- [ ] (opcional) Política de TTL em `organizationInvitation.expiresAt`, que exige faturamento ativo como a de
-      `notification` (§1.9):
 
-```bash
-gcloud firestore fields ttls update expiresAt \
-  --collection-group=organizationInvitation --enable-ttl --project=<project-id>
-```
-
-Sem a TTL nada quebra: o convite vencido continua inútil, porque a validade é conferida no código, e fica no
-banco até ser revogado, reenviado (o documento é reaproveitado) ou apagado na exclusão da conta do dono. Há no
-máximo um documento por organização e endereço.
+O convite vencido é apagado pela política da §1.15: ele sai da lista do dono, e o link passa a responder
+`ORGANIZATION_INVITATION_INVALID` no lugar de `ORGANIZATION_INVITATION_EXPIRED`. Sem ela nada quebra: o convite
+continua inútil, porque a validade é conferida no código, e fica no banco até ser revogado, reenviado (o documento é
+reaproveitado) ou apagado na exclusão da conta do dono. Há no máximo um documento por organização e endereço.
 
 **O que o convite guarda.** O endereço convidado, o e-mail de quem convidou e o hash `sha256` do token. O token
 só existe no link do e-mail; um vazamento do banco não entrega links que funcionam. A validade de 7 dias é a
@@ -1174,7 +1179,7 @@ não debita nada. Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Créditos por uso".
 - [ ] Produto com preço One-off e Metadata `credits` = inteiro de 1 a 1 000 000 no Dashboard. Valor que não é
       inteiro tira o produto do catálogo em vez de vendê-lo como compra comum.
 - [ ] Índice composto `creditEntry (userId ASC, createdAt DESC)` publicado
-      (`npx -y firebase-tools@latest deploy --only firestore:indexes`). Sem ele, o extrato responde
+      (`npx -y firebase-tools@latest deploy --only firestore:indexes`; leia a §1.15 antes). Sem ele, o extrato responde
       `503 PAGINATION_INDEX_MISSING` e a seção mostra o erro; o saldo continua aparecendo. O emulador não cobra o
       índice, então nenhum teste local pega a falta.
 - [ ] Termos de uso com a regra de reembolso e de validade dos créditos. O core não expira crédito, e o estorno
@@ -1266,7 +1271,8 @@ dia. Detalhes em [`FORKING.md`](FORKING.md), "Tarefas em segundo plano".
       `/admin/jobs` em produção. Sem ele só essa lista responde `503 PAGINATION_INDEX_MISSING`.
 - [ ] Opcional: trocar `crons` por `schedules` para repetir de hora em hora.
 - [ ] Opcional: TTL em `job.expiresAt` (exige Blaze). Só faz falta para quem não configura o cron, e apaga concluídos e
-      falhos; os pendentes não têm data de expiração.
+      falhos; os pendentes não têm data de expiração. Ligue pelo console, sem desligar os índices do campo, que o cron
+      usa. Uma política ligada à mão sai no próximo `--force` se não for copiada para `fieldOverrides` (§1.15).
 - [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com o segredo, `200` com
       `{ "data": { "due", "done", "retried", "failed", "skipped", "purged" } }`. Conferir também o cron no painel
       da Vercel.
