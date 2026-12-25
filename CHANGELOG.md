@@ -44,6 +44,7 @@ tag é sempre manual.
 - Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
 - Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
 - Anexos de documentos com envio direto ao bucket ([`document-attachments`](docs/features/document-attachments/spec.md))
+- Blog da landing em MDX, com SEO pronto ([`landing-blog-content`](docs/features/landing-blog-content/spec.md))
 
 ### Corrigido
 

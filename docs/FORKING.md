@@ -297,6 +297,45 @@ assim mantenha as chaves: a lista `locales` em `packages/internationalization/ut
 `NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br`, `en` ou `es`; padrão `pt-br`) decide o idioma quando a URL não traz
 prefixo. Defina o mesmo valor em `app` e `web`.
 
+### 3.5 Blog da landing
+
+Um artigo é o arquivo `apps/web/content/blog/<slug>/<idioma>.mdx`, com o idioma em `pt-br`, `en` ou `es`.
+Criar o arquivo publica a página em `/<idioma>/blog/<slug>`, a entrada na listagem, no sitemap e no RSS.
+O `slug` usa letras minúsculas, números e hífen. O arquivo começa com os metadados:
+
+```mdx
+export const metadata = {
+    title: "Título da página e da listagem",
+    description: "Resumo na listagem, nos buscadores e no RSS",
+    publishedAt: "2026-12-23", // AAAA-MM-DD
+    draft: false, // opcional; true deixa fora da produção
+};
+
+O texto começa aqui.
+```
+
+Campo faltando, data em outro formato ou chave desconhecida interrompem o build com o caminho do arquivo.
+
+- **Tradução:** outro arquivo de idioma na mesma pasta. Quem abre um artigo num idioma sem tradução vai para
+  a listagem daquele idioma, ou para a home quando ele não tem artigo nenhum.
+- **Rascunho:** `draft: true` aparece no `pnpm dev`, com um selo, e some do build de produção. O preview da
+  Vercel também é build de produção: para revisar lá, envie a PR já com `draft: false`.
+- **Data futura** publica na hora. Não há agendamento.
+- **Imagem:** guarde o arquivo na pasta do artigo, importe e use `<Image>`. A sintaxe `![]()` e arquivos em
+  `public/` não funcionam.
+
+```mdx
+import photo from "./photo.png";
+
+<Image alt="O que a imagem mostra" src={photo} />
+```
+
+- **Sem artigos** num idioma, a rota responde 404 e o link "Blog" não aparece.
+- **Exemplo:** apague `apps/web/content/blog/hello-world/` quando publicar o primeiro artigo.
+- **RSS:** `/<idioma>/blog/rss.xml`.
+- **MDX é código.** Ele roda no build e no servidor, então artigo passa por revisão de PR como qualquer outro
+  arquivo.
+
 ## 4. Projeto Firebase
 
 1. **Crie o projeto** no [Firebase Console](https://console.firebase.google.com). O plano gratuito
