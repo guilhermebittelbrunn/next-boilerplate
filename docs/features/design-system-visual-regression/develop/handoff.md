@@ -1,19 +1,23 @@
 # Handoff do develop: comparação de telas do design system
 
-**Estado: código pronto, imagens de referência não gravadas.** O download da imagem
-`mcr.microsoft.com/playwright:v1.63.0-noble` (956 MB comprimidos) começou às 21:12 UTC e não terminou até 21:35. Nada
-foi gravado no host, porque imagem feita no Mac não serve de referência.
+**Estado: o contêiner funciona, mas só 2 das 78 referências estão gravadas** (`light/ds-button` e `dark/ds-button`).
+A máquina estava com load average entre 26 e 32, e cada execução gasta perto de 5 min no `setup` antes da primeira
+captura. A gravação completa não coube no tempo da etapa.
 
 ## O que falta para fechar
 
-1. `open -a Docker`, `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` e
-   `docker pull --platform linux/amd64 mcr.microsoft.com/playwright:v1.63.0-noble`.
-2. Passo 0 do plano, ainda não provado: `pnpm --filter e2e visual --project=light -g ds-button`. Mostra se o Chromium
-   amd64 roda emulado e se o `exposeNetwork` alcança os servidores do host.
-3. `pnpm visual:update`, abrir as 78 imagens, rodar `pnpm visual` de novo e conferir que não há diferença.
-4. Medir o peso com `du -ch apps/e2e/visual/references/*/*.png`.
+1. Ligar o Docker e exportar `JAVA_HOME=$(/usr/libexec/java_home -v 21)`. A imagem já está local.
+2. `pnpm visual:update` numa máquina sem outra carga pesada, com 1 worker (o padrão). Não use `--workers=3`.
+3. Abrir as imagens, rodar `pnpm visual` duas vezes e conferir que não há diferença.
+4. Medir o peso e rodar o teste do token de raio dos botões.
 
-Reserve perto de 25 minutos além do download. No host, sem contêiner, uma passada das 78 levou 6,5 min.
+Não há estimativa confiável do tempo total: as capturas de `ds-button` levaram de 16 s a 1,4 min.
+
+## O que mudou nesta retomada
+
+`apps/e2e/visual/playwright.config.ts`: a asserção passou a ter 120 s e o teste 300 s. Com os 30 s herdados e
+`--workers=3`, as 6 capturas que terminaram falharam esperando as iniciais do perfil, e o log da API mostrava 4
+`GET /account` para 9 cargas do playground. Com 1 worker o limite de 30 s não chegou a ser testado nas demais seções.
 
 ## Blueprint e arquivos
 
@@ -25,7 +29,7 @@ Reserve perto de 25 minutos além do download. No host, sem contêiner, uma pass
 | Testes unitários | `apps/e2e/__tests__/{visualSections,visualSummary}.test.ts` |
 | 8, CI | `.github/workflows/ci.yml`: saída `visual` em `changes`, jobs `visual` e `visual-changed` |
 | 9, documentação | `docs/{SETUP,FORKING,DESIGN,review-checklist}.md`, `CLAUDE.md`, `README.md`, `packages/CLAUDE.md` |
-| Referências | **não gravadas** (`apps/e2e/visual/references/` não existe) |
+| Referências | 2 de 78: `apps/e2e/visual/references/{light,dark}/ds-button.png` |
 
 Contrato de API, SDK, i18n e `error.code`: nada mudou. Nenhuma dependência nova. Nenhuma tela nova, então `hallmark`,
 `sloplint` e as skills de design não se aplicam.
@@ -42,12 +46,11 @@ Contrato de API, SDK, i18n e `error.code`: nada mudou. Nenhuma dependência nova
 
 Nenhum.
 
-## Consequência de abrir a PR sem as referências
+## Consequência de abrir a PR com as referências incompletas
 
-O `ci.yml` mudou, então o job `visual` roda na própria PR. Sem referência, o esperado é as 26 seções saírem como
+O `ci.yml` mudou, então o job `visual` roda na própria PR. O esperado é as seções sem referência saírem como
 `changed`, o job ficar verde com o aviso e o artefato `visual-diff` trazer as capturas feitas no CI. Copiar cada
-`-actual.png` para `references/<variação>/<id>.png` é a saída descrita no plano para quando o Docker local não serve.
-A classificação foi medida no host; o comportamento no runner, não.
+`-actual.png` para `references/<variação>/<id>.png` é a saída descrita no plano. Isso não foi medido no runner.
 
 ## Validação e instrumento
 
@@ -64,16 +67,25 @@ A classificação foi medida no host; o comportamento no runner, não.
 | YAML do workflow | `actionlint`: os avisos vistos são o rótulo `ubuntu-26.04`, que ele não conhece |
 | Portas livres depois da execução | `lsof` em 3000, 3001, 3002, 3030, 8080 e 9099, vazio |
 
-Peso: as 78 capturas do host somaram 2,2 MB (`du -ch`). Serve de estimativa; o número das referências está por medir.
+### Com o contêiner
+
+| Afirmação | Instrumento e resultado |
+|-----------|-------------------------|
+| Chromium amd64 roda emulado no host aarch64 e alcança os servidores pelo `exposeNetwork` | `pnpm --filter e2e visual --project=light -g ds-button`: gravou a imagem (7 min 31 s no total, captura de 31,9 s) |
+| `light/ds-button` é estável entre execuções | 3 capturas em outra execução passaram e o arquivo manteve o horário da primeira gravação (`ls -l`), ou seja, `changed` não o regravou |
+| As duas imagens mostram a seção inteira, no tema certo | abertas com `Read` |
+| Fim normal e `SIGINT` derrubam o contêiner | `docker ps` sem a imagem do Playwright e portas livres |
+| `SIGTERM` externo no comando deixa o contêiner de pé | a execução foi morta por limite de tempo: `docker ps` mostrou o contêiner e a porta 3030 ocupada. Parado com `docker stop` |
+| Gates depois da mudança | `pnpm check` sem correções; `pnpm --filter e2e test`: 51/51; `pnpm --filter e2e typecheck` sem erro |
+
+Peso medido: 28 KB por imagem, 56 KB as duas (`du -ch`). As 78 capturas do host, numa medição anterior, somaram 2,2 MB.
 
 ## A verificar no `/test`
 
-Tudo depende das referências, menos o último item.
-
-- Critérios 1 a 6, 8 e 9 do plano, com o contêiner.
-- Ruído entre execuções: nunca houve duas comparações seguidas, nem no host. `threshold` 0,02 e `maxDiffPixels` 0 não
-  foram calibrados.
-- Se o `gracefulShutdown` derruba o contêiner (`docker ps` vazio no fim).
+- Critérios 1 a 6, 8 e 9 do plano, que dependem do conjunto completo.
+- Ruído entre execuções em `dark`, `mobile` e nas outras 25 seções. `threshold` 0,02 e `maxDiffPixels` 0 seguem sem
+  calibração.
+- Mudar o token de raio dos botões e ver o comando apontar as seções com botão. Não medido.
 - `pnpm visual` com o Docker parado falha com a mensagem do cliente `docker`.
 
 ## Lacunas de teste
@@ -83,6 +95,6 @@ O `report.mjs` (leitura do arquivo, outputs e código de saída) não tem teste 
 
 ## Decisões em aberto e pendências
 
-- Gravar as referências antes da PR ou tirá-las do artefato da primeira execução do CI.
-- Sobraram camadas parciais da imagem no Docker e o disco tinha 8 GB livres. O Docker Desktop foi ligado nesta etapa e
-  desligado no fim.
+- Gravar as 76 referências que faltam na máquina ou tirá-las do artefato da primeira execução do CI.
+- Há dois conjuntos de emuladores Firebase de outras sessões rodando na máquina, em portas aleatórias. Não foram
+  tocados.
