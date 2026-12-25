@@ -71,7 +71,11 @@ Rodaram `hallmark` e `ponytail`. Ficaram de fora, por causa do prazo desta execu
 | `pnpm --filter ./packages/internationalization test` | 84 testes (paridade) |
 | `pnpm turbo run test --continue` | demais pacotes verdes. `web`: 3 falhas em `headerSession.test.tsx` sob carga; o arquivo sozinho passa 11 de 11 |
 
-Não rodaram `test:emulator`, `build` e `e2e`. Nenhum app foi iniciado.
+Depois dos commits, o orquestrador rodou `pnpm --filter ./apps/api test:emulator` com o JDK 21 (28 arquivos, 549 testes,
+todos passando) e repetiu `pnpm turbo run typecheck lint` (17 de 17). Nessa passada, `web#test` falhou em 1 teste de
+`headerSession.test.tsx` na rodada completa e passou 11 de 11 sozinho; o diff não altera `apps/web`.
+
+Não rodaram `build` e `e2e`. Nenhum app foi iniciado.
 
 ## Pendências de infraestrutura
 
