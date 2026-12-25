@@ -58,6 +58,7 @@ tag é sempre manual.
 - Sugestão ou problema enviado de dentro do painel, com lista no admin ([`in-app-feedback`](docs/features/in-app-feedback/spec.md))
 - Prazos de retenção que valem de verdade ([`declared-data-retention`](docs/features/declared-data-retention/spec.md))
 - Aplicar a marca do kickoff no produto ([`brand-apply-command`](docs/features/brand-apply-command/spec.md))
+- Projetos e variáveis da Vercel por comando ([`vercel-fork-provisioning`](docs/features/vercel-fork-provisioning/spec.md))
 
 ### Corrigido
 
@@ -137,6 +138,8 @@ tag é sempre manual.
 ### Alterado
 
 - Enviar ao navegador só o idioma e o app em uso ([`client-dictionary-splitting`](docs/features/client-dictionary-splitting/spec.md))
+- `vercel-fork-provisioning`: nada é obrigatório. Quem for usar o `pnpm vercel:provision` segue o item 26 do
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) para prová-lo numa conta real.
 
 ## [1.0.0] - 2026-11-30
 

@@ -50,6 +50,7 @@ pnpm crud           # gera um CRUD da organização (SDK, API, painel, i18n, tes
 pnpm crud:check     # gera numa cópia descartável e roda lint, typecheck e test
 pnpm run env:doctor # confere as variáveis de ambiente dos três apps (--production, --connection)
 pnpm kickoff        # formulário visual do começo de um fork (http://localhost:3010) → docs/product/
+pnpm vercel:provision --name=<produto>   # simula os três projetos da Vercel a partir do .env.vercel; --apply envia (docs/FORKING.md §6)
 
 pnpm turbo run lint typecheck test test:emulator   # os gates do job verify do CI, na mesma linha
 ```

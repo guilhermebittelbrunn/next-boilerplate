@@ -238,6 +238,7 @@ voltam a esta página até você mexer.
 | `client-dictionary-splitting` | 2026-12-24 (aguardando merge) | [spec](../docs/features/client-dictionary-splitting/spec.md) |
 | `declared-data-retention` | 2026-12-24 (aguardando merge) | [spec](../docs/features/declared-data-retention/spec.md) |
 | `brand-apply-command` | 2026-12-24 (aguardando merge) | [spec](../docs/features/brand-apply-command/spec.md) |
+| `vercel-fork-provisioning` | 2026-12-24 (aguardando merge) | [spec](../docs/features/vercel-fork-provisioning/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
