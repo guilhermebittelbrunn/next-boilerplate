@@ -57,6 +57,7 @@ tag é sempre manual.
 - Busca que enxerga a listagem inteira ([`server-side-list-search`](docs/features/server-side-list-search/spec.md))
 - Sugestão ou problema enviado de dentro do painel, com lista no admin ([`in-app-feedback`](docs/features/in-app-feedback/spec.md))
 - Prazos de retenção que valem de verdade ([`declared-data-retention`](docs/features/declared-data-retention/spec.md))
+- Aplicar a marca do kickoff no produto ([`brand-apply-command`](docs/features/brand-apply-command/spec.md))
 
 ### Corrigido
 

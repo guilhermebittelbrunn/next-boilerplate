@@ -341,7 +341,8 @@ O caminho completo:
 4. Siga com `/analyze <spec>`, ou `/cycle` para rodar a fila.
 
 `pnpm kickoff:render` regenera os `.md` sem abrir o navegador. O formulário escuta só em `127.0.0.1` e não
-instala dependência. Detalhes em [`docs/FORKING.md`](docs/FORKING.md) §0 e no comando
+instala dependência. `pnpm kickoff:brand [--logo <arquivo>]` leva a cor principal, o raio e o logo para os
+temas, os e-mails e os ícones, depois de mostrar o que muda. Detalhes em [`docs/FORKING.md`](docs/FORKING.md) §0 e no comando
 [`/kickoff`](.claude/commands/kickoff.md).
 
 ---
@@ -361,6 +362,7 @@ pnpm emulators              # Auth + Firestore
 pnpm seed                   # apaga e repovoa o emulador
 pnpm --filter api create-dev-admin <email> <senha>
 pnpm kickoff                # formulário do começo de um fork (:3010)
+pnpm kickoff:brand          # aplica cor, raio e logo do kickoff
 ```
 
 </td><td valign="top">
