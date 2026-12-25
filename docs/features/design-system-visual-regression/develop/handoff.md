@@ -1,20 +1,34 @@
 # Handoff do develop: comparação de telas do design system
 
-**Estado: 60 das 78 referências gravadas.** Claro e escuro estão completos (26 cada). No celular há 8, faltam 18.
-A gravação parou no limite de 35 min do comando em segundo plano, com a máquina em load average entre 18 e 87.
+**Estado: 71 das 81 referências gravadas.** A base trouxe uma seção nova (`ai`), então o total passou de 78 para 81.
+Claro e escuro têm 26 cada e o celular tem 19.
 
 ## O que falta para fechar
 
+Faltam 10 capturas: `ds-fields`, `ds-table`, `ds-feedback`, `ds-overlays`, `ds-disclosure`, `ds-misc`, `ds-catalog` e
+`ai` no celular, mais `ai` no claro e no escuro.
+
 1. Ligar o Docker e exportar `JAVA_HOME=$(/usr/libexec/java_home -v 21)`.
-2. `pnpm --filter e2e visual:update --project=mobile`.
-3. Abrir as imagens, rodar `pnpm visual` duas vezes e conferir que não há diferença. Nenhuma comparação completa foi
-   feita até aqui.
+2. `pnpm visual:update`, com pelo menos 60 min de limite na máquina carregada. Ele também compara as 52 de claro e
+   escuro, que não rodaram depois do merge.
+3. Abrir as imagens, rodar `pnpm visual` duas vezes e conferir que não há diferença.
 4. Rodar o teste do token de raio dos botões.
 
-Com 2 workers, o `setup` levou cerca de 10 min sob carga e as capturas de 9 s a 1 min. A execução não teve captura
-reprovada.
+Nesta retomada a máquina estava com load entre 25 e 46. O `setup` levou de 6 a 10 min e cada captura de 32 s a 1,5 min.
+A primeira execução foi cortada no limite de 25 min do comando e a segunda parou antes de capturar, pelo prazo da etapa.
 
-## O que mudou nesta retomada
+## Retomada depois do merge de `main`
+
+- `origin/main` entrou sem conflito (`cca800aa`). Mudou o playground (seção `ai`, condicionada a um provedor de IA) e o
+  `progress.tsx`.
+- `apps/e2e/visual/playwright.config.ts` passa `AI_API_KEY` e `AI_MODEL` fictícios só para a API da suíte visual, senão a
+  seção não renderiza. A disponibilidade só lê os dois valores. Que a seção aparece na captura está por verificar.
+- As 8 referências de celular que já existiam foram comparadas contra o código novo e não mudaram (`git status` sem
+  arquivo modificado).
+- Depois do merge: `pnpm check` sem correções, `pnpm --filter e2e typecheck` sem erro e `pnpm --filter e2e test` 51/51.
+  O gate completo do turbo não rodou de novo.
+
+## Retomada anterior
 
 `apps/e2e/visual/playwright.config.ts`: a asserção passou a ter 120 s e o teste 300 s. Com os 30 s herdados e
 `--workers=3`, as 6 capturas que terminaram falharam esperando as iniciais do perfil, e o log da API mostrava 4
@@ -30,7 +44,7 @@ reprovada.
 | Testes unitários | `apps/e2e/__tests__/{visualSections,visualSummary}.test.ts` |
 | 8, CI | `.github/workflows/ci.yml`: saída `visual` em `changes`, jobs `visual` e `visual-changed` |
 | 9, documentação | `docs/{SETUP,FORKING,DESIGN,review-checklist}.md`, `CLAUDE.md`, `README.md`, `packages/CLAUDE.md` |
-| Referências | 60 de 78 em `apps/e2e/visual/references/`: `light` 26, `dark` 26, `mobile` 8 |
+| Referências | 71 de 81 em `apps/e2e/visual/references/`: `light` 26, `dark` 26, `mobile` 19 |
 
 Contrato de API, SDK, i18n e `error.code`: nada mudou. Nenhuma dependência nova. Nenhuma tela nova, então `hallmark`,
 `sloplint` e as skills de design não se aplicam.
@@ -100,6 +114,6 @@ O `report.mjs` (leitura do arquivo, outputs e código de saída) não tem teste 
 
 ## Decisões em aberto e pendências
 
-- Gravar as 18 referências de celular que faltam na máquina ou tirá-las do artefato da primeira execução do CI.
+- Gravar as 10 referências que faltam na máquina ou tirá-las do artefato da primeira execução do CI.
 - Há dois conjuntos de emuladores Firebase de outras sessões rodando na máquina, em portas aleatórias. Não foram
   tocados.
