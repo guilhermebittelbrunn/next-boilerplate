@@ -79,6 +79,7 @@ Code: ele pergunta o que ficou faltando e gera as specs do MVP em `specs/feature
 dependência. A partir daí o fluxo é o de sempre (`/analyze`, ou `/cycle`).
 
 `pnpm kickoff:render` regenera os `.md` sem abrir o navegador. O formulário escuta só em `127.0.0.1`.
+Com a marca preenchida, `pnpm kickoff:brand` leva cor, raio e logo para o produto ([§3.2](#32-ícones-imagens-e-cores)).
 
 **Modo de uso.** A etapa Recursos e regras pergunta como o produto roda: landing e painel separados (`split`) ou
 tudo num endereço só (`single`, ver [§5](#5-domínios-e-topologia), "Um domínio só"). O `/kickoff` recomenda um
@@ -267,13 +268,18 @@ Metadados de autoria, opcionais e declarados em `packages/next-config/keys.ts`: 
 
 ### 3.2 Ícones, imagens e cores
 
+`pnpm kickoff:brand [--logo <arquivo>]` aplica a cor principal e o raio do kickoff aos temas e aos e-mails
+e, com um logo quadrado local (PNG, JPEG ou WebP de 192 px ou mais, ou SVG), gera os ícones do painel e da
+landing. Ele mostra o que muda e só grava com confirmação (`--yes` dispensa a pergunta). Cor e raio iguais
+ao padrão do formulário são ignorados, a não ser com `--include-defaults`.
+
 | Arquivo | O que é |
 |---------|---------|
 | `apps/app/app/favicon.ico`, `icon.png` (32×32), `apple-icon.png` (192×192) | Ícones do painel. Se o `favicon.ico` levar um PNG embutido, ele tem de ser RGBA: o Next recusa outro formato ao compilar e toda rota do app responde 500. O teste `apps/app/__tests__/appIcons.test.ts` confere isso. |
-| `apps/web/app/[locale]/icon.png`, `apple-icon.png` | Ícones da landing. |
+| `apps/web/app/[locale]/icon.png`, `apple-icon.png` | Ícones da landing. O `kickoff:brand` gera estes e os do painel. |
 | `apps/web/app/[locale]/opengraph-image.tsx` | Imagem de compartilhamento da landing (1200 × 630, uma por idioma). É gerada no build a partir de `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_LOGO_URL` e da frase `apps.web.pages.home.meta.description` de cada idioma; sem logo, ou com o logo fora do ar, sai a inicial da marca num quadrado. O fork troca a marca e a frase, não a imagem. Depois de publicar com a marca nova, peça nova coleta nos validadores de Open Graph, porque a URL da imagem não muda. |
 | `packages/email/brand.ts` | Paleta dos e-mails, em hex literal, porque cliente de e-mail não entende `oklch()` nem `var()`. |
-| `packages/design-system/styles/globals.css` | Tokens do tema (light e dark). A cor principal é `--primary`; troque também `--ring`, `--sidebar-primary` e `--chart-1`, mantenha os neutros na matiz do primário e rode `pnpm --filter @repo/design-system test` (contraste). O passo a passo e o que não muda estão na seção 6 de [`DESIGN.md`](DESIGN.md#6-trocar-a-marca-num-fork). |
+| `packages/design-system/styles/globals.css` | Tokens do tema (light e dark). A cor principal é `--primary`, repetida em `--ring`, `--chart-1`, `--sidebar-primary` e `--sidebar-ring`; mantenha os neutros na matiz do primário e rode `pnpm --filter @repo/design-system test` (contraste). O passo a passo e o que não muda estão na seção 6 de [`DESIGN.md`](DESIGN.md#6-trocar-a-marca-num-fork). |
 
 ### 3.3 Textos
 
@@ -391,13 +397,19 @@ import photo from "./photo.png";
    e seria recusada por uma restrição de referenciador. Sem restrição, qualquer pessoa usa a chave pública
    contra qualquer API ligada no projeto. Como conferir: [etapa de entrega](delivery/02-infra-hardening.md),
    item 2.3, e [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 17.
-9. **Publique rules e índices** no projeto do fork, sem tocar no `.firebaserc` versionado:
+9. **Publique rules e índices** no projeto do fork, sem tocar no `.firebaserc` versionado. Os índices levam junto a
+   retenção: em base que já tem dados, a primeira publicação apaga o que já venceu, sem volta. Leia antes
+   [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15.
 
    ```bash
    npx -y firebase-tools@latest login
    npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules --dry-run
-   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules,firestore:indexes
+   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules
+   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:indexes   # com faturamento
+   pnpm firestore:indexes:free-plan --project <id-do-projeto>                              # sem faturamento
    ```
+
+   Rode a linha de índices que corresponde ao seu plano, sempre depois das rules.
 
    Faça isso **depois** que a API estiver no ar: as rules são `deny-all` e só a API (pelo Admin SDK) acessa
    a base. Sem publicar, qualquer pessoa com a chave pública lê e grava o Firestore direto. Como conferir e
@@ -779,6 +791,9 @@ admin".
   `deploy --only firestore:indexes`.
 - **Listagem com busca no servidor** declara os campos pesquisáveis em
   `apps/api/(shared)/lib/searchable-fields.mjs`.
+- **Coleção que vence** grava `expiresAt` no repositório e ganha entrada em `fieldOverrides`, no mesmo arquivo. O
+  teste `firestoreRetention.test.ts` cobra a política ou uma exceção justificada. O prazo entra na tabela "Prazos de
+  retenção declarados" da [`ROPA.md`](ROPA.md).
 - **Origem externa nova** (uma API de terceiro, um CDN de imagem) precisa entrar na CSP do proxy do app
   correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia.
 - **O `entity` de exemplo** pode ficar como referência ou ser removido. Se remover, apague as quatro camadas
@@ -1026,7 +1041,7 @@ relatório versionado. Sem ela o produto não é entregue.
 | `packages/internationalization/translations/packages/email/*` | Textos dos e-mails | [3.3](#33-textos) |
 | `packages/sdk/src/types/feature-flag/registry.ts`, `translations/apps/app/pages/admin/featureFlags.ts` | Chaves de recurso do produto | [10](#ligar-um-recurso-aos-poucos) |
 | `packages/shared/utils/helpers/feedback.ts` | Desligar o feedback do painel | [10](#desligar-o-feedback-do-painel) |
-| `firestore.indexes.json` | Índices das coleções novas do produto | [10](#10-onde-entra-o-código-do-produto) |
+| `firestore.indexes.json` | Índices e retenção das coleções novas do produto | [10](#10-onde-entra-o-código-do-produto) |
 | `apps/app/proxy.ts`, `apps/web/proxy.ts` | Origens externas novas na CSP | [10](#10-onde-entra-o-código-do-produto) |
 | `packages/sdk/src/types/notification/notification.ts`, `translations/apps/app/shared/notifications.ts`, `apps/app/shared/lib/notifications.ts` | Tipos de notificação do produto | [10](#avisar-o-usuário-um-tipo-de-notificação-novo) |
 | Painel da Vercel dos três projetos | Todas as variáveis de produção | [6](#6-vercel), [8](#8-referência-das-variáveis-de-ambiente) |

@@ -25,15 +25,15 @@ const STATUS = {
     serverError: 500,
 };
 
-const repoRoot = path.resolve(import.meta.dirname, "..", "..");
+export const repoRoot = path.resolve(import.meta.dirname, "..", "..");
 const publicDir = path.join(import.meta.dirname, "public");
 const productDir = process.env.KICKOFF_PRODUCT_DIR
     ? path.resolve(process.env.KICKOFF_PRODUCT_DIR)
     : path.join(repoRoot, PRODUCT_DIR);
 const screensDir = path.join(productDir, "screens");
-const kickoffFile = path.join(productDir, "kickoff.json");
+export const kickoffFile = path.join(productDir, "kickoff.json");
 const schemaFile = path.join(import.meta.dirname, "kickoff.schema.json");
-const schema = JSON.parse(await readFile(schemaFile, "utf8"));
+export const schema = JSON.parse(await readFile(schemaFile, "utf8"));
 
 class KickoffValidationError extends Error {
     constructor(issues) {

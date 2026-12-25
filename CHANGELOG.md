@@ -56,6 +56,8 @@ tag é sempre manual.
 - Avisos do admin para todos no painel ([`admin-announcements`](docs/features/admin-announcements/spec.md))
 - Busca que enxerga a listagem inteira ([`server-side-list-search`](docs/features/server-side-list-search/spec.md))
 - Sugestão ou problema enviado de dentro do painel, com lista no admin ([`in-app-feedback`](docs/features/in-app-feedback/spec.md))
+- Prazos de retenção que valem de verdade ([`declared-data-retention`](docs/features/declared-data-retention/spec.md))
+- Aplicar a marca do kickoff no produto ([`brand-apply-command`](docs/features/brand-apply-command/spec.md))
 
 ### Corrigido
 
@@ -72,6 +74,11 @@ tag é sempre manual.
   rode `pnpm --filter api backfill-search-terms`, nesta ordem
   ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13). A busca de `entity` passa a olhar só o nome,
   pelo começo de cada palavra: deixa de achar pela descrição e pelo meio da palavra.
+- `declared-data-retention`: ⚠️ a próxima publicação de índices, feita por qualquer motivo, liga a TTL e apaga em
+  massa o que já venceu, sem volta e com cobrança por exclusão. Vale para o passo do `usage-credits` abaixo. Antes,
+  leia [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13, conte os vencidos e faça backup do que interessa.
+  Publique as regras primeiro, num comando separado. Sem faturamento, use
+  `pnpm firestore:indexes:free-plan --project <project-id>`.
 - O `biome.jsonc` passou a proibir, em `apps/**`, o import pelos barrels
   `@repo/design-system/components/ui` e `@repo/design-system/components/form/hookform`: eles levavam
   bibliotecas pesadas para toda rota. Depois do merge, o `pnpm check` reprova cada import desses que o fork
@@ -126,6 +133,10 @@ tag é sempre manual.
 - `in-app-feedback`: índice composto novo `feedback (status ASC, createdAt DESC)` em `firestore.indexes.json`.
   Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
   `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
+
+### Alterado
+
+- Enviar ao navegador só o idioma e o app em uso ([`client-dictionary-splitting`](docs/features/client-dictionary-splitting/spec.md))
 
 ## [1.0.0] - 2026-11-30
 
