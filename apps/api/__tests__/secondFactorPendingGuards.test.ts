@@ -84,6 +84,10 @@ vi.mock("@/(shared)/lib/activity-recorder", () => ({
     recordUserActivity: vi.fn(),
 }));
 
+vi.mock("@/(shared)/lib/new-device-alert", () => ({
+    scheduleNewDeviceCheck: vi.fn(),
+}));
+
 const { requireCommonPanelApi, requireOwnAccountApi } = await import(
     "@/app/(guards)/common-panel"
 );
@@ -124,6 +128,8 @@ function pendingRecord() {
         secondFactorRequired: true,
         secondFactorVerifiedAt: null,
         secondFactorFailures: 0,
+        newDeviceCheckRequired: false,
+        newDeviceCheckedAt: null,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
         deletedAt: null,

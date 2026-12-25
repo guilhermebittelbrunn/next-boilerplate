@@ -1,8 +1,4 @@
 import { createHash, randomBytes } from "node:crypto";
-import { sendEmail } from "@repo/email";
-import { waitlistConfirmationEmail } from "@repo/email/templates/waitlist-confirmation";
-import type { Locale } from "@repo/internationalization/utils";
-import { logEvent } from "@repo/shared/utils/helpers/log";
 import { env } from "@/env";
 
 /**
@@ -33,40 +29,3 @@ export const generateWaitlistToken = (): string =>
 /** Only the hash is stored: a leaked database does not hand out working links. */
 export const hashWaitlistToken = (token: string): string =>
     createHash("sha256").update(token).digest("hex");
-
-function waitlistLeaveLink(token: string, locale: Locale): string | null {
-    const base = env.NEXT_PUBLIC_WEB_URL;
-    return base
-        ? `${base}/${locale}/waitlist/leave?token=${encodeURIComponent(token)}`
-        : null;
-}
-
-export type WaitlistConfirmationInput = {
-    to: string;
-    token: string;
-    locale: Locale;
-};
-
-/** Never throws: the entry is already stored, and a missed email must not undo it. */
-export async function deliverWaitlistConfirmation(
-    input: WaitlistConfirmationInput
-): Promise<void> {
-    const leaveUrl = waitlistLeaveLink(input.token, input.locale);
-    if (!leaveUrl) {
-        logEvent("email", "waitlist-confirmation-skipped", {
-            reason: "no-web-url",
-        });
-        return;
-    }
-
-    try {
-        await sendEmail({
-            template: waitlistConfirmationEmail,
-            to: input.to,
-            locale: input.locale,
-            data: { leaveUrl },
-        });
-    } catch {
-        logEvent("email", "waitlist-confirmation-failed");
-    }
-}
