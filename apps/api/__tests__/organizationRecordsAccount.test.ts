@@ -36,6 +36,9 @@ vi.mock("@/(shared)/repositories/organization.repository", () => ({
             Promise.resolve([{ id: "home" }, { id: "handed-over" }]),
     }),
 }));
+vi.mock("@/(shared)/repositories/ai-usage.repository", () => ({
+    aiUsageRepository: emptyRepository(),
+}));
 vi.mock("@/(shared)/repositories/audit-event.repository", () => ({
     auditEventRepository: emptyRepository(),
 }));
@@ -50,6 +53,9 @@ vi.mock("@/(shared)/repositories/email-verification-code.repository", () => ({
 }));
 vi.mock("@/(shared)/repositories/entity.repository", () => ({
     entityRepository: emptyRepository(),
+}));
+vi.mock("@/(shared)/repositories/job.repository", () => ({
+    jobRepository: emptyRepository(),
 }));
 vi.mock("@/(shared)/repositories/notification.repository", () => ({
     notificationRepository: emptyRepository(),
