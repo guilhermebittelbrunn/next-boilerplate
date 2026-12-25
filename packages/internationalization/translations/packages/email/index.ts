@@ -65,6 +65,74 @@ export const emailTranslations = {
             body: "Recebemos um pedido para trocar o e-mail da sua conta para {newEmail}. Nada muda até alguém abrir o link enviado a esse endereço.",
             advice: "Se não foi você, troque sua senha agora e fale com o suporte.",
         },
+        securityAlert: {
+            title: "Olá, {name}",
+            occurredAt: "Quando: {when} (UTC)",
+            advice: "Se foi você, não precisa fazer nada. Se não foi, revise os acessos da conta e troque sua senha agora.",
+            cta: "Revisar a segurança da conta",
+            lostAccess: "Não consegue entrar?",
+            resetPassword: "Redefina sua senha",
+            methods: {
+                password: "Senha",
+                google: "Google",
+                github: "GitHub",
+                microsoft: "Microsoft",
+            },
+            events: {
+                passwordChanged: {
+                    subject: "Sua senha em {brand} foi trocada",
+                    preview: "A senha da sua conta em {brand} foi trocada",
+                    body: "A senha da sua conta foi trocada.",
+                },
+                passwordSet: {
+                    subject: "Uma senha foi definida na sua conta em {brand}",
+                    preview:
+                        "Sua conta em {brand} agora aceita entrar com senha",
+                    body: "Uma senha foi definida na sua conta. A partir de agora ela também aceita entrar com e-mail e senha.",
+                },
+                passwordReset: {
+                    subject: "Sua senha em {brand} foi redefinida",
+                    preview: "A senha da sua conta em {brand} foi redefinida",
+                    body: "A senha da sua conta foi redefinida por um link enviado a este e-mail.",
+                },
+                signInMethodLinked: {
+                    subject: "Um método de login foi adicionado em {brand}",
+                    preview: "Sua conta em {brand} ganhou um método de login",
+                    body: "O método de login {method} foi adicionado à sua conta.",
+                },
+                signInMethodUnlinked: {
+                    subject: "Um método de login foi removido em {brand}",
+                    preview: "Sua conta em {brand} perdeu um método de login",
+                    body: "O método de login {method} foi removido da sua conta.",
+                },
+                secondFactorEnabled: {
+                    subject: "Verificação em duas etapas ativada em {brand}",
+                    preview:
+                        "A verificação em duas etapas da sua conta em {brand} foi ativada",
+                    body: "A verificação em duas etapas foi ativada. A partir de agora, entrar na conta também pede um código.",
+                },
+                secondFactorDisabled: {
+                    subject: "Verificação em duas etapas desativada em {brand}",
+                    preview:
+                        "A verificação em duas etapas da sua conta em {brand} foi desativada",
+                    body: "A verificação em duas etapas foi desativada. A conta volta a pedir só o primeiro passo do login.",
+                },
+                recoveryCodeUsed: {
+                    subject: "Um código de recuperação foi usado em {brand}",
+                    preview:
+                        "Alguém entrou na sua conta em {brand} com um código de recuperação",
+                    body: "Um código de recuperação foi usado para entrar na sua conta. Esse código não vale mais.",
+                },
+                newDevice: {
+                    subject: "Novo acesso à sua conta em {brand}",
+                    preview:
+                        "Sua conta em {brand} foi acessada de um navegador novo",
+                    body: "Sua conta foi acessada pelo {browser} no {os}, uma combinação que ainda não tinha aparecido nela.",
+                    bodyWithoutOs:
+                        "Sua conta foi acessada pelo {browser}, que ainda não tinha aparecido nela.",
+                },
+            },
+        },
         verificationCode: {
             subject: "Seu código de confirmação em {brand}",
             preview: "Use este código para confirmar seu e-mail em {brand}",
@@ -104,6 +172,19 @@ export const emailTranslations = {
             messageLabel: "Mensagem",
             footerNote:
                 "Você recebeu este e-mail porque este é o endereço de contato de {brand}.",
+            feedback: {
+                subject: "Novo feedback do painel",
+                intro: "{name} enviou um feedback de dentro do painel:",
+                typeLabel: "Tipo",
+                pageLabel: "Página",
+                types: {
+                    suggestion: "Sugestão",
+                    problem: "Problema",
+                    other: "Outro",
+                },
+                footerNote:
+                    "Você recebeu este e-mail porque este é o endereço de suporte de {brand}.",
+            },
         },
     },
     en: {
@@ -172,6 +253,73 @@ export const emailTranslations = {
             body: "We received a request to change the email of your account to {newEmail}. Nothing changes until someone opens the link sent to that address.",
             advice: "If this was not you, change your password now and contact support.",
         },
+        securityAlert: {
+            title: "Hi, {name}",
+            occurredAt: "When: {when} (UTC)",
+            advice: "If this was you, there is nothing to do. If it was not, review the access to your account and change your password now.",
+            cta: "Review account security",
+            lostAccess: "Can't sign in?",
+            resetPassword: "Reset your password",
+            methods: {
+                password: "Password",
+                google: "Google",
+                github: "GitHub",
+                microsoft: "Microsoft",
+            },
+            events: {
+                passwordChanged: {
+                    subject: "Your {brand} password was changed",
+                    preview: "The password of your {brand} account was changed",
+                    body: "The password of your account was changed.",
+                },
+                passwordSet: {
+                    subject: "A password was set on your {brand} account",
+                    preview: "Your {brand} account now accepts a password",
+                    body: "A password was set on your account. From now on you can also sign in with your email and password.",
+                },
+                passwordReset: {
+                    subject: "Your {brand} password was reset",
+                    preview: "The password of your {brand} account was reset",
+                    body: "The password of your account was reset through a link sent to this email address.",
+                },
+                signInMethodLinked: {
+                    subject: "A sign-in method was added at {brand}",
+                    preview: "Your {brand} account has a new sign-in method",
+                    body: "The {method} sign-in method was added to your account.",
+                },
+                signInMethodUnlinked: {
+                    subject: "A sign-in method was removed at {brand}",
+                    preview: "Your {brand} account lost a sign-in method",
+                    body: "The {method} sign-in method was removed from your account.",
+                },
+                secondFactorEnabled: {
+                    subject: "Two-step verification turned on at {brand}",
+                    preview:
+                        "Two-step verification was turned on for your {brand} account",
+                    body: "Two-step verification was turned on. From now on, signing in also asks for a code.",
+                },
+                secondFactorDisabled: {
+                    subject: "Two-step verification turned off at {brand}",
+                    preview:
+                        "Two-step verification was turned off for your {brand} account",
+                    body: "Two-step verification was turned off. Your account asks only for the first sign-in step again.",
+                },
+                recoveryCodeUsed: {
+                    subject: "A recovery code was used at {brand}",
+                    preview:
+                        "Someone signed in to your {brand} account with a recovery code",
+                    body: "A recovery code was used to sign in to your account. That code no longer works.",
+                },
+                newDevice: {
+                    subject: "New sign-in to your {brand} account",
+                    preview:
+                        "Your {brand} account was accessed from a new browser",
+                    body: "Your account was accessed with {browser} on {os}, a combination it had not seen before.",
+                    bodyWithoutOs:
+                        "Your account was accessed with {browser}, which it had not seen before.",
+                },
+            },
+        },
         verificationCode: {
             subject: "Your confirmation code for {brand}",
             preview: "Use this code to confirm your email at {brand}",
@@ -211,6 +359,19 @@ export const emailTranslations = {
             messageLabel: "Message",
             footerNote:
                 "You received this email because this is the contact address for {brand}.",
+            feedback: {
+                subject: "New feedback from the panel",
+                intro: "{name} sent feedback from inside the panel:",
+                typeLabel: "Type",
+                pageLabel: "Page",
+                types: {
+                    suggestion: "Suggestion",
+                    problem: "Problem",
+                    other: "Other",
+                },
+                footerNote:
+                    "You received this email because this is the support address for {brand}.",
+            },
         },
     },
     es: {
@@ -278,6 +439,78 @@ export const emailTranslations = {
             body: "Recibimos una solicitud para cambiar el correo de tu cuenta a {newEmail}. Nada cambia hasta que alguien abra el enlace enviado a esa dirección.",
             advice: "Si no fuiste tú, cambia tu contraseña ahora y contacta con soporte.",
         },
+        securityAlert: {
+            title: "Hola, {name}",
+            occurredAt: "Cuándo: {when} (UTC)",
+            advice: "Si fuiste tú, no tienes que hacer nada. Si no fuiste tú, revisa los accesos de la cuenta y cambia tu contraseña ahora.",
+            cta: "Revisar la seguridad de la cuenta",
+            lostAccess: "¿No puedes entrar?",
+            resetPassword: "Restablece tu contraseña",
+            methods: {
+                password: "Contraseña",
+                google: "Google",
+                github: "GitHub",
+                microsoft: "Microsoft",
+            },
+            events: {
+                passwordChanged: {
+                    subject: "Tu contraseña en {brand} fue cambiada",
+                    preview:
+                        "La contraseña de tu cuenta en {brand} fue cambiada",
+                    body: "La contraseña de tu cuenta fue cambiada.",
+                },
+                passwordSet: {
+                    subject:
+                        "Se definió una contraseña en tu cuenta de {brand}",
+                    preview:
+                        "Tu cuenta en {brand} ahora permite entrar con contraseña",
+                    body: "Se definió una contraseña en tu cuenta. A partir de ahora también puedes entrar con correo y contraseña.",
+                },
+                passwordReset: {
+                    subject: "Tu contraseña en {brand} fue restablecida",
+                    preview:
+                        "La contraseña de tu cuenta en {brand} fue restablecida",
+                    body: "La contraseña de tu cuenta fue restablecida con un enlace enviado a este correo.",
+                },
+                signInMethodLinked: {
+                    subject: "Se agregó un método de acceso en {brand}",
+                    preview:
+                        "Tu cuenta en {brand} tiene un nuevo método de acceso",
+                    body: "Se agregó el método de acceso {method} a tu cuenta.",
+                },
+                signInMethodUnlinked: {
+                    subject: "Se quitó un método de acceso en {brand}",
+                    preview: "Tu cuenta en {brand} perdió un método de acceso",
+                    body: "Se quitó el método de acceso {method} de tu cuenta.",
+                },
+                secondFactorEnabled: {
+                    subject: "Verificación en dos pasos activada en {brand}",
+                    preview:
+                        "Se activó la verificación en dos pasos de tu cuenta en {brand}",
+                    body: "Se activó la verificación en dos pasos. A partir de ahora, entrar en la cuenta también pide un código.",
+                },
+                secondFactorDisabled: {
+                    subject: "Verificación en dos pasos desactivada en {brand}",
+                    preview:
+                        "Se desactivó la verificación en dos pasos de tu cuenta en {brand}",
+                    body: "Se desactivó la verificación en dos pasos. La cuenta vuelve a pedir solo el primer paso del acceso.",
+                },
+                recoveryCodeUsed: {
+                    subject: "Se usó un código de recuperación en {brand}",
+                    preview:
+                        "Alguien entró en tu cuenta de {brand} con un código de recuperación",
+                    body: "Se usó un código de recuperación para entrar en tu cuenta. Ese código ya no sirve.",
+                },
+                newDevice: {
+                    subject: "Nuevo acceso a tu cuenta en {brand}",
+                    preview:
+                        "Se entró en tu cuenta de {brand} desde un navegador nuevo",
+                    body: "Se entró en tu cuenta con {browser} en {os}, una combinación que no había aparecido antes en ella.",
+                    bodyWithoutOs:
+                        "Se entró en tu cuenta con {browser}, que no había aparecido antes en ella.",
+                },
+            },
+        },
         verificationCode: {
             subject: "Tu código de confirmación en {brand}",
             preview: "Usa este código para confirmar tu correo en {brand}",
@@ -317,6 +550,19 @@ export const emailTranslations = {
             messageLabel: "Mensaje",
             footerNote:
                 "Recibiste este correo porque esta es la dirección de contacto de {brand}.",
+            feedback: {
+                subject: "Nuevo comentario desde el panel",
+                intro: "{name} envió un comentario desde el panel:",
+                typeLabel: "Tipo",
+                pageLabel: "Página",
+                types: {
+                    suggestion: "Sugerencia",
+                    problem: "Problema",
+                    other: "Otro",
+                },
+                footerNote:
+                    "Recibiste este correo porque esta es la dirección de soporte de {brand}.",
+            },
         },
     },
 };

@@ -46,7 +46,12 @@ pnpm bump-ui        # re-sincroniza componentes shadcn no design-system
 pnpm e2e            # suíte Playwright (apps/e2e): sobe emulador + api/app/web e roda os fluxos críticos
 pnpm coverage       # cobertura Vitest consolidada do repo em coverage/ (sem limiar)
 pnpm lighthouse     # Lighthouse mobile do build de produção da landing (medição, não gate)
+pnpm crud           # gera um CRUD da organização (SDK, API, painel, i18n, testes)
+pnpm crud:check     # gera numa cópia descartável e roda lint, typecheck e test
+pnpm run env:doctor # confere as variáveis de ambiente dos três apps (--production, --connection)
 pnpm kickoff        # formulário visual do começo de um fork (http://localhost:3010) → docs/product/
+pnpm vercel:provision --name=<produto>   # simula os três projetos da Vercel a partir do .env.vercel; --apply envia (docs/FORKING.md §6)
+pnpm --silent run production:smoke --help   # confere o produto publicado, de fora (docs/delivery/README.md)
 pnpm fork:setup     # no fork: aplica o kickoff.json (nome, .firebaserc, README, .env); recusa no core
 pnpm test:scripts   # testes de scripts/ (node --test)
 
@@ -164,7 +169,7 @@ os artefatos do fluxo no código) e
 
 - **`/market-research`** — pesquisa de mercado **com fontes** para decidir se uma feature merece entrar no core (prevalência entre starters, exigência de provedor/lei, custo herdado pelos forks); grava nota citável em `specs/reference/research/`.
 - **`/spec-audit`** — reconcilia o backlog `specs/` com a realidade do código (fecha o loop; é o motor do `/spec --close` e do `/spec --sync`).
-- **`/new-crud`** — scaffold de um CRUD vertical completo (SDK → API → app → i18n), seguindo o padrão `entity`.
+- **`/new-crud`** — scaffold de um CRUD vertical completo (SDK → API → app → i18n), seguindo o padrão `entity`; recurso da organização sai do `pnpm crud`.
 - **`/new-api-route`** — cria rota na `apps/api` (validação, guard, repo+mapper, `error.code`).
 - **`/i18n-sync`** — adiciona/valida chaves nos 3 idiomas + `apiErrors` (com teste de paridade determinístico).
 - **`/payments-flow`** — fluxo de assinatura Stripe (planos, checkout, portal, webhook). Ver [`docs/PAYMENTS.md`](docs/PAYMENTS.md).

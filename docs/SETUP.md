@@ -38,7 +38,7 @@ Usado pelos **três** apps: `apps/api` (guards verificam o ID token), e `apps/ap
 | `FIREBASE_ADMIN_CLIENT_EMAIL` | sim | idem (gerar chave privada de service account) |
 | `FIREBASE_ADMIN_PRIVATE_KEY` | sim | idem — manter `\n` escapados; o código faz `replace(/\\n/g, "\n")` |
 | `FIREBASE_WEB_API_KEY` | sim | Web API key (Identity Toolkit, usada no sign-in/sign-up REST). Faz fallback p/ `NEXT_PUBLIC_FIREBASE_API_KEY` |
-| `FIREBASE_STORAGE_BUCKET` | **não** | Bucket do Cloud Storage (ex.: `<project-id>.firebasestorage.app`). **Chave do upload de arquivo**: vazia, `POST /files` responde `STORAGE_NOT_CONFIGURED` (503) e o painel mantém o campo de URL. Faz fallback p/ `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`. ⚠️ Exige plano **Blaze** — ver [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6 |
+| `FIREBASE_STORAGE_BUCKET` | **não** | Bucket do Cloud Storage (ex.: `<project-id>.firebasestorage.app`). **Chave do upload de arquivo**: vazia, `POST /files` e `POST /attachments` respondem `STORAGE_NOT_CONFIGURED` (503), o painel mantém o campo de URL e esconde os anexos. Faz fallback p/ `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`. ⚠️ Exige plano **Blaze** — ver [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6 |
 
 \* `FIREBASE_ADMIN_PROJECT_ID` cai para `NEXT_PUBLIC_FIREBASE_PROJECT_ID` se omitido (mesmo projeto).
 
@@ -60,7 +60,8 @@ Usado por `apps/app` e `apps/web` (sign-in/sign-up no cliente, sessão).
 
 > 📦 **`NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` é também o interruptor do upload de arquivo** no `apps/app`:
 > preenchida, o formulário mostra o seletor de arquivo e o host do bucket entra na política de imagem;
-> vazia, ele mantém o campo de URL. Deve ter o **mesmo valor** de `FIREBASE_STORAGE_BUCKET` na `apps/api`.
+> vazia, ele mantém o campo de URL e esconde os anexos. Anexos também exigem CORS e lifecycle no bucket
+> ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6). Deve ter o **mesmo valor** de `FIREBASE_STORAGE_BUCKET` na `apps/api`.
 > Ativação, permissões da service account e custo: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6.
 
 ### URLs entre apps
@@ -153,6 +154,61 @@ a API avisa no boot. Passos de produção em [`docs/PRE-PRODUCTION.md`](PRE-PROD
 ### Analytics (opcional) · `@repo/analytics`
 `NEXT_PUBLIC_GA_MEASUREMENT_ID` (Google Analytics). Opcional; deixe vazio para desligar.
 
+### Geração com IA (opcional) · só na `apps/api`
+A IA liga com `AI_API_KEY` e `AI_MODEL` preenchidas. O nome do modelo vem da lista do provedor. Com uma das duas
+vazia, a API responde `503 AI_NOT_CONFIGURED`, o exemplo some do `playground` e o boot avisa qual falta.
+
+| Variável | Vazia significa |
+|---|---|
+| `AI_API_KEY` | IA desligada |
+| `AI_MODEL` | IA desligada |
+| `AI_BASE_URL` | AI Gateway da Vercel (`https://ai-gateway.vercel.sh/v1`) |
+| `AI_CREDIT_COST` | não debita créditos |
+| `AI_DAILY_LIMIT` | 50 gerações por pessoa por dia UTC |
+
+**Trocar de provedor.** A API chama `POST {AI_BASE_URL}/chat/completions`, no formato Chat Completions da OpenAI,
+com `max_completion_tokens` e `stream_options`. A chave vai para o host configurado: quem tem chave de outro
+provedor precisa preencher `AI_BASE_URL`, senão ela é enviada ao AI Gateway. Só `https` é aceito, e `http` apenas em
+`localhost`. A compatibilidade de cada provedor é com quem liga conferir; a da Anthropic, pela própria documentação,
+não é recomendada para produção.
+
+**Limites.** Cada pedido aceita 4.000 caracteres de entrada, 2.048 tokens de saída e 60 segundos. O teto diário é
+por conta e conta também a tentativa que teve o crédito devolvido. A recusa por falta de saldo não conta. O teto não
+impede cadastro em massa: o limite do projeto é o orçamento no painel do provedor.
+
+**Quem vê o exemplo.** O `playground` aparece para toda conta comum, em todo ambiente. Um fork que liga a IA e mantém
+a página deixa qualquer conta gerar, dentro do teto e dos créditos.
+
+O texto digitado sai para o provedor. Atualize [`SUBPROCESSORS.md`](SUBPROCESSORS.md), [`ROPA.md`](ROPA.md) e a
+política de privacidade. Para produção, [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 26.
+
+### Conferir o ambiente
+
+```bash
+pnpm run env:doctor                # o que o Next leria em desenvolvimento
+pnpm run env:doctor --production   # regras de produção
+```
+
+O comando lê os arquivos de ambiente dos três apps, lista cada problema com o app, a variável e a correção, e
+mostra cada recurso opcional como ligado, desligado ou incompleto. Ele não escreve em arquivo nenhum e não
+imprime valor de variável.
+
+| Opção | O que faz |
+|-------|-----------|
+| `--production` | Lê `.env.production.local`, `.env.local`, `.env.production` e `.env`, exige o que é obrigatório em produção e recusa endereço local, emulador ligado e projeto `demo-` |
+| `--api=`, `--app=`, `--web=` | Lê só o arquivo indicado para aquele app |
+| `--connection` | Testa Firebase, Stripe e Resend com as credenciais dos arquivos, em chamadas de leitura |
+
+O código de saída é 0 sem erro, 1 com erro (inclusive conexão recusada) e 2 para opção desconhecida ou arquivo
+que não existe. Aviso não muda o código.
+
+O diagnóstico lê só os arquivos. No Next, uma variável definida no terminal vence o arquivo; o comando avisa
+quais são, pelo nome.
+
+As regras de formato vêm dos `env.ts` e `keys.ts`. O que eles não dizem (obrigatória em produção, mesmo valor
+entre apps) está em `scripts/env-doctor/rules.mjs`: variável nova precisa de uma entrada lá, e o teste falha
+com o nome dela.
+
 ## Rodando
 
 O caminho local padrão são **três comandos**, em dois terminais — sem conta no Google e sem tocar em dado real:
@@ -185,7 +241,7 @@ configuráveis pelo `firebase.json` e entram na conta de "porta ocupada derruba 
 
 ## CI — GitHub Actions
 
-O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São seis jobs:
+O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São sete jobs:
 
 | Job | Quando roda | Executa | Teto |
 |-----|-------------|---------|------|
@@ -195,6 +251,7 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 | `changes` | toda PR e todo push em `main` | decide se o diff alcança o produto (ver abaixo) | 5 min |
 | `e2e` | quando `changes` diz que sim | `pnpm e2e` (ver [Testes E2E](#testes-e2e-playwright)) | 25 min |
 | `coverage` | quando `changes` diz que sim | `pnpm coverage` e o resumo por workspace no sumário do job | 15 min |
+| `generator` | quando `changes` diz que sim | `pnpm crud:check`: gera recursos numa cópia e roda lint, typecheck e test | 15 min |
 
 | Item | Valor |
 |------|-------|
@@ -205,8 +262,8 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 | Concorrência | execuções concorrentes na mesma ref são canceladas |
 | Actions | pinadas pelo SHA do commit, com a versão em comentário (`@<sha> # v7.0.1`). O Dependabot (`.github/dependabot.yml`) atualiza SHA e comentário juntos, uma vez por semana |
 
-O `changes` pula `e2e` e `coverage` numa PR que só mexe em `docs/`, `specs/`, `.claude/` ou arquivos `.md`.
-Qualquer outro arquivo liga os dois, inclusive `packages/auth`, o `pnpm-lock.yaml` ou o `firebase.json`, que
+O `changes` pula `e2e`, `coverage` e `generator` numa PR que só mexe em `docs/`, `specs/`, `.claude/` ou
+arquivos `.md`. Qualquer outro arquivo liga os três, inclusive `packages/auth`, o `pnpm-lock.yaml` ou o `firebase.json`, que
 quebram o login sem tocar `apps/`. Push em `main` roda sempre. Job pulado por `if` conta como sucesso para
 check obrigatório, então exigir `e2e` não trava PR de documentação.
 
@@ -247,11 +304,11 @@ gitleaks git --redact --no-banner --pre-commit --staged .            # o que est
 gitleaks git --redact --no-banner --pre-commit .                     # o que mudou fora do índice
 ```
 
-Não há allowlist (`.gitleaks.toml`). Um único fixture dispara com a configuração padrão, o token fictício de
-`packages/auth/__tests__/serverErrorLogging.test.ts`, e a linha dele leva o comentário `gitleaks:allow`.
-Se aparecer outro falso positivo, use o mesmo comentário na linha. Um `.gitleaksignore` não serve para o
-job: no modo `git` a impressão digital inclui o SHA do commit, que muda no rebase e no squash do merge, e
-o próximo commit que tocar a linha gera outra. Um segredo de verdade não se resolve assim: revogue a chave
+Para um falso positivo, use o comentário `gitleaks:allow` na linha, como o token fictício de
+`packages/auth/__tests__/serverErrorLogging.test.ts`. O comentário não alcança um commit que já subiu sem ele:
+nesse caso, libere o valor exato no `.gitleaks.toml`, que hoje tem só valores falsos de teste.
+Um `.gitleaksignore` não serve para o job: no modo `git` a impressão digital inclui o SHA do commit, que
+muda no rebase e no squash do merge, e o próximo commit que tocar a linha gera outra. Um segredo de verdade não se resolve assim: revogue a chave
 no provedor e reescreva a branch antes do merge.
 
 ### Auditoria de dependências
@@ -440,13 +497,17 @@ scripts `dev` **e** nas URLs cruzadas de cada `.env` — hoje não é suportado.
 
 - O modelo de dados (coleções `user`, `entity`, …) é acessado **só** pela API, que se autentica com a service account via Admin SDK e por isso **ignora** as security rules. O arquivo de rules ([`firestore.rules`](../firestore.rules)) está escrito em `deny-all`. Contexto em [`docs/SECURITY.md`](SECURITY.md).
 - ⛔ **Escrito no arquivo ≠ publicado.** Enquanto o `deploy` abaixo não rodar, qualquer pessoa com a chave pública do projeto lê e grava a base direto, ignorando os guards da API. Publicar é obrigatório em todo ambiente, inclusive dev.
-- Provisione o Firestore no Firebase Console (modo de produção) e publique rules **e** índices:
+- Provisione o Firestore no Firebase Console (modo de produção) e publique rules **e** índices. ⛔ Os índices levam junto a retenção: em base que já tem dados, a primeira publicação apaga o que já venceu, sem volta. Leia antes [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15:
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:rules
+npx -y firebase-tools@latest deploy --only firestore:indexes   # projeto com faturamento
 ```
 
-- Os índices compostos **declarados** para as consultas atuais estão em [`firestore.indexes.json`](../firestore.indexes.json). O Firestore serve as consultas de hoje sem eles (só igualdades, resolvidas pelos índices de campo único automáticos), então a declaração é preventiva — não espere um erro se remover. Se uma consulta nova responder `FAILED_PRECONDITION … requires an index`, a mensagem do Firestore nomeia o índice exato: acrescente a entrada ao arquivo e republique.
+As regras vão primeiro e sozinhas: no mesmo comando, um erro nos índices impede a ativação das regras novas. Sem
+faturamento, troque a segunda linha por `pnpm firestore:indexes:free-plan --project <id>`.
+
+- Os índices compostos das consultas atuais estão em [`firestore.indexes.json`](../firestore.indexes.json). Sem eles, as listagens paginadas respondem 503 `PAGINATION_INDEX_MISSING` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.1). O arquivo também declara a retenção, em `fieldOverrides`. Se uma consulta nova responder `FAILED_PRECONDITION … requires an index`, a mensagem do Firestore nomeia o índice exato: acrescente a entrada ao arquivo e republique.
 
 ### Projeto alvo — `.firebaserc` é versionado
 
@@ -454,7 +515,7 @@ O [`.firebaserc`](../.firebaserc) na raiz é **versionado** e seu `default` apon
 
 **Um fork não deve rodar `firebase use <id>`**: esse comando **reescreve um arquivo versionado**, deixando o `git status` sujo para sempre ou forçando um commit do id próprio por cima. Use uma das duas saídas:
 
-- `npx -y firebase-tools@latest deploy --project <id-do-fork> --only firestore:rules,firestore:indexes` — o flag **sobrepõe** o `default` sem tocar no arquivo. **Recomendado.**
+- `npx -y firebase-tools@latest deploy --project <id-do-fork> --only firestore:rules` e depois o mesmo com `--only firestore:indexes`. O flag **sobrepõe** o `default` sem tocar no arquivo. **Recomendado.**
 - `npx -y firebase-tools@latest use --add` — grava um **alias** nomeado ao lado do `default`, o que ao menos torna a mudança intencional e revisável no diff.
 
 ## Emulador do Firebase (caminho local padrão)

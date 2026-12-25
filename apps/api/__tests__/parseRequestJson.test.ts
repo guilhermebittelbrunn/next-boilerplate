@@ -7,6 +7,7 @@ import {
 
 const REQUEST_URL = "http://localhost:3002/contact";
 const CHUNK_BYTES = 50_000;
+const SMALL_CAP = 10;
 const CHUNKS_AVAILABLE = 10;
 const VALIDATION_FAILED = { error: { code: "VALIDATION_FAILED" } };
 
@@ -242,6 +243,28 @@ describe("parseRequestJson", () => {
 
         expect(await refusalOf(result)).toEqual(
             refusedWith(HTTP_STATUS.BAD_REQUEST)
+        );
+    });
+
+    it("takes a cap of its own for a route that needs a larger body", async () => {
+        const body = jsonStringOfBytes(REQUEST_JSON_MAX_BYTES + 1);
+
+        const result = await parseRequestJson(
+            jsonRequest(body),
+            REQUEST_JSON_MAX_BYTES * 2
+        );
+
+        expect(result).toEqual({ ok: true, value: JSON.parse(body) });
+    });
+
+    it("refuses a body over the cap of its own", async () => {
+        const result = await parseRequestJson(
+            jsonRequest(jsonStringOfBytes(SMALL_CAP + 1)),
+            SMALL_CAP
+        );
+
+        expect(await refusalOf(result)).toEqual(
+            refusedWith(HTTP_STATUS.PAYLOAD_TOO_LARGE)
         );
     });
 });

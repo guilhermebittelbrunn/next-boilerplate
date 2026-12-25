@@ -6,9 +6,11 @@ import { themeColor } from "@repo/design-system/lib/themeColor";
 import { cn } from "@repo/design-system/lib/utils";
 import { DesignSystemBaseProvider } from "@repo/design-system/providers/base";
 import { LocaleProvider } from "@repo/internationalization/client";
+import { getClientDictionary } from "@repo/internationalization/server";
 import { locales } from "@repo/internationalization/utils";
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
+import { listBlogLocales } from "@/shared/lib/blog/catalog";
 import { MAIN_CONTENT_ID } from "@/shared/lib/layout";
 import { ensureSupportedLocale } from "@/shared/lib/localeSegment";
 import { QueryProvider } from "../../../app/shared/providers/QueryProvider";
@@ -26,6 +28,7 @@ export const generateStaticParams = () => locales.map((locale) => ({ locale }));
 
 const RootLayout = async ({ children, params }: RootLayoutProperties) => {
     const locale = ensureSupportedLocale((await params).locale);
+    const blogLocales = listBlogLocales();
 
     return (
         <html
@@ -35,7 +38,10 @@ const RootLayout = async ({ children, params }: RootLayoutProperties) => {
             suppressHydrationWarning
         >
             <body>
-                <LocaleProvider>
+                <LocaleProvider
+                    app="web"
+                    clientDictionary={getClientDictionary("web", locale)}
+                >
                     <QueryProvider>
                         <DesignSystemBaseProvider>
                             <AnalyticsProvider
@@ -43,7 +49,7 @@ const RootLayout = async ({ children, params }: RootLayoutProperties) => {
                                 locale={locale}
                                 privacyPolicyHref={`/${locale}/legal/privacy`}
                             >
-                                <Header />
+                                <Header blogLocales={blogLocales} />
                                 <main
                                     className="outline-none"
                                     id={MAIN_CONTENT_ID}
@@ -51,7 +57,10 @@ const RootLayout = async ({ children, params }: RootLayoutProperties) => {
                                 >
                                     {children}
                                 </main>
-                                <Footer locale={locale} />
+                                <Footer
+                                    blogLocales={blogLocales}
+                                    locale={locale}
+                                />
                             </AnalyticsProvider>
                         </DesignSystemBaseProvider>
                     </QueryProvider>
