@@ -199,7 +199,7 @@ existe. Páginas criadas pelo fork entram na mesma conferência. O sitemap não 
 do build declararia todas as páginas alteradas a cada implantação.
 
 **Aprovado quando** toda URL usa o domínio de produção, responde 200 sem redirecionar, cada página pública
-aparece nos três idiomas com `hreflang`, nenhuma URL é do painel, de autenticação ou da API, e o sitemap foi
+aparece nos três idiomas com `hreflang` (artigo do blog só nos idiomas em que foi escrito), nenhuma URL é do painel, de autenticação ou da API, e o sitemap foi
 enviado no Google Search Console. Gravidade: 🔴 se aparecer `localhost` ou domínio de preview; 🟡 nos demais
 casos.
 

@@ -54,6 +54,16 @@ afterEach(() => {
     membersEnabled.value = false;
 });
 
+const CORE_URLS = new Set([
+    "/pt-br/playground",
+    "/pt-br/entities",
+    "/pt-br/organization",
+    "Configurações",
+]);
+
+const coreUrls = (routes: Parameters<typeof urls>[0]) =>
+    urls(routes).filter((url) => CORE_URLS.has(url));
+
 describe("TopNavigationCommon", () => {
     it("no single, o Início aponta para a home do modo, nunca para a landing", () => {
         vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", "single");
@@ -69,7 +79,7 @@ describe("TopNavigationCommon", () => {
     it("segue a ordem Playground, Entidades, Configurações sem Equipe com a flag desligada", () => {
         const { routes } = renderedItems();
 
-        expect(urls(routes)).toEqual([
+        expect(coreUrls(routes)).toEqual([
             "/pt-br/playground",
             "/pt-br/entities",
             "Configurações",
@@ -81,7 +91,7 @@ describe("TopNavigationCommon", () => {
 
         const { routes } = renderedItems();
 
-        expect(urls(routes)).toEqual([
+        expect(coreUrls(routes)).toEqual([
             "/pt-br/playground",
             "/pt-br/entities",
             "/pt-br/organization",

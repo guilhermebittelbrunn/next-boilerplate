@@ -177,3 +177,77 @@ describe("useListEntities", () => {
         expect(result.current.data).toEqual([]);
     });
 });
+
+describe("useListEntities with a search", () => {
+    const searching = () =>
+        renderHook(({ term }) => useListEntities(term), {
+            wrapper,
+            initialProps: { term: "" },
+        });
+
+    beforeEach(() => {
+        listMock.mockImplementation((query: { search?: string }) =>
+            Promise.resolve({
+                items: [entity(query.search ?? "all")],
+                nextCursor: null,
+            })
+        );
+    });
+
+    const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
+
+    it("sends the term and keeps the previous rows until it answers", async () => {
+        const { result, rerender } = searching();
+        await waitFor(() => expect(ids(result.current.data)).toEqual(["all"]));
+
+        rerender({ term: "ana" });
+
+        expect(result.current.isPlaceholderData).toBe(true);
+        expect(ids(result.current.data)).toEqual(["all"]);
+        await waitFor(() => expect(ids(result.current.data)).toEqual(["ana"]));
+        expect(listMock).toHaveBeenLastCalledWith({
+            limit: ENTITIES_PAGE_SIZE,
+            cursor: null,
+            search: "ana",
+        });
+    });
+
+    it("ignores the answer of an older term that arrives late", async () => {
+        let answerSlow: (value: unknown) => void = vi.fn();
+        listMock.mockImplementation((query: { search?: string }) =>
+            query.search === "jo"
+                ? new Promise((resolve) => {
+                      answerSlow = resolve;
+                  })
+                : Promise.resolve({
+                      items: [entity(query.search ?? "all")],
+                      nextCursor: null,
+                  })
+        );
+        const { result, rerender } = searching();
+
+        rerender({ term: "jo" });
+        rerender({ term: "joao" });
+        await waitFor(() => expect(ids(result.current.data)).toEqual(["joao"]));
+        await act(async () => {
+            answerSlow({ items: [entity("jo")], nextCursor: null });
+            await Promise.resolve();
+        });
+
+        expect(ids(result.current.data)).toEqual(["joao"]);
+    });
+
+    it("drops the previous scope's rows when the cache is reset", async () => {
+        const { result } = renderHook(() => useListEntities("ana"), {
+            wrapper,
+        });
+        await waitFor(() => expect(ids(result.current.data)).toEqual(["ana"]));
+        listMock.mockImplementation(() => new Promise(vi.fn()));
+
+        act(() => {
+            queryClient.resetQueries();
+        });
+
+        await waitFor(() => expect(result.current.data).toEqual([]));
+    });
+});
