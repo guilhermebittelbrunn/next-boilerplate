@@ -1,6 +1,10 @@
 "use client";
 
-import { getDictionary } from "@repo/internationalization/client";
+import {
+    getDictionary,
+    loadClientDictionary,
+} from "@repo/internationalization/client";
+import { locales } from "@repo/internationalization/utils";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Container } from "@/shared/components/ui/Container";
 import { FormSkeleton } from "@/shared/components/ui/FormSkeleton";
@@ -108,6 +112,10 @@ export default function ImportEntitiesPage() {
     const readFile = async (file: File) => {
         setFileError(null);
         setReading(true);
+        // Column names and values may come in any of the three languages.
+        await Promise.allSettled(
+            locales.map((each) => loadClientDictionary("app", each))
+        );
         const result = await readEntityImportFile(file, dictionary, locale);
         setReading(false);
         if (!result.ok) {

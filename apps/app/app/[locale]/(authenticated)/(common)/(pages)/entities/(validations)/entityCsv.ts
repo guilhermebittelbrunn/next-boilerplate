@@ -1,4 +1,11 @@
-import { globalTranslations } from "@repo/internationalization/translations/global";
+import {
+    hasDictionary,
+    readDictionary,
+} from "@repo/internationalization/registry";
+import {
+    type IGetDictionaryResponse,
+    locales,
+} from "@repo/internationalization/utils";
 import {
     type EntityDTO,
     type EntityImportRecord,
@@ -18,7 +25,7 @@ import {
     resolveEntityGenreFormValue,
 } from "./entityFormSchema";
 
-type Dictionary = (typeof globalTranslations)[keyof typeof globalTranslations];
+type Dictionary = IGetDictionaryResponse["dictionary"];
 
 /** Column order of the template and of the export. */
 export const entityCsvFields = [
@@ -49,7 +56,15 @@ export type EntityCsvRowResult =
     | { ok: true; record: EntityImportRecord }
     | { ok: false; problems: EntityCsvProblem[] };
 
-const dictionaries = Object.values(globalTranslations);
+/**
+ * The languages this browser already holds; the import page loads the three before it reads
+ * a file, so a file exported in another language still matches.
+ */
+const loadedDictionaries = (): Dictionary[] =>
+    locales.flatMap((locale) => {
+        const dictionary = hasDictionary(locale) && readDictionary(locale);
+        return dictionary ? [dictionary] : [];
+    });
 
 const entitiesCopy = (dictionary: Dictionary) =>
     dictionary.apps.app.pages.common.entities;
@@ -59,34 +74,37 @@ function lookupBy<Value>(
     entries: (dictionary: Dictionary) => [string, Value][]
 ): Map<string, Value> {
     return new Map(
-        dictionaries
+        loadedDictionaries()
             .flatMap(entries)
             .map(([label, value]) => [normalizeCsvLabel(label), value])
     );
 }
 
-const typeByLabel = lookupBy<EntityType>((dictionary) =>
-    Object.values(EntityType).flatMap((type): [string, EntityType][] => [
-        [type, type],
-        [entitiesCopy(dictionary).list.typeLabels[type], type],
-    ])
-);
+const typeByLabel = () =>
+    lookupBy<EntityType>((dictionary) =>
+        Object.values(EntityType).flatMap((type): [string, EntityType][] => [
+            [type, type],
+            [entitiesCopy(dictionary).list.typeLabels[type], type],
+        ])
+    );
 
-const genreByLabel = lookupBy((dictionary) =>
-    entityGenreValues.flatMap(
-        (genre): [string, (typeof entityGenreValues)[number]][] => [
-            [genre, genre],
-            [entitiesCopy(dictionary).form.genreOptions[genre], genre],
-        ]
-    )
-);
+const genreByLabel = () =>
+    lookupBy((dictionary) =>
+        entityGenreValues.flatMap(
+            (genre): [string, (typeof entityGenreValues)[number]][] => [
+                [genre, genre],
+                [entitiesCopy(dictionary).form.genreOptions[genre], genre],
+            ]
+        )
+    );
 
-const enabledByLabel = lookupBy<boolean>((dictionary) => [
-    ["true", true],
-    ["false", false],
-    [entitiesCopy(dictionary).list.enabledLabels.yes, true],
-    [entitiesCopy(dictionary).list.enabledLabels.no, false],
-]);
+const enabledByLabel = () =>
+    lookupBy<boolean>((dictionary) => [
+        ["true", true],
+        ["false", false],
+        [entitiesCopy(dictionary).list.enabledLabels.yes, true],
+        [entitiesCopy(dictionary).list.enabledLabels.no, false],
+    ]);
 
 export function entityCsvHeaders(dictionary: Dictionary): string[] {
     return entityCsvFields.map((field) => entitiesCopy(dictionary).form[field]);
@@ -97,7 +115,7 @@ export function matchEntityCsvColumns(header: string[]): EntityCsvMapping {
     for (const field of entityCsvFields) {
         aliases[field] = [
             field,
-            ...dictionaries.map(
+            ...loadedDictionaries().map(
                 (dictionary) => entitiesCopy(dictionary).form[field]
             ),
         ];
@@ -154,16 +172,16 @@ function convertCells(
     const messages = entitiesCopy(dictionary).import.rowErrors;
     const birthdateCell = cell("birthdate").trim();
     const converted = {
-        type: fromLabel<EntityType>(cell("type"), typeByLabel, undefined),
+        type: fromLabel<EntityType>(cell("type"), typeByLabel(), undefined),
         genre: fromLabel<EntityFormValues["genre"]>(
             cell("genre"),
-            genreByLabel,
+            genreByLabel(),
             entityGenreUnset
         ),
         birthdate: birthdateCell
             ? (parseCsvDate(birthdateCell, locale) ?? undefined)
             : "",
-        enabled: fromLabel(cell("enabled"), enabledByLabel, true),
+        enabled: fromLabel(cell("enabled"), enabledByLabel(), true),
     };
     const problems: EntityCsvProblem[] = (
         ["type", "genre", "birthdate", "enabled"] as const
@@ -301,7 +319,7 @@ export function buildEntityErrorsCsv({
 }): string {
     const { result } = entitiesCopy(dictionary).import;
     const errorLabels = new Set(
-        dictionaries.map((each) =>
+        loadedDictionaries().map((each) =>
             normalizeCsvLabel(entitiesCopy(each).import.result.errorColumn)
         )
     );
