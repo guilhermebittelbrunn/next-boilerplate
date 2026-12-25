@@ -1,6 +1,6 @@
 # Plano: motivos de cancelamento na home do admin (`cancellation-reasons-insight`)
 
-Spec de origem: [`specs/features/cancellation-reasons-insight.md`](../../../../specs/features/cancellation-reasons-insight.md),
+Spec de origem: [`spec.md`](../spec.md),
 aprovada no board em 2026-12-24. Problema, evidência e corte de MVP são da spec. Este plano trata do como. As decisões tomadas sem perguntar estão em "Perguntas em aberto", com a opção
 descartada e a regra usada.
 

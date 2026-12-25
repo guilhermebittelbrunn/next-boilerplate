@@ -50,6 +50,7 @@ tag é sempre manual.
 - Importar e exportar listagens em CSV ([`list-csv-import-export`](docs/features/list-csv-import-export/spec.md))
 - Chaves de recurso ligadas pelo admin, sem deploy ([`runtime-feature-flags`](docs/features/runtime-feature-flags/spec.md))
 - Avisos de segurança da conta por e-mail ([`security-alert-emails`](docs/features/security-alert-emails/spec.md))
+- Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 
 ### Corrigido
 
@@ -111,6 +112,9 @@ tag é sempre manual.
 - `background-job-queue`: defina `CRON_SECRET` na `apps/api`; sem ele o envio que falha não é repetido. Ver
 - `background-job-queue`: índice composto novo `job (status ASC, createdAt DESC)` em `firestore.indexes.json`;
   publique antes de abrir `/admin/jobs`. Mesmo item.
+- `cancellation-reasons-insight`: ligue a pergunta de motivo do cancelamento no Customer Portal da Stripe, em sandbox e
+  em live ([`PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12, passo 2). `BillingSummaryDataDTO` ganhou o campo
+  obrigatório `cancellations`: mock ou mapper que monta o objeto à mão reprova no `typecheck` até acrescentá-lo.
 
 ## [1.0.0] - 2026-11-30
 

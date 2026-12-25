@@ -1,7 +1,7 @@
 ---
 id: cancellation-reasons-insight
 title: Por que as pessoas cancelam, no painel do admin
-status: in-progress
+status: done
 value: médio
 effort: P
 audience: produto
@@ -18,8 +18,8 @@ updated: 2026-12-25
 > **Resumo**
 > - **O quê:** o motivo informado no cancelamento é guardado e aparece agrupado na home do admin.
 > - **Por quê:** a Stripe já pergunta e já manda a resposta; o produto a joga fora.
-> - **Status:** `in-progress` · valor médio · esforço P · produto
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço P · produto
+> - **Próximo passo:** nenhum; entregue
 
 ## Problema
 
@@ -50,7 +50,7 @@ novo. Num produto com vinte assinantes, três cancelamentos pelo mesmo motivo j�
 - A Stripe mostra o motivo na página de cada assinatura e no Sigma, e manda ouvir `customer.subscription.updated` para
   recebê-lo.
 - Prevalência entre starters: não medida. O valor vem de usar um dado que já chega, sem serviço novo.
-- Nota relacionada: [`portfolio-validation-and-monetization.md`](../reference/research/portfolio-validation-and-monetization.md),
+- Nota relacionada: [`portfolio-validation-and-monetization.md`](../../../specs/reference/research/portfolio-validation-and-monetization.md),
   sobre o que a Stripe já calcula de cancelamento e retenção.
 - Fontes, consultadas em 2026-12-23: <https://docs.stripe.com/customer-management/cancellation-page> ·
   <https://docs.stripe.com/customer-management/configure-portal> ·
@@ -108,3 +108,22 @@ novo. Num produto com vinte assinantes, três cancelamentos pelo mesmo motivo j�
 ## Perguntas em aberto
 
 Nenhuma. A janela fica em 90 dias, pela recomendação da proposta: um mês traz poucos casos num produto pequeno.
+
+## Conferência da entrega
+
+Feita em 2026-12-25, na branch `feat/cancellation-reasons-insight`. PR: pendente de merge.
+
+| item do corte | onde está |
+|---|---|
+| cada cancelamento registrado uma vez, com causa, motivo, plano e data | `apps/api/(shared)/repositories/subscription-cancellation.repository.ts:40`, `apps/api/(shared)/lib/billing-sync.ts:246` |
+| últimos 90 dias agrupados por motivo, com quantidade | `apps/api/(shared)/lib/billing-summary.ts:158`, `BillingCancellationsCard.tsx:107` |
+| falta de pagamento e disputa separadas de quem pediu para sair | `apps/api/(shared)/lib/subscription-cancellation.ts:168`, `BillingCancellationsCard.tsx:116` |
+| "Não informado" como grupo próprio | `apps/api/(shared)/lib/subscription-cancellation.ts:143` |
+| quem desiste do cancelamento sai da conta | `apps/api/(shared)/lib/subscription-cancellation.ts:104` |
+| estado vazio que explica a origem dos dados | `BillingCancellationsCard.tsx:100` |
+
+`/test`: 18 critérios passam e 1 não foi verificado, o comportamento do portal real da Stripe (não há conta de teste).
+
+Deriva em relação à spec: nenhuma no corte. A entrega também corrige a leitura de `cancel_at` em `billing-state.ts`,
+necessária para o portal no modo `flexible`. Pendências de infraestrutura: ligar a pergunta de motivo no Customer
+Portal, em sandbox e em live ([`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md), item 12, passo 2).
