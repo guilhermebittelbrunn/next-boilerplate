@@ -12,6 +12,7 @@ import {
     securityAlertPreviewData,
     verificationCodePreviewData,
     waitlistConfirmationPreviewData,
+    weeklyDigestPreviewData,
     welcomePreviewData,
 } from "../preview-data";
 import ActionLinkEmail from "../templates/action-link";
@@ -31,12 +32,15 @@ import VerificationCodeEmailEn from "../templates/previews/verification-code.en"
 import VerificationCodeEmailEs from "../templates/previews/verification-code.es";
 import WaitlistConfirmationEmailEn from "../templates/previews/waitlist-confirmation.en";
 import WaitlistConfirmationEmailEs from "../templates/previews/waitlist-confirmation.es";
+import WeeklyDigestEmailEn from "../templates/previews/weekly-digest.en";
+import WeeklyDigestEmailEs from "../templates/previews/weekly-digest.es";
 import WelcomeEmailEn from "../templates/previews/welcome.en";
 import WelcomeEmailEs from "../templates/previews/welcome.es";
 import ReengagementEmail from "../templates/reengagement";
 import SecurityAlertEmail from "../templates/security-alert";
 import VerificationCodeEmail from "../templates/verification-code";
 import WaitlistConfirmationEmail from "../templates/waitlist-confirmation";
+import WeeklyDigestEmail from "../templates/weekly-digest";
 import WelcomeEmail from "../templates/welcome";
 
 const distinctiveCopy = {
@@ -58,6 +62,7 @@ const distinctiveCopy = {
         emailCopy(locale).reengagement.unsubscribeNote,
     "security-alert": (locale: Locale) =>
         emailCopy(locale).securityAlert.advice,
+    "weekly-digest": (locale: Locale) => emailCopy(locale).weeklyDigest.utcNote,
 };
 
 type PreviewEntry = {
@@ -222,6 +227,27 @@ const previews: PreviewEntry[] = [
         locale: "es",
         html: () => render(<VerificationCodeEmailEs />),
     },
+    {
+        template: "weekly-digest",
+        locale: "pt-br",
+        html: () =>
+            render(
+                <WeeklyDigestEmail
+                    data={weeklyDigestPreviewData}
+                    locale="pt-br"
+                />
+            ),
+    },
+    {
+        template: "weekly-digest",
+        locale: "en",
+        html: () => render(<WeeklyDigestEmailEn />),
+    },
+    {
+        template: "weekly-digest",
+        locale: "es",
+        html: () => render(<WeeklyDigestEmailEs />),
+    },
 ];
 
 const allLocales: Locale[] = ["pt-br", "en", "es"];
@@ -230,7 +256,7 @@ const otherLocales = (locale: Locale): Locale[] =>
     allLocales.filter((item) => item !== locale);
 
 const UNRESOLVED_PLACEHOLDER =
-    /\{(brand|name|email|url|newEmail|minutes|when|method|browser|os)\}/;
+    /\{(brand|name|email|url|newEmail|minutes|when|method|browser|os|period)\}/;
 
 describe("the preview entries the port 3003 lists", () => {
     it("offers every template in every language", () => {

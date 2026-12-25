@@ -12,6 +12,7 @@ import {
     securityAlertPreviewData,
     verificationCodePreviewData,
     waitlistConfirmationPreviewData,
+    weeklyDigestPreviewData,
     welcomePreviewData,
 } from "../preview-data";
 import { actionLinkEmail } from "../templates/action-link";
@@ -24,6 +25,7 @@ import {
 } from "../templates/security-alert";
 import { verificationCodeEmail } from "../templates/verification-code";
 import { waitlistConfirmationEmail } from "../templates/waitlist-confirmation";
+import { weeklyDigestEmail } from "../templates/weekly-digest";
 import { welcomeEmail } from "../templates/welcome";
 
 const UNFILLED_VALUE = /\{\w+\}|undefined|null/;
@@ -40,6 +42,7 @@ const templates = [
     },
     { template: reengagementEmail, data: reengagementPreviewData },
     { template: securityAlertEmail, data: securityAlertPreviewData },
+    { template: weeklyDigestEmail, data: weeklyDigestPreviewData },
 ] as const;
 
 const renderFor = (
