@@ -27,10 +27,12 @@
     "lighthouse": "pnpm --filter e2e lighthouse",
     "env:doctor": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/env-doctor/cli.mjs",
     "production:smoke": "node scripts/production-smoke/cli.mjs",
+    "fork:setup": "node scripts/fork-setup/cli.mjs",
     "kickoff": "node scripts/kickoff/server.mjs",
     "kickoff:brand": "node scripts/kickoff/brand.mjs",
     "kickoff:render": "node scripts/kickoff/server.mjs --render",
     "kickoff:test": "node --test scripts/kickoff/__tests__/*.test.mjs",
+    "test:scripts": "node --test scripts/kickoff/__tests__/*.test.mjs scripts/fork-setup/__tests__/*.test.mjs",
     "analyze": "turbo analyze",
     "crud": "gen run crud",
     "crud:check": "node scripts/crud-check.mjs",
@@ -54,7 +56,7 @@
     "vitest": "^4.0.3"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12.0"
   },
   "packageManager": "pnpm@10.19.0",
   "dependencies": {

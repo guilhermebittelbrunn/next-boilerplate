@@ -30,7 +30,7 @@ e-mails de verdade são renderizados e enviados pela `api`, inclusive o do formu
 
 0. [Definir o produto](#0-kickoff-da-ideia-ao-backlog) com o `pnpm kickoff` e o `/kickoff`: da ideia ao
    modo de uso, às telas e às specs do MVP.
-1. [Criar o repositório](#1-criar-o-repositório-do-produto) e limpar os resíduos do projeto de origem.
+1. [Criar o repositório](#1-criar-o-repositório-do-produto) e [prepará-lo](#preparar-o-fork) com `pnpm fork:setup`.
 2. [Rodar localmente](#2-rodar-localmente) com os emuladores.
 3. [Definir a identidade](#3-identidade-do-produto): marca, ícones, cores, textos e idioma padrão.
 4. [Criar o projeto Firebase](#4-projeto-firebase) e publicar rules e índices.
@@ -85,7 +85,8 @@ Com a marca preenchida, `pnpm kickoff:brand` leva cor, raio e logo para o produt
 tudo num endereço só (`single`, ver [§5](#5-domínios-e-topologia), "Um domínio só"). O `/kickoff` recomenda um
 modo com o motivo (até três módulos na área do usuário e sem organizações, `single`; acima disso, `split`), pede a
 sua validação e só depois gera as specs. A validação fica no `kickoff.json` e não é perguntada de novo; trocar o
-modo no formulário a desfaz. Com specs já escritas, trocar o modo não as reescreve: revise à mão a área de cada
+modo no formulário a desfaz. Com o modo validado, rode [`pnpm fork:setup`](#preparar-o-fork), que grava a escolha
+nos `.env`. Com specs já escritas, trocar o modo não as reescreve: revise à mão a área de cada
 tela nas specs, os segmentos de rota e a lista de variáveis do Passo 3 do `/kickoff`.
 
 ### Duas entradas: do zero ou com dossiê
@@ -126,6 +127,32 @@ git remote rename origin upstream
 git remote add origin <url-do-repositorio-do-produto>
 git push -u origin main
 ```
+
+### Preparar o fork
+
+Depois do `pnpm kickoff` (e, de preferência, do `/kickoff`), um comando leva as respostas para o repositório:
+
+```bash
+pnpm fork:setup                                  # mostra a lista de mudanças e pergunta
+pnpm fork:setup --firebase-project <id>          # também troca o projeto padrão do .firebaserc
+pnpm fork:setup --clear-core-specs               # também remove as specs herdadas do core
+pnpm fork:setup --yes                            # grava sem perguntar (obrigatório sem terminal interativo)
+```
+
+Ele usa só módulos do Node, então roda antes do `pnpm install`, e lê `docs/product/kickoff.json`. O que muda:
+
+- o `name` do `package.json` da raiz, se ainda for `next-forge`;
+- o projeto padrão do `.firebaserc`, quando você passa `--firebase-project` (o kickoff não pergunta o id);
+- o `README.md`, se ainda for o do boilerplate e não tiver mudança sem commit;
+- `apps/api/.env`, `apps/app/.env` e `apps/web/.env`, criados a partir dos exemplos e apontados para os
+  emuladores. Um app que já tem `.env`, `.env.local`, `.env.development` ou `.env.development.local` é pulado.
+
+No fim ele lista o que ainda depende de você: marcadores do README, recursos que pedem credencial ou passo em
+console e, se faltar, o remoto do core. Ele nunca pede nem grava segredo.
+
+No repositório do core o comando recusa rodar. O sinal é o `origin`: num clone que ainda aponta para o
+boilerplate, ajuste os remotos (acima) antes. Rodar de novo aplica só o que falta, e serve também para outra
+pessoa que clonou o fork e precisa dos `.env`.
 
 ### Atualizar a partir do core
 
@@ -177,10 +204,9 @@ deles afeta build ou teste, mas todos confundem quem abre o fork:
 
 | Arquivo | O que tem hoje | O que fazer |
 |---------|----------------|-------------|
-| `package.json` (raiz) | `"name": "next-forge"`, `engines.node` em `>=18` enquanto o `.nvmrc` fixa `22.12.0`, e as dependências `@clack/prompts` e `commander`, que nenhum arquivo importa | Trocar o `name` pelo do produto, alinhar `engines.node` com o `.nvmrc` e remover as duas dependências (depois, `pnpm install`). Não mude o `version`: é a versão do core (veja [Atualizar a partir do core](#atualizar-a-partir-do-core)) |
-| `tsup.config.ts` | Build do CLI a partir de `scripts/index.ts`, que não existe | Apagar |
+| `package.json` (raiz) | `"name": "next-forge"` | O `pnpm fork:setup` troca pelo nome do produto. Não mude o `version`: é a versão do core (veja [Atualizar a partir do core](#atualizar-a-partir-do-core)) |
 | `license.md` | MIT com o copyright original | A MIT exige manter o aviso original nas cópias; acrescente a sua linha de copyright ou troque a licença do seu código, se for o caso |
-| `.firebaserc` | `default` apontando para o projeto Firebase do boilerplate | Ver [seção 4](#4-projeto-firebase) |
+| `.firebaserc` | `default` apontando para o projeto Firebase do boilerplate | `pnpm fork:setup --firebase-project <id>`, ou veja a [seção 4](#4-projeto-firebase) |
 
 O `CHANGELOG.md` da raiz não é resíduo: é o changelog do core. Mantenha sem editar, porque é nele que o
 fork lê o que chegou em cada versão. O histórico do starter de origem está em
@@ -189,7 +215,8 @@ fork lê o que chegou em cada versão. O histórico do starter de origem está e
 ### README do produto
 
 O `README.md` do boilerplate descreve o boilerplate. No fork, ele é substituído pelo
-[modelo da casa](templates/README.template.md), copiado para a raiz e preenchido:
+[modelo da casa](templates/README.template.md). O `pnpm fork:setup` faz a troca, preenche nome, frase e modo de
+uso e lista os marcadores que sobraram. Sem o `kickoff.json`, copie à mão:
 
 ```bash
 cp docs/templates/README.template.md README.md
@@ -206,7 +233,10 @@ na mesma parte 4.
 
 `specs/` é o backlog de funcionalidades do boilerplate e `docs/features/` é o histórico de como cada uma foi
 construída. O fork pode manter as duas pastas como referência ou esvaziar `specs/` para começar o próprio
-backlog com `/spec`. O ciclo de IA (`/spec → /analyze → /develop → /review → /test`) funciona igual no fork,
+backlog com `/spec`. O `pnpm fork:setup --clear-core-specs` remove de `specs/features/` as specs idênticas a
+alguma versão do histórico do core. Para isso o remoto do core precisa existir e ter sido buscado
+(`git fetch upstream`). Uma spec editada no fork ou escrita por você fica. O `specs/BACKLOG.md` não muda, e uma
+spec apagada no fork e alterada no core vira conflito na atualização seguinte. O ciclo de IA (`/spec → /analyze → /develop → /review → /test`) funciona igual no fork,
 com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, que continua sendo o do core.
 
 ### CI
@@ -222,9 +252,11 @@ segurança do Dependabot são ligados no painel do GitHub (mesmo item 9).
 
 ```bash
 nvm use && pnpm install
-cp apps/api/.env.example apps/api/.env
-cp apps/app/.env.example apps/app/.env
-cp apps/web/.env.example apps/web/.env
+pnpm fork:setup  # cria os .env a partir do kickoff (ver "Preparar o fork")
+# sem kickoff.json, copie à mão:
+# cp apps/api/.env.example apps/api/.env
+# cp apps/app/.env.example apps/app/.env
+# cp apps/web/.env.example apps/web/.env
 pnpm run env:doctor   # diz o que falta em cada arquivo
 pnpm emulators   # terminal 1
 pnpm seed        # terminal 2
@@ -302,7 +334,7 @@ assim mantenha as chaves: a lista `locales` em `packages/internationalization/ut
 ### 3.4 Idioma padrão
 
 `NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br`, `en` ou `es`; padrão `pt-br`) decide o idioma quando a URL não traz
-prefixo. Defina o mesmo valor em `app`, `web` e `api`: a API usa a variável nos e-mails de quem não tem idioma
+prefixo. Defina o mesmo valor em `api`, `app` e `web`: a API usa a variável nos e-mails de quem não tem idioma
 gravado, o resumo semanal entre eles.
 
 ### 3.5 Blog da landing
@@ -415,8 +447,8 @@ import photo from "./photo.png";
    a base. Sem publicar, qualquer pessoa com a chave pública lê e grava o Firestore direto. Como conferir e
    como fazer rollback: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 1, e [`SECURITY.md`](SECURITY.md).
 
-   Se preferir, troque o `default` do `.firebaserc` pelo id do seu projeto e faça o commit. A partir daí o
-   `--project` fica opcional.
+   Se preferir, troque o `default` do `.firebaserc` pelo id do seu projeto
+   (`pnpm fork:setup --firebase-project <id>`) e faça o commit. A partir daí o `--project` fica opcional.
 
 ⚠️ **Em produção, o bloco do emulador não existe.** Os `.env.example` trazem `FIRESTORE_EMULATOR_HOST`,
 `FIREBASE_AUTH_EMULATOR_HOST`, `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` e
@@ -498,10 +530,11 @@ Passo a passo:
 Sem `APP_ZONE_URL` (ou com um valor que não é URL `http(s)`), o build da `web` passa com um aviso, sem
 rewrites, e os caminhos do painel respondem o 404 da landing.
 
-Localmente, para subir o `single` com `pnpm dev`, use `.env.local` em cada app (a `apps/web/.env.local`,
-por exemplo) com:
+Localmente, o [`pnpm fork:setup`](#preparar-o-fork) já grava o `single` nos `.env` quando o kickoff escolhe esse
+modo. Para ajustar à mão, use o `.env` de cada app (o `apps/web/.env`, por exemplo) com:
 
-- `apps/web`: `NEXT_PUBLIC_APP_LAYOUT=single` e `APP_ZONE_URL=http://localhost:3000`;
+- `apps/web`: `NEXT_PUBLIC_APP_LAYOUT=single`, `APP_ZONE_URL=http://localhost:3000` e
+  `NEXT_PUBLIC_API_URL=http://localhost:3002`;
 - `apps/app`: `NEXT_PUBLIC_APP_LAYOUT=single`, `NEXT_PUBLIC_WEB_URL=http://localhost:3001` e
   `NEXT_PUBLIC_APP_URL=http://localhost:3001`;
 - `apps/api`: `NEXT_PUBLIC_APP_LAYOUT=single` e `NEXT_PUBLIC_APP_URL=http://localhost:3001`.
@@ -1086,12 +1119,11 @@ relatório versionado. Sem ela o produto não é entregue.
 
 | Arquivo | Por quê | Seção |
 |---------|---------|-------|
-| `package.json` (raiz) | Nome, `engines` e resíduos do CLI de origem | [1](#1-criar-o-repositório-do-produto) |
-| `README.md` | Substituído pelo [modelo da casa](templates/README.template.md) | [1](#readme-do-produto) |
+| `package.json` (raiz) | Nome (`pnpm fork:setup`) | [1](#preparar-o-fork) |
+| `README.md` | Substituído pelo [modelo da casa](templates/README.template.md) (`pnpm fork:setup`) | [1](#readme-do-produto) |
 | `apps/web/public/showcase/*`, `apps/e2e/showcase/shots.ts` | Vídeo e GIF do produto, e a lista de telas capturadas para eles | [Etapa de entrega, parte 4](delivery/04-documentation.md) |
-| `tsup.config.ts` | Resíduo do projeto de origem | [1](#1-criar-o-repositório-do-produto) |
 | `license.md` | Copyright do produto | [1](#1-criar-o-repositório-do-produto) |
-| `.firebaserc` | Projeto Firebase padrão (ou use `--project`) | [4](#4-projeto-firebase) |
+| `.firebaserc` | Projeto Firebase padrão (`pnpm fork:setup --firebase-project`, ou use `--project`) | [4](#4-projeto-firebase) |
 | `apps/app/app/favicon.ico`, `icon.png`, `apple-icon.png` | Ícones do painel | [3.2](#32-ícones-imagens-e-cores) |
 | `apps/web/app/[locale]/icon.png`, `apple-icon.png` | Ícones da landing | [3.2](#32-ícones-imagens-e-cores) |
 | `apps.web.pages.home.meta.description` (3 idiomas) | Frase da imagem social da landing, gerada por `opengraph-image.tsx` | [3.2](#32-ícones-imagens-e-cores) |

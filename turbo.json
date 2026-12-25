@@ -61,8 +61,13 @@
         "$TURBO_ROOT$/packages/internationalization/translations/apps/web/pages/legal/index.ts"
       ]
     },
+    "//#test:scripts": {
+      "cache": false,
+      "outputs": [],
+      "env": []
+    },
     "test:emulator": {
-      "dependsOn": ["test"],
+      "dependsOn": ["test", "//#test:scripts"],
       "cache": false,
       "outputs": []
     },
