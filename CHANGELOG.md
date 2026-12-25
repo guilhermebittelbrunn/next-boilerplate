@@ -30,6 +30,8 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Seleção múltipla e ações em lote nas listagens ([`list-bulk-actions`](docs/features/list-bulk-actions/spec.md))
+- Diagnóstico do ambiente por comando ([`environment-doctor`](docs/features/environment-doctor/spec.md))
 - Indicação do último método de login usado ([`last-used-sign-in-method`](docs/features/last-used-sign-in-method/spec.md))
 - Lista de espera na landing, com consentimento registrado e contagem no admin ([`prelaunch-waitlist`](docs/features/prelaunch-waitlist/spec.md))
 - O /kickoff reconhece um dossiê de validação pronto e escreve as specs a partir dele ([`kickoff-dossier-import`](docs/features/kickoff-dossier-import/spec.md))
@@ -43,6 +45,18 @@ tag é sempre manual.
 - Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
 - Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
 - Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
+- Anexos de documentos com envio direto ao bucket ([`document-attachments`](docs/features/document-attachments/spec.md))
+- Blog da landing em MDX, com SEO pronto ([`landing-blog-content`](docs/features/landing-blog-content/spec.md))
+- Geração de texto por IA pela API, com streaming, teto diário e débito em créditos, opcional ([`ai-provider-toolkit`](docs/features/ai-provider-toolkit/spec.md))
+- Tarefas em segundo plano com nova tentativa ([`background-job-queue`](docs/features/background-job-queue/spec.md))
+- Importar e exportar listagens em CSV ([`list-csv-import-export`](docs/features/list-csv-import-export/spec.md))
+- Chaves de recurso ligadas pelo admin, sem deploy ([`runtime-feature-flags`](docs/features/runtime-feature-flags/spec.md))
+- Avisos de segurança da conta por e-mail ([`security-alert-emails`](docs/features/security-alert-emails/spec.md))
+- Gerador de CRUD por comando ([`crud-code-generator`](docs/features/crud-code-generator/spec.md))
+- Avisos do admin para todos no painel ([`admin-announcements`](docs/features/admin-announcements/spec.md))
+- Busca que enxerga a listagem inteira ([`server-side-list-search`](docs/features/server-side-list-search/spec.md))
+- Sugestão ou problema enviado de dentro do painel, com lista no admin ([`in-app-feedback`](docs/features/in-app-feedback/spec.md))
+- Prazos de retenção que valem de verdade ([`declared-data-retention`](docs/features/declared-data-retention/spec.md))
 - Aplicar a marca do kickoff no produto ([`brand-apply-command`](docs/features/brand-apply-command/spec.md))
 
 ### Corrigido
@@ -51,6 +65,20 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `security-alert-emails`: nenhuma variável nova. Com a Resend configurada, os avisos passam a sair sozinhos.
+  Confira o domínio verificado, `NEXT_PUBLIC_APP_URL` na `apps/api` e o índice de `auditEvent` publicado; ver
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3 sobre o domínio de e-mail.
+- `crud-code-generator`: cada recurso criado com `pnpm crud` acrescenta um índice a `firestore.indexes.json`.
+  Publique-o antes de usar a listagem; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `server-side-list-search`: busca da listagem de `entity` no servidor. Publique os índices do Firestore, suba a API antes do app e
+  rode `pnpm --filter api backfill-search-terms`, nesta ordem
+  ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13). A busca de `entity` passa a olhar só o nome,
+  pelo começo de cada palavra: deixa de achar pela descrição e pelo meio da palavra.
+- `declared-data-retention`: ⚠️ a próxima publicação de índices, feita por qualquer motivo, liga a TTL e apaga em
+  massa o que já venceu, sem volta e com cobrança por exclusão. Vale para o passo do `usage-credits` abaixo. Antes,
+  leia [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13, conte os vencidos e faça backup do que interessa.
+  Publique as regras primeiro, num comando separado. Sem faturamento, use
+  `pnpm firestore:indexes:free-plan --project <project-id>`.
 - O `biome.jsonc` passou a proibir, em `apps/**`, o import pelos barrels
   `@repo/design-system/components/ui` e `@repo/design-system/components/form/hookform`: eles levavam
   bibliotecas pesadas para toda rota. Depois do merge, o `pnpm check` reprova cada import desses que o fork
@@ -95,6 +123,20 @@ tag é sempre manual.
   servidor, lida no build) com a URL do deploy da `apps/app`, e os projetos na Vercel pedem os passos de
   [`docs/FORKING.md`](docs/FORKING.md), seção "Um domínio só", e o item 25 do
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `document-attachments`: quem usa bucket libera o CORS para `POST`, aplica a regra de `storage.lifecycle.json` e faz as provas em bucket real ([`PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 6).
+- `ai-provider-toolkit`: variáveis novas e opcionais na `apps/api`: `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`,
+  `AI_CREDIT_COST` e `AI_DAILY_LIMIT`. Sem chave e modelo, nada muda. Para ligar, siga
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 26.
+- `background-job-queue`: defina `CRON_SECRET` na `apps/api`; sem ele o envio que falha não é repetido. Ver
+- `background-job-queue`: índice composto novo `job (status ASC, createdAt DESC)` em `firestore.indexes.json`;
+  publique antes de abrir `/admin/jobs`. Mesmo item.
+- `in-app-feedback`: índice composto novo `feedback (status ASC, createdAt DESC)` em `firestore.indexes.json`.
+  Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
+  `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
+
+### Alterado
+
+- Enviar ao navegador só o idioma e o app em uso ([`client-dictionary-splitting`](docs/features/client-dictionary-splitting/spec.md))
 
 ## [1.0.0] - 2026-11-30
 

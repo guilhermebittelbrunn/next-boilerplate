@@ -244,3 +244,59 @@ describe("buildLocaleMetadata metadataBase", () => {
         expect(metadataBase.origin).toBe("https://landing.example");
     });
 });
+
+describe("buildLocaleMetadata for translated content", () => {
+    const meta = { title: "Article", description: "About it" };
+    const path = "/blog/hello";
+
+    it("limits hreflang to the languages that exist", () => {
+        vi.stubEnv("NEXT_PUBLIC_DEFAULT_LOCALE", "pt-br");
+
+        const metadata = buildLocaleMetadata({
+            meta,
+            locale: "en",
+            path,
+            availableLocales: ["pt-br", "en"],
+        });
+
+        expect(metadata.alternates?.languages).toEqual({
+            "pt-br": `/pt-br${path}`,
+            en: `/en${path}`,
+            "x-default": `/pt-br${path}`,
+        });
+        expect(metadata.alternates?.types).toBeUndefined();
+        expect(metadata.openGraph).toMatchObject({ type: "website" });
+    });
+
+    it("drops x-default when the default language has no version", () => {
+        vi.stubEnv("NEXT_PUBLIC_DEFAULT_LOCALE", "pt-br");
+
+        const metadata = buildLocaleMetadata({
+            meta,
+            locale: "en",
+            path,
+            availableLocales: ["en"],
+        });
+
+        expect(metadata.alternates?.languages).toEqual({ en: `/en${path}` });
+    });
+
+    it("declares the feed and the article Open Graph type", () => {
+        const metadata = buildLocaleMetadata({
+            meta,
+            locale: "es",
+            path,
+            feedPath: "/blog/rss.xml",
+            article: { publishedAt: "2026-12-23" },
+        });
+
+        expect(metadata.alternates?.types?.["application/rss+xml"]).toEqual([
+            expect.objectContaining({ url: "/es/blog/rss.xml" }),
+        ]);
+        expect(metadata.openGraph).toMatchObject({
+            type: "article",
+            publishedTime: "2026-12-23",
+            locale: "es_ES",
+        });
+    });
+});

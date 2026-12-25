@@ -180,6 +180,19 @@ describe("switch.tsx and checkbox.tsx", () => {
         ).toMatch(SWITCH_TRACK_MUTED);
     });
 
+    it("draws the partial checkbox apart from the checked one", () => {
+        const checkbox = source("checkbox.tsx");
+        const hint = restoreHint(
+            "checkbox.tsx",
+            "`MinusIcon` and the `data-[state=indeterminate]` fill"
+        );
+
+        expect(checkbox, hint).toContain("<MinusIcon");
+        expect(checkbox, hint).toContain(
+            "data-[state=indeterminate]:bg-primary"
+        );
+    });
+
     it("paints the empty checkbox border with muted-foreground", () => {
         expect(
             source("checkbox.tsx"),

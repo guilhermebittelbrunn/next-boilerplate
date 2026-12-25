@@ -35,13 +35,21 @@ de [`SECURITY.md`](SECURITY.md#verificar-que-o-furo-está-fechado) devolveu **40
 a base nasce aberta e o passo abaixo é obrigatório. O runbook continua aqui por isso: ele é o procedimento
 para **ambiente novo**, não dívida em aberto do projeto de referência.
 
+⛔ **O comando de índices também liga a retenção.** Em base que já tem dados, a primeira publicação apaga em massa, sem
+volta, o que já venceu. Vale para todo passo deste arquivo que publica índices: leia a §1.15 antes.
+
 A `apps/api` acessa o Firestore pelo Admin SDK e **ignora** as rules, então publicar não quebra a API:
 
 ```bash
 npx -y firebase-tools@latest login
 npx -y firebase-tools@latest deploy --only firestore:rules --dry-run   # valida a sintaxe
-npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:rules
+npx -y firebase-tools@latest deploy --only firestore:indexes           # projeto com faturamento; leia a §1.15 antes
 ```
+
+Publique as regras primeiro, sozinhas. No mesmo comando, um erro nos índices impede a ativação das regras novas. Em
+projeto **sem faturamento**, troque a última linha por `pnpm firestore:indexes:free-plan --project <project-id>`, aqui e
+em todo passo deste arquivo que publica índices.
 
 Conferir depois de publicar — uma leitura direta com a chave pública deve devolver **403
 `PERMISSION_DENIED`**; se devolver **200 com os dados**, as rules não pegaram. O roteiro está em
@@ -69,7 +77,7 @@ e os dois de §1.5 **antes** de subir a API que escopa `entity` por organizaçã
 [`firestore.indexes.json`](../firestore.indexes.json); publicar é o mesmo comando de sempre:
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **Enquanto não rodar, a listagem responde `503 PAGINATION_INDEX_MISSING`** e a tela mostra o estado de
@@ -116,28 +124,12 @@ existe, use a contagem de documentos de `auditEvent` no console do Firestore.
 **Eventos informativos têm prazo próprio.** Os eventos de nível `info` (cadastro, e-mail confirmado,
 onboarding concluído e os quatro de assinatura) nascem com `expiresAt` 365 dias depois de `createdAt`. O
 prazo está na constante `AUDIT_INFO_RETENTION_DAYS`, em `apps/api/(shared)/lib/audit-level.ts`, e o fork
-ajusta ali. Gravar o campo não apaga nada: quem apaga é a TTL policy, que não vem ligada.
+ajusta ali. A política que apaga os vencidos está declarada no repositório e sobe com os índices (§1.15).
 
-- [ ] TTL em `auditEvent.expiresAt` ligada (exige faturamento ativo, plano Blaze)
-
-```bash
-gcloud firestore fields ttls update expiresAt \
-  --collection-group=auditEvent --enable-ttl --project=<project-id>
-```
-
-Por que ligar: sem ela, o prazo de 12 meses declarado no [`ROPA.md`](ROPA.md) §7 não acontece, e os eventos
-informativos ficam até a exclusão da conta, como os sensíveis. Nada quebra e nenhuma tela muda; o que deixa
-de valer é a promessa de retenção. No plano Spark o comando é recusado, porque a remoção por TTL não tem uso
-gratuito, e o campo fica gravado sem efeito.
-
-A policy é por campo e ignora documento sem `expiresAt`. Com ela ligada, só os eventos informativos
+A política é por campo e ignora documento sem `expiresAt`. Com ela ativa, só os eventos informativos
 vencidos saem; os sensíveis continuam intocados. A remoção roda no servidor do Firestore, fora da API: a
 regra "nenhuma rota edita ou apaga evento" continua valendo, mas a trilha deixa de ser só crescente para
 os informativos.
-
-Para conferir: `gcloud firestore fields ttls list --project=<project-id>` mostra `expiresAt` ativo em
-`auditEvent`. Segundo a documentação do Firestore, a remoção costuma acontecer em até 24 horas depois do
-vencimento, então não dá para observá-la num teste curto.
 
 ⚠️ **Não existe prazo legal para trilha de auditoria de negócio no Brasil.** O Decreto 8.771/2016, art. 13
 §2º aponta no sentido oposto: reter a menor quantidade possível de dado pessoal e excluir assim que a
@@ -184,7 +176,7 @@ composto por isso — agregação não escapa da regra. São três entradas nova
 | `user` | `deletedAt` + `type` | cartão de administradores da home admin |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **Sem eles, `GET /entities/summary` e `GET /users/summary` respondem `503 SUMMARY_INDEX_MISSING`** e os
@@ -232,7 +224,7 @@ agregação que combina igualdade em `deletedAt` com um intervalo em `lastAccess
 | `user` | `deletedAt` + `lastAccessAt` | as quatro contagens por faixa de `GET /users/activity-summary` |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **Sem ele, `GET /users/activity-summary` responde `503 SUMMARY_INDEX_MISSING`.** O bloco de atividade
@@ -253,7 +245,8 @@ next-boilerplate-576d0`, contra as **7** entradas que
 declara **9**: as duas de `notification` (§1.9) entraram depois da medição e ninguém conferiu se estão
 publicadas. Em 2026-10-22 as três de `entity` trocaram `userId` por `organizationId` (§1.10); as novas também
 nunca foram medidas. Em 2026-11-26 entraram as duas de `auditEvent` por `level` (§1.11), e o arquivo passou
-a declarar **11**. Contam como pendentes até alguém rodar o comando de novo.
+a declarar **11**. A tabela não contava a de `creditEntry`, que também está no arquivo, a busca por nome
+somou mais uma em `entity` (§1.13) e o filtro por situação do feedback outra (§1.14): são **14**. Contam como pendentes até alguém rodar o comando de novo.
 
 | coleção | campos | publicado no projeto de referência |
 |---------|--------|-----------------------------------|
@@ -261,6 +254,8 @@ a declarar **11**. Contam como pendentes até alguém rodar o comando de novo.
 | `entity` | `organizationId` + `deletedAt` + `createdAt` | não medido (substituiu `userId`, que não estava publicado) |
 | `entity` | `organizationId` + `deletedAt` + `enabled` | não medido (substituiu `userId`, que não estava publicado) |
 | `entity` | `organizationId` + `deletedAt` + `type` | não medido (substituiu `userId`, que não estava publicado) |
+| `entity` | `organizationId` + `deletedAt` + `searchTerms` + `createdAt` | não medido (entrada posterior, §1.13) |
+| `creditEntry` | `userId` + `createdAt` | não medido |
 | `user` | `deletedAt` + `type` | não |
 | `user` | `deletedAt` + `lastAccessAt` | não |
 | `auditEvent` | `involvedUserIds` + `createdAt` | não |
@@ -268,13 +263,15 @@ a declarar **11**. Contam como pendentes até alguém rodar o comando de novo.
 | `auditEvent` | `involvedUserIds` + `level` + `createdAt` | não medido (entrada posterior, §1.11) |
 | `notification` | `userId` + `createdAt` | não medido (entrada posterior) |
 | `notification` | `userId` + `readAt` | não medido (entrada posterior) |
+| `creditEntry` | `userId` + `createdAt` | não medido (entrada posterior, item 24) |
+| `feedback` | `status` + `createdAt` | não medido (entrada posterior, §1.14) |
 
 **Uma de sete.** As subseções acima marcam cada índice como pendente uma a uma, o que estava certo em
 substância e escondia que a de `reference_id` já tinha subido — provavelmente junto com a publicação das
-rules. Publicar as dez restantes é o mesmo comando único, e ele é idempotente para a que já existe.
+rules. Publicar as restantes é o mesmo comando único, e ele é idempotente para a que já existe.
 
 ⛔ **Não leia esta tabela como estado do seu fork.** Ela descreve o projeto de referência
-(`next-boilerplate-576d0`). Um fork roda em outro projeto Firebase, onde **nenhuma** das onze existe.
+(`next-boilerplate-576d0`). Um fork roda em outro projeto Firebase, onde **nenhuma** das treze existe.
 
 Uma consulta que esta entrega acrescentou **não** entrou nessa fila, de propósito: o expurgo da trilha
 ordena por `FieldPath.documentId()` sobre um `array-contains`, e todo índice de campo único termina em
@@ -285,7 +282,6 @@ ordena por `FieldPath.documentId()` sobre um `array-contains`, e todo índice de
 
 - [ ] índices de `notification` publicados no projeto de referência
 - [ ] índices de `notification` publicados **no projeto do seu fork**
-- [ ] política de TTL em `notification.expiresAt` ligada (exige faturamento ativo)
 
 O sino do painel comum lê duas consultas que pedem índice composto. As duas estão declaradas em
 [`firestore.indexes.json`](../firestore.indexes.json) e cobertas por
@@ -297,7 +293,7 @@ O sino do painel comum lê duas consultas que pedem índice composto. As duas es
 | `notification` | `userId` + `readAt` | a contagem de `GET /notifications/unread-count` e o lote de `POST /notifications/read-all` |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **Sem os índices, nada responde 500.** A lista responde `503 PAGINATION_INDEX_MISSING`, e a contagem e o
@@ -309,23 +305,8 @@ contagem funciona antes do deploy, mas o índice continua declarado para manter 
 às não lidas do dono. Mesmo aviso das outras entradas: o emulador serve as duas consultas com ou sem
 índice.
 
-**Retenção.** Cada notificação nasce com `expiresAt` em 90 dias. Quem apaga o documento vencido é a
-política de TTL do Firestore, que não vem ligada:
-
-```bash
-gcloud firestore fields ttls update expiresAt \
-  --collection-group=notification --enable-ttl --project=<project-id>
-```
-
-A TTL exige faturamento ativo no projeto (a página de cotas do Firestore lista as remoções por TTL entre o
-que não tem uso gratuito). Sem ela, nada quebra: as notificações ficam até a exclusão da conta, que as
-apaga num passo próprio (`notifications` no log `erasure-step`). A lista é paginada e a contagem para em
-100, então o volume não pesa na tela. O que deixa de valer é o prazo de 90 dias declarado no
-[`ROPA.md`](ROPA.md). A política também não entra no backup agendado; ver [`BACKUP.md`](BACKUP.md).
-
-Para conferir depois de publicar: `npx -y firebase-tools@latest firestore:indexes` lista as duas entradas
-de `notification`, e `gcloud firestore fields ttls list --project=<project-id>` mostra `expiresAt` ativo em
-`notification`.
+**Retenção.** Cada notificação nasce com `expiresAt` em 90 dias, e a política da §1.15 apaga a vencida. Sem ela, a
+notificação fica até a exclusão da conta.
 
 #### 1.10 `entity` escopado por organização: índices antes do deploy
 
@@ -338,7 +319,7 @@ A listagem e os resumos de `entity` filtram por `organizationId` desde 2026-10-2
 `userId`.
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **A ordem importa num fork em produção.** Se a API nova subir antes de o índice ficar pronto, a lista responde
@@ -377,7 +358,7 @@ ordenando por `createdAt` decrescente. As duas combinações pedem índice compo
 | `auditEvent` | `involvedUserIds` (contains) + `level` + `createdAt` (desc) | filtro por usuário e nível juntos |
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
 ```
 
 **Sem os índices, só o filtro por nível falha.** Escolher "Sensível" ou "Informativo" responde
@@ -412,6 +393,86 @@ linha antes de repetir com `--apply`.
 Sem o backfill, nada quebra: os eventos antigos só ficam de fora do filtro "Sensível". Para conferir, rode o
 dry-run de novo depois do `--apply`; a contagem de "would be updated" tem de sair `0`.
 
+Cada recurso criado com `pnpm crud` acrescenta um índice a `firestore.indexes.json`. Publique-o no fork antes
+de subir a API; sem ele a listagem responde `503 PAGINATION_INDEX_MISSING`.
+
+#### 1.13 Índice e backfill da busca por nome em `entity`
+
+- [ ] índice com `searchTerms` publicado no projeto do seu fork, **antes** do deploy
+- [ ] API e app atualizadas, a API primeiro
+- [ ] backfill rodado, e o dry-run seguinte informando `0`
+
+A busca da listagem consulta o campo `searchTerms`, que a API grava ao criar um registro e ao trocar o nome.
+Faça nesta ordem:
+
+```bash
+npx -y firebase-tools@latest deploy --only firestore:indexes   # 1. espere o índice ficar pronto
+# 2. deploy da API, depois do app
+pnpm --filter api backfill-search-terms                        # 3. dry-run: conta o que mudaria
+pnpm --filter api backfill-search-terms --apply                #    grava os termos
+pnpm --filter api backfill-search-terms                        #    tem de informar 0
+```
+
+A API vai antes do app porque a API antiga ignora o parâmetro `search` e o app novo mostraria a listagem
+inteira como resultado. O backfill vem depois do código porque um registro criado pela API antiga nasce sem
+termos. Ele escolhe o alvo como o `backfill-audit-levels` (§1.12): confira no cabeçalho se o projeto é o
+real antes de repetir com `--apply`. Grava só `searchTerms`, inclui os registros excluídos (que podem ser
+restaurados) e não mexe em `updatedAt`.
+
+Sem o índice, só a busca responde `503 PAGINATION_INDEX_MISSING`; a listagem continua. Sem o backfill, o
+registro antigo aparece na lista e não na busca, sem erro nenhum. Depois de um rollback, rode o backfill de
+novo ao subir: edições feitas pela versão antiga deixam termos desatualizados. O emulador serve a consulta
+sem índice.
+
+#### 1.14 Índice do filtro por situação do feedback
+
+- [ ] índice `feedback` (`status` + `createdAt` desc) publicado no projeto de referência
+- [ ] índice publicado **no projeto do seu fork**
+
+`npx -y firebase-tools@latest deploy --only firestore:indexes`. Sem ele, a lista "Todas" de `/admin/feedback`
+funciona e só os filtros "Abertas" e "Resolvidas" respondem `503 PAGINATION_INDEX_MISSING`. O emulador serve a
+consulta sem índice. Para conferir: `npx -y firebase-tools@latest firestore:indexes` lista a entrada de `feedback`.
+
+
+#### 1.15 Retenção: publicar e conferir as políticas de TTL
+
+- [ ] políticas de TTL publicadas e ativas no projeto de referência
+- [ ] políticas de TTL publicadas e ativas **no projeto do seu fork** (exige faturamento ativo)
+
+Quatro coleções gravam `expiresAt`, e o Firestore apaga o documento vencido: `auditEvent` (só eventos informativos, 365
+dias), `notification` (90), `organizationInvitation` (7) e `paymentEvent` (30). As políticas estão em
+[`firestore.indexes.json`](../firestore.indexes.json), em `fieldOverrides`, e sobem com os índices.
+
+⛔ **A primeira ativação apaga em massa tudo o que já venceu.** Não dá para desfazer, e cada remoção é cobrada como
+exclusão. Vale também para a base que já tem dados e vai publicar índices por outro motivo. Antes da primeira
+publicação, confira no console do Firestore quantos documentos de cada coleção têm `expiresAt` no passado, e faça um
+backup se algum deles ainda interessa ([`BACKUP.md`](BACKUP.md)). Depois de publicar, o console não filtra mais por esse
+campo, porque os índices simples dele são desligados.
+
+```bash
+npx -y firebase-tools@latest deploy --only firestore:indexes
+```
+
+**Confira o estado, não só o fim do comando.** A CLI não espera a ativação terminar:
+
+```bash
+npx -y firebase-tools@latest firestore:indexes --pretty
+```
+
+A saída precisa ter uma linha `[<coleção>.expiresAt] -- (no indexes) TTL(ACTIVE)` para cada uma das quatro. `CREATING`
+quer dizer que o Firestore ainda percorre os documentos existentes: espere e repita. Em `NEEDS_REPAIR`, publicar de novo
+não adianta, porque a CLI só confere se a política existe; trate pelo console do Firestore. A remoção costuma acontecer
+em até 24 horas depois do vencimento, então não dá para observá-la num teste curto.
+
+**Projeto sem faturamento.** A TTL exige faturamento ativo. Publique os índices com
+`pnpm firestore:indexes:free-plan --project <project-id>`, que usa o mesmo arquivo sem as políticas. Os vencidos ficam
+guardados, e o prazo da [`ROPA.md`](ROPA.md) não é cumprido até o projeto passar para o Blaze e rodar o comando normal. A
+exclusão da conta apaga as notificações e os convites; em `auditEvent` ela só tira os rótulos pessoais, e em
+`paymentEvent` não mexe. O `--dry-run` não acusa a falta de faturamento.
+
+**Quem já ligou a TTL à mão** não precisa desfazer nada. Política ou isenção de índice que exista no projeto e não esteja
+no arquivo é removida por `--force`: copie a entrada para `fieldOverrides` antes.
+
 ### 2. Service account do Firebase Admin
 
 - [ ] `FIREBASE_ADMIN_PROJECT_ID` · `FIREBASE_ADMIN_CLIENT_EMAIL` · `FIREBASE_ADMIN_PRIVATE_KEY`
@@ -442,6 +503,8 @@ responde `CONTACT_UNAVAILABLE` (503) e a pessoa vê o aviso de canal indisponív
 feita com preview local e placeholder — **nenhuma mensagem saiu de verdade**, porque isso exige o passo de
 DNS, que não tem contorno. Depois de configurar, rode o ciclo real uma vez: pedir redefinição → receber →
 definir a senha nova → entrar.
+Nesse mesmo ciclo, confira que o aviso de senha redefinida chega. Os avisos de segurança da conta saem a cada
+mudança de credencial e a cada navegador novo, e contam na cota de envio da Resend.
 
 Rode também o ciclo da troca de e-mail: na aba Perfil, pedir a troca → receber o aviso no endereço antigo
 e o link no novo → abrir o link → entrar com o endereço novo e ver a sessão antiga cair. Com
@@ -493,16 +556,22 @@ preview sem a variável que a função responde erro, e não 200.
 - [ ] `storage.rules` publicado
 - [ ] Verificado que o objeto **não** abre sem assinatura
 - [ ] Verificado que a exclusão de conta apaga os objetos sob `uploads/<profileId>/` e `uploads/org-<organizationId>/`
+- [ ] **Anexos:** CORS do bucket liberando `POST` para a origem do app, em cada ambiente
+- [ ] **Anexos:** regra de lifecycle de [`storage.lifecycle.json`](../storage.lifecycle.json) aplicada
+- [ ] **Anexos:** retenção por soft delete do bucket conferida
+- [ ] **Anexos:** provas em bucket real feitas (lista abaixo)
+- [ ] **Anexos:** item 9 da [`ROPA.md`](ROPA.md) e política de privacidade revisados antes de aceitar documento de cliente
 
 **Este item é pulável, e pular é uma escolha legítima.** A capacidade é opt-in por env: sem as variáveis o
 app sobe, o build passa e o fork **continua no plano Spark, sem cartão**. Só siga adiante se o produto
 precisa de upload.
 
-**São três os consumidores hoje** — pulando o item, os três degradam e nada quebra:
+**São quatro os consumidores hoje** — pulando o item, os quatro degradam e nada quebra:
 
 | Consumidor | Sem Storage |
 |---|---|
 | Foto da entidade de exemplo (`entities`) | O campo volta a ser uma caixa de URL de texto, que aceita só foto do Google (`https://lh3.googleusercontent.com/...`). Outra URL volta com o erro traduzido `ENTITY_PHOTO_INVALID`. |
+| **Anexos da entidade de exemplo** (`POST /attachments`) | A seção "Documentos" não aparece no formulário e as rotas de anexo respondem `STORAGE_NOT_CONFIGURED`. Um registro que já tinha anexos os mantém ao ser editado. |
 | **Foto de perfil na área de conta** (`/account`, aba Perfil) | O campo de avatar vira uma caixa de URL de texto com a mesma regra (outra URL recebe `ACCOUNT_AVATAR_INVALID`); o resto da aba (nome, telefone) funciona normalmente. |
 | **Exclusão de conta pelo titular** (`POST /account/deletion`) | O passo `storage` do expurgo reporta `skipped: storage-not-configured`. Sem bucket não há objeto para deixar para trás; o que fica pendente é conferir esse passo **depois** de ativar o Storage. A permissão que ele exige (listar e apagar por prefixo) já vem de `roles/storage.objectAdmin`, acima. |
 
@@ -551,9 +620,49 @@ primeiro byte.
    Esperado **403**. Se devolver **200**, o bucket está público — revise o passo 3. A URL assinada que a
    API emite, essa sim, deve devolver 200 enquanto não expirar (15 min).
 
-**CORS no bucket: não é necessário.** O browser nunca fala com o bucket a não ser por `GET` de imagem
-(`<img src>`), que não é requisição CORS. O upload atravessa a `apps/api` (`POST /files`), servidor a
-servidor. Se algum dia o upload virar direto-ao-bucket, aí sim CORS passa a ser obrigatório.
+**CORS no bucket: obrigatório para anexos.** O navegador envia o anexo direto a
+`https://storage.googleapis.com/<bucket>/`, e o acompanhamento de progresso força um preflight. Sem a regra,
+**todo envio falha** com o código `ATTACHMENT_UPLOAD_BLOCKED` na tela. A foto e o avatar não dependem disso:
+atravessam a `apps/api`. Salve em `cors.json`, com a origem real do app de cada ambiente:
+
+```json
+[{ "origin": ["https://app.example.com"], "method": ["POST"], "responseHeader": ["Content-Type"], "maxAgeSeconds": 3600 }]
+```
+
+```bash
+gcloud storage buckets update gs://<bucket> --cors-file=cors.json
+curl -i -X OPTIONS "https://storage.googleapis.com/<bucket>/" \
+  -H "Origin: https://app.example.com" -H "Access-Control-Request-Method: POST"
+```
+
+A resposta tem de trazer `access-control-allow-origin`. A CSP do painel já libera só o caminho deste bucket,
+lido de `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`, então esse valor precisa ser igual ao da `api`.
+
+**Lifecycle para envios abandonados.** Arquivo enviado e nunca ligado a um registro termina em `.pending`. Sem
+a regra ele fica no bucket, sem link para ninguém, até a exclusão da conta:
+
+```bash
+gcloud storage buckets describe gs://<bucket> --format="json(lifecycle_config)"
+gcloud storage buckets update gs://<bucket> --lifecycle-file=storage.lifecycle.json
+```
+
+⚠️ `--lifecycle-file` **substitui** a configuração inteira. Se o `describe` mostrar regras, junte-as no
+arquivo antes de aplicar.
+
+**Soft delete.** Enquanto a retenção por soft delete do bucket durar, um objeto apagado ainda pode ser
+restaurado, inclusive depois da exclusão da conta. Confira o valor e, se a política de privacidade promete
+remoção imediata, ajuste com `gcloud storage buckets update gs://<bucket> --soft-delete-duration=0`.
+
+**Provas que só um bucket real dá.** O emulador não confere assinatura, tamanho, validade nem precondição de
+geração, e ignora o nome no download. Antes de produção, confirme:
+
+1. arquivo acima do teto é recusado pelo bucket;
+2. policy vencida e assinatura alterada são recusadas;
+3. o CORS deixa o envio passar, em Chrome, Safari e Firefox;
+4. a segunda cópia para o mesmo destino responde 412;
+5. o download sai com o nome original, com acento e emoji, e o Safari não bloqueia a aba;
+6. um `.pending` some depois de um dia;
+7. o tempo da conferência de uma imagem no teto cabe nos 60 segundos da função.
 
 ⚠️ **Duas camadas diferentes, e só uma é `storage.rules`.** As rules governam
 `firebasestorage.googleapis.com` (a API do Firebase). Quem fecha `storage.googleapis.com` — de onde saem as
@@ -584,12 +693,13 @@ que existe uma política, e a política não descreve o tratamento real. Quem re
 boilerplate.
 
 **A declaração de cookies é parte desse texto, e o modelo já a carrega.** A política em `apps/web` tem uma
-seção "Cookies que usamos" nos 3 idiomas, com os nove nomes abaixo; o teste
+seção "Cookies que usamos" nos 3 idiomas, com os dez nomes abaixo; o teste
 `packages/internationalization/__tests__/legalSections.test.ts` falha se um deles sumir de algum idioma. O
 que o fork acrescenta é o que ele mesmo gravar.
 
 Recontado no código em 2026-12-02: a contagem de 2026-09-16 dizia "sete", e o `x-timezone` não constava
-nem aqui nem na política. São **nove gravados pelo próprio repositório**, mais dois do Google:
+nem aqui nem na política. Em 2026-12-23 entrou o `bp:dismissed-announcements`. São **dez gravados pelo
+próprio repositório**, mais dois do Google:
 
 | cookie | onde | categoria |
 |--------|------|-----------|
@@ -602,6 +712,7 @@ nem aqui nem na política. São **nove gravados pelo próprio repositório**, ma
 | `x-timezone` | `apps/app/shared/lib/displayTimeZone.ts:3` · `apps/app/shared/providers/DisplayTimeZoneProvider.tsx:46` | preferência |
 | `sidebar_state` | `packages/design-system/components/ui/sidebar.tsx:29` | preferência |
 | `bp:last-sign-in-method` | `packages/auth/last-sign-in-method.ts:7` | preferência (sem dado pessoal: só o método, nunca o e-mail) |
+| `bp:dismissed-announcements` | `apps/app/shared/lib/dismissedAnnouncements.ts:1` | preferência (sem dado pessoal: só as chaves dos avisos fechados, até dez) |
 | `_ga` · `_ga_<id>` | Google Analytics | medição — só depois do consentimento |
 
 Um fork que acrescente ferramenta acrescenta cookie, e a lista precisa acompanhar. Conte no código antes de
@@ -655,7 +766,7 @@ para quem vende assinatura; quem não vende pula inteiro.
       demonstração; o fork declara os tetos reais em `planLimits()`, em `apps/api/(shared)/lib/plan-limits.ts`
 - [ ] `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` na `apps/api` (Vercel)
 - [ ] `NEXT_PUBLIC_APP_URL` na `apps/api` e na `apps/web`; `NEXT_PUBLIC_PRODUCT_MODE` igual nos três apps
-- [ ] Opcional: TTL do Firestore em `paymentEvent.expiresAt`, e em nenhuma outra coleção de cobrança
+- [ ] Nenhuma TTL em outra coleção de cobrança além de `paymentEvent`
 - [ ] Antes do release, decidir se o checkout passa a consultar a Stripe contra assinatura duplicada (ver
       "Risco aceito" abaixo)
 - [ ] Opcional, Boleto/Pix: métodos ligados em Settings → Payment methods, elegibilidade do Pix conferida,
@@ -770,12 +881,7 @@ assinatura está `incomplete`, o checkout recusa com 409 `PAYMENTS_CHECKOUT_PAYM
    feature*, com o `lookup_key` exato que o código pede (até 80 caracteres). Depois, em cada produto que
    inclui o recurso, acrescente-o em *Features*. Quem já assina recebe o recurso só a partir do próximo
    ciclo, segundo a documentação de Entitlements da Stripe.
-6. **TTL (opcional).** A coleção `paymentEvent` guarda um documento por evento processado. Para ela não
-   crescer para sempre:
-   ```bash
-   gcloud firestore fields ttls update expiresAt \
-     --collection-group=paymentEvent --enable-ttl --project=<project-id>
-   ```
+6. **TTL.** `paymentEvent` é apagado pela política da §1.15.
 
    Não aplique TTL em `paidInvoice` nem em `subscriptionActivation`. São o livro de faturas pagas e a data
    da primeira cobrança de cada assinatura; a home do admin soma a receita a partir deles, e um documento
@@ -924,17 +1030,11 @@ A organização implícita de cada conta existe nos dois casos (§1.10).
 - [ ] Item 8 (`ARCJET_KEY`). Sem ele, `/organization/invitations`, `/invitations/preview` e `/invitations/accept`
       ficam sem limite por IP. O teto de 20 convites pendentes por organização e o intervalo de 60 s entre reenvios
       para o mesmo endereço continuam valendo.
-- [ ] (opcional) Política de TTL em `organizationInvitation.expiresAt`, que exige faturamento ativo como a de
-      `notification` (§1.9):
 
-```bash
-gcloud firestore fields ttls update expiresAt \
-  --collection-group=organizationInvitation --enable-ttl --project=<project-id>
-```
-
-Sem a TTL nada quebra: o convite vencido continua inútil, porque a validade é conferida no código, e fica no
-banco até ser revogado, reenviado (o documento é reaproveitado) ou apagado na exclusão da conta do dono. Há no
-máximo um documento por organização e endereço.
+O convite vencido é apagado pela política da §1.15: ele sai da lista do dono, e o link passa a responder
+`ORGANIZATION_INVITATION_INVALID` no lugar de `ORGANIZATION_INVITATION_EXPIRED`. Sem ela nada quebra: o convite
+continua inútil, porque a validade é conferida no código, e fica no banco até ser revogado, reenviado (o documento é
+reaproveitado) ou apagado na exclusão da conta do dono. Há no máximo um documento por organização e endereço.
 
 **O que o convite guarda.** O endereço convidado, o e-mail de quem convidou e o hash `sha256` do token. O token
 só existe no link do e-mail; um vazamento do banco não entrega links que funcionam. A validade de 7 dias é a
@@ -1047,7 +1147,8 @@ dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
 ### 23. E-mail de retorno a inativos — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
-uma vez por dia em todo fork que faz deploy da `api` na Vercel. Enquanto `CRON_SECRET` não existe, a rota responde
+uma vez por dia em todo fork que faz deploy da `api` na Vercel (o outro cron, `GET /cron/jobs`, está no item 27).
+Enquanto `CRON_SECRET` não existe, a rota responde
 `503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
 não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
 
@@ -1078,7 +1179,7 @@ não debita nada. Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Créditos por uso".
 - [ ] Produto com preço One-off e Metadata `credits` = inteiro de 1 a 1 000 000 no Dashboard. Valor que não é
       inteiro tira o produto do catálogo em vez de vendê-lo como compra comum.
 - [ ] Índice composto `creditEntry (userId ASC, createdAt DESC)` publicado
-      (`npx -y firebase-tools@latest deploy --only firestore:indexes`). Sem ele, o extrato responde
+      (`npx -y firebase-tools@latest deploy --only firestore:indexes`; leia a §1.15 antes). Sem ele, o extrato responde
       `503 PAGINATION_INDEX_MISSING` e a seção mostra o erro; o saldo continua aparecendo. O emulador não cobra o
       índice, então nenhum teste local pega a falta.
 - [ ] Termos de uso com a regra de reembolso e de validade dos créditos. O core não expira crédito, e o estorno
@@ -1129,6 +1230,54 @@ tela de login da Vercel.
 
 ⛔ O rewrite na borda da Vercel, o cookie num domínio real e o desafio do segundo fator atrás do rewrite ainda não
 rodaram em nenhum ambiente. O que rodou foi `build && start` das duas zonas em `localhost`.
+
+### 26. Geração com IA — só se o fork liga
+
+Sem `AI_API_KEY` e `AI_MODEL`, nada aqui se aplica: o exemplo não aparece e `POST /ai/generations` responde
+`503 AI_NOT_CONFIGURED`. Configuração em [`SETUP.md`](SETUP.md).
+
+- [ ] `AI_API_KEY` e `AI_MODEL` no projeto `api` da Vercel. Com chave de outro provedor que não o AI Gateway,
+      também `AI_BASE_URL`.
+- [ ] Orçamento máximo no painel do provedor. O teto do código é por pessoa, não por projeto.
+- [ ] `ARCJET_KEY` (item 8), para o limite de taxa existir.
+- [ ] Política de privacidade e lista de suboperadores do fork com o provedor escolhido.
+- [ ] Testar num deploy de preview o cancelamento da função. Sem a opção abaixo, "Parar" encerra a leitura na tela,
+      mas o provedor pode seguir gerando até 2.048 tokens, e uma parada antes do primeiro texto pode ser cobrada.
+      Ela não vem ligada porque a documentação da Vercel se contradiz sobre aceitá-la em Next.js. Acrescente ao
+      `apps/api/vercel.json` e confirme que o build passa, que a função recebe a opção e que desconectar encerra a
+      chamada ao provedor:
+
+```json
+{
+  "functions": {
+    "app/**/ai/generations/route.ts": { "supportsCancellation": true }
+  }
+}
+```
+
+⛔ Provedor real, cancelamento na Vercel e a requisição de streaming em Firefox e Safari ainda não rodaram em nenhum
+ambiente.
+
+### 27. Tarefas em segundo plano
+
+Numerado depois dos demais pelo mesmo motivo do item 12. Vale para todo fork com Resend configurada: a confirmação
+da lista de espera e o boas-vindas passam pela fila. O `apps/api/vercel.json` agenda `GET /cron/jobs` uma vez por
+dia. Detalhes em [`FORKING.md`](FORKING.md), "Tarefas em segundo plano".
+
+- [ ] `CRON_SECRET` na `apps/api` da Vercel. Sem ele há só a primeira tentativa: o envio que o provedor
+      recusou fica pendente, ninguém repete, e `/admin/jobs` não mostra, porque lista só os falhos. Os concluídos
+      também não são apagados.
+- [ ] Publicar o índice composto `job (status ASC, createdAt DESC)`, já em `firestore.indexes.json`, antes de abrir
+      `/admin/jobs` em produção. Sem ele só essa lista responde `503 PAGINATION_INDEX_MISSING`.
+- [ ] Opcional: trocar `crons` por `schedules` para repetir de hora em hora.
+- [ ] Opcional: TTL em `job.expiresAt` (exige Blaze). Só faz falta para quem não configura o cron, e apaga concluídos e
+      falhos; os pendentes não têm data de expiração. Ligue pelo console, sem desligar os índices do campo, que o cron
+      usa. Uma política ligada à mão sai no próximo `--force` se não for copiada para `fieldOverrides` (§1.15).
+- [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com o segredo, `200` com
+      `{ "data": { "due", "done", "retried", "failed", "skipped", "purged" } }`. Conferir também o cron no painel
+      da Vercel.
+
+⛔ O envio real pela fila e o disparo pela Vercel não rodaram em nenhum ambiente.
 
 ---
 
@@ -1460,12 +1609,12 @@ eventos chegando, e Administrador → Eventos mostra a chave "evento principal" 
 Não é pendência de configuração: é o que o fork precisa saber antes de prometer ao titular que a conta
 some inteira.
 
-`runAccountErasure` (`apps/api/(shared)/lib/account-erasure.ts`) roda nove passos nomeados e devolve o
-estado de cada um (contados no `STEPS_AFTER_BILLING` do arquivo, mais o `billing`, em 2026-10-22). Sete
+`runAccountErasure` (`apps/api/(shared)/lib/account-erasure.ts`) roda os passos nomeados e devolve o
+estado de cada um (contados no `STEPS_AFTER_BILLING` do arquivo, mais o `billing`, em 2026-10-22). Oito
 apagam de verdade no boilerplate como ele vem: os registros de `entity` da organização de casa do titular e
 os dele ainda sem carimbo de organização (`entities`), o vínculo dele, os vínculos, os convites e o documento da
 organização de casa e os convites enviados ao e-mail dele (`organization`), os rótulos pessoais na trilha de auditoria (`auditTrail`), os registros de
-sessão (`sessions`), as notificações do sino (`notifications`), o documento de perfil e os links de descadastro de e-mail
+sessão (`sessions`), as notificações do sino (`notifications`), os envios de feedback (`feedback`), o documento de perfil e os links de descadastro de e-mail
 (`profile`) e a conta no
 Firebase Auth (`authAccount`), que é o que libera o e-mail para um novo cadastro. Os outros dois dependem de
 infra do fork:
@@ -1473,7 +1622,7 @@ infra do fork:
 | Passo | Estado no boilerplate | O que destrava |
 |---|---|---|
 | `billing` | Roda **primeiro**. `skipped: no-subscription` para quem não tem assinatura viva nem `incomplete`; com assinatura viva ou `incomplete` (um boleto compensado depois a ativaria), cancela na Stripe (imediato, sem reembolso proporcional) e reporta `done`. | Configurar a Stripe (item 12). Se o cancelamento falhar, ou se a Stripe estiver desligada e o perfil tiver assinatura viva gravada, o expurgo **para antes de apagar qualquer coisa**: os outros passos saem como `skipped: billing-failed` e a rota responde 503 `ACCOUNT_DELETION_BILLING_FAILED`. Apagar o perfil com a assinatura ativa deixaria a pessoa sendo cobrada sem vínculo para descobrir de quem é a assinatura. O cliente Stripe (e-mail e histórico de faturas) **continua** na Stripe: apagá-lo é decisão fiscal e jurídica de cada fork. As coleções `paidInvoice` e `subscriptionActivation` também ficam: guardam só ids da Stripe, valor, moeda e datas, sem perfil, nome ou e-mail. Depois do expurgo, a contratação aparece na home do admin como "Usuário removido" e o valor pago continua na receita. |
-| `storage` | `skipped: storage-not-configured` | Ativar o Cloud Storage (item 6). Sem bucket não existe objeto para apagar. Com bucket, varre o prefixo pessoal (`uploads/<profileId>/`) e o da organização de casa (`uploads/org-<organizationId>/`). |
+| `storage` | `skipped: storage-not-configured` | Ativar o Cloud Storage (item 6). Sem bucket não existe objeto para apagar. Com bucket, varre o prefixo pessoal (`uploads/<profileId>/`) e o da organização de casa (`uploads/org-<organizationId>/`), anexos e pendentes incluídos. |
 
 **O que fica com a organização.** Os registros que o titular criou como membro da organização de outra pessoa
 ficam lá, com as fotos: são dados daquela organização, e o `userId` deles passa a apontar para um perfil que não
@@ -1624,6 +1773,9 @@ ligar um Google ou uma senha à conta sem passar pela API: sem a janela de 5 min
 e sem evento na trilha. É a mesma classe de limite da política de senha acima. O Firebase não oferece gancho
 de servidor no vínculo do plano gratuito. Se as blocking functions do Identity Platform cobrem o vínculo,
 ninguém verificou.
+
+O que é feito por esse caminho também não gera o aviso de segurança por e-mail, que sai das rotas da API.
+O mesmo vale para o vínculo que o Firebase cria sozinho no primeiro login social de uma conta existente.
 
 **Configuração que o fork decide.** O "User account linking" do projeto (uma conta por e-mail ou uma por
 provedor) muda o que acontece no primeiro login com Google de uma conta com senha. Explicação em

@@ -212,8 +212,8 @@ com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, q
 ### CI
 
 O workflow `.github/workflows/ci.yml` roda no fork sem ajuste: `verify` (lint, typecheck, test), `secrets`
-(Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e` e
-`coverage`. Ele não precisa de segredo. Ligue a proteção da `main` exigindo `verify`, `e2e`, `secrets` e
+(Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e`,
+`coverage` e `generator` (confere o `pnpm crud`). Ele não precisa de segredo. Ligue a proteção da `main` exigindo `verify`, `e2e`, `secrets` e
 `audit`: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 9, e [`SETUP.md`](SETUP.md), seção "Runbook — branch
 protection". O `.github/dependabot.yml` abre PRs semanais de dependências e de actions, mas os alertas de
 segurança do Dependabot são ligados no painel do GitHub (mesmo item 9).
@@ -225,6 +225,7 @@ nvm use && pnpm install
 cp apps/api/.env.example apps/api/.env
 cp apps/app/.env.example apps/app/.env
 cp apps/web/.env.example apps/web/.env
+pnpm run env:doctor   # diz o que falta em cada arquivo
 pnpm emulators   # terminal 1
 pnpm seed        # terminal 2
 pnpm dev         # terminal 2
@@ -303,6 +304,45 @@ assim mantenha as chaves: a lista `locales` em `packages/internationalization/ut
 `NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br`, `en` ou `es`; padrão `pt-br`) decide o idioma quando a URL não traz
 prefixo. Defina o mesmo valor em `app` e `web`.
 
+### 3.5 Blog da landing
+
+Um artigo é o arquivo `apps/web/content/blog/<slug>/<idioma>.mdx`, com o idioma em `pt-br`, `en` ou `es`.
+Criar o arquivo publica a página em `/<idioma>/blog/<slug>`, a entrada na listagem, no sitemap e no RSS.
+O `slug` usa letras minúsculas, números e hífen. O arquivo começa com os metadados:
+
+```mdx
+export const metadata = {
+    title: "Título da página e da listagem",
+    description: "Resumo na listagem, nos buscadores e no RSS",
+    publishedAt: "2026-12-23", // AAAA-MM-DD
+    draft: false, // opcional; true deixa fora da produção
+};
+
+O texto começa aqui.
+```
+
+Campo faltando, data em outro formato ou chave desconhecida interrompem o build com o caminho do arquivo.
+
+- **Tradução:** outro arquivo de idioma na mesma pasta. Quem abre um artigo num idioma sem tradução vai para
+  a listagem daquele idioma, ou para a home quando ele não tem artigo nenhum.
+- **Rascunho:** `draft: true` aparece no `pnpm dev`, com um selo, e some do build de produção. O preview da
+  Vercel também é build de produção: para revisar lá, envie a PR já com `draft: false`.
+- **Data futura** publica na hora. Não há agendamento.
+- **Imagem:** guarde o arquivo na pasta do artigo, importe e use `<Image>`. A sintaxe `![]()` e arquivos em
+  `public/` não funcionam.
+
+```mdx
+import photo from "./photo.png";
+
+<Image alt="O que a imagem mostra" src={photo} />
+```
+
+- **Sem artigos** num idioma, a rota responde 404 e o link "Blog" não aparece.
+- **Exemplo:** apague `apps/web/content/blog/hello-world/` quando publicar o primeiro artigo.
+- **RSS:** `/<idioma>/blog/rss.xml`.
+- **MDX é código.** Ele roda no build e no servidor, então artigo passa por revisão de PR como qualquer outro
+  arquivo.
+
 ## 4. Projeto Firebase
 
 1. **Crie o projeto** no [Firebase Console](https://console.firebase.google.com). O plano gratuito
@@ -356,13 +396,19 @@ prefixo. Defina o mesmo valor em `app` e `web`.
    e seria recusada por uma restrição de referenciador. Sem restrição, qualquer pessoa usa a chave pública
    contra qualquer API ligada no projeto. Como conferir: [etapa de entrega](delivery/02-infra-hardening.md),
    item 2.3, e [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 17.
-9. **Publique rules e índices** no projeto do fork, sem tocar no `.firebaserc` versionado:
+9. **Publique rules e índices** no projeto do fork, sem tocar no `.firebaserc` versionado. Os índices levam junto a
+   retenção: em base que já tem dados, a primeira publicação apaga o que já venceu, sem volta. Leia antes
+   [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15.
 
    ```bash
    npx -y firebase-tools@latest login
    npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules --dry-run
-   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules,firestore:indexes
+   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules
+   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:indexes   # com faturamento
+   pnpm firestore:indexes:free-plan --project <id-do-projeto>                              # sem faturamento
    ```
+
+   Rode a linha de índices que corresponde ao seu plano, sempre depois das rules.
 
    Faça isso **depois** que a API estiver no ar: as rules são `deny-all` e só a API (pelo Admin SDK) acessa
    a base. Sem publicar, qualquer pessoa com a chave pública lê e grava o Firestore direto. Como conferir e
@@ -487,6 +533,19 @@ Crie **três projetos** a partir do mesmo repositório, um por app:
 - Preencha as variáveis de cada projeto com a [referência da seção 8](#8-referência-das-variáveis-de-ambiente),
   para Production e, se for usar, Preview.
 
+Antes do primeiro deploy, dá para conferir os valores de produção na sua máquina. Crie um
+`.env.production-check` em cada app com o que vai para o painel e rode:
+
+```bash
+pnpm run env:doctor --production \
+  --api=apps/api/.env.production-check \
+  --app=apps/app/.env.production-check \
+  --web=apps/web/.env.production-check
+```
+
+O nome é coberto pelo `.gitignore` e o Next não o carrega. O arquivo contém segredo: **não versione e apague
+depois**.
+
 Três cuidados:
 
 1. **A `api` exige a service account no build**, não só em runtime. `apps/api/env.ts` valida as três
@@ -513,6 +572,9 @@ Sem e-mail, quem esquece a senha perde a conta: o pedido de redefinição respon
    nem a `web` leem as duas variáveis.
 3. `NEXT_PUBLIC_APP_URL` na `api`, apontando para o painel: é a base dos links de redefinição de senha e de
    verificação de e-mail.
+
+Com a Resend configurada, os avisos de segurança da conta (senha, métodos de login, segundo fator e acesso de
+navegador novo) ficam ligados. Não há variável própria para eles.
 
 Quando `RESEND_FROM` é só o endereço (`hi@example.com`) e `NEXT_PUBLIC_APP_NAME` está definido, o envio sai
 como `Nome <hi@example.com>`. Se `RESEND_FROM` já traz um nome (`Outro <hi@example.com>`), ele é usado como
@@ -598,6 +660,9 @@ há faixa gratuita.
 
 - `FIREBASE_STORAGE_BUCKET` na `api` e `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` no `app`, com o mesmo valor.
 - Conceda `roles/storage.objectAdmin` à service account e publique o `storage.rules`.
+- Para os anexos de documento, libere o CORS do bucket para a origem do app e aplique
+  `storage.lifecycle.json` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6). Tipos, tamanho (20 MB) e quantidade
+  (10 por registro) mudam num arquivo só: `packages/shared/utils/helpers/attachmentPolicy.ts`.
 
 Sem o bucket, o formulário mostra um campo de URL no lugar do seletor de arquivo e o avatar do perfil não
 aparece. Passo a passo: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 6.
@@ -605,7 +670,11 @@ aparece. Passo a passo: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 6.
 ## 8. Referência das variáveis de ambiente
 
 As listas completas por app são os três `.env.example` (`apps/api`, `apps/app`, `apps/web`). A validação
-vive em `apps/*/env.ts` e nos `keys.ts` dos pacotes. Uma string vazia sempre conta como ausente.
+vive em `apps/*/env.ts` e nos `keys.ts` dos pacotes. O que é obrigatório em produção e o que precisa ter o
+mesmo valor entre apps está em `scripts/env-doctor/rules.mjs`, e o `pnpm run env:doctor`
+([`SETUP.md`](SETUP.md), "Conferir o ambiente") confere os arquivos contra essas regras. A tabela abaixo não
+repete todas as variáveis; as demais estão comentadas nos `.env.example`. Uma string vazia sempre conta como
+ausente.
 
 Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma função central não existe),
 **recomendada**, **opcional**.
@@ -616,7 +685,8 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 |-----|------|------|------------|-------|
 | `FIREBASE_ADMIN_PROJECT_ID` · `FIREBASE_ADMIN_CLIENT_EMAIL` · `FIREBASE_ADMIN_PRIVATE_KEY` | api, app, web | obrigatória | Credencial do servidor. Na `api` é o acesso ao Firestore; em `app` e `web` cria e verifica o cookie de sessão | A `api` não sobe nem faz build. `app` e `web` ficam sem sessão |
 | `FIREBASE_WEB_API_KEY` | api | obrigatória | Login, cadastro, confirmação de redefinição de senha e de verificação de e-mail pela API | Cai para `NEXT_PUBLIC_FIREBASE_API_KEY` |
-| `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID`, `_MESSAGING_SENDER_ID`, `_MEASUREMENT_ID` | app, web (`_PROJECT_ID` também na api) | obrigatória | Config do Firebase no browser. `_AUTH_DOMAIN` também entra na CSP | Em desenvolvimento o client cai num app de mentira; login real não funciona |
+| `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID` | app, web (`_PROJECT_ID` também na api) | obrigatória | Config do Firebase no browser. `_AUTH_DOMAIN` também entra na CSP | Em desenvolvimento o client cai num app de mentira; login real não funciona |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `_MEASUREMENT_ID` | app, web | opcional | Completam a config do Firebase no browser. Mesmo valor nas duas | O login funciona sem elas |
 | `FIREBASE_STORAGE_BUCKET` | api | opcional | Liga o upload de arquivo | `POST /files` responde `STORAGE_NOT_CONFIGURED`. Cai para `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` |
 | `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | app | opcional | Mostra o seletor de arquivo e libera o host do bucket na CSP | Formulário com campo de URL |
 | `FIRESTORE_EMULATOR_HOST` · `FIREBASE_AUTH_EMULATOR_HOST` · `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` | api, app, web | só em dev | Aponta para os emuladores | Usa o projeto real. **Não defina em produção** |
@@ -634,7 +704,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `CORS_ORIGIN` | api | obrigatória | Origens do browser que podem chamar a API, separadas por vírgula | Em produção a API não sobe. Fora dela vale `localhost:3000,3001` |
 | `SESSION_COOKIE_DOMAIN` | app, web | obrigatória com subdomínios | Domínio do cookie de sessão compartilhado | Cookie preso a um host; a sessão não passa da web para o painel |
 | `SESSION_COOKIE_MAX_AGE_DAYS` | app, web | opcional | Vida do cookie, de 0,0035 a 14 dias | 5 dias |
-| `SESSION_ABSOLUTE_MAX_AGE_DAYS` | app, web | opcional | Teto da sessão desde o login original; a renovação nunca passa dele | 30 dias, limitado entre a vida do cookie e 90 |
+| `SESSION_ABSOLUTE_MAX_AGE_DAYS` | api, app, web | opcional | Teto da sessão desde o login original; a renovação nunca passa dele | 30 dias, limitado entre a vida do cookie e 90 |
 | `VERCEL_PROJECT_PRODUCTION_URL` | api, app, web | automática na Vercel | Base do `metadataBase` | Sem URL absoluta na metadata |
 
 ### Produto
@@ -643,7 +713,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 |-----|------|------|------------|-------|
 | `NEXT_PUBLIC_PRODUCT_MODE` | api, app, web | opcional | Interruptor da cobrança. `subscription` liga planos e checkout; `simple` esconde a cobrança. Não muda a navegação. Mesmo valor nos três. Ver [`PAYMENTS.md`](PAYMENTS.md) | `subscription` |
 | `ONBOARDING_ENABLED` | app | opcional | `"false"` manda o usuário novo direto ao painel, sem o passo de nome e idioma | Onboarding ligado |
-| `NEXT_PUBLIC_DEFAULT_LOCALE` | app, web | opcional | Idioma quando a URL não traz prefixo | `pt-br` |
+| `NEXT_PUBLIC_DEFAULT_LOCALE` | api, app, web | opcional | Idioma quando a URL não traz prefixo | `pt-br` |
 | `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` | api, app | opcional | `"true"` liga membros e convites: a página "Equipe" e o aceite em `/invite`. Mesmo valor nas duas. Ver "Ligar membros e convites" abaixo | Produto B2C: nenhuma tela nova, rotas de membros em 404 |
 | `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` | api, web | opcional | `"true"` troca o "Criar conta" da landing pelo formulário da lista de espera e abre `POST /waitlist`. Mesmo valor nas duas. Ver "Ligar a lista de espera" abaixo | Landing como antes; `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE` |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | web | recomendada | Endereço publicado como canal de privacidade nas páginas legais | As páginas apontam para o formulário de `/contact` |
@@ -663,7 +733,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `RESEND_TOKEN` · `RESEND_FROM` | api | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente; o formulário de contato entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
-| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement` | A rota responde `503 CRON_NOT_CONFIGURED` |
+| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement` e `GET /cron/jobs` | As duas rotas respondem `503 CRON_NOT_CONFIGURED`, e a tarefa em segundo plano que falha na primeira tentativa fica pendente, fora da tela do admin |
 | `REENGAGEMENT_EMAILS_ENABLED` | api | opcional | `"true"` liga o e-mail de retorno a inativos e mostra o switch na aba de preferências. Ver "Ligar o e-mail de retorno a inativos" | Job responde `503 REENGAGEMENT_UNAVAILABLE`; switch oculto |
 | `REENGAGEMENT_INACTIVE_DAYS` | api | opcional | Dias sem entrar até o lembrete (inteiro, 1 ou mais) | 30 dias |
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
@@ -702,18 +772,37 @@ admin".
   continuem entrando por `git merge upstream/main` sem conflito. As exceções são os pacotes de integração
   (`auth`, `email`, `payments`).
 - **Recurso novo segue o CRUD `entity`**: SDK, rota na API com guard e Zod, repositório e mapper do
-  Firestore, hooks e telas no app, chaves nos três idiomas. A skill `/new-crud` gera a estrutura.
+  Firestore, hooks e telas no app, chaves nos três idiomas. `pnpm crud` gera a estrutura (a skill `/new-crud` monta o arquivo de respostas).
+  Cada recurso gerado traz um índice do Firestore a publicar antes de subir a API, e o dado novo entra no
+  [`ROPA.md`](ROPA.md).
 - **Dado de negócio pertence à organização.** Como `entity`, o recurso novo grava `organizationId` e `userId`
   (quem criou), passa por `requireOrganizationApi` e decide o escopo num helper privado do repositório. Assim um
   fork que um dia ligar membros e convites não precisa migrar nada. O que descreve a pessoa (preferência,
   notificação) continua escopado pelo perfil. Ver "Escopo de dados: organização" em
   [`ARCHITECTURE.md`](ARCHITECTURE.md).
+- **Importar e exportar CSV também vem do `entity`.** O que é reaproveitável já está fora dele: leitor e
+  gerador de CSV, correspondência de colunas e divisão em pedaços (`apps/app/shared/lib/`), o `FilePicker`,
+  o `createManyOnce` do `BaseRepository` e o `stageDebit` de créditos. O recurso novo escreve as colunas e a
+  conversão de valores (`entities/(validations)/entityCsv.ts`), a tela, as rotas `import` e `export` e os
+  textos.
 - **Coleção nova com consulta composta** precisa de entrada em `firestore.indexes.json` e de um novo
   `deploy --only firestore:indexes`.
+- **Listagem com busca no servidor** declara os campos pesquisáveis em
+  `apps/api/(shared)/lib/searchable-fields.mjs`.
+- **Coleção que vence** grava `expiresAt` no repositório e ganha entrada em `fieldOverrides`, no mesmo arquivo. O
+  teste `firestoreRetention.test.ts` cobra a política ou uma exceção justificada. O prazo entra na tabela "Prazos de
+  retenção declarados" da [`ROPA.md`](ROPA.md).
 - **Origem externa nova** (uma API de terceiro, um CDN de imagem) precisa entrar na CSP do proxy do app
   correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia.
 - **O `entity` de exemplo** pode ficar como referência ou ser removido. Se remover, apague as quatro camadas
   juntas (as pastas estão no [README](../README.md#-crud-de-referência)).
+
+### Ligar um recurso aos poucos
+
+Declare a primeira chave em `packages/sdk/src/types/feature-flag/registry.ts` e escreva o nome e a descrição nos três
+idiomas. Os dois textos chegam ao navegador de qualquer pessoa, então não ponha neles nome de cliente nem segredo.
+Proteger a rota, esconder a entrada, prazo e remoção estão em "Chaves de recurso", em
+[`ARCHITECTURE.md`](ARCHITECTURE.md). Não reaproveite o nome de uma chave apagada: o valor salvo volta junto.
 
 ### Ligar membros e convites
 
@@ -786,6 +875,61 @@ O botão do e-mail leva à home do painel: `NEXT_PUBLIC_APP_URL/{locale}` no `sp
 `NEXT_PUBLIC_APP_URL/{locale}/dashboard` no `single` (`apps/api/(shared)/lib/lifecycle-email-delivery.ts`).
 Pendências de infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 23.
 
+### Tarefas em segundo plano
+
+A confirmação da lista de espera e o e-mail de boas-vindas viram um documento na coleção `job`. A primeira
+tentativa roda logo depois da resposta. Se falhar, `GET /cron/jobs` tenta de novo, com esperas de 5 minutos,
+30 minutos, 2 horas e 12 horas, até 5 tentativas. O que esgota aparece em `/admin/jobs` por 30 dias, com um botão
+para tentar de novo. Os concluídos são apagados depois de 7 dias pelo próprio cron, sem depender de TTL.
+
+Tudo isso depende de `CRON_SECRET`. Sem ele, a falha temporária do provedor deixa a tarefa pendente para sempre, e
+`/admin/jobs` não mostra os pendentes. O mesmo vale para a repetição pelo admin: se falhar de novo, a linha não
+volta para a tela.
+
+O `apps/api/vercel.json` agenda a rota uma vez por dia (13h UTC), o que o plano Hobby da Vercel aceita. Nessa
+agenda, cada nova tentativa espera a execução do dia seguinte, e uma falha persistente leva cerca de 4 dias para
+aparecer como falha. Para repetir de hora em hora no Hobby, existe o Vercel Schedules (beta, cota de 5.000
+execuções por período para o time inteiro):
+
+```json
+{
+  "schedules": {
+    "background-jobs": {
+      "schedule": "0 * * * *",
+      "path": "/cron/jobs",
+      "requestMethod": "GET"
+    }
+  }
+}
+```
+
+Quem adotar o trecho tira o item `/cron/jobs` de `crons` no mesmo deploy, senão a rota roda em dobro. A Resend
+guarda a chave de idempotência por 24 horas. A documentação dela não diz se um pedido que falhou é repetido com a
+mesma resposta dentro dessa janela; se for, as 5 tentativas de hora em hora podem falhar todas. Confira isso antes
+de encurtar a agenda.
+
+Um tipo de tarefa do produto entra em quatro passos:
+
+1. Acrescente o membro em `JobType` (`packages/sdk/src/types/job/job.ts`).
+2. Declare os dados em `JobPayloads` (`apps/api/(shared)/lib/jobs/types.ts`). Guarde só ids, nunca e-mail ou token.
+3. Escreva o handler e registre em `apps/api/(shared)/lib/jobs/handlers.ts`. Ele pode rodar mais de uma vez para
+   a mesma tarefa, então precisa conferir o estado antes de agir.
+4. Acrescente o nome em `typeLabels` (`translations/apps/app/pages/admin/backgroundJobs.ts`), nos três idiomas.
+
+A tarefa é criada com `jobQueue.enqueue` e executada com `after(() => jobQueue.run(id))`. Se ela trata de uma
+pessoa com conta, `subjectId` tem de ser o uid dela: é por ele que a exclusão de conta apaga as tarefas. Pendências de
+infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 27.
+
+### Desligar o feedback do painel
+
+O item "Enviar feedback" vem ligado. Para esconder, troque o retorno de `isFeedbackEnabled` para `false` em
+`packages/shared/utils/helpers/feedback.ts`. Somem os dois itens de menu, `/admin/feedback` responde 404 e o
+`POST /feedback` responde `503 FEEDBACK_UNAVAILABLE`. Exportação e exclusão de conta continuam tratando o que já
+foi gravado.
+
+O envio grava o caminho da página, com os ids. Se o produto puser token ou dado pessoal no caminho, mascare-o em
+`apps/app/shared/lib/feedbackPage.ts` antes de abrir para usuários.
+
 ### Avisar o usuário: um tipo de notificação novo
 
 O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz dez tipos:
@@ -820,6 +964,8 @@ notificação de um tipo que o build não conhece mais aparece com o texto gené
 
 Com os três apps no ar:
 
+- [ ] `pnpm run env:doctor --production --connection`, com um `.env.production-check` por app (seção 6),
+      termina sem erro. Apague os três arquivos em seguida.
 - [ ] Uma leitura direta do Firestore com a chave pública responde **403**
       ([`SECURITY.md`](SECURITY.md), seção "Verificar que o furo está fechado").
 - [ ] Cadastro, login com e-mail e login com Google funcionam no domínio de produção.
@@ -858,7 +1004,9 @@ relatório versionado. Sem ela o produto não é entregue.
 | `packages/internationalization/translations/apps/web/pages/*` | Textos da landing, preços e contato | [3.3](#33-textos) |
 | `packages/internationalization/translations/apps/web/pages/legal/*` | Política de privacidade e termos | [3.3](#33-textos) |
 | `packages/internationalization/translations/packages/email/*` | Textos dos e-mails | [3.3](#33-textos) |
-| `firestore.indexes.json` | Índices das coleções novas do produto | [10](#10-onde-entra-o-código-do-produto) |
+| `packages/sdk/src/types/feature-flag/registry.ts`, `translations/apps/app/pages/admin/featureFlags.ts` | Chaves de recurso do produto | [10](#ligar-um-recurso-aos-poucos) |
+| `packages/shared/utils/helpers/feedback.ts` | Desligar o feedback do painel | [10](#desligar-o-feedback-do-painel) |
+| `firestore.indexes.json` | Índices e retenção das coleções novas do produto | [10](#10-onde-entra-o-código-do-produto) |
 | `apps/app/proxy.ts`, `apps/web/proxy.ts` | Origens externas novas na CSP | [10](#10-onde-entra-o-código-do-produto) |
 | `packages/sdk/src/types/notification/notification.ts`, `translations/apps/app/shared/notifications.ts`, `apps/app/shared/lib/notifications.ts` | Tipos de notificação do produto | [10](#avisar-o-usuário-um-tipo-de-notificação-novo) |
 | Painel da Vercel dos três projetos | Todas as variáveis de produção | [6](#6-vercel), [8](#8-referência-das-variáveis-de-ambiente) |

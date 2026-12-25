@@ -116,6 +116,7 @@ const arcjetMiddleware = async (request: NextRequest) => {
                 "CATEGORY:PREVIEW", // Allow preview links to show OG images
                 "CATEGORY:MONITOR", // Allow uptime monitoring services
                 "CATEGORY:AI", // Allow AI crawlers and assistants, as robots.txt does
+                "CATEGORY:FEEDFETCHER", // Allow RSS readers to fetch the blog feed
             ],
             request
         );
