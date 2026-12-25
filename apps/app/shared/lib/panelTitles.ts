@@ -25,6 +25,8 @@ export const PANEL_PAGE_TITLES = {
         dictionary.apps.app.pages.common.routes.platform.entities.create,
     "/entities/edit/[id]": (dictionary: Dictionary) =>
         dictionary.apps.app.pages.common.routes.platform.entities.update,
+    "/entities/import": (dictionary: Dictionary) =>
+        dictionary.apps.app.pages.common.routes.platform.entities.import,
     "/organization": (dictionary: Dictionary) =>
         dictionary.apps.app.pages.common.routes.platform.organization,
     "/account": (dictionary: Dictionary) =>

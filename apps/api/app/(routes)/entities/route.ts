@@ -24,6 +24,7 @@ import {
     entityCreditCost,
     entityPlanRequirement,
 } from "@/(shared)/lib/entity-plan";
+import { toEntityRecord } from "@/(shared)/lib/entity-record";
 import { encodeCursor, isMissingIndexError } from "@/(shared)/lib/pagination";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { resolvePlanLimit } from "@/(shared)/lib/plan-limits";
@@ -119,18 +120,12 @@ export const POST = requireOrganizationApi(
             return response;
         };
 
-        const record = {
+        const record = toEntityRecord(input, {
             organizationId,
             userId: ctx.subjectProfile.id,
-            name: input.name,
-            description: input.description,
-            type: input.type,
             photo,
             attachments,
-            genre: input.genre ?? null,
-            birthdate: input.birthdate ?? null,
-            enabled: input.enabled ?? true,
-        };
+        });
         const limit = resolvePlanLimit(ctx.subjectProfile, "entity");
         const charge = () =>
             chargeCredits(

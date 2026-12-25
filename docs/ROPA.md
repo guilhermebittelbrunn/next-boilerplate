@@ -259,6 +259,11 @@ O recurso `entity` do boilerplate é exemplo e sai quando o fork o substitui pel
 organização (`organizationId`) e guarda quem o criou (`userId`); o registro 11 descreve o que a exclusão faz com ele.
 Cada processo novo ganha um registro no mesmo formato.
 
+A importação por planilha permite gravar de uma vez dados de terceiros que a organização já tinha fora do
+produto. O arquivo é lido no navegador e não é enviado nem guardado; só as linhas válidas chegam à API. A
+exportação entrega a listagem inteira da organização a qualquer membro, e o arquivo baixado fica fora do
+alcance da exclusão de conta. `[FORK]` considerar os dois ao preencher a tabela.
+
 | Bloco | Conteúdo |
 |---|---|
 | Categorias de titulares | `[FORK]` |

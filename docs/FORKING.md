@@ -744,6 +744,11 @@ admin".
   fork que um dia ligar membros e convites não precisa migrar nada. O que descreve a pessoa (preferência,
   notificação) continua escopado pelo perfil. Ver "Escopo de dados: organização" em
   [`ARCHITECTURE.md`](ARCHITECTURE.md).
+- **Importar e exportar CSV também vem do `entity`.** O que é reaproveitável já está fora dele: leitor e
+  gerador de CSV, correspondência de colunas e divisão em pedaços (`apps/app/shared/lib/`), o `FilePicker`,
+  o `createManyOnce` do `BaseRepository` e o `stageDebit` de créditos. O recurso novo escreve as colunas e a
+  conversão de valores (`entities/(validations)/entityCsv.ts`), a tela, as rotas `import` e `export` e os
+  textos.
 - **Coleção nova com consulta composta** precisa de entrada em `firestore.indexes.json` e de um novo
   `deploy --only firestore:indexes`.
 - **Origem externa nova** (uma API de terceiro, um CDN de imagem) precisa entrar na CSP do proxy do app

@@ -47,6 +47,7 @@ tag é sempre manual.
 - Blog da landing em MDX, com SEO pronto ([`landing-blog-content`](docs/features/landing-blog-content/spec.md))
 - Geração de texto por IA pela API, com streaming, teto diário e débito em créditos, opcional ([`ai-provider-toolkit`](docs/features/ai-provider-toolkit/spec.md))
 - Tarefas em segundo plano com nova tentativa ([`background-job-queue`](docs/features/background-job-queue/spec.md))
+- Importar e exportar listagens em CSV ([`list-csv-import-export`](docs/features/list-csv-import-export/spec.md))
 
 ### Corrigido
 

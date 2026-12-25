@@ -5,6 +5,7 @@ import {
     FieldPath,
     type Firestore,
     type Query,
+    type Transaction,
 } from "firebase-admin/firestore";
 import { isNotFoundError } from "@/(shared)/infra/firestore-errors";
 import { isUsableDocumentId } from "@/(shared)/lib/pagination";
@@ -25,6 +26,10 @@ export type UpdateRequest<DTO> = Omit<
 
 /** Persisted document merged with id (mapper input shape). */
 export type FirestoreDocumentRow = Record<string, unknown> & { id: string };
+
+export type CreateManyOutcome =
+    | { ok: true; created: number; existing: number }
+    | { ok: false; reason: "limit-reached" | "charge-refused" };
 
 export type PageRequest = { limit: number; cursorId: string | null };
 
@@ -259,6 +264,54 @@ export class BaseRepository<DTO> {
             tx.update(ref, { deletedAt: null, updatedAt: new Date() });
             return "restored";
         });
+    }
+
+    /**
+     * Writes every item or none, and skips the ids already taken, so a repeated request
+     * creates nothing twice. `charge` runs after the reads and must stage its writes in `tx`.
+     */
+    protected createManyOnce({
+        items,
+        scope,
+        limit,
+        charge,
+    }: {
+        items: { id: string; data: CreateRequest<DTO> }[];
+        scope: Query;
+        limit: number | null;
+        charge?: (tx: Transaction, count: number) => Promise<boolean>;
+    }): Promise<CreateManyOutcome> {
+        const collection = this.db.collection(this.table);
+
+        return this.db.runTransaction(
+            async (tx): Promise<CreateManyOutcome> => {
+                const snapshots = await tx.getAll(
+                    ...items.map(({ id }) => collection.doc(id))
+                );
+                const missing = items.filter(
+                    (_, position) => !snapshots[position]?.exists
+                );
+                const existing = items.length - missing.length;
+                if (missing.length === 0) {
+                    return { ok: true, created: 0, existing };
+                }
+                if (limit !== null) {
+                    const counted = await tx.get(scope.count());
+                    if (counted.data().count + missing.length > limit) {
+                        return { ok: false, reason: "limit-reached" };
+                    }
+                }
+                // Firestore refuses a read that follows a write: `charge` is the last
+                // step that reads.
+                if (charge && !(await charge(tx, missing.length))) {
+                    return { ok: false, reason: "charge-refused" };
+                }
+                for (const { id, data } of missing) {
+                    tx.create(collection.doc(id), this.stampNew(data));
+                }
+                return { ok: true, created: missing.length, existing };
+            }
+        );
     }
 
     async createBulk(data: CreateRequest<DTO>[]): Promise<DTO[]> {
