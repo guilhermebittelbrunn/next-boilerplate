@@ -5,7 +5,7 @@ task: -
 spec: cancellation-reasons-insight
 branch: feat/cancellation-reasons-insight
 epic: -
-updated: 2026-12-25 11:12
+updated: 2026-12-25 12:36
 ---
 
 # Pipeline: motivos de cancelamento no painel do admin
@@ -13,7 +13,7 @@ updated: 2026-12-25 11:12
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-25 11:12 | analyze/plan.md | Coleção `subscriptionCancellation` com chave por hash e sem vínculo com a pessoa, gravada pelo webhook com e sem perfil; marca na Stripe para cancelamento feito pelo produto; cartão com duas listas e contagem em 90 dias; correção de `cancel_at` (modo `flexible`) em `billing-state.ts`, só para término até o fim do período corrente |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-25 12:36 | develop/handoff.md | Registro por hash gravado pelo webhook, marca do cancelamento feito pelo produto, correção de `cancel_at`, resumo de 90 dias e cartão com duas listas nos 3 idiomas; gates e testes passando, nada visto em navegador |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
