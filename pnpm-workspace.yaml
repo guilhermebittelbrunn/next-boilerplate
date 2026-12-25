@@ -3,3 +3,5 @@ packages:
   - "packages/*"
   - "turbo/generators"
   - "scripts/env-doctor"
+  - "scripts/vercel-provision"
+  - "scripts/production-smoke"

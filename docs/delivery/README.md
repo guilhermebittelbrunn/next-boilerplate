@@ -40,6 +40,39 @@ O comando [`/deliver`](../../.claude/commands/deliver.md) segue estas especifica
 verificação, aciona os agents que cada parte pede e grava o relatório. Sem o Claude Code, siga as cinco
 especificações à mão e preencha o mesmo relatório.
 
+## Conferência do produto no ar
+
+Um comando confere de fora o que está publicado, sem login: cabeçalhos, HTTPS, CORS, leitura direta do
+Firestore, `robots.txt`, sitemap, imagem social, 404, o nome do boilerplate e o aviso de modelo nas páginas
+legais. Ele só lê.
+
+```bash
+# split: landing e painel em domínios separados
+pnpm --silent run production:smoke --web https://example.com --app https://app.example.com \
+  --api https://api.example.com --firebase-project "$PROJECT" --firebase-key "$BROWSER_KEY"
+
+# single: o painel responde no domínio da landing
+pnpm --silent run production:smoke --web https://example.com --app https://example.com \
+  --api https://api.example.com --firebase-project "$PROJECT" --firebase-key "$BROWSER_KEY"
+```
+
+Use sempre `--silent`: sem ele o pnpm repete a linha de comando na saída, com a chave. Sem
+`--firebase-project` ou `--firebase-key`, o item 2.4 fica 🔒.
+
+A saída é uma tabela em Markdown, com o número do item no roteiro, o status, a gravidade e o valor
+encontrado. Cole no relatório.
+
+| Código de saída | Quando |
+|-----------------|--------|
+| 0 | Nenhum 🔴 reprovado, mesmo com 🟡 reprovado ou item 🔒 |
+| 1 | Pelo menos um 🔴 reprovado |
+| 2 | Uso inválido, endereço que redireciona para outro domínio ou que não respondeu (sem 🔴 reprovado) |
+
+Item 🔒 quer dizer que o comando não conseguiu olhar, por bloqueio de robô, proteção de deploy, falta de
+resposta ou falta de argumento. Abra no navegador ou siga o roteiro antes de dar o item por aprovado.
+
+Rode de novo depois de cada deploy de produção.
+
 ## O relatório
 
 Cada rodada grava `docs/delivery/reports/<AAAA-MM-DD>/report.md`, a partir do

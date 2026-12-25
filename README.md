@@ -211,7 +211,9 @@ packages/
 └── analytics/ · security/ · seo/ · typescript-config/
 scripts/
 ├── env-doctor/            `pnpm run env:doctor`, o diagnóstico das variáveis de ambiente
-└── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
+├── kickoff/               formulário do `pnpm kickoff`, o começo de um fork
+├── production-smoke/      conferência de fora do produto publicado
+└── vercel-provision/      `pnpm vercel:provision`: cria os projetos da Vercel e envia as variáveis
 specs/
 ├── BACKLOG.md             a fila do que falta no core, em uma página
 ├── features/              uma spec por arquivo, com bloco Resumo no topo
@@ -363,6 +365,7 @@ pnpm seed                   # apaga e repovoa o emulador
 pnpm --filter api create-dev-admin <email> <senha>
 pnpm kickoff                # formulário do começo de um fork (:3010)
 pnpm kickoff:brand          # aplica cor, raio e logo do kickoff
+pnpm vercel:provision --name=<produto>   # projetos e variáveis da Vercel; --apply envia
 ```
 
 </td><td valign="top">
@@ -378,6 +381,7 @@ pnpm test                   # Vitest em todos os workspaces + suíte contra emul
 pnpm turbo run lint typecheck test test:emulator
 pnpm e2e                    # Playwright + axe
 pnpm coverage               # cobertura em coverage/
+pnpm --silent run production:smoke --help   # confere o produto publicado
 ```
 
 </td></tr>

@@ -1621,6 +1621,34 @@ eventos chegando, e Administrador → Eventos mostra a chave "evento principal" 
 
 ---
 
+### 28. Provar o `vercel:provision` numa conta real — só se o fork usa o comando
+
+O comando foi testado só com respostas simuladas da API. **Ele ainda não rodou contra uma conta real da
+Vercel**, e a documentação da API não responde tudo. Na primeira vez:
+
+- [ ] Criar um token com acesso ao time e validade curta, e revogá-lo depois do uso.
+- [ ] Instalar o aplicativo da Vercel no GitHub e liberar o repositório do fork.
+- [ ] Rodar `--apply` numa conta sem os projetos e conferir os três: pasta raiz, repositório e Node 22.
+- [ ] Rodar de novo com um valor trocado: o valor muda e nenhum projeto se duplica.
+- [ ] Conferir no painel que os segredos aparecem como Secret e só nos projetos que os usam.
+- [ ] Conferir o que acontece com uma variável que já valia para Production e Preview juntas.
+- [ ] Fazer o primeiro deploy da `api` com a chave privada enviada pelo comando.
+- [ ] No `single`, conferir que a URL mostrada por `--only=app` abre o painel.
+
+Passo a passo: [`FORKING.md`](FORKING.md#6-vercel).
+
+### 29. Conferir o produto publicado com o comando
+
+- [ ] `pnpm --silent run production:smoke` rodado contra os endereços publicados, com `--firebase-project` e
+      `--firebase-key`, depois do deploy
+
+O comando está em [`delivery/README.md`](delivery/README.md#conferência-do-produto-no-ar). Ele foi medido contra os três
+apps em `localhost`. Falta ver, num produto publicado, se a Arcjet deixa as requisições dele passarem, se o
+redirecionamento para HTTPS aparece como aprovado e se a recusa do Firestore de produção é reconhecida como vinda das
+regras. Item que sair como não verificado se confere pelo roteiro antes da entrega.
+
+---
+
 ## 🧹 Higiene
 
 ### Declaração — até onde a exclusão de conta alcança

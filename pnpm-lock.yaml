@@ -875,6 +875,10 @@ importers:
 
   scripts/env-doctor: {}
 
+  scripts/production-smoke: {}
+
+  scripts/vercel-provision: {}
+
   turbo/generators: {}
 
 packages:
