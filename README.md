@@ -435,6 +435,8 @@ Código em inglês; documentação e conversa em português.
 O recurso `entity` implementa o fluxo inteiro e serve de modelo para recursos novos. A skill `/new-crud`
 gera um recurso novo nesse formato.
 
+Para recurso da organização, `pnpm crud` cria SDK, API, telas, traduções e testes. Ele pergunta no terminal ou lê as respostas com `--args <arquivo.json>`.
+
 | Camada | Onde |
 |--------|------|
 | SDK | `packages/sdk/src/actions/entity/action.ts` |
