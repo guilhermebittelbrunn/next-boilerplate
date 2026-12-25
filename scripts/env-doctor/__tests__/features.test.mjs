@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { readFeatures } from "../features.mjs";
 import { exampleEnvs } from "./examples.mjs";
 
-const FEATURE_COUNT = 20;
+const FEATURE_COUNT = 21;
 const SECOND_FACTOR_KEY_BYTES = 32;
 
 const read = (envs, label) =>
