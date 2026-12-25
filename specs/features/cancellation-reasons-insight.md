@@ -1,16 +1,16 @@
 ---
 id: cancellation-reasons-insight
 title: Por que as pessoas cancelam, no painel do admin
-status: proposed
+status: in-progress
 value: médio
 effort: P
 audience: produto
 area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: subscription
 depends_on: []
-contends_on: ["apps/api/(shared)/lib/billing-sync.ts", "apps/api/(shared)/lib/billing-summary.ts", "apps/api/(shared)/lib/account-erasure.ts"]
-feature: "-"
-updated: 2026-12-23
+contends_on: ["apps/api/(shared)/lib/billing-sync.ts", "apps/api/(shared)/lib/billing-summary.ts", "apps/api/(shared)/lib/billing-state.ts", "apps/api/(shared)/lib/billing.ts"]
+feature: cancellation-reasons-insight
+updated: 2026-12-25
 ---
 
 # Por que as pessoas cancelam, no painel do admin
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o motivo informado no cancelamento é guardado e aparece agrupado na home do admin.
 > - **Por quê:** a Stripe já pergunta e já manda a resposta; o produto a joga fora.
-> - **Status:** `proposed` · valor médio · esforço P · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço P · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
