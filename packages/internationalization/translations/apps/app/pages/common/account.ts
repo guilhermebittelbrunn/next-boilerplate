@@ -430,6 +430,7 @@ export const commonAccountPageTranslations = {
                 },
                 reasons: {
                     entityCreate: "Criação de registro",
+                    aiGeneration: "Geração com IA",
                 },
             },
         },
@@ -913,6 +914,7 @@ export const commonAccountPageTranslations = {
                 },
                 reasons: {
                     entityCreate: "Record created",
+                    aiGeneration: "AI generation",
                 },
             },
         },
@@ -1401,6 +1403,7 @@ export const commonAccountPageTranslations = {
                 },
                 reasons: {
                     entityCreate: "Registro creado",
+                    aiGeneration: "Generación con IA",
                 },
             },
         },
