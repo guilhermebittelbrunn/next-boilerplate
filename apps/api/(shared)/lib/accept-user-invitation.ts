@@ -76,6 +76,12 @@ export async function acceptUserInvitation(
         if (code === "USERS_AUTH_EMAIL_ALREADY_IN_USE") {
             return { status: "email-in-use" };
         }
+        if (!code) {
+            logEvent("account", "user-invitation-accept-failed", {
+                requestId: input.requestId,
+                reason: adminAuthErrorReason(error),
+            });
+        }
         await restoreInvitation(invitation, input.requestId);
         return { status: "auth-refused", code };
     }
