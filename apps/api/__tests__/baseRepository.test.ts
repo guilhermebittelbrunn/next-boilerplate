@@ -1714,6 +1714,7 @@ const newEntity = (name: string) => ({
     description: "an entity",
     type: EntityType.CUSTOMER,
     photo: null,
+    attachments: [],
     genre: null,
     birthdate: null,
     enabled: true,
