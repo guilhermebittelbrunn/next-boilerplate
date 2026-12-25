@@ -24,6 +24,9 @@ vi.mock("next/navigation", () => ({
     redirect: (path: string) => redirectMock(path),
     notFound: vi.fn(),
 }));
+vi.mock("@/lib/server/activeAnnouncement", () => ({
+    resolveActiveAnnouncement: () => Promise.resolve(null),
+}));
 vi.mock("@/lib/server/emailVerification", () => ({
     resolveEmailVerificationRedirect: (locale: string) =>
         resolveEmailRedirectMock(locale),

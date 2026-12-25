@@ -63,6 +63,13 @@ vi.mock("@repo/auth/server", () => ({
         revokeUserSessionsMock(...args),
 }));
 
+vi.mock("@/(shared)/lib/security-alerts", () => ({
+    scheduleSecurityAlert: vi.fn(),
+}));
+vi.mock("@/(shared)/lib/sign-in-method-link-alert", () => ({
+    scheduleSignInMethodLinkedAlert: vi.fn(),
+}));
+
 const { POST: changePassword } = await import(
     "@/app/(routes)/account/password/route"
 );

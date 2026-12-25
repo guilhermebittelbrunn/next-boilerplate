@@ -31,6 +31,7 @@ function record(organizationId: string, name: string) {
         description: "plan limit race",
         type: EntityType.CUSTOMER,
         photo: null,
+        attachments: [],
         genre: null,
         birthdate: null,
         enabled: true,

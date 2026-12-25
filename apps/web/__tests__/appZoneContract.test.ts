@@ -22,7 +22,11 @@ describe("landing × app zone contract", () => {
         expect(shared.sort()).toEqual(["sign-in", "sign-up"]);
     });
 
-    it("keeps route handlers under /api/auth only, which the app answers in the single layout", () => {
-        expect(readdirSync(join(APP_DIR, "api"))).toEqual(["auth"]);
+    it("keeps route handlers to sessions and the landing texts, which the app does not shadow", () => {
+        expect(readdirSync(join(APP_DIR, "api"))).toEqual([
+            "auth",
+            "dictionary",
+        ]);
+        expect(readdirSync(join(APP_DIR, "api/dictionary"))).toEqual(["web"]);
     });
 });

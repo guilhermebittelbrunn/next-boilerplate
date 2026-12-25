@@ -7,9 +7,10 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Neutros frios de croma baixo (matiz 264) e um acento só, o --primary. Ao trocar a marca de um
- * fork, mude --primary, --ring, --sidebar-primary e --chart-1 nos dois temas e rode o teste de
- * contraste do pacote.
+ * Neutros frios de croma baixo (matiz 264) e um acento só, o --primary. Num fork, `pnpm kickoff:brand`
+ * troca a marca. À mão: --primary, --ring, --chart-1, --sidebar-primary e --sidebar-ring nos dois
+ * temas, conferindo --primary-foreground e --sidebar-primary-foreground, e rode o teste de contraste
+ * do pacote.
  */
 :root {
     --background: oklch(0.985 0.002 264);

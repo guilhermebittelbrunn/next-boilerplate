@@ -4,11 +4,9 @@ import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
-import { buildCsv } from "@/shared/lib/buildCsv";
+import { buildCsv, CSV_MIME_TYPE } from "@/shared/lib/buildCsv";
 import { apiClient } from "@/shared/lib/client";
 import { downloadTextFile } from "@/shared/lib/downloadTextFile";
-
-const CSV_MIME_TYPE = "text/csv;charset=utf-8";
 
 export function buildWaitlistFileName(at: Date): string {
     return `waitlist-${at.toISOString().slice(0, "YYYY-MM-DD".length)}.csv`;
