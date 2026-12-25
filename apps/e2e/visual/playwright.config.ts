@@ -34,7 +34,17 @@ const PHONE = {
     storageState: AUTH_STATE.common,
 };
 
-const webServers = [base.webServer ?? []].flat();
+// The playground only renders its AI section when the API reports a provider. Availability
+// just reads these two values, so no request ever leaves the machine.
+const FAKE_AI_PROVIDER = { AI_API_KEY: "visual", AI_MODEL: "visual" };
+
+const webServers = [base.webServer ?? []]
+    .flat()
+    .map((server) =>
+        server.name === "api"
+            ? { ...server, env: { ...server.env, ...FAKE_AI_PROVIDER } }
+            : server
+    );
 
 export default defineConfig({
     ...base,
