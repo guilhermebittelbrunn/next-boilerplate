@@ -1,7 +1,6 @@
 import { getAuthInstance } from "@repo/auth/server";
-import { isEmailEnabled, sendEmail } from "@repo/email";
+import { sendEmail } from "@repo/email";
 import { reengagementEmail } from "@repo/email/templates/reengagement";
-import { welcomeEmail } from "@repo/email/templates/welcome";
 import type { Locale } from "@repo/internationalization/utils";
 import { commonHomeSuffix } from "@repo/next-config/app-layout";
 import { type UserDTO, UserType } from "@repo/sdk/src/types";
@@ -18,67 +17,13 @@ import {
     resolveReengagementConfig,
 } from "./lifecycle-emails";
 
-const appLink = (locale: Locale): string | undefined =>
+export const appLink = (locale: Locale): string | undefined =>
     env.NEXT_PUBLIC_APP_URL
         ? `${env.NEXT_PUBLIC_APP_URL}/${locale}${commonHomeSuffix()}`
         : undefined;
 
 const unsubscribeLink = (token: string, locale: Locale): string =>
     `${env.NEXT_PUBLIC_WEB_URL}/${locale}/email-preferences/unsubscribe?token=${encodeURIComponent(token)}`;
-
-async function sendWelcome(uid: string): Promise<void> {
-    const authUser = await getAuthInstance().getUser(uid);
-    if (!(authUser.email && authUser.emailVerified)) {
-        return;
-    }
-
-    const profile = await userRepository.findByReferenceId(uid);
-    if (
-        !profile ||
-        profile.type !== UserType.COMMON ||
-        profile.lifecycleEmails?.welcome !== "pending"
-    ) {
-        return;
-    }
-
-    if (!(await userRepository.claimWelcomeEmail(profile.id))) {
-        return;
-    }
-
-    const locale = lifecycleEmailLocale(profile);
-    const result = await sendEmail({
-        template: welcomeEmail,
-        to: authUser.email,
-        locale,
-        data: {
-            name: authUser.displayName ?? authUser.email,
-            url: appLink(locale),
-        },
-    });
-
-    if (!result.sent) {
-        await userRepository.releaseWelcomeEmail(profile.id);
-        throw new Error("welcome-send-failed");
-    }
-}
-
-/**
- * Never throws: the account is already confirmed, and a missed email must not undo it.
- * Only self sign-ups carry the "pending" marker, so accounts the admin creates never get it.
- */
-export async function deliverWelcomeEmailOnce(input: {
-    uid: string;
-    requestId: string | null;
-}): Promise<void> {
-    if (!isEmailEnabled()) {
-        return;
-    }
-    try {
-        await sendWelcome(input.uid);
-    } catch {
-        logEvent("email", "welcome-failed", { requestId: input.requestId });
-    }
-}
 
 export type ReengagementRunSummary = {
     scanned: number;

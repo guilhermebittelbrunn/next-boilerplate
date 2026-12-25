@@ -20,8 +20,8 @@ const {
     emitNotificationMock: vi.fn(),
 }));
 
-const { deliverWelcomeEmailOnceMock, afterTasks } = vi.hoisted(() => ({
-    deliverWelcomeEmailOnceMock: vi.fn(),
+const { scheduleWelcomeEmailMock, afterTasks } = vi.hoisted(() => ({
+    scheduleWelcomeEmailMock: vi.fn(),
     afterTasks: [] as Array<() => unknown>,
 }));
 
@@ -31,9 +31,9 @@ vi.mock("next/server", () => ({
     },
 }));
 
-vi.mock("@/(shared)/lib/lifecycle-email-delivery", () => ({
-    deliverWelcomeEmailOnce: (...args: unknown[]) =>
-        deliverWelcomeEmailOnceMock(...args),
+vi.mock("@/(shared)/lib/schedule-welcome-email", () => ({
+    scheduleWelcomeEmail: (...args: unknown[]) =>
+        scheduleWelcomeEmailMock(...args),
 }));
 
 vi.mock("@/env", () => ({ env: {} }));

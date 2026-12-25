@@ -9,6 +9,7 @@ import {
     contactPreviewData,
     emailChangeNoticePreviewData,
     reengagementPreviewData,
+    securityAlertPreviewData,
     verificationCodePreviewData,
     waitlistConfirmationPreviewData,
     welcomePreviewData,
@@ -17,9 +18,15 @@ import { actionLinkEmail } from "../templates/action-link";
 import { contactEmail } from "../templates/contact";
 import { emailChangeNoticeEmail } from "../templates/email-change-notice";
 import { reengagementEmail } from "../templates/reengagement";
+import {
+    type SecurityAlertEvent,
+    securityAlertEmail,
+} from "../templates/security-alert";
 import { verificationCodeEmail } from "../templates/verification-code";
 import { waitlistConfirmationEmail } from "../templates/waitlist-confirmation";
 import { welcomeEmail } from "../templates/welcome";
+
+const UNFILLED_VALUE = /\{\w+\}|undefined|null/;
 
 const templates = [
     { template: welcomeEmail, data: welcomePreviewData },
@@ -32,6 +39,7 @@ const templates = [
         data: waitlistConfirmationPreviewData,
     },
     { template: reengagementEmail, data: reengagementPreviewData },
+    { template: securityAlertEmail, data: securityAlertPreviewData },
 ] as const;
 
 const renderFor = (
@@ -51,6 +59,7 @@ const userFacingTemplates = [
     templates[1],
     templates[3],
     templates[4],
+    templates[7],
 ] as const;
 
 const accountFooter = (locale: (typeof locales)[number]) =>
@@ -497,5 +506,95 @@ describe("reengagement template", () => {
                 brand: getBrand().name,
             })
         );
+    });
+});
+
+describe("security-alert template", () => {
+    const events: SecurityAlertEvent[] = [
+        { kind: "passwordChanged" },
+        { kind: "passwordSet" },
+        { kind: "passwordReset" },
+        { kind: "signInMethodLinked", providerId: "google.com" },
+        { kind: "signInMethodUnlinked", providerId: "password" },
+        { kind: "secondFactorEnabled" },
+        { kind: "secondFactorDisabled" },
+        { kind: "recoveryCodeUsed" },
+        { kind: "newDevice", browser: "Firefox", os: "Linux" },
+        { kind: "newDevice", browser: "Firefox", os: null },
+    ];
+
+    it.each(
+        events.flatMap((event) =>
+            locales.map((locale) => [event.kind, locale, event] as const)
+        )
+    )("renders %s in %s", async (_kind, locale, event) => {
+        const data = { ...securityAlertPreviewData, event };
+        const html = await render(securityAlertEmail.render({ locale, data }));
+        const copy = emailCopy(locale).securityAlert;
+
+        expect(html).toContain(copy.advice);
+        expect(html).not.toMatch(UNFILLED_VALUE);
+        expect(securityAlertEmail.subject(emailCopy(locale), data)).toBe(
+            interpolate(copy.events[event.kind].subject, {
+                brand: getBrand().name,
+            })
+        );
+    });
+
+    it("names the method, and shows an unknown provider as it came", async () => {
+        const bodyFor = (providerId: string) =>
+            render(
+                securityAlertEmail.render({
+                    locale: "pt-br",
+                    data: {
+                        ...securityAlertPreviewData,
+                        event: { kind: "signInMethodLinked", providerId },
+                    },
+                }),
+                { plainText: true }
+            );
+
+        expect(await bodyFor("password")).toContain("Senha");
+        expect(await bodyFor("apple.com")).toContain("apple.com");
+    });
+
+    it("lets a long address break inside the title", async () => {
+        const name = "maria.oliveira.qa@example.com";
+        const data = { ...securityAlertPreviewData, name };
+        const html = await render(
+            securityAlertEmail.render({ locale: "pt-br", data })
+        );
+        const title = new RegExp(
+            `style="[^"]*word-break:break-word[^"]*">[^<]*${name}`
+        );
+
+        expect(html).toMatch(title);
+    });
+
+    it("writes the time in UTC", async () => {
+        const html = await renderFor(templates[7], "en");
+
+        expect(html).toContain("6:42");
+        expect(html).toContain("(UTC)");
+    });
+
+    it("carries the account and recovery links, and none without an app URL", async () => {
+        const html = await renderFor(templates[7], "pt-br");
+        const { accountUrl, resetPasswordUrl } = securityAlertPreviewData;
+
+        expect(html).toContain(`href="${accountUrl}"`);
+        expect(html).toContain(`href="${resetPasswordUrl}"`);
+
+        const bare = await render(
+            securityAlertEmail.render({
+                locale: "pt-br",
+                data: {
+                    ...securityAlertPreviewData,
+                    accountUrl: undefined,
+                    resetPasswordUrl: undefined,
+                },
+            })
+        );
+        expect(bare).not.toContain("href=");
     });
 });

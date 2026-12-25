@@ -16,6 +16,12 @@ export const queryKeys = {
         secondFactor: () => [...queryKeys.account.all, "secondFactor"] as const,
         activity: () => [...queryKeys.account.all, "activity"] as const,
     },
+    announcements: {
+        all: ["announcements"] as const,
+        list: () => [...queryKeys.announcements.all, "list"] as const,
+        detail: (id: string) =>
+            [...queryKeys.announcements.all, "detail", id] as const,
+    },
     auth: {
         all: ["auth"] as const,
         emailLinkAvailability: () =>
@@ -27,6 +33,10 @@ export const queryKeys = {
         all: ["emailVerification"] as const,
         codeStatus: () =>
             [...queryKeys.emailVerification.all, "codeStatus"] as const,
+    },
+    ai: {
+        all: ["ai"] as const,
+        availability: () => [...queryKeys.ai.all, "availability"] as const,
     },
     auditEvents: {
         all: ["auditEvents"] as const,
@@ -59,6 +69,11 @@ export const queryKeys = {
         usage: () => [...queryKeys.entities.all, "usage"] as const,
         detail: (id: string) =>
             [...queryKeys.entities.all, "detail", id] as const,
+    },
+    featureFlags: {
+        all: ["featureFlags"] as const,
+        list: () => [...queryKeys.featureFlags.all, "list"] as const,
+        decisions: () => [...queryKeys.featureFlags.all, "decisions"] as const,
     },
     notifications: {
         all: ["notifications"] as const,
@@ -105,6 +120,10 @@ export const queryKeys = {
     waitlist: {
         all: ["waitlist"] as const,
         summary: () => [...queryKeys.waitlist.all, "summary"] as const,
+    },
+    failedJobs: {
+        all: ["failedJobs"] as const,
+        list: () => [...queryKeys.failedJobs.all, "list"] as const,
     },
     health: () => ["health"] as const,
 } as const;

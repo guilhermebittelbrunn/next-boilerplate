@@ -1,11 +1,15 @@
 import type { Client } from "../../client/index";
 import type { Response } from "../../client/type";
 import type {
+    AttachmentLinkDTO,
     CreateEntityRequest,
     EntityDTO,
     EntitySummaryDTO,
+    EntityUsageDTO,
+    ImportEntitiesRequest,
+    ImportEntitiesResultDTO,
     PageDTO,
-    PlanUsageDTO,
+    PageQuery,
     SearchablePageQuery,
     UpdateEntityRequest,
 } from "../../types";
@@ -41,10 +45,40 @@ export default class EntityActions {
         return data.data;
     }
 
-    async usage(): Promise<PlanUsageDTO> {
-        const { data } = await this.client.request<Response<PlanUsageDTO>>({
+    async usage(): Promise<EntityUsageDTO> {
+        const { data } = await this.client.request<Response<EntityUsageDTO>>({
             url: "/entities/usage",
             method: "GET",
+        });
+
+        return data.data;
+    }
+
+    async importBatch(
+        body: ImportEntitiesRequest
+    ): Promise<ImportEntitiesResultDTO> {
+        const { data } = await this.client.request<
+            Response<ImportEntitiesResultDTO>
+        >({
+            url: "/entities/import",
+            method: "POST",
+            data: body,
+        });
+
+        return data.data;
+    }
+
+    /** Same records as `list`, without photo URLs. */
+    async exportPage(query?: PageQuery): Promise<PageDTO<EntityDTO>> {
+        const { data } = await this.client.request<
+            Response<PageDTO<EntityDTO>>
+        >({
+            url: "/entities/export",
+            method: "GET",
+            params: {
+                ...(query?.limit ? { limit: query.limit } : {}),
+                ...(query?.cursor ? { cursor: query.cursor } : {}),
+            },
         });
 
         return data.data;
@@ -55,6 +89,20 @@ export default class EntityActions {
             url: `/entities/${id}`,
             method: "GET",
         });
+
+        return data.data;
+    }
+
+    async attachmentLink(
+        entityId: string,
+        attachmentId: string
+    ): Promise<AttachmentLinkDTO> {
+        const { data } = await this.client.request<Response<AttachmentLinkDTO>>(
+            {
+                url: `/entities/${entityId}/attachments/${attachmentId}`,
+                method: "GET",
+            }
+        );
 
         return data.data;
     }

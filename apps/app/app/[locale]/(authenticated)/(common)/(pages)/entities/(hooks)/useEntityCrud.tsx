@@ -1,6 +1,8 @@
 import useAlert from "@repo/design-system/hooks/useAlert";
 import { getDictionary } from "@repo/internationalization/client";
 import type {
+    AttachmentChanges,
+    AttachmentDTO,
     CreateEntityRequest,
     EntityDTO,
     EntitySummaryDTO,
@@ -22,9 +24,37 @@ import {
     entityGenreUnset,
 } from "../(validations)/entityFormSchema";
 
-type UpdateEntityMutationInput = EntityFormValues & { id: string };
+type UpdateEntityMutationInput = EntityFormValues & {
+    id: string;
+    /** What the person saw when editing began, not the newest copy in the cache. */
+    initialAttachments: AttachmentDTO[];
+};
 
 type ToggleEntityStatusInput = { id: string; enabled: boolean };
+
+const idsMissingFrom = (
+    list: AttachmentDTO[],
+    other: AttachmentDTO[]
+): string[] => {
+    const known = new Set(other.map((item) => item.id));
+    return list.filter((item) => !known.has(item.id)).map((item) => item.id);
+};
+
+/** `undefined` when the files did not change, so the body carries nothing about them. */
+const attachmentChanges = (
+    initial: AttachmentDTO[],
+    current: AttachmentDTO[]
+): AttachmentChanges | undefined => {
+    const add = idsMissingFrom(current, initial);
+    const remove = idsMissingFrom(initial, current);
+    if (add.length === 0 && remove.length === 0) {
+        return;
+    }
+    return {
+        ...(add.length > 0 ? { add } : {}),
+        ...(remove.length > 0 ? { remove } : {}),
+    };
+};
 
 type EntityListPages = InfiniteData<PageDTO<EntityDTO>>;
 
@@ -56,6 +86,7 @@ export const useEntityCrud = () => {
                         ? null
                         : values.birthdate.trim(),
                 enabled: values.enabled,
+                attachments: attachmentChanges([], values.attachments),
             };
             return apiClient.entity.create(body);
         },
@@ -90,6 +121,10 @@ export const useEntityCrud = () => {
                         ? null
                         : input.birthdate.trim(),
                 enabled: input.enabled,
+                attachments: attachmentChanges(
+                    input.initialAttachments,
+                    input.attachments
+                ),
             };
             return apiClient.entity.update(input.id, body);
         },

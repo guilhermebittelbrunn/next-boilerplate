@@ -72,6 +72,9 @@ exemplos de `entity`).
   `packages/next-config/app-layout.ts`; o painel pede os próprios build files em `/app-static`.
 - **`proxy.ts`** — o middleware do Next (renomeado no Next 16). Em `apps/app` resolve locale e sessão; em
   `apps/api` faz o CORS (header customizado novo precisa entrar no `allowHeaders`).
+- **Aviso** (`announcement`) — mensagem com prazo que o admin publica e que aparece no topo do painel comum de
+  todas as pessoas, no idioma de cada uma. Só um aparece por vez. Não é **notificação**: a notificação é de uma
+  pessoa, fica no sino e nasce de um evento; o aviso é o mesmo para todos.
 
 ## Front-end
 

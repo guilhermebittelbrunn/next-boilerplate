@@ -1,5 +1,14 @@
 import { PLAN_LIMIT_REACHED } from "@repo/sdk/src/types";
+import { attachmentPolicy } from "@repo/shared/utils/helpers/attachmentPolicy";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
+import { logEvent } from "@repo/shared/utils/helpers/log";
+import {
+    attachmentLimitReached,
+    discardAttachments,
+    discardCheckedAttachments,
+    promoteAttachments,
+    storageNotConfigured,
+} from "@/(shared)/lib/attachments";
 import {
     chargeCredits,
     creditChargeOf,
@@ -15,9 +24,11 @@ import {
     entityCreditCost,
     entityPlanRequirement,
 } from "@/(shared)/lib/entity-plan";
+import { toEntityRecord } from "@/(shared)/lib/entity-record";
 import { encodeCursor, isMissingIndexError } from "@/(shared)/lib/pagination";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { resolvePlanLimit } from "@/(shared)/lib/plan-limits";
+import { isStorageConfigured } from "@/(shared)/lib/storage";
 import { PaginationCursorError } from "@/(shared)/repositories/base.repository";
 import { entityRepository } from "@/(shared)/repositories/entity.repository";
 import { parseCreateEntity } from "@/(shared)/validation/entity.schema";
@@ -105,40 +116,67 @@ export const POST = requireOrganizationApi(
             );
         }
 
-        const record = {
-            organizationId: ctx.organization.organizationId,
-            userId: ctx.subjectProfile.id,
-            name: input.name,
-            description: input.description,
-            type: input.type,
-            photo,
-            genre: input.genre ?? null,
-            birthdate: input.birthdate ?? null,
-            enabled: input.enabled ?? true,
+        const { organizationId } = ctx.organization;
+        const addIds = [...new Set(input.attachments?.add ?? [])];
+        if (addIds.length > 0 && !isStorageConfigured()) {
+            return storageNotConfigured();
+        }
+        if (addIds.length > attachmentPolicy.maxFiles) {
+            return attachmentLimitReached();
+        }
+        // Before the charge, so a bucket failure never needs a credit refund.
+        const promoted = await promoteAttachments(organizationId, addIds);
+        if (!promoted.ok) {
+            return promoted.response;
+        }
+        const { attachments, createdIds } = promoted.value;
+        const refuseSave = async (response: Response) => {
+            await discardAttachments(organizationId, createdIds);
+            return response;
         };
+
+        const record = toEntityRecord(input, {
+            organizationId,
+            userId: ctx.subjectProfile.id,
+            photo,
+            attachments,
+        });
         const limit = resolvePlanLimit(ctx.subjectProfile, "entity");
-        const charged = await chargeCredits(
-            ctx.subjectProfile.id,
-            creditChargeOf(entityCreditCost(), "entityCreate"),
-            () =>
-                limit === null
-                    ? entityRepository.create(record)
-                    : entityRepository.createInOrganizationWithinLimit(
-                          record,
-                          limit
-                      )
-        );
+        const charge = () =>
+            chargeCredits(
+                ctx.subjectProfile.id,
+                creditChargeOf(entityCreditCost(), "entityCreate"),
+                () =>
+                    limit === null
+                        ? entityRepository.create(record)
+                        : entityRepository.createInOrganizationWithinLimit(
+                              record,
+                              limit
+                          )
+            );
+        // A write whose outcome is unknown keeps its files: the record may hold them.
+        const charged = await charge().catch((error: unknown) => {
+            if (createdIds.length > 0) {
+                logEvent("storage", "attachment-link-unknown", {
+                    count: createdIds.length,
+                });
+            }
+            throw error;
+        });
         if (!charged.ok) {
-            return insufficientCredits();
+            return refuseSave(insufficientCredits());
         }
 
         const created = charged.value;
         if (!created) {
-            return Response.json(
-                { error: { code: PLAN_LIMIT_REACHED } },
-                { status: HTTP_STATUS.FORBIDDEN }
+            return refuseSave(
+                Response.json(
+                    { error: { code: PLAN_LIMIT_REACHED } },
+                    { status: HTTP_STATUS.FORBIDDEN }
+                )
             );
         }
+        await discardCheckedAttachments(organizationId, addIds);
 
         return Response.json(
             { data: await withPhotoUrl(created) },

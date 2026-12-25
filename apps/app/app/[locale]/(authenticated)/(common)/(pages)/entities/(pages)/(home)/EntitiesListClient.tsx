@@ -3,6 +3,7 @@
 import { ActionsMenu } from "@repo/design-system/components/ui/action-menu";
 import { AddButton } from "@repo/design-system/components/ui/add-button";
 import { Badge } from "@repo/design-system/components/ui/badge";
+import { Button } from "@repo/design-system/components/ui/button";
 import { Switch } from "@repo/design-system/components/ui/switch";
 import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
@@ -14,6 +15,7 @@ import {
 } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import { DownloadIcon, UploadIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Container } from "@/shared/components/ui/Container";
@@ -29,6 +31,7 @@ import { LIST_SEARCH_DEBOUNCE_MS } from "@/shared/lib/pagination";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { COMMON_ROUTES } from "../../../../paths";
 import { useEntityCrud } from "../../(hooks)/useEntityCrud";
+import { useEntityExport } from "../../(hooks)/useEntityExport";
 import { useEntityUsage } from "../../(hooks)/useEntityUsage";
 import { useListEntities } from "../../(hooks)/useListEntities";
 
@@ -62,9 +65,11 @@ export function EntitiesListClient() {
     const { deleteEntityMutation, toggleEntityStatusMutation } =
         useEntityCrud();
     const { data: usage } = useEntityUsage();
+    const { exportList, isExporting } = useEntityExport();
 
     const routes = COMMON_ROUTES(dictionary, locale);
-    const entitiesList = dictionary.apps.app.pages.common.entities.list;
+    const entitiesCopy = dictionary.apps.app.pages.common.entities;
+    const entitiesList = entitiesCopy.list;
     const atLimit = usage?.limit != null && usage.used >= usage.limit;
     const numberFormat = new Intl.NumberFormat(locale);
     const usageText =
@@ -202,12 +207,37 @@ export function EntitiesListClient() {
                 header={
                     <PageHeader
                         actions={
-                            <AddButton
-                                disabled={isImpersonating || atLimit}
-                                onClick={() =>
-                                    router.push(routes.entities.create.url)
-                                }
-                            />
+                            <>
+                                <Button
+                                    disabled={
+                                        isImpersonating || !entities?.length
+                                    }
+                                    loading={isExporting}
+                                    onClick={exportList}
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    <DownloadIcon aria-hidden="true" />
+                                    {entitiesCopy.export.action}
+                                </Button>
+                                <Button
+                                    disabled={isImpersonating || atLimit}
+                                    onClick={() =>
+                                        router.push(routes.entities.import.url)
+                                    }
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    <UploadIcon aria-hidden="true" />
+                                    {entitiesCopy.import.action}
+                                </Button>
+                                <AddButton
+                                    disabled={isImpersonating || atLimit}
+                                    onClick={() =>
+                                        router.push(routes.entities.create.url)
+                                    }
+                                />
+                            </>
                         }
                         description={
                             usageText ? (

@@ -27,7 +27,9 @@ const {
     purgePurchasesMock,
     purgeCreditsMock,
     purgeUnsubscribeTokensMock,
+    purgeAiUsageMock,
 } = vi.hoisted(() => ({
+    purgeAiUsageMock: vi.fn(),
     purgeUnsubscribeTokensMock: vi.fn(),
     purgePurchasesMock: vi.fn(),
     purgeCreditsMock: vi.fn(),
@@ -57,6 +59,10 @@ const {
 
 /** Records the order the orchestrator touched each collaborator in. */
 const calls: string[] = [];
+
+vi.mock("@/(shared)/lib/organization-records", () => ({
+    registeredRecordSources: () => [],
+}));
 
 vi.mock("@/(shared)/lib/storage", () => ({
     isStorageConfigured: () => isStorageConfiguredMock(),
@@ -182,11 +188,29 @@ vi.mock("@/(shared)/repositories/credit.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/job.repository", () => ({
+    jobRepository: {
+        purgeBySubject: (subjectId: string) => {
+            calls.push(`jobs:${subjectId}`);
+            return Promise.resolve(0);
+        },
+    },
+}));
+
 vi.mock("@/(shared)/repositories/email-unsubscribe-token.repository", () => ({
     emailUnsubscribeTokenRepository: {
         purgeByUserId: (...args: unknown[]) => {
             calls.push("unsubscribeTokens");
             return purgeUnsubscribeTokensMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/ai-usage.repository", () => ({
+    aiUsageRepository: {
+        purgeByUserId: (...args: unknown[]) => {
+            calls.push("aiUsage");
+            return purgeAiUsageMock(...args);
         },
     },
 }));
@@ -370,6 +394,8 @@ describe("runAccountErasure", () => {
             "credits",
             "unsubscribeTokens",
             "profile",
+            "jobs:uid-1",
+            "aiUsage",
             "verificationCode",
             "secondFactor",
             "revokeSessions",
@@ -381,6 +407,7 @@ describe("runAccountErasure", () => {
         const report = await runAccountErasure(INPUT);
 
         expect(purgeUnsubscribeTokensMock).toHaveBeenCalledWith("profile-1");
+        expect(purgeAiUsageMock).toHaveBeenCalledWith("profile-1");
         expect(statusOf(report, "profile")?.status).toBe("done");
     });
 
@@ -487,6 +514,15 @@ describe("runAccountErasure", () => {
         });
         expect(purgeProfileMock).toHaveBeenCalledWith("profile-1");
         expect(deleteUserMock).toHaveBeenCalledWith("uid-1");
+    });
+
+    it("já apagou o perfil quando o expurgo do contador de IA falha", async () => {
+        purgeAiUsageMock.mockRejectedValue(new TypeError("firestore down"));
+
+        await runAccountErasure(INPUT);
+
+        expect(purgeAiUsageMock).toHaveBeenCalledWith("profile-1");
+        expect(purgeProfileMock).toHaveBeenCalledWith("profile-1");
     });
 
     it("pula o expurgo de arquivos e diz por quê quando não há bucket", async () => {
