@@ -122,6 +122,9 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/organization/invitations",
     "/invitations/preview",
     "/invitations/accept",
+    "/users/invitations",
+    "/users/invitations/preview",
+    "/users/invitations/accept",
     "/payments/checkout",
     "/payments/portal",
     "/ai/generations",
@@ -131,6 +134,7 @@ const STRICT_RATE_LIMITED_PATHS = [
 /** Listed paths that count only these methods; every other listed path counts any method. */
 const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/organization/invitations", ["POST"]],
+    ["/users/invitations", ["POST"]],
     ["/auth/email-verification/code", ["POST"]],
     ["/auth/sign-in/provider", ["POST"]],
     ["/waitlist", ["POST"]],
