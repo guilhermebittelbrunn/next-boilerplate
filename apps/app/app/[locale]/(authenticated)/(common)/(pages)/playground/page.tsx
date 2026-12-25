@@ -115,8 +115,10 @@ import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { useFeatureFlag } from "@/shared/hooks/useFeatureFlag";
 import { withLocalePath } from "@/shared/lib/localePath";
 import { COMMON_ROUTES } from "../../paths";
+import { AiExample } from "./(components)/AiExample";
 import { FeatureFlagSection } from "./(components)/FeatureFlagSection";
 import { PlaygroundSection } from "./(components)/PlaygroundSection";
+import { useFindAiAvailability } from "./(hooks)/useFindAiAvailability";
 
 type PlaygroundCopy = ReturnType<
     typeof getDictionary
@@ -124,7 +126,8 @@ type PlaygroundCopy = ReturnType<
 
 const buildSectionGroups = (
     playgroundCopy: PlaygroundCopy,
-    showFeatureExample: boolean
+    showFeatureExample: boolean,
+    aiEnabled: boolean
 ) => [
     {
         label: playgroundCopy.nav.foundation,
@@ -175,6 +178,14 @@ const buildSectionGroups = (
                 : []),
         ],
     },
+    ...(aiEnabled
+        ? [
+              {
+                  label: playgroundCopy.nav.integrations,
+                  items: [{ id: "ai", label: playgroundCopy.ai.title }],
+              },
+          ]
+        : []),
 ];
 
 const designSystemComponents = [
@@ -402,34 +413,40 @@ function PlaygroundVariant(props: {
 function PlaygroundNav(props: {
     playgroundCopy: PlaygroundCopy;
     showFeatureExample: boolean;
+    aiEnabled: boolean;
 }) {
-    const { playgroundCopy, showFeatureExample } = props;
+    const { playgroundCopy, showFeatureExample, aiEnabled } = props;
     return (
         <nav
             aria-label={playgroundCopy.nav.label}
-            className="grid gap-5 rounded-xl bg-card p-5 shadow-card sm:grid-cols-3 sm:p-6"
-        >
-            {buildSectionGroups(playgroundCopy, showFeatureExample).map(
-                (group) => (
-                    <div className="flex flex-col gap-2" key={group.label}>
-                        <p className="font-medium text-muted-foreground text-xs">
-                            {group.label}
-                        </p>
-                        <ul className="flex flex-col">
-                            {group.items.map((item) => (
-                                <li key={item.id}>
-                                    <a
-                                        className="-mx-2 block rounded-md px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40"
-                                        href={`#${item.id}`}
-                                    >
-                                        {item.label}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )
+            className={cn(
+                "grid gap-5 rounded-xl bg-card p-5 shadow-card sm:p-6",
+                aiEnabled ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"
             )}
+        >
+            {buildSectionGroups(
+                playgroundCopy,
+                showFeatureExample,
+                aiEnabled
+            ).map((group) => (
+                <div className="flex flex-col gap-2" key={group.label}>
+                    <p className="font-medium text-muted-foreground text-xs">
+                        {group.label}
+                    </p>
+                    <ul className="flex flex-col">
+                        {group.items.map((item) => (
+                            <li key={item.id}>
+                                <a
+                                    className="-mx-2 block rounded-md px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/40"
+                                    href={`#${item.id}`}
+                                >
+                                    {item.label}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ))}
         </nav>
     );
 }
@@ -447,6 +464,8 @@ export default function CommonPlaygroundClient() {
         value.toLocaleString(locale, { style: "currency", currency: "BRL" });
     const { successAlert, infoAlert, warningAlert, errorAlert } = useAlert();
     const showFeatureExample = useFeatureFlag("playgroundExample");
+
+    const aiEnabled = useFindAiAvailability().data?.enabled === true;
 
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [acceptTerms, setAcceptTerms] = useState(false);
@@ -490,6 +509,7 @@ export default function CommonPlaygroundClient() {
             >
                 <div className="flex flex-col gap-6 pb-8">
                     <PlaygroundNav
+                        aiEnabled={aiEnabled}
                         playgroundCopy={playgroundCopy}
                         showFeatureExample={showFeatureExample}
                     />
@@ -1772,6 +1792,15 @@ export default function CommonPlaygroundClient() {
                     </PlaygroundSection>
 
                     {showFeatureExample ? <FeatureFlagSection /> : null}
+                    {aiEnabled ? (
+                        <PlaygroundSection
+                            description={playgroundCopy.ai.description}
+                            id="ai"
+                            title={playgroundCopy.ai.title}
+                        >
+                            <AiExample />
+                        </PlaygroundSection>
+                    ) : null}
                 </div>
             </Container>
             <ScrollToTopButton />

@@ -30,6 +30,7 @@ export enum AuditAction {
     SUBSCRIPTION_PLAN_CHANGE = "subscription.plan.change",
     SUBSCRIPTION_CANCELLATION_SCHEDULE = "subscription.cancellation.schedule",
     SUBSCRIPTION_END = "subscription.end",
+    JOB_RETRY = "job.retry",
     FEATURE_FLAG_UPDATE = "featureFlag.update",
 }
 
@@ -44,6 +45,7 @@ export enum AuditTargetType {
     ACCOUNT = "account",
     SESSION = "session",
     ORGANIZATION = "organization",
+    JOB = "job",
     FEATURE_FLAG = "featureFlag",
 }
 

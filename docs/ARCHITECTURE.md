@@ -71,7 +71,8 @@ nunca vê essa organização: ela tem um dono só, a própria pessoa, e nenhuma 
   documentos nascem num lote com `create()`, e pedidos simultâneos terminam com uma organização só.
 - **Recurso da organização × recurso da pessoa.** Dado de negócio pertence à organização: o documento grava
   `organizationId` (o escopo) e `userId` (quem criou, sem efeito sobre acesso). É o caso de `entity` e das fotos dele,
-  guardadas em `uploads/org-<organizationId>/`. Notificações, sessões, avatar e preferências continuam da pessoa,
+  guardadas em `uploads/org-<organizationId>/`, com os anexos em `uploads/org-<organizationId>/attachments/`, enviados
+  pelo navegador direto ao bucket (exige CORS e lifecycle, [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6). Notificações, sessões, avatar e preferências continuam da pessoa,
   filtrados pelo id do perfil, com o avatar em `uploads/<profileId>/`.
 - **Onde o escopo é decidido.** No guard `requireOrganizationApi` (`apps/api/app/(guards)/organization.ts`), que
   resolve a organização do sujeito e a entrega em `ctx.organization`, e no repositório, num helper privado

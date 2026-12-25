@@ -8,6 +8,7 @@ export const commonPlaygroundPageTranslations = {
             foundation: "Fundação",
             panelShell: "Shell do painel",
             designSystem: "Design system",
+            integrations: "Integrações",
         },
         tokens: {
             description:
@@ -241,6 +242,31 @@ export const commonPlaygroundPageTranslations = {
             bold: "Negrito",
             italic: "Itálico",
         },
+        ai: {
+            title: "Geração com IA",
+            description:
+                "Envia um texto à API e mostra a resposta conforme ela chega.",
+            promptLabel: "Seu texto",
+            promptPlaceholder: "Explique o que é um webhook em duas frases.",
+            promptHint:
+                "O texto é enviado a um provedor de IA. Não inclua dados pessoais.",
+            promptRequired: "Escreva um texto antes de gerar.",
+            promptTooLong: "Use no máximo {max} caracteres.",
+            generate: "Gerar resposta",
+            stop: "Parar geração",
+            responseLabel: "Resposta",
+            empty: "A resposta aparece aqui.",
+            readOnly:
+                "Você está vendo a conta de outra pessoa, então não é possível gerar.",
+            buyCredits: "Comprar créditos",
+            errorTitle: "Não foi possível concluir",
+            status: {
+                generating: "Gerando…",
+                done: "Resposta concluída.",
+                truncated: "Resposta cortada no limite de tamanho.",
+                stopped: "Geração interrompida por você.",
+            },
+        },
         catalog: {
             title: "Catálogo",
             description: "Exports de packages/design-system/components/ui.",
@@ -267,6 +293,7 @@ export const commonPlaygroundPageTranslations = {
             foundation: "Foundation",
             panelShell: "Panel shell",
             designSystem: "Design system",
+            integrations: "Integrations",
         },
         tokens: {
             description:
@@ -497,6 +524,31 @@ export const commonPlaygroundPageTranslations = {
             bold: "Bold",
             italic: "Italic",
         },
+        ai: {
+            title: "AI generation",
+            description:
+                "Sends a text to the API and shows the response as it arrives.",
+            promptLabel: "Your text",
+            promptPlaceholder: "Explain what a webhook is in two sentences.",
+            promptHint:
+                "The text is sent to an AI provider. Leave out personal data.",
+            promptRequired: "Write something before generating.",
+            promptTooLong: "Use at most {max} characters.",
+            generate: "Generate response",
+            stop: "Stop generating",
+            responseLabel: "Response",
+            empty: "The response appears here.",
+            readOnly:
+                "You are viewing someone else's account, so you cannot generate.",
+            buyCredits: "Buy credits",
+            errorTitle: "Could not finish",
+            status: {
+                generating: "Generating…",
+                done: "Response complete.",
+                truncated: "Response cut off at the length limit.",
+                stopped: "You stopped the generation.",
+            },
+        },
         catalog: {
             title: "Catalog",
             description: "Exports of packages/design-system/components/ui.",
@@ -523,6 +575,7 @@ export const commonPlaygroundPageTranslations = {
             foundation: "Base",
             panelShell: "Shell del panel",
             designSystem: "Design system",
+            integrations: "Integraciones",
         },
         tokens: {
             description:
@@ -757,6 +810,31 @@ export const commonPlaygroundPageTranslations = {
             next: "Siguiente",
             bold: "Negrita",
             italic: "Cursiva",
+        },
+        ai: {
+            title: "Generación con IA",
+            description:
+                "Envía un texto a la API y muestra la respuesta a medida que llega.",
+            promptLabel: "Tu texto",
+            promptPlaceholder: "Explica qué es un webhook en dos frases.",
+            promptHint:
+                "El texto se envía a un proveedor de IA. No incluyas datos personales.",
+            promptRequired: "Escribe un texto antes de generar.",
+            promptTooLong: "Usa como máximo {max} caracteres.",
+            generate: "Generar respuesta",
+            stop: "Detener generación",
+            responseLabel: "Respuesta",
+            empty: "La respuesta aparece aquí.",
+            readOnly:
+                "Estás viendo la cuenta de otra persona, así que no puedes generar.",
+            buyCredits: "Comprar créditos",
+            errorTitle: "No se pudo completar",
+            status: {
+                generating: "Generando…",
+                done: "Respuesta completa.",
+                truncated: "Respuesta cortada en el límite de tamaño.",
+                stopped: "Detuviste la generación.",
+            },
         },
         catalog: {
             title: "Catálogo",
