@@ -25,6 +25,7 @@ vi.mock("@/shared/lib/client", () => ({
     },
 }));
 vi.mock("@repo/auth/provider", () => ({
+    default: () => ({ user: null }),
     useAuthActions: () => ({
         signIn: { mutate: mocks.signIn, isError: false },
         signOut: { mutate: vi.fn(), isPending: false },

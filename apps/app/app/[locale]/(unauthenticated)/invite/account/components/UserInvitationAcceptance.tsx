@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useAuthActions } from "@repo/auth/provider";
+import useAuth, { useAuthActions } from "@repo/auth/provider";
 import { HookFormInputPassword } from "@repo/design-system/components/form/hookform/hookformInputPassword";
 import { Button } from "@repo/design-system/components/ui/button";
 import { Form } from "@repo/design-system/components/ui/form";
@@ -39,7 +39,9 @@ type UserInvitationAcceptanceProps = {
     readonly signedInEmail: string | null;
 };
 
-const DEAD_LINK_CODES = ["USER_INVITATION_INVALID", "VALIDATION_FAILED"];
+const DEAD_LINK_CODE = "USER_INVITATION_INVALID";
+/** The preview sends nothing but the token, so a malformed body is a broken link. */
+const DEAD_PREVIEW_CODES = [DEAD_LINK_CODE, "VALIDATION_FAILED"];
 const EMAIL_IN_USE_CODE = "USERS_AUTH_EMAIL_ALREADY_IN_USE";
 
 function InvalidInvitation() {
@@ -104,6 +106,7 @@ function PasswordForm({ invitation, submitting, onSubmit }: PasswordFormProps) {
                 >
                     {/* Password managers pair the new password with this address. */}
                     <input
+                        aria-hidden="true"
                         autoComplete="username"
                         className="sr-only"
                         readOnly
@@ -140,6 +143,17 @@ function PasswordForm({ invitation, submitting, onSubmit }: PasswordFormProps) {
     );
 }
 
+/**
+ * When the session cookie is refused, the provider signs the person out again and the
+ * mutation still settles as a success, so the missing user is what gives it away.
+ */
+function useSignInFailed(): boolean {
+    const { user } = useAuth();
+    const { signIn } = useAuthActions();
+
+    return signIn.isError || (signIn.isSuccess && !user);
+}
+
 export function UserInvitationAcceptance({
     token,
     signedInEmail,
@@ -148,6 +162,7 @@ export function UserInvitationAcceptance({
     const copy = dictionary.apps.app.pages.userInvitation;
     const { errorAlert } = useAlert();
     const { signIn, signOut } = useAuthActions();
+    const signInFailed = useSignInFailed();
     const preview = useUserInvitationPreview(token);
     const acceptMutation = useAcceptUserInvitation();
     const acceptInFlightRef = useRef(false);
@@ -155,13 +170,13 @@ export function UserInvitationAcceptance({
     const previewCode = apiErrorCodeOf(preview.error);
     const acceptCode = apiErrorCodeOf(acceptMutation.error);
 
-    if (!token || DEAD_LINK_CODES.includes(acceptCode ?? "")) {
+    if (!token || acceptCode === DEAD_LINK_CODE) {
         return <InvalidInvitation />;
     }
 
     // Ahead of the preview: read again, the spent link would answer "invalid".
     if (acceptMutation.isSuccess) {
-        if (!signIn.isError) {
+        if (!signInFailed) {
             return <AuthPending message={copy.accepted.title} />;
         }
         return (
@@ -205,7 +220,7 @@ export function UserInvitationAcceptance({
         return <AuthPending message={copy.loading} />;
     }
 
-    if (DEAD_LINK_CODES.includes(previewCode ?? "")) {
+    if (DEAD_PREVIEW_CODES.includes(previewCode ?? "")) {
         return <InvalidInvitation />;
     }
 
@@ -280,12 +295,9 @@ export function UserInvitationAcceptance({
                 onSuccess: ({ email }) => signIn.mutate({ email, password }),
                 onError: (error) => {
                     acceptInFlightRef.current = false;
-                    const code = apiErrorCodeOf(error) ?? "";
+                    const code = apiErrorCodeOf(error);
                     // These swap the whole card, so a toast would repeat it.
-                    if (
-                        code !== EMAIL_IN_USE_CODE &&
-                        !DEAD_LINK_CODES.includes(code)
-                    ) {
+                    if (code !== EMAIL_IN_USE_CODE && code !== DEAD_LINK_CODE) {
                         errorAlert(
                             handleClientError(new FormattedError(error, locale))
                         );
