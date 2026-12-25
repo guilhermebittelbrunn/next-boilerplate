@@ -189,6 +189,23 @@ describe("runWeeklyDigest", () => {
         );
     });
 
+    it("goes on to the next recipient when releasing a refused one fails", async () => {
+        mocks.sendEmail.mockResolvedValueOnce({
+            sent: false,
+            reason: "provider-error",
+        });
+        mocks.release.mockRejectedValue(new Error("unavailable"));
+
+        await expect(runWeeklyDigest(NOW, [A, B])).resolves.toMatchObject({
+            sent: 1,
+            failed: 1,
+        });
+        expect(mocks.logEvent).toHaveBeenCalledWith(
+            "email",
+            "weekly-digest-release-failed"
+        );
+    });
+
     it("claims nobody when a count fails", async () => {
         mocks.waitlist.mockRejectedValue(new Error("unavailable"));
 
