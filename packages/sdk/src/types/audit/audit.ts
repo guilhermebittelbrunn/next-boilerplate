@@ -31,6 +31,7 @@ export enum AuditAction {
     SUBSCRIPTION_CANCELLATION_SCHEDULE = "subscription.cancellation.schedule",
     SUBSCRIPTION_END = "subscription.end",
     JOB_RETRY = "job.retry",
+    FEATURE_FLAG_UPDATE = "featureFlag.update",
 }
 
 /** `sensitive` changes access or data; `info` records an account lifecycle fact. */
@@ -45,6 +46,7 @@ export enum AuditTargetType {
     SESSION = "session",
     ORGANIZATION = "organization",
     JOB = "job",
+    FEATURE_FLAG = "featureFlag",
 }
 
 export type AuditEventDTO = {

@@ -1,6 +1,7 @@
 import { adminAccountPageTranslations } from "./account";
 import { adminAuditTrailPageTranslations } from "./auditTrail";
 import { adminBackgroundJobsPageTranslations } from "./backgroundJobs";
+import { adminFeatureFlagsPageTranslations } from "./featureFlags";
 import { adminHomePageTranslations } from "./home";
 import { adminRoutesTranslations } from "./routes";
 import { adminUsersPageTranslations } from "./users";
@@ -13,6 +14,7 @@ export const adminTranslations = {
         users: adminUsersPageTranslations["pt-br"],
         auditTrail: adminAuditTrailPageTranslations["pt-br"],
         backgroundJobs: adminBackgroundJobsPageTranslations["pt-br"],
+        featureFlags: adminFeatureFlagsPageTranslations["pt-br"],
     },
     en: {
         account: adminAccountPageTranslations.en,
@@ -21,6 +23,7 @@ export const adminTranslations = {
         users: adminUsersPageTranslations.en,
         auditTrail: adminAuditTrailPageTranslations.en,
         backgroundJobs: adminBackgroundJobsPageTranslations.en,
+        featureFlags: adminFeatureFlagsPageTranslations.en,
     },
     es: {
         account: adminAccountPageTranslations.es,
@@ -29,5 +32,6 @@ export const adminTranslations = {
         users: adminUsersPageTranslations.es,
         auditTrail: adminAuditTrailPageTranslations.es,
         backgroundJobs: adminBackgroundJobsPageTranslations.es,
+        featureFlags: adminFeatureFlagsPageTranslations.es,
     },
 };

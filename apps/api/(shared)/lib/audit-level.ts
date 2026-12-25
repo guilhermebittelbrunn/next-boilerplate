@@ -35,6 +35,7 @@ export const AUDIT_ACTION_LEVEL: Record<AuditAction, AuditLevel> = {
     [AuditAction.ORGANIZATION_INVITATION_ACCEPT]: AuditLevel.SENSITIVE,
     [AuditAction.ORGANIZATION_MEMBER_REMOVE]: AuditLevel.SENSITIVE,
     [AuditAction.ORGANIZATION_MEMBER_LEAVE]: AuditLevel.SENSITIVE,
+    [AuditAction.FEATURE_FLAG_UPDATE]: AuditLevel.SENSITIVE,
     [AuditAction.ACCOUNT_SIGN_UP]: AuditLevel.INFO,
     [AuditAction.ACCOUNT_EMAIL_VERIFY]: AuditLevel.INFO,
     [AuditAction.ACCOUNT_ONBOARDING_COMPLETE]: AuditLevel.INFO,

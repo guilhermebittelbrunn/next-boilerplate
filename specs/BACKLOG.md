@@ -238,6 +238,7 @@ voltam a esta página até você mexer.
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
+| `runtime-feature-flags` | 2026-12-23 (aguardando merge) | [spec](../docs/features/runtime-feature-flags/spec.md) |
 
 </details>
 
