@@ -631,6 +631,9 @@ há faixa gratuita.
 
 - `FIREBASE_STORAGE_BUCKET` na `api` e `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` no `app`, com o mesmo valor.
 - Conceda `roles/storage.objectAdmin` à service account e publique o `storage.rules`.
+- Para os anexos de documento, libere o CORS do bucket para a origem do app e aplique
+  `storage.lifecycle.json` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §6). Tipos, tamanho (20 MB) e quantidade
+  (10 por registro) mudam num arquivo só: `packages/shared/utils/helpers/attachmentPolicy.ts`.
 
 Sem o bucket, o formulário mostra um campo de URL no lugar do seletor de arquivo e o avatar do perfil não
 aparece. Passo a passo: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 6.

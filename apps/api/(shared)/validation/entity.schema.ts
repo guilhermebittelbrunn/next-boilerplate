@@ -1,6 +1,7 @@
 import { EntityType } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { z } from "zod";
+import { attachmentIdsSchema } from "./attachment.schema";
 
 const NAME_MAX = 255;
 const DESCRIPTION_MAX = 10_000;
@@ -50,6 +51,7 @@ export const createEntitySchema = z.object({
     genre: genreSchema,
     birthdate: birthdateSchema,
     enabled: z.boolean().optional(),
+    attachments: z.object({ add: attachmentIdsSchema.optional() }).optional(),
 });
 
 export const updateEntitySchema = z
@@ -61,10 +63,19 @@ export const updateEntitySchema = z
         genre: genreSchema,
         birthdate: birthdateSchema,
         enabled: z.boolean().optional(),
+        attachments: z
+            .object({
+                add: attachmentIdsSchema.optional(),
+                remove: attachmentIdsSchema.optional(),
+            })
+            .optional(),
     })
-    .refine((value) => Object.keys(value).length > 0, {
-        message: "empty",
-    });
+    .refine(
+        ({ attachments, ...fields }) =>
+            Object.keys(fields).length > 0 ||
+            Boolean(attachments?.add?.length || attachments?.remove?.length),
+        { message: "empty" }
+    );
 
 export type CreateEntityInput = z.infer<typeof createEntitySchema>;
 export type UpdateEntityInput = z.infer<typeof updateEntitySchema>;

@@ -193,6 +193,15 @@ export const sharedUtilsTranslations = {
             API_NOT_CONFIGURED: "O painel não está disponível neste ambiente.",
             STORAGE_NOT_CONFIGURED:
                 "O envio de arquivos não está configurado. Fale com o suporte.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "O conteúdo do arquivo não corresponde a um formato aceito.",
+            ATTACHMENT_TOO_LARGE: "O arquivo passa do tamanho máximo.",
+            ATTACHMENT_NOT_FOUND: "Este anexo não está mais disponível.",
+            ATTACHMENT_INVALID:
+                "Um dos anexos expirou. Remova-o e envie de novo.",
+            ATTACHMENT_LIMIT_REACHED: "O registro atingiu o limite de anexos.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "Não foi possível guardar o arquivo agora. Tente de novo em instantes.",
             UPLOAD_FILE_MISSING: "Nenhum arquivo foi enviado.",
             UPLOAD_FILE_TOO_LARGE: "O arquivo excede o tamanho máximo de 4 MB.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:
@@ -431,6 +440,16 @@ export const sharedUtilsTranslations = {
                 "The dashboard is not available in this environment.",
             STORAGE_NOT_CONFIGURED:
                 "File uploads are not configured. Contact support.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "The file content does not match an accepted format.",
+            ATTACHMENT_TOO_LARGE: "The file is over the maximum size.",
+            ATTACHMENT_NOT_FOUND: "This attachment is no longer available.",
+            ATTACHMENT_INVALID:
+                "One of the attachments expired. Remove it and upload it again.",
+            ATTACHMENT_LIMIT_REACHED:
+                "The record reached its attachment limit.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "The file could not be stored right now. Try again shortly.",
             UPLOAD_FILE_MISSING: "No file was sent.",
             UPLOAD_FILE_TOO_LARGE: "The file exceeds the 4 MB limit.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:
@@ -679,6 +698,16 @@ export const sharedUtilsTranslations = {
             API_NOT_CONFIGURED: "El panel no está disponible en este entorno.",
             STORAGE_NOT_CONFIGURED:
                 "La subida de archivos no está configurada. Contacta al soporte.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "El contenido del archivo no corresponde a un formato admitido.",
+            ATTACHMENT_TOO_LARGE: "El archivo supera el tamaño máximo.",
+            ATTACHMENT_NOT_FOUND: "Este adjunto ya no está disponible.",
+            ATTACHMENT_INVALID:
+                "Uno de los adjuntos caducó. Quítalo y envíalo de nuevo.",
+            ATTACHMENT_LIMIT_REACHED:
+                "El registro alcanzó el límite de adjuntos.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "No se pudo guardar el archivo ahora. Inténtalo de nuevo en unos instantes.",
             UPLOAD_FILE_MISSING: "No se envió ningún archivo.",
             UPLOAD_FILE_TOO_LARGE: "El archivo supera el límite de 4 MB.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:

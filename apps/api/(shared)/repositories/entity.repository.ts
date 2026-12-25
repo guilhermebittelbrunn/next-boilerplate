@@ -1,4 +1,8 @@
-import type { EntityDTO, EntitySummaryDTO } from "@repo/sdk/src/types";
+import type {
+    AttachmentDTO,
+    EntityDTO,
+    EntitySummaryDTO,
+} from "@repo/sdk/src/types";
 import { EntityType } from "@repo/sdk/src/types";
 import type {
     DocumentSnapshot,
@@ -12,6 +16,7 @@ import {
     type CreateRequest,
     type PageRequest,
     type RepositoryPage,
+    type UpdateRequest,
 } from "./base.repository";
 
 /** Firestore refuses a batch with more than 500 writes. */
@@ -31,6 +36,20 @@ const isUnscoped = (docSnap: DocumentSnapshot): boolean => {
     const organizationId = docSnap.get("organizationId");
     return typeof organizationId !== "string" || organizationId === "";
 };
+
+export type AttachmentUpdate = {
+    id: string;
+    organizationId: string;
+    fields: Omit<UpdateRequest<EntityDTO>, "id" | "attachments">;
+    add: AttachmentDTO[];
+    removeIds: string[];
+    maxFiles: number;
+};
+
+export type AttachmentUpdateResult =
+    | { status: "updated"; removed: AttachmentDTO[] }
+    | { status: "limit-reached" }
+    | { status: "not-found" };
 
 class EntityRepository extends BaseRepository<EntityDTO> {
     constructor() {
@@ -69,6 +88,58 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         }
         const row = await this.findByIdIncludingDeleted(id);
         return row && row.organizationId === organizationId ? row : null;
+    }
+
+    /**
+     * Applies the delta to the list as it is now, so two people editing the same record
+     * keep each other's files and the ceiling holds for their sum.
+     */
+    updateWithAttachments({
+        id,
+        organizationId,
+        fields,
+        add,
+        removeIds,
+        maxFiles,
+    }: AttachmentUpdate): Promise<AttachmentUpdateResult> {
+        const ref = this.db.collection(this.table).doc(id);
+
+        return this.db.runTransaction<AttachmentUpdateResult>(async (tx) => {
+            const snap = await tx.get(ref);
+            if (
+                !snap.exists ||
+                snap.get("deletedAt") != null ||
+                snap.get("organizationId") !== organizationId
+            ) {
+                return { status: "not-found" };
+            }
+
+            const current = this.toDTO(
+                snap.id,
+                snap.data() as Record<string, unknown>
+            ).attachments;
+            const kept = current.filter((item) => !removeIds.includes(item.id));
+            const next = [
+                ...kept,
+                ...add.filter(
+                    (item) => !kept.some((other) => other.id === item.id)
+                ),
+            ];
+            // A record left above the ceiling by a fork lowering it can still be saved.
+            if (next.length > maxFiles && next.length > current.length) {
+                return { status: "limit-reached" };
+            }
+
+            tx.update(ref, {
+                ...fields,
+                attachments: next,
+                updatedAt: new Date(),
+            });
+            return {
+                status: "updated",
+                removed: current.filter((item) => removeIds.includes(item.id)),
+            };
+        });
     }
 
     private activeInOrganization(organizationId: string): Query {
