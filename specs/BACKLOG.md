@@ -44,7 +44,7 @@ dela é uma branch a partir de `main`, depois do merge. O motivo de cada posiç�
 
 ## Em andamento
 
-Nenhuma.
+Nenhuma no momento.
 
 ## Adiadas
 
@@ -232,6 +232,9 @@ voltam a esta página até você mexer.
 | `admin-user-view-shortcut` | 2026-12-17 (aguardando merge; triagem resolvida por pedido direto seu em 2026-12-17) | [spec](../docs/features/admin-user-view-shortcut/spec.md) |
 | `document-attachments` | 2026-12-23 (aguardando merge) | [spec](../docs/features/document-attachments/spec.md) |
 | `landing-blog-content` | 2026-12-23 (aguardando merge) | [spec](../docs/features/landing-blog-content/spec.md) |
+| `ai-provider-toolkit` | 2026-12-23 (aguardando merge) | [spec](../docs/features/ai-provider-toolkit/spec.md) |
+| `background-job-queue` | 2026-12-23 (aguardando merge) | [spec](../docs/features/background-job-queue/spec.md) |
+| `list-csv-import-export` | 2026-12-23 (aguardando merge) | [spec](../docs/features/list-csv-import-export/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).

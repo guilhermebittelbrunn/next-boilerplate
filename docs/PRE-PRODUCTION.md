@@ -1106,7 +1106,8 @@ dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
 ### 23. E-mail de retorno a inativos — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
-uma vez por dia em todo fork que faz deploy da `api` na Vercel. Enquanto `CRON_SECRET` não existe, a rota responde
+uma vez por dia em todo fork que faz deploy da `api` na Vercel (o outro cron, `GET /cron/jobs`, está no item 27).
+Enquanto `CRON_SECRET` não existe, a rota responde
 `503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
 não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
 
@@ -1188,6 +1189,53 @@ tela de login da Vercel.
 
 ⛔ O rewrite na borda da Vercel, o cookie num domínio real e o desafio do segundo fator atrás do rewrite ainda não
 rodaram em nenhum ambiente. O que rodou foi `build && start` das duas zonas em `localhost`.
+
+### 26. Geração com IA — só se o fork liga
+
+Sem `AI_API_KEY` e `AI_MODEL`, nada aqui se aplica: o exemplo não aparece e `POST /ai/generations` responde
+`503 AI_NOT_CONFIGURED`. Configuração em [`SETUP.md`](SETUP.md).
+
+- [ ] `AI_API_KEY` e `AI_MODEL` no projeto `api` da Vercel. Com chave de outro provedor que não o AI Gateway,
+      também `AI_BASE_URL`.
+- [ ] Orçamento máximo no painel do provedor. O teto do código é por pessoa, não por projeto.
+- [ ] `ARCJET_KEY` (item 8), para o limite de taxa existir.
+- [ ] Política de privacidade e lista de suboperadores do fork com o provedor escolhido.
+- [ ] Testar num deploy de preview o cancelamento da função. Sem a opção abaixo, "Parar" encerra a leitura na tela,
+      mas o provedor pode seguir gerando até 2.048 tokens, e uma parada antes do primeiro texto pode ser cobrada.
+      Ela não vem ligada porque a documentação da Vercel se contradiz sobre aceitá-la em Next.js. Acrescente ao
+      `apps/api/vercel.json` e confirme que o build passa, que a função recebe a opção e que desconectar encerra a
+      chamada ao provedor:
+
+```json
+{
+  "functions": {
+    "app/**/ai/generations/route.ts": { "supportsCancellation": true }
+  }
+}
+```
+
+⛔ Provedor real, cancelamento na Vercel e a requisição de streaming em Firefox e Safari ainda não rodaram em nenhum
+ambiente.
+
+### 27. Tarefas em segundo plano
+
+Numerado depois dos demais pelo mesmo motivo do item 12. Vale para todo fork com Resend configurada: a confirmação
+da lista de espera e o boas-vindas passam pela fila. O `apps/api/vercel.json` agenda `GET /cron/jobs` uma vez por
+dia. Detalhes em [`FORKING.md`](FORKING.md), "Tarefas em segundo plano".
+
+- [ ] `CRON_SECRET` na `apps/api` da Vercel. Sem ele há só a primeira tentativa: o envio que o provedor
+      recusou fica pendente, ninguém repete, e `/admin/jobs` não mostra, porque lista só os falhos. Os concluídos
+      também não são apagados.
+- [ ] Publicar o índice composto `job (status ASC, createdAt DESC)`, já em `firestore.indexes.json`, antes de abrir
+      `/admin/jobs` em produção. Sem ele só essa lista responde `503 PAGINATION_INDEX_MISSING`.
+- [ ] Opcional: trocar `crons` por `schedules` para repetir de hora em hora.
+- [ ] Opcional: TTL em `job.expiresAt` (exige Blaze). Só faz falta para quem não configura o cron, e apaga concluídos e
+      falhos; os pendentes não têm data de expiração.
+- [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com o segredo, `200` com
+      `{ "data": { "due", "done", "retried", "failed", "skipped", "purged" } }`. Conferir também o cron no painel
+      da Vercel.
+
+⛔ O envio real pela fila e o disparo pela Vercel não rodaram em nenhum ambiente.
 
 ---
 

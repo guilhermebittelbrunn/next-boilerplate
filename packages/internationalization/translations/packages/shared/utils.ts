@@ -85,6 +85,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível identificar esta sessão. Entre novamente e tente de novo.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "Não é possível exportar os dados enquanto você atua como outro usuário.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "Não é possível exportar a listagem enquanto você atua como outro usuário.",
             ACCOUNT_EXPORT_FAILED:
                 "Não foi possível gerar o arquivo com os seus dados. Tente de novo.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -119,6 +121,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "O seu plano não inclui este recurso.",
             PLAN_LIMIT_REACHED:
                 "Você atingiu o limite do seu plano. Mude de plano para continuar.",
+            AI_NOT_CONFIGURED: "A geração com IA não está disponível.",
+            AI_PROVIDER_FAILED:
+                "Não foi possível gerar a resposta agora. Tente de novo em instantes.",
+            AI_DAILY_LIMIT_REACHED:
+                "Você atingiu o limite de gerações de hoje. Tente de novo amanhã.",
+            AI_RESPONSE_INTERRUPTED:
+                "A resposta foi interrompida antes do fim. O texto recebido continua na tela.",
             CREDITS_INSUFFICIENT:
                 "Você não tem créditos suficientes. Compre um pacote na aba Cobrança da sua conta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este passo não pode ser pulado.",
@@ -211,6 +220,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Imagem inválida para esta entidade.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "O serviço está indisponível no momento.",
+            JOB_NOT_FOUND: "Esta tarefa não existe mais.",
+            JOB_NOT_RETRYABLE: "Esta tarefa já voltou para a fila.",
             PAGINATION_CURSOR_INVALID:
                 "A navegação expirou. Recarregue a lista.",
             PAGINATION_INDEX_MISSING:
@@ -333,6 +344,8 @@ export const sharedUtilsTranslations = {
                 "This session could not be identified. Sign in again and retry.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "Data cannot be exported while you are acting as another user.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "The list cannot be exported while you are acting as another user.",
             ACCOUNT_EXPORT_FAILED:
                 "Your data file could not be generated. Try again.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -368,6 +381,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Your plan does not include this feature.",
             PLAN_LIMIT_REACHED:
                 "You've reached your plan's limit. Change plans to keep going.",
+            AI_NOT_CONFIGURED: "AI generation is not available.",
+            AI_PROVIDER_FAILED:
+                "We could not generate a response right now. Try again in a moment.",
+            AI_DAILY_LIMIT_REACHED:
+                "You have reached today's generation limit. Try again tomorrow.",
+            AI_RESPONSE_INTERRUPTED:
+                "The response was cut off before it finished. The text received so far is still on screen.",
             CREDITS_INSUFFICIENT:
                 "You don't have enough credits. Buy a pack in the Billing tab of your account.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "This step cannot be skipped.",
@@ -459,6 +479,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Invalid image for this record.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "The service is unavailable right now.",
+            JOB_NOT_FOUND: "This job no longer exists.",
+            JOB_NOT_RETRYABLE: "This job is already back in the queue.",
             PAGINATION_CURSOR_INVALID:
                 "This page reference expired. Reload the list.",
             PAGINATION_INDEX_MISSING:
@@ -584,6 +606,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo identificar esta sesión. Inicia sesión de nuevo e inténtalo otra vez.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "No se pueden exportar los datos mientras actúas como otro usuario.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "No se puede exportar la lista mientras actúas como otro usuario.",
             ACCOUNT_EXPORT_FAILED:
                 "No se pudo generar el archivo con tus datos. Inténtalo de nuevo.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -620,6 +644,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Tu plan no incluye esta función.",
             PLAN_LIMIT_REACHED:
                 "Alcanzaste el límite de tu plan. Cambia de plan para continuar.",
+            AI_NOT_CONFIGURED: "La generación con IA no está disponible.",
+            AI_PROVIDER_FAILED:
+                "No pudimos generar la respuesta ahora. Inténtalo de nuevo en unos instantes.",
+            AI_DAILY_LIMIT_REACHED:
+                "Alcanzaste el límite de generaciones de hoy. Inténtalo de nuevo mañana.",
+            AI_RESPONSE_INTERRUPTED:
+                "La respuesta se interrumpió antes de terminar. El texto recibido sigue en pantalla.",
             CREDITS_INSUFFICIENT:
                 "No tienes créditos suficientes. Compra un paquete en la pestaña Facturación de tu cuenta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este paso no se puede omitir.",
@@ -717,6 +748,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Imagen no válida para este registro.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "El servicio no está disponible en este momento.",
+            JOB_NOT_FOUND: "Esta tarea ya no existe.",
+            JOB_NOT_RETRYABLE: "Esta tarea ya volvió a la cola.",
             PAGINATION_CURSOR_INVALID:
                 "La navegación expiró. Vuelve a cargar la lista.",
             PAGINATION_INDEX_MISSING:

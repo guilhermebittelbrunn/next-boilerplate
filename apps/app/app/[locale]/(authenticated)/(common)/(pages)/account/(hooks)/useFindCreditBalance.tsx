@@ -7,11 +7,15 @@ export function fetchCreditBalance(): Promise<CreditBalanceDTO> {
     return apiClient.payments.getCreditBalance();
 }
 
-export function useFindCreditBalance() {
+export function useFindCreditBalance(options?: {
+    enabled?: boolean;
+    refetchOnMount?: "always";
+}) {
     const { data, isLoading, isFetching, isError, refetch } =
         useAuthorizedQuery({
             queryKey: queryKeys.payments.credits(),
             queryFn: fetchCreditBalance,
+            ...options,
         });
 
     return { data, isLoading, isFetching, isError, refetch };
