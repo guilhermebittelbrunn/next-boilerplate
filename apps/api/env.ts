@@ -62,7 +62,8 @@ export const env = createEnv({
         // Generations per person per UTC day. Empty or malformed means 50.
         AI_DAILY_LIMIT: z.string().optional(),
         // Shared secret the scheduler sends as "Authorization: Bearer <secret>". Empty keeps
-        // every scheduled route answering 503 CRON_NOT_CONFIGURED.
+        // every scheduled job from running: the routes answer 503 CRON_NOT_CONFIGURED, except
+        // the weekly digest without recipients, which answers 200.
         CRON_SECRET: z.string().optional(),
         // "true" lets the daily job email people past the inactivity limit. Anything else,
         // empty included, keeps it off.
