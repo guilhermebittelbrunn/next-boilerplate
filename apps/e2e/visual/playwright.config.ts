@@ -12,6 +12,11 @@ const isCi = Boolean(process.env.CI);
 // The first run downloads an image of almost 1 GB.
 const IMAGE_PULL_TIMEOUT = 900_000;
 
+// Under amd64 emulation the dev bundle takes well over the suite's usual 30 s to load
+// and hydrate.
+const EMULATED_ASSERTION_TIMEOUT = 120_000;
+const EMULATED_TEST_TIMEOUT = 300_000;
+
 // Tall enough for any section to fit without scrolling, so neither the sticky navbar
 // nor the back-to-top button ever covers the one being captured.
 const CAPTURE_HEIGHT = 3000;
@@ -38,6 +43,7 @@ export default defineConfig({
     snapshotPathTemplate: "{testDir}/references/{projectName}/{arg}{ext}",
     // A false alarm has to show up: a retry would hide how often the comparison lies.
     retries: 0,
+    timeout: EMULATED_TEST_TIMEOUT,
     reporter: [
         ["list"],
         ["html", { open: "never", outputFolder: "../visual-report" }],
@@ -45,6 +51,7 @@ export default defineConfig({
     ],
     expect: {
         ...base.expect,
+        timeout: EMULATED_ASSERTION_TIMEOUT,
         toHaveScreenshot: {
             // The default, 0.2, ignores a border that vanishes into a card in the dark
             // theme; that pair only counts as different below 0.07.
