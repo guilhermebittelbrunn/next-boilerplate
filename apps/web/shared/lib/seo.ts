@@ -1,6 +1,8 @@
+import { globalTranslations } from "@repo/internationalization/translations/global";
 import {
     getDefaultLocale,
     getPublishedLocales,
+    isPublishedLocale,
     type Locale,
     resolveLocale,
 } from "@repo/internationalization/utils";
@@ -51,10 +53,15 @@ export function openGraphImageUrl(locale: Locale): string {
     return `${getWebBaseUrl()}/${locale}/opengraph-image`;
 }
 
+export function blogFeedTitle(locale: Locale): string {
+    return `${globalTranslations[locale].apps.web.pages.blog.title} | ${getBrand().name}`;
+}
+
 /**
  * Page metadata with i18n SEO: canonical + hreflang `alternates` for every
  * published locale (+ x-default) and a locale-specific Open Graph locale. `path` is the
- * route without the locale prefix (e.g. "" for home, "/pricing").
+ * route without the locale prefix (e.g. "" for home, "/pricing"). Content that is not
+ * translated into every language narrows the alternates with `availableLocales`.
  *
  * The share image is declared here, not left to the `opengraph-image` file of the
  * layout: Next replaces the whole `openGraph` object a page exports, so the layout's
@@ -69,18 +76,28 @@ export function buildLocaleMetadata({
     locale,
     path = "",
     indexable = true,
+    availableLocales = getPublishedLocales(),
+    feedPath,
+    article,
 }: {
     meta: PageMeta;
     locale: string;
     path?: string;
     indexable?: boolean;
+    availableLocales?: readonly Locale[];
+    feedPath?: string;
+    article?: { publishedAt: string };
 }): Metadata {
     const card = resolveOpenGraphCard(locale);
     const languages: Record<string, string> = {};
-    for (const published of getPublishedLocales()) {
-        languages[published] = `/${published}${path}`;
+    const published = availableLocales.filter(isPublishedLocale);
+    for (const supported of published) {
+        languages[supported] = `/${supported}${path}`;
     }
-    languages["x-default"] = `/${getDefaultLocale()}${path}`;
+    const defaultLocale = resolveLocale(getDefaultLocale());
+    if (published.includes(defaultLocale)) {
+        languages["x-default"] = `/${defaultLocale}${path}`;
+    }
 
     return createMetadata({
         ...meta,
@@ -89,8 +106,23 @@ export function buildLocaleMetadata({
         alternates: {
             canonical: `/${locale}${path}`,
             languages,
+            ...(feedPath
+                ? {
+                      types: {
+                          "application/rss+xml": [
+                              {
+                                  url: `/${locale}${feedPath}`,
+                                  title: blogFeedTitle(resolveLocale(locale)),
+                              },
+                          ],
+                      },
+                  }
+                : {}),
         },
         openGraph: {
+            ...(article
+                ? { type: "article", publishedTime: article.publishedAt }
+                : {}),
             locale: OG_LOCALES[locale] ?? "en_US",
             images: [
                 {

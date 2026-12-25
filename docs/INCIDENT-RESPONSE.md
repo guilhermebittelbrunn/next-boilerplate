@@ -16,7 +16,7 @@ ficou inacessível. Leia os papéis e os prazos antes do primeiro incidente, nã
 | Papel | Quem |
 |---|---|
 | Decide se o incidente é comunicado, e quando | `[FORK]` |
-| Encarregado ou canal do titular | `NEXT_PUBLIC_PRIVACY_CONTACT`; vazio, o canal é o formulário de `/contact` (`apps/web/shared/lib/privacyContact.ts:11-20`) · `[FORK]` |
+| Encarregado ou canal do titular | `NEXT_PUBLIC_PRIVACY_CONTACT`; vazio, o canal é o formulário de `/contact` (`apps/web/shared/lib/privacyContact.ts:11-20`). Na política, o encarregado sai de `NEXT_PUBLIC_DPO_NAME` e `NEXT_PUBLIC_DPO_CONTACT` · `[FORK]` |
 | Contato técnico de plantão | `[FORK]` |
 | Quem tem acesso aos consoles (Firebase, Vercel, Stripe, Resend, Arcjet) | `[FORK]` |
 | Quem envia a comunicação à ANPD | o controlador, pelo encarregado ou por representante com procuração (Res. CD/ANPD 15/2024, art. 6º, §5º) · `[FORK]` |
@@ -62,7 +62,7 @@ Colete antes de mudar qualquer coisa que apague rastro, e guarde fora do reposit
 | Fonte | O que tem | Limite |
 |---|---|---|
 | Trilha de auditoria em `/admin/audit` (`GET /audit-events`, só admin: `apps/api/app/(routes)/audit-events/route.ts:10`) | ações sensíveis com quem agiu, sobre quem, quais campos mudaram e o `requestId`; ações registradas em `packages/sdk/src/types/audit/audit.ts:2-21`; filtro por usuário e por período | retenção não decidida ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.3); não registra leitura de dado |
-| Log estruturado da API, no stdout da plataforma | uma linha por evento, `[escopo] evento chave=valor` (`packages/shared/utils/helpers/log.ts:53-59`), com os escopos `account`, `audit`, `auth`, `auth-action-link`, `email`, `notifications`, `organization`, `payments`, `request`, `security` e `storage` (`packages/shared/utils/helpers/log.ts:5-16`). O `requestId` é o cabeçalho `x-request-id` (`packages/shared/utils/helpers/request-id.ts:6`), que a API grava em toda resposta e que o usuário pode informar | não carrega IP nem corpo; a retenção é a da plataforma ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §11) |
+| Log estruturado da API, no stdout da plataforma | uma linha por evento, `[escopo] evento chave=valor` (`packages/shared/utils/helpers/log.ts:54-60`), com os escopos `account`, `ai`, `audit`, `auth`, `auth-action-link`, `email`, `notifications`, `organization`, `payments`, `request`, `security` e `storage` (`packages/shared/utils/helpers/log.ts:5-17`). O `requestId` é o cabeçalho `x-request-id` (`packages/shared/utils/helpers/request-id.ts:6`), que a API grava em toda resposta e que o usuário pode informar | não carrega IP nem corpo; a retenção é a da plataforma ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §11) |
 | Bloqueios de limite e de origem | `[security] blocked` com motivo, caminho, método e `requestId` (`apps/api/proxy.ts:122-134`) | sem endereço de origem, de propósito |
 | Log de requisição da plataforma de deploy | IP, data e hora, caminho | retenção do plano; `[FORK]` conferir no painel |
 | Painéis dos provedores | eventos e logs da Stripe, envios da Resend, requisições no painel da Arcjet (30 dias) | `[FORK]` quem tem acesso |

@@ -25,8 +25,9 @@ ideia. O kickoff tem duas metades:
 Código do formulário: [`scripts/kickoff/`](../../scripts/kickoff/). O `kickoff.json` é a fonte; os `.md` são
 regenerados a cada salvamento (`pnpm kickoff:render` regenera sem abrir o navegador). O formato do
 `kickoff.json` é o contrato [`scripts/kickoff/kickoff.schema.json`](../../scripts/kickoff/kickoff.schema.json)
-(versão 3): o servidor e o `kickoff:render` recusam arquivo fora dele e dizem o caminho do campo. Arquivos das
-versões 1 e 2 são migrados ao abrir, e o da 2 entra como `split` não confirmado.
+(versão 4): o servidor e o `kickoff:render` recusam arquivo fora dele e dizem o caminho do campo. Arquivos das
+versões 1, 2 e 3 são migrados ao abrir, e os das versões 1 e 2 entram como `split` não confirmado. Ao editar
+`monetization.plans`, preserve a `lookupKey` de cada plano: ela liga o plano ao preço na Stripe.
 
 ## Regras de escrita
 
@@ -188,11 +189,13 @@ Grave as respostas **no `kickoff.json`** (nunca só nos `.md`, que são regenera
 3. Design pendente não bloqueia: as specs saem com "Design: pendente" e a tela entra quando chegar.
 4. Com design anexado, abra cada imagem (o `Read` mostra a imagem) e anote, por tela, os componentes e os
    estados que aparecem. Isso vai para a spec correspondente no Passo 4.
-5. Se o Claude Design devolveu tokens de cor, ofereça aplicá-los em
-   `packages/design-system/styles/globals.css` (claro e escuro) e a paleta dos e-mails em
-   `packages/email/brand.ts`, seguindo a seção 6 de [`docs/DESIGN.md`](../../docs/DESIGN.md) (o que troca
-   com a marca e o que fica). É mudança de código do fork: aplique só com o "sim" e rode `pnpm check` e
-   `pnpm --filter @repo/design-system test` (contraste).
+5. Aplique a marca quando `brand.primaryColor` ou `brand.radius` estiver fora do padrão, ou quando a pessoa
+   tiver um arquivo local de logo quadrado (pergunte o caminho). Rode `pnpm kickoff:brand [--logo <arquivo>]`,
+   que sem terminal só mostra o plano. Apresente o plano, peça o "sim" com `AskUserQuestion` e só então
+   repita com `--yes`: é mudança de código do fork. Cor recusada vira pergunta com a proposta do comando;
+   grave a escolha em `brand.primaryColor` no `kickoff.json`, rode `pnpm kickoff:render` e repita. Se o
+   Claude Design devolveu tokens de cor, a cor principal vai para o `kickoff.json`; os neutros continuam
+   manuais, pela seção 6 de [`docs/DESIGN.md`](../../docs/DESIGN.md). No fim, rode `pnpm check`.
 6. Ao anotar cada tela, confira o design contra o gate da seção 5 do `docs/DESIGN.md` (específico, estados,
    conteúdo real, um elemento vence). O que falhar vira nota na spec, não motivo para travar.
 
@@ -206,7 +209,12 @@ Monte, a partir do `PRODUCT.md`, a lista do que configurar seguindo o
 `app` e `web`) e as variáveis de cada recurso ligado. Do bloco
 "Como o produto roda" do `PRODUCT.md`, traga `NEXT_PUBLIC_APP_LAYOUT` com o valor escolhido, o significado de
 `NEXT_PUBLIC_APP_URL` naquele modo (no `split`, o endereço do painel; no `single`, o domínio único, na `api` e na
-`app`) e os projetos de deploy. No `single`, aponte o item 25 do `docs/PRE-PRODUCTION.md`. Mostre como lista; **não grave `.env`** (pode conter segredo e é por ambiente).
+`app`) e os projetos de deploy. No `single`, aponte o item 25 do `docs/PRE-PRODUCTION.md`. Sugira primeiro o `pnpm fork:setup` (opções em [`FORKING.md`](../../docs/FORKING.md) §1, "Preparar o fork"):
+ele grava nos `.env` de desenvolvimento nome, logo, cobrança, arranjo, idioma e os recursos que se ligam por
+variável, e lista o que pede credencial ou console. Com o comando sugerido, a lista fica com o que ele não
+cobre: credenciais, variáveis de produção e projetos de deploy. Não rode o comando por conta própria.
+
+Mostre como lista; **não grave `.env`** (pode conter segredo e é por ambiente).
 
 ## Passo 4 — Specs do MVP
 
@@ -254,7 +262,8 @@ revisar uma a uma.
 
 Mostre: specs criadas e a ordem, o que segue pendente de design, o modo de uso validado, a lista de configuração
 do Passo 3 e o
-próximo comando:
+próximo comando. Se o `name` do `package.json` da raiz ainda for `next-forge` e o `origin` não for o do core,
+lembre do `pnpm fork:setup`:
 
 ```
 /analyze <primeira-spec>     # ou /cycle para rodar a fila sem acompanhar

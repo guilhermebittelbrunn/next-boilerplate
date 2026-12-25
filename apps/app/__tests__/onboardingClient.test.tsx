@@ -19,6 +19,7 @@ const {
     errorAlertMock,
     setCookieMock,
     accountMock,
+    navigateInLocaleMock,
 } = vi.hoisted(() => ({
     updateMock: vi.fn(),
     advanceOnboardingMock: vi.fn(),
@@ -27,6 +28,11 @@ const {
     errorAlertMock: vi.fn(),
     setCookieMock: vi.fn(),
     accountMock: vi.fn(),
+    navigateInLocaleMock: vi.fn(),
+}));
+
+vi.mock("@/shared/lib/localeNavigation", () => ({
+    navigateInLocale: navigateInLocaleMock,
 }));
 
 vi.mock("@/shared/lib/client", () => ({
@@ -129,6 +135,9 @@ describe("OnboardingClient", () => {
             isError: false,
         });
         updateMock.mockResolvedValue({});
+        navigateInLocaleMock.mockImplementation(
+            (_locale: string, _href: string, navigate: () => void) => navigate()
+        );
     });
 
     afterEach(() => {
@@ -313,6 +322,31 @@ describe("OnboardingClient", () => {
             "en",
             expect.any(Number)
         );
+    });
+
+    it("waits for the texts of the new language before navigating", async () => {
+        advanceOnboardingMock.mockResolvedValue({
+            step: "preferences",
+            completedAt: "2026-09-24T12:00:00.000Z",
+        });
+        navigateInLocaleMock.mockReset();
+        const { container } = renderClient("preferences");
+
+        const languageSelect = container.querySelector("select");
+        if (!languageSelect) {
+            throw new Error("language select not rendered");
+        }
+        fireEvent.change(languageSelect, { target: { value: "en" } });
+        fireEvent.click(buttonNamed(onboardingCopy.actions.finish));
+
+        await waitFor(() =>
+            expect(navigateInLocaleMock).toHaveBeenCalledWith(
+                "en",
+                "/en/entities/create",
+                expect.any(Function)
+            )
+        );
+        expect(replaceMock).not.toHaveBeenCalled();
     });
 
     it("goes to the destination when the API says there is nothing left", async () => {

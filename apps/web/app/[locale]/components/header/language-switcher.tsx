@@ -11,12 +11,14 @@ import { getDictionary } from "@repo/internationalization/client";
 import {
     hasLanguageChoice,
     isPublishedLocale,
+    type Locale,
 } from "@repo/internationalization/utils";
 import { setCookie } from "@repo/shared/utils";
 import { Check, Languages } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
+import { WEB_PATHS } from "../../paths";
 
 const languages = [
     { label: "Português", value: "pt-br", code: "PT" },
@@ -35,9 +37,14 @@ const opensInPlace = (event: MouseEvent<HTMLAnchorElement>) =>
 type LanguageSwitcherProps = {
     /** `xl`: the code below 1280 px and the full name from there, decided by CSS. */
     label?: "full" | "xl";
+    /** Languages with a published article; a blog page leads the others to their home. */
+    blogLocales?: readonly Locale[];
 };
 
-export const LanguageSwitcher = ({ label = "full" }: LanguageSwitcherProps) => {
+export const LanguageSwitcher = ({
+    label = "full",
+    blogLocales = [],
+}: LanguageSwitcherProps) => {
     const { dictionary } = getDictionary();
     const languageSwitcherCopy = dictionary.components.languageSwitcher;
     const router = useRouter();
@@ -47,6 +54,13 @@ export const LanguageSwitcher = ({ label = "full" }: LanguageSwitcherProps) => {
     const pathWithoutLocale = pathname.startsWith(`/${currentLocale}`)
         ? pathname.slice(currentLocale.length + 1)
         : pathname;
+    const isBlogPath =
+        pathWithoutLocale === WEB_PATHS.blog ||
+        pathWithoutLocale.startsWith(`${WEB_PATHS.blog}/`);
+    const hrefFor = (target: string) =>
+        isBlogPath && !blogLocales.includes(target as Locale)
+            ? `/${target}`
+            : `/${target}${pathWithoutLocale}`;
 
     const currentLanguage =
         languages.find((lang) => lang.value === currentLocale) || languages[0];
@@ -98,7 +112,7 @@ export const LanguageSwitcher = ({ label = "full" }: LanguageSwitcherProps) => {
                 {languages
                     .filter((lang) => isPublishedLocale(lang.value))
                     .map(({ label: name, value, code }) => {
-                        const href = `/${value}${pathWithoutLocale}`;
+                        const href = hrefFor(value);
                         const selected = value === currentLocale;
                         return (
                             <DropdownMenuItem asChild key={value}>

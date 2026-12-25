@@ -90,18 +90,14 @@ mostra stack trace; 🟡 para mensagem não traduzida ou sem feedback de sucesso
 precisa estar no idioma do visitante, com a marca do produto e um caminho de volta. A API precisa responder
 no mesmo contrato das outras rotas.
 
-**Como medir.**
+**Como medir.** O [comando de conferência](README.md#conferência-do-produto-no-ar) pede um endereço inexistente à
+landing, à API e ao painel. Sem sessão, o painel responde 307 para o login antes de resolver a rota; a página 404
+dele só aparece para quem está logado.
 
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' "$WEB/$LOCALE/esta-pagina-nao-existe"     # esperado: 404
-curl -s -o /dev/null -w '%{http_code}\n' "$APP/$LOCALE/esta-pagina-nao-existe"     # esperado: 404
-curl -si "$API/esta-rota-nao-existe" | sed -n '1p;/content-type/Ip'               # esperado: 404 + application/json
-```
+Abra as duas páginas no navegador em cada idioma publicado e no celular, a do painel já logado.
 
-Abra as duas páginas no navegador em cada idioma publicado e no celular.
-
-**Aprovado quando** web e app respondem 404 (não 200 nem 500), a página está traduzida, tem a marca e um
-link para a home, e a API responde `404` em JSON com `error.code`. Gravidade: 🟡.
+**Aprovado quando** a landing responde 404 e o painel, logado, também (não 200 nem 500), a página está
+traduzida, tem a marca e um link para a home, e a API responde `404` em JSON com `error.code`. Gravidade: 🟡.
 
 ## 3.4 Desempenho (PageSpeed)
 
@@ -171,10 +167,12 @@ modern formats". Gravidade: 🟡.
 **Por quê.** É a imagem que aparece quando alguém cola o link no WhatsApp, LinkedIn ou X. Imagem errada ou
 quebrada faz o link parecer golpe.
 
-**Como medir.**
+**Como medir.** O [comando de conferência](README.md#conferência-do-produto-no-ar) confere que a imagem existe, é
+`https`, responde 200 como imagem e que o nome do boilerplate não aparece na home. Continuam à mão o tamanho, o peso, o
+conteúdo da imagem, e o título e a descrição do card:
 
 ```bash
-curl -s "$WEB/$LOCALE" | grep -oE '<meta (property|name)="(og|twitter):(image|title|description)[^>]*>'
+curl -s "$WEB/$LOCALE" | grep -oE '<meta (property|name)="(og|twitter):(image|title|description)[^>]*>'   # URL da imagem, título e descrição do card
 curl -s -o /tmp/og.png "<URL do og:image>" && file /tmp/og.png && ls -l /tmp/og.png
 ```
 
@@ -192,13 +190,9 @@ casos.
 **Por quê.** O sitemap diz ao Google quais páginas existem e em que idiomas. URL de localhost ou de preview
 ali dentro desperdiça o rastreamento e pode indexar o ambiente errado.
 
-**Como medir.**
-
-```bash
-curl -s "$WEB/sitemap.xml" | grep -o '<loc>[^<]*' | sed 's/<loc>//' | while read -r url; do
-  printf '%s %s\n' "$(curl -s -o /dev/null -w '%{http_code}' "$url")" "$url"
-done
-```
+**Como medir.** O [comando de conferência](README.md#conferência-do-produto-no-ar) pede cada URL do sitemap e
+reprova domínio errado ou resposta diferente de 200. Continuam à mão os `hreflang`, a presença de URL indevida e
+o envio no Search Console.
 
 A lista de páginas tem teste no repositório (`apps/web/__tests__/sitemap.test.ts`): ele quebra quando uma
 página pública de `apps/web/app/[locale]` fica fora do sitemap ou quando o sitemap cita uma rota que não
@@ -206,7 +200,7 @@ existe. Páginas criadas pelo fork entram na mesma conferência. O sitemap não 
 do build declararia todas as páginas alteradas a cada implantação.
 
 **Aprovado quando** toda URL usa o domínio de produção, responde 200 sem redirecionar, cada página pública
-aparece em cada idioma publicado com `hreflang`, nenhuma URL é do painel, de autenticação ou da API, e o sitemap foi
+aparece em cada idioma publicado com `hreflang` (artigo do blog só nos idiomas em que foi escrito), nenhuma URL é do painel, de autenticação ou da API, e o sitemap foi
 enviado no Google Search Console. Gravidade: 🔴 se aparecer `localhost` ou domínio de preview; 🟡 nos demais
 casos.
 
@@ -258,12 +252,10 @@ ali, use o DebugView do GA4 ou interrompa a navegação.
 **Por quê.** Um `Disallow: /` esquecido tira o site inteiro do Google, e o erro só aparece semanas depois.
 O caminho oposto também dói: painel e telas de login indexados, ou uma preview aparecendo na busca.
 
-**Como medir.**
+**Como medir.** O [comando de conferência](README.md#conferência-do-produto-no-ar) lê o `robots.txt` e o
+`noindex` do painel e da API. Continua à mão a preview:
 
 ```bash
-curl -s "$WEB/robots.txt"
-curl -sI "$APP/$LOCALE/sign-in" | grep -i x-robots-tag     # esperado: noindex
-curl -sI "$API/health" | grep -i x-robots-tag              # esperado: noindex
 curl -sI "<URL de uma preview da Vercel>" | grep -i x-robots-tag   # esperado: noindex
 ```
 
@@ -310,6 +302,9 @@ No painel, o título sai como `<tela> | <marca>`: os layouts das áreas comum e 
 (`apps/app/shared/lib/panelTitles.ts`), lido do dicionário no idioma da rota. As duas telas iniciais ficam
 com o nome da área ("Painel do usuário" e "Administração"). Uma tela nova sem registro reprova
 `apps/app/__tests__/panelTitles.test.ts`.
+
+O nome do boilerplate no título do painel é 🟡, e o [comando de
+conferência](README.md#conferência-do-produto-no-ar) o confere na tela de login.
 
 **Aprovado quando** todo título da landing é único, descreve a página e termina com a marca do produto
 (convenção da casa: 30 a 60 caracteres), e cada tela do painel tem título próprio. Gravidade: 🟡 na landing;

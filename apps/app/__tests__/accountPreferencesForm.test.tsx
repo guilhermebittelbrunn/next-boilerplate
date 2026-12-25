@@ -9,13 +9,23 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { panelMock, updatePreferencesMutateMock, setThemeMock, pushMock } =
-    vi.hoisted(() => ({
-        panelMock: vi.fn(),
-        updatePreferencesMutateMock: vi.fn(),
-        setThemeMock: vi.fn(),
-        pushMock: vi.fn(),
-    }));
+const {
+    panelMock,
+    updatePreferencesMutateMock,
+    setThemeMock,
+    pushMock,
+    navigateInLocaleMock,
+} = vi.hoisted(() => ({
+    panelMock: vi.fn(),
+    updatePreferencesMutateMock: vi.fn(),
+    setThemeMock: vi.fn(),
+    pushMock: vi.fn(),
+    navigateInLocaleMock: vi.fn(),
+}));
+
+vi.mock("@/shared/lib/localeNavigation", () => ({
+    navigateInLocale: navigateInLocaleMock,
+}));
 
 vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
     useAuthRequestPanel: () => panelMock(),
@@ -83,6 +93,9 @@ describe("AccountPreferencesForm", () => {
             }
         };
         vi.clearAllMocks();
+        navigateInLocaleMock.mockImplementation(
+            (_locale: string, _href: string, navigate: () => void) => navigate()
+        );
         panelMock.mockReturnValue({ isImpersonating: false });
     });
 
@@ -284,4 +297,33 @@ describe("AccountPreferencesForm", () => {
             });
         }
     );
+
+    it("só navega depois que os textos do novo idioma estão disponíveis", async () => {
+        removeCookie("x-locale");
+        navigateInLocaleMock.mockReset();
+        updatePreferencesMutateMock.mockImplementation(
+            (_body, options: { onSuccess: () => void }) => options.onSuccess()
+        );
+        render(<AccountPreferencesForm account={accountWith("en", "dark")} />);
+        await waitFor(() => {
+            expect(
+                screen.getByRole("combobox", {
+                    name: accountPreferences.language,
+                }).textContent
+            ).toContain("English");
+        });
+
+        fireEvent.click(
+            screen.getByRole("button", { name: accountPreferences.save })
+        );
+
+        await waitFor(() => {
+            expect(navigateInLocaleMock).toHaveBeenCalledWith(
+                "en",
+                "/en/account?tab=preferences",
+                expect.any(Function)
+            );
+        });
+        expect(pushMock).not.toHaveBeenCalled();
+    });
 });

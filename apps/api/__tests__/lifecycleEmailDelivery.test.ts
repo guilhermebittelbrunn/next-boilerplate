@@ -5,11 +5,7 @@ const {
     envMock,
     isEmailEnabledMock,
     sendEmailMock,
-    getUserMock,
     getUsersMock,
-    findByReferenceIdMock,
-    claimWelcomeMock,
-    releaseWelcomeMock,
     listCandidatesMock,
     claimReengagementMock,
     releaseReengagementMock,
@@ -20,11 +16,7 @@ const {
     envMock: {} as Record<string, string | undefined>,
     isEmailEnabledMock: vi.fn(),
     sendEmailMock: vi.fn(),
-    getUserMock: vi.fn(),
     getUsersMock: vi.fn(),
-    findByReferenceIdMock: vi.fn(),
-    claimWelcomeMock: vi.fn(),
-    releaseWelcomeMock: vi.fn(),
     listCandidatesMock: vi.fn(),
     claimReengagementMock: vi.fn(),
     releaseReengagementMock: vi.fn(),
@@ -41,22 +33,14 @@ vi.mock("@repo/email", () => ({
 vi.mock("@repo/email/enabled", () => ({
     isEmailEnabled: () => isEmailEnabledMock(),
 }));
-vi.mock("@repo/email/templates/welcome", () => ({
-    welcomeEmail: { id: "welcome" },
-}));
 vi.mock("@repo/email/templates/reengagement", () => ({
     reengagementEmail: { id: "reengagement" },
 }));
 vi.mock("@repo/auth/server", () => ({
-    getAuthInstance: () => ({ getUser: getUserMock, getUsers: getUsersMock }),
+    getAuthInstance: () => ({ getUsers: getUsersMock }),
 }));
 vi.mock("@/(shared)/repositories/user.repository", () => ({
     userRepository: {
-        findByReferenceId: (...args: unknown[]) =>
-            findByReferenceIdMock(...args),
-        claimWelcomeEmail: (...args: unknown[]) => claimWelcomeMock(...args),
-        releaseWelcomeEmail: (...args: unknown[]) =>
-            releaseWelcomeMock(...args),
         listReengagementCandidates: (...args: unknown[]) =>
             listCandidatesMock(...args),
         claimReengagementEmail: (...args: unknown[]) =>
@@ -75,12 +59,11 @@ vi.mock("@repo/shared/utils/helpers/log", () => ({
     logEvent: (...args: unknown[]) => logEventMock(...args),
 }));
 
-const { deliverWelcomeEmailOnce, runReengagementJob } = await import(
+const { runReengagementJob } = await import(
     "@/(shared)/lib/lifecycle-email-delivery"
 );
 
 const UID = "uid-1";
-const EMAIL = "qa-lifecycle-emails@example.com";
 const NOW = new Date("2026-12-17T12:00:00.000Z");
 const DAY_MS = 86_400_000;
 const DEFAULT_INACTIVE_DAYS = 30;
@@ -120,168 +103,10 @@ beforeEach(() => {
     envMock.NEXT_PUBLIC_WEB_URL = "https://example.com";
     isEmailEnabledMock.mockReturnValue(true);
     sendEmailMock.mockResolvedValue({ sent: true, id: "mail-1" });
-    getUserMock.mockResolvedValue({
-        uid: UID,
-        email: EMAIL,
-        emailVerified: true,
-        displayName: "Jane",
-    });
-    findByReferenceIdMock.mockResolvedValue({
-        id: "profile-1",
-        type: UserType.COMMON,
-        preferences: { locale: "es" },
-        lifecycleEmails: { welcome: "pending" },
-    });
-    claimWelcomeMock.mockResolvedValue(true);
     claimReengagementMock.mockResolvedValue({ previous: null });
     issueTokenMock.mockResolvedValue("token+/=");
     releaseReengagementMock.mockResolvedValue(undefined);
     revokeTokenMock.mockResolvedValue(undefined);
-});
-
-describe("deliverWelcomeEmailOnce", () => {
-    it("sends the welcome email once, in the account's language", async () => {
-        await deliverWelcomeEmailOnce({ uid: UID, requestId: "req-1" });
-
-        expect(claimWelcomeMock).toHaveBeenCalledWith("profile-1");
-        expect(sendEmailMock).toHaveBeenCalledWith({
-            template: { id: "welcome" },
-            to: EMAIL,
-            locale: "es",
-            data: { name: "Jane", url: "https://app.example.com/es" },
-        });
-        expect(releaseWelcomeMock).not.toHaveBeenCalled();
-    });
-
-    it.each([
-        [
-            "the sign-up language without a saved preference",
-            undefined,
-            "en",
-            "en",
-        ],
-        [
-            "the saved preference over the sign-up language",
-            { locale: "es" },
-            "en",
-            "es",
-        ],
-        ["the default with neither stored", undefined, undefined, "pt-br"],
-    ])("writes in %s", async (_case, preferences, signUpLocale, expected) => {
-        findByReferenceIdMock.mockResolvedValue({
-            id: "profile-1",
-            type: UserType.COMMON,
-            preferences,
-            lifecycleEmails: { welcome: "pending", locale: signUpLocale },
-        });
-
-        await deliverWelcomeEmailOnce({ uid: UID, requestId: null });
-
-        expect(sendEmailMock).toHaveBeenCalledWith(
-            expect.objectContaining({
-                locale: expected,
-                data: expect.objectContaining({
-                    url: `https://app.example.com/${expected}`,
-                }),
-            })
-        );
-    });
-
-    it("sends nothing when another request already claimed it", async () => {
-        claimWelcomeMock.mockResolvedValue(false);
-
-        await deliverWelcomeEmailOnce({ uid: UID, requestId: null });
-
-        expect(sendEmailMock).not.toHaveBeenCalled();
-    });
-
-    it.each([
-        ["already sent", { welcome: "sent" }],
-        ["absent (admin-created or older profile)", undefined],
-    ])("sends nothing when the marker is %s", async (_case, state) => {
-        findByReferenceIdMock.mockResolvedValue({
-            id: "profile-1",
-            type: UserType.COMMON,
-            lifecycleEmails: state,
-        });
-
-        await deliverWelcomeEmailOnce({ uid: UID, requestId: null });
-
-        expect(claimWelcomeMock).not.toHaveBeenCalled();
-        expect(sendEmailMock).not.toHaveBeenCalled();
-    });
-
-    it("sends nothing to an admin profile", async () => {
-        findByReferenceIdMock.mockResolvedValue({
-            id: "profile-1",
-            type: UserType.ADMIN,
-            lifecycleEmails: { welcome: "pending" },
-        });
-
-        await deliverWelcomeEmailOnce({ uid: UID, requestId: null });
-
-        expect(sendEmailMock).not.toHaveBeenCalled();
-    });
-
-    it("sends nothing to an unverified account", async () => {
-        getUserMock.mockResolvedValue({
-            uid: UID,
-            email: EMAIL,
-            emailVerified: false,
-        });
-
-        await deliverWelcomeEmailOnce({ uid: UID, requestId: null });
-
-        expect(findByReferenceIdMock).not.toHaveBeenCalled();
-        expect(sendEmailMock).not.toHaveBeenCalled();
-    });
-
-    it("tries nothing without email delivery", async () => {
-        isEmailEnabledMock.mockReturnValue(false);
-
-        await deliverWelcomeEmailOnce({ uid: UID, requestId: null });
-
-        expect(getUserMock).not.toHaveBeenCalled();
-    });
-
-    it("falls back to the address and leaves the button out without the app URL", async () => {
-        envMock.NEXT_PUBLIC_APP_URL = undefined;
-        getUserMock.mockResolvedValue({
-            uid: UID,
-            email: EMAIL,
-            emailVerified: true,
-        });
-
-        await deliverWelcomeEmailOnce({ uid: UID, requestId: null });
-
-        expect(sendEmailMock).toHaveBeenCalledWith(
-            expect.objectContaining({ data: { name: EMAIL, url: undefined } })
-        );
-    });
-
-    it("releases the claim and logs without throwing when the send fails", async () => {
-        sendEmailMock.mockResolvedValue({
-            sent: false,
-            reason: "provider-error",
-        });
-
-        await expect(
-            deliverWelcomeEmailOnce({ uid: UID, requestId: "req-2" })
-        ).resolves.toBeUndefined();
-
-        expect(releaseWelcomeMock).toHaveBeenCalledWith("profile-1");
-        expect(logEventMock).toHaveBeenCalledWith("email", "welcome-failed", {
-            requestId: "req-2",
-        });
-    });
-
-    it("never throws when the Auth lookup fails", async () => {
-        getUserMock.mockRejectedValue(new Error("auth down"));
-
-        await expect(
-            deliverWelcomeEmailOnce({ uid: UID, requestId: null })
-        ).resolves.toBeUndefined();
-    });
 });
 
 describe("runReengagementJob", () => {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+    assignLookupKeys,
     buildDesignPrompt,
     buildDocuments,
     buildDomainDoc,
@@ -12,6 +13,7 @@ import {
     formatPrice,
     inferMentions,
     normalizeKickoff,
+    restoreLookupKeys,
     slugify,
 } from "../documents.mjs";
 
@@ -377,6 +379,92 @@ describe("caretToRestore", () => {
             null
         );
         assert.equal(caretToRestore(null, true), null);
+    });
+});
+
+const paidPlan = (overrides = {}) => ({
+    name: "Pro",
+    unitAmount: 4990,
+    currency: "BRL",
+    interval: "month",
+    includes: [],
+    ...overrides,
+});
+const keysOf = (plans) => plans.map((plan) => plan.lookupKey);
+
+describe("assignLookupKeys", () => {
+    it("derives the key from name, currency and interval", () => {
+        assert.deepEqual(
+            keysOf(
+                assignLookupKeys([
+                    paidPlan({ name: "Básico Plus" }),
+                    paidPlan({ name: "プロ", currency: "USD" }),
+                    paidPlan({ name: "чат", currency: "USD" }),
+                ])
+            ),
+            ["basico-plus_brl_month", "plan_usd_month", "plan_usd_month_2"]
+        );
+    });
+
+    it("keeps an existing key after a rename and skips it for a new plan", () => {
+        assert.deepEqual(
+            keysOf(
+                assignLookupKeys([
+                    paidPlan({ name: "Team", lookupKey: "pro_brl_month" }),
+                    paidPlan(),
+                ])
+            ),
+            ["pro_brl_month", "pro_brl_month_2"]
+        );
+    });
+
+    it("gives no key to one-time or free plans", () => {
+        assert.deepEqual(
+            keysOf(
+                assignLookupKeys([
+                    paidPlan({ interval: "one_time" }),
+                    paidPlan({ unitAmount: 0 }),
+                ])
+            ),
+            [undefined, undefined]
+        );
+    });
+});
+
+describe("restoreLookupKeys", () => {
+    const saved = [paidPlan({ lookupKey: "pro_brl_month" })];
+
+    it("gives the key back to a page that loaded before it was written", () => {
+        assert.deepEqual(keysOf(restoreLookupKeys([paidPlan()], saved)), [
+            "pro_brl_month",
+        ]);
+    });
+
+    it("lets a removed plan take its key with it", () => {
+        const other = paidPlan({ name: "Team" });
+        assert.deepEqual(restoreLookupKeys([other], saved), [other]);
+    });
+
+    it("never hands the same key to two plans", () => {
+        assert.deepEqual(
+            keysOf(restoreLookupKeys([paidPlan(), paidPlan()], saved)),
+            ["pro_brl_month", undefined]
+        );
+        assert.deepEqual(
+            keysOf(restoreLookupKeys([paidPlan(), ...saved], saved)),
+            [undefined, "pro_brl_month"]
+        );
+    });
+
+    it("leaves a malformed item for validation to report", () => {
+        assert.deepEqual(restoreLookupKeys([null, "x"], saved), [null, "x"]);
+    });
+});
+
+describe("currencyDigits", () => {
+    it("follows Stripe, not the runtime", () => {
+        assert.equal(currencyDigits("COP"), 2);
+        assert.equal(currencyDigits("CLP"), 0);
     });
 });
 

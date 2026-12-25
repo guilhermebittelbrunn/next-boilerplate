@@ -12,6 +12,7 @@ import { Container } from "@/shared/components/ui/Container";
 import { FormSkeleton } from "@/shared/components/ui/FormSkeleton";
 import { PreferenceControls } from "@/shared/components/ui/PreferenceControls";
 import { useMyAccount } from "@/shared/hooks/useMyAccount";
+import { navigateInLocale } from "@/shared/lib/localeNavigation";
 import {
     offeredOnboardingSteps,
     withDestinationLocale,
@@ -70,8 +71,14 @@ export function OnboardingClient({
             // The locale cookie is read on the server for the first paint, so it is
             // written before navigating to the destination in the new language.
             setCookie("x-locale", chosenLocale, PREFERENCE_COOKIE_TTL_SECONDS);
-            router.replace(withDestinationLocale(destination, chosenLocale));
-            router.refresh();
+            const localizedDestination = withDestinationLocale(
+                destination,
+                chosenLocale
+            );
+            navigateInLocale(chosenLocale, localizedDestination, () => {
+                router.replace(localizedDestination);
+                router.refresh();
+            });
             return;
         }
         router.replace(destination);

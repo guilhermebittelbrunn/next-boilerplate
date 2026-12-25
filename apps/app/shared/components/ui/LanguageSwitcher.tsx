@@ -12,12 +12,14 @@ import { getDictionary } from "@repo/internationalization/client";
 import {
     hasLanguageChoice,
     isPublishedLocale,
+    type Locale,
 } from "@repo/internationalization/utils";
 import { setCookie } from "@repo/shared/utils";
 import { Check, Languages } from "lucide-react";
 import { useParams, usePathname, useRouter } from "next/navigation";
+import { navigateInLocale } from "@/shared/lib/localeNavigation";
 
-const languages = [
+const languages: { label: string; value: Locale }[] = [
     { label: "Português", value: "pt-br" },
     { label: "English", value: "en" },
     { label: "Español", value: "es" },
@@ -46,7 +48,7 @@ export const LanguageSwitcher = ({
     const params = useParams();
     const currentLocale = (params.locale as string) || "pt-br";
 
-    const switchLanguage = (newLocale: string) => {
+    const switchLanguage = (newLocale: Locale) => {
         // Get the current path without the locale
         const pathWithoutLocale =
             pathname.replace(`/${currentLocale}`, "") || "/";
@@ -55,7 +57,7 @@ export const LanguageSwitcher = ({
         setCookie("x-locale", newLocale, LOCALE_COOKIE_TTL_SECONDS);
         const newPath = `/${newLocale}${pathWithoutLocale}`;
 
-        router.push(newPath);
+        navigateInLocale(newLocale, newPath, () => router.push(newPath));
     };
 
     const currentLanguage =

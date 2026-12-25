@@ -1,3 +1,4 @@
+import createMDX from "@next/mdx";
 import { assertLaunchLocales } from "@repo/internationalization/utils";
 import { config, withAnalyzer } from "@repo/next-config";
 import {
@@ -41,6 +42,11 @@ if (isSingleLayout()) {
         }),
     };
 }
+
+// Turbopack only takes plugins by name.
+nextConfig = createMDX({ options: { remarkPlugins: ["remark-gfm"] } })(
+    nextConfig
+);
 
 // Only use analyzer if explicitly set
 if (process.env.ANALYZE === "true") {

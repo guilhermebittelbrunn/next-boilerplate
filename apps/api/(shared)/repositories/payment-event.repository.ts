@@ -15,7 +15,7 @@ export type PaymentEventRecord = {
 
 /**
  * One document per provider event, keyed by the event id, written only after the event
- * was handled. `expiresAt` is there for an optional Firestore TTL policy.
+ * was handled. `expiresAt` is what the Firestore TTL policy reads.
  */
 class PaymentEventRepository extends BaseRepository<PaymentEventRecord> {
     constructor() {

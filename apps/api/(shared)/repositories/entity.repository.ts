@@ -1,18 +1,30 @@
-import type { EntityDTO, EntitySummaryDTO } from "@repo/sdk/src/types";
+import { createHash } from "node:crypto";
+import type {
+    AttachmentDTO,
+    BulkEntityResultDTO,
+    EntityDTO,
+    EntitySummaryDTO,
+} from "@repo/sdk/src/types";
 import { EntityType } from "@repo/sdk/src/types";
 import type {
+    DocumentData,
     DocumentSnapshot,
     Query,
     WriteBatch,
 } from "firebase-admin/firestore";
 import db from "../infra/database";
+import type { CreditCharge } from "../lib/credits";
+import { isUsableDocumentId } from "../lib/pagination";
 import { entityMapper } from "../mappers/entity.mapper";
 import {
     BaseRepository,
+    type CreateManyOutcome,
     type CreateRequest,
     type PageRequest,
     type RepositoryPage,
+    type UpdateRequest,
 } from "./base.repository";
+import { creditRepository } from "./credit.repository";
 
 /** Firestore refuses a batch with more than 500 writes. */
 const WRITE_BATCH_SIZE = 500;
@@ -21,6 +33,25 @@ const WRITE_BATCH_SIZE = 500;
  * picked up by the next request, which beats a sign-in that never returns.
  */
 const LEGACY_CLAIM_MAX_RECORDS = 50_000;
+const IMPORT_KEY_LENGTH = 32;
+
+/** The organization goes into the hash: the same `importId` elsewhere names other documents. */
+const importKeyOf = (organizationId: string, importId: string): string =>
+    createHash("sha256")
+        .update(`${organizationId}:${importId}`)
+        .digest("hex")
+        .slice(0, IMPORT_KEY_LENGTH);
+
+/** Leaves the descriptions, up to 10k characters each, out of a bulk read. */
+const BULK_FIELDS = ["organizationId", "deletedAt", "enabled"];
+
+type BulkVerdict = "change" | "settled" | "unreachable";
+
+type BulkWrite = {
+    judge: (docSnap: DocumentSnapshot) => BulkVerdict;
+    patch: DocumentData;
+    limit?: number | null;
+};
 
 /**
  * A record written before organizations existed has no `organizationId` at all, and an
@@ -31,6 +62,20 @@ const isUnscoped = (docSnap: DocumentSnapshot): boolean => {
     const organizationId = docSnap.get("organizationId");
     return typeof organizationId !== "string" || organizationId === "";
 };
+
+export type AttachmentUpdate = {
+    id: string;
+    organizationId: string;
+    fields: Omit<UpdateRequest<EntityDTO>, "id" | "attachments">;
+    add: AttachmentDTO[];
+    removeIds: string[];
+    maxFiles: number;
+};
+
+export type AttachmentUpdateResult =
+    | { status: "updated"; removed: AttachmentDTO[] }
+    | { status: "limit-reached" }
+    | { status: "not-found" };
 
 class EntityRepository extends BaseRepository<EntityDTO> {
     constructor() {
@@ -71,6 +116,58 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         return row && row.organizationId === organizationId ? row : null;
     }
 
+    /**
+     * Applies the delta to the list as it is now, so two people editing the same record
+     * keep each other's files and the ceiling holds for their sum.
+     */
+    updateWithAttachments({
+        id,
+        organizationId,
+        fields,
+        add,
+        removeIds,
+        maxFiles,
+    }: AttachmentUpdate): Promise<AttachmentUpdateResult> {
+        const ref = this.db.collection(this.table).doc(id);
+
+        return this.db.runTransaction<AttachmentUpdateResult>(async (tx) => {
+            const snap = await tx.get(ref);
+            if (
+                !snap.exists ||
+                snap.get("deletedAt") != null ||
+                snap.get("organizationId") !== organizationId
+            ) {
+                return { status: "not-found" };
+            }
+
+            const current = this.toDTO(
+                snap.id,
+                snap.data() as Record<string, unknown>
+            ).attachments;
+            const kept = current.filter((item) => !removeIds.includes(item.id));
+            const next = [
+                ...kept,
+                ...add.filter(
+                    (item) => !kept.some((other) => other.id === item.id)
+                ),
+            ];
+            // A record left above the ceiling by a fork lowering it can still be saved.
+            if (next.length > maxFiles && next.length > current.length) {
+                return { status: "limit-reached" };
+            }
+
+            tx.update(ref, {
+                ...fields,
+                attachments: next,
+                updatedAt: new Date(),
+            });
+            return {
+                status: "updated",
+                removed: current.filter((item) => removeIds.includes(item.id)),
+            };
+        });
+    }
+
     private activeInOrganization(organizationId: string): Query {
         return this.inOrganization(organizationId).where(
             "deletedAt",
@@ -94,6 +191,51 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         );
     }
 
+    /**
+     * One transaction per call: the records and their debit commit together. The document
+     * id comes from the import and the row, so sending the same rows again writes and
+     * charges nothing.
+     */
+    importInOrganization({
+        organizationId,
+        importId,
+        rows,
+        limit,
+        charge,
+        userId,
+    }: {
+        organizationId: string;
+        importId: string;
+        rows: { index: number; data: CreateRequest<EntityDTO> }[];
+        limit: number | null;
+        charge: CreditCharge | null;
+        userId: string;
+    }): Promise<CreateManyOutcome> {
+        const importKey = importKeyOf(organizationId, importId);
+        // Outside the transaction callback, which may run more than once.
+        const entryId = charge ? creditRepository.newEntryId() : "";
+
+        return this.createManyOnce({
+            items: rows.map(({ index, data }) => ({
+                id: `import_${importKey}_${index}`,
+                data,
+            })),
+            scope: this.activeInOrganization(organizationId),
+            limit,
+            charge: charge
+                ? async (tx, count) => {
+                      const debited = await creditRepository.stageDebit(tx, {
+                          userId,
+                          amount: charge.amount * count,
+                          reason: charge.reason,
+                          entryId,
+                      });
+                      return debited.ok;
+                  }
+                : undefined,
+        });
+    }
+
     restoreInOrganizationWithinLimit(
         id: string,
         organizationId: string,
@@ -106,12 +248,122 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         );
     }
 
+    deleteBulkInOrganization(
+        ids: string[],
+        organizationId: string
+    ): Promise<BulkEntityResultDTO> {
+        const now = new Date();
+        return this.writeBulk(ids, organizationId, {
+            judge: (docSnap) =>
+                docSnap.get("deletedAt") == null ? "change" : "settled",
+            patch: { deletedAt: now, updatedAt: now },
+        });
+    }
+
+    /** A record that does not fit in `limit` is left deleted and out of both counts. */
+    restoreBulkInOrganization(
+        ids: string[],
+        organizationId: string,
+        limit: number | null
+    ): Promise<BulkEntityResultDTO> {
+        return this.writeBulk(ids, organizationId, {
+            judge: (docSnap) =>
+                docSnap.get("deletedAt") == null ? "settled" : "change",
+            patch: { deletedAt: null, updatedAt: new Date() },
+            limit,
+        });
+    }
+
+    setEnabledBulkInOrganization(
+        ids: string[],
+        organizationId: string,
+        enabled: boolean
+    ): Promise<BulkEntityResultDTO> {
+        return this.writeBulk(ids, organizationId, {
+            judge: (docSnap) => {
+                if (docSnap.get("deletedAt") != null) {
+                    return "unreachable";
+                }
+                // An absent field reads as enabled, the same default the mapper applies.
+                return (docSnap.get("enabled") ?? true) === enabled
+                    ? "settled"
+                    : "change";
+            },
+            patch: { enabled, updatedAt: new Date() },
+        });
+    }
+
+    /**
+     * One transaction, so ownership is decided on the same version of the document that is
+     * written, and a failure leaves no half-applied batch. Order follows `ids`: when `limit`
+     * leaves room for only some of them, the first ones win.
+     */
+    private async writeBulk(
+        ids: string[],
+        organizationId: string,
+        { judge, patch, limit = null }: BulkWrite
+    ): Promise<BulkEntityResultDTO> {
+        const refs = [...new Set(ids)]
+            .filter(isUsableDocumentId)
+            .map((id) => this.db.collection(this.table).doc(id));
+        if (!organizationId || refs.length === 0) {
+            return { applied: 0, changedIds: [] };
+        }
+
+        return await this.db.runTransaction(async (tx) => {
+            const snapshots = await tx.getAll(...refs, {
+                fieldMask: BULK_FIELDS,
+            });
+            const owned = snapshots.filter(
+                (docSnap) =>
+                    docSnap.exists &&
+                    docSnap.get("organizationId") === organizationId
+            );
+            const settled = owned.filter(
+                (docSnap) => judge(docSnap) === "settled"
+            );
+            let changing = owned.filter(
+                (docSnap) => judge(docSnap) === "change"
+            );
+
+            if (limit !== null && changing.length > 0) {
+                const counted = await tx.get(
+                    this.activeInOrganization(organizationId).count()
+                );
+                changing = changing.slice(
+                    0,
+                    Math.max(0, limit - counted.data().count)
+                );
+            }
+
+            for (const docSnap of changing) {
+                tx.update(docSnap.ref, patch);
+            }
+            return {
+                applied: settled.length + changing.length,
+                changedIds: changing.map((docSnap) => docSnap.id),
+            };
+        });
+    }
+
     listByOrganization(
         organizationId: string,
         page: PageRequest
     ): Promise<RepositoryPage<EntityDTO>> {
         return this.paginate(
             this.inOrganization(organizationId).where("deletedAt", "==", null),
+            page
+        );
+    }
+
+    searchInOrganization(
+        organizationId: string,
+        words: readonly string[],
+        page: PageRequest
+    ): Promise<RepositoryPage<EntityDTO>> {
+        return this.paginateSearch(
+            this.activeInOrganization(organizationId),
+            words,
             page
         );
     }

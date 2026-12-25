@@ -1,21 +1,12 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { envMock, sendEmailMock } = vi.hoisted(() => ({
+const { envMock } = vi.hoisted(() => ({
     envMock: {} as Record<string, string | undefined>,
-    sendEmailMock: vi.fn(),
 }));
 
 vi.mock("@/env", () => ({ env: envMock }));
-vi.mock("@repo/email", () => ({
-    sendEmail: (...args: unknown[]) => sendEmailMock(...args),
-}));
-vi.mock("@repo/email/templates/waitlist-confirmation", () => ({
-    waitlistConfirmationEmail: { id: "waitlist-confirmation" },
-}));
-
 const {
-    deliverWaitlistConfirmation,
     hashWaitlistToken,
     isWaitlistEnabled,
     normalizeWaitlistEmail,
@@ -41,9 +32,6 @@ beforeEach(() => {
     for (const key of Object.keys(envMock)) {
         delete envMock[key];
     }
-    sendEmailMock.mockReset();
-    sendEmailMock.mockResolvedValue({ sent: true, id: "mail-1" });
-    vi.spyOn(console, "warn").mockImplementation(vi.fn());
 });
 
 describe("isWaitlistEnabled", () => {
@@ -145,57 +133,6 @@ describe("waitlistEntryMapper", () => {
         expect(["pt-br", "en", "es"]).toContain(dto.locale);
         expect(dto.locale).not.toBe("fr");
         expect(dto.source).toBe("home");
-    });
-});
-
-describe("deliverWaitlistConfirmation", () => {
-    it("sends the leave link on the landing, in the sign-up language", async () => {
-        envMock.NEXT_PUBLIC_WEB_URL = "https://web.example.com";
-
-        await deliverWaitlistConfirmation({
-            to: "qa-waitlist@example.com",
-            token: "tok/en+1",
-            locale: "en",
-        });
-
-        expect(sendEmailMock).toHaveBeenCalledWith(
-            expect.objectContaining({
-                to: "qa-waitlist@example.com",
-                locale: "en",
-                data: {
-                    leaveUrl:
-                        "https://web.example.com/en/waitlist/leave?token=tok%2Fen%2B1",
-                },
-            })
-        );
-    });
-
-    it("skips the email without a landing address to link to", async () => {
-        await deliverWaitlistConfirmation({
-            to: "qa-waitlist@example.com",
-            token: "token",
-            locale: "en",
-        });
-
-        expect(sendEmailMock).not.toHaveBeenCalled();
-    });
-
-    it("swallows a provider failure and logs no address or token", async () => {
-        envMock.NEXT_PUBLIC_WEB_URL = "https://web.example.com";
-        sendEmailMock.mockRejectedValue(new Error("qa-waitlist@example.com"));
-        const warn = vi.spyOn(console, "warn").mockImplementation(vi.fn());
-
-        await expect(
-            deliverWaitlistConfirmation({
-                to: "qa-waitlist@example.com",
-                token: "secret-token",
-                locale: "en",
-            })
-        ).resolves.toBeUndefined();
-
-        const logged = warn.mock.calls.flat().join(" ");
-        expect(logged).not.toContain("qa-waitlist@example.com");
-        expect(logged).not.toContain("secret-token");
     });
 });
 
