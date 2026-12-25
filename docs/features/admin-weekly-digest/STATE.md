@@ -1,0 +1,26 @@
+---
+slug: admin-weekly-digest
+title: Resumo semanal do produto por e-mail
+task: -
+spec: admin-weekly-digest
+branch: feat/admin-weekly-digest
+epic: -
+updated: 2026-12-25 13:56
+---
+
+# Pipeline — Resumo semanal do produto por e-mail
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-25 13:56 | analyze/plan.md | Cron diário `GET /cron/weekly-digest` envia a semana fechada uma vez por destinatário, com marca em coleção própria; template novo nos 3 idiomas; sem destinatários responde 200 e nada sai |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- A spec foi aprovada no board e passou de `proposed` para `in-progress` nesta etapa.
+- A branch recebeu o merge de `origin/main` (`e6d22c2e`) antes da análise.
+- 14 decisões tomadas sem perguntar, na seção 21 do plano, com a regra usada e a alternativa descartada.
+- Não confirmado: a janela da chave de idempotência e o limite de pedidos por segundo da Resend.
