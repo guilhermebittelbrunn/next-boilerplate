@@ -35,6 +35,7 @@ function record(organizationId: string, name: string) {
         description: "bulk write",
         type: EntityType.CUSTOMER,
         photo: null,
+        attachments: [],
         genre: null,
         birthdate: null,
         enabled: true,
