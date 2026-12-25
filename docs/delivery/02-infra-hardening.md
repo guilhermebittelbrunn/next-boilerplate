@@ -32,6 +32,17 @@ marcada como **Sensitive**, e só no projeto que a usa (a API usa quase todas; `
 das chaves da Stripe nem da Resend). Production e Preview têm valores separados, e a Preview nunca usa
 chave `live` da Stripe.
 
+**Como verificar.** O ambiente de produção passa no diagnóstico, com um arquivo por app chamado
+`.env.production-check` (comando em [`FORKING.md`](../FORKING.md), seção 6):
+
+```bash
+pnpm run env:doctor --production --api=apps/api/.env.production-check \
+  --app=apps/app/.env.production-check --web=apps/web/.env.production-check
+```
+
+Os três arquivos contêm segredo: não versione e apague depois. O relatório da entrega recebe só a contagem de
+erros e avisos, nunca o arquivo.
+
 **Aprovado quando** o item 1.1 passou e o painel da Vercel mostra cada segredo como Sensitive, só no
 projeto certo. Gravidade: 🔴.
 

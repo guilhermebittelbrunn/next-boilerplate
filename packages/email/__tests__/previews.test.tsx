@@ -9,6 +9,7 @@ import {
     contactPreviewData,
     emailChangeNoticePreviewData,
     reengagementPreviewData,
+    securityAlertPreviewData,
     verificationCodePreviewData,
     waitlistConfirmationPreviewData,
     welcomePreviewData,
@@ -24,6 +25,8 @@ import EmailChangeNoticeEmailEn from "../templates/previews/email-change-notice.
 import EmailChangeNoticeEmailEs from "../templates/previews/email-change-notice.es";
 import ReengagementEmailEn from "../templates/previews/reengagement.en";
 import ReengagementEmailEs from "../templates/previews/reengagement.es";
+import SecurityAlertEmailEn from "../templates/previews/security-alert.en";
+import SecurityAlertEmailEs from "../templates/previews/security-alert.es";
 import VerificationCodeEmailEn from "../templates/previews/verification-code.en";
 import VerificationCodeEmailEs from "../templates/previews/verification-code.es";
 import WaitlistConfirmationEmailEn from "../templates/previews/waitlist-confirmation.en";
@@ -31,6 +34,7 @@ import WaitlistConfirmationEmailEs from "../templates/previews/waitlist-confirma
 import WelcomeEmailEn from "../templates/previews/welcome.en";
 import WelcomeEmailEs from "../templates/previews/welcome.es";
 import ReengagementEmail from "../templates/reengagement";
+import SecurityAlertEmail from "../templates/security-alert";
 import VerificationCodeEmail from "../templates/verification-code";
 import WaitlistConfirmationEmail from "../templates/waitlist-confirmation";
 import WelcomeEmail from "../templates/welcome";
@@ -52,6 +56,8 @@ const distinctiveCopy = {
         emailCopy(locale).waitlistConfirmation.leaveNote,
     reengagement: (locale: Locale) =>
         emailCopy(locale).reengagement.unsubscribeNote,
+    "security-alert": (locale: Locale) =>
+        emailCopy(locale).securityAlert.advice,
 };
 
 type PreviewEntry = {
@@ -61,6 +67,27 @@ type PreviewEntry = {
 };
 
 const previews: PreviewEntry[] = [
+    {
+        template: "security-alert",
+        locale: "pt-br",
+        html: () =>
+            render(
+                <SecurityAlertEmail
+                    data={securityAlertPreviewData}
+                    locale="pt-br"
+                />
+            ),
+    },
+    {
+        template: "security-alert",
+        locale: "en",
+        html: () => render(<SecurityAlertEmailEn />),
+    },
+    {
+        template: "security-alert",
+        locale: "es",
+        html: () => render(<SecurityAlertEmailEs />),
+    },
     {
         template: "reengagement",
         locale: "pt-br",
@@ -202,7 +229,8 @@ const allLocales: Locale[] = ["pt-br", "en", "es"];
 const otherLocales = (locale: Locale): Locale[] =>
     allLocales.filter((item) => item !== locale);
 
-const UNRESOLVED_PLACEHOLDER = /\{(brand|name|email|url|newEmail|minutes)\}/;
+const UNRESOLVED_PLACEHOLDER =
+    /\{(brand|name|email|url|newEmail|minutes|when|method|browser|os)\}/;
 
 describe("the preview entries the port 3003 lists", () => {
     it("offers every template in every language", () => {

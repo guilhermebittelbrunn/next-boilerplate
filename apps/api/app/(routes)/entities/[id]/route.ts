@@ -1,4 +1,14 @@
+import type { EntityDTO } from "@repo/sdk/src/types";
+import { attachmentPolicy } from "@repo/shared/utils/helpers/attachmentPolicy";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
+import { logEvent } from "@repo/shared/utils/helpers/log";
+import {
+    attachmentLimitReached,
+    discardAttachments,
+    discardCheckedAttachments,
+    promoteAttachments,
+    storageNotConfigured,
+} from "@/(shared)/lib/attachments";
 import {
     isAttachablePhoto,
     isReplaceablePhoto,
@@ -11,9 +21,18 @@ import {
     type RouteIdParamsContext,
     resolveIdFromContext,
 } from "@/(shared)/lib/resolve-route-id";
-import { deleteObjectQuietly } from "@/(shared)/lib/storage";
-import { entityRepository } from "@/(shared)/repositories/entity.repository";
-import { parseUpdateEntity } from "@/(shared)/validation/entity.schema";
+import {
+    deleteObjectQuietly,
+    isStorageConfigured,
+} from "@/(shared)/lib/storage";
+import {
+    type AttachmentUpdate,
+    entityRepository,
+} from "@/(shared)/repositories/entity.repository";
+import {
+    parseUpdateEntity,
+    type UpdateEntityInput,
+} from "@/(shared)/validation/entity.schema";
 import { requireOrganizationApi } from "@/app/(guards)/organization";
 
 const notFound = () =>
@@ -21,6 +40,74 @@ const notFound = () =>
         { error: { code: "ENTITY_NOT_FOUND" } },
         { status: HTTP_STATUS.NOT_FOUND }
     );
+
+/** `null` once the record and its attachment list are written. */
+async function saveWithAttachments(
+    existing: EntityDTO,
+    fields: AttachmentUpdate["fields"],
+    changes: NonNullable<UpdateEntityInput["attachments"]>
+): Promise<Response | null> {
+    if (!isStorageConfigured()) {
+        return storageNotConfigured();
+    }
+
+    const { id, organizationId } = existing;
+    const removeIds = [...new Set(changes.remove ?? [])];
+    const requestedIds = [...new Set(changes.add ?? [])];
+    // A removal wins over an addition, and what the record already has is left alone.
+    const addIds = requestedIds.filter(
+        (addId) =>
+            !(
+                removeIds.includes(addId) ||
+                existing.attachments.some((item) => item.id === addId)
+            )
+    );
+    const kept = existing.attachments.filter(
+        (item) => !removeIds.includes(item.id)
+    );
+    const total = kept.length + addIds.length;
+    if (
+        total > attachmentPolicy.maxFiles &&
+        total > existing.attachments.length
+    ) {
+        return attachmentLimitReached();
+    }
+
+    const promoted = await promoteAttachments(organizationId, addIds);
+    if (!promoted.ok) {
+        return promoted.response;
+    }
+    const { attachments, createdIds } = promoted.value;
+
+    // A write whose outcome is unknown keeps its files: the record may hold them.
+    const result = await entityRepository
+        .updateWithAttachments({
+            id,
+            organizationId,
+            fields,
+            add: attachments,
+            removeIds,
+            maxFiles: attachmentPolicy.maxFiles,
+        })
+        .catch((error: unknown) => {
+            logEvent("storage", "attachment-link-unknown", { id });
+            throw error;
+        });
+
+    if (result.status !== "updated") {
+        await discardAttachments(organizationId, createdIds);
+        return result.status === "not-found"
+            ? notFound()
+            : attachmentLimitReached();
+    }
+
+    await discardCheckedAttachments(organizationId, requestedIds);
+    await discardAttachments(
+        organizationId,
+        result.removed.map((item) => item.id)
+    );
+    return null;
+}
 
 export const GET = requireOrganizationApi<RouteIdParamsContext>(
     async (_req, ctx) => {
@@ -60,7 +147,7 @@ export const PUT = requireOrganizationApi<RouteIdParamsContext>(
             return parsed.response;
         }
 
-        const patch = omitUndefined(parsed.value);
+        const { attachments: changes, ...patch } = omitUndefined(parsed.value);
 
         if (patch.photo !== undefined) {
             patch.photo = normalizePhotoReference(patch.photo);
@@ -82,10 +169,14 @@ export const PUT = requireOrganizationApi<RouteIdParamsContext>(
             }
         }
 
-        await entityRepository.update({
-            id,
-            ...patch,
-        });
+        if (changes?.add?.length || changes?.remove?.length) {
+            const refusal = await saveWithAttachments(existing, patch, changes);
+            if (refusal) {
+                return refusal;
+            }
+        } else {
+            await entityRepository.update({ id, ...patch });
+        }
 
         const previousPhoto = existing.photo;
         if (

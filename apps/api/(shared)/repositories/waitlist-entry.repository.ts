@@ -1,9 +1,15 @@
 import type { WaitlistEntryDTO, WaitlistSource } from "@repo/sdk/src/types";
+import { FieldValue } from "firebase-admin/firestore";
 import db from "../infra/database";
-import { isAlreadyExistsError } from "../infra/firestore-errors";
+import {
+    isAlreadyExistsError,
+    isNotFoundError,
+} from "../infra/firestore-errors";
+import type { NewJob } from "../lib/jobs/types";
 import { WAITLIST_RECENT_DAYS } from "../lib/waitlist";
 import { waitlistEntryMapper } from "../mappers/waitlist-entry.mapper";
 import { BaseRepository } from "./base.repository";
+import { jobRepository } from "./job.repository";
 
 const MS_PER_DAY = 86_400_000;
 
@@ -13,7 +19,6 @@ export type JoinWaitlistEntryInput = {
     locale: string;
     source: WaitlistSource;
     consentVersion: string;
-    tokenHash: string;
 };
 
 export type WaitlistJoinOutcome = "joined" | "already-joined";
@@ -28,42 +33,81 @@ class WaitlistEntryRepository extends BaseRepository<WaitlistEntryDTO> {
         super(db, "waitlistEntry", waitlistEntryMapper);
     }
 
-    /** `create()` refuses a taken id, so a repeated address is detected without a read. */
-    async join(input: JoinWaitlistEntryInput): Promise<WaitlistJoinOutcome> {
+    /**
+     * `create()` refuses a taken id, so a repeated address is detected without a read.
+     * The entry and its confirmation job go in one batch: a new and a repeated address
+     * cost the same single round trip, and neither write can happen without the other.
+     */
+    async join(
+        input: JoinWaitlistEntryInput,
+        confirmation: NewJob | null
+    ): Promise<{ outcome: WaitlistJoinOutcome; jobId: string | null }> {
         const { id, ...fields } = input;
         const now = new Date();
+        const batch = this.db.batch();
+        batch.create(this.db.collection(this.table).doc(id), {
+            ...fields,
+            createdAt: now,
+            updatedAt: now,
+            deletedAt: null,
+        });
+        const jobId = confirmation
+            ? jobRepository.stage(batch, confirmation)
+            : null;
+
         try {
-            await this.db
-                .collection(this.table)
-                .doc(id)
-                .create({
-                    ...fields,
-                    createdAt: now,
-                    updatedAt: now,
-                    deletedAt: null,
-                });
-            return "joined";
+            await batch.commit();
+            return { outcome: "joined", jobId };
         } catch (error) {
             if (isAlreadyExistsError(error)) {
-                return "already-joined";
+                return { outcome: "already-joined", jobId: null };
             }
             throw error;
         }
     }
 
-    async leaveByTokenHash(tokenHash: string): Promise<boolean> {
-        const snapshot = await this.db
-            .collection(this.table)
-            .where("tokenHash", "==", tokenHash)
+    /** Appends rather than replaces: the links already sent keep working. */
+    async addTokenHash(id: string, tokenHash: string): Promise<boolean> {
+        try {
+            await this.db
+                .collection(this.table)
+                .doc(id)
+                .update({
+                    tokenHashes: FieldValue.arrayUnion(tokenHash),
+                    updatedAt: new Date(),
+                });
+            return true;
+        } catch (error) {
+            if (isNotFoundError(error)) {
+                return false;
+            }
+            throw error;
+        }
+    }
+
+    /**
+     * Answers the id of the entry it removed. Entries created before the list of hashes
+     * carry a single `tokenHash`, and their links must keep working.
+     */
+    async leaveByTokenHash(tokenHash: string): Promise<string | null> {
+        const collection = this.db.collection(this.table);
+        let snapshot = await collection
+            .where("tokenHashes", "array-contains", tokenHash)
             .limit(1)
             .get();
+        if (snapshot.empty) {
+            snapshot = await collection
+                .where("tokenHash", "==", tokenHash)
+                .limit(1)
+                .get();
+        }
 
         const entry = snapshot.docs[0];
         if (!entry) {
-            return false;
+            return null;
         }
         await this.purge(entry.id);
-        return true;
+        return entry.id;
     }
 
     async summary(
