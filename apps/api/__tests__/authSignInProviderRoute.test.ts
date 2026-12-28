@@ -12,8 +12,8 @@ const { envMock, getIdTokenSessionMock, getMergedUserByUidMock } = vi.hoisted(
     })
 );
 
-const { deliverWelcomeEmailOnceMock, afterTasks } = vi.hoisted(() => ({
-    deliverWelcomeEmailOnceMock: vi.fn(),
+const { scheduleWelcomeEmailMock, afterTasks } = vi.hoisted(() => ({
+    scheduleWelcomeEmailMock: vi.fn(),
     afterTasks: [] as Array<() => unknown>,
 }));
 
@@ -23,9 +23,9 @@ vi.mock("next/server", () => ({
     },
 }));
 
-vi.mock("@/(shared)/lib/lifecycle-email-delivery", () => ({
-    deliverWelcomeEmailOnce: (...args: unknown[]) =>
-        deliverWelcomeEmailOnceMock(...args),
+vi.mock("@/(shared)/lib/schedule-welcome-email", () => ({
+    scheduleWelcomeEmail: (...args: unknown[]) =>
+        scheduleWelcomeEmailMock(...args),
 }));
 
 vi.mock("@/env", () => ({ env: envMock }));
@@ -376,7 +376,7 @@ describe("GET /auth/sign-in/provider", () => {
 describe("POST /auth/sign-in/provider — boas-vindas", () => {
     beforeEach(() => {
         afterTasks.length = 0;
-        deliverWelcomeEmailOnceMock.mockReset();
+        scheduleWelcomeEmailMock.mockReset();
     });
 
     it("agenda o boas-vindas no primeiro login de uma conta nova, sem mudar a resposta", async () => {
@@ -389,7 +389,7 @@ describe("POST /auth/sign-in/provider — boas-vindas", () => {
         expect(response.status).toBe(HTTP_STATUS.OK);
 
         await Promise.all(afterTasks.map((task) => task()));
-        expect(deliverWelcomeEmailOnceMock).toHaveBeenCalledWith(
+        expect(scheduleWelcomeEmailMock).toHaveBeenCalledWith(
             expect.objectContaining({ uid: UID })
         );
     });

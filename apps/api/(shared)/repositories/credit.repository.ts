@@ -92,33 +92,51 @@ class CreditRepository extends BaseRepository<CreditEntryDTO> {
         return balanceAfter;
     }
 
+    /**
+     * The debit inside a transaction the caller owns, for a charge that has to commit
+     * together with what it pays for. Writes nothing when the balance does not cover it.
+     */
+    async stageDebit(
+        tx: Transaction,
+        input: {
+            userId: string;
+            amount: number;
+            reason: string;
+            entryId: string;
+        }
+    ): Promise<CreditDebitResult> {
+        const balance = balanceOf(await tx.get(this.balanceRef(input.userId)));
+        if (balance < input.amount) {
+            return { ok: false, balance };
+        }
+        const balanceAfter = this.stageEntry(tx, {
+            userId: input.userId,
+            currentBalance: balance,
+            entryId: input.entryId,
+            kind: "debit",
+            amount: -input.amount,
+            reason: input.reason,
+            purchaseId: null,
+            at: new Date(),
+        });
+        return { ok: true, entryId: input.entryId, balance: balanceAfter };
+    }
+
+    newEntryId(): string {
+        return this.db.collection(this.table).doc().id;
+    }
+
     /** The balance is compared inside the transaction, so a debit never takes it below zero. */
     debit(input: {
         userId: string;
         amount: number;
         reason: string;
     }): Promise<CreditDebitResult> {
-        const entryId = this.db.collection(this.table).doc().id;
+        const entryId = this.newEntryId();
 
-        return this.db.runTransaction(async (tx) => {
-            const balance = balanceOf(
-                await tx.get(this.balanceRef(input.userId))
-            );
-            if (balance < input.amount) {
-                return { ok: false, balance };
-            }
-            const balanceAfter = this.stageEntry(tx, {
-                userId: input.userId,
-                currentBalance: balance,
-                entryId,
-                kind: "debit",
-                amount: -input.amount,
-                reason: input.reason,
-                purchaseId: null,
-                at: new Date(),
-            });
-            return { ok: true, entryId, balance: balanceAfter };
-        });
+        return this.db.runTransaction((tx) =>
+            this.stageDebit(tx, { ...input, entryId })
+        );
     }
 
     /** Gives a debit back once: a second call finds `reversedAt` and does nothing. */

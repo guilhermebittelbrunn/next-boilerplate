@@ -71,6 +71,11 @@ vi.mock("next/server", () => ({
     },
 }));
 
+const scheduleAlertMock = vi.hoisted(() => vi.fn());
+vi.mock("@/(shared)/lib/security-alerts", () => ({
+    scheduleSecurityAlert: scheduleAlertMock,
+}));
+
 async function flushDeferredWork() {
     const pending = deferredWork.splice(0, deferredWork.length);
     for (const callback of pending) {
@@ -268,6 +273,13 @@ describe("POST /auth/password/reset", () => {
         });
 
         expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: null,
+                to: KNOWN_EMAIL,
+                event: { kind: "passwordReset" },
+            })
+        );
         expect(await response.json()).toEqual({ data: { confirmed: true } });
         expect(getUserByEmailMock).toHaveBeenCalledWith(KNOWN_EMAIL);
         expect(revokeUserSessionsMock).toHaveBeenCalledWith("uid-1");
@@ -309,6 +321,7 @@ describe("POST /auth/password/reset", () => {
             error: { code: "AUTH_SESSIONS_NOT_REVOKED" },
         });
         expect(identityResetPasswordMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
     });
 
     it.each([
@@ -342,6 +355,7 @@ describe("POST /auth/password/reset", () => {
         expect(response.status).toBe(status);
         expect(await response.json()).toEqual({ error: { code } });
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 
     it("rejects a password below the minimum without calling the provider", async () => {
