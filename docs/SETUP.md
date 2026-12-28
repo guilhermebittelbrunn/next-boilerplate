@@ -500,7 +500,12 @@ conseguiu comparar. Sem Docker, baixe o artefato e copie cada `-actual.png` para
 `references/<variação>/<id>.png`.
 
 O que a comparação não cobre: menus, diálogos e tooltips abertos, os idiomas `en` e `es`, o tema escuro em largura
-de celular e o conteúdo de `panel-navbar-controls`, que sai vazia porque a suíte entra como usuário comum.
+de celular e o conteúdo de `panel-navbar-controls`, que sai vazia porque a suíte entra como usuário comum. Também fica
+de fora seção declarada em outro arquivo que não o `page.tsx`: hoje é só a `feature-flag`, de `FeatureFlagSection.tsx`,
+que nasce desligada.
+
+Se a execução for morta no meio (`SIGTERM` ou `--global-timeout`), o contêiner do navegador pode continuar de pé
+segurando a porta 3030. Ache-o com `docker ps --filter publish=3030` e pare com `docker stop <id>`.
 
 Fork que apagar o playground remove também `apps/e2e/visual/`, os jobs `visual` e `visual-changed`, a saída
 `visual` do `changes`, os scripts `visual*` e os testes `visualSections.test.ts` e `visualSummary.test.ts`.
