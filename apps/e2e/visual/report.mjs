@@ -14,7 +14,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
 }
 
-// No outputs on failure: an empty `changed` keeps the evidence upload on.
+// No outputs on failure: a partial count would read as a finished comparison.
 if (summary.problems.length > 0) {
     process.exitCode = 1;
 } else if (process.env.GITHUB_OUTPUT) {

@@ -248,7 +248,9 @@ jobs:
       - id: report
         run: node apps/e2e/visual/report.mjs
 
-      - if: always() && steps.report.outputs.changed != '0'
+      # A missing output equals '0' in an expression, so a report that failed has to be
+      # asked for by its outcome.
+      - if: always() && (steps.report.outcome != 'success' || steps.report.outputs.changed != '0')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visual-diff
