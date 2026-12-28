@@ -1,7 +1,7 @@
 ---
 id: payment-event-recovery
 title: Recuperar eventos de pagamento perdidos
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: confianca
@@ -9,8 +9,8 @@ area: [apps/api]
 mode: subscription
 depends_on: []
 contends_on: ["apps/api/app/(routes)/webhooks/payments/route.ts", apps/api/vercel.json]
-feature: "-"
-updated: 2026-12-23
+feature: payment-event-recovery
+updated: 2026-12-28
 ---
 
 # Recuperar eventos de pagamento perdidos
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** uma tarefa diária busca na Stripe os eventos que não chegaram e os processa.
 > - **Por quê:** o acesso pago depende do webhook; evento perdido vira cliente pagando sem acesso, ou o contrário.
-> - **Status:** `proposed` · valor alto · esforço M · confianca
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço M · confianca
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
