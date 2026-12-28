@@ -3,8 +3,7 @@ import { getUserFromSessionCookie } from "@repo/auth/server";
 import { clearSessionCookie } from "@repo/auth/session";
 import {
     LOCALE_REQUEST_HEADER,
-    locales,
-    resolveLocale,
+    toPublishedPath,
 } from "@repo/internationalization/utils";
 import { getBrandLogoOrigin } from "@repo/next-config/brand";
 import { secure } from "@repo/security";
@@ -240,26 +239,16 @@ async function route(request: NextRequest) {
     const cookieStore = await cookies();
     const localeCookie = preferenceCookieOptions(request.nextUrl.protocol);
 
-    const currentLocale = pathname.split("/")[1];
-
-    if (
-        !(
-            currentLocale &&
-            locales.includes(currentLocale as "pt-br" | "en" | "es")
-        )
-    ) {
-        const targetLocale = resolveLocale(
-            request.cookies.get("x-locale")?.value
-        );
-        const newUrl = new URL(
-            `/${targetLocale}${pathname}${search}`,
-            request.url
-        );
-        cookieStore.set("x-locale", targetLocale, localeCookie);
-        return NextResponse.redirect(newUrl);
-    }
-
+    const { locale: currentLocale, pathname: publishedPath } = toPublishedPath(
+        pathname,
+        request.cookies.get("x-locale")?.value
+    );
     cookieStore.set("x-locale", currentLocale, localeCookie);
+    if (publishedPath !== pathname) {
+        return NextResponse.redirect(
+            new URL(`${publishedPath}${search}`, request.url)
+        );
+    }
 
     const appPath = pathWithoutLocale(pathname, currentLocale);
     const isPublic = isPublicPath(appPath);

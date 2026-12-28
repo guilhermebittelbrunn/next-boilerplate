@@ -1,4 +1,8 @@
-import { type Locale, locales } from "@repo/internationalization/utils";
+import {
+    getPublishedLocales,
+    isPublishedLocale,
+    type Locale,
+} from "@repo/internationalization/utils";
 import type { MetadataRoute } from "next";
 import {
     listArticleLocales,
@@ -28,24 +32,22 @@ const entriesFor = (
     availableLocales: readonly Locale[]
 ): MetadataRoute.Sitemap => {
     const baseUrl = getWebBaseUrl();
+    const published = availableLocales.filter(isPublishedLocale);
 
-    return availableLocales.map((locale) => ({
+    return published.map((locale) => ({
         url: `${baseUrl}/${locale}${route.path}`,
         changeFrequency: route.changeFrequency,
         priority: route.priority,
         alternates: {
             languages: Object.fromEntries(
-                availableLocales.map((alt) => [
-                    alt,
-                    `${baseUrl}/${alt}${route.path}`,
-                ])
+                published.map((alt) => [alt, `${baseUrl}/${alt}${route.path}`])
             ),
         },
     }));
 };
 
 const sitemap = (): MetadataRoute.Sitemap => [
-    ...routes.flatMap((route) => entriesFor(route, locales)),
+    ...routes.flatMap((route) => entriesFor(route, getPublishedLocales())),
     ...entriesFor(
         { path: "/blog", priority: 0.6, changeFrequency: "weekly" },
         listBlogLocales()

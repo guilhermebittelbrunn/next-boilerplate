@@ -40,6 +40,11 @@ vi.mock("@/(shared)/lib/audit-recorder", () => ({
         recordLifecycleMock(...args),
 }));
 
+const scheduleAlertMock = vi.hoisted(() => vi.fn());
+vi.mock("@/(shared)/lib/security-alerts", () => ({
+    scheduleSecurityAlert: scheduleAlertMock,
+}));
+
 const { POST } = await import("@/app/(routes)/auth/second-factor/verify/route");
 
 const RECOVERY_CODE_TOO_LONG = 33;
@@ -142,6 +147,7 @@ describe("POST /auth/second-factor/verify", () => {
             now: expect.any(Date),
         });
         expect(recordLifecycleMock).not.toHaveBeenCalled();
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 
     it("libera com código de recuperação e registra o uso na auditoria", async () => {
@@ -165,6 +171,26 @@ describe("POST /auth/second-factor/verify", () => {
         );
         const [event] = recordLifecycleMock.mock.calls[0] as [object];
         expect(JSON.stringify(event)).not.toContain("ABCDE");
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: UID,
+                event: { kind: "recoveryCodeUsed" },
+            })
+        );
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("agenda o aviso mesmo que a leitura do perfil falhe depois", async () => {
+        verifyForSessionMock.mockResolvedValue({
+            status: "verified",
+            via: "recovery",
+        });
+        findByReferenceIdMock.mockRejectedValue(new Error("firestore down"));
+
+        await expect(
+            POST(request({ recoveryCode: "abcde-23456" }))
+        ).rejects.toThrow("firestore down");
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
     });
 
     it("responde 400 AUTH_SECOND_FACTOR_INVALID_CODE para código errado", async () => {
@@ -173,6 +199,7 @@ describe("POST /auth/second-factor/verify", () => {
         expect(await outcome(await POST(request({ code: "000000" })))).toEqual(
             error(HTTP_STATUS.BAD_REQUEST, "AUTH_SECOND_FACTOR_INVALID_CODE")
         );
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 
     it("responde 401 AUTH_SECOND_FACTOR_TOO_MANY_ATTEMPTS quando a sessão é encerrada", async () => {

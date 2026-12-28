@@ -85,6 +85,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível identificar esta sessão. Entre novamente e tente de novo.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "Não é possível exportar os dados enquanto você atua como outro usuário.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "Não é possível exportar a listagem enquanto você atua como outro usuário.",
             ACCOUNT_EXPORT_FAILED:
                 "Não foi possível gerar o arquivo com os seus dados. Tente de novo.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -135,6 +137,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível salvar seu progresso. Tente de novo.",
             USERS_NOTHING_TO_UPDATE: "Nenhum dado para atualizar.",
             VALIDATION_FAILED: "Dados inválidos.",
+            BULK_LIMIT_EXCEEDED:
+                "Registros demais para uma ação só. Selecione menos e tente de novo.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "Este e-mail já está em uso.",
             USERS_AUTH_WEAK_PASSWORD: "Senha muito fraca.",
             AUTH_PASSWORD_TOO_SHORT:
@@ -147,8 +151,18 @@ export const sharedUtilsTranslations = {
                 "Não foi possível salvar o perfil do usuário.",
             COMMON_PANEL_FORBIDDEN:
                 "Esta ação não está disponível para o seu perfil.",
+            ANNOUNCEMENT_NOT_FOUND: "Aviso não encontrado.",
+            ANNOUNCEMENT_ENDED:
+                "Este aviso já foi encerrado e não pode mais ser alterado.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "O fim precisa ser depois do início e no futuro.",
             ENTITY_NOT_FOUND: "Entidade não encontrada.",
             ROUTE_NOT_FOUND: "Este endereço não existe na API.",
+            FEATURE_DISABLED:
+                "Este recurso não está disponível para a sua conta.",
+            FEATURE_FLAG_NOT_FOUND: "Esta chave de recurso não existe mais.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "Uma das contas escolhidas não existe mais. Atualize a página e tente de novo.",
             METHOD_NOT_ALLOWED: "Este endereço da API não aceita esse método.",
             ENTITY_CREATE_FAILED:
                 "Não foi possível concluir o cadastro da entidade.",
@@ -167,6 +181,8 @@ export const sharedUtilsTranslations = {
             CRON_UNAUTHORIZED: "Chamada da tarefa agendada sem autorização.",
             REENGAGEMENT_UNAVAILABLE:
                 "Os e-mails de retorno não estão ligados neste ambiente.",
+            WEEKLY_DIGEST_UNAVAILABLE:
+                "O resumo semanal não está configurado neste ambiente.",
             EMAIL_UNSUBSCRIBE_LINK_INVALID:
                 "Este link de descadastro não vale mais. Desligue os lembretes nas preferências da conta.",
             AUTH_OOB_CODE_INVALID: "Este link não é válido. Peça um novo.",
@@ -218,6 +234,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Imagem inválida para esta entidade.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "O serviço está indisponível no momento.",
+            JOB_NOT_FOUND: "Esta tarefa não existe mais.",
+            JOB_NOT_RETRYABLE: "Esta tarefa já voltou para a fila.",
             PAGINATION_CURSOR_INVALID:
                 "A navegação expirou. Recarregue a lista.",
             PAGINATION_INDEX_MISSING:
@@ -225,6 +243,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "O resumo está indisponível no momento. Tente de novo em instantes.",
             NOTIFICATION_NOT_FOUND: "Notificação não encontrada.",
+            FEEDBACK_UNAVAILABLE: "O envio de feedback não está disponível.",
+            FEEDBACK_LIMIT_REACHED:
+                "Você chegou ao limite de envios de hoje. Tente de novo amanhã.",
+            FEEDBACK_NOT_FOUND: "Feedback não encontrado.",
             NOTIFICATIONS_INDEX_MISSING:
                 "As notificações estão indisponíveis no momento. Tente de novo em instantes.",
             ORGANIZATION_MEMBERS_DISABLED:
@@ -340,6 +362,8 @@ export const sharedUtilsTranslations = {
                 "This session could not be identified. Sign in again and retry.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "Data cannot be exported while you are acting as another user.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "The list cannot be exported while you are acting as another user.",
             ACCOUNT_EXPORT_FAILED:
                 "Your data file could not be generated. Try again.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -391,6 +415,8 @@ export const sharedUtilsTranslations = {
                 "Your progress could not be saved. Try again.",
             USERS_NOTHING_TO_UPDATE: "Nothing to update.",
             VALIDATION_FAILED: "Invalid data.",
+            BULK_LIMIT_EXCEEDED:
+                "Too many records for a single action. Select fewer and try again.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "This email is already in use.",
             USERS_AUTH_WEAK_PASSWORD: "Password is too weak.",
             AUTH_PASSWORD_TOO_SHORT:
@@ -401,8 +427,17 @@ export const sharedUtilsTranslations = {
             USERS_PROFILE_CREATE_FAILED: "Could not save the user profile.",
             COMMON_PANEL_FORBIDDEN:
                 "This action is not available for your account.",
+            ANNOUNCEMENT_NOT_FOUND: "Announcement not found.",
+            ANNOUNCEMENT_ENDED:
+                "This announcement has already ended and can no longer be changed.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "The end must be after the start and in the future.",
             ENTITY_NOT_FOUND: "Entity not found.",
             ROUTE_NOT_FOUND: "This API route does not exist.",
+            FEATURE_DISABLED: "This feature is not available for your account.",
+            FEATURE_FLAG_NOT_FOUND: "This feature flag no longer exists.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "One of the chosen accounts no longer exists. Refresh the page and try again.",
             METHOD_NOT_ALLOWED: "This API route does not accept that method.",
             ENTITY_CREATE_FAILED: "Could not finish creating the entity.",
             AUTH_RATE_LIMITED:
@@ -419,6 +454,8 @@ export const sharedUtilsTranslations = {
             CRON_UNAUTHORIZED: "Scheduled job call without authorization.",
             REENGAGEMENT_UNAVAILABLE:
                 "Re-engagement emails are not turned on in this environment.",
+            WEEKLY_DIGEST_UNAVAILABLE:
+                "The weekly summary is not configured in this environment.",
             EMAIL_UNSUBSCRIBE_LINK_INVALID:
                 "This unsubscribe link no longer works. Turn the reminders off in your account preferences.",
             AUTH_OOB_CODE_INVALID: "This link is not valid. Request a new one.",
@@ -473,6 +510,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Invalid image for this record.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "The service is unavailable right now.",
+            JOB_NOT_FOUND: "This job no longer exists.",
+            JOB_NOT_RETRYABLE: "This job is already back in the queue.",
             PAGINATION_CURSOR_INVALID:
                 "This page reference expired. Reload the list.",
             PAGINATION_INDEX_MISSING:
@@ -480,6 +519,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "The summary is unavailable right now. Try again shortly.",
             NOTIFICATION_NOT_FOUND: "Notification not found.",
+            FEEDBACK_UNAVAILABLE: "Sending feedback is not available.",
+            FEEDBACK_LIMIT_REACHED:
+                "You reached today's limit. Try again tomorrow.",
+            FEEDBACK_NOT_FOUND: "Feedback not found.",
             NOTIFICATIONS_INDEX_MISSING:
                 "Notifications are unavailable right now. Try again shortly.",
             ORGANIZATION_MEMBERS_DISABLED:
@@ -598,6 +641,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo identificar esta sesión. Inicia sesión de nuevo e inténtalo otra vez.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "No se pueden exportar los datos mientras actúas como otro usuario.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "No se puede exportar la lista mientras actúas como otro usuario.",
             ACCOUNT_EXPORT_FAILED:
                 "No se pudo generar el archivo con tus datos. Inténtalo de nuevo.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -650,6 +695,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo guardar tu progreso. Inténtalo de nuevo.",
             USERS_NOTHING_TO_UPDATE: "No hay datos para actualizar.",
             VALIDATION_FAILED: "Datos no válidos.",
+            BULK_LIMIT_EXCEEDED:
+                "Demasiados registros para una sola acción. Selecciona menos e inténtalo de nuevo.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "Este correo ya está en uso.",
             USERS_AUTH_WEAK_PASSWORD: "La contraseña es demasiado débil.",
             AUTH_PASSWORD_TOO_SHORT:
@@ -662,8 +709,17 @@ export const sharedUtilsTranslations = {
                 "No se pudo guardar el perfil del usuario.",
             COMMON_PANEL_FORBIDDEN:
                 "Esta acción no está disponible para tu cuenta.",
+            ANNOUNCEMENT_NOT_FOUND: "Aviso no encontrado.",
+            ANNOUNCEMENT_ENDED:
+                "Este aviso ya finalizó y no se puede modificar.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "El fin debe ser posterior al inicio y estar en el futuro.",
             ENTITY_NOT_FOUND: "Entidad no encontrada.",
             ROUTE_NOT_FOUND: "Esta ruta de la API no existe.",
+            FEATURE_DISABLED: "Esta función no está disponible para tu cuenta.",
+            FEATURE_FLAG_NOT_FOUND: "Este control de función ya no existe.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "Una de las cuentas elegidas ya no existe. Actualiza la página e inténtalo de nuevo.",
             METHOD_NOT_ALLOWED: "Esta ruta de la API no acepta ese método.",
             ENTITY_CREATE_FAILED:
                 "No se pudo completar el registro de la entidad.",
@@ -683,6 +739,8 @@ export const sharedUtilsTranslations = {
                 "Llamada a la tarea programada sin autorización.",
             REENGAGEMENT_UNAVAILABLE:
                 "Los correos de regreso no están activados en este entorno.",
+            WEEKLY_DIGEST_UNAVAILABLE:
+                "El resumen semanal no está configurado en este entorno.",
             EMAIL_UNSUBSCRIBE_LINK_INVALID:
                 "Este enlace de baja ya no sirve. Desactiva los recordatorios en las preferencias de la cuenta.",
             AUTH_OOB_CODE_INVALID:
@@ -738,6 +796,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Imagen no válida para este registro.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "El servicio no está disponible en este momento.",
+            JOB_NOT_FOUND: "Esta tarea ya no existe.",
+            JOB_NOT_RETRYABLE: "Esta tarea ya volvió a la cola.",
             PAGINATION_CURSOR_INVALID:
                 "La navegación expiró. Vuelve a cargar la lista.",
             PAGINATION_INDEX_MISSING:
@@ -745,6 +805,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "El resumen no está disponible ahora. Inténtalo de nuevo en unos instantes.",
             NOTIFICATION_NOT_FOUND: "Notificación no encontrada.",
+            FEEDBACK_UNAVAILABLE: "El envío de comentarios no está disponible.",
+            FEEDBACK_LIMIT_REACHED:
+                "Llegaste al límite de envíos de hoy. Inténtalo de nuevo mañana.",
+            FEEDBACK_NOT_FOUND: "Comentario no encontrado.",
             NOTIFICATIONS_INDEX_MISSING:
                 "Las notificaciones no están disponibles ahora. Inténtalo de nuevo en unos instantes.",
             ORGANIZATION_MEMBERS_DISABLED:

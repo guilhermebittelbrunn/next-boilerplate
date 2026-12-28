@@ -83,6 +83,9 @@ Usado por `apps/app` e `apps/web` (sign-in/sign-up no cliente, sessão).
 | `NEXT_PUBLIC_APP_LAYOUT` | `api`, `app`, `web` | `split` (default: landing e painel em domínios próprios) \| `single` (o domínio da landing também serve o painel, home em `/{locale}/dashboard`). Mesmo valor nos três. Ver [`docs/AUTH-SSO.md`](AUTH-SSO.md) e "Um domínio só" em [`docs/FORKING.md`](FORKING.md). |
 | `NEXT_PUBLIC_PRODUCT_MODE` | `api`, `app`, `web` | Interruptor da cobrança: `subscription` (planos e checkout ligados) \| `simple` (cobrança escondida). Default `subscription`. Não muda a navegação. Ver [`docs/PAYMENTS.md`](PAYMENTS.md). |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | `web` | Endereço publicado como canal de privacidade nas páginas legais. Vazio: o canal cai no formulário de `/contact`, que entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL`. |
+| `NEXT_PUBLIC_COMPANY_LEGAL_NAME`, `NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE`, `NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER`, `NEXT_PUBLIC_COMPANY_ADDRESS` | `web` | Bloco "Quem somos" da política e dos termos. Opcionais e gravadas no build. Ver "Dados da empresa nas páginas legais" em [`FORKING.md`](FORKING.md). |
+| `NEXT_PUBLIC_DPO_NAME`, `NEXT_PUBLIC_DPO_CONTACT` | `web` | Bloco do encarregado de dados, só na política. Sem o nome, o bloco não aparece. |
+| `NEXT_PUBLIC_PRIVACY_UPDATED_AT`, `NEXT_PUBLIC_TERMS_UPDATED_AT` | `web` | Data da última atualização de cada documento, em `AAAA-MM-DD`. Data inválida não aparece. |
 | `SESSION_COOKIE_DOMAIN` | `app`, `web` | **Vazio em dev** (cookie host-only em `localhost`, compartilhado entre portas). Em prod: domínio registrável pai (`example.com`) para `app.example.com` + `example.com` compartilharem a sessão. Nunca um public suffix (`vercel.app`). |
 | `SESSION_COOKIE_MAX_AGE_DAYS` | `app`, `web` | Duração da sessão em dias (Firebase: ~0.0035–14). Default 5. |
 | `SESSION_ABSOLUTE_MAX_AGE_DAYS` | `app`, `web` | Teto absoluto da sessão em dias, contado da autenticação original. Enquanto a aba está aberta o cookie é renovado; passado o teto a renovação é recusada com `AUTH_SESSION_EXPIRED` e o cookie é limpo. Default 30, grampeado entre `SESSION_COOKIE_MAX_AGE_DAYS` e 90. |
@@ -103,12 +106,14 @@ Todas opcionais. Vazias ou ausentes, valem os padrões neutros, e valor malforma
 | `NEXT_PUBLIC_TWITTER_HANDLE` | `app`, `web` | `twitter:creator`. |
 
 ### i18n · `@repo/internationalization`
-`NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br` | `en` | `es`, default `pt-br`) — locale usado quando a URL não traz prefixo de idioma.
+`NEXT_PUBLIC_DEFAULT_LOCALE` (`pt-br` | `en` | `es`, default `pt-br`) — locale usado quando a URL não traz prefixo de idioma. Mesmo valor em `api`, `app` e `web`: a API o lê como idioma dos e-mails enviados a quem não tem preferência gravada.
+
+`NEXT_PUBLIC_LAUNCH_LOCALES` (lista separada por vírgula, vazia = os três) — idiomas que o produto publica. Mesmo valor em `api`, `app` e `web`; o idioma padrão tem de estar na lista, senão o build falha. Ver [`FORKING.md`](FORKING.md) §3.4.
 
 ### Stripe — pagamentos · pacote `@repo/payments` (`packages/payments/keys.ts`)
 | Var | Obrigatória | Onde obter |
 |-----|-------------|-----------|
-| `STRIPE_SECRET_KEY` | p/ pagamentos | Stripe Dashboard → Developers → API keys (`sk_...`) |
+| `STRIPE_SECRET_KEY` | p/ pagamentos | Stripe Dashboard → Developers → API keys (`sk_...` ou `rk_...`) |
 | `STRIPE_WEBHOOK_SECRET` | p/ webhooks | `stripe listen` imprime `whsec_...`, ou Dashboard → Webhooks |
 
 Opcionais: vazias ou ausentes, a API sobe com a cobrança desligada (a aba billing mostra o placeholder e as
@@ -118,6 +123,10 @@ no boot. Uma chave com prefixo errado (`pk_` como secret, por exemplo) falha a v
 
 ### Resend — e-mail · pacote `@repo/email` (`packages/email/keys.ts`)
 `RESEND_TOKEN` (API key `re_...`) e `RESEND_FROM` (remetente verificado).
+
+O resumo semanal do produto é opcional e nasce desligado: `WEEKLY_DIGEST_RECIPIENTS` na `apps/api`, com até 5
+endereços separados por vírgula, liga. Também exige `CRON_SECRET` e `NEXT_PUBLIC_APP_URL`
+([`docs/FORKING.md`](FORKING.md), "Ligar o resumo semanal").
 
 Entrar com GitHub e com Microsoft é opcional e nasce desligado: `GITHUB_SIGN_IN_ENABLED="true"` e
 `MICROSOFT_SIGN_IN_ENABLED="true"` na `apps/api` ligam cada um. Ligado, o botão aparece no login e no cadastro
@@ -183,6 +192,33 @@ a página deixa qualquer conta gerar, dentro do teto e dos créditos.
 O texto digitado sai para o provedor. Atualize [`SUBPROCESSORS.md`](SUBPROCESSORS.md), [`ROPA.md`](ROPA.md) e a
 política de privacidade. Para produção, [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 26.
 
+### Conferir o ambiente
+
+```bash
+pnpm run env:doctor                # o que o Next leria em desenvolvimento
+pnpm run env:doctor --production   # regras de produção
+```
+
+O comando lê os arquivos de ambiente dos três apps, lista cada problema com o app, a variável e a correção, e
+mostra cada recurso opcional como ligado, desligado ou incompleto. Ele não escreve em arquivo nenhum e não
+imprime valor de variável.
+
+| Opção | O que faz |
+|-------|-----------|
+| `--production` | Lê `.env.production.local`, `.env.local`, `.env.production` e `.env`, exige o que é obrigatório em produção e recusa endereço local, emulador ligado e projeto `demo-` |
+| `--api=`, `--app=`, `--web=` | Lê só o arquivo indicado para aquele app |
+| `--connection` | Testa Firebase, Stripe e Resend com as credenciais dos arquivos, em chamadas de leitura |
+
+O código de saída é 0 sem erro, 1 com erro (inclusive conexão recusada) e 2 para opção desconhecida ou arquivo
+que não existe. Aviso não muda o código.
+
+O diagnóstico lê só os arquivos. No Next, uma variável definida no terminal vence o arquivo; o comando avisa
+quais são, pelo nome.
+
+As regras de formato vêm dos `env.ts` e `keys.ts`. O que eles não dizem (obrigatória em produção, mesmo valor
+entre apps) está em `scripts/env-doctor/rules.mjs`: variável nova precisa de uma entrada lá, e o teste falha
+com o nome dela.
+
 ## Rodando
 
 O caminho local padrão são **três comandos**, em dois terminais — sem conta no Google e sem tocar em dado real:
@@ -195,9 +231,11 @@ pnpm dev         # terminal 2: todos os apps (3000/3001/3002/3003)
 
 Detalhes, credenciais do seed e como sair do emulador: [Emulador do Firebase](#emulador-do-firebase-caminho-local-padrão).
 
-Isso sobe o arranjo `split` (landing em `3001`, painel em `3000`). Para subir o `single`, com a landing e o painel
-em `localhost:3001`, crie um `.env.local` em cada app com as variáveis da seção "Um domínio só" de
-[`FORKING.md`](FORKING.md) (`NEXT_PUBLIC_APP_LAYOUT=single` nos três, `APP_ZONE_URL=http://localhost:3000` na web,
+Isso sobe o arranjo `split` (landing em `3001`, painel em `3000`). Num fork, o `pnpm fork:setup`
+([`FORKING.md`](FORKING.md), "Preparar o fork") cria os três `.env` a partir do kickoff, já no arranjo escolhido.
+Para subir o `single` à mão, com a landing e o painel em `localhost:3001`, ajuste o `.env` de cada app com as
+variáveis da seção "Um domínio só" do [`FORKING.md`](FORKING.md) (`NEXT_PUBLIC_APP_LAYOUT=single` nos três,
+`APP_ZONE_URL=http://localhost:3000` e `NEXT_PUBLIC_API_URL=http://localhost:3002` na web,
 `NEXT_PUBLIC_WEB_URL` e `NEXT_PUBLIC_APP_URL` em `http://localhost:3001` no app e `NEXT_PUBLIC_APP_URL` igual na
 api) e rode `pnpm dev`. O hot reload do painel pode não passar pelo `3001`; recarregue a página se ela não
 atualizar sozinha.
@@ -213,7 +251,7 @@ configuráveis pelo `firebase.json` e entram na conta de "porta ocupada derruba 
 
 ## CI — GitHub Actions
 
-O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São oito jobs:
+O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São nove jobs:
 
 | Job | Quando roda | Executa | Teto |
 |-----|-------------|---------|------|
@@ -225,6 +263,7 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 | `coverage` | quando `changes` diz que sim | `pnpm coverage` e o resumo por workspace no sumário do job | 15 min |
 | `visual` | PR que mexe na aparência (ver [Comparação visual](#comparação-visual-do-design-system)) | `pnpm visual` e o resumo seção por variação | 25 min |
 | `visual changed, see the report` | quando `visual` achou diferença | um aviso com as seções que mudaram | 5 min |
+| `generator` | quando `changes` diz que sim | `pnpm crud:check`: gera recursos numa cópia e roda lint, typecheck e test | 15 min |
 
 | Item | Valor |
 |------|-------|
@@ -235,8 +274,8 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 | Concorrência | execuções concorrentes na mesma ref são canceladas |
 | Actions | pinadas pelo SHA do commit, com a versão em comentário (`@<sha> # v7.0.1`). O Dependabot (`.github/dependabot.yml`) atualiza SHA e comentário juntos, uma vez por semana |
 
-O `changes` pula `e2e` e `coverage` numa PR que só mexe em `docs/`, `specs/`, `.claude/` ou arquivos `.md`.
-Qualquer outro arquivo liga os dois, inclusive `packages/auth`, o `pnpm-lock.yaml` ou o `firebase.json`, que
+O `changes` pula `e2e`, `coverage` e `generator` numa PR que só mexe em `docs/`, `specs/`, `.claude/` ou
+arquivos `.md`. Qualquer outro arquivo liga os três, inclusive `packages/auth`, o `pnpm-lock.yaml` ou o `firebase.json`, que
 quebram o login sem tocar `apps/`. Push em `main` roda sempre. Job pulado por `if` conta como sucesso para
 check obrigatório, então exigir `e2e` não trava PR de documentação.
 
@@ -247,6 +286,9 @@ próprio `ci.yml`. Testes em `__tests__/` e o `pnpm-lock.yaml` não ligam. Em pu
 
 Consequências que valem entender antes de mexer:
 
+- **A mesma linha roda os testes de `scripts/`** (`//#test:scripts`, com `node --test`), como dependência do
+  `test:emulator`. Para rodar só eles: `pnpm test:scripts`. Entre eles estão os do relatório de atualização do
+  fork (`pnpm core:status`, [`docs/FORKING.md`](FORKING.md#atualizar-a-partir-do-core)).
 - **O comando é o mesmo dos dois lados.** `pnpm turbo run lint typecheck test test:emulator` roda igual no
   seu terminal e no runner. Nada de lint só do diff no CI: isso reintroduz o "passa aqui, quebra lá".
 - **`test:emulator` é o único gate que precisa de Java.** Por isso o `verify` instala o Temurin 21. Ele não
@@ -280,11 +322,11 @@ gitleaks git --redact --no-banner --pre-commit --staged .            # o que est
 gitleaks git --redact --no-banner --pre-commit .                     # o que mudou fora do índice
 ```
 
-Não há allowlist (`.gitleaks.toml`). Um único fixture dispara com a configuração padrão, o token fictício de
-`packages/auth/__tests__/serverErrorLogging.test.ts`, e a linha dele leva o comentário `gitleaks:allow`.
-Se aparecer outro falso positivo, use o mesmo comentário na linha. Um `.gitleaksignore` não serve para o
-job: no modo `git` a impressão digital inclui o SHA do commit, que muda no rebase e no squash do merge, e
-o próximo commit que tocar a linha gera outra. Um segredo de verdade não se resolve assim: revogue a chave
+Para um falso positivo, use o comentário `gitleaks:allow` na linha, como o token fictício de
+`packages/auth/__tests__/serverErrorLogging.test.ts`. O comentário não alcança um commit que já subiu sem ele:
+nesse caso, libere o valor exato no `.gitleaks.toml`, que hoje tem só valores falsos de teste.
+Um `.gitleaksignore` não serve para o job: no modo `git` a impressão digital inclui o SHA do commit, que
+muda no rebase e no squash do merge, e o próximo commit que tocar a linha gera outra. Um segredo de verdade não se resolve assim: revogue a chave
 no provedor e reescreva a branch antes do merge.
 
 ### Auditoria de dependências
@@ -506,13 +548,17 @@ scripts `dev` **e** nas URLs cruzadas de cada `.env` — hoje não é suportado.
 
 - O modelo de dados (coleções `user`, `entity`, …) é acessado **só** pela API, que se autentica com a service account via Admin SDK e por isso **ignora** as security rules. O arquivo de rules ([`firestore.rules`](../firestore.rules)) está escrito em `deny-all`. Contexto em [`docs/SECURITY.md`](SECURITY.md).
 - ⛔ **Escrito no arquivo ≠ publicado.** Enquanto o `deploy` abaixo não rodar, qualquer pessoa com a chave pública do projeto lê e grava a base direto, ignorando os guards da API. Publicar é obrigatório em todo ambiente, inclusive dev.
-- Provisione o Firestore no Firebase Console (modo de produção) e publique rules **e** índices:
+- Provisione o Firestore no Firebase Console (modo de produção) e publique rules **e** índices. ⛔ Os índices levam junto a retenção: em base que já tem dados, a primeira publicação apaga o que já venceu, sem volta. Leia antes [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15:
 
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes
+npx -y firebase-tools@latest deploy --only firestore:rules
+npx -y firebase-tools@latest deploy --only firestore:indexes   # projeto com faturamento
 ```
 
-- Os índices compostos **declarados** para as consultas atuais estão em [`firestore.indexes.json`](../firestore.indexes.json). O Firestore serve as consultas de hoje sem eles (só igualdades, resolvidas pelos índices de campo único automáticos), então a declaração é preventiva — não espere um erro se remover. Se uma consulta nova responder `FAILED_PRECONDITION … requires an index`, a mensagem do Firestore nomeia o índice exato: acrescente a entrada ao arquivo e republique.
+As regras vão primeiro e sozinhas: no mesmo comando, um erro nos índices impede a ativação das regras novas. Sem
+faturamento, troque a segunda linha por `pnpm firestore:indexes:free-plan --project <id>`.
+
+- Os índices compostos das consultas atuais estão em [`firestore.indexes.json`](../firestore.indexes.json). Sem eles, as listagens paginadas respondem 503 `PAGINATION_INDEX_MISSING` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.1). O arquivo também declara a retenção, em `fieldOverrides`. Se uma consulta nova responder `FAILED_PRECONDITION … requires an index`, a mensagem do Firestore nomeia o índice exato: acrescente a entrada ao arquivo e republique.
 
 ### Projeto alvo — `.firebaserc` é versionado
 
@@ -520,7 +566,7 @@ O [`.firebaserc`](../.firebaserc) na raiz é **versionado** e seu `default` apon
 
 **Um fork não deve rodar `firebase use <id>`**: esse comando **reescreve um arquivo versionado**, deixando o `git status` sujo para sempre ou forçando um commit do id próprio por cima. Use uma das duas saídas:
 
-- `npx -y firebase-tools@latest deploy --project <id-do-fork> --only firestore:rules,firestore:indexes` — o flag **sobrepõe** o `default` sem tocar no arquivo. **Recomendado.**
+- `npx -y firebase-tools@latest deploy --project <id-do-fork> --only firestore:rules` e depois o mesmo com `--only firestore:indexes`. O flag **sobrepõe** o `default` sem tocar no arquivo. **Recomendado.**
 - `npx -y firebase-tools@latest use --add` — grava um **alias** nomeado ao lado do `default`, o que ao menos torna a mudança intencional e revisável no diff.
 
 ## Emulador do Firebase (caminho local padrão)
@@ -632,4 +678,4 @@ nessa conta e promove o perfil a admin. Rodar de novo é a forma de voltar a ent
 
 ## Pendências de higiene (recomendadas)
 
-- Os `.env.example` já não trazem chaves do projeto de origem (Clerk, `DATABASE_URL`, BetterStack, Svix, Knock, Liveblocks, BaseHub). O que sobrou dele está na raiz (`package.json`, `tsup.config.ts`) e a limpeza está descrita em [`FORKING.md`](FORKING.md), seção "Resíduos do projeto de origem".
+- Os `.env.example` já não trazem chaves do projeto de origem (Clerk, `DATABASE_URL`, BetterStack, Svix, Knock, Liveblocks, BaseHub). O que sobrou dele está descrito em [`FORKING.md`](FORKING.md), seção "Resíduos do projeto de origem".

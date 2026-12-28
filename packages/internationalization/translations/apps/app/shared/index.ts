@@ -1,3 +1,5 @@
+import { announcementTranslations } from "./announcement";
+import { feedbackTranslations } from "./feedback";
 import { notificationsTranslations } from "./notifications";
 import { siteLinkTranslations } from "./siteLink";
 import { topNavigationTranslations } from "./topNavigation";
@@ -10,6 +12,7 @@ export const appSharedTranslations = {
             helpAndContact: "Ajuda e contato",
             triggerLabel: "Abrir menu do perfil",
             signOut: "Sair",
+            sendFeedback: "Enviar feedback",
         },
         planGate: {
             subscriptionRequired: {
@@ -28,10 +31,12 @@ export const appSharedTranslations = {
             },
             viewPlans: "Ver planos",
         },
+        feedback: feedbackTranslations["pt-br"],
         notifications: notificationsTranslations["pt-br"],
         unsavedChanges: unsavedChangesTranslations["pt-br"],
         topNavigation: topNavigationTranslations["pt-br"],
         siteLink: siteLinkTranslations["pt-br"],
+        announcement: announcementTranslations["pt-br"],
     },
     en: {
         profileDropdown: {
@@ -39,6 +44,7 @@ export const appSharedTranslations = {
             helpAndContact: "Help and contact",
             triggerLabel: "Open profile menu",
             signOut: "Sign out",
+            sendFeedback: "Send feedback",
         },
         planGate: {
             subscriptionRequired: {
@@ -57,10 +63,12 @@ export const appSharedTranslations = {
             },
             viewPlans: "View plans",
         },
+        feedback: feedbackTranslations.en,
         notifications: notificationsTranslations.en,
         unsavedChanges: unsavedChangesTranslations.en,
         topNavigation: topNavigationTranslations.en,
         siteLink: siteLinkTranslations.en,
+        announcement: announcementTranslations.en,
     },
     es: {
         profileDropdown: {
@@ -68,6 +76,7 @@ export const appSharedTranslations = {
             helpAndContact: "Ayuda y contacto",
             triggerLabel: "Abrir menú del perfil",
             signOut: "Salir",
+            sendFeedback: "Enviar comentarios",
         },
         planGate: {
             subscriptionRequired: {
@@ -86,9 +95,11 @@ export const appSharedTranslations = {
             },
             viewPlans: "Ver planes",
         },
+        feedback: feedbackTranslations.es,
         notifications: notificationsTranslations.es,
         unsavedChanges: unsavedChangesTranslations.es,
         topNavigation: topNavigationTranslations.es,
         siteLink: siteLinkTranslations.es,
+        announcement: announcementTranslations.es,
     },
 };

@@ -229,3 +229,20 @@ describe("landing sitemap", () => {
         );
     });
 });
+
+const UNPUBLISHED_URL = /\/(en|es)(\/|")/;
+
+describe("sitemap with a restricted list", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("lists no unpublished URL, neither as entry nor as alternate", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+
+        const entries = sitemap();
+
+        expect(entries.length).toBeGreaterThan(0);
+        expect(JSON.stringify(entries)).not.toMatch(UNPUBLISHED_URL);
+    });
+});

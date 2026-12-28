@@ -16,6 +16,7 @@ const {
     anonymizeUserLabelsMock,
     purgeSessionsMock,
     purgeNotificationsMock,
+    purgeFeedbackMock,
     purgeProfileMock,
     revokeUserSessionsMock,
     deleteUserMock,
@@ -47,6 +48,7 @@ const {
     anonymizeUserLabelsMock: vi.fn(),
     purgeSessionsMock: vi.fn(),
     purgeNotificationsMock: vi.fn(),
+    purgeFeedbackMock: vi.fn(),
     purgeProfileMock: vi.fn(),
     revokeUserSessionsMock: vi.fn(),
     deleteUserMock: vi.fn(),
@@ -59,6 +61,10 @@ const {
 
 /** Records the order the orchestrator touched each collaborator in. */
 const calls: string[] = [];
+
+vi.mock("@/(shared)/lib/organization-records", () => ({
+    registeredRecordSources: () => [],
+}));
 
 vi.mock("@/(shared)/lib/storage", () => ({
     isStorageConfigured: () => isStorageConfiguredMock(),
@@ -157,6 +163,15 @@ vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/feedback.repository", () => ({
+    feedbackRepository: {
+        purgeAllByUserId: (userId: string) => {
+            calls.push("feedback");
+            return purgeFeedbackMock(userId);
+        },
+    },
+}));
+
 vi.mock("@/(shared)/repositories/notification.repository", () => ({
     notificationRepository: {
         purgeAllByUserId: (...args: unknown[]) => {
@@ -180,6 +195,15 @@ vi.mock("@/(shared)/repositories/credit.repository", () => ({
         purgeAllByUserId: (...args: unknown[]) => {
             calls.push("credits");
             return purgeCreditsMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/job.repository", () => ({
+    jobRepository: {
+        purgeBySubject: (subjectId: string) => {
+            calls.push(`jobs:${subjectId}`);
+            return Promise.resolve(0);
         },
     },
 }));
@@ -318,6 +342,7 @@ beforeEach(() => {
         anonymizeUserLabelsMock,
         purgeSessionsMock,
         purgeNotificationsMock,
+        purgeFeedbackMock,
         purgePurchasesMock,
         purgeCreditsMock,
         purgeProfileMock,
@@ -356,6 +381,7 @@ beforeEach(() => {
     anonymizeUserLabelsMock.mockResolvedValue(ANONYMIZED_EVENTS);
     purgeSessionsMock.mockResolvedValue(PURGED_SESSIONS);
     purgeNotificationsMock.mockResolvedValue(PURGED_NOTIFICATIONS);
+    purgeFeedbackMock.mockResolvedValue(0);
     purgePurchasesMock.mockResolvedValue(PURGED_PURCHASES);
     purgeCreditsMock.mockResolvedValue(PURGED_CREDIT_ENTRIES);
     purgeProfileMock.mockResolvedValue(undefined);
@@ -377,10 +403,12 @@ describe("runAccountErasure", () => {
             "auditTrail",
             "sessions",
             "notifications",
+            "feedback",
             "purchases",
             "credits",
             "unsubscribeTokens",
             "profile",
+            "jobs:uid-1",
             "aiUsage",
             "verificationCode",
             "secondFactor",
@@ -422,6 +450,7 @@ describe("runAccountErasure", () => {
             "auditTrail",
             "sessions",
             "notifications",
+            "feedback",
             "purchases",
             "credits",
             "profile",
@@ -746,7 +775,9 @@ describe("runAccountErasure", () => {
             inputWithSubscription("past_due")
         );
 
-        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa");
+        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa", {
+            cancellation_details: { comment: "account_closed_by_product" },
+        });
         expect(statusOf(report, "billing")).toEqual({
             step: "billing",
             status: "done",
@@ -760,7 +791,9 @@ describe("runAccountErasure", () => {
             inputWithSubscription("incomplete")
         );
 
-        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa");
+        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa", {
+            cancellation_details: { comment: "account_closed_by_product" },
+        });
         expect(statusOf(report, "billing")?.status).toBe("done");
         expect(calls[0]).toBe("billing");
     });

@@ -13,6 +13,7 @@ import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import {
     type InfiniteData,
+    type QueryKey,
     useMutation,
     useQueryClient,
 } from "@tanstack/react-query";
@@ -58,7 +59,7 @@ const attachmentChanges = (
 type EntityListPages = InfiniteData<PageDTO<EntityDTO>>;
 
 type ToggleEntityStatusContext = {
-    previousList?: EntityListPages;
+    previousLists: [QueryKey, EntityListPages | undefined][];
     previousDetail?: EntityDTO;
     previousSummary?: EntitySummaryDTO;
 };
@@ -161,9 +162,10 @@ export const useEntityCrud = () => {
                 queryKey: queryKeys.entities.summary(),
             });
 
-            const previousList = queryClient.getQueryData<EntityListPages>(
-                queryKeys.entities.list()
-            );
+            // By prefix: the row may be on screen through a search, cached under its own key.
+            const previousLists = queryClient.getQueriesData<EntityListPages>({
+                queryKey: queryKeys.entities.list(),
+            });
             const previousDetail = queryClient.getQueryData<EntityDTO>(
                 queryKeys.entities.detail(input.id)
             );
@@ -171,8 +173,8 @@ export const useEntityCrud = () => {
                 queryKeys.entities.summary()
             );
 
-            queryClient.setQueryData<EntityListPages>(
-                queryKeys.entities.list(),
+            queryClient.setQueriesData<EntityListPages>(
+                { queryKey: queryKeys.entities.list() },
                 (old) =>
                     old && {
                         ...old,
@@ -199,14 +201,11 @@ export const useEntityCrud = () => {
                     }
             );
 
-            return { previousList, previousDetail, previousSummary };
+            return { previousLists, previousDetail, previousSummary };
         },
         onError: (error, input, context) => {
-            if (context?.previousList) {
-                queryClient.setQueryData(
-                    queryKeys.entities.list(),
-                    context.previousList
-                );
+            for (const [key, data] of context?.previousLists ?? []) {
+                queryClient.setQueryData(key, data);
             }
             if (context?.previousDetail) {
                 queryClient.setQueryData(

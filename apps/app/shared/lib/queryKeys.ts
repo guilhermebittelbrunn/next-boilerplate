@@ -16,6 +16,12 @@ export const queryKeys = {
         secondFactor: () => [...queryKeys.account.all, "secondFactor"] as const,
         activity: () => [...queryKeys.account.all, "activity"] as const,
     },
+    announcements: {
+        all: ["announcements"] as const,
+        list: () => [...queryKeys.announcements.all, "list"] as const,
+        detail: (id: string) =>
+            [...queryKeys.announcements.all, "detail", id] as const,
+    },
     auth: {
         all: ["auth"] as const,
         emailLinkAvailability: () =>
@@ -53,17 +59,36 @@ export const queryKeys = {
     },
     entities: {
         all: ["entities"] as const,
-        list: () => [...queryKeys.entities.all, "list"] as const,
+        // Without a term the key stays the plain list one, which the server prefetch uses
+        // and which is a prefix of every search, so invalidating it reaches them too.
+        list: (search?: string) =>
+            search
+                ? ([...queryKeys.entities.all, "list", search] as const)
+                : ([...queryKeys.entities.all, "list"] as const),
         summary: () => [...queryKeys.entities.all, "summary"] as const,
         usage: () => [...queryKeys.entities.all, "usage"] as const,
         detail: (id: string) =>
             [...queryKeys.entities.all, "detail", id] as const,
+    },
+    featureFlags: {
+        all: ["featureFlags"] as const,
+        list: () => [...queryKeys.featureFlags.all, "list"] as const,
+        decisions: () => [...queryKeys.featureFlags.all, "decisions"] as const,
     },
     notifications: {
         all: ["notifications"] as const,
         list: () => [...queryKeys.notifications.all, "list"] as const,
         unreadCount: () =>
             [...queryKeys.notifications.all, "unreadCount"] as const,
+    },
+    feedback: {
+        all: ["feedback"] as const,
+        list: (filters?: { status?: string }) =>
+            [
+                ...queryKeys.feedback.all,
+                "list",
+                filters?.status ?? "all",
+            ] as const,
     },
     invitation: {
         all: ["invitation"] as const,
@@ -104,6 +129,10 @@ export const queryKeys = {
     waitlist: {
         all: ["waitlist"] as const,
         summary: () => [...queryKeys.waitlist.all, "summary"] as const,
+    },
+    failedJobs: {
+        all: ["failedJobs"] as const,
+        list: () => [...queryKeys.failedJobs.all, "list"] as const,
     },
     health: () => ["health"] as const,
 } as const;

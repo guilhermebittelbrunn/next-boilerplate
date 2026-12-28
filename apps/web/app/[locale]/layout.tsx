@@ -6,7 +6,8 @@ import { themeColor } from "@repo/design-system/lib/themeColor";
 import { cn } from "@repo/design-system/lib/utils";
 import { DesignSystemBaseProvider } from "@repo/design-system/providers/base";
 import { LocaleProvider } from "@repo/internationalization/client";
-import { locales } from "@repo/internationalization/utils";
+import { getClientDictionary } from "@repo/internationalization/server";
+import { getPublishedLocales } from "@repo/internationalization/utils";
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
 import { listBlogLocales } from "@/shared/lib/blog/catalog";
@@ -23,7 +24,8 @@ type RootLayoutProperties = {
 
 export const viewport: Viewport = { themeColor };
 
-export const generateStaticParams = () => locales.map((locale) => ({ locale }));
+export const generateStaticParams = () =>
+    getPublishedLocales().map((locale) => ({ locale }));
 
 const RootLayout = async ({ children, params }: RootLayoutProperties) => {
     const locale = ensureSupportedLocale((await params).locale);
@@ -37,7 +39,10 @@ const RootLayout = async ({ children, params }: RootLayoutProperties) => {
             suppressHydrationWarning
         >
             <body>
-                <LocaleProvider>
+                <LocaleProvider
+                    app="web"
+                    clientDictionary={getClientDictionary("web", locale)}
+                >
                     <QueryProvider>
                         <DesignSystemBaseProvider>
                             <AnalyticsProvider

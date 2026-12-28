@@ -3,7 +3,7 @@ import { AuditAction, UserType } from "@repo/sdk/src/types";
 import { AUTH_REQUEST_HEADER } from "@repo/shared/utils/helpers/auth-request-headers";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import type { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OnboardingTransition } from "@/(shared)/lib/onboarding";
 
 const {
@@ -413,5 +413,26 @@ describe("POST /account/onboarding leaves a trail only on completion", () => {
         expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
         expect(await codeOf(response)).toBe("ONBOARDING_UPDATE_FAILED");
         expect(recordLifecycleMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("POST /account/onboarding with a single published language", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("finishes and audits on the profile step", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+
+        const response = await POST(
+            request({ step: "profile", outcome: "completed" })
+        );
+        const body = (await response.json()) as {
+            data: { step: string; completedAt: string };
+        };
+
+        expect(body.data.step).toBe("profile");
+        expect(Number.isNaN(Date.parse(body.data.completedAt))).toBe(false);
+        expect(recordLifecycleMock).toHaveBeenCalledOnce();
     });
 });

@@ -42,6 +42,9 @@ importers:
       firebase-tools:
         specifier: 15.30.1
         version: 15.30.1(@cfworker/json-schema@4.1.1)(@types/node@24.9.1)(bufferutil@4.0.9)
+      sharp:
+        specifier: ^0.35.5
+        version: 0.35.5(@types/node@24.9.1)
       tsup:
         specifier: ^8.5.0
         version: 8.5.0(jiti@2.6.1)(postcss@8.5.23)(typescript@5.9.3)(yaml@2.9.1)
@@ -646,6 +649,9 @@ importers:
       '@repo/next-config':
         specifier: workspace:*
         version: link:../next-config
+      '@repo/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@t3-oss/env-nextjs':
         specifier: ^0.13.8
         version: 0.13.8(arktype@2.1.20)(typescript@5.9.3)(zod@4.6.7)
@@ -866,6 +872,14 @@ importers:
         version: 5.9.3
 
   packages/typescript-config: {}
+
+  scripts/env-doctor: {}
+
+  scripts/production-smoke: {}
+
+  scripts/vercel-provision: {}
+
+  turbo/generators: {}
 
 packages:
 
@@ -11209,8 +11223,7 @@ snapshots:
 
   '@img/colour@1.0.0': {}
 
-  '@img/colour@1.1.0':
-    optional: true
+  '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.34.4':
     optionalDependencies:
@@ -14993,8 +15006,7 @@ snapshots:
 
   detect-libc@2.1.1: {}
 
-  detect-libc@2.1.2:
-    optional: true
+  detect-libc@2.1.2: {}
 
   detect-node-es@1.1.0: {}
 
@@ -19331,7 +19343,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.5
       '@img/sharp-win32-x64': 0.35.5
       '@types/node': 24.9.1
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:

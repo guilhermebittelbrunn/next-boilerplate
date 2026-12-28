@@ -28,6 +28,9 @@ const { fakeDb, queryLog } = vi.hoisted(() => {
     };
 });
 
+vi.mock("server-only", () => ({}));
+vi.mock("@/env", () => ({ env: {} }));
+
 vi.mock("@/(shared)/infra/database", () => ({ default: fakeDb }));
 
 vi.mock("@repo/auth/server", () => ({
@@ -42,6 +45,10 @@ const { subscriptionActivationRepository } = await import(
 );
 const { purchaseRepository } = await import(
     "@/(shared)/repositories/purchase.repository"
+);
+
+const { waitlistEntryRepository } = await import(
+    "@/(shared)/repositories/waitlist-entry.repository"
 );
 
 const COUNT_RESULT = 7;
@@ -75,6 +82,12 @@ describe("contagens do funil por intervalo [início, fim)", () => {
             "purchase",
             "paidAt",
             () => purchaseRepository.countPaidBetween(START, END),
+        ],
+        [
+            "entradas na lista de espera",
+            "waitlistEntry",
+            "createdAt",
+            () => waitlistEntryRepository.countCreatedBetween(START, END),
         ],
     ])(
         "%s agregam com count() em campo único",

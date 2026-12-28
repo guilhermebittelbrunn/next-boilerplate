@@ -1,4 +1,9 @@
-import { EntityType } from "@repo/sdk/src/types";
+import {
+    ENTITY_BULK_MAX_IDS,
+    ENTITY_IMPORT_BATCH_MAX_ROWS,
+    ENTITY_IMPORT_MAX_ROWS,
+    EntityType,
+} from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { z } from "zod";
 import { attachmentIdsSchema } from "./attachment.schema";
@@ -77,6 +82,50 @@ export const updateEntitySchema = z
         { message: "empty" }
     );
 
+const importEntityRecordSchema = createEntitySchema.omit({ photo: true });
+
+/** `record` stays unknown here: one bad row is refused on its own, not with the batch. */
+const importEntitiesSchema = z.object({
+    importId: z.string().uuid(),
+    rows: z
+        .array(
+            z.object({
+                index: z
+                    .number()
+                    .int()
+                    .min(0)
+                    .max(ENTITY_IMPORT_MAX_ROWS - 1),
+                record: z.unknown(),
+            })
+        )
+        .min(1)
+        .max(ENTITY_IMPORT_BATCH_MAX_ROWS)
+        .refine(
+            (rows) => new Set(rows.map((row) => row.index)).size === rows.length
+        ),
+});
+
+export type ImportEntityInput = z.infer<typeof importEntityRecordSchema>;
+
+export type ImportEntitiesInput = {
+    importId: string;
+    rows: { index: number; input: ImportEntityInput }[];
+    rejected: number[];
+};
+
+const bulkIdsSchema = z
+    .array(z.string().min(1))
+    .min(1)
+    .max(ENTITY_BULK_MAX_IDS)
+    .transform((ids) => [...new Set(ids)]);
+
+export const bulkEntitySchema = z.object({ ids: bulkIdsSchema });
+
+export const bulkEntityStatusSchema = z.object({
+    ids: bulkIdsSchema,
+    enabled: z.boolean(),
+});
+
 export type CreateEntityInput = z.infer<typeof createEntitySchema>;
 export type UpdateEntityInput = z.infer<typeof updateEntitySchema>;
 
@@ -111,3 +160,70 @@ export function parseUpdateEntity(
     }
     return { ok: true, value: parsed.data };
 }
+
+export function parseImportEntities(
+    body: unknown
+):
+    | { ok: true; value: ImportEntitiesInput }
+    | { ok: false; response: Response } {
+    const parsed = importEntitiesSchema.safeParse(body);
+    if (!parsed.success) {
+        return {
+            ok: false,
+            response: Response.json(
+                { error: { code: "VALIDATION_FAILED" } },
+                { status: HTTP_STATUS.BAD_REQUEST }
+            ),
+        };
+    }
+
+    const rows: ImportEntitiesInput["rows"] = [];
+    const rejected: number[] = [];
+    for (const { index, record } of parsed.data.rows) {
+        const input = importEntityRecordSchema.safeParse(record);
+        if (input.success) {
+            rows.push({ index, input: input.data });
+        } else {
+            rejected.push(index);
+        }
+    }
+
+    return {
+        ok: true,
+        value: { importId: parsed.data.importId, rows, rejected },
+    };
+}
+
+const exceedsBulkLimit = (error: z.ZodError) =>
+    error.issues.some(
+        (issue) =>
+            issue.code === "too_big" &&
+            issue.path.length === 1 &&
+            issue.path[0] === "ids"
+    );
+
+function parseBulk<Schema extends z.ZodTypeAny>(
+    schema: Schema,
+    body: unknown
+): { ok: true; value: z.output<Schema> } | { ok: false; response: Response } {
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+        const code = exceedsBulkLimit(parsed.error)
+            ? "BULK_LIMIT_EXCEEDED"
+            : "VALIDATION_FAILED";
+        return {
+            ok: false,
+            response: Response.json(
+                { error: { code } },
+                { status: HTTP_STATUS.BAD_REQUEST }
+            ),
+        };
+    }
+    return { ok: true, value: parsed.data };
+}
+
+export const parseBulkEntity = (body: unknown) =>
+    parseBulk(bulkEntitySchema, body);
+
+export const parseBulkEntityStatus = (body: unknown) =>
+    parseBulk(bulkEntityStatusSchema, body);

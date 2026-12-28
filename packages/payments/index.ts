@@ -1,8 +1,7 @@
 import "server-only";
-import Stripe from "stripe";
+import type Stripe from "stripe";
+import { createStripeClient } from "./client";
 import { keys } from "./keys";
-
-const API_VERSION = "2025-09-30.clover";
 
 let client: Stripe | null = null;
 
@@ -18,7 +17,7 @@ export const getStripe = (): Stripe | null => {
         return null;
     }
 
-    client ??= new Stripe(secretKey, { apiVersion: API_VERSION });
+    client ??= createStripeClient(secretKey);
 
     return client;
 };

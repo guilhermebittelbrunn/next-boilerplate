@@ -39,7 +39,7 @@ client-side são outras:
 |---|---|
 | **Todo o chrome autenticado é client** | `Navbar.tsx:1`, `Sidebar.tsx:1`, `(common)/sidebar.tsx:1`, `admin/sidebar.tsx:1`, `(common)/routes.tsx:1`, `admin/routes.tsx:1`, `PanelNavbarControls.tsx:1`, `ProfileDropdown.tsx:1`, `LanguageSwitcher.tsx:3`, `Container.tsx:1`, `Footer.tsx:1`, `ScrollToTopButton.tsx:1` |
 | **4 camadas de provider client na raiz** | `app/layout.tsx:38-47` → `QueryProvider` → `AnalyticsProvider` → `AppDesignProvider` → `ClientLayout`; e `AppDesignProvider` expande para 5 providers (`packages/design-system/index.tsx:40-55`) |
-| **Os 3 dicionários inteiros vão no bundle** | `packages/internationalization/client.ts:3` importa `translations/global` — pt-br + en + es no JS do cliente |
+| **Os 3 dicionários inteiros vão no bundle** | Resolvido: o navegador recebe um idioma e um app por vez, pelo `LocaleProvider` |
 | **4 páginas são elas mesmas client** | `playground`, `entities/create`, `admin/users/create`, `admin/users/edit/[id]` |
 | **Auth é client-driven (raiz do problema)** | `AuthRequestPanelContext.tsx:113-155` é o único escritor dos headers de auth do SDK e faz no-op no servidor (`:69-71`); `shared/hooks/useAuthorizedQuery.ts:21-35` força `enabled: … && sdkAuthorized` |
 
@@ -187,8 +187,8 @@ sobre outra coisa.
 1. **`apps/web`: usar `params.locale` em vez do cookie no `getDictionary()`.** Destrava SSG +
    `generateStaticParams` no site de marketing inteiro. É o maior ganho de performance do repo hoje e é um
    fix do lado do Next.
-2. **Code-split dos dicionários.** `packages/internationalization/client.ts:3` manda os 3 idiomas para o
-   browser; carregar só o ativo. Ganho de bundle imediato, risco zero.
+2. **Code-split dos dicionários.** Feito: o `LocaleProvider` recebe do servidor só o idioma ativo e o app
+   aberto.
 3. **Tirar `"use client"` do chrome que não tem estado** (`Container`, `Footer`, partes do `Header`).
 4. **Corrigir o import cross-app**: `apps/web/app/[locale]/layout.tsx:9` importa o `QueryProvider` de
    **dentro da `apps/app`**, enquanto `apps/web/shared/providers/query-provider.tsx` existe e não é usado.

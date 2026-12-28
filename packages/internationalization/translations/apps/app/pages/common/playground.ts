@@ -271,6 +271,13 @@ export const commonPlaygroundPageTranslations = {
             title: "Catálogo",
             description: "Exports de packages/design-system/components/ui.",
         },
+        featureFlag: {
+            title: "Recurso de exemplo",
+            description:
+                "Esta seção só aparece quando a chave de exemplo está ligada para a sua conta. A API confere a mesma chave.",
+            action: "Chamar a rota protegida",
+            success: "A API respondeu: o recurso está disponível.",
+        },
         variants: {
             default: "Padrão",
             disabled: "Desabilitado",
@@ -545,6 +552,13 @@ export const commonPlaygroundPageTranslations = {
         catalog: {
             title: "Catalog",
             description: "Exports of packages/design-system/components/ui.",
+        },
+        featureFlag: {
+            title: "Example feature",
+            description:
+                "This section only shows when the example flag is on for your account. The API checks the same flag.",
+            action: "Call the protected route",
+            success: "The API answered: the feature is available.",
         },
         variants: {
             default: "Default",
@@ -825,6 +839,13 @@ export const commonPlaygroundPageTranslations = {
         catalog: {
             title: "Catálogo",
             description: "Exports de packages/design-system/components/ui.",
+        },
+        featureFlag: {
+            title: "Función de ejemplo",
+            description:
+                "Esta sección solo aparece cuando el control de ejemplo está activo para tu cuenta. La API comprueba el mismo control.",
+            action: "Llamar a la ruta protegida",
+            success: "La API respondió: la función está disponible.",
         },
         variants: {
             default: "Predeterminado",

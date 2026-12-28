@@ -24,6 +24,7 @@ import {
     entityCreditCost,
     entityPlanRequirement,
 } from "@/(shared)/lib/entity-plan";
+import { toEntityRecord } from "@/(shared)/lib/entity-record";
 import { encodeCursor, isMissingIndexError } from "@/(shared)/lib/pagination";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { resolvePlanLimit } from "@/(shared)/lib/plan-limits";
@@ -32,6 +33,7 @@ import { PaginationCursorError } from "@/(shared)/repositories/base.repository";
 import { entityRepository } from "@/(shared)/repositories/entity.repository";
 import { parseCreateEntity } from "@/(shared)/validation/entity.schema";
 import { parseListQuery } from "@/(shared)/validation/pagination.schema";
+import { parseSearchWords } from "@/(shared)/validation/search.schema";
 import { requireOrganizationApi } from "@/app/(guards)/organization";
 
 const STATUS_CREATED = 201;
@@ -42,11 +44,25 @@ export const GET = requireOrganizationApi(async (req, ctx) => {
         return parsedQuery.response;
     }
 
+    const parsedSearch = parseSearchWords(req);
+    if (!parsedSearch.ok) {
+        return parsedSearch.response;
+    }
+
     try {
-        const page = await entityRepository.listByOrganization(
-            ctx.organization.organizationId,
-            parsedQuery.value
-        );
+        const { organizationId } = ctx.organization;
+        const words = parsedSearch.value;
+        // An empty list is still a search: "@@" answers nothing, not the whole listing.
+        const page = words
+            ? await entityRepository.searchInOrganization(
+                  organizationId,
+                  words,
+                  parsedQuery.value
+              )
+            : await entityRepository.listByOrganization(
+                  organizationId,
+                  parsedQuery.value
+              );
 
         return Response.json({
             data: {
@@ -119,18 +135,12 @@ export const POST = requireOrganizationApi(
             return response;
         };
 
-        const record = {
+        const record = toEntityRecord(input, {
             organizationId,
             userId: ctx.subjectProfile.id,
-            name: input.name,
-            description: input.description,
-            type: input.type,
             photo,
             attachments,
-            genre: input.genre ?? null,
-            birthdate: input.birthdate ?? null,
-            enabled: input.enabled ?? true,
-        };
+        });
         const limit = resolvePlanLimit(ctx.subjectProfile, "entity");
         const charge = () =>
             chargeCredits(
