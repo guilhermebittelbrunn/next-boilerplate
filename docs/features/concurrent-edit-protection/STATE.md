@@ -1,0 +1,27 @@
+---
+slug: concurrent-edit-protection
+title: Aviso quando outra pessoa já alterou o registro
+task: -
+spec: concurrent-edit-protection
+branch: feat/concurrent-edit-protection
+epic: -
+updated: 2026-12-28 19:46
+---
+
+# Pipeline: Aviso quando outra pessoa já alterou o registro
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-28 19:46 | analyze/plan.md | `expectedUpdatedAt` opcional no `PUT` de `entity`; `updateIfUnchanged` em transação no `BaseRepository`; 409 `RECORD_CHANGED`; diálogo compartilhado com três botões; detalhe removido do cache depois do interruptor e do lote; gerador incluído; nenhuma env, índice ou regra nova |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- Plano feito dentro de um ciclo do board, sem ninguém no teclado. As 13 decisões (D1 a D13) estão na seção 13 do
+  `analyze/plan.md`, com a alternativa descartada, o motivo, a regra e o tipo.
+- As citações `arquivo:linha` do plano valem para `origin/main` em `8b8b0616`. O `/develop` precisa trazer essa base
+  para a branch antes de começar.
+- Nenhuma pendência de infraestrutura.
