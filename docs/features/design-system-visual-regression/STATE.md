@@ -5,7 +5,7 @@ task: -
 spec: design-system-visual-regression
 branch: feat/design-system-visual-regression
 epic: -
-updated: 2026-12-25 12:57
+updated: 2026-12-28 20:25
 ---
 
 # Pipeline: comparação de telas para mudanças no design system
@@ -13,7 +13,7 @@ updated: 2026-12-25 12:57
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-24 18:07 | analyze/plan.md | `pnpm visual` e `pnpm visual:update` em `apps/e2e/visual/`: 26 seções do playground × claro, escuro e celular (78 imagens no git), com o Chromium na imagem Docker oficial do Playwright (`linux/amd64`) e os servidores no host; job `visual` no CI só quando a aparência pode mudar, com aviso em check próprio sem bloquear; nenhum código de produto muda |
-| develop | in_progress | 2026-12-25 12:57 | develop/handoff.md | base integrada; 71 das 81 referências gravadas (faltam 8 de celular e a seção `ai` no claro e no escuro): prazo da etapa |
+| develop | done    | 2026-12-28 20:25 | develop/handoff.md | base integrada e 81 referências gravadas; comparação completa fica para o `/test` (27 de 81 comparadas, sem diferença) |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
