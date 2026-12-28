@@ -1,7 +1,7 @@
 ---
 id: concurrent-edit-protection
 title: Aviso quando outra pessoa já alterou o registro
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: produto
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: ["apps/api/(shared)/repositories/base.repository.ts"]
-feature: "-"
-updated: 2026-12-23
+feature: concurrent-edit-protection
+updated: 2026-12-28
 ---
 
 # Aviso quando outra pessoa já alterou o registro
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** quem salva um registro que mudou desde que a tela abriu recebe um aviso e decide o que fazer.
 > - **Por quê:** numa organização com mais de uma pessoa, a última gravação apaga a anterior em silêncio.
-> - **Status:** `proposed` · valor alto · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço M · produto
+> - **Próximo passo:** `/develop`, com o [plano](../../docs/features/concurrent-edit-protection/analyze/plan.md) pronto
 
 ## Problema
 
