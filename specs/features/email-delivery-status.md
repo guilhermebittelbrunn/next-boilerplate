@@ -1,7 +1,7 @@
 ---
 id: email-delivery-status
 title: Saber quando o e-mail não chegou
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: confianca
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, packages/email, packages/sdk, packages/internationali
 mode: ambos
 depends_on: []
 contends_on: [apps/api/env.ts]
-feature: "-"
-updated: 2026-12-23
+feature: email-delivery-status
+updated: 2026-12-28
 ---
 
 # Saber quando o e-mail não chegou
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o produto registra e-mail devolvido ou marcado como spam e age sobre isso.
 > - **Por quê:** hoje "enviado" quer dizer só "o provedor aceitou"; quem errou o endereço espera um código que não vem.
-> - **Status:** `proposed` · valor alto · esforço M · confianca
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço M · confianca
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
