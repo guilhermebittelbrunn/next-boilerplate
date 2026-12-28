@@ -27,6 +27,11 @@ export const COMMON_ROUTES = (
                     .entities.create,
                 url: buildPath("/entities/create"),
             },
+            import: {
+                label: dictionary?.apps.app.pages.common.routes.platform
+                    .entities.import,
+                url: buildPath("/entities/import"),
+            },
             update: (id: string) => ({
                 label: dictionary?.apps.app.pages.common.routes.platform
                     .entities.update,

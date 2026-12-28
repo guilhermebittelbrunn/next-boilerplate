@@ -4,10 +4,14 @@
  */
 export type LogScope =
     | "account"
+    | "ai"
     | "audit"
     | "auth"
     | "auth-action-link"
     | "email"
+    | "jobs"
+    | "feature-flag"
+    | "feedback"
     | "notifications"
     | "organization"
     | "payments"

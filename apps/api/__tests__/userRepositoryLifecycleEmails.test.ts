@@ -61,24 +61,13 @@ beforeEach(() => {
     transactionUpdates.length = 0;
 });
 
-describe("claimWelcomeEmail", () => {
-    it("moves a pending welcome to sent, once", async () => {
-        docs.set("p1", { lifecycleEmails: { welcome: "pending" } });
+describe("markWelcomeSent", () => {
+    it("writes the marker alone, without touching updatedAt", async () => {
+        await userRepository.markWelcomeSent("p1");
 
-        expect(await userRepository.claimWelcomeEmail("p1")).toBe(true);
-        expect(transactionUpdates).toEqual([
+        expect(updates).toEqual([
             { id: "p1", data: { "lifecycleEmails.welcome": "sent" } },
         ]);
-    });
-
-    it.each([
-        ["already sent", { lifecycleEmails: { welcome: "sent" } }],
-        ["without the marker", {}],
-    ])("refuses a profile %s", async (_case, row) => {
-        docs.set("p1", row);
-
-        expect(await userRepository.claimWelcomeEmail("p1")).toBe(false);
-        expect(transactionUpdates).toHaveLength(0);
     });
 });
 

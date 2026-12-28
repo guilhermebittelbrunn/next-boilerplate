@@ -5,9 +5,18 @@ description: Scaffolda um CRUD vertical completo de um recurso neste monorepo (n
 
 # CRUD vertical completo
 
-Orquestra um recurso de ponta a ponta seguindo o **CRUD de referência `entity`**. Esta skill compõe [`/new-api-route`](../new-api-route/SKILL.md) (camada API) e [`/i18n-sync`](../i18n-sync/SKILL.md) (traduções). Antes de começar, leia [`apps/app/CLAUDE.md`](../../../apps/app/CLAUDE.md) e [`apps/api/CLAUDE.md`](../../../apps/api/CLAUDE.md) (auto-carregados pelo Claude por escopo).
+Orquestra um recurso de ponta a ponta seguindo o **CRUD de referência `entity`**. Esta skill compõe [`/new-api-route`](../new-api-route/SKILL.md) (camada API) e [`/i18n-sync`](../i18n-sync/SKILL.md) (traduções). Recurso da organização sai do gerador (`pnpm crud`); os passos 1 a 5 valem para recurso da pessoa ou de admin e para o que vier depois da geração. Antes de começar, leia [`apps/app/CLAUDE.md`](../../../apps/app/CLAUDE.md) e [`apps/api/CLAUDE.md`](../../../apps/api/CLAUDE.md) (auto-carregados pelo Claude por escopo).
 
 ## 0. Alinhe o recurso com o usuário
+Recurso **da organização** (dado de negócio): monte com a pessoa o arquivo de respostas (modelo em `turbo/generators/crud/fixtures/product.json`) com nome no singular e no plural, rótulos nos 3 idiomas e campos (`text`, `textarea`, `number`, `date`, `select`, `switch`; pelo menos um `text` obrigatório). Depois rode:
+
+```bash
+pnpm crud --args <arquivo.json>
+```
+
+O comando cria o slice inteiro, registra o recurso (inclusive em `apps/api/(shared)/lib/organization-records.ts`, que cobre exclusão e exportação de conta) e recusa nome já usado sem escrever nada. O aviso final traz o índice do Firestore a publicar e as traduções que faltam. Siga para o passo 6.
+
+Para os demais casos, alinhe:
 - Nome singular/plural (ex.: `product`/`products`) e coleção Firestore.
 - Campos + tipos (refletem o DTO).
 - Contexto: comum ou admin (`requireAdminApi`)? No comum, de quem é o recurso: da organização (padrão para dado de negócio, como `entity`: `requireOrganizationApi`, campos `organizationId` + `userId` de autor) ou da pessoa (como `notification`: `requireCommonPanelApi` e posse por `userId`)?
@@ -22,6 +31,8 @@ Orquestra um recurso de ponta a ponta seguindo o **CRUD de referência `entity`*
 
 ## 2. Camada API (`apps/api`)
 Siga [`/new-api-route`](../new-api-route/SKILL.md) na íntegra: validação Zod (`<recurso>.schema.ts`), mapper se houver normalização, repositório (`BaseRepository<XDTO>`), handlers em `(routes)/<plural>/route.ts` e `(routes)/<plural>/[id]/route.ts`, guards, `error.code`. Garanta os `apiErrors` correspondentes nos 3 idiomas.
+
+**Busca na listagem (opcional, para listagem paginada pelo servidor).** Declare os campos em `apps/api/(shared)/lib/searchable-fields.mjs`, some o índice composto com `searchTerms` (`arrayConfig: CONTAINS`) em `firestore.indexes.json`, leia o termo com `parseSearchWords`, exponha no repositório um método sobre `paginateSearch`, aceite `SearchablePageQuery` na action e, no app, passe o termo ao hook e use a prop `search` do `Table`. `entity` é o exemplo.
 
 ## 3. Hooks de dados no app
 Colocados em `apps/app/app/[locale]/(authenticated)/(<contexto>)/(pages)/<plural>/(hooks)/`. Espelhe os hooks de `entities`:
@@ -56,6 +67,7 @@ packages/sdk/src/client/index.ts                         # registro no Client
 apps/api/(shared)/validation/entity.schema.ts            # Zod + parseCreate/parseUpdate
 apps/api/(shared)/mappers/entity.mapper.ts               # normalização (se preciso)
 apps/api/(shared)/repositories/entity.repository.ts      # BaseRepository<DTO> (+ mapper)
+apps/api/(shared)/lib/organization-records.ts            # recurso da organização: exclusão e exportação de conta
 apps/api/app/(routes)/entities/route.ts                  # GET list + POST
 apps/api/app/(routes)/entities/[id]/route.ts             # GET/PUT/DELETE
 apps/app/.../(common)/(pages)/entities/(hooks)/*         # useList / useFindById / useCrud

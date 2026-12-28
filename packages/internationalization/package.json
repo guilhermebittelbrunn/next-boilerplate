@@ -8,6 +8,10 @@
     "./server": "./server.ts",
     "./client": "./client.ts",
     "./utils": "./utils.ts",
+    "./clientDictionary": "./clientDictionary.ts",
+    "./registry": "./registry.ts",
+    "./testing/registerDictionaries": "./testing/registerDictionaries.ts",
+    "./testing/clientImportGraph": "./testing/clientImportGraph.ts",
     "./translations/global": "./translations/global.ts"
   },
   "scripts": {

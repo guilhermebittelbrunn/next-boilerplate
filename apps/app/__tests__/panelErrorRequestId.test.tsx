@@ -81,6 +81,8 @@ async function submitFailingUpdate() {
         description: "Descrição",
         type: "PERSON",
         photo: "",
+        attachments: [],
+        initialAttachments: [],
         genre: "unset",
         birthdate: "",
         enabled: true,

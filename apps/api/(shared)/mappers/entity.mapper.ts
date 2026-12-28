@@ -1,10 +1,24 @@
-import type { EntityDTO, EntityType } from "@repo/sdk/src/types";
+import type { AttachmentDTO, EntityDTO, EntityType } from "@repo/sdk/src/types";
 import type { AllOptional } from "@repo/shared/utils";
 import { normalizeFirestoreInstant, stringIfExists } from "@repo/shared/utils";
 import Mapper from "./Mapper";
 
 /** Firestore row merged with document id (no separate domain model). */
 export type EntityFirestoreRow = Record<string, unknown> & { id: string };
+
+/** Absent on a record saved before attachments; an item without an identity is dropped. */
+const toAttachments = (value: unknown): AttachmentDTO[] =>
+    (Array.isArray(value) ? value : [])
+        .filter(
+            (item) =>
+                typeof item?.id === "string" && typeof item?.name === "string"
+        )
+        .map((item) => ({
+            id: item.id,
+            name: item.name,
+            contentType: String(item.contentType ?? ""),
+            size: Number(item.size ?? 0),
+        }));
 
 class BaseEntityMapper extends Mapper<EntityFirestoreRow, EntityDTO> {
     toDTO(entity: EntityFirestoreRow): EntityDTO {
@@ -20,6 +34,7 @@ class BaseEntityMapper extends Mapper<EntityFirestoreRow, EntityDTO> {
             description: String(record.description ?? ""),
             type: record.type as EntityType,
             photo: stringIfExists(record.photo),
+            attachments: toAttachments(record.attachments),
             genre: stringIfExists(record.genre),
             birthdate: stringIfExists(record.birthdate),
             enabled: Boolean(record.enabled ?? true),
@@ -43,6 +58,7 @@ class BaseEntityMapper extends Mapper<EntityFirestoreRow, EntityDTO> {
             "description",
             "type",
             "photo",
+            "attachments",
             "genre",
             "birthdate",
             "enabled",
