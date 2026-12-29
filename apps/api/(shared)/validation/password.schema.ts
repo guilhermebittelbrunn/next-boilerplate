@@ -31,3 +31,9 @@ export const passwordTooShortResponse = (): Response =>
         { error: { code: "AUTH_PASSWORD_TOO_SHORT" } },
         { status: HTTP_STATUS.BAD_REQUEST }
     );
+
+export const passwordCompromisedResponse = (): Response =>
+    Response.json(
+        { error: { code: "AUTH_PASSWORD_COMPROMISED" } },
+        { status: HTTP_STATUS.BAD_REQUEST }
+    );
