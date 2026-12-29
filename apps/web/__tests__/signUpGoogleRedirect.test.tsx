@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { authState, pushMock } = vi.hoisted(() => ({
-    authState: { user: null as unknown },
+    authState: { user: null as unknown, pending: false },
     pushMock: vi.fn(),
 }));
 
@@ -19,7 +19,7 @@ vi.mock("@repo/auth/provider", () => ({
         user: authState.user,
         signIn: { isPending: false, mutate: vi.fn() },
         signInWithGoogle: {
-            isPending: false,
+            isPending: authState.pending,
             mutateAsync: () => new Promise(() => null),
         },
     }),
@@ -52,6 +52,7 @@ const tree = () => (
 beforeEach(() => {
     vi.clearAllMocks();
     authState.user = null;
+    authState.pending = false;
 });
 afterEach(cleanup);
 
@@ -65,6 +66,18 @@ describe("web sign-up redirect", () => {
         view.rerender(tree());
 
         expect(pushMock).not.toHaveBeenCalled();
+    });
+
+    it("keeps the form on screen, disabled, while that sign-in is pending", () => {
+        const view = render(tree());
+        const google = () =>
+            screen.getByRole("button", { name: copy.googleSignIn });
+        fireEvent.click(google());
+        authState.pending = true;
+        authState.user = { uid: "u1" };
+        view.rerender(tree());
+
+        expect(google().hasAttribute("disabled")).toBe(true);
     });
 
     it("still sends home a visitor who arrives signed in", () => {

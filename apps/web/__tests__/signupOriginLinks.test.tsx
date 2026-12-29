@@ -15,6 +15,9 @@ vi.mock("@repo/shared/utils/helpers/signupOrigin", () => ({
 }));
 
 const { ZoneLink } = await import("@/shared/components/ZoneLink");
+const { isAccountEntryHref, withSignupOrigin } = await import(
+    "@/shared/lib/signupOrigin"
+);
 
 const APP = "https://app.example.com";
 const hrefOf = (href: string) => {
@@ -55,5 +58,21 @@ describe("account links of the landing", () => {
         expect(
             renderToString(<ZoneLink href="/pt-br/sign-up">go</ZoneLink>)
         ).not.toContain("utm_source");
+    });
+});
+
+describe("account link matching", () => {
+    it("recognizes the panel address when it is configured with a trailing slash", () => {
+        envMock.NEXT_PUBLIC_APP_URL = `${APP}/`;
+
+        expect(isAccountEntryHref(`${APP}/`)).toBe(true);
+        expect(isAccountEntryHref(APP)).toBe(true);
+        expect(isAccountEntryHref(`${APP}/pt-br/sign-up`)).toBe(true);
+    });
+
+    it("keeps what follows a second question mark and the fragment", () => {
+        expect(withSignupOrigin("/sign-up?a=1?b#top", "utm_source=ads")).toBe(
+            "/sign-up?a=1%3Fb&utm_source=ads#top"
+        );
     });
 });
