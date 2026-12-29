@@ -67,6 +67,7 @@ tag é sempre manual.
 - Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
+- Recuperar eventos de pagamento perdidos ([`payment-event-recovery`](docs/features/payment-event-recovery/spec.md))
 
 ### Corrigido
 
@@ -144,6 +145,7 @@ tag é sempre manual.
 - `in-app-feedback`: índice composto novo `feedback (status ASC, createdAt DESC)` em `firestore.indexes.json`.
   Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
   `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
+- `payment-event-recovery`: com a cobrança ligada, definir `CRON_SECRET` na `apps/api` e fazer o deploy para registrar o cron (`docs/PRE-PRODUCTION.md`, item 12)
 
 ### Alterado
 

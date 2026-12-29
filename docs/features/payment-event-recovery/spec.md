@@ -1,7 +1,7 @@
 ---
 id: payment-event-recovery
 title: Recuperar eventos de pagamento perdidos
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: confianca
@@ -10,7 +10,7 @@ mode: subscription
 depends_on: []
 contends_on: ["apps/api/app/(routes)/webhooks/payments/route.ts", apps/api/vercel.json]
 feature: payment-event-recovery
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Recuperar eventos de pagamento perdidos
@@ -18,8 +18,8 @@ updated: 2026-12-28
 > **Resumo**
 > - **O quê:** uma tarefa diária busca na Stripe os eventos que não chegaram e os processa.
 > - **Por quê:** o acesso pago depende do webhook; evento perdido vira cliente pagando sem acesso, ou o contrário.
-> - **Status:** `in-progress` · valor alto · esforço M · confianca
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor alto · esforço M · confianca
+> - **Próximo passo:** entregue, ver "Conferência da entrega"
 
 ## Problema
 
@@ -52,20 +52,20 @@ Num portfólio com vários produtos pequenos, ninguém olha a tela de webhooks d
 - A Vercel aceita, no plano Hobby, 100 tarefas agendadas por projeto, cada uma no máximo uma vez por dia. A página, de
   2026-11-05, diz que as Cron Jobs vão migrar para um recurso chamado Schedules.
 - Prevalência entre starters: não medida.
-- Nota relacionada: [`client-errors-and-billing-sync.md`](../reference/research/client-errors-and-billing-sync.md).
+- Nota relacionada: [`client-errors-and-billing-sync.md`](../../../specs/reference/research/client-errors-and-billing-sync.md).
 - Fontes, consultadas em 2026-12-23: <https://docs.stripe.com/webhooks> ·
   <https://docs.stripe.com/webhooks/process-undelivered-events> ·
   <https://vercel.com/docs/cron-jobs/usage-and-pricing>
 
 ## Proposta: corte de MVP
 
-- [ ] Uma vez por dia, a API pede à Stripe os eventos não entregues dos tipos que o webhook trata.
-- [ ] A tarefa vem ligada sempre que a cobrança está configurada, sem variável própria para ativá-la.
-- [ ] Cada evento passa pelo mesmo processamento do webhook, do mais antigo para o mais novo.
-- [ ] Evento já processado é ignorado, e um evento que falha não impede os seguintes.
-- [ ] Quando algo é recuperado, o coletor de erros recebe um alerta com a quantidade e os tipos, sem dado pessoal.
-- [ ] Um comando faz a mesma busca à mão, com um modo que só mostra o que seria processado.
-- [ ] Com a cobrança desligada, a tarefa responde que não há o que fazer.
+- [x] Uma vez por dia, a API pede à Stripe os eventos não entregues dos tipos que o webhook trata.
+- [x] A tarefa vem ligada sempre que a cobrança está configurada, sem variável própria para ativá-la.
+- [x] Cada evento passa pelo mesmo processamento do webhook, do mais antigo para o mais novo.
+- [x] Evento já processado é ignorado, e um evento que falha não impede os seguintes.
+- [x] Quando algo é recuperado, o coletor de erros recebe um alerta com a quantidade e os tipos, sem dado pessoal.
+- [x] Um comando faz a mesma busca à mão, com um modo que só mostra o que seria processado.
+- [x] Com a cobrança desligada, a tarefa responde que não há o que fazer.
 
 ### Fora do corte
 
@@ -111,3 +111,26 @@ Num portfólio com vários produtos pequenos, ninguém olha a tela de webhooks d
 ## Perguntas em aberto
 
 Nenhuma. A tarefa vem ligada por padrão, como a proposta recomendava: ela só lê a Stripe quando há chave.
+
+## Conferência da entrega
+
+Branch `feat/payment-event-recovery`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---|---|
+| Busca diária dos eventos dos tipos tratados | `apps/api/vercel.json` (cron `/cron/payment-events`), `apps/api/(shared)/lib/payment-event-recovery.ts:60-84` |
+| Ligada sempre que há cobrança | `apps/api/app/(routes)/cron/payment-events/route.ts:60-63` |
+| Mesmo processamento do webhook, do mais antigo ao mais novo | `apps/api/(shared)/lib/payment-events.ts:240`, `payment-event-recovery.ts:86-123` |
+| Processado é ignorado; falha não barra os seguintes | `payment-events.ts:245-247`, `payment-event-recovery.ts:213-235` |
+| Alerta com quantidade e tipos, sem dado pessoal | `payment-event-recovery.ts:239-256` |
+| Comando manual com simulação | `apps/api/scripts/recover-payment-events.mjs:48-50` |
+| Cobrança desligada responde que não há o que fazer | `route.ts:60-63` |
+
+**Deriva:** a tarefa lista todos os eventos dos tipos tratados e descarta pelo id os já processados, em vez de pedir só os
+não entregues. A alternativa está prevista em "Riscos e trade-offs".
+
+**Placar do `/test`:** ver [`test/criterios-aceite.md`](test/criterios-aceite.md). Um critério reprovado: um `updated`
+antigo de uma assinatura substituída pode devolver acesso cancelado, quando a assinatura gravada é outra, já encerrada ou
+`incomplete`. A medição na sandbox da Stripe não foi verificada.
+
+**Pendências de infra:** `CRON_SECRET` e deploy da `apps/api`, no `docs/PRE-PRODUCTION.md`.
