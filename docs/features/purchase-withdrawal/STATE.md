@@ -5,7 +5,7 @@ task: -
 spec: purchase-withdrawal
 branch: feat/purchase-withdrawal
 epic: -
-updated: 2026-12-29 09:18
+updated: 2026-12-29 09:46
 ---
 
 # Pipeline — Desistir da compra dentro do prazo legal, com reembolso
@@ -13,7 +13,7 @@ updated: 2026-12-29 09:18
 | etapa   | status  | quando           | artefato              | resumo (1 linha) |
 |---------|---------|------------------|-----------------------|------------------|
 | analyze | done    | 2026-12-29 09:18 | analyze/plan.md       | Rota `/payments/withdrawals`, coleção `purchaseWithdrawal`, reembolso retomável pela fila, situação por webhook e ação na aba de cobrança; 22 critérios |
-| develop | pending | -                | -                     | -                |
+| develop | done    | 2026-12-29 09:46 | develop/handoff.md    | Desistência implementada do SDK ao painel e aos textos; typecheck 16/16; teste de emulador novo escrito e não executado |
 | review  | pending | -                | -                     | -                |
 | test    | pending | -                | -                     | -                |
 | observe | pending | -                | -                     | - (opcional)     |
