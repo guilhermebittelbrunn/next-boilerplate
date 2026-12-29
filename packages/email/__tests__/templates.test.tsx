@@ -14,6 +14,7 @@ import {
     waitlistConfirmationPreviewData,
     weeklyDigestPreviewData,
     welcomePreviewData,
+    withdrawalConfirmationPreviewData,
 } from "../preview-data";
 import { actionLinkEmail } from "../templates/action-link";
 import { contactEmail } from "../templates/contact";
@@ -27,6 +28,7 @@ import { verificationCodeEmail } from "../templates/verification-code";
 import { waitlistConfirmationEmail } from "../templates/waitlist-confirmation";
 import { weeklyDigestEmail } from "../templates/weekly-digest";
 import { welcomeEmail } from "../templates/welcome";
+import { withdrawalConfirmationEmail } from "../templates/withdrawal-confirmation";
 
 const UNFILLED_VALUE = /\{\w+\}|undefined|null/;
 
@@ -618,5 +620,30 @@ describe("security-alert template", () => {
             })
         );
         expect(bare).not.toContain("href=");
+    });
+});
+
+describe("withdrawal confirmation", () => {
+    it.each(
+        locales.flatMap((locale) => [
+            [locale, "brl"],
+            [locale, "jpy"],
+        ])
+    )("renders in %s with %s and no product name", async (locale, currency) => {
+        const data = {
+            ...withdrawalConfirmationPreviewData,
+            kind: "subscription" as const,
+            productName: null,
+            currency,
+        };
+        const html = await render(
+            withdrawalConfirmationEmail.render({ locale, data }),
+            { plainText: true }
+        );
+
+        expect(html).toContain(
+            emailCopy(locale).withdrawalConfirmation.unnamedProduct
+        );
+        expect(html).not.toMatch(UNFILLED_VALUE);
     });
 });

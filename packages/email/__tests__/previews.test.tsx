@@ -14,6 +14,7 @@ import {
     waitlistConfirmationPreviewData,
     weeklyDigestPreviewData,
     welcomePreviewData,
+    withdrawalConfirmationPreviewData,
 } from "../preview-data";
 import ActionLinkEmail from "../templates/action-link";
 import ContactEmail from "../templates/contact";
@@ -36,12 +37,15 @@ import WeeklyDigestEmailEn from "../templates/previews/weekly-digest.en";
 import WeeklyDigestEmailEs from "../templates/previews/weekly-digest.es";
 import WelcomeEmailEn from "../templates/previews/welcome.en";
 import WelcomeEmailEs from "../templates/previews/welcome.es";
+import WithdrawalConfirmationEmailEn from "../templates/previews/withdrawal-confirmation.en";
+import WithdrawalConfirmationEmailEs from "../templates/previews/withdrawal-confirmation.es";
 import ReengagementEmail from "../templates/reengagement";
 import SecurityAlertEmail from "../templates/security-alert";
 import VerificationCodeEmail from "../templates/verification-code";
 import WaitlistConfirmationEmail from "../templates/waitlist-confirmation";
 import WeeklyDigestEmail from "../templates/weekly-digest";
 import WelcomeEmail from "../templates/welcome";
+import WithdrawalConfirmationEmail from "../templates/withdrawal-confirmation";
 
 const distinctiveCopy = {
     welcome: (locale: Locale) => emailCopy(locale).welcome.body,
@@ -63,6 +67,8 @@ const distinctiveCopy = {
     "security-alert": (locale: Locale) =>
         emailCopy(locale).securityAlert.advice,
     "weekly-digest": (locale: Locale) => emailCopy(locale).weeklyDigest.utcNote,
+    "withdrawal-confirmation": (locale: Locale) =>
+        emailCopy(locale).withdrawalConfirmation.cta,
 };
 
 type PreviewEntry = {
@@ -72,6 +78,27 @@ type PreviewEntry = {
 };
 
 const previews: PreviewEntry[] = [
+    {
+        template: "withdrawal-confirmation",
+        locale: "pt-br",
+        html: () =>
+            render(
+                <WithdrawalConfirmationEmail
+                    data={withdrawalConfirmationPreviewData}
+                    locale="pt-br"
+                />
+            ),
+    },
+    {
+        template: "withdrawal-confirmation",
+        locale: "en",
+        html: () => render(<WithdrawalConfirmationEmailEn />),
+    },
+    {
+        template: "withdrawal-confirmation",
+        locale: "es",
+        html: () => render(<WithdrawalConfirmationEmailEs />),
+    },
     {
         template: "security-alert",
         locale: "pt-br",
