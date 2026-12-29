@@ -1,9 +1,11 @@
+import type { AssignableOrganizationRole } from "@repo/sdk/src/types";
 import type { DocumentSnapshot, Query } from "firebase-admin/firestore";
 import db from "../infra/database";
 import { isAlreadyExistsError } from "../infra/firestore-errors";
 import {
     type OrganizationMemberRecord,
     organizationMemberMapper,
+    organizationRoleOf,
 } from "../mappers/organization-member.mapper";
 import { BaseRepository } from "./base.repository";
 import { organizationRepository } from "./organization.repository";
@@ -23,6 +25,35 @@ export type OwnerMembershipInput = {
 
 export type RemoveMembershipOutcome = "removed" | "not-member" | "owner";
 
+export type ManagedRemovalInput = {
+    organizationId: string;
+    actorUserId: string;
+    targetUserId: string;
+};
+
+export type ManagedRemovalOutcome =
+    | "removed"
+    | "forbidden"
+    | "not-member"
+    | "owner"
+    | "admin-target";
+
+export type ChangeRoleInput = {
+    organizationId: string;
+    actorUserId: string;
+    targetUserId: string;
+    role: AssignableOrganizationRole;
+    now: Date;
+};
+
+export type ChangeRoleOutcome =
+    | { status: "changed"; targetReferenceId: string | null }
+    | { status: "unchanged" }
+    | { status: "forbidden" }
+    | { status: "not-member" }
+    | { status: "target-owner" }
+    | { status: "target-archived" };
+
 export type TransferOwnershipInput = {
     organizationId: string;
     fromUserId: string;
@@ -38,6 +69,14 @@ export type TransferOwnershipOutcome =
 
 function isLive(snapshot: DocumentSnapshot): boolean {
     return snapshot.exists && snapshot.get("deletedAt") == null;
+}
+
+/** The role held in this organization, or `null` for someone who is not in it. */
+function roleIn(membership: DocumentSnapshot, organizationId: string) {
+    return isLive(membership) &&
+        membership.get("organizationId") === organizationId
+        ? organizationRoleOf(membership.get("role"))
+        : null;
 }
 
 function stringOrNull(value: unknown): string | null {
@@ -156,6 +195,93 @@ class OrganizationMemberRepository extends BaseRepository<OrganizationMemberReco
             tx.delete(ref);
             return "removed";
         });
+    }
+
+    /**
+     * Removal of somebody else. Both roles are read in the transaction that deletes, so a
+     * demotion or a promotion landing at the same time is seen before anything is removed.
+     * The actor comes first: whoever lost the role learns nothing about the target.
+     */
+    removeAsManager(
+        input: ManagedRemovalInput
+    ): Promise<ManagedRemovalOutcome> {
+        const members = this.db.collection(this.table);
+        const targetRef = members.doc(input.targetUserId);
+
+        return this.db.runTransaction(
+            async (tx): Promise<ManagedRemovalOutcome> => {
+                const [actor, target] = await Promise.all([
+                    tx.get(members.doc(input.actorUserId)),
+                    tx.get(targetRef),
+                ]);
+                const actorRole = roleIn(actor, input.organizationId);
+                if (actorRole !== "owner" && actorRole !== "admin") {
+                    return "forbidden";
+                }
+                const targetRole = roleIn(target, input.organizationId);
+                if (targetRole === null) {
+                    return "not-member";
+                }
+                if (targetRole === "owner") {
+                    return "owner";
+                }
+                if (targetRole === "admin" && actorRole !== "owner") {
+                    return "admin-target";
+                }
+                tx.delete(targetRef);
+                return "removed";
+            }
+        );
+    }
+
+    /**
+     * Never writes `owner` nor touches the owner's membership, so it cannot create a second
+     * owner or leave none. Refusals come in order of authority, target, then state.
+     */
+    changeRole(input: ChangeRoleInput): Promise<ChangeRoleOutcome> {
+        const members = this.db.collection(this.table);
+        const targetRef = members.doc(input.targetUserId);
+        const targetProfileRef = this.db
+            .collection(USER_COLLECTION)
+            .doc(input.targetUserId);
+
+        return this.db.runTransaction(
+            async (tx): Promise<ChangeRoleOutcome> => {
+                const [actor, target, targetProfile] = await Promise.all([
+                    tx.get(members.doc(input.actorUserId)),
+                    tx.get(targetRef),
+                    tx.get(targetProfileRef),
+                ]);
+                if (roleIn(actor, input.organizationId) !== "owner") {
+                    return { status: "forbidden" };
+                }
+                const targetRole = roleIn(target, input.organizationId);
+                if (targetRole === null) {
+                    return { status: "not-member" };
+                }
+                if (targetRole === "owner") {
+                    return { status: "target-owner" };
+                }
+                if (targetRole === input.role) {
+                    return { status: "unchanged" };
+                }
+                // Taking authority away from a deactivated account is always accepted.
+                if (input.role === "admin" && !isLive(targetProfile)) {
+                    return { status: "target-archived" };
+                }
+
+                tx.update(targetRef, {
+                    role: input.role,
+                    updatedAt: input.now,
+                });
+                return {
+                    status: "changed",
+                    targetReferenceId: stringOrNull(
+                        targetProfile.get("reference_id")
+                    ),
+                };
+            }
+        );
     }
 
     /**

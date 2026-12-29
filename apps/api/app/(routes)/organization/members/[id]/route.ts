@@ -5,27 +5,45 @@ import { resolveUserAuditLabel } from "@/(shared)/lib/audit-label";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
 import { emitNotificationQuietly } from "@/(shared)/lib/notifications";
 import { whenOrganizationMembersEnabled } from "@/(shared)/lib/organization-members";
+import { isUsableDocumentId } from "@/(shared)/lib/pagination";
 import {
     type RouteIdParamsContext,
     resolveIdFromContext,
 } from "@/(shared)/lib/resolve-route-id";
-import { organizationMemberRepository } from "@/(shared)/repositories/organization-member.repository";
+import {
+    type ManagedRemovalOutcome,
+    organizationMemberRepository,
+} from "@/(shared)/repositories/organization-member.repository";
 import { userRepository } from "@/(shared)/repositories/user.repository";
 import { requireOrganizationApi } from "@/app/(guards)/organization";
 
 const STATUS_NO_CONTENT = 204;
 
-const memberNotFound = () =>
-    Response.json(
-        { error: { code: "ORGANIZATION_MEMBER_NOT_FOUND" } },
-        { status: HTTP_STATUS.NOT_FOUND }
-    );
+type Refusal = Exclude<ManagedRemovalOutcome, "removed">;
 
-const ownerCannotLeave = () =>
-    Response.json(
-        { error: { code: "ORGANIZATION_OWNER_CANNOT_LEAVE" } },
-        { status: HTTP_STATUS.CONFLICT }
-    );
+const REFUSALS: Record<Refusal, { code: string; status: number }> = {
+    forbidden: {
+        code: "ORGANIZATION_ADMIN_REQUIRED",
+        status: HTTP_STATUS.FORBIDDEN,
+    },
+    "not-member": {
+        code: "ORGANIZATION_MEMBER_NOT_FOUND",
+        status: HTTP_STATUS.NOT_FOUND,
+    },
+    // The organization must never be left without its owner: ownership is handed over
+    // first, and only then can the previous owner be removed.
+    owner: {
+        code: "ORGANIZATION_OWNER_CANNOT_LEAVE",
+        status: HTTP_STATUS.CONFLICT,
+    },
+    "admin-target": {
+        code: "ORGANIZATION_ADMIN_REMOVAL_FORBIDDEN",
+        status: HTTP_STATUS.FORBIDDEN,
+    },
+};
+
+const refuse = ({ code, status }: (typeof REFUSALS)[Refusal]) =>
+    Response.json({ error: { code } }, { status });
 
 /**
  * The removed person's next request resolves their home organization again: the guard
@@ -35,34 +53,19 @@ export const DELETE = whenOrganizationMembersEnabled(
     requireOrganizationApi<RouteIdParamsContext>(
         async (req, ctx) => {
             const userId = await resolveIdFromContext(ctx);
-            const { organizationId } = ctx.organization;
-            const membership =
-                await organizationMemberRepository.findInOrganization(
-                    userId,
-                    organizationId
-                );
-
-            if (!membership) {
-                return memberNotFound();
+            // An encoded `/` or a reserved id would make the Firestore driver throw on the path.
+            if (!isUsableDocumentId(userId)) {
+                return refuse(REFUSALS["not-member"]);
             }
 
-            // The organization must never be left without its owner: ownership is handed
-            // over first, and only then can the previous owner be removed.
-            if (membership.role === "owner") {
-                return ownerCannotLeave();
+            const outcome = await organizationMemberRepository.removeAsManager({
+                organizationId: ctx.organization.organizationId,
+                actorUserId: ctx.subjectProfile.id,
+                targetUserId: userId,
+            });
+            if (outcome !== "removed") {
+                return refuse(REFUSALS[outcome]);
             }
-
-            const outcome = await organizationMemberRepository.remove(
-                userId,
-                organizationId
-            );
-            if (outcome === "not-member") {
-                return memberNotFound();
-            }
-            if (outcome === "owner") {
-                return ownerCannotLeave();
-            }
-
             const profile = await userRepository.findById(userId);
             await recordAuditEvent({
                 action: AuditAction.ORGANIZATION_MEMBER_REMOVE,
@@ -84,6 +87,6 @@ export const DELETE = whenOrganizationMembersEnabled(
 
             return new Response(null, { status: STATUS_NO_CONTENT });
         },
-        { role: "owner" }
+        { role: "admin" }
     )
 );

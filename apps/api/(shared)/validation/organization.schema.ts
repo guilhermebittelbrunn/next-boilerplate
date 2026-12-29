@@ -1,4 +1,5 @@
 import { locales } from "@repo/internationalization/utils";
+import { ORGANIZATION_ASSIGNABLE_ROLES } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { z } from "zod";
 
@@ -24,6 +25,11 @@ export const invitationTokenSchema = z
     .object({ token: z.string().regex(INVITATION_TOKEN_RE) })
     .strict();
 
+export const changeMemberRoleSchema = z
+    .object({ role: z.enum(ORGANIZATION_ASSIGNABLE_ROLES) })
+    .strict();
+
+export type ChangeMemberRoleInput = z.infer<typeof changeMemberRoleSchema>;
 export type CreateInvitationInput = z.infer<typeof createInvitationSchema>;
 export type InvitationTokenInput = z.infer<typeof invitationTokenSchema>;
 
@@ -43,6 +49,15 @@ export function parseCreateInvitation(
     body: unknown
 ): ParseResult<CreateInvitationInput> {
     const parsed = createInvitationSchema.safeParse(body);
+    return parsed.success
+        ? { ok: true, value: parsed.data }
+        : validationFailed();
+}
+
+export function parseChangeMemberRole(
+    body: unknown
+): ParseResult<ChangeMemberRoleInput> {
+    const parsed = changeMemberRoleSchema.safeParse(body);
     return parsed.success
         ? { ok: true, value: parsed.data }
         : validationFailed();
