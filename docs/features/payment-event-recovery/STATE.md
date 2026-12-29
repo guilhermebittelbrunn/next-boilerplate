@@ -5,7 +5,7 @@ task: -
 spec: payment-event-recovery
 branch: feat/payment-event-recovery
 epic: -
-updated: 2026-12-29 03:37
+updated: 2026-12-29 03:48
 ---
 
 # Pipeline — Recuperar eventos de pagamento perdidos
@@ -16,7 +16,7 @@ updated: 2026-12-29 03:37
 | develop | done    | 2026-12-29 01:43 | develop/handoff.md | Rota, biblioteca, comando, correção da ordem de assinaturas, testes e documentação; nada medido com a API de pé |
 | review  | done    | 2026-12-29 02:01 | review/review.md | Sem bloqueante; tempo limite nas buscas de assinatura e fatura corrigido, documentação ajustada, um caso raro de assinatura antiga em aberto |
 | test    | done    | 2026-12-29 03:37 | test/report.md | Fluxo confirmado com emulador e stub da Stripe; um defeito medido (assinatura antiga devolve acesso em caso estreito); `pnpm test` do root falhou por carga da máquina; sandbox da Stripe não verificada |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-29 03:48 | observacao.md | Cenário de avisos perdidos e recuperação diária com comando manual; caso raro de acesso devolvido e infra (`CRON_SECRET`, sandbox da Stripe) pendentes |
 
 ## Notas
 
