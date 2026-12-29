@@ -134,3 +134,7 @@ Admin personificando, modo `simple`, leitor de tela, contraste medido e popup do
 ## Pendências de infraestrutura
 
 Nenhuma.
+
+## Repetição da suíte antes do fechamento
+
+`pnpm turbo run test --concurrency=3` passou em 17 de 18 tasks; `app#test` saiu com falha, com os 2280 testes verdes e a causa não capturada no log filtrado. `pnpm --filter app test`, rodado sozinho em seguida, passou nos 266 arquivos com código de saída 0. `test:emulator` não rodou nesta execução: a porta 8080 estava ocupada por outro processo.
