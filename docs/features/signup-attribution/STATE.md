@@ -5,7 +5,7 @@ task: -
 spec: signup-attribution
 branch: feat/signup-attribution
 epic: -
-updated: 2026-12-29 04:04
+updated: 2026-12-29 04:24
 ---
 
 # Pipeline: de onde vieram os cadastros
@@ -14,7 +14,7 @@ updated: 2026-12-29 04:04
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-29 02:06 | analyze/plan.md | Origem (`signupOrigin`: UTM ou só o domínio) gravada no perfil e na lista de espera, levada pela URL e lida uma vez por documento, sem nada no navegador; login social da landing passa a registrar a conta nova na API; contagem por origem em 7, 30 ou 90 dias na home do admin, sem índice nem env nova |
 | develop | done    | 2026-12-29 04:04 | develop/handoff.md | Origem gravada no cadastro, no login social e na lista de espera, rota e seção de contagem no admin, textos nos 3 idiomas; typecheck, lint e testes verdes, nada visto em navegador e skills de design não rodadas |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2026-12-29 04:24 | review/review.md | Nada bloqueante; corrigidos o link de preços que perdia a origem com barra no fim da URL do painel, o formulário que sumia durante o login com Google e a contagem de rotas em `SECURITY.md`; aberta a corrida que pode duplicar perfil quando a API passa de 3 s |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
