@@ -1,0 +1,26 @@
+---
+slug: compromised-password-check
+title: Recusar senha comum ou vazada
+task: -
+spec: compromised-password-check
+branch: feat/compromised-password-check
+epic: -
+updated: 2026-12-29 07:42
+---
+
+# Pipeline — Recusar senha comum ou vazada
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-29 07:42 | analyze/plan.md | Lista local de 3.921 senhas e consulta ao Pwned Passwords antes de gravar senha nas cinco rotas; código `AUTH_PASSWORD_COMPROMISED` mostrado no campo em seis telas; falha do serviço deixa passar |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- A spec foi aprovada no board em 2026-12-24 e passou de `proposed` para `in-progress` nesta etapa.
+- A branch recebeu o merge de `origin/main` (`8b8b0616`) antes da análise.
+- 12 decisões tomadas sem perguntar, na seção 11 do plano, com a regra usada e a alternativa descartada. Três são de produto: D5, D6 e D10.
+- Não confirmado: termos de privacidade do Have I Been Pwned, latência a partir da Vercel e o lint do Biome sobre a lista.
