@@ -60,6 +60,8 @@ export type AccountErasureInput = {
     uid: string;
     /** The address invitations to the subject were sent to; `null` skips that sweep. */
     email: string | null;
+    /** The address of the Auth account, confirmed or not: no other account can hold it. */
+    accountEmail: string;
     requestId: string | null;
 };
 
@@ -284,9 +286,7 @@ async function eraseData(
             await userRepository.purgeProfile(profileId);
             await jobRepository.purgeBySubject(input.uid);
             // Not gated on the webhook being configured: marks outlive a removed secret.
-            if (input.email) {
-                await emailDeliveryIssueRepository.purgeByEmail(input.email);
-            }
+            await emailDeliveryIssueRepository.purgeByEmail(input.accountEmail);
             // Last, so a failure on a bare counter cannot leave the profile behind.
             await aiUsageRepository.purgeByUserId(profileId);
         }),
