@@ -1,7 +1,7 @@
 ---
 id: organization-admin-role
 title: Papel de administrador dentro da organização
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: produto
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [apps/api/app/(guards)/organization.ts, apps/api/(shared)/repositories/organization-member.repository.ts, packages/sdk/src/types/organization/organization.ts]
-feature: "-"
-updated: 2026-12-23
+feature: organization-admin-role
+updated: 2026-12-29
 ---
 
 # Papel de administrador dentro da organização
@@ -18,8 +18,8 @@ updated: 2026-12-23
 > **Resumo**
 > - **O quê:** o dono promove um membro a administrador, que cuida da equipe sem virar dono.
 > - **Por quê:** hoje a única forma de delegar convites e remoções é entregar a propriedade da organização.
-> - **Status:** `proposed` · valor médio · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
