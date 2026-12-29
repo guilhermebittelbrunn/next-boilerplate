@@ -1,0 +1,23 @@
+---
+slug: auth-email-send-cap
+title: Teto de e-mails de acesso por conta
+task: -
+spec: auth-email-send-cap
+branch: feat/auth-email-send-cap
+epic: -
+updated: 2026-12-29 07:19
+---
+
+# Pipeline: teto de e-mails de acesso por conta
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-29 07:19 | analyze/plan.md | Contador por conta e tipo em `authEmailSend/<uid>_<tipo>` (60 s, 5/h, 20/24 h), reservado em transação antes de gerar o link; rotas públicas contam no `after()` e respondem igual; reenvio responde `429 AUTH_EMAIL_VERIFICATION_SEND_LIMIT` com `Retry-After`; remoção nos dois caminhos de exclusão; sem SDK, índice nem env |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+- Rodada autônoma do board, dentro de um ciclo: as decisões tomadas sem perguntar estão na seção 12 do plano.
+- As ferramentas de web estavam sem permissão no `/analyze`. Validade dos links, efeito de um pedido novo sobre os anteriores e cota do Firebase para o Admin SDK seguem não confirmados (seção 4 do plano).
