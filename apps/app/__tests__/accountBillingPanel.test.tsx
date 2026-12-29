@@ -62,6 +62,29 @@ vi.mock(
 );
 
 vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/useListWithdrawals",
+    () => ({
+        useListWithdrawals: () => ({
+            data: undefined,
+            isError: false,
+            isFetching: false,
+            refetch: vi.fn(),
+        }),
+    })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/useWithdrawalMutation",
+    () => ({
+        useWithdrawalMutation: () => ({
+            mutate: vi.fn(),
+            isPending: false,
+            variables: undefined,
+        }),
+    })
+);
+
+vi.mock(
     "@/app/[locale]/(authenticated)/(common)/(pages)/account/(hooks)/useCheckoutConfirmation",
     () => ({
         useCheckoutConfirmation: (waiting: boolean) =>
@@ -1101,6 +1124,8 @@ describe("AccountBillingPanel — compras avulsas", () => {
             canConfirm: true,
             disabled: false,
             ownedProductIds: [],
+            onWithdraw: expect.any(Function),
+            withdrawals: undefined,
         });
     });
 
@@ -1190,6 +1215,8 @@ describe("AccountBillingPanel — compras avulsas", () => {
             canConfirm: true,
             disabled: true,
             ownedProductIds: ["prod_life"],
+            onWithdraw: expect.any(Function),
+            withdrawals: undefined,
         });
     });
 

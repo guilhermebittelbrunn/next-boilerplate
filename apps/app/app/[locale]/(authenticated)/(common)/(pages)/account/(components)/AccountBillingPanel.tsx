@@ -25,25 +25,35 @@ import {
     type PlanDTO,
     type SubscriptionStateDTO,
     type SubscriptionStatus,
+    type WithdrawalOptionDTO,
+    type WithdrawalsDTO,
 } from "@repo/sdk/src/types";
 import {
     describePlanPrice,
     formatPeriodEnd,
+    formatPlanPrice,
 } from "@repo/shared/utils/helpers/formatPlanPrice";
 import { useSearchParams } from "next/navigation";
+import { type Ref, useRef, useState } from "react";
+import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { useCheckoutConfirmation } from "../(hooks)/useCheckoutConfirmation";
 import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
 import { useListPlans } from "../(hooks)/useListPlans";
+import { useListWithdrawals } from "../(hooks)/useListWithdrawals";
 import {
     useIsPurchaseRedirecting,
     usePaymentsMutations,
 } from "../(hooks)/usePaymentsMutations";
 import { useShouldConfirmCheckoutReturn } from "../(hooks)/useShouldConfirmCheckoutReturn";
+import { useWithdrawalMutation } from "../(hooks)/useWithdrawalMutation";
 import { AccountBillingPlaceholder } from "./AccountBillingPlaceholder";
 import { AccountCreditsSection } from "./AccountCreditsSection";
 import { AccountPurchasesSection } from "./AccountPurchasesSection";
+import { AccountWithdrawalsSection } from "./AccountWithdrawalsSection";
 import { BillingPlanCard, type PlanEmphasis } from "./BillingPlanCard";
+import { type SelectWithdrawal, WithdrawalButton } from "./WithdrawalButton";
+import { WithdrawalDialog } from "./WithdrawalDialog";
 
 const PAYMENT_ISSUE_STATUSES: readonly SubscriptionStatus[] = [
     "past_due",
@@ -136,6 +146,8 @@ type CurrentPlanCardProps = {
     disabled: boolean;
     loading: boolean;
     onManage: () => void;
+    withdrawal: WithdrawalOptionDTO | undefined;
+    onWithdraw: SelectWithdrawal;
 };
 
 function CurrentPlanCard({
@@ -145,6 +157,8 @@ function CurrentPlanCard({
     disabled,
     loading,
     onManage,
+    withdrawal,
+    onWithdraw,
 }: CurrentPlanCardProps) {
     const { dictionary, locale } = getDictionary();
     const billingCopy = dictionary.apps.app.pages.common.account.billing;
@@ -206,8 +220,26 @@ function CurrentPlanCard({
                         {billingCopy.paymentPendingHint}
                     </p>
                 ) : null}
+                {withdrawal ? (
+                    <p className="text-pretty text-muted-foreground">
+                        {billingCopy.withdrawals.planAvailableUntil
+                            .replace(
+                                "{date}",
+                                formatPeriodEnd(withdrawal.lastDay, locale) ??
+                                    "—"
+                            )
+                            .replace(
+                                "{amount}",
+                                formatPlanPrice(
+                                    withdrawal.amount,
+                                    withdrawal.currency,
+                                    locale
+                                ) ?? "—"
+                            )}
+                    </p>
+                ) : null}
             </CardContent>
-            <CardFooter className="border-border border-t pt-6">
+            <CardFooter className="flex-wrap gap-2 border-border border-t pt-6">
                 <Button
                     disabled={disabled}
                     loading={loading}
@@ -217,6 +249,15 @@ function CurrentPlanCard({
                 >
                     {billingCopy.manage}
                 </Button>
+                {withdrawal ? (
+                    <WithdrawalButton
+                        disabled={disabled}
+                        name={planName}
+                        onSelect={onWithdraw}
+                        option={withdrawal}
+                        variant="ghost"
+                    />
+                ) : null}
             </CardFooter>
         </Card>
     );
@@ -411,11 +452,15 @@ function PurchasesSlot({
     actionsDisabled,
     canConfirm,
     paymentPending,
+    withdrawals,
+    onWithdraw,
 }: {
     account: AccountDTO | undefined;
     actionsDisabled: boolean;
     canConfirm: boolean;
     paymentPending: boolean;
+    withdrawals: WithdrawalsDTO | undefined;
+    onWithdraw: SelectWithdrawal;
 }) {
     return (
         <>
@@ -425,7 +470,9 @@ function PurchasesSlot({
             <AccountPurchasesSection
                 canConfirm={canConfirm}
                 disabled={actionsDisabled || paymentPending}
+                onWithdraw={onWithdraw}
                 ownedProductIds={account?.purchaseAccess?.productIds ?? []}
+                withdrawals={withdrawals}
             />
         </>
     );
@@ -434,6 +481,123 @@ function PurchasesSlot({
 type AccountBillingPanelProps = {
     account: AccountDTO | undefined;
 };
+
+/**
+ * One dialog for every "withdraw" button, mounted outside the row that the request removes,
+ * and the places focus goes back to when it closes.
+ */
+function useWithdrawalDialog() {
+    const mutation = useWithdrawalMutation();
+    const [selection, setSelection] = useState<{
+        option: WithdrawalOptionDTO;
+        name: string;
+    } | null>(null);
+    const [open, setOpen] = useState(false);
+    const triggerRef = useRef<HTMLElement | null>(null);
+    const titleRef = useRef<HTMLHeadingElement>(null);
+    const panelRef = useRef<HTMLDivElement>(null);
+    const acceptedRef = useRef(false);
+
+    const select: SelectWithdrawal = (option, name, trigger) => {
+        triggerRef.current = trigger;
+        acceptedRef.current = false;
+        setSelection({ option, name });
+        setOpen(true);
+    };
+
+    const confirm = (targetId: string) =>
+        mutation.mutate(targetId, {
+            onSuccess: () => {
+                acceptedRef.current = true;
+            },
+            onSettled: () => setOpen(false),
+        });
+
+    const restoreFocus = () => {
+        const trigger = triggerRef.current;
+        const target =
+            (acceptedRef.current ? titleRef.current : null) ??
+            (trigger?.isConnected ? trigger : panelRef.current);
+        target?.focus();
+    };
+
+    return {
+        select,
+        titleRef,
+        panelRef,
+        retry: (targetId: string) => mutation.mutate(targetId),
+        retryingTargetId: mutation.isPending
+            ? (mutation.variables ?? null)
+            : null,
+        dialog: (
+            <WithdrawalDialog
+                name={selection?.name ?? ""}
+                onClose={() => setOpen(false)}
+                onConfirm={confirm}
+                onRestoreFocus={restoreFocus}
+                open={open}
+                option={selection?.option ?? null}
+                pending={mutation.isPending}
+            />
+        ),
+    };
+}
+
+/** Past requests, plus what to say when the list or the subscription check fails. */
+function WithdrawalsSlot({
+    query,
+    disabled,
+    retryingTargetId,
+    onRetry,
+    titleRef,
+}: {
+    query: ReturnType<typeof useListWithdrawals>;
+    disabled: boolean;
+    retryingTargetId: string | null;
+    onRetry: (targetId: string) => void;
+    titleRef: Ref<HTMLHeadingElement>;
+}) {
+    const { dictionary } = getDictionary();
+    const copy = dictionary.apps.app.pages.common.account.billing.withdrawals;
+
+    if (query.isError && !query.data) {
+        return (
+            <LoadErrorState
+                message={copy.loadError}
+                onRetry={() => query.refetch()}
+                retrying={query.isFetching}
+            />
+        );
+    }
+
+    return (
+        <>
+            {query.data?.subscriptionCheckFailed ? (
+                <Alert>
+                    <AlertDescription className="flex flex-col items-start gap-2">
+                        {copy.checkError}
+                        <Button
+                            loading={query.isFetching}
+                            onClick={() => query.refetch()}
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                        >
+                            {copy.section.retry}
+                        </Button>
+                    </AlertDescription>
+                </Alert>
+            ) : null}
+            <AccountWithdrawalsSection
+                disabled={disabled}
+                onRetry={onRetry}
+                retryingTargetId={retryingTargetId}
+                titleRef={titleRef}
+                withdrawals={query.data?.withdrawals ?? []}
+            />
+        </>
+    );
+}
 
 /**
  * The subscription comes from the account, never from Stripe, so the current plan still
@@ -449,6 +613,8 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
     const { data: catalog, isError } = useListPlans(locale);
     const { checkoutMutation, portalMutation } = usePaymentsMutations();
     const purchaseRedirecting = useIsPurchaseRedirecting();
+    const withdrawals = useListWithdrawals();
+    const withdrawalDialog = useWithdrawalDialog();
 
     const {
         liveSubscription,
@@ -490,7 +656,11 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
     const plans = catalog?.plans ?? [];
 
     return (
-        <div className="flex w-full flex-col gap-6">
+        <div
+            className="flex w-full flex-col gap-6 outline-none"
+            ref={withdrawalDialog.panelRef}
+            tabIndex={-1}
+        >
             <CheckoutNotice
                 billingCopy={billingCopy}
                 confirmed={liveSubscription !== null}
@@ -511,9 +681,14 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
                     disabled={actionsDisabled}
                     loading={portalRedirecting}
                     onManage={() => portalMutation.mutate()}
+                    onWithdraw={withdrawalDialog.select}
                     paymentPending={paymentPending}
                     plans={plans}
                     subscription={liveSubscription}
+                    withdrawal={withdrawals.data?.options.find(
+                        (option) =>
+                            option.targetId === liveSubscription.subscriptionId
+                    )}
                 />
             ) : null}
             {showPendingCard ? (
@@ -540,6 +715,13 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
                     }
                 />
             ) : null}
+            <WithdrawalsSlot
+                disabled={actionsDisabled}
+                onRetry={withdrawalDialog.retry}
+                query={withdrawals}
+                retryingTargetId={withdrawalDialog.retryingTargetId}
+                titleRef={withdrawalDialog.titleRef}
+            />
             {/* Reached with billing on or with the plan catalog failing: the balance and the
                 purchase history come from the API, not from the provider, and a debit still
                 applies while Stripe is down. */}
@@ -547,8 +729,11 @@ export function AccountBillingPanel({ account }: AccountBillingPanelProps) {
                 account={account}
                 actionsDisabled={actionsDisabled}
                 canConfirm={!isImpersonating}
+                onWithdraw={withdrawalDialog.select}
                 paymentPending={paymentPending}
+                withdrawals={withdrawals.data}
             />
+            {withdrawalDialog.dialog}
         </div>
     );
 }

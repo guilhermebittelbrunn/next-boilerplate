@@ -170,7 +170,9 @@ describe("AccountPurchasesSection — modo degradado", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -185,7 +187,9 @@ describe("AccountPurchasesSection — modo degradado", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -208,7 +212,9 @@ describe("AccountPurchasesSection — modo degradado", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -226,7 +232,9 @@ describe("AccountPurchasesSection — modo degradado", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -240,7 +248,9 @@ describe("AccountPurchasesSection — modo degradado", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -254,7 +264,9 @@ describe("AccountPurchasesSection — produtos", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -274,7 +286,9 @@ describe("AccountPurchasesSection — produtos", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={["prod_life"]}
+                withdrawals={undefined}
             />
         );
 
@@ -284,7 +298,13 @@ describe("AccountPurchasesSection — produtos", () => {
 
     it("desabilitado (pendente ou personificação) trava a compra", () => {
         render(
-            <AccountPurchasesSection canConfirm disabled ownedProductIds={[]} />
+            <AccountPurchasesSection
+                canConfirm
+                disabled
+                onWithdraw={vi.fn()}
+                ownedProductIds={[]}
+                withdrawals={undefined}
+            />
         );
 
         expect(buyButton().disabled).toBe(true);
@@ -298,7 +318,9 @@ describe("AccountPurchasesSection — produtos", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -322,7 +344,9 @@ describe("AccountPurchasesSection — histórico", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -343,7 +367,9 @@ describe("AccountPurchasesSection — histórico", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -357,7 +383,9 @@ describe("AccountPurchasesSection — histórico", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -385,7 +413,9 @@ describe("AccountPurchasesSection — atualizar e falha do histórico", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
         fireEvent.click(screen.getByRole("button", { name: refreshLabel }));
@@ -406,7 +436,9 @@ describe("AccountPurchasesSection — atualizar e falha do histórico", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -430,7 +462,9 @@ describe("AccountPurchasesSection — atualizar e falha do histórico", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -448,7 +482,9 @@ describe("AccountPurchasesSection — retorno do Checkout", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -466,7 +502,9 @@ describe("AccountPurchasesSection — retorno do Checkout", () => {
             <AccountPurchasesSection
                 canConfirm={false}
                 disabled
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -487,7 +525,9 @@ describe("AccountPurchasesSection — retorno do Checkout", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -504,7 +544,9 @@ describe("AccountPurchasesSection — retorno do Checkout", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -523,7 +565,9 @@ describe("AccountPurchasesSection — retorno do Checkout", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -542,7 +586,9 @@ describe("AccountPurchasesSection — retorno do Checkout", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
@@ -558,12 +604,80 @@ describe("AccountPurchasesSection — retorno do Checkout", () => {
             <AccountPurchasesSection
                 canConfirm
                 disabled={false}
+                onWithdraw={vi.fn()}
                 ownedProductIds={[]}
+                withdrawals={undefined}
             />
         );
 
         expect(screen.getByText(purchasesCopy.notice.canceled)).toBeTruthy();
         expect(confirmationMock).toHaveBeenLastCalledWith(false);
         expect(confirmSessionMock).toHaveBeenLastCalledWith(null, false);
+    });
+});
+
+describe("AccountPurchasesSection — desistência", () => {
+    const withdrawCopy = billingCopy.withdrawals;
+    const option = {
+        targetId: "cs_1",
+        kind: "purchase" as const,
+        name: "Acesso vitalício",
+        amount: 29_900,
+        currency: "brl",
+        lastDay: "2026-12-06T12:00:00.000Z",
+        credits: null,
+        creditsSpent: false,
+        hasLaterCharges: false,
+    };
+    const view = (onWithdraw: () => void, refundFailed: boolean) =>
+        render(
+            <AccountPurchasesSection
+                canConfirm
+                disabled={false}
+                onWithdraw={onWithdraw}
+                ownedProductIds={[]}
+                withdrawals={{
+                    options: refundFailed ? [] : [option],
+                    withdrawals: refundFailed
+                        ? [
+                              {
+                                  ...option,
+                                  requestedAt: "2026-11-30T10:00:00.000Z",
+                                  refundStatus: "failed" as const,
+                              },
+                          ]
+                        : [],
+                    subscriptionCheckFailed: false,
+                }}
+            />
+        );
+
+    it("oferece desistir na linha da compra elegível", () => {
+        withData([], [purchase()]);
+        const onWithdraw = vi.fn();
+        view(onWithdraw, false);
+
+        fireEvent.click(
+            screen.getByRole("button", {
+                name: withdrawCopy.actionLabel.replace(
+                    "{name}",
+                    "Acesso vitalício"
+                ),
+            })
+        );
+
+        expect(onWithdraw).toHaveBeenCalledWith(
+            option,
+            "Acesso vitalício",
+            expect.any(HTMLElement)
+        );
+    });
+
+    it("mostra o reembolso falho no lugar de estornada", () => {
+        withData([], [purchase({ status: "refunded" })]);
+        view(vi.fn(), true);
+
+        expect(screen.getByText(withdrawCopy.status.failed)).toBeTruthy();
+        expect(screen.queryByText(purchasesCopy.status.refunded)).toBeNull();
     });
 });
