@@ -128,7 +128,7 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
 
     // If user is already logged in, redirect (will redirect via useEffect)
     // But still show the form briefly to avoid flash
-    if (user && !authLoading) {
+    if (user && !(authLoading || signInWithGoogle.isPending)) {
         return null;
     }
 
