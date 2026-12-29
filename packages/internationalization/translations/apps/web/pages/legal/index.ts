@@ -64,7 +64,7 @@ export const legalTranslations: Record<"pt-br" | "en" | "es", LegalCopy> = {
             sections: [
                 {
                     title: "Dados que coletamos",
-                    body: "Coletamos apenas os dados necessários para fornecer e melhorar o serviço, como informações de conta e dados de uso.",
+                    body: "Coletamos apenas os dados necessários para fornecer e melhorar o serviço, como informações de conta e dados de uso. Quando você se cadastra ou entra na lista de espera, guardamos também a campanha do link que você abriu ou o domínio do site de onde veio, nunca o endereço completo.",
                 },
                 {
                     title: "Como usamos os dados",
@@ -137,7 +137,7 @@ export const legalTranslations: Record<"pt-br" | "en" | "es", LegalCopy> = {
             sections: [
                 {
                     title: "Data we collect",
-                    body: "We only collect the data needed to provide and improve the service, such as account information and usage data.",
+                    body: "We only collect the data needed to provide and improve the service, such as account information and usage data. When you sign up or join the waitlist, we also keep the campaign of the link you opened or the domain of the site you came from, never the full address.",
                 },
                 {
                     title: "How we use data",
@@ -210,7 +210,7 @@ export const legalTranslations: Record<"pt-br" | "en" | "es", LegalCopy> = {
             sections: [
                 {
                     title: "Datos que recopilamos",
-                    body: "Solo recopilamos los datos necesarios para prestar y mejorar el servicio, como información de cuenta y datos de uso.",
+                    body: "Solo recopilamos los datos necesarios para prestar y mejorar el servicio, como información de cuenta y datos de uso. Cuando te registras o te unes a la lista de espera, también guardamos la campaña del enlace que abriste o el dominio del sitio del que vienes, nunca la dirección completa.",
                 },
                 {
                     title: "Cómo usamos los datos",
