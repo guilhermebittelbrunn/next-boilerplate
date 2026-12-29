@@ -18,7 +18,7 @@ export const confirmCheckoutSchema = z.object({
     sessionId: z.string().trim().startsWith("cs_").max(CHECKOUT_SESSION_ID_MAX),
 });
 
-const WITHDRAWAL_TARGET = /^(cs|sub)_/;
+const WITHDRAWAL_TARGET = /^(cs|sub)_\w+$/;
 
 export const requestWithdrawalSchema = z.object({
     targetId: z
