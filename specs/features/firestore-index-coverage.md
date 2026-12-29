@@ -1,7 +1,7 @@
 ---
 id: firestore-index-coverage
 title: Índice que falta no Firestore quebra o teste, não a produção
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: dx
@@ -9,8 +9,8 @@ area: [apps/api, docs]
 mode: ambos
 depends_on: []
 contends_on: [firestore.indexes.json, apps/api/__tests__/firestoreIndexes.test.ts]
-feature: "-"
-updated: 2026-12-24
+feature: firestore-index-coverage
+updated: 2026-12-28
 ---
 
 # Índice que falta no Firestore quebra o teste, não a produção
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** a suíte deduz os índices que as consultas exigem e falha quando algum não está declarado.
 > - **Por quê:** o emulador aceita consulta sem índice, então o esquecimento só aparece no produto publicado.
-> - **Status:** `proposed` · valor médio · esforço M · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
