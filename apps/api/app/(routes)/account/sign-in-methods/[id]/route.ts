@@ -12,6 +12,7 @@ import {
     type RouteIdParamsContext,
     resolveIdFromContext,
 } from "@/(shared)/lib/resolve-route-id";
+import { scheduleSecurityAlert } from "@/(shared)/lib/security-alerts";
 import {
     revokeSessionsOrReport,
     sessionsNotRevokedResponse,
@@ -91,6 +92,15 @@ export const DELETE = requireCommonPanelApi<RouteIdParamsContext>(
                 HTTP_STATUS.INTERNAL_SERVER_ERROR
             );
         }
+
+        scheduleSecurityAlert({
+            uid: ctx.user.uid,
+            to: ctx.user.email,
+            name: ctx.user.displayName,
+            profile: ctx.subjectProfile,
+            event: { kind: "signInMethodUnlinked", providerId },
+            requestId: requestIdFrom(req),
+        });
 
         const label = ctx.user.email ?? ctx.user.displayName ?? null;
         await recordAuditEvent({

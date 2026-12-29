@@ -558,3 +558,29 @@ describe("proxy requested path", () => {
         );
     });
 });
+
+describe("app proxy and the published languages", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("sends a token link in an unpublished language to the default, query intact", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+
+        const response = await proxy(
+            makeRequest("/en/reset-password?oobCode=abc&continue=%2F", {
+                locale: "en",
+            })
+        );
+
+        expect(response.status).toBe(TEMPORARY_REDIRECT);
+        expect(response.headers.get("location")).toBe(
+            `${ORIGIN}/pt-br/reset-password?oobCode=abc&continue=%2F`
+        );
+        expect(cookieSetMock).toHaveBeenCalledWith(
+            "x-locale",
+            "pt-br",
+            localeCookieOptions(false)
+        );
+    });
+});

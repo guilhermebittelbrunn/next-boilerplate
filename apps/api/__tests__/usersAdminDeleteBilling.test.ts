@@ -177,7 +177,9 @@ describe("DELETE /users/[id] cancels the live subscription first", () => {
         const response = await archive();
 
         expect(response.status).toBe(STATUS_NO_CONTENT);
-        expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID);
+        expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID, {
+            cancellation_details: { comment: "account_closed_by_product" },
+        });
         expect(calls).toEqual(["cancel", "delete"]);
         expect(recordAuditEventMock.mock.calls[0]?.[0]).toMatchObject({
             action: AuditAction.USER_DELETE,
@@ -193,7 +195,9 @@ describe("DELETE /users/[id] cancels the live subscription first", () => {
             const response = await archive();
 
             expect(response.status).toBe(STATUS_NO_CONTENT);
-            expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID);
+            expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID, {
+                cancellation_details: { comment: "account_closed_by_product" },
+            });
         }
     );
 

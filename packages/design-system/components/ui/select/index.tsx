@@ -33,7 +33,8 @@ export type SelectOption = {
 
 export type SelectProps = {
     options: SelectOption[];
-    value?: string;
+    /** `null` keeps the select controlled with nothing chosen, showing the placeholder. */
+    value?: string | null;
     onValueChange?: (value: string) => void;
     placeholder?: string;
     label?: string;
@@ -53,9 +54,12 @@ export type SelectProps = {
 };
 
 function resolveSelectValue(
-    value: string | undefined,
+    value: string | null | undefined,
     options: SelectOption[]
 ): string | undefined {
+    if (value === null) {
+        return "";
+    }
     if (!value) {
         return;
     }

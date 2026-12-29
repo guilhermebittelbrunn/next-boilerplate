@@ -2,10 +2,9 @@ import { isSocialProviderId } from "@repo/auth/providers";
 import { getIdTokenSession } from "@repo/auth/server";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
-import { after } from "next/server";
-import { deliverWelcomeEmailOnce } from "@/(shared)/lib/lifecycle-email-delivery";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { isRecentAuthTime } from "@/(shared)/lib/recent-social-sign-in";
+import { scheduleWelcomeEmail } from "@/(shared)/lib/schedule-welcome-email";
 import {
     enabledSocialProviderIds,
     isSocialProviderEnabled,
@@ -77,7 +76,7 @@ export async function POST(req: Request) {
     if (isWelcomePending(user.lifecycleEmails)) {
         const { uid } = session.user;
         const requestId = requestIdFrom(req);
-        after(() => deliverWelcomeEmailOnce({ uid, requestId }));
+        await scheduleWelcomeEmail({ uid, requestId });
     }
 
     return Response.json({ user: toSessionUser(user) });

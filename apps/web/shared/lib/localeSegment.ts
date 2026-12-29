@@ -1,4 +1,7 @@
-import { type Locale, locales } from "@repo/internationalization/utils";
+import {
+    isPublishedLocale,
+    type Locale,
+} from "@repo/internationalization/utils";
 import { notFound } from "next/navigation";
 
 /**
@@ -7,8 +10,8 @@ import { notFound } from "next/navigation";
  * instead of rendering the home page under an unknown language.
  */
 export function ensureSupportedLocale(value: string): Locale {
-    if (!locales.includes(value as Locale)) {
+    if (!isPublishedLocale(value)) {
         notFound();
     }
-    return value as Locale;
+    return value;
 }

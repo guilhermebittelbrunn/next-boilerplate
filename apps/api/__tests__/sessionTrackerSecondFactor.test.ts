@@ -45,6 +45,10 @@ vi.mock("@repo/shared/utils/helpers/log", () => ({
     logEvent: (...args: unknown[]) => logEventMock(...args),
 }));
 
+vi.mock("@/(shared)/lib/new-device-alert", () => ({
+    scheduleNewDeviceCheck: vi.fn(),
+}));
+
 const { trackSession } = await import("@/(shared)/lib/session-tracker");
 
 const UID = "uid-1";
@@ -68,6 +72,8 @@ function session(overrides: Partial<SessionRecord> = {}): SessionRecord {
         secondFactorRequired: false,
         secondFactorVerifiedAt: null,
         secondFactorFailures: 0,
+        newDeviceCheckRequired: false,
+        newDeviceCheckedAt: null,
         createdAt: NOW.toISOString(),
         updatedAt: NOW.toISOString(),
         deletedAt: null,
