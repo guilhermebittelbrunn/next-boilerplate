@@ -5,7 +5,7 @@ task: -
 spec: payment-event-recovery
 branch: feat/payment-event-recovery
 epic: -
-updated: 2026-12-28 20:02
+updated: 2026-12-29 01:43
 ---
 
 # Pipeline — Recuperar eventos de pagamento perdidos
@@ -13,7 +13,7 @@ updated: 2026-12-28 20:02
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-28 20:02 | analyze/plan.md | Cron diário `GET /cron/payment-events` lista os eventos de 30 dias na Stripe e processa os que não têm marca, pelo mesmo código do webhook; comando manual com simulação; corrige a escrita que deixava um evento antigo de outra assinatura derrubar a atual |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-29 01:43 | develop/handoff.md | Rota, biblioteca, comando, correção da ordem de assinaturas, testes e documentação; nada medido com a API de pé |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
