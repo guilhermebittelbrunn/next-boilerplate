@@ -12,8 +12,8 @@ import {
 const MS_PER_SECOND = 1000;
 const SECONDS_PER_DAY = 86_400;
 const WINDOW_SECONDS = PAYMENT_EVENT_RETENTION_DAYS * SECONDS_PER_DAY;
-/** A younger event may still be on its way through the webhook. */
 const SECONDS_PER_MINUTE = 60;
+/** A younger event may still be on its way through the webhook. */
 const GRACE_MINUTES = 15;
 const GRACE_SECONDS = GRACE_MINUTES * SECONDS_PER_MINUTE;
 const PAGE_SIZE = 100;
@@ -21,6 +21,8 @@ const LISTING_BUDGET_MS = 20_000;
 const RUN_BUDGET_MS = 40_000;
 /** The SDK default (80 s and two retries) outlasts the route. */
 const LIST_OPTIONS = { timeout: 10_000, maxNetworkRetries: 1 };
+/** A second try could start past the budget and outlast the route. */
+const RETRIEVE_OPTIONS = { timeout: 10_000, maxNetworkRetries: 0 };
 
 export type PaymentEventRecoverySummary = {
     dryRun: boolean;
@@ -137,11 +139,17 @@ async function withPinnedVersion(
         case "customer.subscription.created":
         case "customer.subscription.updated":
         case "customer.subscription.deleted":
-            object = await stripe.subscriptions.retrieve(event.data.object.id);
+            object = await stripe.subscriptions.retrieve(
+                event.data.object.id,
+                {},
+                RETRIEVE_OPTIONS
+            );
             break;
         case "invoice.paid":
             object = await stripe.invoices.retrieve(
-                event.data.object.id as string
+                event.data.object.id as string,
+                {},
+                RETRIEVE_OPTIONS
             );
             break;
         default:

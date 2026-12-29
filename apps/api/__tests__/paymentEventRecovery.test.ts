@@ -251,8 +251,17 @@ describe("runPaymentEventRecovery", () => {
 
             await run();
 
-            expect(retrieveSubscription).toHaveBeenCalledWith("obj_evt_1");
-            expect(retrieveInvoice).toHaveBeenCalledWith("obj_evt_2");
+            const options = { timeout: 10_000, maxNetworkRetries: 0 };
+            expect(retrieveSubscription).toHaveBeenCalledWith(
+                "obj_evt_1",
+                {},
+                options
+            );
+            expect(retrieveInvoice).toHaveBeenCalledWith(
+                "obj_evt_2",
+                {},
+                options
+            );
             expect(
                 processMock.mock.calls.map(([, item]) => item.data.object.id)
             ).toEqual(["fresh_sub", "fresh_invoice", "obj_evt_3"]);
