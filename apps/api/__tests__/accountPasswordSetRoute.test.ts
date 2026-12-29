@@ -49,6 +49,11 @@ vi.mock("@repo/auth/server", () => ({
         verifyIdTokenClaimsMock(...args),
 }));
 
+const scheduleAlertMock = vi.hoisted(() => vi.fn());
+vi.mock("@/(shared)/lib/security-alerts", () => ({
+    scheduleSecurityAlert: scheduleAlertMock,
+}));
+
 const { POST: setPassword } = await import(
     "@/app/(routes)/account/password/set/route"
 );
@@ -111,6 +116,7 @@ beforeEach(() => {
         revokeUserSessionsMock,
         verifyIdTokenClaimsMock,
         recordAuditEventMock,
+        scheduleAlertMock,
     ]) {
         mock.mockReset();
     }
@@ -133,6 +139,14 @@ describe("POST /account/password/set", () => {
         expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
         expect(await codeOf(response)).toBe("AUTH_SESSIONS_NOT_REVOKED");
         expect(updateUserMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: OWNER_UID,
+                to: OWNER_EMAIL,
+                event: { kind: "passwordSet" },
+            })
+        );
         expect(recordAuditEventMock).toHaveBeenCalledWith(
             expect.objectContaining({
                 action: AuditAction.ACCOUNT_PASSWORD_SET,
@@ -323,6 +337,7 @@ describe("POST /account/password/set", () => {
         expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
         expect(await codeOf(response)).toBe("ACCOUNT_UPDATE_FAILED");
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
         expect(recordAuditEventMock).not.toHaveBeenCalled();
     });
 

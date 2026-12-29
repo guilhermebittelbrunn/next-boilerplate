@@ -1,15 +1,23 @@
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { envMock, joinMock, leaveMock, afterMock, deliverMock } = vi.hoisted(
-    () => ({
-        envMock: {} as Record<string, string | undefined>,
-        joinMock: vi.fn(),
-        leaveMock: vi.fn(),
-        afterMock: vi.fn(),
-        deliverMock: vi.fn(),
-    })
-);
+const {
+    envMock,
+    joinMock,
+    leaveMock,
+    afterMock,
+    runMock,
+    purgeJobsMock,
+    emailEnabledMock,
+} = vi.hoisted(() => ({
+    envMock: {} as Record<string, string | undefined>,
+    joinMock: vi.fn(),
+    leaveMock: vi.fn(),
+    afterMock: vi.fn(),
+    runMock: vi.fn(),
+    purgeJobsMock: vi.fn(),
+    emailEnabledMock: vi.fn(),
+}));
 
 vi.mock("@/env", () => ({ env: envMock }));
 vi.mock("next/server", () => ({
@@ -21,11 +29,18 @@ vi.mock("@/(shared)/repositories/waitlist-entry.repository", () => ({
         leaveByTokenHash: (...args: unknown[]) => leaveMock(...args),
     },
 }));
-vi.mock("@/(shared)/lib/waitlist", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("@/(shared)/lib/waitlist")>()),
-    deliverWaitlistConfirmation: (...args: unknown[]) => deliverMock(...args),
+vi.mock("@/(shared)/lib/jobs/queue", () => ({
+    jobQueue: { run: (id: string) => runMock(id) },
 }));
-vi.mock("@repo/email", () => ({ sendEmail: vi.fn() }));
+vi.mock("@/(shared)/repositories/job.repository", () => ({
+    jobRepository: {
+        purgeBySubject: (id: string) => purgeJobsMock(id),
+    },
+}));
+vi.mock("@repo/email", () => ({
+    isEmailEnabled: () => emailEnabledMock(),
+    sendEmail: vi.fn(),
+}));
 vi.mock("@repo/email/templates/waitlist-confirmation", () => ({
     waitlistConfirmationEmail: { id: "waitlist-confirmation" },
 }));
@@ -34,8 +49,6 @@ const { POST: join } = await import("@/app/(routes)/waitlist/route");
 const { POST: leave } = await import("@/app/(routes)/waitlist/leave/route");
 const { hashWaitlistToken, waitlistEntryId, WAITLIST_CONSENT_VERSION } =
     await import("@/(shared)/lib/waitlist");
-
-const SHA256_HEX = /^[0-9a-f]{64}$/;
 
 const VALID_BODY = {
     email: "qa-waitlist@example.com",
@@ -61,11 +74,21 @@ beforeEach(() => {
         delete envMock[key];
     }
     envMock.NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED = "true";
-    for (const mock of [joinMock, leaveMock, afterMock, deliverMock]) {
+    envMock.NEXT_PUBLIC_WEB_URL = "https://web.example.com";
+    for (const mock of [
+        joinMock,
+        leaveMock,
+        afterMock,
+        runMock,
+        purgeJobsMock,
+        emailEnabledMock,
+    ]) {
         mock.mockReset();
     }
-    joinMock.mockResolvedValue("joined");
-    leaveMock.mockResolvedValue(true);
+    emailEnabledMock.mockReturnValue(true);
+    joinMock.mockResolvedValue({ outcome: "joined", jobId: "job-1" });
+    leaveMock.mockResolvedValue("entry-1");
+    purgeJobsMock.mockResolvedValue(1);
 });
 
 describe("POST /waitlist", () => {
@@ -119,13 +142,15 @@ describe("POST /waitlist", () => {
             source: "home",
             consentVersion: WAITLIST_CONSENT_VERSION,
         });
-        expect(stored.tokenHash).toMatch(SHA256_HEX);
+        expect(stored).not.toHaveProperty("tokenHash");
     });
 
     it("answers a new and a repeated address with the same status and body", async () => {
-        joinMock.mockResolvedValueOnce("joined");
         const first = await join(post("/waitlist", VALID_BODY));
-        joinMock.mockResolvedValueOnce("already-joined");
+        joinMock.mockResolvedValueOnce({
+            outcome: "already-joined",
+            jobId: null,
+        });
         const second = await join(post("/waitlist", VALID_BODY));
 
         expect(first.status).toBe(HTTP_STATUS.OK);
@@ -133,27 +158,42 @@ describe("POST /waitlist", () => {
         expect(await second.json()).toEqual(await first.json());
     });
 
-    it("schedules the confirmation after the response, only for a new address", async () => {
+    it("queues the confirmation with the entry id alone and runs it after the response", async () => {
         await join(post("/waitlist", VALID_BODY));
-        expect(afterMock).toHaveBeenCalledTimes(1);
-        expect(deliverMock).not.toHaveBeenCalled();
 
+        expect(joinMock.mock.calls[0]?.[1]).toMatchObject({
+            type: "waitlistConfirmation",
+            payload: { entryId: waitlistEntryId("qa-waitlist@example.com") },
+            subjectId: waitlistEntryId("qa-waitlist@example.com"),
+        });
+        expect(JSON.stringify(joinMock.mock.calls[0]?.[1])).not.toContain("@");
+        expect(runMock).not.toHaveBeenCalled();
         await afterMock.mock.calls[0]?.[0]();
-        const stored = joinMock.mock.calls[0]?.[0] as { tokenHash: string };
-        const sent = deliverMock.mock.calls[0]?.[0] as {
-            to: string;
-            token: string;
-            locale: string;
-        };
-        expect(sent.to).toBe("qa-waitlist@example.com");
-        expect(sent.locale).toBe("es");
-        expect(hashWaitlistToken(sent.token)).toBe(stored.tokenHash);
+        expect(runMock).toHaveBeenCalledWith("job-1");
 
         afterMock.mockReset();
-        joinMock.mockResolvedValue("already-joined");
+        joinMock.mockResolvedValue({ outcome: "already-joined", jobId: null });
         await join(post("/waitlist", VALID_BODY));
         expect(afterMock).not.toHaveBeenCalled();
     });
+
+    it.each(["no email delivery", "no landing address"])(
+        "queues nothing with %s",
+        async (missing) => {
+            if (missing === "no email delivery") {
+                emailEnabledMock.mockReturnValue(false);
+            } else {
+                envMock.NEXT_PUBLIC_WEB_URL = undefined;
+            }
+            joinMock.mockResolvedValue({ outcome: "joined", jobId: null });
+
+            const response = await join(post("/waitlist", VALID_BODY));
+
+            expect(response.status).toBe(HTTP_STATUS.OK);
+            expect(joinMock.mock.calls[0]?.[1]).toBeNull();
+            expect(afterMock).not.toHaveBeenCalled();
+        }
+    );
 
     it("answers a filled honeypot as a success without storing or sending", async () => {
         const response = await join(
@@ -177,10 +217,19 @@ describe("POST /waitlist/leave", () => {
         expect(response.status).toBe(HTTP_STATUS.OK);
         expect(await response.json()).toEqual({ data: { left: true } });
         expect(leaveMock).toHaveBeenCalledWith(hashWaitlistToken("tok"));
+        expect(purgeJobsMock).toHaveBeenCalledWith("entry-1");
+    });
+
+    it("answers success even when the jobs cannot be removed", async () => {
+        purgeJobsMock.mockRejectedValue(new Error("firestore down"));
+
+        const response = await leave(post("/waitlist/leave", { token: "tok" }));
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
     });
 
     it("answers an unknown token the same way", async () => {
-        leaveMock.mockResolvedValue(false);
+        leaveMock.mockResolvedValue(null);
 
         const response = await leave(post("/waitlist/leave", { token: "tok" }));
 

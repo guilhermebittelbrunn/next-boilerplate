@@ -1,6 +1,6 @@
 import { LOCALE_REQUEST_HEADER } from "@repo/internationalization/utils";
 import type { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { cookieSetMock } = vi.hoisted(() => ({ cookieSetMock: vi.fn() }));
 
@@ -29,6 +29,7 @@ const localeCookieOptions = (secure: boolean) => ({
     maxAge: ONE_HUNDRED_EIGHTY_DAYS_IN_SECONDS,
     secure,
 });
+const TEMPORARY_REDIRECT = 307;
 const FORWARDED_LOCALE = `x-middleware-request-${LOCALE_REQUEST_HEADER}`;
 
 function makeRequest(
@@ -295,4 +296,24 @@ describe("web proxy root not found", () => {
             expect(response.headers.get(FORWARDED_LOCALE)).toBeNull();
         }
     );
+});
+
+describe("web proxy and the published languages", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it.each([
+        ["pt-br", "/en/pricing?utm_source=x", "/pt-br/pricing?utm_source=x"],
+        ["pt-br", "/en", "/pt-br"],
+        ["pt-br,en", "/es/pricing", "/pt-br/pricing"],
+        ["", "/pricing?utm_source=x", "/en/pricing?utm_source=x"],
+    ])("with %j published sends %s to %s", async (list, path, target) => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", list);
+
+        const response = await proxy(makeRequest(path, {}, ORIGIN, "en"));
+
+        expect(response.status).toBe(TEMPORARY_REDIRECT);
+        expect(response.headers.get("location")).toBe(`${ORIGIN}${target}`);
+    });
 });

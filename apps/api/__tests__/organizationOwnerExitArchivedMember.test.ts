@@ -346,7 +346,9 @@ describe("DELETE /users/[id] com o dono de uma organização", () => {
 
         expect(response.status).toBe(STATUS_NO_CONTENT);
         expect(findByIdMock).toHaveBeenCalledWith(ARCHIVED_MEMBER_ID);
-        expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID);
+        expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID, {
+            cancellation_details: { comment: "account_closed_by_product" },
+        });
         expect(calls).toEqual(["cancel", "revoke", "delete"]);
         expect(deleteMock).toHaveBeenCalledWith(OWNER_PROFILE_ID);
     });

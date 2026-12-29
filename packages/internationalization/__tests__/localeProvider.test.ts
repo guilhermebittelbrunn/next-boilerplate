@@ -20,6 +20,10 @@ beforeEach(async () => {
     vi.resetModules();
     paramsMock.mockReset();
     client = await import("../client.js");
+    const { registerAllDictionaries } = await import(
+        "../testing/registerDictionaries.js"
+    );
+    registerAllDictionaries("app");
 });
 
 afterEach(() => {
@@ -181,5 +185,54 @@ describe("LocaleProvider no navegador", () => {
 
         expect(client.getDictionary().locale).toBe("es");
         expect(renderToString(createElement(HookProbe))).toContain("hook:es");
+    });
+});
+
+describe("LocaleProvider com os textos vindos do servidor", () => {
+    beforeEach(async () => {
+        vi.resetModules();
+        client = await import("../client.js");
+    });
+
+    function sent(locale: Locale) {
+        return {
+            locale,
+            dictionary: globalTranslations[locale],
+        };
+    }
+
+    function render(locale: Locale) {
+        return decode(
+            renderToString(
+                createElement(
+                    client.LocaleProvider,
+                    { clientDictionary: sent(locale) } as Parameters<
+                        typeof client.LocaleProvider
+                    >[0],
+                    createElement(Probe)
+                )
+            )
+        );
+    }
+
+    it("registra os textos antes de renderizar os filhos", () => {
+        paramsMock.mockReturnValue({ locale: "es" });
+
+        expect(render("es")).toContain(`es|${knownText("es")}`);
+    });
+
+    it("sem textos registrados, diz o que falta montar", () => {
+        paramsMock.mockReturnValue({ locale: "es" });
+
+        expect(() =>
+            renderToString(withProvider(createElement(Probe)))
+        ).toThrow("clientDictionary");
+    });
+
+    it("no navegador, segmento ainda não carregado mantém o idioma do servidor", () => {
+        browserWithCookie("x-locale=pt-br");
+        paramsMock.mockReturnValue({ locale: "en" });
+
+        expect(render("pt-br")).toContain(`pt-br|${knownText("pt-br")}`);
     });
 });

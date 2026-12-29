@@ -1,0 +1,17 @@
+{
+  "singular": "category",
+  "plural": "categories",
+  "labels": {
+    "pt-br": { "singular": "Categoria", "plural": "Categorias" },
+    "en": { "singular": "Category", "plural": "Categories" },
+    "es": { "singular": "Categoría", "plural": "Categorías" }
+  },
+  "fields": [
+    {
+      "name": "title",
+      "type": "text",
+      "required": true,
+      "labels": { "pt-br": "Título", "en": "Title", "es": "Título" }
+    }
+  ]
+}

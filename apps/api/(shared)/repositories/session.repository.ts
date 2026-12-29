@@ -22,6 +22,7 @@ export type SessionSeenInput = {
     revokedAt: Date | null;
     /** The account had the second factor on when this session was first seen. */
     secondFactorRequired?: boolean;
+    newDeviceCheckRequired?: boolean;
 };
 
 function signedInAtOf(sessionKey: string): Date {
@@ -141,6 +142,9 @@ class SessionRepository extends BaseRepository<SessionRecord> {
                 ...(input.secondFactorRequired
                     ? { secondFactorRequired: true }
                     : {}),
+                ...(input.newDeviceCheckRequired
+                    ? { newDeviceCheckRequired: true }
+                    : {}),
             },
             { merge: true }
         );
@@ -156,6 +160,26 @@ class SessionRepository extends BaseRepository<SessionRecord> {
         return snapshot.exists && data
             ? this.toDTO(snapshot.id, data as Record<string, unknown>)
             : null;
+    }
+
+    /** Only one caller gets `true` for a session, however many requests ask at once. */
+    claimNewDeviceCheck(
+        uid: string,
+        sessionKey: string,
+        at: Date
+    ): Promise<boolean> {
+        return this.db.runTransaction(async (tx) => {
+            const session = await this.findInTransaction(tx, uid, sessionKey);
+            if (
+                !session?.newDeviceCheckRequired ||
+                session.newDeviceCheckedAt ||
+                session.revokedAt
+            ) {
+                return false;
+            }
+            tx.update(this.ref(uid, sessionKey), { newDeviceCheckedAt: at });
+            return true;
+        });
     }
 
     /** Merged with the identity fields, so it also lands on a session whose first write failed. */

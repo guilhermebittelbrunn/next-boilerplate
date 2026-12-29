@@ -1,0 +1,8 @@
+{
+  "name": "vercel-provision",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "NODE_ENV=test node --test __tests__/*.test.mjs"
+  }
+}
