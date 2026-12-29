@@ -68,9 +68,10 @@ export function SignupOriginsSection() {
         const rows = toRows(summary);
         if (rows.length === 0) {
             return (
-                <p className="px-5 py-6 text-muted-foreground text-sm">
-                    {copy.empty.replace("{days}", String(summary.days))}
-                </p>
+                <div className="flex flex-col gap-1 px-5 py-6 text-muted-foreground text-sm">
+                    <p>{copy.empty.replace("{days}", String(summary.days))}</p>
+                    <p className="text-pretty">{copy.hint}</p>
+                </div>
             );
         }
         const showWaitlist = rows.some((row) => row.waitlist > 0);
