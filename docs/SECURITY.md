@@ -36,8 +36,8 @@ guard, que roda **antes** da lógica; **vinte e sete** exportam handler nu, e a 
 | `/cron/reengagement`, `/cron/jobs` | 2 | chamadas pelo agendador, autenticadas por segredo (`CRON_SECRET`), não por sessão |
 | `/cron/weekly-digest` | 1 | também autenticada por `CRON_SECRET`. A exceção é o fork sem `WEEKLY_DIGEST_RECIPIENTS` e sem o segredo: responde `200 { enabled: false }` a qualquer um, sem ler o banco nem enviar nada |
 
-As **setenta e quatro** rotas de negócio restantes (`account/*` ×19, `entities/*` ×11, `attachments/*` ×2, `files`,
-`users` ×4, `audit-events`, `ai`, `jobs/*` ×2, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7,
+As **setenta e cinco** rotas de negócio restantes (`account/*` ×19, `entities/*` ×11, `attachments/*` ×2, `files`,
+`users` ×5, `audit-events`, `ai`, `jobs/*` ×2, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7,
 `invitations/accept`, `feedback` ×2, `waitlist/*` ×2, `announcements/*` ×4 e `feature-flags/*` ×4) passam por um dos seis guards (o `files` e o `feedback` usam dois). O
 `POST /feedback` usa o `requireCommonPanelApi` e aceita 10 envios por pessoa por dia (`429
 FEEDBACK_LIMIT_REACHED`, vale sem `ARCJET_KEY`); `GET /feedback` e `PUT /feedback/:id` usam o `requireAdminApi`. As de chave de recurso são `GET /feature-flags`
