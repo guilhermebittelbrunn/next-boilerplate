@@ -5,7 +5,7 @@ task: -
 spec: design-system-visual-regression
 branch: feat/design-system-visual-regression
 epic: -
-updated: 2026-12-28 20:43
+updated: 2026-12-28 21:09
 ---
 
 # Pipeline: comparação de telas para mudanças no design system
@@ -15,7 +15,7 @@ updated: 2026-12-28 20:43
 | analyze | done    | 2026-12-24 18:07 | analyze/plan.md | `pnpm visual` e `pnpm visual:update` em `apps/e2e/visual/`: 26 seções do playground × claro, escuro e celular (78 imagens no git), com o Chromium na imagem Docker oficial do Playwright (`linux/amd64`) e os servidores no host; job `visual` no CI só quando a aparência pode mudar, com aviso em check próprio sem bloquear; nenhum código de produto muda |
 | develop | done    | 2026-12-28 20:25 | develop/handoff.md | base integrada e 81 referências gravadas; comparação completa fica para o `/test` (27 de 81 comparadas, sem diferença) |
 | review  | done    | 2026-12-28 20:43 | review/review.md | sem bloqueante; corrigido o upload da evidência do job `visual`, que não acontecia quando a comparação falhava; duas limitações documentadas no `SETUP.md` |
-| test    | pending | -                | -               | -                |
+| test    | blocked | 2026-12-28 21:09 | test/report.md | o contêiner do navegador fica de pé após cada execução e a seguinte falha por porta ocupada; raio aponta as seções com botão; comparação completa não terminou (6 de 81 sem diferença); critérios 9 ✅, 2 ❌, 5 🔒 |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
