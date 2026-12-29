@@ -24,9 +24,8 @@ export function OrganizationInvitationsTable() {
         isLoading,
         isFetching,
         error,
-        refetch,
     } = useListOrganizationInvitations(true);
-    const { inviteMutation, revokeInvitationMutation } =
+    const { inviteMutation, revokeInvitationMutation, refreshTeam } =
         useOrganizationActions();
     const invitationsCopy =
         dictionary.apps.app.pages.common.organization.invitations;
@@ -108,7 +107,7 @@ export function OrganizationInvitationsTable() {
             {loadError ? (
                 <LoadErrorState
                     message={loadError}
-                    onRetry={() => refetch()}
+                    onRetry={refreshTeam}
                     retrying={isFetching}
                 />
             ) : (
@@ -117,7 +116,7 @@ export function OrganizationInvitationsTable() {
                     dataSource={invitations}
                     loading={isLoading}
                     locale={{ emptyText: invitationsCopy.emptyText }}
-                    onRefresh={() => refetch()}
+                    onRefresh={refreshTeam}
                     pagination={false}
                     refreshLoading={isFetching}
                     rowKey={(row) => row.id}

@@ -24,6 +24,8 @@ const {
     removeMutateMock,
     leaveMutateMock,
     transferMutateMock,
+    changeRoleMutateMock,
+    refreshTeamMock,
 } = vi.hoisted(() => ({
     panelMock: vi.fn(),
     organizationMock: vi.fn(),
@@ -34,6 +36,8 @@ const {
     removeMutateMock: vi.fn(),
     leaveMutateMock: vi.fn(),
     transferMutateMock: vi.fn(),
+    changeRoleMutateMock: vi.fn(),
+    refreshTeamMock: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -77,6 +81,8 @@ vi.mock(
                 isPending: transferPending.current,
             },
             leaveMutation: { mutate: leaveMutateMock, isPending: false },
+            changeMemberRoleMutation: { mutate: changeRoleMutateMock },
+            refreshTeam: refreshTeamMock,
         }),
     })
 );
@@ -182,6 +188,20 @@ const MEMBER = {
     joinedAt: "2026-10-02T00:00:00.000Z",
     archived: false,
 };
+const ADMIN = {
+    userId: "admin-profile",
+    role: "admin" as const,
+    email: "qa-organization-admin@example.com",
+    displayName: "QA Admin",
+    joinedAt: "2026-10-02T00:00:00.000Z",
+    archived: false,
+};
+const ARCHIVED_ADMIN = {
+    ...ADMIN,
+    userId: "archived-admin",
+    email: "qa-archived-admin@example.com",
+    archived: true,
+};
 const ARCHIVED = {
     userId: "archived-profile",
     role: "member" as const,
@@ -218,7 +238,7 @@ function listResult<TRow>(data: TRow[], error: unknown = null) {
 }
 
 function given(options: {
-    viewerRole: "owner" | "member";
+    viewerRole: "owner" | "admin" | "member";
     isImpersonating?: boolean;
     members?: OrganizationMemberDTO[];
 }) {
@@ -261,6 +281,8 @@ beforeEach(() => {
         removeMutateMock,
         leaveMutateMock,
         transferMutateMock,
+        changeRoleMutateMock,
+        refreshTeamMock,
     ]) {
         mock.mockReset();
     }
@@ -507,6 +529,67 @@ describe("ownership transfer from the team table", () => {
                 name: organizationCopy.members.remove,
             })
         ).toBeNull();
+    });
+});
+
+describe("role change from the team table", () => {
+    const buttonIn = (email: string, name: string) =>
+        within(rowOf(email)).queryByRole("button", { name });
+    const { promote, demote } = organizationCopy.roleChange;
+
+    it("offers the owner promote or demote according to the row", () => {
+        given({
+            viewerRole: "owner",
+            members: [OWNER, ADMIN, MEMBER, ARCHIVED, ARCHIVED_ADMIN],
+        });
+
+        render(<OrganizationClient />);
+
+        expect(
+            within(rowOf(ADMIN.email)).getByText("Administrador da organização")
+        ).toBeTruthy();
+        expect(buttonIn(ADMIN.email, promote)).toBeNull();
+        expect(
+            buttonIn(ADMIN.email, organizationCopy.transfer.action)
+        ).toBeTruthy();
+        expect(buttonIn(MEMBER.email, demote)).toBeNull();
+        expect(buttonIn(ARCHIVED_ADMIN.email, demote)).toBeTruthy();
+        expect(
+            buttonIn(ARCHIVED_ADMIN.email, organizationCopy.transfer.action)
+        ).toBeNull();
+        expect(buttonIn(organizationCopy.members.unnamed, promote)).toBeNull();
+        expect(buttonIn(OWNER.email, demote)).toBeNull();
+
+        fireEvent.click(buttonIn(MEMBER.email, promote) as HTMLElement);
+        expect(changeRoleMutateMock).toHaveBeenLastCalledWith({
+            member: MEMBER,
+            role: "admin",
+        });
+        fireEvent.click(buttonIn(ADMIN.email, demote) as HTMLElement);
+        expect(changeRoleMutateMock).toHaveBeenLastCalledWith({
+            member: ADMIN,
+            role: "member",
+        });
+    });
+
+    it("gives an admin the invitations, the exit and removal of common members only", () => {
+        given({ viewerRole: "admin", members: [OWNER, ADMIN, MEMBER] });
+
+        render(<OrganizationClient />);
+
+        expect(screen.getByText(organizationCopy.invite.title)).toBeTruthy();
+        expect(screen.getByText(PENDING.email)).toBeTruthy();
+        expect(
+            screen.getByRole("button", { name: organizationCopy.leave.action })
+        ).toBeTruthy();
+        for (const email of [OWNER.email, ADMIN.email]) {
+            expect(within(rowOf(email)).queryAllByRole("button")).toEqual([]);
+        }
+        expect(
+            within(rowOf(MEMBER.email))
+                .getAllByRole("button")
+                .map((button) => button.textContent)
+        ).toEqual([organizationCopy.members.remove]);
     });
 });
 
