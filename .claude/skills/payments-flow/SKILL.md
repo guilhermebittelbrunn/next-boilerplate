@@ -1,6 +1,6 @@
 ---
 name: payments-flow
-description: Implementa ou estende o fluxo de assinatura/pagamento Stripe neste boilerplate (next-forge fork) — listagem de planos, checkout, portal de cobrança (cancelar/reembolsar), mapeamento de customer no perfil e handlers de webhook. Use quando o usuário pedir "adicionar assinatura/planos", "integrar pagamento/checkout Stripe", "cancelar/reembolsar assinatura", "portal de cobrança" ou completar o webhook de pagamentos. Server-side via @repo/payments.
+description: Implementa ou estende o fluxo de assinatura/pagamento Stripe neste boilerplate (next-forge fork) — listagem de planos, checkout, portal de cobrança (cancelar), desistência com reembolso, mapeamento de customer no perfil e handlers de webhook. Use quando o usuário pedir "adicionar assinatura/planos", "integrar pagamento/checkout Stripe", "cancelar/reembolsar assinatura", "portal de cobrança" ou completar o webhook de pagamentos. Server-side via @repo/payments.
 ---
 
 # Fluxo de pagamentos (Stripe)
@@ -84,8 +84,8 @@ Compõe [`/new-api-route`](../new-api-route/SKILL.md) (rotas) e [`/i18n-sync`](.
 
 ### Reembolso programático
 
-Rota com `requireAdminApi` chamando `stripe.refunds.create({ payment_intent })`. O Customer Portal já cobre
-cancelamento e troca de plano sem código.
+O Customer Portal cobre cancelamento e troca de plano, e não reembolsa. A desistência no prazo legal está
+em `apps/api/(shared)/lib/withdrawals.ts`. Reembolso fora dela é manual, pelo Dashboard.
 
 ## Teste
 
