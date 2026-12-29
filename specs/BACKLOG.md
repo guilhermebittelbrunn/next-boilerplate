@@ -155,7 +155,7 @@ voltam a esta página até você mexer.
 ## Entregues
 
 <details>
-<summary>69 specs entregues e arquivadas junto da feature que as implementou</summary>
+<summary>70 specs entregues e arquivadas junto da feature que as implementou</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -247,6 +247,7 @@ voltam a esta página até você mexer.
 | `launch-locales` | 2026-12-24 (aguardando merge) | [spec](../docs/features/launch-locales/spec.md) |
 | `cancellation-reasons-insight` | 2026-12-25 (aguardando merge) | [spec](../docs/features/cancellation-reasons-insight/spec.md) |
 | `admin-weekly-digest` | 2026-12-25 (aguardando merge) | [spec](../docs/features/admin-weekly-digest/spec.md) |
+| `admin-user-overview` | 2026-12-29 (aguardando merge) | [spec](../docs/features/admin-user-overview/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).
@@ -259,6 +260,6 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 
 ---
 
-`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 69. Última
+`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 70. Última
 auditoria: 2026-12-17 (quinta do dia, na branch `feat/app-layout-single-domain`), no
 [registro de auditoria](reference/AUDIT.md).

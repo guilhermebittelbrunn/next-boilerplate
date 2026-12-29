@@ -30,6 +30,7 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Ficha do usuário no painel do admin ([`admin-user-overview`](docs/features/admin-user-overview/spec.md))
 - Seleção múltipla e ações em lote nas listagens ([`list-bulk-actions`](docs/features/list-bulk-actions/spec.md))
 - Diagnóstico do ambiente por comando ([`environment-doctor`](docs/features/environment-doctor/spec.md))
 - Indicação do último método de login usado ([`last-used-sign-in-method`](docs/features/last-used-sign-in-method/spec.md))

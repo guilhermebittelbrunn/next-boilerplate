@@ -1,7 +1,7 @@
 ---
 id: admin-user-overview
 title: Ficha do usuário no painel do admin
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: produto
@@ -18,8 +18,8 @@ updated: 2026-12-29
 > **Resumo**
 > - **O quê:** uma tela que reúne o que o suporte precisa saber sobre uma pessoa.
 > - **Por quê:** hoje o admin junta listagem, trilha de auditoria e Dashboard da Stripe para responder um chamado.
-> - **Status:** `in-progress` · valor alto · esforço M · produto
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor alto · esforço M · produto
+> - **Próximo passo:** nenhum; entregue, aguardando merge
 
 ## Problema
 
@@ -48,7 +48,7 @@ cada uso fica registrado como acesso à conta de alguém.
 - `apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/audit/(pages)/(home)/AuditListClient.tsx:28`: o filtro
   da trilha fica no estado da tela. Um link ainda não consegue abri-la já filtrada.
 - **Lacuna:** nenhuma tela de leitura por usuário. A spec
-  [`app-internal-ux-polish`](../../docs/features/app-internal-ux-polish/spec.md) adiou a página por ser "Feature, não
+  [`app-internal-ux-polish`](../app-internal-ux-polish/spec.md) adiou a página por ser "Feature, não
   polimento".
 
 ## Evidência de mercado
@@ -75,9 +75,9 @@ A ficha é de leitura e não substitui a tela de edição: editar é uma ação 
 ### Fora do corte
 
 - Conceder créditos, reembolsar ou mudar o plano pelo admin: são escritas com regra própria.
-- Encerrar sessões da pessoa: decisão já estacionada no [registro de auditoria](../reference/AUDIT.md) (E20).
+- Encerrar sessões da pessoa: decisão já estacionada no [registro de auditoria](../../../specs/reference/AUDIT.md) (E20).
 - Notas internas do suporte: dado novo sobre a pessoa, com impacto na exportação e na exclusão.
-- Os outros filtros da trilha na URL: seguem na tarefa direta 7 do [`BACKLOG.md`](../BACKLOG.md). Aqui entra só o filtro
+- Os outros filtros da trilha na URL: seguem na tarefa direta 7 do [`BACKLOG.md`](../../../specs/BACKLOG.md). Aqui entra só o filtro
   por pessoa.
 
 ## Impacto por camada
@@ -108,3 +108,27 @@ A ficha é de leitura e não substitui a tela de edição: editar é uma ação 
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Conferência da entrega
+
+Conferida em 2026-12-29 na branch `feat/admin-user-overview`. PR: pendente de merge.
+
+Nos caminhos abaixo, `ADM` é `apps/app/app/[locale]/(authenticated)/(admin)/admin`.
+
+| Item do corte | Evidência |
+|---|---|
+| A lista abre a ficha com identidade, status, formas de entrar, cadastro e último acesso | `ADM/(pages)/users/(pages)/(home)/UsersListClient.tsx:45`; `ADM/(pages)/users/(pages)/[id]/(components)/UserAccountSection.tsx:58`, `:72` e `:81` |
+| Plano, assinatura, créditos, compras e atalho para a Stripe | `apps/api/(shared)/lib/user-overview.ts:104`; `ADM/(pages)/users/(pages)/[id]/(components)/UserBillingSection.tsx:95` |
+| Organização e papel, com membros ligados | `apps/api/(shared)/lib/user-overview.ts:141`; `ADM/(pages)/users/(pages)/[id]/(components)/UserOrganizationSection.tsx:56` |
+| 10 eventos recentes e link para a trilha filtrada | `apps/app/shared/lib/pagination.ts:12`; `ADM/(pages)/users/(pages)/[id]/(components)/UserRecentEventsSection.tsx:86`; `ADM/paths.ts:44` |
+| Ações a partir da ficha; blocos de cobrança somem sem cobrança | `ADM/(pages)/users/(pages)/[id]/UserOverviewClient.tsx:85`; `apps/api/(shared)/lib/user-overview.ts:97` |
+
+A leitura exige admin em `apps/api/app/(routes)/users/[id]/overview/route.ts:9`.
+
+**`/test`:** 13 critérios aprovados, nenhum reprovado, 8 não verificados no todo ou em parte (lista no
+[relatório](test/report.md)). Cobrança desligada e membros desligados estão entre os não verificados em tela.
+
+**Deriva:** nenhuma em relação ao corte. A trilha aberta pelo botão voltar do navegador pode mostrar `?userId=` na URL
+sem aplicar o filtro até recarregar.
+
+**Pendências de infra:** nenhuma. O endereço do cliente na Stripe não foi conferido numa conta real.

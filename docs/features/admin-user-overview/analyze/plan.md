@@ -1,6 +1,6 @@
 # Plano: ficha do usuário no painel do admin (`admin-user-overview`)
 
-Spec de origem: [`specs/features/admin-user-overview.md`](../../../../specs/features/admin-user-overview.md), aprovada no
+Spec de origem: [`spec.md`](../spec.md), aprovada no
 board. Problema, evidência e corte de MVP são da spec. Este plano trata do como. As decisões tomadas sem perguntar estão
 em "Decisões tomadas sem você", com a alternativa descartada e a regra usada.
 
