@@ -5,7 +5,7 @@ task: -
 spec: email-delivery-status
 branch: feat/email-delivery-status
 epic: -
-updated: 2026-12-28 20:01
+updated: 2026-12-28 21:06
 ---
 
 # Pipeline — Saber quando o e-mail não chegou
@@ -13,7 +13,7 @@ updated: 2026-12-28 20:01
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-28 20:01 | analyze/plan.md | `POST /webhooks/email` assinado grava a situação por hash do endereço; aviso no painel, selo em convites e usuários, lembrete pula; opcional por `RESEND_WEBHOOK_SECRET` |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-28 21:06 | develop/handoff.md | oito itens implementados com testes; nada renderizado nem testado contra o Resend |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
@@ -23,3 +23,4 @@ updated: 2026-12-28 20:01
 - A spec foi aprovada no board em 2026-12-24 e passou de `proposed` direto para `in-progress`.
 - A `main` de 2026-12-28 entrou na branch antes do plano, sem conflito (merge `0d2debe7`).
 - A documentação do Resend não pôde ser consultada nesta etapa. Os pontos a conferir estão na seção 21 do plano.
+- No develop a documentação pública do Resend respondeu: o formato dos eventos confere com o plano (detalhe no handoff).
