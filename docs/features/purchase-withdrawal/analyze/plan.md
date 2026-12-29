@@ -1,6 +1,6 @@
 # Plano: desistir da compra dentro do prazo legal
 
-Spec: `specs/features/purchase-withdrawal.md`. Âncoras `arquivo:linha` conferidas no commit `2c4f23f7`.
+Spec: `docs/features/purchase-withdrawal/spec.md`. Âncoras `arquivo:linha` conferidas no commit `2c4f23f7`.
 Caminhos abreviados: `API` = `apps/api`, `CONTA` =
 `apps/app/app/[locale]/(authenticated)/(common)/(pages)/account`.
 
