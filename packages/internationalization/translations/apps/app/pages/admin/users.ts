@@ -37,6 +37,36 @@ export const adminUsersPageTranslations = {
                     "O usuário sai da listagem e perde o acesso, mas o cadastro é preservado e o e-mail continua ocupado. Se houver assinatura ativa, ela é cancelada na hora.",
             },
         },
+        overview: {
+            account: {
+                title: "Conta",
+                status: "Situação",
+                signInMethods: "Formas de entrar",
+                noSignInMethods: "Nenhuma",
+                createdAt: "Cadastro",
+            },
+            billing: {
+                title: "Cobrança",
+                subscription: "Assinatura",
+                noSubscription: "Sem assinatura",
+                paymentPending: "Há um pagamento aguardando compensação.",
+                purchases: "Compras",
+                purchasesTruncated:
+                    "Esta pessoa tem mais de {count} compras. A lista abaixo está incompleta.",
+                openStripe: "Abrir na Stripe",
+            },
+            organization: {
+                title: "Equipe",
+                teamOf: "Equipe de {name}",
+                role: "Papel",
+                joinedAt: "Entrou em",
+                ownerUnavailable: "Conta indisponível",
+            },
+            events: {
+                title: "Eventos recentes",
+                viewAll: "Ver na auditoria",
+            },
+        },
         form: {
             email: "E-mail",
             password: "Senha",
@@ -100,6 +130,36 @@ export const adminUsersPageTranslations = {
                     "The user leaves the listing and loses access, but the record is kept and the email stays taken. If there is an active subscription, it is canceled right away.",
             },
         },
+        overview: {
+            account: {
+                title: "Account",
+                status: "Status",
+                signInMethods: "Sign-in methods",
+                noSignInMethods: "None",
+                createdAt: "Signed up",
+            },
+            billing: {
+                title: "Billing",
+                subscription: "Subscription",
+                noSubscription: "No subscription",
+                paymentPending: "A payment is waiting to clear.",
+                purchases: "Purchases",
+                purchasesTruncated:
+                    "This person has more than {count} purchases. The list below is incomplete.",
+                openStripe: "Open in Stripe",
+            },
+            organization: {
+                title: "Team",
+                teamOf: "{name}'s team",
+                role: "Role",
+                joinedAt: "Joined",
+                ownerUnavailable: "Account unavailable",
+            },
+            events: {
+                title: "Recent events",
+                viewAll: "View in audit trail",
+            },
+        },
         form: {
             email: "Email",
             password: "Password",
@@ -159,6 +219,36 @@ export const adminUsersPageTranslations = {
                 confirmTitle: "Archivar usuario",
                 confirmDescription:
                     "El usuario sale del listado y pierde el acceso, pero el registro se conserva y el correo sigue ocupado. Si hay una suscripción activa, se cancela de inmediato.",
+            },
+        },
+        overview: {
+            account: {
+                title: "Cuenta",
+                status: "Estado",
+                signInMethods: "Formas de acceso",
+                noSignInMethods: "Ninguna",
+                createdAt: "Registro",
+            },
+            billing: {
+                title: "Facturación",
+                subscription: "Suscripción",
+                noSubscription: "Sin suscripción",
+                paymentPending: "Hay un pago pendiente de acreditación.",
+                purchases: "Compras",
+                purchasesTruncated:
+                    "Esta persona tiene más de {count} compras. La lista de abajo está incompleta.",
+                openStripe: "Abrir en Stripe",
+            },
+            organization: {
+                title: "Equipo",
+                teamOf: "Equipo de {name}",
+                role: "Rol",
+                joinedAt: "Se unió el",
+                ownerUnavailable: "Cuenta no disponible",
+            },
+            events: {
+                title: "Eventos recientes",
+                viewAll: "Ver en la auditoría",
             },
         },
         form: {
