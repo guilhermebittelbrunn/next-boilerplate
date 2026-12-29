@@ -1,138 +1,135 @@
 # De onde vieram os cadastros: relatório de QA
 
-Resultado: **bloqueado por um defeito**. A origem por UTM, a lista de espera, a contagem do admin, a exportação e a
-exclusão funcionam. O domínio de origem se perde quando a pessoa chega pelo endereço sem idioma, que é o link mais comum.
+Resultado da segunda rodada (2026-12-29): **aprovado**. O defeito que bloqueou a primeira rodada não se reproduz. O
+domínio de origem agora é gravado quando a pessoa chega pelo endereço sem idioma, na landing e no painel. Não achei
+defeito que peça reimplementação.
 
-## Defeito
-
-### D1. O redirect da raiz da landing apaga o referrer
-
-- Onde: `apps/web/proxy.ts:136-150`. `applySecurityHeaders` põe `Referrer-Policy: no-referrer` também na resposta 307 do
-  redirect de idioma, e o navegador aplica essa política à requisição redirecionada.
-- Reprodução: numa página em `http://blog.exemplo.localhost:33080/`, um link para `http://localhost:33001/`. Ao clicar, a
-  landing abre em `/pt-br` com `document.referrer` vazio e os links de cadastro sem `referrer_domain`. O mesmo link para
-  `http://localhost:33001/pt-br` entrega o referrer e os links levam `referrer_domain=blog.exemplo.localhost`.
-- `curl -I http://localhost:33001/` mostra `307`, `location: /pt-br/` e `referrer-policy: no-referrer`.
-- Efeito: quem divulga o domínio puro em fórum, rede social ou blog vê "Sem origem identificada". Fere o item "Sem UTM,
-  grava só o domínio de onde a pessoa veio" do corte.
-- Correção sugerida, não testada: não enviar `Referrer-Policy: no-referrer` nas respostas de redirect da landing, ou usar
-  `strict-origin-when-cross-origin` nelas. Os caminhos sem idioma além da raiz passam pelo mesmo redirect.
-- UTM não é afetada: a query atravessa o redirect.
-
-## Risco aberto, anterior a esta feature: perfil duplicado
-
-`findOrCreateProfile` lê e cria fora de transação. Medi no emulador, com 20 contas Google novas em cada par:
-
-| Chamadas simultâneas | Contas com 2 perfis |
-|---|---|
-| `GET /auth/me` + `GET /auth/me` (caminho que já existia) | 18 de 20 |
-| `POST /auth/sign-in/provider` + `GET /auth/me` | 2 de 20 |
-
-Numa rodada anterior de 8 pares com a rota do provedor, 1 duplicou. Nas duplicadas pela rota do provedor, um perfil ficou
-com origem e o outro sem, e a contagem do admin soma os dois. Com a chamada antecipada em 30, 100 ou 300 ms houve um
-perfil só (uma medição de cada).
-
-A feature não criou a corrida. Ela acrescenta uma chamada concorrente apenas quando a API passa dos 3 s de espera da
-landing. Não forcei a lentidão da API, porque isso exigiria editar código de produto; medi a sobreposição disparando as
-chamadas juntas. Recomendação: spec própria, com criação atômica por `reference_id`. Não bloqueia este card.
+O que é desta rodada está marcado como R2. O que vem da primeira (R1) e não foi remedido está dito como tal.
 
 ## Verificar no `/test`
 
-| # | Item | Veredito |
+| # | Item do review | Veredito |
 |---|---|---|
-| 1 | Login com Google na landing cria um perfil só | Impossível de concluir pela tela: o popup do emulador não fechou no navegador automatizado. Pela API, a corrida existe (acima) |
-| 2 | A espera do Google não mostra tela vazia | 🔒 na tela. Teste novo confirma o formulário de cadastro presente e desabilitado. O login e a popup cancelada ficaram sem teste |
-| 3 | UTM e referrer atravessam o caminho | UTM **confirmada** (home, preços, inglês, login, cadastro). Referrer **derrubado** pela raiz (D1) |
-| 4 | `NEXT_PUBLIC_APP_URL` com barra | **Confirmado**: com a barra, os links da landing levaram a origem. O caso do link de preços sem assinatura tem teste; não abri a tela de preços nesse modo com a origem |
-| 5 | Layout `single` | 🔒 não subi |
-| 6 | Chegada direta ao painel com UTM | **Confirmado** até `/sign-in` com `redirect` e parâmetro |
-| 7 | Nada novo no navegador | **Confirmado**: só `x-locale`, storages vazios |
-| 8 | Home do admin | **Confirmado** (detalhes abaixo). O vazio não foi visto na tela. A largura do seletor muda: 151 px em "30 dias", 141 px em "7 dias" |
-| 9 | `next build` da landing | Build passou. Home, blog, jurídico, contato e cadastro pré-renderizados. Sem comparação com a base, sem peso de JavaScript e sem checar hidratação em produção |
-| 10 | Suíte da `apps/web` | **Confirmado**: 68 arquivos, 606 testes |
+| 1 | Domínio gravado ao chegar pela raiz da landing | **Confirmado** no build de produção. `/` e `/pricing` chegaram com `document.referrer` e links com `referrer_domain=blog.exemplo.localhost`; cadastro por senha gravou `{"referrer":"blog.exemplo.localhost"}` |
+| 2 | Todos os saltos do redirect | **Confirmado**. `curl -L -D -` em `/`, `/pricing` (landing) e `/`, `/sign-up` (painel): os 307 e 308 saem sem `Referrer-Policy`, o 200 final com `no-referrer` |
+| 3 | O mesmo no painel, sem sessão | **Confirmado**. Link para a raiz do painel e para `/sign-up`; os dois perfis com o domínio. Painel em `next dev` |
+| 4 | Build de produção | **Confirmado** para a landing (`next build` e `next start`). O painel não teve build de produção |
+| 5 | Layout `single` | **Confirmado** em `next dev`. `/sign-up` externo sem idioma gravou o domínio; com `utm_source=Zona`, gravou `zona` |
+| 6 | Código na URL | **Confirmado**, com uma ressalva de desenvolvimento: a única requisição com o código no `Referer` foi `__nextjs_font`, do overlay do Next, na mesma origem. `/invite` e `/verify-email` só por cabeçalho |
+| 7 | Login com Google na landing | **Confirmado**. Botões visíveis e desabilitados durante a popup, também com o processo da API pausado; um perfil com `source: "ads"`; fechar a popup no login devolveu os botões |
+| 8 | Artigo do blog sem tradução | 🔒 Não verificável: o único artigo existe nos três idiomas |
+| 9 | Vazio com a dica e `/impeccable audit` | **Confirmado** o vazio; audit abaixo |
 
-Itens do handoff fora dessa lista: cadastro por senha com UTM **confirmado**; lista de espera com segunda inscrição
-**confirmado**; exportação e exclusão **confirmados**; `/impeccable audit` **não executado**.
+No item 7, o primeiro envio da popup não registrou o clique e precisei repeti-lo. Não medi em que momento a landing
+desistiu de esperar a API, então a sobreposição acima de 3 s continua sem prova pela tela.
+
+### Itens do handoff
+
+Cadastro por senha com UTM, lista de espera (inscrição nova), raiz do painel com UTM e troca de período: confirmados em
+R1, com o essencial repetido no `single` em R2. Segunda inscrição com o mesmo e-mail, cookies e storages, exportação e
+exclusão: só R1. Troca de idioma mantendo a origem: só R1. Boas-vindas agendadas uma vez: não conferido em R2.
 
 ## Testes
 
-| Comando | Resultado |
+| Comando | Resultado (R2) |
 |---|---|
-| `pnpm turbo run test` (root, sem `--force`) | 15 de 18 tasks; `web#test` falhou em 4 testes de `headerSession` sob carga (média acima de 30) e o turbo interrompeu o resto |
-| `pnpm --filter web test` | 68 arquivos, 606 testes, todos passaram |
-| `pnpm --filter api test` | 248 arquivos, 3520 testes, todos passaram |
-| `pnpm --filter app test` (1ª, já com os testes novos) | 265 de 266 arquivos; `entitiesListSelection` estourou 20 s. Sozinho: 11 de 11 |
-| `pnpm --filter app test` (2ª) | 266 arquivos, 2279 testes, todos passaram |
-| `pnpm --filter @repo/internationalization test` | 13 arquivos, 108 testes |
-| `typecheck` de `app`, `web`, `api` | sem erro |
-| `pnpm check` | 1981 arquivos, sem erro |
-| `pnpm --filter api test:emulator` | não rodou (ver abaixo) |
+| `pnpm turbo run test --concurrency=2 --continue` | 15 de 18 tasks. `api`, `app` e `web` falharam sob carga (média entre 18 e 36), detalhes abaixo |
+| `pnpm --filter api test` (depois) | 248 arquivos, 3520 testes, todos passaram |
+| `pnpm --filter web test` (depois) | 68 arquivos, 609 testes, todos passaram |
+| `app` (na execução do turbo) | 2278 de 2280. As 2 falhas, em `entitiesListSearch` e `entitiesListSelection`, passaram sozinhas (17 de 17) |
+| `pnpm --filter @repo/security test` | 4 arquivos, 71 testes, já com o arquivo novo |
+| `shared` / `internationalization` / `sdk` / `auth` / `design-system` | 184 / 108 / 66 / 282 / 341 testes, todos passaram |
+| `pnpm turbo run typecheck` (`app`, `web`, `api`, `security`), sem cache | 4 de 4 |
+| `pnpm check` | 1982 arquivos, sem erro |
 
-`headerSession` e `entitiesListSelection` passaram fora da carga e o diff não toca o teste de entidades. A leitura é
-lentidão da máquina, a mesma que o handoff registrou. Depois do teardown, o `pnpm turbo run test` inteiro foi repetido
-e passou: 18 de 18 tasks (web 606, api 3520, app 2279 testes), com `pnpm check` limpo. JDK 21 existe na máquina; `test:emulator` ficou de fora por tempo.
+Na execução do turbo, a `api` teve 5 erros `Timeout starting forks runner`, a `web` 4 falhas em `headerSession` e o
+`app` estourou tempo em 2 testes de entidades, que o diff não toca. Uma primeira repetição da `web` ainda falhou em 1
+caso de `headerSession`; o arquivo passou sozinho (11 de 11) e a suíte inteira passou na segunda repetição.
 
-### Testes criados ou estendidos
+Não rodei `pnpm test` no root porque ele inclui `test:emulator`, que usa a porta 8080, ocupada por outro processo. Usei
+`pnpm turbo run test`, que é o que o `build` exige.
 
-- `apps/web/__tests__/signupOriginSubmit.test.tsx`: conta social nova, cadastro por senha e lista de espera enviam a origem.
-- `apps/web/__tests__/signupOriginLinks.test.tsx`: URL do painel com barra, `?` repetido e fragmento.
-- `apps/web/__tests__/signUpGoogleRedirect.test.tsx`: formulário na tela durante o Google.
-- `apps/app/__tests__/socialSignInApi.test.ts`: o painel manda a origem.
-- `apps/app/__tests__/useSignupOrigins.test.tsx`: período escolhido na chamada e na chave do cache.
-- `apps/app/__tests__/signupOriginsSection.test.tsx`: dica de `utm_source` no vazio.
+### Teste novo
 
-Nenhum teste novo pede emulador. Não escrevi teste para D1: ele deve nascer com a correção.
+`packages/security/__tests__/redirectHeaders.test.ts`: redirects 301, 302, 303, 307 e 308 saem sem `Referrer-Policy` e
+mantêm a CSP; resposta comum sai com `no-referrer`. É unitário, sem emulador. Para as rotas e telas do diff não criei
+outros: os testes da R1 e os da correção já cobrem.
 
 ### Lacunas herdadas
 
 | Lacuna | Veredito |
 |---|---|
-| `listSignupOriginsSince` contra o emulador | Fechada pela passada manual (contagem real com 70 ou mais perfis), sem teste automatizado |
+| `applySecurityHeaders` com `Location` no próprio `@repo/security` | Fechada |
+| Redirect para o login do painel sem `Referrer-Policy` | Fechada por medição (`curl` e navegador), sem teste próprio; o teste do pacote cobre a condição |
 | Transação de `fillSignupOrigin` contra o emulador | Aberta (só mock) |
-| `onNewAccount` e formulários enviando a origem | Fechada |
-| `socialSignInApi` enviando a origem | Fechada |
-| Barra no fim, `?` repetido, fragmento | Fechada |
-| Cadastro com Google pendente | Fechada no cadastro, aberta no login |
-| Vazio com a dica; período diferente do padrão | Fechada |
+| `listSignupOriginsSince` contra o emulador | Aberta como teste automatizado; medida à mão em R1 e R2 |
+| Login da landing com Google pendente | Aberta como teste automatizado; medida no navegador |
+| `onNewAccount`, formulários e `socialSignInApi` enviando a origem; barra no fim; dica no vazio | Fechadas na R1 |
 
-## O que vi no navegador
+## O que vi no navegador (R2)
 
-- Cadastro por senha pela landing: perfil com `{"source":"newsletter","medium":"email","campaign":"lancamento"}` e
-  boas-vindas `pending`.
-- Cadastro pelo painel vindo de outro site: `{"referrer":"blog.exemplo.localhost"}`.
-- Home do admin, 30 dias: `ads`, `newsletter 2`, `blog.exemplo.localhost 1`, `news.ycombinator.com 1`, "Sem origem
-  identificada". Os números altos de `ads` e "sem origem" vêm das contas da medição de corrida.
-- pt-br, en e es com título, descrição, período, colunas e linha final traduzidos.
-- 390 px: `scrollWidth` 390, números terminando em 374 px, seletor com 36 px de altura.
-- Erro: "Um erro inesperado aconteceu", botão "Tentar de novo", seletor no lugar e focado.
-- Console em desenvolvimento: aviso de `script` dentro de componente React no provedor de tema, alheio ao diff.
+- Perfis no emulador: três cadastros por link externo (landing, `/sign-up` do painel, raiz do painel) com
+  `{"referrer":"blog.exemplo.localhost"}`; Google com `{"source":"ads"}`; `single` com `{"source":"zona"}` e
+  `{"referrer":"blog.exemplo.localhost"}`.
+- Lista de espera no `single`: inscrição com `{"source":"parceiro"}`. Com a API sem
+  `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED`, a tela disse "A lista de espera não está aberta no momento"; era a minha
+  configuração, e com a variável a inscrição gravou.
+- Home do admin: `blog.exemplo.localhost 3`, dez linhas de origem, "Outras origens (5)" com 4 e 1, "Sem origem
+  identificada 1". Vazio com "Nenhum cadastro nos últimos 30 dias." e a dica.
+- 390 px: `scrollWidth` 390 na home do admin e no cadastro em en e es. Seletor com 36 px de altura; 151 px de largura em
+  "30 dias" e 141 px em "7 dias".
+- Seção em pt-br, en ("Sign-up sources") e es ("Origen de los registros").
 
-Prints enviados ao board: home do admin claro e escuro, 390 px claro e escuro com nome longo, e landing com lista de
-espera claro e escuro. A primeira imagem "390 px com nome longo, tema claro" saiu em escuro; a segunda, com o mesmo nome,
-é a correta.
+Prints enviados ao board (10): home do admin claro, escuro, 390 px escuro, 390 px em inglês claro e vazio; cadastro da
+landing claro e escuro; cadastro do painel claro e escuro; lista de espera após o envio, claro. Cópias em
+`test/e2e/`, fora do git.
 
 ## Design
 
-`/impeccable audit` e `critique` não foram executados, e `sloplint` renderizado também não: o prazo ficou nos testes e no
-fluxo. Não há nota por dimensão. O que medi à mão:
+`/impeccable audit` na seção nova da home do admin, seguindo `reference/audit.md` e o detector (`[]`, sem achado).
+`critique` não rodou.
 
-- O que vence a tela é a tabela, com a coluna de cadastros em ordem decrescente. Fecha o item 5 do gate de
-  `docs/DESIGN.md`.
-- P3: o seletor muda 10 px de largura ao trocar o período.
-- P3: seletor com 36 px de altura no celular, abaixo dos 44 px recomendados. É o `Select` compartilhado.
+| Dimensão | Nota | Base |
+|---|---|---|
+| Acessibilidade | 3 | Tabela com `caption` e `scope`, seletor rotulado, teclado medido. Contraste não medido |
+| Performance | 3 | Sem animação. O prefetch relê a contagem a cada abertura da home |
+| Tema | 4 | Só tokens; claro e escuro vistos |
+| Responsivo | 3 | Sem rolagem lateral em 390 px; coluna de origem estreita |
+| Integridade | 4 | Segue o molde das outras seções |
+| Total | 17/20 | Bom |
+
+Nenhum P0 ou P1. O que vence a tela é a tabela, com os cadastros em ordem decrescente. Nos formulários da landing o
+diff muda comportamento, não desenho; não dei nota a eles.
+
+### Sugestões de design (não bloqueiam)
+
+- P3: com a coluna da lista de espera em 390 px e pt-br, a origem fica com cerca de 90 px e quebra
+  `blog.exemplo.localhost` no meio.
+- P3: o seletor tem 36 px de altura no celular e muda 10 px de largura com o período. É o `Select` compartilhado.
+
+`sloplint`: 1 FAIL e 2 REFLEX sobre foco e estados, com a mesma dispensa do review (o arquivo não estiliza controle
+próprio). A camada renderizada não rodou por falta de `puppeteer-core`. `seo-audit` e `ai-seo` não rodaram.
+
+## Risco aberto, anterior à feature: perfil duplicado
+
+Medição da R1, não repetida: `findOrCreateProfile` lê e cria fora de transação, e duas chamadas simultâneas a
+`/auth/me` duplicaram o perfil em 18 de 20 contas. A feature acrescenta uma chamada concorrente só quando a API passa
+dos 3 s. No único cadastro pelo Google desta rodada saiu um perfil. Continua valendo a recomendação de uma spec própria.
 
 ## Ambiente
 
-Subi a minha pilha: emuladores de Auth (39099), Firestore (38080) e Storage (39199), `app` (33000), `web` (33001),
-`api` (33002) e uma página estática (33080), com configuração em `/tmp/qa-signup` e env montada a partir dos
-`.env.example`. Não reutilizei nem derrubei nada em 3000, 3002 ou 8080. Conferi as portas depois: todas livres, e as
-sessões `qa-signup*` do navegador foram fechadas.
+Subi a minha pilha em portas livres: emuladores (47099, 47080, 47199, 47400, 47500, 47150), `app` (47000), `web`
+(47001, primeiro em produção, depois em `dev` no layout `single`), `api` (47002) e uma página estática (47081). Não usei
+nem derrubei 3002, 8080, 48080, 49150 nem 49199, que já estavam ocupadas. Ao final, todas as minhas portas estavam
+livres e as sessões do navegador fechadas. Arquivos auxiliares em `/tmp/qa2-signup.CfLH`.
 
-Dados criados só no emulador (contas `qa-signup-*@example.com`), descartados com ele.
+Dados criados só no emulador e descartados com ele: o seed; contas `qa-signup-attribution-{web,app,approot,google,
+single,single-ref}@example.com`; inscrições `qa-signup-attribution-{wait,wl}@example.com`; dez perfis `qa-bulk-*`
+gravados direto no banco. Para ver o vazio, recuei e depois restaurei as datas no emulador.
 
-## Cross-check pendente
+## Lacunas de cross-check
 
-`single`, admin personificando, modo `simple` no painel, leitor de tela e contraste.
+Admin personificando, modo `simple`, leitor de tela, contraste medido e popup do Google no painel.
 
 ## Pendências de infraestrutura
 

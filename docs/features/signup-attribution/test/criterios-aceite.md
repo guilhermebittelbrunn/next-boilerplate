@@ -1,106 +1,124 @@
 # Critérios de Aceite (Checklist)
 
-Status: ✅ medido e correto · ❌ falhou · 🔒 não verificado. Entre colchetes, o meio usado.
+Status: ✅ medido e correto · ❌ falhou · 🔒 não verificado. Entre colchetes, o meio usado e a rodada: **R2** foi medido
+agora, **R1** vem da rodada anterior e não foi repetido.
 
-- [x] **✅ Cadastro por senha com UTM grava a origem** [navegador + emulador]
-  Chegar pela landing com `?utm_source=Newsletter&utm_medium=email&utm_campaign=Lancamento` e cadastrar por senha grava
-  os três valores em minúsculas. O perfil não guarda domínio nesse caso.
+- [x] **✅ Cadastro por senha com UTM grava a origem** [navegador + emulador, R1 e R2]
+  Chegar com `?utm_source=Newsletter&utm_medium=email&utm_campaign=Lancamento` e cadastrar por senha grava os três
+  valores em minúsculas, sem domínio (R1). No layout `single`, `?utm_source=Zona` gravou `zona` (R2).
 
-- [x] **✅ Origem sobrevive à navegação interna da landing** [navegador]
-  Passar por preços, trocar para inglês, abrir o login e seguir para o cadastro mantém a origem. O blog não foi
-  percorrido, e o `redirect` de plano não foi exercitado no navegador (há teste unitário do link).
+- [x] **✅ Origem sobrevive à navegação interna da landing** [navegador, R1]
+  Passar por preços, trocar para inglês, abrir o login e seguir para o cadastro mantém a origem. O blog e o `redirect`
+  de plano não foram percorridos no navegador.
 
-- [ ] **❌ Sem UTM, só o domínio é gravado** [navegador]
-  Quem chega de outro site pelo endereço sem idioma (`https://produto/`) precisa ficar com o domínio de origem. Hoje o
-  redirect para `/pt-br` apaga o referrer e o perfil fica sem origem. Com o link direto em `/pt-br` o domínio é gravado,
-  sem caminho nem query.
+- [x] **✅ Sem UTM, só o domínio é gravado** [navegador + emulador, R2]
+  Uma página em `blog.exemplo.localhost` com link para a raiz da landing e para `/pricing` chegou com
+  `document.referrer` preenchido. O perfil criado ficou com `{"referrer":"blog.exemplo.localhost"}`, sem caminho nem
+  query. Isso falhava na R1.
+
+- [x] **✅ O mesmo vale para quem chega direto no painel sem sessão** [navegador + emulador, R2]
+  Link externo para a raiz do painel (que passa por `/pt-br/sign-in`) e para `/sign-up`. Os dois cadastros gravaram o
+  domínio.
+
+- [x] **✅ Nenhum redirect do proxy apaga o referrer** [curl no build de produção da landing e em `next dev` do painel, R2]
+  Em `/`, `/pricing`, `/sign-up`, `/reset-password`, `/invite` e `/verify-email` sem idioma, nenhum salto 3xx trouxe
+  `Referrer-Policy`. As páginas finais responderam com `no-referrer`.
+
+- [x] **✅ Código de senha na URL não vai para terceiros** [navegador + curl, R2]
+  Em `/reset-password?oobCode=...` sem idioma, a página final tem `no-referrer` e `document.referrer` vazio. A única
+  requisição com o código no `Referer` foi a fonte do overlay de desenvolvimento do Next, na mesma origem. `/invite` e
+  `/verify-email` foram conferidos só pelos cabeçalhos.
 
 - [ ] **🔒 Domínio próprio não conta como origem** [unit]
-  Navegar da landing para o painel não pode gravar o endereço do próprio produto, em `split` ou `single`. Coberto por
-  teste do helper; no navegador, a app e a landing ficaram ambas em `localhost`, e o `single` não subiu.
+  Navegar da landing para o painel não pode gravar o endereço do próprio produto. Coberto por teste do helper. No
+  navegador, painel e landing ficaram em `localhost`, então o caso não se distingue.
 
-- [ ] **🔒 Login social no painel grava a origem da conta nova** [API + unit]
-  Entrar com Google pela primeira vez cria o perfil com a origem. A rota gravou `ads` em um perfil único no emulador; o
-  popup do emulador não fechou no navegador automatizado.
+- [ ] **🔒 Login social no painel grava a origem da conta nova** [API + unit, R1]
+  A rota gravou a origem em um perfil único no emulador. O fluxo com popup no painel não foi percorrido.
 
-- [ ] **🔒 Login social na landing grava a origem da conta nova** [unit]
-  A landing registra a conta nova na API antes de ir ao painel, e segue mesmo se a API falhar ou passar de 3 s. A chamada
-  com a origem tem teste; o fluxo com popup não foi percorrido.
+- [x] **✅ Login social na landing grava a origem da conta nova** [navegador + emulador, R2]
+  "Continuar com Google" em `/pt-br/sign-up?utm_source=Ads`, com conta nova, chegou ao onboarding com um perfil só e
+  `{"source":"ads"}`.
+
+- [x] **✅ Formulário visível durante o Google** [navegador, R2]
+  Com a popup aberta, "Criar conta" (ou "Entrar") e "Continuar com Google" continuam na tela, desabilitados. Fechar a
+  popup no login devolveu os dois botões. O cancelamento no cadastro não foi medido.
 
 - [ ] **🔒 Login posterior não altera a origem** [rota]
-  Conta antiga que entra por outro link mantém a origem do cadastro, e o login não faz escrita extra. Coberto por
-  `signupOriginWrite.test.ts`, sem repro no navegador.
+  Conta antiga que entra por outro link mantém a origem do cadastro. Coberto por `signupOriginWrite.test.ts`.
 
-- [x] **✅ Lista de espera grava a origem sem perder a página** [navegador + emulador]
-  A inscrição com `utm_source=Parceiro` gravou `parceiro` com `source: "home"`. Inscrever o mesmo e-mail com
-  `utm_source=outro-canal` não criou outro registro nem trocou a origem.
+- [x] **✅ Lista de espera grava a origem** [navegador + emulador, R1 e R2]
+  `utm_source=Parceiro` gravou `parceiro` (R2, layout `single`). Repetir o e-mail com outra UTM não criou registro nem
+  trocou a origem (R1).
 
-- [x] **✅ Chegada direta ao painel com UTM** [navegador]
-  A raiz sem sessão com `?utm_source=ads` levou a `/pt-br/sign-in` com o parâmetro na URL e no `redirect`. O cadastro por
-  senha nesse caminho não foi concluído; o envio da origem pelo painel foi provado no caso de referrer.
+- [x] **✅ Chegada direta ao painel com UTM** [navegador, R1 e R2]
+  A raiz sem sessão com `?utm_source=ads` leva ao login com o parâmetro (R1). No `single`, `/sign-up?utm_source=Zona`
+  manteve a query até o cadastro (R2).
 
-- [x] **✅ Origem inválida nunca impede o cadastro** [API + unit]
+- [x] **✅ Origem inválida nunca impede o cadastro** [API + unit, R1]
   `signupOrigin: 5` respondeu 201. Um `source` de 140 caracteres foi cortado em 100.
 
-- [x] **✅ Nada é gravado no navegador** [navegador]
-  Antes e depois do fluxo, na landing: só o cookie `x-locale`, `localStorage` e `sessionStorage` vazios. O consentimento
-  não foi recusado de forma explícita, porque o analytics está desligado neste ambiente.
+- [x] **✅ Nada é gravado no navegador** [navegador, R1]
+  Na landing, só o cookie `x-locale`, com `localStorage` e `sessionStorage` vazios. A recusa explícita de cookies não
+  foi exercitada.
 
-- [x] **✅ Home do admin mostra a contagem por período** [navegador + unit]
-  Abriu em 30 dias; 7 e 90 foram escolhidos pelo teclado. Linhas em ordem decrescente e "Sem origem identificada" por
-  último. Todos os dados eram do dia, então a troca de período não mudou os números.
+- [x] **✅ Home do admin mostra a contagem por período** [navegador + unit, R2]
+  Abre em 30 dias. Pelo teclado, o seletor foi para "Últimos 7 dias" e o foco ficou nele. Linhas em ordem
+  decrescente e "Sem origem identificada" por último.
 
-- [ ] **🔒 Mais de dez origens** [unit]
-  Com 12 origens a tela mostra 10 e soma as demais em "Outras origens (2)". Coberto por teste; não produzido na tela.
+- [x] **✅ Mais de dez origens** [navegador, R2]
+  A tabela mostrou dez origens e "Outras origens (5)", com 4 cadastros e 1 inscrição.
 
 - [ ] **🔒 Limite de leitura avisado** [unit]
   Acima de 2.000 registros a resposta traz `truncated: true` e a tela avisa. Coberto por teste com mock.
 
-- [x] **✅ Estados da seção** [navegador + unit]
-  Com a API derrubada apareceu "Um erro inesperado aconteceu" e "Tentar de novo", com o seletor no lugar. Vazio e
-  carregando têm teste; não foram vistos na tela.
+- [x] **✅ Estados da seção** [navegador + unit, R1 e R2]
+  Vazio com "Nenhum cadastro nos últimos 30 dias." e a dica de `utm_source` (R2). Erro com "Tentar de novo" (R1).
+  O carregando não foi visto na tela.
 
-- [ ] **🔒 Coluna da lista de espera só quando faz sentido** [unit]
-  Sem inscrição no período a tabela tem duas colunas (visto na tela); com inscrição aparece a terceira (só teste).
+- [x] **✅ Coluna da lista de espera só quando faz sentido** [navegador, R1 e R2]
+  Sem inscrição, duas colunas (R1). Com inscrição, três (R2).
 
-- [x] **✅ Origem exibida como texto** [navegador]
-  `<img src=x onerror=alert(1)>` apareceu escrito, sem nenhum `img` na seção. O nome de 100 caracteres quebrou na célula,
-  e em 390 px a página ficou com 390 px de largura e os números terminaram em 374 px.
+- [x] **✅ Origem exibida como texto** [navegador, R1 e R2]
+  `<img src=x onerror=alert(1)>` apareceu escrito (R1). Um nome de 100 caracteres quebrou na célula, sem rolagem
+  lateral em 390 px (R2).
 
-- [x] **✅ Só o admin lê a contagem** [API]
-  Sem sessão: 401 `AUTH_INVALID_TOKEN`. Comum: 403 `ADMIN_FORBIDDEN`. `days=15`, `0` e `abc`: 400 `VALIDATION_FAILED`.
-  Sem `days`: 30. A leitura do admin personificando não foi exercitada.
+- [x] **✅ Só o admin lê a contagem** [API, R1]
+  Sem sessão: 401 `AUTH_INVALID_TOKEN`. Comum: 403 `ADMIN_FORBIDDEN`. `days=15`, `0` e `abc`: 400
+  `VALIDATION_FAILED`. A leitura do admin personificando não foi exercitada.
 
-- [x] **✅ Exportação traz a origem** [API]
-  `GET /account/export` devolveu `"signupOrigin":{"source":"qa-del"}`.
+- [x] **✅ Exportação traz a origem e a exclusão a remove** [API, R1]
+  `GET /account/export` devolveu `signupOrigin`. Depois da exclusão, a contagem caiu em 1.
 
-- [x] **✅ Exclusão remove a origem** [API]
-  Depois de `POST /account/deletion` (200), a linha `qa-del` saiu de 1 para 0 na contagem.
+- [x] **✅ Texto de privacidade nos três idiomas** [navegador + unit, R1]
+  A frase sobre campanha ou domínio apareceu em pt-br, en e es.
 
-- [x] **✅ Texto de privacidade nos três idiomas** [navegador + unit]
-  A frase sobre campanha ou domínio apareceu em pt-br, en e es. Paridade: 108 testes.
+- [x] **✅ Tema, tela estreita, idiomas e teclado** [navegador, R2]
+  Claro e escuro em 1440 px e 390 px, seção em pt-br, en e es, período trocado pelo teclado. Leitor de tela e
+  contraste não foram medidos.
 
-- [ ] **🔒 Páginas estáticas continuam estáticas** [build]
-  No `next build`, home, blog, jurídico, contato e cadastro saem pré-renderizados. Não houve build da base para comparar
-  tabela de rotas e peso de JavaScript, nem leitura do console no build de produção.
-
-- [ ] **🔒 Tema, tela estreita e teclado** [navegador]
-  Claro e escuro em 1440 px e 390 px legíveis, período trocado pelo teclado. Leitor de tela e contraste não foram medidos.
+- [ ] **🔒 Páginas estáticas continuam estáticas** [build, R2]
+  No `next build`, cadastro e páginas jurídicas saem pré-renderizados. Não houve build da base para comparar a tabela
+  de rotas e o peso de JavaScript.
 
 ## Roteiro de teste manual
 
-Preparo: emuladores, `pnpm dev` e o seed (contas em `docs/SETUP.md`).
+Preparo: `pnpm emulators`, `pnpm seed` e `pnpm dev` (contas em `docs/SETUP.md`). Para os passos 3 a 5, sirva uma
+página estática em outro host, por exemplo `http://blog.exemplo.localhost:8081`, com os links indicados.
 
 | # | Entrada | Resultado esperado |
 |---|---|---|
 | 1 | Abrir `http://localhost:3001/?utm_source=Newsletter`, ir a preços, trocar o idioma | Os links de conta levam `utm_source=newsletter` |
-| 2 | Cadastrar `qa-signup-manual@example.com` por senha | Onboarding no painel; perfil com `source: "newsletter"` |
-| 3 | Em outro host, criar um link para a raiz da landing (sem `/pt-br`), clicar e cadastrar | Perfil com `referrer` igual ao domínio do host (**falha hoje**) |
-| 4 | Mesmo passo com o link apontando para `/pt-br` | Perfil com `referrer` |
-| 5 | Lista de espera ligada: abrir com `?utm_source=parceiro` e inscrever; repetir com outra UTM | Um registro, origem `parceiro` |
-| 6 | Entrar como admin e abrir a home | Seção "Origem dos cadastros" com as origens dos passos anteriores |
-| 7 | Trocar o período para 7 e 90 pelo teclado | Tabela atualiza, foco fica no seletor |
-| 8 | Derrubar a API e trocar o período | Mensagem de erro com "Tentar de novo", seletor visível |
-| 9 | Painel: `/sign-up?utm_source=ads` e "Continuar com Google" com conta nova | Perfil único com `source: "ads"` |
-| 10 | Exportar os dados da conta do passo 2 e depois excluí-la | O arquivo traz `signupOrigin`; a contagem cai em 1 |
-| 11 | Abrir a política de privacidade em pt-br, en e es | Frase sobre campanha ou domínio de origem |
+| 2 | Cadastrar `qa-signup-attribution-manual@example.com` por senha | Onboarding no painel; perfil com `source: "newsletter"` |
+| 3 | Link externo para a raiz da landing (sem `/pt-br`), clicar e cadastrar | Perfil com `referrer` igual ao domínio da página externa |
+| 4 | Link externo para `http://localhost:3000/` sem sessão, seguir para "Cadastrar" e criar a conta | Perfil com `referrer` |
+| 5 | Com `NEXT_PUBLIC_APP_LAYOUT=single` e `APP_ZONE_URL`, link externo para `http://localhost:3001/sign-up` | Cadastro do painel no domínio da landing; perfil com `referrer` |
+| 6 | Abrir `/reset-password?oobCode=teste` sem idioma e inspecionar os cabeçalhos | Redirect sem `Referrer-Policy`; página final com `no-referrer` |
+| 7 | `/pt-br/sign-up?utm_source=ads` na landing, "Continuar com Google", conta nova | Botões desabilitados durante a popup; um perfil com `source: "ads"` |
+| 8 | Repetir o passo 7 no login e fechar a popup | Os botões voltam |
+| 9 | Lista de espera ligada: abrir com `?utm_source=parceiro` e inscrever; repetir com outra UTM | Um registro, origem `parceiro` |
+| 10 | Entrar como admin, abrir a home e trocar o período pelo teclado | Seção "Origem dos cadastros" com as origens acima; foco no seletor |
+| 11 | Derrubar a API e trocar o período | Mensagem de erro com "Tentar de novo", seletor visível |
+| 12 | Painel: `/sign-up?utm_source=ads` e "Continuar com Google" com conta nova | Um perfil com `source: "ads"` |
+| 13 | Exportar os dados da conta do passo 2 e excluí-la | O arquivo traz `signupOrigin`; a contagem cai em 1 |
+| 14 | Política de privacidade em pt-br, en e es | Frase sobre campanha ou domínio de origem |
