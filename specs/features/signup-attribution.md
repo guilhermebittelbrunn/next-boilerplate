@@ -1,7 +1,7 @@
 ---
 id: signup-attribution
 title: De onde vieram os cadastros
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: produto
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, apps/web, packages/sdk, packages/internationalization
 mode: ambos
 depends_on: []
 contends_on: ["apps/api/(shared)/lib/user-merge.ts", "apps/api/app/(routes)/auth/sign-up/route.ts", packages/sdk/src/types/waitlist/waitlist.ts, apps/web/shared/lib/pricingCta.ts]
-feature: "-"
-updated: 2026-12-24
+feature: signup-attribution
+updated: 2026-12-29
 ---
 
 # De onde vieram os cadastros
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** cada cadastro e cada inscrição na lista de espera guarda a campanha ou o site de origem.
 > - **Por quê:** quem valida uma ideia precisa saber qual canal trouxe gente que se cadastrou, não só visitas.
-> - **Status:** `proposed` · valor médio · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · produto
+> - **Próximo passo:** `/develop` (plano em `docs/features/signup-attribution/analyze/plan.md`)
 
 ## Problema
 
