@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 const MS_PER_DAY = 86_400_000;
 const CURRENT_MONTH_LOOKBACK_DAYS = 20;
-const PAYMENT_GRACE_DAYS = 25;
+const PAST_DUE_DAYS_LEFT = 25;
 const TRIAL_DAYS_LEFT = 10;
 const BILLING_PERIOD_DAYS = 30;
 const INVITATION_TTL_DAYS = 7;
@@ -195,7 +195,7 @@ export function buildScenarioDocuments({ now, profileIds, idPrefix = "seed" }) {
 
     subscriber("past_due", "pastDue", starter, {
         status: "past_due",
-        currentPeriodEnd: addDays(now, PAYMENT_GRACE_DAYS),
+        currentPeriodEnd: addDays(now, PAST_DUE_DAYS_LEFT),
         lastEventAt: currentMonth(SHARE.pastDue),
     });
     invoice(1, "past_due", {
