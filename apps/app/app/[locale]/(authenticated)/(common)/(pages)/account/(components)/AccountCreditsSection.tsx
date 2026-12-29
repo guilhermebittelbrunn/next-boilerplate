@@ -71,6 +71,7 @@ function entryColumns(
 
 function CreditBalance({
     balance,
+    low,
     failed,
     retrying,
     onRetry,
@@ -78,6 +79,7 @@ function CreditBalance({
     locale,
 }: {
     balance: number;
+    low: boolean;
     failed: boolean;
     retrying: boolean;
     onRetry: () => void;
@@ -111,6 +113,11 @@ function CreditBalance({
             {negative ? (
                 <p className="max-w-[65ch] text-pretty text-destructive text-sm">
                     {creditsCopy.negativeHint}
+                </p>
+            ) : null}
+            {low && !negative ? (
+                <p className="max-w-[65ch] text-pretty text-sm text-warning">
+                    {creditsCopy.lowHint}
                 </p>
             ) : null}
         </div>
@@ -168,6 +175,11 @@ export function AccountCreditsSection({
                 creditsCopy={creditsCopy}
                 failed={balance.isError}
                 locale={locale}
+                low={
+                    Boolean(balance.data?.low) &&
+                    // Someone who never held credits is not running out of them.
+                    (balanceValue !== 0 || entries.data.length > 0)
+                }
                 onRetry={() => balance.refetch()}
                 retrying={balance.isFetching}
             />
