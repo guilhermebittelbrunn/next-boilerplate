@@ -484,7 +484,7 @@ as duas:
 
 | coleção | consulta | se o Firestore recusar |
 |---------|----------|------------------------|
-| `entity` | contagem por `organizationId` + `deletedAt` | erro genérico: essas rotas não traduzem a falta de índice |
+| `entity` | contagem por `organizationId` + `deletedAt` | erro genérico em `GET /entities/usage` e, com limite de plano, ao criar, importar e restaurar: essas rotas não traduzem a falta de índice. `GET /entities/summary` responde `503 SUMMARY_INDEX_MISSING` |
 | `auditEvent` | busca da âncora da página por `involvedUserIds` (array-contains) + `createdAt` igual | `503 PAGINATION_INDEX_MISSING` na segunda página |
 
 Se alguma for recusada, mova o bloco da exceção para `firestore.indexes.json`, apague a exceção e publique. Leia a
