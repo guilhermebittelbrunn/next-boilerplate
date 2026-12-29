@@ -159,6 +159,22 @@ describe("seed scenarios read back through the repositories", () => {
             PURCHASE_LIMIT
         );
         expect(items.map(({ status }) => status)).toEqual(["paid", "refunded"]);
+        const ledger = await creditRepository.listPageByUserId(userId, {
+            limit: PURCHASE_LIMIT,
+            cursorId: null,
+        });
+        expect(
+            ledger.items.map(({ amount, balanceAfter }) => [
+                amount,
+                balanceAfter,
+            ])
+        ).toEqual([
+            [-10, 85],
+            [-5, 95],
+            [100, 100],
+            [-50, 0],
+            [50, 50],
+        ]);
     });
 
     it("reads the team and its pending invitation", async () => {
