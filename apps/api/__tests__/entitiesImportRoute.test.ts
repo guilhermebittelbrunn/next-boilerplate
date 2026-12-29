@@ -13,6 +13,8 @@ import type { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+    notifyLowCreditsClaimMock,
+    notifyPlanLimitMock,
     resolveApiActorMock,
     findByReferenceIdMock,
     importMock,
@@ -20,6 +22,8 @@ const {
     isBillingEnabledMock,
     envMock,
 } = vi.hoisted(() => ({
+    notifyLowCreditsClaimMock: vi.fn(),
+    notifyPlanLimitMock: vi.fn(),
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     importMock: vi.fn(),
@@ -29,9 +33,14 @@ const {
         NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE: undefined as string | undefined,
         ENTITY_FREE_LIMIT: undefined as string | undefined,
         ENTITY_CREDIT_COST: undefined as string | undefined,
+        CREDITS_LOW_BALANCE: undefined as string | undefined,
     },
 }));
 
+vi.mock("@/(shared)/lib/plan-limit-notice", () => ({
+    notifyPlanLimitQuietly: (...args: unknown[]) =>
+        notifyPlanLimitMock(...args),
+}));
 vi.mock("@/env", () => ({ env: envMock }));
 vi.mock("@/(shared)/lib/billing", () => ({
     isBillingEnabled: () => isBillingEnabledMock(),
@@ -55,7 +64,13 @@ vi.mock("@/(shared)/lib/organization-membership", () => ({
         resolveMembershipMock(...args),
 }));
 vi.mock("@/(shared)/repositories/credit.repository", () => ({
-    creditRepository: {},
+    creditRepository: {
+        claimLowBalanceNotice: (...args: unknown[]) =>
+            notifyLowCreditsClaimMock(...args),
+    },
+}));
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: vi.fn(),
 }));
 vi.mock("@/(shared)/repositories/entity.repository", () => ({
     entityRepository: {
@@ -111,6 +126,8 @@ async function codeOf(response: Response): Promise<string> {
 
 beforeEach(() => {
     for (const mock of [
+        notifyPlanLimitMock,
+        notifyLowCreditsClaimMock,
         resolveApiActorMock,
         findByReferenceIdMock,
         importMock,
@@ -122,6 +139,7 @@ beforeEach(() => {
     envMock.NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE = undefined;
     envMock.ENTITY_FREE_LIMIT = undefined;
     envMock.ENTITY_CREDIT_COST = undefined;
+    envMock.CREDITS_LOW_BALANCE = undefined;
     isBillingEnabledMock.mockReturnValue(true);
     resolveApiActorMock.mockResolvedValue({ uid: OWNER_UID });
     findByReferenceIdMock.mockResolvedValue(PROFILE);
@@ -129,7 +147,12 @@ beforeEach(() => {
         organizationId: "org-1",
         role: "member",
     });
-    importMock.mockResolvedValue({ ok: true, created: 1, existing: 0 });
+    importMock.mockResolvedValue({
+        ok: true,
+        created: 1,
+        existing: 0,
+        total: null,
+    });
 });
 
 describe("POST /entities/import", () => {
@@ -253,6 +276,46 @@ describe("POST /entities/import", () => {
         });
     });
 
+    it("checks usage and credit balance after a batch that wrote", async () => {
+        envMock.ENTITY_FREE_LIMIT = "10";
+        envMock.ENTITY_CREDIT_COST = "5";
+        envMock.CREDITS_LOW_BALANCE = "10";
+        importMock.mockResolvedValue({
+            ok: true,
+            created: 3,
+            existing: 0,
+            total: 10,
+        });
+
+        await POST(importRequest(batch(rowsOf(RECORD))));
+
+        expect(notifyPlanLimitMock).toHaveBeenCalledWith(
+            expect.objectContaining({ limit: 10, total: 10, added: 3 })
+        );
+        expect(notifyLowCreditsClaimMock).toHaveBeenCalledWith("profile-1", 10);
+    });
+
+    it.each([
+        ["a repeated batch", "5", 0],
+        ["a free action", undefined, 1],
+    ])(
+        "leaves the credit balance alone after %s",
+        async (_label, cost, created) => {
+            envMock.ENTITY_CREDIT_COST = cost;
+            envMock.CREDITS_LOW_BALANCE = "10";
+            importMock.mockResolvedValue({
+                ok: true,
+                created,
+                existing: 1 - created,
+                total: null,
+            });
+
+            await POST(importRequest(batch(rowsOf(RECORD))));
+
+            expect(notifyLowCreditsClaimMock).not.toHaveBeenCalled();
+        }
+    );
+
     it.each([
         ["limit-reached", HTTP_STATUS.FORBIDDEN, "PLAN_LIMIT_REACHED"],
         [
@@ -267,6 +330,7 @@ describe("POST /entities/import", () => {
 
         expect(response.status).toBe(status);
         expect(await codeOf(response)).toBe(code);
+        expect(notifyPlanLimitMock).not.toHaveBeenCalled();
     });
 
     it("refuses without the required plan", async () => {
