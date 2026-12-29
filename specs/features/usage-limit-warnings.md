@@ -1,16 +1,16 @@
 ---
 id: usage-limit-warnings
 title: Aviso antes de bater no limite do plano
-status: proposed
+status: in-progress
 value: médio
 effort: P
 audience: produto
 area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: subscription
 depends_on: []
-contends_on: [packages/sdk/src/types/notification/notification.ts, apps/app/shared/lib/notifications.ts, "apps/api/(shared)/lib/credits.ts", apps/api/env.ts]
-feature: "-"
-updated: 2026-12-24
+contends_on: [packages/sdk/src/types/notification/notification.ts, apps/app/shared/lib/notifications.ts, "apps/api/(shared)/lib/credits.ts", apps/api/env.ts, "apps/api/(shared)/repositories/base.repository.ts"]
+feature: usage-limit-warnings
+updated: 2026-12-29
 ---
 
 # Aviso antes de bater no limite do plano
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** aviso na tela e no sino quando o uso chega a 80% do limite ou os créditos estão acabando.
 > - **Por quê:** a pessoa descobre o limite ao ser barrada no meio do trabalho, que é o pior momento para vender upgrade.
-> - **Status:** `proposed` · valor médio · esforço P · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço P · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
