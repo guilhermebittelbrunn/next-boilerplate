@@ -10,13 +10,14 @@ import {
     type TableColumn,
 } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
-import type { PurchaseDTO, PurchaseStatus } from "@repo/sdk/src/types";
+import type { PurchaseDTO } from "@repo/sdk/src/types";
 import {
     formatPeriodEnd,
     formatPlanPrice,
 } from "@repo/shared/utils/helpers/formatPlanPrice";
 import { useSearchParams } from "next/navigation";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
+import { PURCHASE_STATUS_BADGE } from "@/shared/lib/billingStatus";
 import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
 import { useListOneTimeProducts } from "../(hooks)/useListOneTimeProducts";
 import { useListPurchases } from "../(hooks)/useListPurchases";
@@ -24,16 +25,6 @@ import { usePaymentsMutations } from "../(hooks)/usePaymentsMutations";
 import { usePurchaseConfirmation } from "../(hooks)/usePurchaseConfirmation";
 import { useShouldConfirmCheckoutReturn } from "../(hooks)/useShouldConfirmCheckoutReturn";
 import { BillingProductCard } from "./BillingProductCard";
-
-const STATUS_BADGE: Record<
-    PurchaseStatus,
-    "success" | "secondary" | "destructive"
-> = {
-    paid: "success",
-    pending: "secondary",
-    failed: "destructive",
-    refunded: "destructive",
-};
 
 type PurchaseRow = PurchaseDTO & Record<string, unknown>;
 
@@ -94,7 +85,7 @@ function purchaseColumns(
             title: purchasesCopy.columns.status,
             dataIndex: "status",
             render: (_value, purchase) => (
-                <Badge variant={STATUS_BADGE[purchase.status]}>
+                <Badge variant={PURCHASE_STATUS_BADGE[purchase.status]}>
                     {purchasesCopy.status[purchase.status]}
                 </Badge>
             ),

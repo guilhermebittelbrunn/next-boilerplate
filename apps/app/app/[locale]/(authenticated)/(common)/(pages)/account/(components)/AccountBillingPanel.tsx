@@ -24,13 +24,16 @@ import {
     LIVE_SUBSCRIPTION_STATUSES,
     type PlanDTO,
     type SubscriptionStateDTO,
-    type SubscriptionStatus,
 } from "@repo/sdk/src/types";
 import {
     describePlanPrice,
     formatPeriodEnd,
 } from "@repo/shared/utils/helpers/formatPlanPrice";
 import { useSearchParams } from "next/navigation";
+import {
+    PAYMENT_ISSUE_STATUSES,
+    subscriptionBadgeVariant,
+} from "@/shared/lib/billingStatus";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { useCheckoutConfirmation } from "../(hooks)/useCheckoutConfirmation";
 import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
@@ -45,25 +48,11 @@ import { AccountCreditsSection } from "./AccountCreditsSection";
 import { AccountPurchasesSection } from "./AccountPurchasesSection";
 import { BillingPlanCard, type PlanEmphasis } from "./BillingPlanCard";
 
-const PAYMENT_ISSUE_STATUSES: readonly SubscriptionStatus[] = [
-    "past_due",
-    "unpaid",
-];
-
 const isLive = (
     subscription: SubscriptionStateDTO | null
 ): subscription is SubscriptionStateDTO =>
     subscription !== null &&
     LIVE_SUBSCRIPTION_STATUSES.includes(subscription.status);
-
-const badgeVariantFor = (status: SubscriptionStatus) => {
-    if (PAYMENT_ISSUE_STATUSES.includes(status)) {
-        return "destructive" as const;
-    }
-    return status === "active" || status === "trialing"
-        ? ("success" as const)
-        : ("secondary" as const);
-};
 
 type BillingCopy = ReturnType<
     typeof getDictionary
@@ -180,7 +169,9 @@ function CurrentPlanCard({
                     <h3>{planName}</h3>
                 </CardTitle>
                 <CardAction>
-                    <Badge variant={badgeVariantFor(subscription.status)}>
+                    <Badge
+                        variant={subscriptionBadgeVariant(subscription.status)}
+                    >
                         {billingCopy.status[subscription.status]}
                     </Badge>
                 </CardAction>
