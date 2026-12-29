@@ -1,7 +1,7 @@
 ---
 id: admin-user-overview
 title: Ficha do usuário no painel do admin
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: produto
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: ["apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(pages)/(home)/UsersListClient.tsx", "apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/audit/(pages)/(home)/AuditListClient.tsx", packages/sdk/src/actions/user/user/action.ts]
-feature: "-"
-updated: 2026-12-24
+feature: admin-user-overview
+updated: 2026-12-29
 ---
 
 # Ficha do usuário no painel do admin
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** uma tela que reúne o que o suporte precisa saber sobre uma pessoa.
 > - **Por quê:** hoje o admin junta listagem, trilha de auditoria e Dashboard da Stripe para responder um chamado.
-> - **Status:** `proposed` · valor alto · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço M · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
