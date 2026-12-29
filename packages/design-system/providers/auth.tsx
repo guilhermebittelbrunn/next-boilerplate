@@ -12,6 +12,7 @@ export type AuthProviderWithAlertsProps = {
     postLoginNavigation?: AuthProviderProps["postLoginNavigation"];
     postLoginOrigin?: AuthProviderProps["postLoginOrigin"];
     secondFactorPath?: AuthProviderProps["secondFactorPath"];
+    onNewAccount?: AuthProviderProps["onNewAccount"];
     /** Where "home" is for this front-end; defaults to the locale root. */
     homePath?: (locale: string) => string;
 };
@@ -22,6 +23,7 @@ export function AuthProviderWithAlerts({
     postLoginNavigation,
     postLoginOrigin,
     secondFactorPath,
+    onNewAccount,
     homePath,
 }: AuthProviderWithAlertsProps) {
     const { errorAlert } = useAlert();
@@ -33,6 +35,7 @@ export function AuthProviderWithAlerts({
         <AuthProvider
             getRedirectPath={getRedirectPath}
             onError={(error) => errorAlert(handleClientError(error))}
+            onNewAccount={onNewAccount}
             postLoginNavigation={postLoginNavigation}
             postLoginOrigin={postLoginOrigin}
             resolveDefaultPostLoginPath={resolveDefaultPostLoginPath}
