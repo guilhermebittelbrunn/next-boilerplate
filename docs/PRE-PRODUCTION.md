@@ -1065,9 +1065,9 @@ Para separar as pessoas, remova os membros antes de desligar.
 **Para conferir depois de ligar**, num ambiente com Resend: entre como dono, abra "Equipe", convide um endereço
 seu, abra o link recebido deslogado, crie a conta com esse endereço e aceite. A equipe passa a listar duas
 pessoas, e um registro criado por uma aparece para a outra. No menu da linha do membro, escolha "Tornar
-administrador da organização" e confira que ele passa a ver o convite e os convites pendentes; desfaça com "Tornar
-membro comum". Depois, no mesmo menu, escolha "Tornar
-dono" e confirme: a linha dele passa a "Dono", a sua a "Membro", e o botão "Sair da equipe" aparece para você.
+administrador da organização" e confira que ele passa a ver o formulário de convite e os convites
+pendentes; desfaça com "Tornar membro comum". Depois, no mesmo menu, escolha "Tornar dono" e confirme: a linha
+dele passa a "Dono", a sua a "Membro", e o botão "Sair da equipe" aparece para você.
 ⛔ Esse ciclo com e-mail real ainda não rodou em nenhum ambiente: a validação feita até aqui usou o emulador, sem
 caixa de entrada.
 

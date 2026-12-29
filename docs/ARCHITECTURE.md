@@ -79,10 +79,10 @@ nunca vê essa organização: ela tem um dono só, a própria pessoa, e nenhuma 
   (`inOrganization`, `findInOrganization`). Um handler repassa `ctx.organization.organizationId` e responde 404 ao
   `null`; ele nunca compara ids por conta própria.
 - **Dois eixos de papel.** `UserType` (`admin`/`common`) é papel de plataforma. `organizationMember.role`
-  (`owner`/`admin`/`member`) é papel dentro da organização, e o `admin` de lá não é o `UserType.ADMIN`. O `requireAdminApi` olha só o perfil e o `requireOrganizationApi`
-  olha só o vínculo. O vínculo de um admin de plataforma nunca é lido, porque ele só alcança o painel comum
-  personificando alguém, e aí vale a organização do personificado. Quem é promovido a admin guarda o vínculo antigo,
-  sem efeito.
+  (`owner`/`admin`/`member`) é papel dentro da organização, e o `admin` de lá não é o `UserType.ADMIN`. O
+  `requireAdminApi` olha só o perfil e o `requireOrganizationApi` olha só o vínculo. O vínculo de um
+  admin de plataforma nunca é lido, porque ele só alcança o painel comum personificando alguém, e aí vale a
+  organização do personificado. Quem é promovido a admin guarda o vínculo antigo, sem efeito.
 - **Registros de antes das organizações.** O primeiro pedido de cada pessoa carimba com a organização de casa os
   `entity` dela que ainda não têm `organizationId`, sem mexer em `updatedAt`. A migração é idempotente e não precisa de
   script nem de janela de manutenção.
