@@ -35,7 +35,7 @@ export function UserAccountSection({
             <div className="flex min-w-0 items-center gap-3">
                 <RecordAvatar
                     name={
-                        user.displayName ?? user.email ?? listCopy.columns.photo
+                        user.displayName || user.email || listCopy.columns.photo
                     }
                     src={user.photoURL}
                 />

@@ -27,7 +27,7 @@ export function UserOrganizationSection({
     const { owner, role } = organization;
 
     const teamOf = (name: string | null) =>
-        copy.teamOf.replace("{name}", name ?? listCopy.missingName);
+        copy.teamOf.replace("{name}", name || listCopy.missingName);
 
     const identification = () => {
         if (role === "owner") {
@@ -41,7 +41,7 @@ export function UserOrganizationSection({
                 className="pressable hit-area rounded-sm text-primary underline underline-offset-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
                 href={routes.users.overview(owner.id).url}
             >
-                {teamOf(owner.displayName ?? owner.email)}
+                {teamOf(owner.displayName || owner.email)}
             </Link>
         );
     };

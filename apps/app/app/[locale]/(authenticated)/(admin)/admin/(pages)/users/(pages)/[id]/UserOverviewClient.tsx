@@ -45,7 +45,7 @@ export function UserOverviewClient() {
             : null;
     const shown = loadError ? undefined : overview;
     const personName = shown
-        ? (shown.user.displayName ?? shown.user.email)
+        ? shown.user.displayName || shown.user.email
         : null;
     const pageLabel = routes.users.overview(id).label;
 
