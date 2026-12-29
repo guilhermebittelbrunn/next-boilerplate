@@ -1125,6 +1125,7 @@ describe("AccountBillingPanel — compras avulsas", () => {
             disabled: false,
             ownedProductIds: [],
             onWithdraw: expect.any(Function),
+            withdrawDisabled: false,
             withdrawals: undefined,
         });
     });
@@ -1216,6 +1217,7 @@ describe("AccountBillingPanel — compras avulsas", () => {
             disabled: true,
             ownedProductIds: ["prod_life"],
             onWithdraw: expect.any(Function),
+            withdrawDisabled: false,
             withdrawals: undefined,
         });
     });

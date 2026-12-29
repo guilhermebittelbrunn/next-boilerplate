@@ -473,6 +473,7 @@ function PurchasesSlot({
                 onWithdraw={onWithdraw}
                 ownedProductIds={account?.purchaseAccess?.productIds ?? []}
                 withdrawals={withdrawals}
+                withdrawDisabled={actionsDisabled}
             />
         </>
     );

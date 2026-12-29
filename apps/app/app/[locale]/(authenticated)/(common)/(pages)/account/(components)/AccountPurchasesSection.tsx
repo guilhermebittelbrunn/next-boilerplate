@@ -215,6 +215,8 @@ type AccountPurchasesSectionProps = {
     /** False while an admin impersonates: the return is not confirmed on their behalf. */
     canConfirm: boolean;
     withdrawals: WithdrawalsDTO | undefined;
+    /** Apart from `disabled`: another payment still clearing does not hold the deadline. */
+    withdrawDisabled?: boolean;
     onWithdraw: SelectWithdrawal;
 };
 
@@ -227,6 +229,7 @@ export function AccountPurchasesSection({
     disabled,
     canConfirm,
     withdrawals,
+    withdrawDisabled = disabled,
     onWithdraw,
 }: AccountPurchasesSectionProps) {
     const { dictionary, locale } = getDictionary();
@@ -321,7 +324,7 @@ export function AccountPurchasesSection({
                     rowWithdrawals={{
                         withdrawals,
                         withdrawCopy: billingCopy.withdrawals,
-                        disabled,
+                        disabled: withdrawDisabled,
                         onWithdraw,
                     }}
                 />
