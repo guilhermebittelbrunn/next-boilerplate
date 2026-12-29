@@ -33,6 +33,12 @@ const {
     deleteObjectQuietlyMock: vi.fn(),
 }));
 
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: vi.fn(),
+}));
+vi.mock("@/(shared)/lib/plan-limit-notice", () => ({
+    notifyPlanLimitQuietly: vi.fn(),
+}));
 // Billing reaches Stripe through `server-only`; switched off, nothing is plan-gated,
 // which is how every environment without Stripe keys behaves.
 vi.mock("@/(shared)/lib/billing", () => ({ isBillingEnabled: () => false }));

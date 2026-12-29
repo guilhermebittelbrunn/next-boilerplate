@@ -20,9 +20,20 @@ const mocks = vi.hoisted(() => ({
     confirm: vi.fn(),
     signUpload: vi.fn(),
     signDownload: vi.fn(),
+    planLimit: vi.fn(),
+    createWithinLimit: vi.fn(),
 }));
 
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: vi.fn(),
+}));
+vi.mock("@/(shared)/lib/plan-limit-notice", () => ({
+    notifyPlanLimitQuietly: vi.fn(),
+}));
 vi.mock("server-only", () => ({}));
+vi.mock("@/(shared)/lib/plan-limits", () => ({
+    resolvePlanLimit: () => mocks.planLimit() ?? null,
+}));
 vi.mock("@/env", () => ({ env: {} }));
 vi.mock("@/(shared)/lib/credits", () => ({
     chargeCredits: async (
@@ -62,7 +73,7 @@ vi.mock("@/(shared)/repositories/entity.repository", () => ({
     entityRepository: {
         findInOrganization: mocks.find,
         create: mocks.create,
-        createInOrganizationWithinLimit: mocks.create,
+        createInOrganizationWithinLimit: mocks.createWithinLimit,
         update: mocks.update,
         updateWithAttachments: mocks.updateWithAttachments,
     },
@@ -353,7 +364,8 @@ describe("POST /entities with attachments", () => {
     });
 
     it("deletes only what it created when the write is refused", async () => {
-        mocks.create.mockResolvedValue(null);
+        mocks.planLimit.mockReturnValueOnce(1);
+        mocks.createWithinLimit.mockResolvedValue(null);
 
         const response = await post([ID_A]);
 

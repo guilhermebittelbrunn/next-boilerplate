@@ -1,4 +1,5 @@
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
+import { notifyPlanLimitQuietly } from "@/(shared)/lib/plan-limit-notice";
 import { resolvePlanLimit } from "@/(shared)/lib/plan-limits";
 import { entityRepository } from "@/(shared)/repositories/entity.repository";
 import { parseBulkEntity } from "@/(shared)/validation/entity.schema";
@@ -14,10 +15,20 @@ export const POST = requireOrganizationApi(async (req, ctx) => {
         return parsed.response;
     }
 
-    const result = await entityRepository.restoreBulkInOrganization(
+    const { organizationId } = ctx.organization;
+    const limit = resolvePlanLimit(ctx.subjectProfile, "entity");
+    const { result, total } = await entityRepository.restoreBulkInOrganization(
         parsed.value.ids,
-        ctx.organization.organizationId,
-        resolvePlanLimit(ctx.subjectProfile, "entity")
+        organizationId,
+        limit
     );
+    await notifyPlanLimitQuietly({
+        userId: ctx.subjectProfile.id,
+        organizationId,
+        resource: "entity",
+        limit,
+        total,
+        added: result.changedIds.length,
+    });
     return Response.json({ data: result });
 });
