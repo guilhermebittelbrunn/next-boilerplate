@@ -163,7 +163,7 @@ describe("POST /payments/withdrawals", () => {
         expect(mocks.email).not.toHaveBeenCalled();
     });
 
-    it.each(["pi_1", "", `cs_${"a".repeat(300)}`])(
+    it.each(["pi_1", "", "cs_a/b", `cs_${"a".repeat(300)}`])(
         "refuses the target %s",
         async (targetId) => {
             const response = await post({ targetId });

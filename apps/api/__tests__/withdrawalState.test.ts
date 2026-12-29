@@ -130,6 +130,18 @@ describe("decideRefundWrite", () => {
             "skip",
         ],
         ["its own smaller refund", stored, { amount: 100 }, "apply"],
+        [
+            "a refund by hand that failed",
+            stored,
+            { withdrawalId: null, status: "failed" as const },
+            "skip",
+        ],
+        [
+            "a refund by hand that was canceled",
+            stored,
+            { withdrawalId: null, status: "canceled" as const },
+            "skip",
+        ],
         ["a full refund made by hand", stored, { withdrawalId: null }, "apply"],
         ["an older event", known, { eventAt: daysAfter(1) }, "skip"],
         [

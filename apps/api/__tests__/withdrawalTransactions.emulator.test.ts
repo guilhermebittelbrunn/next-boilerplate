@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+// The real module validates the whole server environment, which this suite does not set.
+vi.mock("@/env", () => ({ env: {} }));
 
 const { getFirestoreAdmin } = await import("@repo/auth/server");
 const { purchaseRepository } = await import(
