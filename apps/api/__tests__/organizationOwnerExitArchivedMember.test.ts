@@ -66,6 +66,10 @@ vi.mock("@/(shared)/repositories/email-verification-code.repository", () => ({
     emailVerificationCodeRepository: { purgeByUid: () => Promise.resolve() },
 }));
 
+vi.mock("@/(shared)/repositories/auth-email-send.repository", () => ({
+    authEmailSendRepository: { purgeByUid: () => Promise.resolve() },
+}));
+
 vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
     userSecondFactorRepository: { purgeByUid: () => Promise.resolve() },
 }));
