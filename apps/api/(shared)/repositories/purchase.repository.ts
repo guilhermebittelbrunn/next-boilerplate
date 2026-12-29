@@ -128,9 +128,9 @@ const byCreatedAtDesc = (a: PurchaseDTO, b: PurchaseDTO): number =>
     Date.parse(b.createdAt) - Date.parse(a.createdAt);
 
 /**
- * One document per checkout session, keyed by the session id, written only by the payments
- * webhook. Every write recomputes `user.purchaseAccess` in the same transaction, so the plan
- * gate never sees a purchase the profile summary does not.
+ * One document per checkout session, keyed by the session id. Every write recomputes
+ * `user.purchaseAccess` in the same transaction, so the plan gate never sees a purchase the
+ * profile summary does not.
  */
 class PurchaseRepository extends BaseRepository<PurchaseDTO> {
     constructor() {
