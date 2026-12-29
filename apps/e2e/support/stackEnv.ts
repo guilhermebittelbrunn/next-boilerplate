@@ -37,8 +37,8 @@ const MEMBERS_BLOCK = {
     NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED: "true",
 };
 
-// Billing is on so the seeded accounts show their state. The keys only satisfy the
-// format check: no request signed with them can succeed.
+// Billing is on so the seeded accounts show their state. Stripe refuses the secret key,
+// but the API does accept a webhook signed with the other one: never deploy either.
 const BILLING_BLOCK = {
     STRIPE_SECRET_KEY: "sk_test_emulator_only",
     STRIPE_WEBHOOK_SECRET: "whsec_emulator_only",
