@@ -97,6 +97,7 @@ Notas que mudam o que o fork precisa fazer:
 | Arcjet | `[FORK]` (DPA não encontrado em página pública) | `[FORK]` | `[FORK]` |
 | Coletor de erro (Sentry ou compatível) | `[FORK]` | `[FORK]` | `[FORK]` |
 | Provedor de IA | `[FORK]` | `[FORK]` | `[FORK]` |
+| Have I Been Pwned | `[FORK]` | `[FORK]` | `[FORK]` |
 
 ## O que não entra, e por quê
 
