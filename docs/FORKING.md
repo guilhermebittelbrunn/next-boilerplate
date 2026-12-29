@@ -886,6 +886,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` | api, app | opcional | Demonstração do bloqueio por plano: criar `entity` exige assinatura com essa feature da Stripe. Mesmo valor nas duas | CRUD sem bloqueio |
 | `ENTITY_FREE_LIMIT` | api | opcional | Demonstração de limite por plano: quantas `entity` uma organização mantém sem assinatura | Sem limite |
 | `ENTITY_CREDIT_COST` | api | opcional | Demonstração de créditos: quanto cada `entity` criada debita | Não debita |
+| `CREDITS_LOW_BALANCE` | api | opcional | Aviso de saldo de créditos baixo: abaixo deste número a pessoa é notificada | Não avisa |
 | `NEXT_PUBLIC_COMPANY_LEGAL_NAME`, `NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE`, `NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER`, `NEXT_PUBLIC_COMPANY_ADDRESS` | web | recomendada | "Quem somos" nas páginas legais ([seção 3.3](#dados-da-empresa-nas-páginas-legais)) | Sem o bloco |
 | `NEXT_PUBLIC_DPO_NAME`, `NEXT_PUBLIC_DPO_CONTACT` | web | opcional | Encarregado de dados na política | Só o canal de privacidade |
 | `NEXT_PUBLIC_PRIVACY_UPDATED_AT`, `NEXT_PUBLIC_TERMS_UPDATED_AT` | web | recomendada | Data da última atualização de cada documento | Sem a linha de data |
@@ -1144,9 +1145,9 @@ O envio grava o caminho da página, com os ids. Se o produto puser token ou dado
 
 ### Avisar o usuário: um tipo de notificação novo
 
-O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz dez tipos:
-boas-vindas, cinco de cobrança e quatro da organização (convite aceito, membro removido, propriedade
-transferida e membro que saiu). Um tipo do produto entra em cinco passos:
+O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz doze tipos:
+boas-vindas, cinco de cobrança, quatro da organização (convite aceito, membro removido, propriedade
+transferida e membro que saiu) e dois de uso (limite do plano perto e saldo de créditos baixo). Um tipo do produto entra em cinco passos:
 
 1. Acrescente o nome em `NOTIFICATION_TYPES` e os parâmetros dele em `NotificationParamsByType`
    (`packages/sdk/src/types/notification/notification.ts`). O TypeScript passa a recusar a emissão com
