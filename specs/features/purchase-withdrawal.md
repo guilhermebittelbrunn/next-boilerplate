@@ -1,7 +1,7 @@
 ---
 id: purchase-withdrawal
 title: Desistir da compra dentro do prazo legal
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: confianca
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, packages/sdk, packages/email, packages/internationali
 mode: subscription
 depends_on: []
 contends_on: ["apps/api/app/(routes)/webhooks/payments/route.ts", "apps/api/(shared)/lib/billing.ts", packages/sdk/src/actions/payments/action.ts]
-feature: "-"
-updated: 2026-12-24
+feature: purchase-withdrawal
+updated: 2026-12-29
 ---
 
 # Desistir da compra dentro do prazo legal
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** a pessoa desiste de uma compra recente pela própria conta e recebe o reembolso.
 > - **Por quê:** a lei brasileira dá 7 dias para desistir de compra feita pela internet, e o core não oferece caminho nenhum.
-> - **Status:** `proposed` · valor alto · esforço M · confianca
-> - **Próximo passo:** aguardando triagem; depois `/analyze purchase-withdrawal`
+> - **Status:** `in-progress` · valor alto · esforço M · confianca
+> - **Próximo passo:** `/develop purchase-withdrawal`
 
 ## Problema
 
