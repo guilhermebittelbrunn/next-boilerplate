@@ -584,3 +584,24 @@ describe("app proxy and the published languages", () => {
         );
     });
 });
+
+describe("proxy sign-up origin", () => {
+    it("copies only the origin parameters to the sign-in address", async () => {
+        const response = await proxy(
+            anonymous(
+                "/pt-br/entities?utm_source=ads&utm_medium=cpc&utm_campaign=x&referrer_domain=a.com&tab=1"
+            )
+        );
+        const target = new URL(response.headers.get("location") ?? "");
+
+        expect(target.pathname).toBe("/pt-br/sign-in");
+        expect([...target.searchParams.keys()].sort()).toEqual([
+            "redirect",
+            "referrer_domain",
+            "utm_campaign",
+            "utm_medium",
+            "utm_source",
+        ]);
+        expect(target.searchParams.get("redirect")).toContain("tab=1");
+    });
+});

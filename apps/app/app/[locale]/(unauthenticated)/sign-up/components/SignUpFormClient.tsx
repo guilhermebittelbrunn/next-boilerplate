@@ -27,6 +27,7 @@ import { commonHomePath } from "@/shared/lib/localePath";
 import { resolveAppPostLoginPath } from "@/shared/lib/postLoginNavigation";
 import { goToSecondFactor } from "@/shared/lib/secondFactorNavigation";
 import { analyticsMethodOf } from "@/shared/lib/signInMethods";
+import { readPanelSignupOrigin } from "@/shared/lib/signupOrigin";
 import {
     SecondFactorRequiredError,
     signInWithProviderViaApi,
@@ -95,7 +96,11 @@ export default function SignUpFormClient({
 
     const createAccount = useMutation({
         mutationFn: (credentials: SignUpRequest) =>
-            apiClient.authApi.signUp({ ...credentials, locale }),
+            apiClient.authApi.signUp({
+                ...credentials,
+                locale,
+                signupOrigin: readPanelSignupOrigin(),
+            }),
         onError: (error) =>
             errorAlert(handleClientError(new FormattedError(error, locale))),
         onSuccess: (_created, credentials) => {
