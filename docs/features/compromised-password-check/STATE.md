@@ -5,7 +5,7 @@ task: -
 spec: compromised-password-check
 branch: feat/compromised-password-check
 epic: -
-updated: 2026-12-29 07:58
+updated: 2026-12-29 08:05
 ---
 
 # Pipeline — Recusar senha comum ou vazada
@@ -14,7 +14,7 @@ updated: 2026-12-29 07:58
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-29 07:42 | analyze/plan.md | Lista local de 3.921 senhas e consulta ao Pwned Passwords antes de gravar senha nas cinco rotas; código `AUTH_PASSWORD_COMPROMISED` mostrado no campo em seis telas; falha do serviço deixa passar |
 | develop | done    | 2026-12-29 07:58 | develop/handoff.md | Recusa nas cinco rotas e erro no campo nas seis telas; lint, typecheck e test passam; test:emulator não rodou por porta ocupada |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2026-12-29 08:05 | review/review.md | Aprovada sem bloqueante; três correções pequenas (dois testes e uma tabela de docs), três lacunas de teste e 12 itens para o `/test` |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
