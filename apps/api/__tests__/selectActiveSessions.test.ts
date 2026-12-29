@@ -17,6 +17,10 @@ vi.mock("@/(shared)/repositories/session.repository", () => ({
     sessionRepository: {},
 }));
 
+vi.mock("@/(shared)/lib/new-device-alert", () => ({
+    scheduleNewDeviceCheck: vi.fn(),
+}));
+
 const { selectActiveSessions } = await import("@/(shared)/lib/session-tracker");
 
 const NOW = Date.parse("2026-09-30T12:00:00.000Z");
@@ -59,6 +63,8 @@ function session(
         secondFactorRequired: false,
         secondFactorVerifiedAt: null,
         secondFactorFailures: 0,
+        newDeviceCheckRequired: false,
+        newDeviceCheckedAt: null,
         createdAt: signedInAt,
         updatedAt: signedInAt,
         deletedAt: null,

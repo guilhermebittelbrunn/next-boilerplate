@@ -110,6 +110,7 @@ const textPairs: [keyof typeof themes, string, string][] = [
     ["light", "primary", "card"],
     ["light", "destructive", "background"],
     ["light", "warning", "background"],
+    ["light", "warning", "card"],
     ["light", "success", "background"],
     ["light", "muted-foreground", "sidebar"],
     ["dark", "foreground", "background"],
@@ -125,6 +126,7 @@ const textPairs: [keyof typeof themes, string, string][] = [
     ["dark", "destructive", "card"],
     ["dark", "destructive", "accent"],
     ["dark", "warning", "background"],
+    ["dark", "warning", "card"],
     ["dark", "success", "background"],
     ["dark", "muted-foreground", "sidebar"],
 ];

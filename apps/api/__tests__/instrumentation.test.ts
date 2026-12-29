@@ -392,3 +392,57 @@ describe("instrumentation onRequestError", () => {
         );
     });
 });
+
+describe("instrumentation AI configuration notice", () => {
+    async function bootLines(env: Record<string, string>): Promise<string[]> {
+        process.env.NEXT_RUNTIME = "nodejs";
+        for (const name of ["AI_API_KEY", "AI_MODEL", "AI_BASE_URL"]) {
+            vi.stubEnv(name, env[name] ?? "");
+        }
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {
+            // collected below
+        });
+        const error = vi.spyOn(console, "error").mockImplementation(() => {
+            // collected below
+        });
+
+        await register();
+
+        const lines = [...warn.mock.calls, ...error.mock.calls]
+            .map(([line]) => String(line))
+            .filter((line) => line.startsWith("[ai]"));
+        vi.restoreAllMocks();
+        vi.unstubAllEnvs();
+        return lines;
+    }
+
+    it.each([
+        ["only the key", { AI_API_KEY: "sk-value" }, "no AI_MODEL"],
+        ["only the model", { AI_MODEL: "sk-value" }, "no AI_API_KEY"],
+        [
+            "a base URL that is refused",
+            {
+                AI_API_KEY: "sk-value",
+                AI_MODEL: "model",
+                AI_BASE_URL: "http://sk-value.example",
+            },
+            "AI_BASE_URL",
+        ],
+    ])(
+        "says so once with %s, without the value",
+        async (_label, env, expected) => {
+            const lines = await bootLines(env);
+
+            expect(lines).toHaveLength(1);
+            expect(lines[0]).toContain(expected);
+            expect(lines[0]).not.toContain("sk-value");
+        }
+    );
+
+    it.each([
+        ["nothing set", {}],
+        ["both set", { AI_API_KEY: "sk-value", AI_MODEL: "model" }],
+    ])("stays quiet with %s", async (_label, env) => {
+        expect(await bootLines(env)).toEqual([]);
+    });
+});

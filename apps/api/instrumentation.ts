@@ -2,6 +2,7 @@ import { arcjetKeyState } from "@repo/security/keys";
 import { collectorDsnState } from "@repo/shared/utils/helpers/errorCollector";
 import { createRequestErrorReporter } from "@repo/shared/utils/helpers/requestErrorReporter";
 import type { Instrumentation } from "next";
+import { resolveAiBaseUrl } from "@/(shared)/lib/ai-base-url";
 import { parseAllowedOrigins } from "@/(shared)/lib/cors";
 
 /**
@@ -22,6 +23,29 @@ function warnOnHalfConfiguredPayments(): void {
     console.warn(
         `[payments] billing is DISABLED (no ${missing}). Set both Stripe keys or neither.`
     );
+}
+
+/**
+ * Same silence as billing: one of the two AI values alone, or a base URL that is refused,
+ * only shows as an example missing from the panel. No value is echoed.
+ */
+function warnOnHalfConfiguredAi(): void {
+    const hasKey = Boolean(process.env.AI_API_KEY);
+    const hasModel = Boolean(process.env.AI_MODEL);
+
+    if (hasKey !== hasModel) {
+        const missing = hasKey ? "AI_MODEL" : "AI_API_KEY";
+        console.warn(
+            `[ai] generation is DISABLED (no ${missing}). Set both AI_API_KEY and AI_MODEL or neither.`
+        );
+        return;
+    }
+
+    if (hasKey && resolveAiBaseUrl(process.env.AI_BASE_URL) === null) {
+        console.error(
+            "[ai] generation is DISABLED (AI_BASE_URL is not an https URL)."
+        );
+    }
 }
 
 /**
@@ -101,6 +125,7 @@ async function prepareServer(): Promise<void> {
     await warnOnMalformedSecondFactorKey();
     warnOnDisabledRateLimit();
     warnOnHalfConfiguredPayments();
+    warnOnHalfConfiguredAi();
     warnOnMalformedCollectorDsn();
 
     const { getFirestoreAdmin } = await import("@repo/auth/server");

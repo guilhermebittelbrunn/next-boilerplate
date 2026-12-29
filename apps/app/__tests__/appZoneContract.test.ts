@@ -37,8 +37,12 @@ describe("app zone contract", () => {
         );
     });
 
-    it("keeps route handlers under /api/auth only, the prefix the landing rewrites", () => {
-        expect(readdirSync(join(APP_DIR, "api"))).toEqual(["auth"]);
+    it("keeps route handlers under the prefixes the landing rewrites", () => {
+        expect(readdirSync(join(APP_DIR, "api"))).toEqual([
+            "auth",
+            "dictionary",
+        ]);
+        expect(readdirSync(join(APP_DIR, "api/dictionary"))).toEqual(["app"]);
     });
 
     it("serves every root file the landing rewrites", () => {
