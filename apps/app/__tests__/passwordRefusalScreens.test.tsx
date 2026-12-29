@@ -1,16 +1,10 @@
 import { globalTranslations } from "@repo/internationalization/translations/global";
 import type { AccountDTO } from "@repo/sdk/src/types";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-    cleanup,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-} from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
     changePasswordMock,
@@ -174,8 +168,6 @@ function renderAndSubmit(ui: ReactNode, values: Record<string, string>) {
 beforeEach(() => {
     vi.clearAllMocks();
 });
-
-afterEach(cleanup);
 
 describe.each(SCREENS)("$screen", ({ ui, values, apiMock }) => {
     it("shows a refused password on the field, without a toast", async () => {
