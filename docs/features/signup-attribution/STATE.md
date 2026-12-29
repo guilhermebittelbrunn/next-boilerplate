@@ -1,0 +1,22 @@
+---
+slug: signup-attribution
+title: De onde vieram os cadastros
+task: -
+spec: signup-attribution
+branch: feat/signup-attribution
+epic: -
+updated: 2026-12-29 02:06
+---
+
+# Pipeline: de onde vieram os cadastros
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-29 02:06 | analyze/plan.md | Origem (`signupOrigin`: UTM ou só o domínio) gravada no perfil e na lista de espera, levada pela URL e lida uma vez por documento, sem nada no navegador; login social da landing passa a registrar a conta nova na API; contagem por origem em 7, 30 ou 90 dias na home do admin, sem índice nem env nova |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+- Rodada autônoma: 14 decisões tomadas sem perguntar estão em "Decisões tomadas sem você", no plano.
