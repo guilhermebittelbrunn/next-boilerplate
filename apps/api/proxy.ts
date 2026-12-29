@@ -138,8 +138,8 @@ const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/feedback", ["POST"]],
 ]);
 
-/** Stripe retries from a handful of addresses; a 429 here is a lost event. */
-const RATE_LIMIT_EXEMPT_PATHS = ["/webhooks/payments"];
+/** Stripe and Resend retry from a handful of addresses; a 429 here is a lost event. */
+const RATE_LIMIT_EXEMPT_PATHS = ["/webhooks/payments", "/webhooks/email"];
 
 function rateLimitBudgetFor(request: NextRequest): RateLimitBudget | null {
     const { pathname } = request.nextUrl;
