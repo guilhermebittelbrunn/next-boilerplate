@@ -27,10 +27,10 @@ produção), `$OWNER/$REPO` é o repositório no GitHub e `$PROJECT` é o id do 
 **Onde.** Repositório (item 1.1) e painel da Vercel.
 
 **O que fazer.** Toda chave secreta (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_TOKEN`,
-`ARCJET_KEY`, `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_WEB_API_KEY`) fica só nas variáveis da Vercel,
-marcada como **Sensitive**, e só no projeto que a usa (a API usa quase todas; `app` e `web` não precisam
-das chaves da Stripe nem da Resend). Production e Preview têm valores separados, e a Preview nunca usa
-chave `live` da Stripe.
+`RESEND_WEBHOOK_SECRET`, `ARCJET_KEY`, `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_WEB_API_KEY`) fica só nas
+variáveis da Vercel, marcada como **Sensitive**, e só no projeto que a usa (a API usa quase todas; `app` e
+`web` não precisam das chaves da Stripe nem da Resend). Production e Preview têm valores separados, e a
+Preview nunca usa chave `live` da Stripe.
 
 **Como verificar.** O ambiente de produção passa no diagnóstico, com um arquivo por app chamado
 `.env.production-check` (comando em [`FORKING.md`](../FORKING.md), seção 6):
