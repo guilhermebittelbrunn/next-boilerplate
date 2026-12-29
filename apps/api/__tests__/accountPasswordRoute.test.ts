@@ -71,6 +71,11 @@ vi.mock("@repo/auth/server", () => ({
         revokeUserSessionsMock(...args),
 }));
 
+const scheduleAlertMock = vi.hoisted(() => vi.fn());
+vi.mock("@/(shared)/lib/security-alerts", () => ({
+    scheduleSecurityAlert: scheduleAlertMock,
+}));
+
 const { POST: changePassword } = await import(
     "@/app/(routes)/account/password/route"
 );
@@ -119,6 +124,7 @@ beforeEach(() => {
         signInWithPasswordMock,
         updateUserMock,
         revokeUserSessionsMock,
+        scheduleAlertMock,
     ]) {
         mock.mockReset();
     }
@@ -136,6 +142,14 @@ describe("POST /account/password", () => {
         const response = await changePassword(request(VALID_BODY));
 
         expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: OWNER_UID,
+                to: OWNER_EMAIL,
+                event: { kind: "passwordChanged" },
+            })
+        );
         expect(signInWithPasswordMock).toHaveBeenCalledWith(
             OWNER_EMAIL,
             VALID_BODY.currentPassword
@@ -158,6 +172,13 @@ describe("POST /account/password", () => {
         expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
         expect(await codeOf(response)).toBe("AUTH_SESSIONS_NOT_REVOKED");
         expect(updateUserMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: OWNER_UID,
+                event: { kind: "passwordChanged" },
+            })
+        );
     });
 
     it("revoga as sessões apenas depois de a senha ter sido gravada", async () => {
@@ -168,6 +189,7 @@ describe("POST /account/password", () => {
         expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
         expect(await codeOf(response)).toBe("ACCOUNT_UPDATE_FAILED");
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 
     it("responde 429 quando o Identity Toolkit barra por excesso de tentativas", async () => {
@@ -193,6 +215,7 @@ describe("POST /account/password", () => {
         expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
         expect(await codeOf(response)).toBe("ACCOUNT_CURRENT_PASSWORD_INVALID");
         expect(updateUserMock).not.toHaveBeenCalled();
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 
     it("não vaza o código de cadastro num fluxo de troca de senha", async () => {

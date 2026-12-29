@@ -1,0 +1,8 @@
+{
+  "name": "env-doctor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "NODE_ENV=test node --experimental-strip-types --disable-warning=ExperimentalWarning --test __tests__/*.test.mjs"
+  }
+}

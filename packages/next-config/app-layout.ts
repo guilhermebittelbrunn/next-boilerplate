@@ -58,6 +58,7 @@ export const APP_ZONE_LOCALE_SEGMENTS = [
 
 export const APP_ZONE_PATH_PREFIXES = [
     "/api/auth",
+    "/api/dictionary/app",
     APP_ZONE_ASSET_PREFIX,
 ] as const;
 

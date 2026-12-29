@@ -20,7 +20,8 @@ Compõe [`/new-api-route`](../new-api-route/SKILL.md) (rotas) e [`/i18n-sync`](.
 
 | Peça | Arquivo |
 |------|---------|
-| Chaves e cliente | `packages/payments/keys.ts`, `index.ts` (`getStripe`, `getWebhookSecret`, `isPaymentsConfigured`) |
+| Chaves e cliente | `packages/payments/keys.ts`, `index.ts` (`getStripe`, `getWebhookSecret`, `isPaymentsConfigured`), `client.ts` (versão da API) |
+| Cadastro na Stripe | `packages/payments/account-setup.ts` (eventos do webhook), `apps/api/scripts/stripe-setup.mjs` |
 | Contrato | `packages/sdk/src/types/payments/payments.ts`, `actions/payments/action.ts` |
 | Lógica Stripe | `apps/api/(shared)/lib/billing.ts` (catálogo, cliente, sessões, `isBillingEnabled`) |
 | Lógica pura | `apps/api/(shared)/lib/billing-state.ts` (`toSubscriptionState`, `toPlanDTO`, `decideSubscriptionWrite`) |
@@ -55,13 +56,14 @@ Compõe [`/new-api-route`](../new-api-route/SKILL.md) (rotas) e [`/i18n-sync`](.
 
 ### Tratar um evento novo
 
-1. Acrescente o `case` em `dispatch` (`webhooks/payments/route.ts`).
+1. Acrescente o evento em `STRIPE_WEBHOOK_EVENTS` (`packages/payments/account-setup.ts`) e o `case` em
+   `dispatch` (`webhooks/payments/route.ts`); o `typecheck` falha se faltar um dos dois. Um endpoint já criado
+   precisa receber o evento no Dashboard.
 2. Se o evento muda a assinatura, converta com `toSubscriptionState` e grave com `applySubscriptionState`.
    Se só liga dados, use um método pequeno no `userRepository`.
 3. Teste em `apps/api/__tests__/paymentsWebhookRoute.test.ts`: um caso com `constructEvent` mockado e, se o
    formato do payload importar, um caso assinado com `stripe.webhooks.generateTestHeaderString`.
-4. Documente o evento na tabela de `docs/PAYMENTS.md` e na lista de eventos do item 12 de
-   `docs/PRE-PRODUCTION.md`.
+4. Documente o evento na tabela de `docs/PAYMENTS.md`.
 
 ### Gate de acesso por plano
 

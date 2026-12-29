@@ -1018,3 +1018,22 @@ describe("api proxy rate limit", () => {
         expect(checkRateLimitMock).not.toHaveBeenCalled();
     });
 });
+
+describe("api proxy budget of the AI generation", () => {
+    it.each([
+        ["POST", "strict"],
+        ["GET", null],
+    ])("%s /ai/generations counts in %s", async (method, budget) => {
+        const proxy = await loadProxy(APP_ORIGIN);
+
+        await proxy(
+            makeRequest({
+                method,
+                origin: APP_ORIGIN,
+                path: "/ai/generations",
+            })
+        );
+
+        expect(budgetsSpent()).toEqual(budget ? [budget] : []);
+    });
+});
