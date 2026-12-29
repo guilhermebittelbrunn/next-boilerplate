@@ -37,6 +37,19 @@ const MEMBERS_BLOCK = {
     NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED: "true",
 };
 
+// Billing is on so the seeded accounts show their state. The keys only satisfy the
+// format check: no request signed with them can succeed.
+const BILLING_BLOCK = {
+    STRIPE_SECRET_KEY: "sk_test_emulator_only",
+    STRIPE_WEBHOOK_SECRET: "whsec_emulator_only",
+};
+
+const FEATURE_SWITCHES: Record<StackApp, Record<string, string>> = {
+    api: { ...MEMBERS_BLOCK, ...BILLING_BLOCK },
+    app: MEMBERS_BLOCK,
+    web: {},
+};
+
 const OFFLINE_BLOCK = {
     NEXT_TELEMETRY_DISABLED: "1",
 };
@@ -59,9 +72,6 @@ const FORCED_EMPTY = [
     "ARCJET_KEY",
     "ONBOARDING_ENABLED",
 ];
-
-const featureSwitches = (app: StackApp): Record<string, string> =>
-    app === "web" ? {} : MEMBERS_BLOCK;
 
 const crossAppUrls = (
     app: StackApp,
@@ -140,7 +150,7 @@ export const buildStackEnv = (
         env,
         EMULATOR_BLOCK,
         OFFLINE_BLOCK,
-        featureSwitches(app),
+        FEATURE_SWITCHES[app],
         crossAppUrls(app, urls)
     );
 
