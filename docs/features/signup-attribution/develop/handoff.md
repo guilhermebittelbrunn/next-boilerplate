@@ -98,3 +98,44 @@ sozinho passou em seguida (265 arquivos, 2277 testes). A leitura é lentidão so
 ## Pendências
 
 Infra: nenhuma (sem env, índice, regra ou dependência nova). Nenhuma decisão em aberto bloqueia a revisão.
+
+## Correção: o redirect apagava o domínio de origem
+
+Causa: `applySecurityHeaders` (`packages/security/middleware.ts`) grava em toda resposta os padrões do
+`@nosecone/next`, entre eles `Referrer-Policy: no-referrer`. O `apps/web/proxy.ts` passa o redirect de idioma por essa
+função, e o navegador aplica a política de um redirect à requisição seguinte.
+
+Correção: resposta com `Location` sai sem `Referrer-Policy`, e vale a política do site de onde a pessoa veio. Se esse
+site pede `no-referrer`, o domínio continua sem chegar. As demais respostas seguem com `no-referrer`.
+
+A mudança ficou no pacote, e não só na landing, porque o painel tinha o mesmo efeito: quem chega de outro site em
+`/sign-up`, sem idioma, ou sem sessão numa página protegida, passa por um redirect e perdia o domínio antes da tela de
+cadastro. Isso quebra o item "Sem UTM, grava só o domínio" do corte. Uma condição no pacote cobre os dois proxies. A
+`apps/api` usa a mesma função, e a busca por `redirect(` no proxy e nas rotas dela não achou nada.
+
+Testes de regressão: `apps/web/__tests__/securityHeaders.test.ts` (redirect de `/` e de `/pricing` sem o header, página
+`/pt-br` com ele) e `apps/app/__tests__/securityHeaders.test.ts` (redirect de `/sign-up` sem o header).
+
+| Afirmação | Instrumento |
+|---|---|
+| Os testes novos falham sem a correção | condição desligada: 2 falhas na `web`, 1 na `app` |
+| Na landing em `next dev`, `/` e `/pricing` respondem 307 sem `Referrer-Policy`; `/pt-br` responde 200 com `no-referrer` | `curl -D -` numa instância na porta 33601, derrubada depois |
+| `web`: 68 arquivos, 609 testes | `pnpm --filter web test` |
+| `app`: 266 arquivos, 2280 testes | `pnpm --filter app test` |
+| `security`: 3 arquivos, 65 testes | `pnpm --filter @repo/security test` |
+| `api`: 248 arquivos, 3520 testes | `pnpm --filter api test` |
+| Sem erro de tipo em `web`, `app` e `security` | `pnpm --filter <pacote> typecheck` |
+| 1981 arquivos sem erro de lint | `pnpm check` |
+
+Atalhos deliberados: nenhum.
+
+A verificar no `/test`:
+
+1. Navegador, landing: servir em outro host (por exemplo `blog.exemplo.localhost`) uma página com link para
+   `http://localhost:<porta da web>/` e outro para `/pricing`, clicar e conferir que `document.referrer` chega
+   preenchido e que os links de cadastro levam `referrer_domain=blog.exemplo.localhost`. Depois cadastrar e ler o
+   perfil no emulador.
+2. Navegador, painel: o mesmo a partir de um link para `<painel>/sign-up` e para a raiz do painel, sem sessão.
+3. O header do redirect do painel fora do teste unitário (não subi o `app`).
+4. Layout `single` e build de produção (só medi `next dev` da landing).
+
