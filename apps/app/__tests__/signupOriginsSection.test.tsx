@@ -18,6 +18,7 @@ const { SignupOriginsSection } = await import(
 
 const THREE_COLUMNS = 3;
 const TRUNCATED_NOTICE = /2\.000 registros/;
+const UTM_HINT = /utm_source/;
 
 const EMPTY = {
     days: 30,
@@ -57,6 +58,7 @@ describe("SignupOriginsSection", () => {
         expect(
             screen.getByText("Nenhum cadastro nos últimos 30 dias.")
         ).toBeTruthy();
+        expect(screen.getByText(UTM_HINT)).toBeTruthy();
     });
 
     it("keeps the period selector on error", () => {
