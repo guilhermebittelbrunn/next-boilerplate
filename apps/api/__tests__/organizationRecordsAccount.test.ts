@@ -71,6 +71,18 @@ vi.mock("@/(shared)/repositories/organization-member.repository", () => ({
         findByUserId: () => Promise.resolve(null),
     }),
 }));
+vi.mock("@/env", () => ({ env: {} }));
+vi.mock("@/(shared)/lib/withdrawals", () => ({
+    completeWithdrawal: vi.fn(),
+}));
+vi.mock("@/(shared)/repositories/withdrawal.repository", () => ({
+    withdrawalRepository: {
+        listByUserId: () => Promise.resolve({ items: [], truncated: false }),
+        listOpenByUserId: () => Promise.resolve([]),
+        purgeAllByUserId: () => Promise.resolve(0),
+    },
+}));
+
 vi.mock("@/(shared)/repositories/purchase.repository", () => ({
     purchaseRepository: emptyRepository(),
 }));

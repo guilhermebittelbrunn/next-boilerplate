@@ -17,6 +17,7 @@ import { notificationRepository } from "../repositories/notification.repository"
 import { organizationMemberRepository } from "../repositories/organization-member.repository";
 import { purchaseRepository } from "../repositories/purchase.repository";
 import { sessionRepository } from "../repositories/session.repository";
+import { withdrawalRepository } from "../repositories/withdrawal.repository";
 import { resolvePreferences } from "./account-avatar";
 import {
     type RegisteredRecords,
@@ -24,6 +25,7 @@ import {
 } from "./organization-records";
 import { isStorageConfigured, listObjectPaths, ownerPrefix } from "./storage";
 import { getMergedUserByFirestoreDocId } from "./user-merge";
+import { toWithdrawalDTO } from "./withdrawal-state";
 
 /**
  * Ceiling per block. A file is still useful when it stops at a known line; a response
@@ -180,6 +182,7 @@ export async function buildAccountDataExport(
         creditEntries,
         feedback,
         registered,
+        withdrawals,
     ] = await Promise.all([
         entityRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
         auditEventRepository.findAllByInvolvedUserId(
@@ -198,6 +201,7 @@ export async function buildAccountDataExport(
         creditRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
         feedbackRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
         readRegisteredRecords(profile.id),
+        withdrawalRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
     ]);
 
     return {
@@ -228,6 +232,14 @@ export async function buildAccountDataExport(
         membership: membership ? toOrganizationMembershipDTO(membership) : null,
         feedback,
         ...(purchases.items.length > 0 ? { purchases } : {}),
+        ...(withdrawals.items.length > 0
+            ? {
+                  purchaseWithdrawals: {
+                      items: withdrawals.items.map(toWithdrawalDTO),
+                      truncated: withdrawals.truncated,
+                  },
+              }
+            : {}),
         ...(creditBalance !== 0 || creditEntries.items.length > 0
             ? { credits: { balance: creditBalance, entries: creditEntries } }
             : {}),
