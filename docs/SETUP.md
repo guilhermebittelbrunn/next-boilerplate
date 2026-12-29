@@ -504,8 +504,11 @@ de celular e o conteúdo de `panel-navbar-controls`, que sai vazia porque a suí
 de fora seção declarada em outro arquivo que não o `page.tsx`: hoje é só a `feature-flag`, de `FeatureFlagSection.tsx`,
 que nasce desligada.
 
-Se a execução for morta no meio (`SIGTERM` ou `--global-timeout`), o contêiner do navegador pode continuar de pé
-segurando a porta 3030. Ache-o com `docker ps --filter publish=3030` e pare com `docker stop <id>`.
+O contêiner do navegador sai junto com a execução, inclusive quando ela falha, estoura o
+`--global-timeout` ou é morta. Se a porta 3030 aparecer como ocupada, outra execução está usando o
+contêiner (em outra worktree, por exemplo) ou ele sobrou de uma versão anterior da suíte. Ache-o com
+`docker ps --filter publish=3030`. Pare com `docker stop <id>` se ninguém estiver usando, ou rode com outra
+porta em `VISUAL_BROWSER_PORT`.
 
 Fork que apagar o playground remove também `apps/e2e/visual/`, os jobs `visual` e `visual-changed`, a saída
 `visual` do `changes`, os scripts `visual*` e os testes `visualSections.test.ts` e `visualSummary.test.ts`.
