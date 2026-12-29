@@ -102,9 +102,10 @@ Skills:
 | Depois da correção: `vitest run __tests__/commonLayoutByAppLayout` | 12/12 |
 | Depois da correção: `pnpm test` em `scripts/env-doctor` | 49/49 |
 | Depois da correção: `pnpm turbo run test:scripts` | 205/205 |
+| Antes dos commits: `pnpm check` e `pnpm turbo run lint typecheck test test:scripts --continue` | 36 de 36 tarefas (31 do cache), `app` 2272/2272 |
 
-A linha completa do turbo não foi repetida depois dessas duas correções (leva cerca de 9 minutos). Numa rodada
-anterior, `production-smoke` falhou num teste de tempo limite (`limits.test.mjs`) e passou na seguinte, sem mudança.
+Numa rodada anterior, `production-smoke` falhou num teste de tempo limite (`limits.test.mjs`) e passou na seguinte,
+sem mudança.
 
 `test:emulator` não foi rodado. Não houve smoke local.
 
