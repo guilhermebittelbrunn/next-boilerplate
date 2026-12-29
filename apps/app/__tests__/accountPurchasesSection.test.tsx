@@ -680,4 +680,30 @@ describe("AccountPurchasesSection — desistência", () => {
         expect(screen.getByText(withdrawCopy.status.failed)).toBeTruthy();
         expect(screen.queryByText(purchasesCopy.status.refunded)).toBeNull();
     });
+
+    it("mantém a desistência habilitada quando só a compra está bloqueada", () => {
+        withData([], [purchase()]);
+        render(
+            <AccountPurchasesSection
+                canConfirm
+                disabled
+                onWithdraw={vi.fn()}
+                ownedProductIds={[]}
+                withdrawals={{
+                    options: [option],
+                    withdrawals: [],
+                    subscriptionCheckFailed: false,
+                }}
+                withdrawDisabled={false}
+            />
+        );
+
+        const button = screen.getByRole("button", {
+            name: withdrawCopy.actionLabel.replace(
+                "{name}",
+                "Acesso vitalício"
+            ),
+        });
+        expect(button).toHaveProperty("disabled", false);
+    });
 });

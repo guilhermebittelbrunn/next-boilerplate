@@ -27,6 +27,28 @@ beforeEach(() => {
 });
 
 describe("useWithdrawalMutation", () => {
+    it("forgets the checkout return once the request is accepted", async () => {
+        requestMock.mockResolvedValue({});
+        window.history.replaceState(
+            null,
+            "",
+            "/account?tab=billing&checkout=success&purchase=1&session_id=cs_9"
+        );
+        const client = new QueryClient();
+        const { result } = renderHook(() => useWithdrawalMutation(), {
+            wrapper: ({ children }: { children: ReactNode }) => (
+                <QueryClientProvider client={client}>
+                    {children}
+                </QueryClientProvider>
+            ),
+        });
+
+        act(() => result.current.mutate("sub_1"));
+        await waitFor(() => expect(successMock).toHaveBeenCalled());
+
+        expect(window.location.search).toBe("?tab=billing");
+    });
+
     it.each([
         ["success", () => requestMock.mockResolvedValue({}), successMock],
         [
