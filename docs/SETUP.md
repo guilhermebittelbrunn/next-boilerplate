@@ -517,7 +517,7 @@ npx -y firebase-tools@latest deploy --only firestore:indexes   # projeto com fat
 As regras vão primeiro e sozinhas: no mesmo comando, um erro nos índices impede a ativação das regras novas. Sem
 faturamento, troque a segunda linha por `pnpm firestore:indexes:free-plan --project <id>`.
 
-- Os índices compostos das consultas atuais estão em [`firestore.indexes.json`](../firestore.indexes.json). Sem eles, as listagens paginadas respondem 503 `PAGINATION_INDEX_MISSING` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.1). O arquivo também declara a retenção, em `fieldOverrides`. Se uma consulta nova responder `FAILED_PRECONDITION … requires an index`, a mensagem do Firestore nomeia o índice exato: acrescente a entrada ao arquivo e republique.
+- Os índices compostos das consultas atuais estão em [`firestore.indexes.json`](../firestore.indexes.json). Sem eles, as listagens paginadas respondem 503 `PAGINATION_INDEX_MISSING` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.1). O arquivo também declara a retenção, em `fieldOverrides`. Para consulta nova, `pnpm --filter api test` já imprime a entrada que falta no arquivo. Se mesmo assim o projeto responder `FAILED_PRECONDITION … requires an index`, a mensagem do Firestore nomeia o índice exato: acrescente a entrada ao arquivo e republique.
 
 ### Projeto alvo — `.firebaserc` é versionado
 
