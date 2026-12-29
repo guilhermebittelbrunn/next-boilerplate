@@ -140,7 +140,10 @@ export type UserWithAuthDTO = UserDTO & {
     }>;
     customClaims: Record<string, unknown> | null;
     tokensValidAfterTime?: string;
-    /** Absent when the address has no known problem or this deployment does not track delivery. */
+    /**
+     * Answered by `GET`/`PUT /account` and by the admin user list only. Absent there when the
+     * address has no known problem or this deployment does not track delivery.
+     */
     emailDeliveryIssue?: EmailDeliveryIssueDTO;
 };
 
