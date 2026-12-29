@@ -104,8 +104,8 @@ export default defineConfig({
             command: BROWSER_COMMAND,
             url: BROWSER_HTTP_URL,
             reuseExistingServer: false,
-            // The default SIGKILL would take down the docker client and leave the
-            // container running and holding the port.
+            // Lets the run end only after the container is gone, so the next one finds
+            // the port free.
             gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
             timeout: IMAGE_PULL_TIMEOUT,
             stdout: "pipe",
