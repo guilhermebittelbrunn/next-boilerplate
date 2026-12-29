@@ -5,6 +5,8 @@ import type { Response } from "../../../client/type";
 import type {
     AdminCreateUserRequest,
     AdminUpdateUserRequest,
+    SignupOriginPeriod,
+    SignupOriginsDTO,
     UserActivitySummaryDTO,
     UserSummaryDTO,
     UserType,
@@ -47,6 +49,16 @@ export default class UserActions {
         >({
             url: "/users/activity-summary",
             method: "GET",
+        });
+
+        return data.data;
+    }
+
+    async signupOrigins(days: SignupOriginPeriod): Promise<SignupOriginsDTO> {
+        const { data } = await this.client.request<Response<SignupOriginsDTO>>({
+            url: "/users/signup-origins",
+            method: "GET",
+            params: { days },
         });
 
         return data.data;
