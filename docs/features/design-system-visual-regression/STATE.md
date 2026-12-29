@@ -5,7 +5,7 @@ task: -
 spec: design-system-visual-regression
 branch: feat/design-system-visual-regression
 epic: -
-updated: 2026-12-29 01:42
+updated: 2026-12-29 01:51
 ---
 
 # Pipeline: comparação de telas para mudanças no design system
@@ -14,7 +14,7 @@ updated: 2026-12-29 01:42
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-24 18:07 | analyze/plan.md | `pnpm visual` e `pnpm visual:update` em `apps/e2e/visual/`: 26 seções do playground × claro, escuro e celular (78 imagens no git), com o Chromium na imagem Docker oficial do Playwright (`linux/amd64`) e os servidores no host; job `visual` no CI só quando a aparência pode mudar, com aviso em check próprio sem bloquear; nenhum código de produto muda |
 | develop | done    | 2026-12-29 01:42 | develop/handoff.md | contêiner do navegador agora sai com a execução (fim normal, falha, `--global-timeout`, `SIGINT`, `SIGTERM`, `SIGKILL` no runner), medido com config enxuta; comparação completa segue para o `/test` |
-| review  | done    | 2026-12-28 20:43 | review/review.md | sem bloqueante; corrigido o upload da evidência do job `visual`, que não acontecia quando a comparação falhava; duas limitações documentadas no `SETUP.md` |
+| review  | done    | 2026-12-29 01:51 | review/review.md | segunda passada, sem bloqueante: o encerramento do contêiner confere com o código do Playwright; corrigidos o cache do turbo para os testes do `e2e` que leem arquivos de fora e o roteiro de remoção do playground no `SETUP.md` |
 | test    | blocked | 2026-12-28 21:09 | test/report.md | o contêiner do navegador fica de pé após cada execução e a seguinte falha por porta ocupada; raio aponta as seções com botão; comparação completa não terminou (6 de 81 sem diferença); critérios 9 ✅, 2 ❌, 5 🔒 |
 | observe | pending | -                | -               | - (opcional)     |
 
