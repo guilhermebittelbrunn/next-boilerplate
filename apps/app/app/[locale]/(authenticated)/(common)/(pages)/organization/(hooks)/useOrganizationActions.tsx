@@ -125,7 +125,7 @@ export const useOrganizationActions = () => {
             apiClient.organization.transferOwnership(member.userId),
         onSuccess: async (_result, member) => {
             // The role decides which sections render: refetching it first unmounts the
-            // owner-only invitations table before anything asks the API for it as a member.
+            // invitations table before anything asks the API for it as a plain member.
             await queryClient.invalidateQueries({
                 queryKey: queryKeys.organization.detail(),
             });
