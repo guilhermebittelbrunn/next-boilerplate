@@ -58,6 +58,7 @@ Nenhuma skill de design rodou: o diff não tem UI.
 | Testes da api | `pnpm --filter api test` | 248 arquivos, 3539 testes, todos passaram (04:31 UTC; a suíte voltou a passar no turbo, depois das mudanças em docs) |
 | Emulador | `pnpm exec vitest run --config vitest.emulator.config.mts __tests__/paymentEventRecovery.emulator.test.ts` | 3 testes passaram |
 | Monorepo | `pnpm turbo run lint typecheck test --continue` | 29 de 35 tarefas passaram, com `lint`, `api#typecheck` e `api#test`; falharam os `test` de `generators`, `internationalization`, `next-config`, `payments`, `security` e `production-smoke`, que passaram ao rodar um a um (45, 108, 100, 21, 65 e 72 testes). A causa da falha em conjunto não foi apurada; a máquina tinha outras sessões rodando |
+| Monorepo, de novo | `pnpm turbo run lint typecheck test //#test:scripts --continue --concurrency=3` | 36 de 36 tarefas, 24 do cache (04:51 UTC) |
 
 O emulador foi usado direto pelo Vitest porque só o Firestore estava de pé, iniciado por outro worktree, e o
 `test:emulator` recusa esse estado. A suíte inteira do emulador não rodou. A i18n não foi tocada.
