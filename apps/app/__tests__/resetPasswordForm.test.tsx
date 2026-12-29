@@ -136,4 +136,35 @@ describe("ResetPasswordForm", () => {
         expect(document.querySelector("form")).not.toBeNull();
         expect(screen.queryByText(resetCopy.success.title)).toBeNull();
     });
+
+    it("shows a refused password on the field and lets the same link be used again", async () => {
+        confirmPasswordResetMock.mockRejectedValueOnce(
+            apiError("AUTH_PASSWORD_COMPROMISED", BAD_REQUEST)
+        );
+        confirmPasswordResetMock.mockResolvedValueOnce({ confirmed: true });
+        renderForm();
+
+        submitNewPassword();
+
+        const message = await screen.findByText(
+            apiErrorCopy.AUTH_PASSWORD_COMPROMISED
+        );
+        const field = document.querySelector<HTMLInputElement>(
+            'input[name="password"]'
+        );
+        expect(field?.getAttribute("aria-invalid")).toBe("true");
+        expect(field?.getAttribute("aria-describedby")).toContain(message.id);
+        expect(document.activeElement).toBe(field);
+        expect(errorAlertMock).not.toHaveBeenCalled();
+
+        submitNewPassword();
+
+        await waitFor(() =>
+            expect(screen.getByText(resetCopy.success.title)).toBeTruthy()
+        );
+        expect(confirmPasswordResetMock).toHaveBeenLastCalledWith({
+            oobCode: "code-1",
+            password: NEW_PASSWORD,
+        });
+    });
 });
