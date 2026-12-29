@@ -1,7 +1,7 @@
 ---
 id: purchase-withdrawal
 title: Desistir da compra dentro do prazo legal
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: confianca
@@ -18,8 +18,8 @@ updated: 2026-12-29
 > **Resumo**
 > - **O quê:** a pessoa desiste de uma compra recente pela própria conta e recebe o reembolso.
 > - **Por quê:** a lei brasileira dá 7 dias para desistir de compra feita pela internet, e o core não oferece caminho nenhum.
-> - **Status:** `in-progress` · valor alto · esforço M · confianca
-> - **Próximo passo:** `/develop purchase-withdrawal`
+> - **Status:** `done` · valor alto · esforço M · confianca
+> - **Próximo passo:** entregue, aguardando merge
 
 ## Problema
 
@@ -53,7 +53,7 @@ ativa e volta a cobrar.
 - **Lacuna:** nenhuma rota, botão ou chamada inicia um reembolso (`refunds.create`: 0 ocorrências no código de `apps/`
   e `packages/`), e a aba de cobrança não mostra o reembolso de uma assinatura.
 
-O [registro de auditoria](../reference/AUDIT.md) descartou "reembolso em UI própria" porque o Customer Portal cobriria o
+O [registro de auditoria](../../../specs/reference/AUDIT.md) descartou "reembolso em UI própria" porque o Customer Portal cobriria o
 caso. A página de configuração do portal não cita reembolso, então o motivo do descarte caiu.
 
 ## Evidência de mercado
@@ -141,3 +141,20 @@ Aplicadas pela recomendação, sem consulta. A triagem pode mudar qualquer uma.
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Conferência da entrega
+
+Branch `feat/purchase-withdrawal`. PR: pendente de merge.
+
+- Desistência oferecida e recusada fora do prazo: `apps/api/(shared)/lib/withdrawals.ts:86` (primeira cobrança), `:229`
+  (aceite) e `:520` (lista); rota em `apps/api/app/(routes)/payments/withdrawals/route.ts:62` e `:69`.
+- Confirmação em duas etapas:
+  `apps/app/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/WithdrawalDialog.tsx`.
+- Reembolso total e encerramento da assinatura: `apps/api/(shared)/lib/withdrawals.ts:363` e `:418`.
+- Bloqueio por crédito gasto, com contato do suporte: `WithdrawalSupportLink.tsx`, na mesma pasta do diálogo.
+- E-mail e situação do reembolso: `apps/api/(shared)/lib/withdrawal-email.ts` e `AccountWithdrawalsSection.tsx`.
+- `docs/PAYMENTS.md` e `docs/PRE-PRODUCTION.md` atualizados.
+
+`/test`: 21 critérios aprovados e 1 não verificado (10, prazo de assinatura nova). Pendências de infra: eventos de
+reembolso no webhook, permissões da chave restrita, `BILLING_WITHDRAWAL_DAYS`, `NEXT_PUBLIC_APP_SUPPORT_EMAIL` e o
+agendamento de `/cron/jobs`. Dinheiro voltando, fatura real, boleto e Pix dependem de conta real.
