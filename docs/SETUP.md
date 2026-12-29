@@ -511,7 +511,8 @@ contêiner (em outra worktree, por exemplo) ou ele sobrou de uma versão anterio
 porta em `VISUAL_BROWSER_PORT`.
 
 Fork que apagar o playground remove também `apps/e2e/visual/`, os jobs `visual` e `visual-changed`, a saída
-`visual` do `changes`, os scripts `visual*` e os testes `visualSections.test.ts` e `visualSummary.test.ts`.
+`visual` do `changes`, os scripts `visual*`, os testes `apps/e2e/__tests__/visual*.test.ts` e a entrada `e2e#test`
+do `turbo.json`.
 
 ## Cobertura
 
