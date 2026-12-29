@@ -56,6 +56,9 @@ vi.mock("@/shared/components/ui/Navbar", () => ({
 vi.mock("@/shared/components/notifications/NotificationsBell", () => ({
     default: () => null,
 }));
+vi.mock("@/shared/components/ui/EmailDeliveryNotice", () => ({
+    EmailDeliveryNotice: () => null,
+}));
 vi.mock("@/shared/components/ui/EmailNotVerifiedNotice", () => ({
     EmailNotVerifiedNotice: marker("email-notice"),
 }));
