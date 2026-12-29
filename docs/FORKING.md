@@ -883,6 +883,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `EMAIL_LINK_SIGN_IN_ENABLED` | api | opcional | `"true"` liga o login com link por e-mail. Precisa da Resend, de `NEXT_PUBLIC_APP_URL` e do provedor habilitado no Firebase | Desligado |
 | `GITHUB_SIGN_IN_ENABLED` | api | opcional | `"true"` mostra o botão do GitHub e aceita o provedor, que também precisa ser habilitado no Firebase | Desligado |
 | `MICROSOFT_SIGN_IN_ENABLED` | api | opcional | `"true"` mostra o botão da Microsoft e aceita o provedor, que também precisa ser habilitado no Firebase | Desligado |
+| `PWNED_PASSWORDS_ENABLED` | api | opcional | `"false"` desliga a consulta ao Pwned Passwords ao definir senha. A lista local de senhas comuns continua valendo | Consulta ligada |
 | `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` | api, app | opcional | Demonstração do bloqueio por plano: criar `entity` exige assinatura com essa feature da Stripe. Mesmo valor nas duas | CRUD sem bloqueio |
 | `ENTITY_FREE_LIMIT` | api | opcional | Demonstração de limite por plano: quantas `entity` uma organização mantém sem assinatura | Sem limite |
 | `ENTITY_CREDIT_COST` | api | opcional | Demonstração de créditos: quanto cada `entity` criada debita | Não debita |

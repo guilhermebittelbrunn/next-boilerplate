@@ -18,13 +18,14 @@ para quem sai dado de usuário. Pacote instalado e não usado fica de fora (seç
 - **Obrigatório**: todo deploy do boilerplate usa.
 - **Condicional**: só se o fork publica na Vercel.
 - **Opcional**: só entra se a variável estiver preenchida. Sem ela, nenhum dado sai para o provedor.
+- **Ligado por padrão**: entra sem configuração, e uma variável desliga.
 
 Um fork que não liga uma integração opcional tira a linha da política de privacidade dele e do
 [`ROPA.md`](ROPA.md).
 
 ## Lista
 
-São 13 serviços em 9 empresas, contando o coletor de erro (linha 10) e o provedor de IA (linha 13) como uma empresa cada, já que o fork escolhe qual. GitHub e Microsoft (linhas 11 e 12) só entram quando o fork liga o login por eles. A primeira tabela diz o que sai e onde o código faz a chamada; a segunda, o
+São 14 serviços em 10 empresas, contando o coletor de erro (linha 10) e o provedor de IA (linha 13) como uma empresa cada, já que o fork escolhe qual. GitHub e Microsoft (linhas 11 e 12) só entram quando o fork liga o login por eles. O Pwned Passwords (linha 14) é o único serviço que nasce ligado sem pedir variável, e sai com `PWNED_PASSWORDS_ENABLED="false"`. A primeira tabela diz o que sai e onde o código faz a chamada; a segunda, o
 que o provedor declara sobre região e contrato.
 
 | # | Provedor | Serviço | Finalidade | Dado de usuário que sai | Obrigatoriedade (variável) | Onde no código |
@@ -42,6 +43,7 @@ que o provedor declara sobre região e contrato.
 | 11 | GitHub | OAuth App do GitHub, como provedor de login do Firebase Authentication | autenticar quem escolhe "Continuar com GitHub" | a pessoa digita a senha no próprio GitHub; o GitHub devolve ao Firebase o e-mail, o nome, a foto e o id da conta | opcional (`GITHUB_SIGN_IN_ENABLED="true"` na api e o provedor ligado no console do Firebase) | `packages/auth/client.ts` (`createFederatedProvider`), `apps/api/(shared)/lib/social-sign-in.ts` |
 | 12 | Microsoft | Microsoft Entra ID, como provedor de login do Firebase Authentication | autenticar quem escolhe "Continuar com Microsoft" | a pessoa digita a senha na própria Microsoft; a Microsoft devolve ao Firebase o e-mail, o nome e o id da conta | opcional (`MICROSOFT_SIGN_IN_ENABLED="true"` na api e o provedor ligado no console do Firebase) | `packages/auth/client.ts` (`createFederatedProvider`), `apps/api/(shared)/lib/social-sign-in.ts` |
 | 13 | Provedor de IA escolhido pelo fork (AI Gateway da Vercel por padrão) | geração de texto por modelo de linguagem | responder ao texto que a pessoa envia | o texto digitado, que pode conter qualquer coisa que ela escreva; a API não envia nome, e-mail nem id | opcional (`AI_API_KEY` **e** `AI_MODEL` na api) | `apps/api/(shared)/lib/ai-provider.ts` |
+| 14 | Have I Been Pwned | Pwned Passwords | recusar senha que já apareceu em vazamento | os 5 primeiros caracteres do SHA-1 da senha nova; o IP de origem é o do servidor da API, não o da pessoa | ligado por padrão (`PWNED_PASSWORDS_ENABLED="false"` na api desliga) | `apps/api/(shared)/lib/pwned-passwords.ts` |
 
 | # | Serviço | Região declarada | DPA | Lista de subprocessadores do provedor |
 |---|---|---|---|---|
@@ -58,6 +60,7 @@ que o provedor declara sobre região e contrato.
 | 11 | GitHub (OAuth App) | `[FORK]` não pesquisada | `[FORK]` | `[FORK]` |
 | 12 | Microsoft Entra ID | `[FORK]` não pesquisada | `[FORK]` | `[FORK]` |
 | 13 | Provedor de IA | `[FORK]` conforme o provedor e o modelo escolhidos (não pesquisada) | `[FORK]` | `[FORK]` |
+| 14 | Pwned Passwords | `[FORK]` não pesquisada | `[FORK]` | `[FORK]` |
 
 Notas que mudam o que o fork precisa fazer:
 
