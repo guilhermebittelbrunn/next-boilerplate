@@ -264,11 +264,11 @@ allowlist de cinco campos (`uid`, `type`, `email`, `preferences`, `onboarding`, 
 listá-lo. Nenhum dos três apps manda `X-Powered-By` (`poweredByHeader: false` em
 `packages/next-config/index.ts`).
 
-**Como verificar.**
+**Como verificar.** O [comando de conferência](README.md#conferência-do-produto-no-ar) mede o `X-Powered-By`
+nos três apps. Continuam à mão o JSON quebrado e o `/auth/me`:
 
 ```bash
 curl -s -X POST -H 'content-type: application/json' -d '{"x":' "$API/<rota>"            # JSON quebrado: só error.code
-curl -sI "$API/health" | grep -i "x-powered-by"                                           # esperado: vazio
 curl -s -H "Authorization: Bearer $ID_TOKEN" "$API/auth/me" | jq '.data | keys'           # nenhum campo interno
 ```
 
@@ -404,16 +404,16 @@ com a sessão do usuário.
 `Access-Control-Allow-Credentials`. Em produção sem a lista, o processo da API encerra no boot com código 1
 e a linha `[boot] CORS_ORIGIN is required in production…`.
 
-**Como verificar.**
+**Como verificar.** O [comando de conferência](README.md#conferência-do-produto-no-ar) confere que uma
+origem desconhecida é recusada, no `GET` e no preflight. Continuam à mão a origem da landing aceita e a
+leitura de `CORS_ORIGIN`:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' -H 'Origin: https://evil.example' "$API/health"                     # 403
-curl -si -X OPTIONS -H 'Origin: https://evil.example' -H 'Access-Control-Request-Method: POST' "$API/<rota>" | grep -i access-control-allow-origin   # vazio
 curl -si -H "Origin: $WEB" "$API/health" | grep -i access-control-allow-origin                              # a origem da landing
 ```
 
-**Aprovado quando** os três saem como indicado e `CORS_ORIGIN` de produção lista só as origens do próprio
-produto. Gravidade: 🔴.
+**Aprovado quando** o comando aprova o item, a origem da landing é aceita e `CORS_ORIGIN` de produção lista só as
+origens do próprio produto. Gravidade: 🔴.
 
 ## Registro no relatório
 

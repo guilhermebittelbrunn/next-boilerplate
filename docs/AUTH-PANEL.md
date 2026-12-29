@@ -79,6 +79,9 @@ proxy.ts                  default-deny: tudo exige sessão, exceto /sign-in e /s
   `403 ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN` enquanto o admin personifica (gerar o dossiê inteiro num
   arquivo é extração, não suporte), e a exclusão responde `403 AUTH_REQUEST_IMPERSONATION_FORBIDDEN`
   quando o sujeito não é o ator.
+- **Exportar a listagem de entidades** (`GET /entities/export`) recusa do mesmo jeito, com
+  `403 ENTITY_EXPORT_IMPERSONATION_FORBIDDEN`. A importação (`POST /entities/import`) já cai na recusa de
+  escrita sob personificação.
 - **UI oculta nunca é proteção.** Cada camada acima é redundante de propósito; a última palavra é sempre
   o guard da API, que revalida papel e alvo a cada request.
 - **Onboarding pós-cadastro.** O layout comum desvia o usuário comum cujo perfil tem

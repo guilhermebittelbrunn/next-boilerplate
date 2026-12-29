@@ -7,6 +7,7 @@ import {
 } from "@/(shared)/lib/firebase-identity-toolkit";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { clearSecondFactorFailures } from "@/(shared)/lib/second-factor-failures";
+import { scheduleSecurityAlert } from "@/(shared)/lib/security-alerts";
 import { sessionsNotRevokedResponse } from "@/(shared)/lib/session-revocation";
 import {
     mapOobActionMessageToCode,
@@ -44,6 +45,14 @@ export async function POST(req: Request) {
         }
         throw error;
     }
+
+    scheduleSecurityAlert({
+        uid: null,
+        to: email,
+        name: null,
+        event: { kind: "passwordReset" },
+        requestId: requestIdFrom(req),
+    });
 
     // Every open session must stop working: the shared session cookie is verified
     // with the revocation check on, so dropping the refresh tokens invalidates it

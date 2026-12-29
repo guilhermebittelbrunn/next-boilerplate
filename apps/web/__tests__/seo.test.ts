@@ -244,3 +244,93 @@ describe("buildLocaleMetadata metadataBase", () => {
         expect(metadataBase.origin).toBe("https://landing.example");
     });
 });
+
+describe("buildLocaleMetadata for translated content", () => {
+    const meta = { title: "Article", description: "About it" };
+    const path = "/blog/hello";
+
+    it("limits hreflang to the languages that exist", () => {
+        vi.stubEnv("NEXT_PUBLIC_DEFAULT_LOCALE", "pt-br");
+
+        const metadata = buildLocaleMetadata({
+            meta,
+            locale: "en",
+            path,
+            availableLocales: ["pt-br", "en"],
+        });
+
+        expect(metadata.alternates?.languages).toEqual({
+            "pt-br": `/pt-br${path}`,
+            en: `/en${path}`,
+            "x-default": `/pt-br${path}`,
+        });
+        expect(metadata.alternates?.types).toBeUndefined();
+        expect(metadata.openGraph).toMatchObject({ type: "website" });
+    });
+
+    it("drops x-default when the default language has no version", () => {
+        vi.stubEnv("NEXT_PUBLIC_DEFAULT_LOCALE", "pt-br");
+
+        const metadata = buildLocaleMetadata({
+            meta,
+            locale: "en",
+            path,
+            availableLocales: ["en"],
+        });
+
+        expect(metadata.alternates?.languages).toEqual({ en: `/en${path}` });
+    });
+
+    it("declares the feed and the article Open Graph type", () => {
+        const metadata = buildLocaleMetadata({
+            meta,
+            locale: "es",
+            path,
+            feedPath: "/blog/rss.xml",
+            article: { publishedAt: "2026-12-23" },
+        });
+
+        expect(metadata.alternates?.types?.["application/rss+xml"]).toEqual([
+            expect.objectContaining({ url: "/es/blog/rss.xml" }),
+        ]);
+        expect(metadata.openGraph).toMatchObject({
+            type: "article",
+            publishedTime: "2026-12-23",
+            locale: "es_ES",
+        });
+    });
+});
+
+describe("hreflang with a restricted list", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("names only the published languages and x-default", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br,en");
+
+        const metadata = buildLocaleMetadata({
+            meta: { title: "t", description: "d" },
+            locale: "pt-br",
+        });
+
+        expect(Object.keys(metadata.alternates?.languages ?? {})).toEqual([
+            "pt-br",
+            "en",
+            "x-default",
+        ]);
+    });
+
+    it("points x-default to the configured default language", () => {
+        vi.stubEnv("NEXT_PUBLIC_DEFAULT_LOCALE", "en");
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "en,es");
+
+        const languages = buildLocaleMetadata({
+            meta: { title: "t", description: "d" },
+            locale: "es",
+        }).alternates?.languages as Record<string, string>;
+
+        expect(Object.keys(languages)).toEqual(["en", "es", "x-default"]);
+        expect(languages["x-default"]).toBe(languages.en);
+    });
+});

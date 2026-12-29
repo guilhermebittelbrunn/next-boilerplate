@@ -1,5 +1,6 @@
 import { getIdTokenSession, getSessionFromCookie } from "@repo/auth/server";
 import { SESSION_COOKIE_NAME } from "@repo/auth/session";
+import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import type { DecodedIdToken, UserRecord } from "firebase-admin/auth";
 import type { NextRequest } from "next/server";
 import { bearerFrom, sessionKeyFromClaims } from "./session-key";
@@ -84,6 +85,7 @@ export async function resolveApiCredential(
         uid: credential.user.uid,
         sessionKey,
         userAgent: req.headers.get("user-agent"),
+        requestId: requestIdFrom(req),
     });
 
     if (standing === "revoked") {

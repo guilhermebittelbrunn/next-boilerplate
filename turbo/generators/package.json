@@ -1,3 +1,10 @@
 {
-  "type": "commonjs"
+  "name": "@repo/generators",
+  "version": "0.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  }
 }

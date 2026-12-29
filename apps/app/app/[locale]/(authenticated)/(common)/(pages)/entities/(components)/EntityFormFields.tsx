@@ -1,5 +1,6 @@
 "use client";
 
+import { HookFormAttachments } from "@repo/design-system/components/form/hookform/hookformAttachments";
 import { HookFormDateInput } from "@repo/design-system/components/form/hookform/hookformDateInput";
 import { HookFormImageUpload } from "@repo/design-system/components/form/hookform/hookformImageUpload";
 import { HookFormInput } from "@repo/design-system/components/form/hookform/hookformInput";
@@ -7,12 +8,19 @@ import { HookFormRadioGroup } from "@repo/design-system/components/form/hookform
 import { HookFormSelect } from "@repo/design-system/components/form/hookform/hookformSelect";
 import { HookFormSwitch } from "@repo/design-system/components/form/hookform/hookformSwitch";
 import { HookFormTextarea } from "@repo/design-system/components/form/hookform/hookformTextarea";
+import type { AttachmentsInputProps } from "@repo/design-system/components/ui/attachments-input";
 import type { RadioOption } from "@repo/design-system/components/ui/radio-group-input";
 import { cn } from "@repo/design-system/lib/utils";
 import { getDictionary } from "@repo/internationalization/client";
 import { EntityType } from "@repo/sdk/src/types";
+import {
+    ATTACHMENT_FORMATS,
+    attachmentMaxBytes,
+    attachmentPolicy,
+} from "@repo/shared/utils/helpers/attachmentPolicy";
 import { type ReactNode, useMemo } from "react";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
+import { formatFileSize } from "@/shared/lib/formatFileSize";
 import { isStorageEnabled } from "@/shared/lib/storageEnabled";
 import {
     entityGenreUnset,
@@ -24,6 +32,22 @@ type UploadPhotoHandler = (
     onProgress: (percent: number) => void
 ) => Promise<{ path: string; url: string }>;
 
+export type EntityAttachmentsField = Pick<
+    AttachmentsInputProps,
+    | "upload"
+    | "onUploadingChange"
+    | "downloadableIds"
+    | "onDownload"
+    | "disabled"
+>;
+
+const acceptedAttachments = Object.fromEntries(
+    attachmentPolicy.types.map((type) => [
+        type,
+        ATTACHMENT_FORMATS[type].extensions,
+    ])
+);
+
 type EntityFormFieldsProps = {
     mode: "create" | "update";
     createdAtLabel?: string;
@@ -31,6 +55,7 @@ type EntityFormFieldsProps = {
     /** Displayable URL of the stored reference; the field itself keeps the reference. */
     photoPreviewUrl?: string | null;
     uploadPhoto?: UploadPhotoHandler;
+    attachments?: EntityAttachmentsField;
 };
 
 function FieldGroupTitle({
@@ -58,12 +83,38 @@ export function EntityFormFields({
     createdAtValue,
     photoPreviewUrl,
     uploadPhoto,
+    attachments,
 }: EntityFormFieldsProps) {
-    const { dictionary } = getDictionary();
+    const { dictionary, locale } = getDictionary();
     const formatDateTime = useFormatDisplayDateTime();
     const entitiesForm = dictionary.apps.app.pages.common.entities.form;
     const entitiesList = dictionary.apps.app.pages.common.entities.list;
     const canUploadPhoto = Boolean(uploadPhoto) && isStorageEnabled();
+
+    const attachmentTexts = useMemo(() => {
+        const copy = entitiesForm.attachments;
+        const formats = new Intl.ListFormat(locale, {
+            type: "disjunction",
+        }).format(
+            attachmentPolicy.types.map((type) => ATTACHMENT_FORMATS[type].label)
+        );
+        const fill = (template: string) =>
+            template
+                .replace("{formats}", formats)
+                .replace("{size}", formatFileSize(attachmentMaxBytes(), locale))
+                .replace("{count}", String(attachmentPolicy.maxFiles));
+
+        return {
+            ...copy,
+            hint: fill(copy.hint),
+            limitReached: fill(copy.limitReached),
+            errors: {
+                ...copy.errors,
+                tooLarge: fill(copy.errors.tooLarge),
+                typeNotAllowed: fill(copy.errors.typeNotAllowed),
+            },
+        };
+    }, [entitiesForm.attachments, locale]);
 
     const typeOptions = [
         {
@@ -177,6 +228,28 @@ export function EntityFormFields({
                     name="birthdate"
                 />
             </div>
+
+            {attachments && isStorageEnabled() ? (
+                <>
+                    <FieldGroupTitle>
+                        {entitiesForm.sections.documents}
+                    </FieldGroupTitle>
+                    <div className="col-span-1 md:col-span-2">
+                        <HookFormAttachments
+                            {...attachments}
+                            accept={acceptedAttachments}
+                            formatSize={(bytes) =>
+                                formatFileSize(bytes, locale)
+                            }
+                            label={attachmentTexts.label}
+                            maxFiles={attachmentPolicy.maxFiles}
+                            maxSizeBytes={attachmentMaxBytes()}
+                            name="attachments"
+                            texts={attachmentTexts}
+                        />
+                    </div>
+                </>
+            ) : null}
 
             {mode === "update" ? (
                 <>
