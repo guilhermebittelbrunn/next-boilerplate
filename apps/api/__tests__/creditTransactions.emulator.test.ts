@@ -203,4 +203,15 @@ describe("aviso de saldo baixo contra o emulador do Firestore", () => {
         },
         RACE_TIMEOUT_MS
     );
+
+    it("sem documento de saldo não avisa nem cria o documento", async () => {
+        const userId = `emu-credit-low-missing-${RUN_ID}`;
+
+        await expect(
+            creditRepository.claimLowBalanceNotice(userId, MINIMUM)
+        ).resolves.toBe(false);
+        expect((await creditRepository.balanceRef(userId).get()).exists).toBe(
+            false
+        );
+    });
 });

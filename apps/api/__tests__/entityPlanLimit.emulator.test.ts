@@ -232,3 +232,39 @@ describe("entity plan limit against the Firestore emulator", () => {
         ).resolves.toEqual({ status: "not-found" });
     });
 });
+
+describe("plan limit notice against the Firestore emulator", () => {
+    const usedMembers: string[] = [];
+    const members = () => db().collection("organizationMember");
+    const claim = (userId: string, organizationId: string) =>
+        organizationMemberRepository.claimPlanLimitNotice({
+            userId,
+            organizationId,
+            resource: "entity",
+            limit: 10,
+            crossed: true,
+            now: new Date(),
+        });
+
+    afterAll(async () => {
+        await Promise.all(usedMembers.map((id) => members().doc(id).delete()));
+    });
+
+    it("refuses without a membership and does not create one", async () => {
+        const userId = `emu-notice-missing-${RUN_ID}`;
+
+        await expect(claim(userId, `org-${RUN_ID}`)).resolves.toBe(false);
+        expect((await members().doc(userId).get()).exists).toBe(false);
+    });
+
+    it("refuses a membership of another organization and writes nothing", async () => {
+        const userId = `emu-notice-moved-${RUN_ID}`;
+        usedMembers.push(userId);
+        await members().doc(userId).set({ organizationId: "current-org" });
+
+        await expect(claim(userId, "previous-org")).resolves.toBe(false);
+        expect((await members().doc(userId).get()).data()).toEqual({
+            organizationId: "current-org",
+        });
+    });
+});
