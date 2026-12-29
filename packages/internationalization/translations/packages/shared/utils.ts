@@ -113,6 +113,14 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "Você já comprou este produto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "Não há assinatura para gerenciar nesta conta.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "Não encontramos esta compra na sua conta.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "O prazo para desistir desta compra terminou.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "Os créditos deste pacote já foram usados. Fale com o suporte para pedir uma análise.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "Esta compra não aceita desistência automática. Fale com o suporte.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "O serviço de pagamento não respondeu. Tente de novo em instantes.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
@@ -390,6 +398,14 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "You already bought this product.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "There is no subscription to manage on this account.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "We couldn't find this purchase in your account.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "The period to withdraw from this purchase has ended.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "The credits in this pack have been used. Contact support to have it reviewed.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "This purchase can't be withdrawn automatically. Contact support.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "The payment service did not respond. Try again in a moment.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
@@ -670,6 +686,14 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "Ya compraste este producto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "No hay ninguna suscripción que gestionar en esta cuenta.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "No encontramos esta compra en tu cuenta.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "El plazo para desistir de esta compra terminó.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "Los créditos de este paquete ya se usaron. Contacta con soporte para que lo revisen.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "Esta compra no admite el desistimiento automático. Contacta con soporte.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "El servicio de pago no respondió. Inténtalo de nuevo en unos instantes.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:

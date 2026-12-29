@@ -2,7 +2,7 @@ export const adminBackgroundJobsPageTranslations = {
     "pt-br": {
         list: {
             description:
-                "Envios que esgotaram as tentativas. Corrija a causa e tente de novo.",
+                "Tarefas que esgotaram as tentativas. Corrija a causa e tente de novo.",
             empty: "Nenhuma tarefa falhou nos últimos 30 dias.",
             emptyValue: "—",
             columns: {
@@ -14,6 +14,7 @@ export const adminBackgroundJobsPageTranslations = {
             },
             typeLabels: {
                 welcomeEmail: "E-mail de boas-vindas",
+                purchaseWithdrawal: "Reembolso de desistência",
                 waitlistConfirmation: "Confirmação da lista de espera",
             },
             errorLabels: {
@@ -34,7 +35,7 @@ export const adminBackgroundJobsPageTranslations = {
     en: {
         list: {
             description:
-                "Sends that ran out of attempts. Fix the cause, then try again.",
+                "Jobs that ran out of attempts. Fix the cause, then try again.",
             empty: "No jobs have failed in the last 30 days.",
             emptyValue: "—",
             columns: {
@@ -46,6 +47,7 @@ export const adminBackgroundJobsPageTranslations = {
             },
             typeLabels: {
                 welcomeEmail: "Welcome email",
+                purchaseWithdrawal: "Withdrawal refund",
                 waitlistConfirmation: "Waitlist confirmation",
             },
             errorLabels: {
@@ -66,7 +68,7 @@ export const adminBackgroundJobsPageTranslations = {
     es: {
         list: {
             description:
-                "Envíos que agotaron los intentos. Corrige la causa y vuelve a intentarlo.",
+                "Tareas que agotaron los intentos. Corrige la causa e inténtalo de nuevo.",
             empty: "Ninguna tarea falló en los últimos 30 días.",
             emptyValue: "—",
             columns: {
@@ -78,6 +80,7 @@ export const adminBackgroundJobsPageTranslations = {
             },
             typeLabels: {
                 welcomeEmail: "Correo de bienvenida",
+                purchaseWithdrawal: "Reembolso por desistimiento",
                 waitlistConfirmation: "Confirmación de la lista de espera",
             },
             errorLabels: {

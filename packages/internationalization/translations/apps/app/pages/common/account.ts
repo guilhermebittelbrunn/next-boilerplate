@@ -382,6 +382,64 @@ export const commonAccountPageTranslations = {
                 "O último pagamento ainda está sendo compensado.",
             paymentFailed:
                 "O pagamento não foi concluído e nada foi cobrado. Escolha um plano para tentar de novo.",
+            withdrawals: {
+                action: "Desistir da compra",
+                actionLabel: "Desistir da compra: {name}",
+                availableUntil: "Você pode desistir até {date}.",
+                planAvailableUntil:
+                    "Até {date}, você pode desistir e receber {amount} de volta.",
+                checkError:
+                    "Não foi possível verificar o prazo de desistência da assinatura.",
+                loadError: "Não foi possível carregar as desistências.",
+                requested: "Pedido de desistência recebido.",
+                dialog: {
+                    title: "Desistir de {name}?",
+                    refund: "Você recebe {amount} de volta, pela mesma forma de pagamento.",
+                    losesPurchase:
+                        "O acesso ao que a compra liberou termina agora.",
+                    losesCredits:
+                        "Os créditos do pacote ({count}) saem do seu saldo agora.",
+                    losesSubscription:
+                        "A assinatura e o acesso aos recursos do plano terminam agora. Não haverá nova cobrança.",
+                    laterCharges:
+                        "Só a primeira cobrança é devolvida. Para as outras, fale com o suporte.",
+                    confirm: "Confirmar desistência",
+                    cancel: "Manter a compra",
+                },
+                spent: {
+                    title: "Este pacote já foi usado",
+                    description:
+                        "Seu saldo é menor que os créditos do pacote, então o reembolso não é automático. Fale com o suporte para pedir uma análise.",
+                    close: "Fechar",
+                },
+                support: "Falar com o suporte",
+                section: {
+                    title: "Desistências",
+                    requestedOn: "Pedido em {date}",
+                    retry: "Tentar de novo",
+                    retryLabel: "Tentar de novo o reembolso: {name}",
+                },
+                status: {
+                    requested: "Pedido recebido",
+                    pending: "Reembolso em andamento",
+                    requires_action: "Faltam seus dados",
+                    succeeded: "Reembolsada",
+                    failed: "Reembolso falhou",
+                    canceled: "Reembolso cancelado",
+                },
+                hints: {
+                    requested:
+                        "Seu pedido está registrado, mas o reembolso ainda não foi enviado.",
+                    pending: "O reembolso está sendo processado.",
+                    requires_action:
+                        "Confira seu e-mail: a Stripe pediu os dados bancários para devolver o valor.",
+                    succeeded:
+                        "O valor foi devolvido. O banco pode levar alguns dias para mostrar.",
+                    failed: "O valor não foi devolvido. Fale com o suporte para receber de outra forma.",
+                    canceled:
+                        "O reembolso foi cancelado e o valor não foi devolvido. Fale com o suporte.",
+                },
+            },
             purchases: {
                 title: "Compras avulsas",
                 oneTimeLabel: "Pagamento único",
@@ -872,6 +930,64 @@ export const commonAccountPageTranslations = {
             paymentPendingHint: "Your last payment is still clearing.",
             paymentFailed:
                 "The payment did not go through and you were not charged. Choose a plan to try again.",
+            withdrawals: {
+                action: "Withdraw from purchase",
+                actionLabel: "Withdraw from purchase: {name}",
+                availableUntil: "You can withdraw until {date}.",
+                planAvailableUntil:
+                    "Until {date}, you can withdraw and get {amount} back.",
+                checkError:
+                    "We couldn't check the withdrawal period of your subscription.",
+                loadError: "We couldn't load your withdrawals.",
+                requested: "Withdrawal request received.",
+                dialog: {
+                    title: "Withdraw from {name}?",
+                    refund: "You get {amount} back through the same payment method.",
+                    losesPurchase:
+                        "Access to what this purchase unlocked ends now.",
+                    losesCredits:
+                        "The credits in this pack ({count}) leave your balance now.",
+                    losesSubscription:
+                        "Your subscription and access to the plan's features end now. You won't be charged again.",
+                    laterCharges:
+                        "Only the first charge is refunded. Contact support about the others.",
+                    confirm: "Confirm withdrawal",
+                    cancel: "Keep purchase",
+                },
+                spent: {
+                    title: "This pack has been used",
+                    description:
+                        "Your balance is lower than the credits in this pack, so the refund isn't automatic. Contact support to have it reviewed.",
+                    close: "Close",
+                },
+                support: "Contact support",
+                section: {
+                    title: "Withdrawals",
+                    requestedOn: "Requested on {date}",
+                    retry: "Try again",
+                    retryLabel: "Try the refund again: {name}",
+                },
+                status: {
+                    requested: "Request received",
+                    pending: "Refund in progress",
+                    requires_action: "Details needed",
+                    succeeded: "Refunded",
+                    failed: "Refund failed",
+                    canceled: "Refund canceled",
+                },
+                hints: {
+                    requested:
+                        "Your request is on record, but the refund hasn't been sent yet.",
+                    pending: "The refund is being processed.",
+                    requires_action:
+                        "Check your email: Stripe asked for the bank details needed to return the money.",
+                    succeeded:
+                        "The money was returned. Your bank may take a few days to show it.",
+                    failed: "The money was not returned. Contact support to receive it another way.",
+                    canceled:
+                        "The refund was canceled and the money was not returned. Contact support.",
+                },
+            },
             purchases: {
                 title: "One-time purchases",
                 oneTimeLabel: "One-time payment",
@@ -1367,6 +1483,64 @@ export const commonAccountPageTranslations = {
             paymentPendingHint: "Tu último pago todavía se está acreditando.",
             paymentFailed:
                 "El pago no se completó y no se realizó ningún cobro. Elige un plan para intentarlo de nuevo.",
+            withdrawals: {
+                action: "Desistir de la compra",
+                actionLabel: "Desistir de la compra: {name}",
+                availableUntil: "Puedes desistir hasta el {date}.",
+                planAvailableUntil:
+                    "Hasta el {date}, puedes desistir y recuperar {amount}.",
+                checkError:
+                    "No pudimos comprobar el plazo para desistir de la suscripción.",
+                loadError: "No pudimos cargar tus desistimientos.",
+                requested: "Recibimos tu solicitud de desistimiento.",
+                dialog: {
+                    title: "¿Desistir de {name}?",
+                    refund: "Recuperas {amount} por el mismo medio de pago.",
+                    losesPurchase:
+                        "El acceso a lo que habilitó la compra termina ahora.",
+                    losesCredits:
+                        "Los créditos del paquete ({count}) salen de tu saldo ahora.",
+                    losesSubscription:
+                        "La suscripción y el acceso a las funciones del plan terminan ahora. No habrá más cobros.",
+                    laterCharges:
+                        "Solo se devuelve el primer cobro. Para los demás, contacta con soporte.",
+                    confirm: "Confirmar desistimiento",
+                    cancel: "Mantener la compra",
+                },
+                spent: {
+                    title: "Este paquete ya se usó",
+                    description:
+                        "Tu saldo es menor que los créditos del paquete, así que el reembolso no es automático. Contacta con soporte para que lo revisen.",
+                    close: "Cerrar",
+                },
+                support: "Contactar con soporte",
+                section: {
+                    title: "Desistimientos",
+                    requestedOn: "Solicitado el {date}",
+                    retry: "Intentar de nuevo",
+                    retryLabel: "Intentar de nuevo el reembolso: {name}",
+                },
+                status: {
+                    requested: "Solicitud recibida",
+                    pending: "Reembolso en curso",
+                    requires_action: "Faltan tus datos",
+                    succeeded: "Reembolsada",
+                    failed: "El reembolso falló",
+                    canceled: "Reembolso cancelado",
+                },
+                hints: {
+                    requested:
+                        "Tu solicitud está registrada, pero el reembolso aún no se envió.",
+                    pending: "El reembolso se está procesando.",
+                    requires_action:
+                        "Revisa tu correo: Stripe te pidió los datos bancarios para devolver el importe.",
+                    succeeded:
+                        "El importe fue devuelto. El banco puede tardar unos días en mostrarlo.",
+                    failed: "El importe no fue devuelto. Contacta con soporte para recibirlo de otra forma.",
+                    canceled:
+                        "El reembolso se canceló y el importe no fue devuelto. Contacta con soporte.",
+                },
+            },
             purchases: {
                 title: "Compras únicas",
                 oneTimeLabel: "Pago único",

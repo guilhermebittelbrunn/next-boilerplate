@@ -153,6 +153,7 @@ export const adminHomePageTranslations = {
                 causes: {
                     payment_failed: "Falha no pagamento",
                     payment_disputed: "Cobrança contestada",
+                    withdrawal: "Desistência no prazo legal",
                     account_closed: "Conta excluída ou arquivada",
                 },
                 commentNote:
@@ -315,6 +316,7 @@ export const adminHomePageTranslations = {
                 causes: {
                     payment_failed: "Payment failed",
                     payment_disputed: "Disputed charge",
+                    withdrawal: "Withdrawal within the legal period",
                     account_closed: "Account deleted or archived",
                 },
                 commentNote:
@@ -477,6 +479,7 @@ export const adminHomePageTranslations = {
                 causes: {
                     payment_failed: "Pago fallido",
                     payment_disputed: "Cargo disputado",
+                    withdrawal: "Desistimiento dentro del plazo legal",
                     account_closed: "Cuenta eliminada o archivada",
                 },
                 commentNote:
