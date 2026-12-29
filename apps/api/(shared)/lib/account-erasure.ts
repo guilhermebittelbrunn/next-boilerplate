@@ -200,6 +200,7 @@ async function eraseOrganization(
         await organizationRepository.purgeById(organization.id);
         removed += 1;
     }
+    await organizationInvitationRepository.clearInviterEmail(profileId);
     return removed;
 }
 
