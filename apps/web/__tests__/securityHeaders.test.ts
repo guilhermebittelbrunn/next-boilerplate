@@ -91,6 +91,22 @@ describe("web security headers", () => {
         ).toBeTruthy();
     });
 
+    it.each(["/", "/pricing"])(
+        "sends no referrer policy on the locale redirect of %s, so the source site survives it",
+        async (path) => {
+            const response = await proxy(makeRequest(path));
+
+            expect(response.headers.get("location")).toContain("/pt-br");
+            expect(response.headers.get("referrer-policy")).toBeNull();
+        }
+    );
+
+    it("keeps the referrer policy on the page itself", async () => {
+        const response = await proxy(makeRequest("/pt-br"));
+
+        expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+    });
+
     it("turns off the browser features the landing does not use", async () => {
         const response = await proxy(makeRequest("/pt-br"));
 
