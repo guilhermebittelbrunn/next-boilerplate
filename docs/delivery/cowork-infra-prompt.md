@@ -72,7 +72,8 @@ Para cada projeto:
 
 - Settings › Environment Variables: conferir que toda variável com `SECRET`, `TOKEN`, `KEY` ou
   `PRIVATE` no nome está marcada como **Sensitive** e existe só no projeto que a usa (`STRIPE_*` e
-  `RESEND_*` só no projeto da API). Conferir que `ARCJET_KEY` existe em Production nos três. **Não abra o
+  `RESEND_*` só no projeto da API). Exceção: as `NEXT_PUBLIC_*`, como `NEXT_PUBLIC_FIREBASE_API_KEY`,
+  vão para o JavaScript público e não precisam da marca. Conferir que `ARCJET_KEY` existe em Production nos três. **Não abra o
   valor** das variáveis; olhe só nome, ambientes e a marca de Sensitive.
 - Settings › Deployment Protection: ligar Vercel Authentication para Preview.
 - Settings › Domains: o domínio de produção está atribuído, com HTTPS ativo, e a variante sem `www` (ou com)
@@ -114,8 +115,10 @@ Para cada projeto:
 ## 5. Stripe (só se o produto cobra)
 
 - Developers › API keys: registrar se a API usa chave restrita (`rk_`) ou secreta completa (`sk_`). Se for
-  `sk_`, propor uma restrita com só as permissões usadas (Checkout Sessions, Customers, Billing Portal,
-  Subscriptions, Prices e Products em leitura) e pedir confirmação antes de criar.
+  `sk_`, propor uma restrita com só as permissões usadas (Checkout Sessions, Customers, Billing Portal e
+  Subscriptions em escrita; Prices, Products e Entitlements em leitura) e pedir confirmação antes de criar.
+- A chave do `pnpm --filter api stripe-setup` é outra, com `product_write`, `plan_write`, `webhook_write` e
+  `customer_portal_write`, e não vai para a Vercel.
 - Developers › Webhooks: o endpoint de produção aponta para `{{domínio da API}}/webhooks/payments` e está
   sem falhas recentes.
 - Settings › Team: todos com 2FA.

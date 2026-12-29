@@ -4,11 +4,13 @@ rules_version = '2';
 // Cloud Storage Security Rules — boilerplate (next-forge fork)
 //
 // MODELO DE ACESSO
-//   Todo acesso ao bucket passa pela apps/api (guard → service account via
+//   Quem autoriza todo acesso ao bucket é a apps/api (guard → service account via
 //   firebase-admin). Como serviço confiável, ela IGNORA estas regras — publicar
-//   a negação abaixo não afeta a API. Nenhum cliente (browser) fala com o
-//   bucket: o upload vai por POST /files e a leitura sai por URL assinada V4,
-//   expirável, emitida só depois do check de posse do recurso.
+//   a negação abaixo não afeta a API. A foto e o avatar atravessam a API
+//   (POST /files). Os anexos vão do navegador direto ao bucket, por uma POST
+//   policy V4 que a API assina e que fixa caminho, tipo e tamanho. A leitura sai
+//   por URL assinada V4, expirável, emitida só depois do check de posse. Nenhum
+//   dos dois caminhos usa a API do Firebase, então a negação abaixo continua.
 //
 // ⚠️ ESTAS REGRAS GOVERNAM firebasestorage.googleapis.com (a API do Firebase).
 //   O que fecha storage.googleapis.com (a API do GCS, de onde saem as URLs

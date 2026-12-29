@@ -1,16 +1,16 @@
 import { resolveLocale } from "@repo/internationalization/utils";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
+import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { after } from "next/server";
+import { jobQueue } from "@/(shared)/lib/jobs/queue";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import {
-    deliverWaitlistConfirmation,
-    generateWaitlistToken,
-    hashWaitlistToken,
     isWaitlistEnabled,
     normalizeWaitlistEmail,
     WAITLIST_CONSENT_VERSION,
     waitlistEntryId,
 } from "@/(shared)/lib/waitlist";
+import { waitlistConfirmationJob } from "@/(shared)/lib/waitlist-confirmation";
 import { waitlistEntryRepository } from "@/(shared)/repositories/waitlist-entry.repository";
 import { parseJoinWaitlist } from "@/(shared)/validation/waitlist.schema";
 
@@ -47,28 +47,23 @@ export async function POST(req: Request) {
     }
 
     const normalizedEmail = normalizeWaitlistEmail(email);
-    const resolvedLocale = resolveLocale(locale);
-    const token = generateWaitlistToken();
+    const id = waitlistEntryId(normalizedEmail);
 
-    const outcome = await waitlistEntryRepository.join({
-        id: waitlistEntryId(normalizedEmail),
-        email: normalizedEmail,
-        locale: resolvedLocale,
-        source,
-        consentVersion: WAITLIST_CONSENT_VERSION,
-        tokenHash: hashWaitlistToken(token),
-    });
+    const { outcome, jobId } = await waitlistEntryRepository.join(
+        {
+            id,
+            email: normalizedEmail,
+            locale: resolveLocale(locale),
+            source,
+            consentVersion: WAITLIST_CONSENT_VERSION,
+        },
+        waitlistConfirmationJob(id, requestIdFrom(req))
+    );
 
     // Sent after the response: the provider round trip only happens for a new address,
     // and paying it before answering would reveal the difference through timing.
-    if (outcome === "joined") {
-        after(() =>
-            deliverWaitlistConfirmation({
-                to: normalizedEmail,
-                token,
-                locale: resolvedLocale,
-            })
-        );
+    if (outcome === "joined" && jobId) {
+        after(() => jobQueue.run(jobId));
     }
 
     return joined();

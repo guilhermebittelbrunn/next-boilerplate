@@ -7,6 +7,7 @@ import {
     normalizeKickoff,
     PRODUCT_DIR,
     resolveAppLayout,
+    restoreLookupKeys,
     slugify,
 } from "./documents.mjs";
 import { validateAgainstSchema } from "./validate.mjs";
@@ -25,15 +26,15 @@ const STATUS = {
     serverError: 500,
 };
 
-const repoRoot = path.resolve(import.meta.dirname, "..", "..");
+export const repoRoot = path.resolve(import.meta.dirname, "..", "..");
 const publicDir = path.join(import.meta.dirname, "public");
 const productDir = process.env.KICKOFF_PRODUCT_DIR
     ? path.resolve(process.env.KICKOFF_PRODUCT_DIR)
     : path.join(repoRoot, PRODUCT_DIR);
 const screensDir = path.join(productDir, "screens");
-const kickoffFile = path.join(productDir, "kickoff.json");
+export const kickoffFile = path.join(productDir, "kickoff.json");
 const schemaFile = path.join(import.meta.dirname, "kickoff.schema.json");
-const schema = JSON.parse(await readFile(schemaFile, "utf8"));
+export const schema = JSON.parse(await readFile(schemaFile, "utf8"));
 
 class KickoffValidationError extends Error {
     constructor(issues) {
@@ -132,12 +133,13 @@ const loadKickoff = async () => {
     }
 };
 
-const readSavedAppLayout = async () => {
+const readSavedKickoff = async () => {
     try {
-        return normalizeKickoff(JSON.parse(await readFile(kickoffFile, "utf8")))
-            .appLayout;
+        return normalizeKickoff(
+            JSON.parse(await readFile(kickoffFile, "utf8"))
+        );
     } catch {
-        return createEmptyKickoff().appLayout;
+        return createEmptyKickoff();
     }
 };
 
@@ -145,11 +147,19 @@ const LOADED_LAYOUT_HEADER = "x-kickoff-loaded-layout";
 
 const saveKickoff = async (input, loadedLayout) => {
     const normalized = normalizeKickoff(input);
+    const saved = await readSavedKickoff();
     const kickoff = {
         ...normalized,
+        monetization: {
+            ...normalized.monetization,
+            plans: restoreLookupKeys(
+                normalized.monetization.plans,
+                saved.monetization.plans
+            ),
+        },
         appLayout: resolveAppLayout(
             normalized.appLayout.value,
-            await readSavedAppLayout(),
+            saved.appLayout,
             loadedLayout
         ),
     };

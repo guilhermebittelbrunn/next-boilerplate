@@ -1,0 +1,26 @@
+export const metadata = {
+    title: "Tu primer artículo",
+    description:
+        "Un ejemplo en borrador que muestra lo que admite un artículo del blog.",
+    publishedAt: "2026-12-23",
+    draft: true,
+};
+
+Este es un ejemplo en borrador. Aparece en desarrollo y queda fuera del build de producción.
+
+## Qué puedes usar
+
+- Subtítulos y listas
+- Un enlace interno, como la [página de precios](/es/pricing)
+- Un enlace externo, como la [documentación de MDX](https://mdxjs.com)
+
+| Campo         | Para qué sirve                             |
+| ------------- | ------------------------------------------ |
+| `title`       | Título de la página y de la lista          |
+| `description` | Resumen en la lista y en los buscadores    |
+| `publishedAt` | Fecha visible, en formato `AAAA-MM-DD`     |
+| `draft`       | `true` deja el artículo fuera de producción |
+
+```bash
+pnpm --filter web dev
+```

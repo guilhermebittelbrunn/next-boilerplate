@@ -5,6 +5,7 @@ export * from './field';
 export * from './native-select';
 export * from './skeleton';
 export * from './add-button';
+export * from './attachments-input';
 export * from './chart';
 export * from './category-bar-chart';
 export * from './form';

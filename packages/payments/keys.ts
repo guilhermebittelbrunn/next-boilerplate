@@ -1,6 +1,8 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
+const SECRET_KEY_PREFIX = /^(sk|rk)_/;
+
 /**
  * `.env.example` publishes `STRIPE_*=""` as the way to switch billing off, and `optional()`
  * only accepts `undefined`, so an empty string is folded into absence here. Validation is
@@ -10,7 +12,7 @@ import { z } from "zod";
 export const keys = () =>
     createEnv({
         server: {
-            STRIPE_SECRET_KEY: z.string().startsWith("sk_").optional(),
+            STRIPE_SECRET_KEY: z.string().regex(SECRET_KEY_PREFIX).optional(),
             STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_").optional(),
         },
         runtimeEnv: {
