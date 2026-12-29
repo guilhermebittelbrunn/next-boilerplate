@@ -19,6 +19,7 @@ const {
     errorAlertMock,
     setCookieMock,
     accountMock,
+    navigateInLocaleMock,
 } = vi.hoisted(() => ({
     updateMock: vi.fn(),
     advanceOnboardingMock: vi.fn(),
@@ -27,6 +28,11 @@ const {
     errorAlertMock: vi.fn(),
     setCookieMock: vi.fn(),
     accountMock: vi.fn(),
+    navigateInLocaleMock: vi.fn(),
+}));
+
+vi.mock("@/shared/lib/localeNavigation", () => ({
+    navigateInLocale: navigateInLocaleMock,
 }));
 
 vi.mock("@/shared/lib/client", () => ({
@@ -129,6 +135,9 @@ describe("OnboardingClient", () => {
             isError: false,
         });
         updateMock.mockResolvedValue({});
+        navigateInLocaleMock.mockImplementation(
+            (_locale: string, _href: string, navigate: () => void) => navigate()
+        );
     });
 
     afterEach(() => {
@@ -315,6 +324,31 @@ describe("OnboardingClient", () => {
         );
     });
 
+    it("waits for the texts of the new language before navigating", async () => {
+        advanceOnboardingMock.mockResolvedValue({
+            step: "preferences",
+            completedAt: "2026-09-24T12:00:00.000Z",
+        });
+        navigateInLocaleMock.mockReset();
+        const { container } = renderClient("preferences");
+
+        const languageSelect = container.querySelector("select");
+        if (!languageSelect) {
+            throw new Error("language select not rendered");
+        }
+        fireEvent.change(languageSelect, { target: { value: "en" } });
+        fireEvent.click(buttonNamed(onboardingCopy.actions.finish));
+
+        await waitFor(() =>
+            expect(navigateInLocaleMock).toHaveBeenCalledWith(
+                "en",
+                "/en/entities/create",
+                expect.any(Function)
+            )
+        );
+        expect(replaceMock).not.toHaveBeenCalled();
+    });
+
     it("goes to the destination when the API says there is nothing left", async () => {
         advanceOnboardingMock.mockResolvedValue(null);
         renderClient("preferences");
@@ -393,5 +427,57 @@ describe("OnboardingClient", () => {
 
         await waitFor(() => expect(errorAlertMock).toHaveBeenCalledTimes(1));
         expect(refreshMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("onboarding com um idioma publicado", () => {
+    afterEach(() => {
+        cleanup();
+        vi.unstubAllEnvs();
+    });
+
+    it("mostra um passo só, já com o botão de concluir", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        accountMock.mockReturnValue({
+            data: { displayName: "" },
+            isLoading: false,
+            isError: false,
+            isFetching: false,
+            refetch: vi.fn(),
+        });
+
+        renderClient("profile");
+
+        expect(
+            screen.getByText(
+                onboardingCopy.progress
+                    .replace("{current}", "1")
+                    .replace("{total}", "1")
+            )
+        ).toBeTruthy();
+        expect(
+            screen.getByRole("button", { name: onboardingCopy.actions.finish })
+        ).toBeTruthy();
+    });
+
+    it("conta um passo só quando a API ainda devolve o passo de idioma", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        accountMock.mockReturnValue({
+            data: { displayName: "Ana" },
+            isLoading: false,
+            isError: false,
+            isFetching: false,
+            refetch: vi.fn(),
+        });
+
+        renderClient("preferences");
+
+        expect(
+            screen.getByText(
+                onboardingCopy.progress
+                    .replace("{current}", "1")
+                    .replace("{total}", "1")
+            )
+        ).toBeTruthy();
     });
 });

@@ -1,0 +1,63 @@
+{
+  "singular": "product",
+  "plural": "products",
+  "labels": {
+    "pt-br": { "singular": "Produto", "plural": "Produtos" },
+    "en": { "singular": "Product", "plural": "Products" },
+    "es": { "singular": "Producto", "plural": "Productos" }
+  },
+  "fields": [
+    {
+      "name": "name",
+      "type": "text",
+      "required": true,
+      "labels": { "pt-br": "Nome", "en": "Name", "es": "Nombre" }
+    },
+    {
+      "name": "description",
+      "type": "textarea",
+      "labels": {
+        "pt-br": "Descrição",
+        "en": "Description",
+        "es": "Descripción"
+      }
+    },
+    {
+      "name": "price",
+      "type": "number",
+      "required": true,
+      "labels": { "pt-br": "Preço", "en": "Price", "es": "Precio" }
+    },
+    {
+      "name": "releaseDate",
+      "type": "date",
+      "labels": {
+        "pt-br": "Lançamento",
+        "en": "Release date",
+        "es": "Lanzamiento"
+      }
+    },
+    {
+      "name": "status",
+      "type": "select",
+      "required": true,
+      "labels": { "pt-br": "Situação", "en": "Status", "es": "Estado" },
+      "options": [
+        {
+          "value": "draft",
+          "labels": { "pt-br": "Rascunho", "en": "Draft", "es": "Borrador" }
+        },
+        {
+          "value": "onSale",
+          "labels": { "pt-br": "À venda", "en": "On sale", "es": "En venta" }
+        }
+      ]
+    },
+    {
+      "name": "featured",
+      "type": "switch",
+      "default": false,
+      "labels": { "pt-br": "Destaque", "en": "Featured", "es": "Destacado" }
+    }
+  ]
+}

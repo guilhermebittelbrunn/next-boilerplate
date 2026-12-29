@@ -23,6 +23,7 @@ Regras de escopo para a API Next — rotas, validação, auth na borda. O Claude
 
 - Mappers em `(shared)/mappers/`: interface `MapperInterface<Entity, DTO>`, classe base `Mapper<Entity, DTO>` (sem camada domain), `AllOptional` via `@repo/shared/utils`. Reutilize `stringIfExists` e `normalizeFirestoreInstant`.
 - Repositório por recurso: classe `<Recurso>Mapper` + instância exportada; repositório estende `BaseRepository<DTO>` passando o mapper no `super` (3.º arg). Repositórios sem normalização (ex.: `organization`) mantêm só `super(db, tabela)`.
+- Busca em listagem: os campos vão em `(shared)/lib/searchable-fields.mjs` e o repositório expõe um método sobre `paginateSearch`. Os termos são gravados pelo `BaseRepository`; gravação que não passa por ele deixa o registro fora da busca.
 - `POST` após `create`: pode devolver diretamente o DTO retornado pelo repositório.
 - `PUT` opcional: resposta mínima `{ data: { id } }` quando não for necessário devolver o registo completo.
 

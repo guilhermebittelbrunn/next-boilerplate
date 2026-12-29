@@ -1,0 +1,25 @@
+export const metadata = {
+    title: "Your first article",
+    description: "A draft example showing what a blog article supports.",
+    publishedAt: "2026-12-23",
+    draft: true,
+};
+
+This is a draft example. It shows up in development and stays out of the production build.
+
+## What you can use
+
+- Subheadings and lists
+- An internal link, like the [pricing page](/en/pricing)
+- An external link, like the [MDX documentation](https://mdxjs.com)
+
+| Field         | What it is for                             |
+| ------------- | ------------------------------------------ |
+| `title`       | Title of the page and of the listing       |
+| `description` | Summary in the listing and in search       |
+| `publishedAt` | Date shown, written as `YYYY-MM-DD`        |
+| `draft`       | `true` keeps the article out of production |
+
+```bash
+pnpm --filter web dev
+```
