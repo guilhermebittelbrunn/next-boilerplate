@@ -5,7 +5,7 @@ task: -
 spec: emulator-seed-scenarios
 branch: feat/emulator-seed-scenarios
 epic: -
-updated: 2026-12-28 22:34
+updated: 2026-12-28 23:04
 ---
 
 # Pipeline — Contas de exemplo com assinatura, créditos e equipe
@@ -13,7 +13,7 @@ updated: 2026-12-28 22:34
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-28 22:34 | analyze/plan.md | 7 contas novas no `pnpm seed`, dados num módulo puro testado contra o emulador, cobrança ligada na suíte E2E sem chamar a Stripe, chaves fictícias só no `SETUP.md`; 4 commits. |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-28 23:04 | develop/handoff.md | 10 contas no `pnpm seed`, cobrança ligada na suíte E2E sem Stripe, documentação atualizada; suíte do emulador e 2 specs E2E passaram em portas próprias. |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
