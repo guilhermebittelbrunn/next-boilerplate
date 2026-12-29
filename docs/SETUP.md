@@ -588,10 +588,12 @@ NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED="true"
 NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED="true"
 ```
 
-Reinicie o `pnpm dev`. Os dois valores da Stripe não são segredo: só passam na validação de formato e não
-assinam nenhuma requisição que dê certo. Não os coloque no `.env.example`, num preview ou em produção. O
-`pnpm run env:doctor --connection` recusa essa chave, e com `NEXT_PUBLIC_PRODUCT_MODE="simple"` a cobrança
-continua escondida.
+Reinicie o `pnpm dev`. Com `NEXT_PUBLIC_PRODUCT_MODE="simple"` a cobrança continua escondida.
+
+⛔ Use esses dois valores só com o emulador, nunca no `.env.example`, num preview ou em produção. A Stripe recusa
+a `sk_test_emulator_only`, mas a `whsec_emulator_only` funciona: a API aceita qualquer evento de webhook assinado
+com ela. Como o valor é público, num ambiente publicado qualquer pessoa poderia se dar assinatura e créditos. O
+`pnpm run env:doctor --connection` acusa a primeira; nenhum comando confere a segunda.
 
 O que depende da Stripe continua vazio ou falha:
 
@@ -599,9 +601,13 @@ O que depende da Stripe continua vazio ou falha:
 |------|----------------|
 | Planos e pacotes à venda na aba de cobrança | não carregam |
 | Nome do plano no cartão da assinatura | aparece "Plano contratado" |
-| Checkout, portal de cobrança e webhook | falham |
+| Checkout e portal de cobrança | falham |
+| Webhook | a Stripe não envia nenhum evento |
 | `/pricing` da landing | sem catálogo |
 | Excluir uma conta com assinatura vigente | a API tenta cancelar na Stripe e a exclusão não se completa |
+
+Com chaves de teste de verdade, compre com `user@example.com` ou `user2@example.com`. As contas de cobrança e a
+`credits@example.com` apontam para clientes que não existem na Stripe, então checkout e portal falham nelas.
 
 ### Por que `demo-next-boilerplate`
 
