@@ -197,6 +197,12 @@ nosecone não tem essa opção, então `applySecurityHeaders` põe o cabeçalho 
 origem necessária, sem tirar o cabeçalho: o botão Payment Request da Stripe, por exemplo, pede
 `payment=(self "https://js.stripe.com")`.
 
+Páginas e respostas da API saem com `Referrer-Policy: no-referrer`. Resposta de redirect do proxy (com `Location`)
+sai sem esse cabeçalho, porque o navegador aplica a política do redirect à requisição seguinte, e o `no-referrer`
+apagaria o site de onde a pessoa veio, que a origem do cadastro lê em `document.referrer`. Isso não expõe código de
+redefinição de senha nem de convite: a URL do redirect nunca vira referrer, só a página de onde a pessoa saiu, e a
+página de destino continua com `no-referrer`.
+
 As rotas de sessão das front-ends (`/api/auth/session`, `/api/auth/session/refresh` e
 `/api/auth/custom-token`, em `apps/app` e `apps/web`) passam pelo proxy e saem com a mesma política das
 páginas. O proxy responde cedo nesses caminhos: aplica os cabeçalhos e não resolve idioma, não grava o
