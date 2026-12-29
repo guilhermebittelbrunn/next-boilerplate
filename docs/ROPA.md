@@ -206,7 +206,7 @@ Existe só com `SENTRY_DSN` definida e válida. Sem ela, o erro fica só no log 
 | Medidas de segurança | Envio por HTTP com tempo limite de 2 segundos, sem SDK do provedor. Um DSN inválido desliga o envio e a API avisa no boot sem repetir o valor. |
 | Período de armazenamento | O da conta no coletor. `[FORK]` conferir no painel do provedor. |
 | Processo, finalidade e hipótese legal | Processo: monitoramento de erro. Finalidade: avisar quem opera o produto de falha no servidor. Hipótese sugerida: legítimo interesse (art. 7º, IX). `[FORK]` confirmar. |
-| Observações | Onde está no código: `packages/shared/utils/helpers/errorCollector.ts`, `packages/shared/utils/helpers/requestErrorReporter.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`. Transferência: depende da região do projeto no coletor ([`SUBPROCESSORS.md`](SUBPROCESSORS.md), linha 10). |
+| Observações | Onde está no código: `packages/shared/utils/helpers/errorCollector.ts`, `packages/shared/utils/helpers/requestErrorReporter.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`, `apps/api/app/(routes)/cron/payment-events/route.ts`, `apps/api/(shared)/lib/payment-event-recovery.ts`. Transferência: depende da região do projeto no coletor ([`SUBPROCESSORS.md`](SUBPROCESSORS.md), linha 10). |
 
 ### 13. Lista de espera da landing (opcional)
 

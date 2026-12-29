@@ -756,7 +756,7 @@ para quem vende assinatura; quem não vende pula inteiro.
 - [ ] Depois do deploy, `pnpm --filter api recover-payment-events --api-url=https://<api>` responde sem erro
       ([`PAYMENTS.md`](PAYMENTS.md), "Eventos perdidos"). Chave restrita precisa ler eventos, assinaturas e
       faturas.
-- [ ] ⛔ Medir na sandbox: desativar o endpoint, cancelar uma assinatura de teste, reativar e rodar o comando
+- [ ] 🔒 Medir na sandbox: desativar o endpoint, cancelar uma assinatura de teste, reativar e rodar o comando
       sem `--apply`; o evento tem de aparecer. Anotar se `delivery_success=false` o devolve, a `api_version`
       dele e o tempo de uma página de 100 eventos.
 - [ ] `pnpm --filter api stripe-setup --apply` rodado na conta de teste e na real (ou o cadastro à mão do passo a
