@@ -39,6 +39,11 @@ export const notificationPresentation: Record<
         href: () => ORGANIZATION_PATH,
     },
     organizationMemberLeft: { level: "info", href: () => ORGANIZATION_PATH },
+    organizationAdminGranted: { level: "info", href: () => ORGANIZATION_PATH },
+    organizationAdminRevoked: {
+        level: "warning",
+        href: () => ORGANIZATION_PATH,
+    },
 };
 
 function presentationOf(type: string): NotificationPresentation | null {
