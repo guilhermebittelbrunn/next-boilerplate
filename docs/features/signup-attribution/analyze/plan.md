@@ -1,6 +1,6 @@
 # De onde vieram os cadastros: plano
 
-Spec de origem: `specs/features/signup-attribution.md`. Branch: `feat/signup-attribution`. As referências
+Spec de origem: [`signup-attribution`](../spec.md). Branch: `feat/signup-attribution`. As referências
 `arquivo:linha` foram conferidas em 2026-12-29, já com `origin/main` (commit `8b8b0616`) na branch.
 
 Instrumento deste plano: leitura de código e `git grep`. Nenhum teste, typecheck ou navegador foi executado. O que

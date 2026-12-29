@@ -1,7 +1,7 @@
 ---
 id: signup-attribution
 title: De onde vieram os cadastros
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: produto
@@ -18,8 +18,8 @@ updated: 2026-12-29
 > **Resumo**
 > - **O quê:** cada cadastro e cada inscrição na lista de espera guarda a campanha ou o site de origem.
 > - **Por quê:** quem valida uma ideia precisa saber qual canal trouxe gente que se cadastrou, não só visitas.
-> - **Status:** `in-progress` · valor médio · esforço M · produto
-> - **Próximo passo:** `/develop` (plano em `docs/features/signup-attribution/analyze/plan.md`)
+> - **Status:** `done` · valor médio · esforço M · produto
+> - **Próximo passo:** nenhum; entregue, aguardando merge
 
 ## Problema
 
@@ -55,11 +55,11 @@ Consultada em 2026-12-23.
 
 ## Proposta — corte de MVP
 
-- [ ] Quem chega com `utm_source`, `utm_medium` ou `utm_campaign` e se cadastra tem a origem gravada.
-- [ ] Sem UTM, grava só o domínio de onde a pessoa veio, nunca o endereço completo.
-- [ ] Vale para a lista de espera, o cadastro por senha e o login social, nos modos `split` e `single`.
-- [ ] A home do admin mostra cadastros e inscrições por origem no período escolhido.
-- [ ] A origem aparece na exportação dos dados da pessoa e some com a exclusão da conta.
+- [x] Quem chega com `utm_source`, `utm_medium` ou `utm_campaign` e se cadastra tem a origem gravada.
+- [x] Sem UTM, grava só o domínio de onde a pessoa veio, nunca o endereço completo.
+- [x] Vale para a lista de espera, o cadastro por senha e o login social, nos modos `split` e `single`.
+- [x] A home do admin mostra cadastros e inscrições por origem no período escolhido.
+- [x] A origem aparece na exportação dos dados da pessoa e some com a exclusão da conta.
 
 ### Fora do corte
 
@@ -96,3 +96,20 @@ Consultada em 2026-12-23.
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Conferência da entrega
+
+Branch `feat/signup-attribution`. PR: pendente de merge. Conferido no código em 2026-12-29.
+
+| item do corte | onde está |
+|---------------|-----------|
+| UTM gravada no cadastro | `packages/shared/utils/helpers/signupOrigin.ts:2-5`, `apps/api/app/(routes)/auth/sign-up/route.ts:91-95` |
+| Sem UTM, só o domínio | `packages/shared/utils/helpers/signupOrigin.ts:64-65`; redirects sem `Referrer-Policy` em `packages/security/middleware.ts` |
+| Lista de espera, senha e login social | `apps/api/app/(routes)/waitlist/route.ts:44-59`, `apps/api/app/(routes)/auth/sign-up/route.ts:91-95`, `apps/api/app/(routes)/auth/sign-in/provider/route.ts:69`, `apps/api/(shared)/lib/user-merge.ts:55-101` |
+| Contagem por origem na home do admin | `apps/api/app/(routes)/users/signup-origins/route.ts`, `apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/(components)/AdminHomeClient.tsx:93` |
+| Exportação e exclusão | `apps/api/__tests__/accountExportRoute.test.ts:264-269`; o campo fica no próprio perfil |
+
+- **`/test`:** 21 critérios aprovados, 5 não verificados, nenhum reprovado ([relatório](test/report.md)). O modo
+  `single` foi medido em `next dev`.
+- **Deriva:** nenhuma. A contagem por origem não precisou de índice.
+- **Infra:** nenhuma pendência.
