@@ -5,7 +5,7 @@ task: -
 spec: firestore-index-coverage
 branch: feat/firestore-index-coverage
 epic: -
-updated: 2026-12-28 23:22
+updated: 2026-12-28 23:41
 ---
 
 # Pipeline — Índice que falta no Firestore quebra o teste, não a produção
@@ -14,7 +14,7 @@ updated: 2026-12-28 23:22
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-28 22:56 | analyze/plan.md | Teste sem Java usa o cliente real do Firestore sem rede, chama todos os métodos dos repositórios e compara cada consulta com `firestore.indexes.json`; protótipo mediu 82 de 82 pontos e 15 de 15 índices; duas exceções com motivo |
 | develop | done    | 2026-12-28 23:22 | develop/handoff.md | Cinco arquivos em `apps/api/__tests__` e seis de documentação; 82 de 82 pontos, 15 de 15 remoções detectadas, 3513 testes passam |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2026-12-28 23:41 | review/review.md | Exceção que calava consulta com intervalo, filtro opcional nunca testado desligado e `sum`/`avg` sem leitura: corrigidos no código do teste; a suíte ainda não rodou com as correções |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
