@@ -248,6 +248,7 @@ export const VARIABLES = {
             "BILLING_PROMOTION_CODES_ENABLED",
             "ENTITY_FREE_LIMIT",
             "ENTITY_CREDIT_COST",
+            "CREDITS_LOW_BALANCE",
             "CRON_SECRET",
             "REENGAGEMENT_EMAILS_ENABLED",
             "REENGAGEMENT_INACTIVE_DAYS",
