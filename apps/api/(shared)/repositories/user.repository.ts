@@ -4,6 +4,7 @@ import type {
     CheckoutPaymentState,
     EntitlementsState,
     PlanInterval,
+    SignupOrigin,
     SubscriptionState,
     UserActivitySummaryDTO,
     UserDTO,
@@ -167,6 +168,30 @@ class UserRepository extends BaseRepository<UserDTO> {
                 });
             }
             return { stored, transition };
+        });
+    }
+
+    /** Writes only on a profile with no origin yet and created since `createdSince`. */
+    fillSignupOrigin(
+        id: string,
+        signupOrigin: SignupOrigin,
+        createdSince: Date
+    ): Promise<"filled" | "skipped"> {
+        const ref = this.db.collection(this.table).doc(id);
+
+        return this.db.runTransaction(async (transaction) => {
+            const data = (await transaction.get(ref)).data();
+            const createdAt = data?.createdAt?.toDate?.() ?? data?.createdAt;
+            if (
+                !data ||
+                data.signupOrigin ||
+                !(createdAt instanceof Date && createdAt >= createdSince)
+            ) {
+                return "skipped";
+            }
+
+            transaction.update(ref, { signupOrigin, updatedAt: new Date() });
+            return "filled";
         });
     }
 
@@ -388,6 +413,22 @@ class UserRepository extends BaseRepository<UserDTO> {
                 .where("createdAt", ">=", start)
                 .where("createdAt", "<", end)
         );
+    }
+
+    /** Raw stored values, newest first. Soft-deleted profiles count, as in the funnel. */
+    async listSignupOriginsSince(
+        start: Date,
+        limit: number
+    ): Promise<unknown[]> {
+        const snapshot = await this.db
+            .collection(this.table)
+            .where("createdAt", ">=", start)
+            .orderBy("createdAt", "desc")
+            .limit(limit)
+            .select("signupOrigin")
+            .get();
+
+        return snapshot.docs.map((docSnap) => docSnap.data().signupOrigin);
     }
 
     /**
