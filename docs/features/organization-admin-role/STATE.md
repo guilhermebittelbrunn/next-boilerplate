@@ -5,7 +5,7 @@ task: -
 spec: organization-admin-role
 branch: feat/organization-admin-role
 epic: -
-updated: 2026-12-29 00:47
+updated: 2026-12-29 01:29
 ---
 
 # Pipeline: papel de administrador dentro da organização
@@ -13,7 +13,7 @@ updated: 2026-12-29 00:47
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-29 00:47 | analyze/plan.md | Papel `admin` no vínculo, trocado pelo dono em `PUT /organization/members/:id/role`; guard com `role: "admin"` para convites e remoção; remoção relê os dois papéis na transação; duas ações na trilha e dois avisos no sino; tela da equipe decide pelo papel |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-29 01:29 | develop/handoff.md | Papel `admin` no SDK, na API e na tela da equipe, com os textos nos três idiomas; testes dos workspaces tocados e de emulador rodados; nada visto no browser |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
