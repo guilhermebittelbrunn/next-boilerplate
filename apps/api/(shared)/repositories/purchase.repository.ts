@@ -1,5 +1,9 @@
 import type { PurchaseDTO, PurchaseStatus } from "@repo/sdk/src/types";
-import { normalizeFirestoreInstant } from "@repo/shared/utils";
+import {
+    normalizeFirestoreInstant,
+    readFirestoreInstant,
+} from "@repo/shared/utils";
+import type { Transaction } from "firebase-admin/firestore";
 import db from "../infra/database";
 import {
     creditDeltaOf,
@@ -7,6 +11,10 @@ import {
     type PurchaseRecord,
     toPurchaseAccess,
 } from "../lib/purchase-state";
+import type {
+    WithdrawablePurchase,
+    WithdrawalRefusal,
+} from "../lib/withdrawal-state";
 import { BaseRepository } from "./base.repository";
 import { balanceOf, creditRepository } from "./credit.repository";
 
@@ -69,6 +77,53 @@ function toStoredPurchase(
     };
 }
 
+/** The stored purchase as the write that takes it back. */
+function refundRecordOf(
+    id: string,
+    row: PurchaseRow,
+    eventAt: Date
+): PurchaseRecord {
+    return {
+        id,
+        userId: stringOr(row.userId, ""),
+        paymentIntentId: nullableString(row.paymentIntentId),
+        priceId: stringOr(row.priceId, ""),
+        productId: stringOr(row.productId, ""),
+        productName: stringOr(row.productName, ""),
+        features: Array.isArray(row.features)
+            ? row.features.filter(
+                  (feature): feature is string => typeof feature === "string"
+              )
+            : [],
+        credits: typeof row.credits === "number" ? row.credits : null,
+        amountTotal:
+            typeof row.amountTotal === "number" ? row.amountTotal : null,
+        currency: nullableString(row.currency),
+        status: "refunded",
+        eventAt,
+    };
+}
+
+function toWithdrawablePurchase(
+    id: string,
+    row: PurchaseRow
+): WithdrawablePurchase {
+    return {
+        id,
+        status: stringOr(row.status, "pending"),
+        paidAt: readFirestoreInstant(row.paidAt),
+        paymentIntentId: nullableString(row.paymentIntentId),
+        productName: stringOr(row.productName, ""),
+        amountTotal:
+            typeof row.amountTotal === "number" ? row.amountTotal : null,
+        currency: nullableString(row.currency),
+        credits:
+            typeof row.credits === "number" && row.credits > 0
+                ? row.credits
+                : null,
+    };
+}
+
 const byCreatedAtDesc = (a: PurchaseDTO, b: PurchaseDTO): number =>
     Date.parse(b.createdAt) - Date.parse(a.createdAt);
 
@@ -97,6 +152,24 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
     }
 
     applyTransition(record: PurchaseRecord): Promise<PurchaseTransitionResult> {
+        return this.db.runTransaction(async (transaction) =>
+            this.writeTransition(
+                transaction,
+                record,
+                await this.readTransition(transaction, record)
+            )
+        );
+    }
+
+    /**
+     * Firestore requires every read of a transaction before its first write. Reading the
+     * owner's purchases here serializes two purchases landing at once, so the summary never
+     * drops a product.
+     */
+    private async readTransition(
+        transaction: Transaction,
+        record: PurchaseRecord
+    ) {
         const purchaseRef = this.db.collection(this.table).doc(record.id);
         const userRef = this.db.collection(USER_TABLE).doc(record.userId);
         const markerRef = record.paymentIntentId
@@ -108,77 +181,151 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
             ? creditRepository.balanceRef(record.userId)
             : null;
 
-        return this.db.runTransaction(async (transaction) => {
-            // Firestore requires every read of a transaction before its first write. Reading
-            // the owner's purchases here serializes two purchases landing at once, so the
-            // summary never drops a product.
-            const [purchaseSnap, userSnap, ownedSnap, markerSnap, balanceSnap] =
-                await Promise.all([
-                    transaction.get(purchaseRef),
-                    transaction.get(userRef),
-                    transaction.get(this.byOwner(record.userId)),
-                    markerRef ? transaction.get(markerRef) : null,
-                    balanceRef ? transaction.get(balanceRef) : null,
-                ]);
+        const [purchaseSnap, userSnap, ownedSnap, markerSnap, balanceSnap] =
+            await Promise.all([
+                transaction.get(purchaseRef),
+                transaction.get(userRef),
+                transaction.get(this.byOwner(record.userId)),
+                markerRef ? transaction.get(markerRef) : null,
+                balanceRef ? transaction.get(balanceRef) : null,
+            ]);
 
-            if (!userSnap.exists) {
-                return "missing";
-            }
+        return {
+            purchaseRef,
+            userRef,
+            purchaseSnap,
+            userSnap,
+            ownedSnap,
+            markerSnap,
+            balanceSnap,
+        };
+    }
 
-            const stored = purchaseSnap.exists
-                ? (purchaseSnap.data() as PurchaseRow)
-                : null;
-            const refundedFirst =
-                record.status === "paid" && Boolean(markerSnap?.exists);
-            const nextStatus: PurchaseStatus = refundedFirst
-                ? "refunded"
-                : record.status;
+    private writeTransition(
+        transaction: Transaction,
+        record: PurchaseRecord,
+        reads: Awaited<ReturnType<PurchaseRepository["readTransition"]>>
+    ): PurchaseTransitionResult {
+        const {
+            purchaseRef,
+            userRef,
+            purchaseSnap,
+            userSnap,
+            ownedSnap,
+            markerSnap,
+            balanceSnap,
+        } = reads;
 
-            const decision = decidePurchaseWrite(stored?.status, nextStatus);
-            if (decision.kind === "skip") {
-                return "skipped";
-            }
+        if (!userSnap.exists) {
+            return "missing";
+        }
 
-            const next = toStoredPurchase(record, stored, nextStatus);
+        const stored = purchaseSnap.exists
+            ? (purchaseSnap.data() as PurchaseRow)
+            : null;
+        const refundedFirst =
+            record.status === "paid" && Boolean(markerSnap?.exists);
+        const nextStatus: PurchaseStatus = refundedFirst
+            ? "refunded"
+            : record.status;
 
-            const merged = [
-                ...ownedSnap.docs
-                    .filter((docSnap) => docSnap.id !== record.id)
-                    .map((docSnap) => docSnap.data() as PurchaseRow),
-                next,
-            ].map((row) => ({
-                status: row.status,
-                productId: row.productId,
-                features: row.features,
-                credits: row.credits,
-            }));
+        const decision = decidePurchaseWrite(stored?.status, nextStatus);
+        if (decision.kind === "skip") {
+            return "skipped";
+        }
 
-            const now = new Date();
-            transaction.set(purchaseRef, next);
-            transaction.update(userRef, {
-                purchaseAccess: { ...toPurchaseAccess(merged), updatedAt: now },
-                updatedAt: now,
-            });
+        const next = toStoredPurchase(record, stored, nextStatus);
 
-            const creditDelta = creditDeltaOf(
-                stored?.status,
-                nextStatus,
-                record.credits
-            );
-            if (creditDelta) {
-                creditRepository.stageEntry(transaction, {
-                    userId: record.userId,
-                    currentBalance: balanceOf(balanceSnap),
-                    entryId: `${creditDelta.kind}_${record.id}`,
-                    kind: creditDelta.kind,
-                    amount: creditDelta.amount,
-                    reason: null,
-                    purchaseId: record.id,
-                    at: record.eventAt,
-                });
-            }
-            return "applied";
+        const merged = [
+            ...ownedSnap.docs
+                .filter((docSnap) => docSnap.id !== record.id)
+                .map((docSnap) => docSnap.data() as PurchaseRow),
+            next,
+        ].map((row) => ({
+            status: row.status,
+            productId: row.productId,
+            features: row.features,
+            credits: row.credits,
+        }));
+
+        const now = new Date();
+        transaction.set(purchaseRef, next);
+        transaction.update(userRef, {
+            purchaseAccess: { ...toPurchaseAccess(merged), updatedAt: now },
+            updatedAt: now,
         });
+
+        const creditDelta = creditDeltaOf(
+            stored?.status,
+            nextStatus,
+            record.credits
+        );
+        if (creditDelta) {
+            creditRepository.stageEntry(transaction, {
+                userId: record.userId,
+                currentBalance: balanceOf(balanceSnap),
+                entryId: `${creditDelta.kind}_${record.id}`,
+                kind: creditDelta.kind,
+                amount: creditDelta.amount,
+                reason: null,
+                purchaseId: record.id,
+                at: record.eventAt,
+            });
+        }
+        return "applied";
+    }
+
+    /**
+     * Takes a paid purchase back at the owner's request. `stage` writes in the same
+     * transaction, so the request and the access it removes land together or not at all.
+     */
+    withdraw(input: {
+        purchaseId: string;
+        userId: string;
+        at: Date;
+        refuse: (
+            purchase: WithdrawablePurchase,
+            balance: number
+        ) => WithdrawalRefusal | null;
+        stage: (tx: Transaction, purchase: WithdrawablePurchase) => void;
+    }): Promise<"withdrawn" | WithdrawalRefusal> {
+        return this.db.runTransaction(async (tx) => {
+            const snap = await tx.get(
+                this.db.collection(this.table).doc(input.purchaseId)
+            );
+            const row = snap.data() as PurchaseRow | undefined;
+            if (!row || row.userId !== input.userId) {
+                return "notFound";
+            }
+
+            const record = refundRecordOf(snap.id, row, input.at);
+            const reads = await this.readTransition(tx, record);
+            if (!reads.userSnap.exists) {
+                return "notFound";
+            }
+            const purchase = toWithdrawablePurchase(snap.id, row);
+            const balance = record.credits ? balanceOf(reads.balanceSnap) : 0;
+            const refusal = input.refuse(purchase, balance);
+            if (refusal) {
+                return refusal;
+            }
+
+            this.writeTransition(tx, record, reads);
+            input.stage(tx, purchase);
+            return "withdrawn";
+        });
+    }
+
+    async listWithdrawable(userId: string): Promise<WithdrawablePurchase[]> {
+        const snapshot = await this.byOwner(userId).get();
+        return snapshot.docs
+            .map((docSnap) =>
+                toWithdrawablePurchase(
+                    docSnap.id,
+                    docSnap.data() as PurchaseRow
+                )
+            )
+            .filter((purchase) => purchase.status === "paid");
     }
 
     /**
@@ -212,27 +359,9 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
             return "unmatched";
         }
 
-        const { row } = found;
-        return this.applyTransition({
-            id: found.id,
-            userId: stringOr(row.userId, ""),
-            paymentIntentId,
-            priceId: stringOr(row.priceId, ""),
-            productId: stringOr(row.productId, ""),
-            productName: stringOr(row.productName, ""),
-            features: Array.isArray(row.features)
-                ? row.features.filter(
-                      (feature): feature is string =>
-                          typeof feature === "string"
-                  )
-                : [],
-            credits: typeof row.credits === "number" ? row.credits : null,
-            amountTotal:
-                typeof row.amountTotal === "number" ? row.amountTotal : null,
-            currency: nullableString(row.currency),
-            status: "refunded",
-            eventAt,
-        });
+        return this.applyTransition(
+            refundRecordOf(found.id, found.row, eventAt)
+        );
     }
 
     /** Reads one over the cap to tell a full list apart from a truncated one. */
