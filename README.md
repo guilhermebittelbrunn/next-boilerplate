@@ -105,7 +105,7 @@ eles.
   com a criação liberada por plano 🔌
 - Central de notificações no sino, com contador de não lidas
 - "Enviar feedback" no menu do perfil, com limite diário por pessoa e aviso à caixa de suporte 🔌
-- Equipe: organização com membros, convite por e-mail e transferência de propriedade 🔌
+- Equipe: organização com membros, administradores, convite por e-mail e transferência de propriedade 🔌
 - `playground` com o catálogo do design system
 
 **🛡️ Área admin** (`/admin`)
@@ -144,7 +144,7 @@ eles.
 | 📦 Recurso de exemplo | `entities` (CRUD com paginação por cursor), `entities/summary` |
 | 🔔 Notificações | `notifications`, `notifications/unread-count`, `notifications/read-all`, `notifications/:id/read` |
 | 📣 Avisos | `announcements/active` (o aviso no ar, lido pelo painel comum) |
-| 👥 Organização 🔌 | `organization`, `organization/members/*` (inclui transferência de propriedade), `organization/invitations/*`, `organization/leave`, `invitations/preview`, `invitations/accept` |
+| 👥 Organização 🔌 | `organization`, `organization/members/*` (inclui papel do membro e transferência de propriedade), `organization/invitations/*`, `organization/leave`, `invitations/preview`, `invitations/accept` |
 | 🛡️ Admin | `users` (CRUD), `users/summary`, `users/activity-summary`, `audit-events`, `announcements` |
 | 🚩 Chaves de recurso | `feature-flags`, `feature-flags/:key`, `feature-flags/decisions`, `feature-flags/example` |
 | 💳 Pagamentos 🔌 | `payments/catalog`, `payments/plans`, `payments/checkout`, `payments/portal`, `payments/summary`, `webhooks/payments` |

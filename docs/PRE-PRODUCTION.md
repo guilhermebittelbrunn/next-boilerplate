@@ -1042,13 +1042,13 @@ A organização implícita de cada conta existe nos dois casos (§1.10).
       traduzido de `ORGANIZATION_MEMBERS_DISABLED`; ligada só na `api`, as rotas respondem e nenhuma tela as chama.
 - [ ] Itens 3 (Resend com domínio verificado) e 4 (`NEXT_PUBLIC_APP_URL` na `apps/api`) resolvidos. Sem eles,
       convidar responde `503 EMAIL_NOT_CONFIGURED` e nada é gravado. Com a Resend recusando o envio, o convite é
-      gravado, a resposta é `201` com `delivery: "failed"`, a tela avisa e o dono pode reenviar; o log registra
+      gravado, a resposta é `201` com `delivery: "failed"`, a tela avisa e quem convidou pode reenviar; o log registra
       `[organization] invitation-delivery-failed` com o `requestId`, sem endereço.
 - [ ] Item 8 (`ARCJET_KEY`). Sem ele, `/organization/invitations`, `/invitations/preview` e `/invitations/accept`
       ficam sem limite por IP. O teto de 20 convites pendentes por organização e o intervalo de 60 s entre reenvios
       para o mesmo endereço continuam valendo.
 
-O convite vencido é apagado pela política da §1.15: ele sai da lista do dono, e o link passa a responder
+O convite vencido é apagado pela política da §1.15: ele sai da lista de convites pendentes, e o link passa a responder
 `ORGANIZATION_INVITATION_INVALID` no lugar de `ORGANIZATION_INVITATION_EXPIRED`. Sem ela nada quebra: o convite
 continua inútil, porque a validade é conferida no código, e fica no banco até ser revogado, reenviado (o documento é
 reaproveitado) ou apagado na exclusão da conta do dono. Há no máximo um documento por organização e endereço.
@@ -1064,7 +1064,9 @@ Para separar as pessoas, remova os membros antes de desligar.
 
 **Para conferir depois de ligar**, num ambiente com Resend: entre como dono, abra "Equipe", convide um endereço
 seu, abra o link recebido deslogado, crie a conta com esse endereço e aceite. A equipe passa a listar duas
-pessoas, e um registro criado por uma aparece para a outra. Depois, no menu da linha do membro, escolha "Tornar
+pessoas, e um registro criado por uma aparece para a outra. No menu da linha do membro, escolha "Tornar
+administrador da organização" e confira que ele passa a ver o convite e os convites pendentes; desfaça com "Tornar
+membro comum". Depois, no mesmo menu, escolha "Tornar
 dono" e confirme: a linha dele passa a "Dono", a sua a "Membro", e o botão "Sair da equipe" aparece para você.
 ⛔ Esse ciclo com e-mail real ainda não rodou em nenhum ambiente: a validação feita até aqui usou o emulador, sem
 caixa de entrada.
@@ -1688,7 +1690,7 @@ some inteira.
 estado de cada um (contados no `STEPS_AFTER_BILLING` do arquivo, mais o `billing`, em 2026-10-22). Oito
 apagam de verdade no boilerplate como ele vem: os registros de `entity` da organização de casa do titular e
 os dele ainda sem carimbo de organização (`entities`), o vínculo dele, os vínculos, os convites e o documento da
-organização de casa e os convites enviados ao e-mail dele (`organization`), os rótulos pessoais na trilha de auditoria (`auditTrail`), os registros de
+organização de casa e os convites enviados ao e-mail dele, e apagam o e-mail dele dos convites que enviou por outra organização (`organization`), os rótulos pessoais na trilha de auditoria (`auditTrail`), os registros de
 sessão (`sessions`), as notificações do sino (`notifications`), os envios de feedback (`feedback`), o documento de perfil e os links de descadastro de e-mail
 (`profile`) e a conta no
 Firebase Auth (`authAccount`), que é o que libera o e-mail para um novo cadastro. Os outros dois dependem de

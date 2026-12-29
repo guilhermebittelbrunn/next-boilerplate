@@ -989,7 +989,8 @@ Toda conta comum já pertence a uma organização em que é a dona, e o `entity`
 não precisa fazer nada: a organização tem uma pessoa só e não aparece na interface. Para um produto B2B:
 
 1. Defina `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED="true"` na `apps/api` e na `apps/app` e refaça o deploy das
-   duas. O menu ganha "Equipe", onde o dono convida por e-mail, lista e remove membros, e o membro pode sair.
+   duas. O menu ganha "Equipe", onde o dono e os administradores da organização convidam por e-mail, listam e
+   removem membros, e quem não é o dono pode sair.
 2. Configure a Resend e `NEXT_PUBLIC_APP_URL` na `apps/api` (seção 7.1). Sem isso, convidar responde
    `503 EMAIL_NOT_CONFIGURED`.
 3. Troque a cópia se "Equipe" não for o nome certo para o produto: as chaves estão em
@@ -1001,6 +1002,8 @@ não precisa fazer nada: a organização tem uma pessoa só e não aparece na in
 
 O dono não sai, não é removido e não exclui a conta enquanto houver membros. Para isso, ele transfere antes a
 propriedade a um membro, pelo item "Tornar dono" da tabela da equipe, e passa a membro.
+Para delegar convites e remoções sem transferir, o dono usa "Tornar administrador da organização" na mesma
+tabela, e desfaz com "Tornar membro comum".
 Desligar a variável depois de ter membros não desfaz a equipe; remova os membros antes. Pendências de
 infraestrutura em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 16.
 
@@ -1144,9 +1147,9 @@ O envio grava o caminho da página, com os ids. Se o produto puser token ou dado
 
 ### Avisar o usuário: um tipo de notificação novo
 
-O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz dez tipos:
-boas-vindas, cinco de cobrança e quatro da organização (convite aceito, membro removido, propriedade
-transferida e membro que saiu). Um tipo do produto entra em cinco passos:
+O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz doze tipos:
+boas-vindas, cinco de cobrança e seis da organização (convite aceito, membro removido, propriedade
+transferida, membro que saiu, papel de administrador dado e papel retirado). Um tipo do produto entra em cinco passos:
 
 1. Acrescente o nome em `NOTIFICATION_TYPES` e os parâmetros dele em `NotificationParamsByType`
    (`packages/sdk/src/types/notification/notification.ts`). O TypeScript passa a recusar a emissão com
