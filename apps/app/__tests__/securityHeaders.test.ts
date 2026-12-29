@@ -135,6 +135,15 @@ describe("app security headers", () => {
         );
     });
 
+    it("sends no referrer policy on a redirect, so the source site survives it", async () => {
+        getUserFromSessionCookieMock.mockResolvedValue(null);
+
+        const response = await proxy(makeRequest("/sign-up"));
+
+        expect(response.headers.get("location")).toContain("/pt-br/sign-up");
+        expect(response.headers.get("referrer-policy")).toBeNull();
+    });
+
     it("keeps the sign-in popup connected to the page that opened it", async () => {
         const response = await proxy(makeRequest("/pt-br/entities"));
 
