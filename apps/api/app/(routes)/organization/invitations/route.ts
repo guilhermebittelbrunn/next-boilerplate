@@ -43,7 +43,7 @@ export const GET = whenOrganizationMembersEnabled(
                     .sort((a, b) => b.lastSentAt.localeCompare(a.lastSentAt)),
             });
         },
-        { role: "owner" }
+        { role: "admin" }
     )
 );
 
@@ -177,6 +177,6 @@ export const POST = whenOrganizationMembersEnabled(
                 { status: STATUS_CREATED }
             );
         },
-        { role: "owner" }
+        { role: "admin" }
     )
 );
