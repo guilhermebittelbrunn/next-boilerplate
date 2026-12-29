@@ -1,25 +1,21 @@
 "use client";
 
-import useAuth from "@repo/auth/provider";
-import { UserRoleLevel } from "@repo/auth/types";
-import { ActionsMenu } from "@repo/design-system/components/ui/action-menu";
 import { AddButton } from "@repo/design-system/components/ui/add-button";
 import { Badge } from "@repo/design-system/components/ui/badge";
-import { Switch } from "@repo/design-system/components/ui/switch";
 import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
 import { UserType, type UserWithAuthDTO } from "@repo/sdk/src/types";
-import { EyeIcon } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Container } from "@/shared/components/ui/Container";
 import { Header } from "@/shared/components/ui/Header";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { RecordAvatar } from "@/shared/components/ui/RecordAvatar";
 import { useListUsers } from "@/shared/hooks/useListUsers";
-import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
-import { impersonationTargetOf } from "@/shared/lib/impersonationTarget";
-import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { ADMIN_ROUTES } from "../../../../paths";
+import { UserActionsMenu } from "../../(components)/UserActionsMenu";
+import { UserLastAccess } from "../../(components)/UserLastAccess";
+import { UserStatusSwitch } from "../../(components)/UserStatusSwitch";
 import { useUserCrud } from "../../(hooks)/useUserCrud";
 
 export function UsersListClient() {
@@ -32,56 +28,26 @@ export function UsersListClient() {
     } = useListUsers();
     const router = useRouter();
     const { dictionary, locale } = getDictionary();
-    const formatDateTime = useFormatDisplayDateTime();
     const { deleteUserMutation, toggleUserStatusMutation } = useUserCrud();
-    const { user: signedInUser } = useAuth();
-    const { setPanelEnvironment } = useAuthRequestPanel();
-
-    const isOwnRow = (record: UserWithAuthDTO) =>
-        record.uid === signedInUser?.uid;
 
     const routes = ADMIN_ROUTES(dictionary, locale);
     const adminUsersList = dictionary.apps.app.pages.admin.users.list;
-
-    const lastAccessLabels = adminUsersList.lastAccess;
 
     const typeLabel = (type: UserType) =>
         type === UserType.ADMIN
             ? adminUsersList.typeLabels.admin
             : adminUsersList.typeLabels.common;
 
-    /**
-     * `lastRefreshTime` measures a Firebase Auth token refresh, not product use, so it is
-     * shown dimmed and labelled: reading it as a real access would answer the question the
-     * column header asks with a different number.
-     */
-    const renderLastAccess = (record: UserWithAuthDTO) => {
-        if (record.lastAccessAt) {
-            return (
-                <span className="whitespace-nowrap">
-                    {formatDateTime(record.lastAccessAt)}
-                </span>
-            );
-        }
-
-        const fromProvider = record.metadata?.lastRefreshTime;
-        if (fromProvider) {
-            return (
-                <span
-                    className="whitespace-nowrap text-muted-foreground italic"
-                    title={lastAccessLabels.approximate}
-                >
-                    {formatDateTime(fromProvider)}
-                </span>
-            );
-        }
-
-        return (
-            <span className="text-muted-foreground">
-                {lastAccessLabels.never}
-            </span>
-        );
-    };
+    /** One link per row: the name, else the email, else the text saying there is neither. */
+    const overviewLink = (record: UserWithAuthDTO, label: string) => (
+        <Link
+            className="pressable hit-area rounded-sm underline decoration-muted-foreground/40 underline-offset-4 outline-none hover:decoration-current focus-visible:ring-[3px] focus-visible:ring-ring/40"
+            href={routes.users.overview(record.id).url}
+            prefetch={false}
+        >
+            {label}
+        </Link>
+    );
 
     const columns = [
         {
@@ -104,23 +70,31 @@ export function UsersListClient() {
         {
             title: adminUsersList.columns.name,
             dataIndex: "displayName",
-            render: (value: string | null) =>
-                value ? (
-                    <span className="block min-w-40 max-w-xs font-medium [overflow-wrap:anywhere]">
-                        {value}
-                    </span>
-                ) : (
+            render: (value: string | null, record: UserWithAuthDTO) => {
+                if (value) {
+                    return (
+                        <span className="block min-w-40 max-w-xs font-medium [overflow-wrap:anywhere]">
+                            {overviewLink(record, value)}
+                        </span>
+                    );
+                }
+                return record.email ? (
                     <span className="sr-only">
                         {adminUsersList.missingName}
                     </span>
-                ),
+                ) : (
+                    overviewLink(record, adminUsersList.missingName)
+                );
+            },
         },
         {
             title: adminUsersList.columns.email,
             dataIndex: "email",
-            render: (value: string | null) => (
+            render: (value: string | null, record: UserWithAuthDTO) => (
                 <span className="block min-w-48 max-w-xs text-muted-foreground [overflow-wrap:anywhere]">
-                    {value ?? "—"}
+                    {value && !record.displayName
+                        ? overviewLink(record, value)
+                        : (value ?? "—")}
                 </span>
             ),
         },
@@ -139,36 +113,20 @@ export function UsersListClient() {
             title: adminUsersList.columns.status,
             dataIndex: "disabled",
             align: "center" as const,
-            render: (value: boolean, record: UserWithAuthDTO) => (
+            render: (_: unknown, record: UserWithAuthDTO) => (
                 <div className="flex justify-center">
-                    <Switch
-                        aria-label={adminUsersList.statusToggle.replace(
-                            "{name}",
-                            record.displayName ?? record.email ?? ""
-                        )}
-                        checked={!value}
-                        className="hit-area"
-                        disabled={
-                            isOwnRow(record) ||
-                            (toggleUserStatusMutation.isPending &&
-                                toggleUserStatusMutation.variables?.id ===
-                                    record.id)
-                        }
-                        onCheckedChange={(checked) => {
-                            const nextDisabled = !checked;
-                            if (nextDisabled === value) {
-                                return;
-                            }
+                    <UserStatusSwitch
+                        onToggle={(disabled) =>
                             toggleUserStatusMutation.mutate({
                                 id: record.id,
-                                disabled: nextDisabled,
-                            });
-                        }}
-                        title={
-                            isOwnRow(record)
-                                ? adminUsersList.selfStatusLocked
-                                : undefined
+                                disabled,
+                            })
                         }
+                        pending={
+                            toggleUserStatusMutation.isPending &&
+                            toggleUserStatusMutation.variables?.id === record.id
+                        }
+                        user={record}
                     />
                 </div>
             ),
@@ -176,8 +134,12 @@ export function UsersListClient() {
         {
             title: adminUsersList.columns.lastAccess,
             dataIndex: "lastAccessAt",
-            render: (_: unknown, record: UserWithAuthDTO) =>
-                renderLastAccess(record),
+            render: (_: unknown, record: UserWithAuthDTO) => (
+                <UserLastAccess
+                    lastAccessAt={record.lastAccessAt}
+                    lastTokenRefreshAt={record.metadata?.lastRefreshTime}
+                />
+            ),
         },
         {
             title: (
@@ -189,42 +151,10 @@ export function UsersListClient() {
             align: "right" as const,
             className: "w-16",
             render: (_: unknown, record: UserWithAuthDTO) => (
-                <ActionsMenu
-                    deleteLabels={{
-                        action: adminUsersList.archive.action,
-                        confirmTitle: adminUsersList.archive.confirmTitle,
-                        confirmDescription:
-                            adminUsersList.archive.confirmDescription,
-                    }}
-                    items={
-                        record.type === UserType.COMMON
-                            ? [
-                                  {
-                                      icon: (
-                                          <EyeIcon
-                                              aria-hidden
-                                              className="size-4"
-                                          />
-                                      ),
-                                      key: "view-account",
-                                      label: adminUsersList.viewAccount,
-                                      onClick: () =>
-                                          setPanelEnvironment(
-                                              UserRoleLevel.COMMON,
-                                              impersonationTargetOf(record)
-                                          ),
-                                  },
-                              ]
-                            : undefined
-                    }
-                    onDelete={
-                        isOwnRow(record)
-                            ? undefined
-                            : () => deleteUserMutation.mutate(record.id)
-                    }
-                    onEdit={() =>
-                        router.push(routes.users.update(record.id).url)
-                    }
+                <UserActionsMenu
+                    editUrl={routes.users.update(record.id).url}
+                    onArchive={() => deleteUserMutation.mutate(record.id)}
+                    user={record}
                 />
             ),
         },
