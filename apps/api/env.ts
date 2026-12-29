@@ -71,6 +71,9 @@ export const env = createEnv({
         // Whole number of days without signing in before the reminder. Empty or malformed
         // means 30.
         REENGAGEMENT_INACTIVE_DAYS: z.string().optional(),
+        // Whole days, 0 to 90, a person has to give a purchase back. 0 turns it off. Empty or
+        // malformed means 7.
+        BILLING_WITHDRAWAL_DAYS: z.string().optional(),
         // Comma-separated addresses that receive the weekly product digest, five at most.
         // Empty keeps it off. Checked by the route, so a typo never stops the API from booting.
         WEEKLY_DIGEST_RECIPIENTS: z.string().optional(),
@@ -132,6 +135,8 @@ export const env = createEnv({
             process.env.REENGAGEMENT_EMAILS_ENABLED || undefined,
         REENGAGEMENT_INACTIVE_DAYS:
             process.env.REENGAGEMENT_INACTIVE_DAYS || undefined,
+        BILLING_WITHDRAWAL_DAYS:
+            process.env.BILLING_WITHDRAWAL_DAYS || undefined,
         WEEKLY_DIGEST_RECIPIENTS:
             process.env.WEEKLY_DIGEST_RECIPIENTS || undefined,
         NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
