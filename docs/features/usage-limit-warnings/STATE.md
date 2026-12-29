@@ -5,7 +5,7 @@ task: -
 spec: usage-limit-warnings
 branch: feat/usage-limit-warnings
 epic: -
-updated: 2026-12-29 04:07
+updated: 2026-12-29 05:25
 ---
 
 # Pipeline — Aviso antes de bater no limite do plano
@@ -15,7 +15,7 @@ updated: 2026-12-29 04:07
 | analyze | done    | 2026-12-29 02:13 | analyze/plan.md | Aviso na listagem e no sino a partir de 80% do limite, e aviso de saldo baixo de créditos com mínimo opcional por env, em 7 fatias |
 | develop | done    | 2026-12-29 03:59 | develop/handoff.md | As 7 fatias implementadas; typecheck, lint, testes e emulador passam; nada renderizado no navegador |
 | review  | done    | 2026-12-29 04:07 | review/review.md | Aprovada com correções: nada bloqueante, duas passagens do PAYMENTS.md corrigidas, código sem mudança |
-| test    | pending | -                | -               | -                |
+| test    | done    | 2026-12-29 05:25 | test/report.md  | Aprovado: 20 de 22 critérios passam e 2 não verificados; `pnpm test` da raiz não fechou verde com a máquina carregada (falhas fora do diff); `web` passa isolado |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
