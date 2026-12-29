@@ -1339,8 +1339,9 @@ Não impedem o deploy. Cada um é uma conta que chega depois.
 Sem ela o `@repo/security` degrada para **no-op** e a API avisa uma vez, no boot. O pedido de redefinição de
 senha, o link de acesso e o reenvio de verificação continuam com o teto por conta (60 segundos entre envios,
 5 por hora e 20 em 24 horas por tipo, [`SECURITY.md`](SECURITY.md), "Links de acesso por e-mail"), mas ficam
-sem limite por IP: um script que conheça muitos endereços ainda manda até 20 e-mails de cada tipo por dia a
-cada conta, e a fatura do provedor é do fork.
+sem limite por IP. Um script que conheça muitos endereços ainda manda, a cada conta, até 20 e-mails de
+redefinição por janela de 24 horas, e outros 20 de link de acesso se o fork ligou essa opção. O reenvio de
+verificação exige sessão. A fatura do provedor é do fork.
 
 O formulário de contato (`POST /contact`) entra na mesma conta. A rota é pública e cada envio aceito vai para
 a caixa de suporte do fork; sem a chave, qualquer script enche essa caixa e gasta a cota da Resend.
