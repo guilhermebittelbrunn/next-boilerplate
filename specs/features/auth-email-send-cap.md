@@ -1,7 +1,7 @@
 ---
 id: auth-email-send-cap
 title: Teto de e-mails de acesso por conta
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: confianca
@@ -9,8 +9,8 @@ area: [apps/api, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: ["apps/api/(shared)/lib/auth-action-links.ts", "apps/api/(shared)/lib/account-erasure.ts"]
-feature: "-"
-updated: 2026-12-24
+feature: auth-email-send-cap
+updated: 2026-12-29
 ---
 
 # Teto de e-mails de acesso por conta
@@ -19,8 +19,8 @@ updated: 2026-12-24
 > - **O quê:** redefinição de senha, login por link e confirmação de endereço por link ganham intervalo e teto de envios
 >   por conta.
 > - **Por quê:** hoje qualquer visitante pode encher a caixa de entrada de outra pessoa usando o produto.
-> - **Status:** `proposed` · valor alto · esforço M · confianca
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço M · confianca
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
