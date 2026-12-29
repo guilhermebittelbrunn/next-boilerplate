@@ -1,0 +1,25 @@
+---
+slug: purchase-withdrawal
+title: Desistir da compra dentro do prazo legal, com reembolso
+task: -
+spec: purchase-withdrawal
+branch: feat/purchase-withdrawal
+epic: -
+updated: 2026-12-29 09:18
+---
+
+# Pipeline — Desistir da compra dentro do prazo legal, com reembolso
+
+| etapa   | status  | quando           | artefato              | resumo (1 linha) |
+|---------|---------|------------------|-----------------------|------------------|
+| analyze | done    | 2026-12-29 09:18 | analyze/plan.md       | Rota `/payments/withdrawals`, coleção `purchaseWithdrawal`, reembolso retomável pela fila, situação por webhook e ação na aba de cobrança; 22 critérios |
+| develop | pending | -                | -                     | -                |
+| review  | pending | -                | -                     | -                |
+| test    | pending | -                | -                     | -                |
+| observe | pending | -                | -                     | - (opcional)     |
+
+## Notas
+- As decisões D1 a D19 foram tomadas sem pergunta, porque a etapa rodou dentro de um ciclo. Regra e tipo de cada uma
+  estão no fim do plano.
+- A Stripe falsa do `/test` depende de um preload que ninguém testou com `next dev`. Confirme isso antes do percurso.
+- A `main` (26 commits) entrou na branch antes do plano. As âncoras da spec são anteriores a esse merge; valem as do plano.
