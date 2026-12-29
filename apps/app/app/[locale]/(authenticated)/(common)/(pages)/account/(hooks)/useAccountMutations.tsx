@@ -7,6 +7,7 @@ import type {
 } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import { isPasswordCompromised } from "@repo/shared/utils/helpers/passwordRefusal";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/shared/lib/client";
 import { queryKeys } from "@/shared/lib/queryKeys";
@@ -48,7 +49,13 @@ export const useAccountMutations = () => {
         mutationFn: (body: ChangePasswordRequest) =>
             apiClient.account.changePassword(body),
         onSuccess: () => successAlert(accountMessages.passwordChanged),
-        onError: (error) => errorAlert(formatClientError(error)),
+        // The form shows this refusal on the new password field.
+        onError: (error) => {
+            if (isPasswordCompromised(error)) {
+                return;
+            }
+            errorAlert(formatClientError(error));
+        },
     });
 
     // Nothing changes on the account until the link is opened, so there is nothing to refetch.
