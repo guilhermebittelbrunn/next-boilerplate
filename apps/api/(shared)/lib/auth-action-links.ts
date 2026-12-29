@@ -71,8 +71,8 @@ function generateFirebaseLink(
 }
 
 /**
- * The account an anonymous or resend request may be answered for, or `null`. The caller
- * must not be able to tell `null` apart from a delivered email.
+ * The account an anonymous request may mail a link to, or `null`. The caller must not be
+ * able to tell `null` apart from a delivered email.
  */
 export async function findAuthActionAccount(
     kind: AuthEmailKind,
