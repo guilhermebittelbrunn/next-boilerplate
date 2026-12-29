@@ -611,8 +611,8 @@ se os registros que faltam não cabem no teto, o pedaço inteiro volta 403 `PLAN
 gravado. Pedaços anteriores ficam.
 
 **Aviso antes do teto.** Com limite a partir de 5, o uso em 80% ou mais é "perto do limite"
-(`isNearPlanLimit`, no SDK). A listagem troca o convite por um aviso com quantos itens faltam e o link "Ver
-planos", sem travar nada. Quem criou, restaurou ou importou recebe também uma notificação `planLimitNear`, no
+(`isNearPlanLimit`, no SDK). A listagem mostra um aviso com quantos itens faltam e o link "Ver planos", sem travar
+nada; no teto, o convite toma o lugar dele. Quem criou, restaurou ou importou recebe também `planLimitNear`, no
 máximo uma a cada 30 dias por pessoa, organização e recurso. Ela só se repete depois que o uso cai abaixo de 80%
 e volta a subir, ou quando o limite muda. O estado fica em `organizationMember/{profileId}.planLimitNotices`.
 Quem já estava em 80% ou mais sem nunca ter sido avisado recebe o aviso no próximo item que criar. A queda só é
@@ -681,9 +681,11 @@ débito até um pacote novo cobrir a diferença.
 **Saldo baixo.** `CREDITS_LOW_BALANCE`, só na `apps/api`, é um inteiro a partir de 1. Quando um débito que
 valeu deixa o saldo abaixo dele, a pessoa recebe a notificação `creditBalanceLow`, e não recebe outra enquanto o
 saldo não voltar ao mínimo ou passar dele (marca em `creditBalance.lowBalanceNoticeBelow`). Débito devolvido e
-estorno não avisam. Use um número igual ou maior que o custo da ação mais cara, senão a recusa chega antes do
-aviso. Vazia ou malformada, nada muda. Quem cobra com `stageDebit`, dentro de uma transação própria, chama
-`notifyLowCreditsQuietly(userId)` depois do commit; `chargeCredits` já faz isso.
+estorno não avisam. A conferência lê o saldo do momento, que já desconta uma ação ainda em andamento: se ela falhar
+depois, o aviso de outra ação que valeu já saiu. Baixar o mínimo não libera um aviso novo para quem já foi avisado: o
+saldo precisa antes alcançar o mínimo antigo. Use um número igual ou maior que o custo da ação mais cara, senão a
+recusa chega antes do aviso. Vazia ou malformada, nada muda. Quem cobra com `stageDebit`, dentro de uma transação
+própria, chama `notifyLowCreditsQuietly(userId)` depois do commit; `chargeCredits` já faz isso.
 
 **Leitura.** `GET /payments/credits` devolve `{ balance, low }` e `GET /payments/credits/entries` o extrato
 paginado (`limit`, `cursor`), do mais novo para o mais antigo. As duas usam `requireCommonPanelApi`, leem só
