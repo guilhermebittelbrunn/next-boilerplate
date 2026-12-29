@@ -1,7 +1,7 @@
 ---
 id: usage-limit-warnings
 title: Aviso antes de bater no limite do plano
-status: in-progress
+status: done
 value: médio
 effort: P
 audience: produto
@@ -18,8 +18,8 @@ updated: 2026-12-29
 > **Resumo**
 > - **O quê:** aviso na tela e no sino quando o uso chega a 80% do limite ou os créditos estão acabando.
 > - **Por quê:** a pessoa descobre o limite ao ser barrada no meio do trabalho, que é o pior momento para vender upgrade.
-> - **Status:** `in-progress` · valor médio · esforço P · produto
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço P · produto
+> - **Próximo passo:** abrir a PR
 
 ## Problema
 
@@ -42,8 +42,8 @@ perde a chance de oferecer o plano maior antes disso.
   que não derruba quem a chamou.
 - `packages/sdk/src/types/notification/notification.ts:1-12`: 10 tipos de notificação, nenhum de uso.
 - **Lacuna:** nenhum estado intermediário (`nearLimit`, `lowBalance`: 0 ocorrências). As specs
-  [`plan-usage-limits`](../../docs/features/plan-usage-limits/spec.md) e
-  [`usage-credits`](../../docs/features/usage-credits/spec.md) não citam o aviso nem como item fora do corte.
+  [`plan-usage-limits`](../../features/plan-usage-limits/spec.md) e
+  [`usage-credits`](../../features/usage-credits/spec.md) não citam o aviso nem como item fora do corte.
 
 ## Evidência de mercado
 
@@ -114,3 +114,20 @@ recomendação de cada uma. A terceira completa a segunda para os créditos. Tod
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Conferência da entrega
+
+Conferido em 2026-12-29 na branch `feat/usage-limit-warnings`. PR: pendente de merge. `P/` é
+`apps/app/app/[locale]/(authenticated)/(common)/(pages)/`.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Aviso na listagem a partir de 80%, com caminho para mudar de plano | `packages/sdk/src/types/payments/plan-limit.ts:14-18`, `P/entities/(pages)/(home)/EntitiesListClient.tsx:75-76` e `:350` |
+| Uma notificação no sino ao cruzar os 80%, sem repetir | `apps/api/(shared)/lib/plan-limit-notice.ts:34-51`, `apps/app/shared/lib/notifications.ts:42` |
+| Saldo baixo avisa na aba de cobrança e no sino | `apps/api/(shared)/lib/credits.ts:34-64` e `:94`, `P/account/(components)/AccountCreditsSection.tsx:118-120`, `apps/app/shared/lib/notifications.ts:43` |
+| Plano sem limite e fork sem créditos não mostram nada | `packages/sdk/src/types/payments/plan-limit.ts:14-18`, `EntitiesListClient.tsx:76`, `apps/api/(shared)/lib/credits.ts:34` |
+
+- `/test`: 20 critérios aprovados, 2 não verificados (dois membros com planos diferentes; criações em paralelo e duplo
+  clique). O `/impeccable audit` e o modo `simple` no navegador não rodaram.
+- Deriva: nenhuma.
+- Infra: `CREDITS_LOW_BALANCE` na `apps/api`, opcional ([`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md)).

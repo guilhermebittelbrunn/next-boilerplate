@@ -67,6 +67,7 @@ tag é sempre manual.
 - Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
+- Aviso antes de bater no limite do plano ([`usage-limit-warnings`](docs/features/usage-limit-warnings/spec.md))
 
 ### Corrigido
 
@@ -144,6 +145,11 @@ tag é sempre manual.
 - `in-app-feedback`: índice composto novo `feedback (status ASC, createdAt DESC)` em `firestore.indexes.json`.
   Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
   `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
+- `usage-limit-warnings`: variável nova e opcional `CREDITS_LOW_BALANCE` na `apps/api`. Vazia, só o aviso de 80% do limite
+  funciona; um número liga o aviso de saldo baixo. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `usage-limit-warnings` (quebra no SDK e nos repositórios): `CreditBalanceDTO` ganhou o campo obrigatório `low`, e
+  `createWithinLimit` e `restoreWithinLimit` mudaram de retorno. Mock ou repositório próprio do fork reprova no
+  `typecheck` até ser ajustado.
 
 ### Alterado
 
