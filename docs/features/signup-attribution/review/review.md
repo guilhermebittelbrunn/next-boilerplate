@@ -1,5 +1,160 @@
 # De onde vieram os cadastros: revisão
 
+Duas passadas. A segunda, de 2026-12-29 05:55, vem primeiro porque é a que vale. A primeira está inteira no fim do arquivo.
+
+# Segunda passada
+
+Escopo: `git diff e11df282..HEAD` linha por linha e depois `git diff origin/main...HEAD` inteiro (71 arquivos). Nenhum app
+subiu e nenhuma suíte de comportamento rodou aqui.
+
+Nada bloqueia. A correção do redirect resolve, pela leitura, o defeito D1 do QA. Falta confirmar em navegador.
+
+## Branch
+
+`feat/signup-attribution`, nomeada pelo board e reutilizada. O regex respondeu `branch OK`. `origin/main` não tem commit
+fora da branch.
+
+## A correção do referrer
+
+`packages/security/middleware.ts:171-176` tira o `Referrer-Policy` de toda resposta com `Location`.
+
+- **Resolve o D1.** O navegador troca a política da requisição pela que vier no redirect. Sem o cabeçalho, vale a do site de
+  origem. O padrão dos navegadores, `strict-origin-when-cross-origin`, entrega só a origem, e é o que o código usa. Se o
+  site de origem pede `no-referrer`, ou se o link leva `rel="noreferrer"`, o domínio não chega: isso está fora do nosso
+  controle.
+- **Quem consome.** Os `proxy.ts` de `apps/web`, `apps/app` e `apps/api`. Perdem o cabeçalho quatro redirects: o de idioma
+  da landing (`apps/web/proxy.ts:178`), e no painel o de idioma (`:265`), o de visitante sem sessão (`:278`) e o de quem já
+  tem sessão (`:306`). A API não redireciona. Os quatro ficam no mesmo host.
+- **Códigos na URL.** `/reset-password`, `/verify-email` e `/invite` sem idioma passam pelo redirect com o código na query.
+  Nada vaza: a URL do redirect não vira `Referer` da requisição seguinte, que continua sendo a página de onde a pessoa saiu.
+  A página de destino sai com `no-referrer`, então o código também não segue dela para terceiros.
+- **Os outros cabeçalhos continuam.** Só um nome é removido. CSP, HSTS, `nosniff`, `Permissions-Policy` e `X-Robots-Tag`
+  seguem no redirect, e os testes "hardens the locale redirect" e "hardens the redirects too" cobrem a CSP.
+- **Testes.** Os três casos novos falham sem a condição, porque o padrão do nosecone gravaria `no-referrer` no redirect. O
+  handoff registra a mesma medição (2 falhas na `web`, 1 na `app`).
+- **`production:smoke`.** Ele exige o cabeçalho em `/{locale}` da landing, no login do painel e no health da API. Nenhum dos
+  três é redirect.
+
+## Achados
+
+| Sev | Arquivo:linha | Problema | Ação |
+|---|---|---|---|
+| 🟡 | `docs/SECURITY.md`, "Cabeçalhos de segurança + CSP" | O documento não registrava a exceção. Quem auditasse um redirect veria um cabeçalho a menos sem explicação | Corrigido |
+| 🟡 | `apps/api/(shared)/lib/user-merge.ts:80-104` | A corrida que duplica perfil continua aberta | Não bloqueia, ver abaixo |
+| 🟢 | `apps/web/app/[locale]/blog/[slug]/page.tsx:42-45` | O redirect de artigo sem tradução nasce na página, depois do proxy, e deve sair com `no-referrer`. Quem chega de fora num artigo que não existe no idioma dele perde o domínio | Mantido: caso raro, UTM não é afetada. Medir no `/test` |
+| 🟢 | `apps/app/.../(components)/SignupOriginsSection.tsx:77-80` | A quantidade em "Outras origens" usa `String()`, e as colunas usam `Intl`. Só aparece com mais de 999 origens | Mantido |
+
+## Achados que estavam em aberto
+
+| Achado | Estado |
+|---|---|
+| D1 do QA, redirect apaga o referrer | Fechado no código. Falta a passada em navegador |
+| Perfil duplicado | Aberto e anterior à feature. Não bloqueia |
+| Prefetch da contagem na home do admin (até 4.002 leituras) | Aberto, aceito no volume de MVP |
+| "2.000" repetido no texto e na constante | Aberto, aceito |
+| Largura do seletor muda 10 px; altura de 36 px no celular (QA, P3) | Aberto. A altura vem do `Select` compartilhado, fora desta tarefa |
+| Gate de design sem `/impeccable audit` | Aberto, é do `/test` |
+
+### Por que o perfil duplicado não bloqueia
+
+`findOrCreateProfile` já lia e criava fora de transação em `origin/main`, e o QA mediu 18 duplicações em 20 com duas
+chamadas a `/auth/me`, sem código desta feature. Conferi se a landing dispara duas chamadas em todo cadastro pelo Google, e
+não dispara:
+
+- Quem cria perfil sob demanda na API são `/auth/me`, `/auth/sign-in`, `/auth/sign-in/provider` e a leitura de um usuário
+  pelo admin. A checagem de sessão (`/auth/session`), que roda junto com o login, não cria.
+- O cabeçalho da landing chega a `/auth/me` por `GET /api/auth/session`, mas só ao montar ou ao voltar pelo cache do
+  navegador, e só com cookie de sessão (`useLandingSession.ts:42-75`, `session-routes.ts:227-230`). Durante a popup nenhum
+  dos dois acontece.
+- `reportNewAccount` (`packages/auth/provider.tsx:561-577`) espera a chamada da landing antes de abrir o painel.
+
+A sobreposição exige, então, uma resposta acima de 3 s. A correção certa é criar o perfil com id derivado do uid, em todos
+os caminhos de cadastro, e isso é outra spec.
+
+## Segurança
+
+`security-audit` em modo de orientação, só no diff e só por leitura. Nenhuma vulnerabilidade confirmada.
+
+- UTM e domínio são normalizados de novo na API, gravados como texto e mostrados em JSX, sem link e sem HTML.
+- `GET /users/signup-origins` usa `requireAdminApi`, aceita só 7, 30 ou 90 e devolve contagem, sem identificar pessoa.
+- No login social, o uid vem do token verificado e recente. Quem forja a origem só altera o próprio cadastro.
+- `signInUrl` copia quatro parâmetros por nome para um destino fixo. Nenhum redirect do diff aceita outro host.
+
+## Interface
+
+`web-design-guidelines` em `SignupOriginsSection.tsx`, `AccountEntryLink.tsx`, `ZoneLink.tsx` e nos formulários de cadastro e
+login da landing. Rótulos, semântica da tabela, foco herdado, nome longo e estados de carga, vazio e erro estão conformes. O
+período não vai para a URL, como nas outras seções da home. O `sloplint` repetiu 2 `FAIL` e 3 `REFLEX`, com a mesma dispensa
+da primeira passada: os arquivos não estilizam controle próprio.
+
+## Correções aplicadas
+
+- `docs/SECURITY.md`: parágrafo sobre o `Referrer-Policy` nas páginas e a ausência dele nos redirects do proxy.
+
+Nenhum arquivo de código mudou nesta passada.
+
+## Verificar no `/test`
+
+Em ordem de risco:
+
+1. **Domínio gravado ao chegar pela raiz da landing.** Página em outro host (`blog.exemplo.localhost`) com link para `/` e
+   para `/pricing`. Clicar, conferir `document.referrer` e `referrer_domain` nos links de cadastro, cadastrar por senha e ler
+   `signupOrigin.referrer` no perfil.
+2. **Todos os saltos do redirect.** `/` responde com `location: /pt-br/`, e a barra final gera um segundo redirect, do próprio
+   Next. Rodar `curl -sIL` em `/` da landing e do painel e conferir que nenhum salto 3xx traz `no-referrer`.
+3. **O mesmo no painel, sem sessão.** Link externo para a raiz do painel e para `/sign-up`, cadastro e leitura do perfil.
+4. **Build de produção.** Repetir o item 1 com `next build` e `next start`. O handoff só mediu `next dev`, e só a landing.
+5. **Layout `single`.** Link externo para `/sign-up` sem idioma: o redirect vem do painel pelo rewrite da landing. Conferir o
+   domínio e a UTM no perfil.
+6. **Código na URL.** Abrir `/reset-password?oobCode=teste` sem idioma e conferir que a página final responde com
+   `no-referrer` e que nenhuma requisição dela leva o código no `Referer`.
+7. **Login com Google na landing.** Formulário visível e desabilitado durante a espera, cancelamento da popup devolvendo os
+   botões, origem no perfil. O QA não concluiu isso pela tela.
+8. **Artigo do blog sem tradução.** Link externo para um artigo que só existe em outro idioma: registrar se o domínio se perde.
+9. **Vazio da seção com a dica** e `/impeccable audit` na home do admin, que ficaram sem medição.
+
+## Lacunas de teste
+
+| Lacuna | Veredito |
+|---|---|
+| Transação de `fillSignupOrigin` contra o emulador | Aberta, só com mock |
+| `listSignupOriginsSince` contra o emulador | Aberta como teste automatizado. O QA mediu à mão |
+| Login da landing com Google pendente | Aberta. O cadastro tem teste |
+| `applySecurityHeaders` com `Location` no próprio `@repo/security` | Nova. Os três casos estão nos apps, e um fork que remova um deles perde a cobertura |
+| Redirect para o login do painel sem `Referrer-Policy` | Nova, de baixo risco. O teste existente cobre o redirect de idioma, que passa pela mesma condição |
+
+## Decisões
+
+| Decisão | Alternativa | Regra | Produto |
+|---|---|---|---|
+| Manter a correção no pacote, para os três apps | só na landing, deixando o painel com o defeito | `policy` (§3, corrigir na raiz) | não |
+| Tirar o cabeçalho do redirect | mandar `strict-origin-when-cross-origin`, que trocaria a política do site de origem por uma nossa | `least_impact` | não |
+| Não bloquear pelo perfil duplicado e recomendar spec própria | criação atômica nesta branch | `policy` (§3, dívida adjacente vira backlog) | não |
+| Aceitar a perda do domínio em artigo sem tradução | mover o redirect para o proxy | `least_impact` | sim |
+
+## Gates
+
+| Comando | Resultado |
+|---|---|
+| `pnpm check` | 1981 arquivos, nenhum erro |
+| `pnpm turbo run typecheck` | 16 de 16 tasks |
+| `pnpm --filter @repo/internationalization test` | 13 arquivos, 108 testes |
+
+Infra: nenhuma pendência.
+
+## Plano de commits
+
+1. `docs: explain the missing referrer policy on redirects`: `docs/SECURITY.md`
+2. `docs(features): record the second signup-attribution review`:
+   `docs/features/signup-attribution/review/review.md`, `docs/features/signup-attribution/STATE.md`
+
+Commits realizados, enviados ao remoto na branch do card:
+
+- `583bc8d7` docs: explain the missing referrer policy on redirects
+- o commit deste arquivo, `docs(features): record the second signup-attribution review`
+
+# Primeira passada
+
 Escopo: `git diff origin/main...HEAD` inteiro (61 arquivos), contra `docs/review-checklist.md`, a spec e o plano.
 Nenhum app subiu e a suíte de testes não rodou nesta etapa.
 
