@@ -18,6 +18,8 @@ export enum AuditAction {
     ACCOUNT_SECOND_FACTOR_RECOVERY_REGENERATE = "account.secondFactor.recoveryRegenerate",
     ACCOUNT_SECOND_FACTOR_RECOVERY_USED = "account.secondFactor.recoveryUsed",
     ORGANIZATION_OWNERSHIP_TRANSFER = "organization.ownership.transfer",
+    ORGANIZATION_ADMIN_GRANT = "organization.admin.grant",
+    ORGANIZATION_ADMIN_REVOKE = "organization.admin.revoke",
     ORGANIZATION_INVITATION_SEND = "organization.invitation.send",
     ORGANIZATION_INVITATION_ACCEPT = "organization.invitation.accept",
     ORGANIZATION_MEMBER_REMOVE = "organization.member.remove",
