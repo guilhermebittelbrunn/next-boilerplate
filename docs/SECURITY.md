@@ -18,9 +18,9 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 ## Autorização (guards da API)
 
-São **101** arquivos de rota em `apps/api/app/(routes)/`. **Setenta e quatro** exportam o handler embrulhado num
-guard, que roda **antes** da lógica; **vinte e sete** exportam handler nu, e a tabela abaixo diz o motivo de cada um
-(medido em 2026-12-25 com `find "apps/api/app/(routes)" -name route.ts` e
+São **102** arquivos de rota em `apps/api/app/(routes)/`. **Setenta e quatro** exportam o handler embrulhado num
+guard, que roda **antes** da lógica; **vinte e oito** exportam handler nu, e a tabela abaixo diz o motivo de cada um
+(medido em 2026-12-29 com `find "apps/api/app/(routes)" -name route.ts` e
 `grep -LE "require(CommonPanel|OwnAccount|Admin|Plan|Organization|AccountDataRights)Api"`):
 
 | grupo | quantas | por que não tem guard |
@@ -35,6 +35,7 @@ guard, que roda **antes** da lógica; **vinte e sete** exportam handler nu, e a 
 | `/email-preferences/unsubscribe` | 1 | o link de descadastro é aberto sem sessão; quem autoriza é o token do link |
 | `/cron/reengagement`, `/cron/jobs` | 2 | chamadas pelo agendador, autenticadas por segredo (`CRON_SECRET`), não por sessão |
 | `/cron/weekly-digest` | 1 | também autenticada por `CRON_SECRET`. A exceção é o fork sem `WEEKLY_DIGEST_RECIPIENTS` e sem o segredo: responde `200 { enabled: false }` a qualquer um, sem ler o banco nem enviar nada |
+| `/cron/payment-events` | 1 | também autenticada por `CRON_SECRET`. A exceção é o fork sem as duas chaves Stripe e sem o segredo: responde `200 { enabled: false }` a qualquer um, sem ler o banco nem chamar a Stripe |
 
 As **setenta e quatro** rotas de negócio restantes (`account/*` ×19, `entities/*` ×11, `attachments/*` ×2, `files`,
 `users` ×4, `audit-events`, `ai`, `jobs/*` ×2, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7,

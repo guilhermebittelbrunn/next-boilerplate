@@ -176,7 +176,7 @@ demais casos.
 | GitHub | Branch `main` protegida (PR obrigatório, checks `verify`, `e2e`, `secrets` e `audit`, sem force-push); colaboradores com o menor papel que resolve; 2FA obrigatório na organização |
 | Vercel | Membros do time com o menor papel; previews protegidas por Vercel Authentication |
 | Firebase / GCP | IAM só com quem opera o produto; a service account da API sem papel de dono |
-| Stripe | Chave restrita (`rk_`) com só as permissões que a API usa, no lugar da chave secreta completa; 2FA no time |
+| Stripe | Chave restrita (`rk_`) com só as permissões que a API usa (inclusive leitura de eventos, assinaturas e faturas), no lugar da chave secreta completa; 2FA no time |
 | Resend | Chave de API com "Sending access" limitada ao domínio, não "Full access" |
 | Produto | Lista de admins do painel conferida; nenhuma conta de teste com papel de admin em produção |
 
