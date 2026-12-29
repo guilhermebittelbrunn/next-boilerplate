@@ -129,4 +129,12 @@ describe("GET /cron/payment-events", () => {
             expect(alertMock).toHaveBeenCalledTimes(alerts);
         }
     );
+
+    it("deixa subir o erro que não é da lista, sem alertar", async () => {
+        const failure = new Error("firestore");
+        runMock.mockRejectedValue(failure);
+
+        await expect(authorized()).rejects.toBe(failure);
+        expect(alertMock).not.toHaveBeenCalled();
+    });
 });

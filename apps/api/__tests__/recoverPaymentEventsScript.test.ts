@@ -112,6 +112,15 @@ describe("recover-payment-events", () => {
         expect(output).toContain("Run the command again");
     });
 
+    it("warns when the list did not finish", async () => {
+        const { code, output } = await run([API], () =>
+            Response.json(data({ truncated: true }))
+        );
+
+        expect(code).toBe(0);
+        expect(output).toContain("only the newest events were checked");
+    });
+
     it("says billing is off", async () => {
         const { code, output } = await run([API], () =>
             Response.json({ data: { enabled: false } })
@@ -139,6 +148,15 @@ describe("recover-payment-events", () => {
                     { status: 503 }
                 ),
             "redeploy",
+        ],
+        [
+            "unavailable",
+            () =>
+                Response.json(
+                    { error: { code: "PAYMENTS_PROVIDER_UNAVAILABLE" } },
+                    { status: 503 }
+                ),
+            "Stripe did not answer",
         ],
         ["redirect", () => new Response(null, { status: 308 }), "redirect"],
         [

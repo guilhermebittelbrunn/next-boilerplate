@@ -48,6 +48,8 @@ const nowSeconds = () => Math.floor(Date.now() / MS);
 
 const profiles: string[] = [];
 const events: string[] = [];
+const invoices: string[] = [];
+const refundedIntents: string[] = [];
 const cancelled: string[] = [];
 
 async function newProfile(label: string, subscription?: object) {
@@ -165,6 +167,14 @@ afterAll(async () => {
         )
     );
     await Promise.all(
+        invoices.map((id) => db().collection("paidInvoice").doc(id).delete())
+    );
+    await Promise.all(
+        refundedIntents.map((id) =>
+            db().collection("purchaseRefund").doc(id).delete()
+        )
+    );
+    await Promise.all(
         events.map((id) => db().collection("paymentEvent").doc(id).delete())
     );
 });
@@ -212,6 +222,131 @@ describe("recuperação de eventos contra o emulador do Firestore", () => {
         expect(await owned("notification", userId)).toHaveLength(
             notices.length
         );
+    });
+
+    it("evento antigo de cada tipo não sobrescreve o estado mais novo", async () => {
+        const subscriptionId = `sub_kept_${RUN_ID}`;
+        const userId = await newProfile(
+            "newer",
+            stored(subscriptionId, MINUTE)
+        );
+        const newer = new Date((nowSeconds() - MINUTE) * MS);
+        const session = `cs_new_${RUN_ID}`;
+        await db()
+            .collection("user")
+            .doc(userId)
+            .update({
+                entitlements: { features: ["kept"], lastEventAt: newer },
+                checkoutPayment: {
+                    sessionId: session,
+                    status: "pending",
+                    lastEventAt: newer,
+                },
+            });
+        const invoiceId = `in_${RUN_ID}`;
+        invoices.push(invoiceId);
+        await db()
+            .collection("paidInvoice")
+            .doc(invoiceId)
+            .set({ amountPaid: PACK_AMOUNT });
+        const paymentIntent = `pi_refunded_${RUN_ID}`;
+        refundedIntents.push(paymentIntent);
+        const before = (await profile(userId)).data();
+
+        const customer = `cus_${userId}`;
+        const old = nowSeconds() - TWO_HOURS;
+        const refund = stripeEvent(
+            `evt_refund_${RUN_ID}`,
+            "charge.refunded",
+            nowSeconds() - HOUR,
+            { refunded: true, payment_intent: paymentIntent }
+        );
+        expect((await deliver(refund)).status).toBe(HTTP_STATUS.OK);
+
+        const summary = await recover(
+            stripeEvent(
+                `evt_paid_late_${RUN_ID}`,
+                "checkout.session.completed",
+                old,
+                {
+                    id: `cs_late_${RUN_ID}`,
+                    mode: "payment",
+                    customer,
+                    client_reference_id: userId,
+                    payment_status: "paid",
+                    payment_intent: paymentIntent,
+                    metadata: {
+                        profileId: userId,
+                        purchasePriceId: "price_pack",
+                        purchaseProductId: "prod_pack",
+                        purchaseCredits: String(PACK_CREDITS),
+                    },
+                }
+            ),
+            stripeEvent(
+                `evt_failed_old_${RUN_ID}`,
+                "checkout.session.async_payment_failed",
+                old,
+                {
+                    id: `cs_old_${RUN_ID}`,
+                    mode: "subscription",
+                    customer,
+                    client_reference_id: userId,
+                    payment_status: "unpaid",
+                }
+            ),
+            stripeEvent(`evt_invoice_old_${RUN_ID}`, "invoice.paid", old, {
+                id: invoiceId,
+                customer,
+                amount_paid: 1,
+                currency: "brl",
+                lines: { data: [] },
+            }),
+            stripeEvent(
+                `evt_features_old_${RUN_ID}`,
+                "entitlements.active_entitlement_summary.updated",
+                old,
+                {
+                    customer,
+                    entitlements: {
+                        data: [{ lookup_key: "outdated" }],
+                        has_more: false,
+                    },
+                }
+            ),
+            stripeEvent(
+                `evt_sub_old_${RUN_ID}`,
+                "customer.subscription.updated",
+                old,
+                {
+                    id: subscriptionId,
+                    customer,
+                    status: "past_due",
+                    cancel_at_period_end: true,
+                    metadata: {},
+                    items: { data: [] },
+                }
+            )
+        );
+
+        expect(summary).toMatchObject({ recovered: 5, failed: 0 });
+        const after = (await profile(userId)).data();
+        expect(after?.subscription).toEqual(before?.subscription);
+        expect(after?.entitlements).toEqual(before?.entitlements);
+        expect(after?.checkoutPayment).toEqual(before?.checkoutPayment);
+        expect(
+            (await owned("purchase", userId)).map((doc) => doc.data().status)
+        ).toEqual(["refunded"]);
+        expect(await creditRepository.getBalance(userId)).toBe(0);
+        expect(
+            (await db().collection("paidInvoice").doc(invoiceId).get()).data()
+        ).toEqual({ amountPaid: PACK_AMOUNT });
+        expect(await owned("notification", userId)).toHaveLength(0);
+        const cancellation = await db()
+            .collection("subscriptionCancellation")
+            .doc(createHash("sha256").update(subscriptionId).digest("hex"))
+            .get();
+        expect(cancellation.exists).toBe(false);
     });
 
     it(

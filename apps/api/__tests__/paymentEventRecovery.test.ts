@@ -276,6 +276,23 @@ describe("runPaymentEventRecovery", () => {
         expect(retrieveInvoice).not.toHaveBeenCalled();
     });
 
+    it("conta como falha a busca que não responde e segue para os próximos", async () => {
+        retrieveInvoice.mockRejectedValue(new Error("timeout"));
+        pages([
+            event("evt_2", "charge.refunded", null),
+            event("evt_1", "invoice.paid", null),
+        ]);
+
+        const summary = await run();
+
+        expect(handledIds()).toEqual(["evt_2"]);
+        expect(summary).toMatchObject({
+            recovered: 1,
+            failed: 1,
+            remaining: 0,
+        });
+    });
+
     it("transforma só a falha da lista em PaymentEventListingError", async () => {
         listMock.mockRejectedValueOnce(
             Object.assign(new Error("no"), {
