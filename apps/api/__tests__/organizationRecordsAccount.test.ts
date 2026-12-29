@@ -12,6 +12,9 @@ const { sources, emptyRepository } = vi.hoisted(() => ({
         }),
 }));
 
+vi.mock("@/(shared)/repositories/email-delivery-issue.repository", () => ({
+    emailDeliveryIssueRepository: {},
+}));
 vi.mock("@/(shared)/lib/organization-records", () => ({
     registeredRecordSources: () => sources,
 }));

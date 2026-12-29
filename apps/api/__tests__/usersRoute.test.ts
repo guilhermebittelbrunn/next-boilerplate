@@ -32,6 +32,12 @@ const {
 
 // The organization resolver reaches Firestore through the repositories; it is not what
 // this file is about.
+const { readIssuesMock } = vi.hoisted(() => ({ readIssuesMock: vi.fn() }));
+
+vi.mock("@/(shared)/lib/email-delivery-issues", () => ({
+    readEmailDeliveryIssues: (...args: unknown[]) => readIssuesMock(...args),
+}));
+
 vi.mock("@/(shared)/lib/organization-membership", () => ({
     ensureOrganizationMembershipQuietly: vi.fn(),
 }));
@@ -138,6 +144,8 @@ beforeEach(() => {
     createMock.mockReset();
     recordAuditEventMock.mockReset();
     getMergedUserMock.mockReset();
+    readIssuesMock.mockReset();
+    readIssuesMock.mockResolvedValue({ issueOf: vi.fn() });
     getAuthMock.mockReset();
 });
 
@@ -372,5 +380,30 @@ describe("POST /users leaves a trail", () => {
         await POST(createRequest(body));
 
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("GET /users delivery issues", () => {
+    it("reads the whole list at once and marks only the affected account", async () => {
+        const issue = { reason: "suppressed", reportedAt: "2026-12-28" };
+        listMock.mockResolvedValue([
+            { ...COMMON_USER, email: "marked@example.com" },
+            { ...COMMON_USER, id: "p3", email: "fine@example.com" },
+        ]);
+        readIssuesMock.mockResolvedValue({
+            issueOf: (email: string) =>
+                email === "marked@example.com" ? issue : undefined,
+        });
+
+        const response = await GET(request(UserRoleLevel.ADMIN));
+        const { data } = await response.json();
+
+        expect(readIssuesMock).toHaveBeenCalledTimes(1);
+        expect(readIssuesMock).toHaveBeenCalledWith([
+            "marked@example.com",
+            "fine@example.com",
+        ]);
+        expect(data[0].emailDeliveryIssue).toEqual(issue);
+        expect(data[1]).not.toHaveProperty("emailDeliveryIssue");
     });
 });

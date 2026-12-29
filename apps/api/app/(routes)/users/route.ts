@@ -5,10 +5,12 @@ import {
     AuditTargetType,
     type UserDTO,
     UserType,
+    type UserWithAuthDTO,
 } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
+import { readEmailDeliveryIssues } from "@/(shared)/lib/email-delivery-issues";
 import {
     IdentityToolkitError,
     identitySignUp,
@@ -39,8 +41,17 @@ export const GET = requireAdminApi(async (req, ctx) => {
         ? UserType.COMMON
         : parseUserTypeFilter(new URL(req.url).searchParams.get("type"));
 
-    const users = await userRepository.list(type ? { type } : undefined);
-    return Response.json({ data: users });
+    // `list` merges each profile with its Auth account, which its type does not say.
+    const users = (await userRepository.list(
+        type ? { type } : undefined
+    )) as UserWithAuthDTO[];
+    const issues = await readEmailDeliveryIssues(users.map((u) => u.email));
+    return Response.json({
+        data: users.map((user) => {
+            const emailDeliveryIssue = issues.issueOf(user.email);
+            return emailDeliveryIssue ? { ...user, emailDeliveryIssue } : user;
+        }),
+    });
 });
 
 export const POST = requireAdminApi(async (req, ctx) => {
