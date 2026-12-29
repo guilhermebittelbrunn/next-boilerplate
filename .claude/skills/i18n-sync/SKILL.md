@@ -12,6 +12,7 @@ Mantém o dicionário consistente nos 3 idiomas. Regra de ouro do repo: **nenhum
 - Folhas sobem por `index.ts` (ex.: `apps/app/pages/common/index.ts`) até `translations/global.ts` (`globalTranslations`).
 - No app: `const { dictionary, locale } = getDictionary()` — client de `@repo/internationalization/client`, server de `@repo/internationalization/server`. Acesso por caminho, ex.: `dictionary.apps.app.pages.common.entities.messages.created`.
 - Idiomas suportados e default em `packages/internationalization/utils.ts` (`locales`, `getDefaultLocale`). No servidor, o locale vem do segmento `[locale]` da URL, repassado pelo proxy no header `x-request-locale` (sem header, cookie `x-locale` e depois o padrão); no client, do segmento `[locale]` via `LocaleProvider` (root layouts).
+- Suportado não é publicado: o que oferece idioma ao usuário (seletor, select, sitemap, `generateStaticParams`) lista `getPublishedLocales()`; schema que só valida entrada continua com `locales`.
 
 ## Adicionar/editar chaves de UI
 

@@ -61,6 +61,23 @@ function amountIn(
 }
 
 /**
+ * Flexible billing schedules the end through `cancel_at` and leaves `cancel_at_period_end`
+ * false; classic billing sets the flag. A `cancel_at` past the current period still renews.
+ */
+export function isCancellationScheduled(
+    subscription: Stripe.Subscription
+): boolean {
+    if (subscription.cancel_at_period_end) {
+        return true;
+    }
+    if (!subscription.cancel_at) {
+        return false;
+    }
+    const periodEnd = subscription.items?.data?.[0]?.current_period_end;
+    return !periodEnd || subscription.cancel_at <= periodEnd;
+}
+
+/**
  * The period end is read from the first item: from API version 2025-03-31 on it lives on
  * the subscription item, and a subscription created by checkout carries a single item.
  */
@@ -87,7 +104,7 @@ export function toSubscriptionState(
         trialEnd: subscription.trial_end
             ? new Date(subscription.trial_end * MS_PER_SECOND)
             : null,
-        cancelAtPeriodEnd: subscription.cancel_at_period_end ?? false,
+        cancelAtPeriodEnd: isCancellationScheduled(subscription),
         lastEventAt: new Date(eventCreatedSeconds * MS_PER_SECOND),
     };
 }

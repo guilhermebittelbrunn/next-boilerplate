@@ -182,11 +182,38 @@ export type BillingConversionDTO = {
     previous: BillingFunnelMonthDTO;
 };
 
+/** The provider's own values, plus `not_informed` for people who skipped the question. */
+export type BillingCancellationReason =
+    | "customer_service"
+    | "low_quality"
+    | "missing_features"
+    | "other"
+    | "switched_service"
+    | "too_complex"
+    | "too_expensive"
+    | "unused"
+    | "not_informed";
+
+export type BillingCancellationOtherCause =
+    | "payment_failed"
+    | "payment_disputed"
+    | "account_closed";
+
+/** Counted by the day the cancellation was requested, over the last `windowDays` days. */
+export type BillingCancellationsDTO = {
+    windowDays: number;
+    /** People who asked to leave. Sorted by count; groups with none are left out. */
+    requested: { reason: BillingCancellationReason; count: number }[];
+    /** Subscriptions that ended for another cause, same rules. */
+    otherCauses: { cause: BillingCancellationOtherCause; count: number }[];
+};
+
 export type BillingSummaryDataDTO = {
     recentActivations: BillingActivationDTO[];
     plans: BillingPlanCountDTO[];
     revenue: BillingRevenueDTO;
     conversion: BillingConversionDTO;
+    cancellations: BillingCancellationsDTO;
 };
 
 /** `enabled: false` means billing is switched off in this environment, not that it failed. */

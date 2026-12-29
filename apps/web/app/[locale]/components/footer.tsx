@@ -4,18 +4,21 @@ import type { Locale } from "@repo/internationalization/utils";
 import { getBrand } from "@repo/next-config/brand";
 import Link from "next/link";
 import { env } from "@/env";
+import { externalLinkProps } from "@/shared/lib/externalLink";
 import { pageContainer } from "@/shared/lib/layout";
+import { WEB_PATHS } from "../paths";
 import { CookiePreferencesButton } from "./cookiePreferencesButton";
 
 const footerLink =
     "text-muted-foreground text-sm transition-colors hover:text-foreground";
 
-const externalLinkProps = (href: string) =>
-    href.startsWith("http")
-        ? { rel: "noopener noreferrer", target: "_blank" }
-        : {};
-
-export async function Footer({ locale }: { readonly locale: Locale }) {
+export async function Footer({
+    locale,
+    blogLocales = [],
+}: {
+    readonly locale: Locale;
+    readonly blogLocales?: readonly Locale[];
+}) {
     const dictionary = await getTranslations(locale);
     const appName = getBrand().name;
     const headerCopy = dictionary.components.header;
@@ -24,6 +27,9 @@ export async function Footer({ locale }: { readonly locale: Locale }) {
     const productLinks = [
         { title: headerCopy.home, href: `/${locale}` },
         { title: headerCopy.product.pricing, href: `/${locale}/pricing` },
+        ...(blogLocales.includes(locale)
+            ? [{ title: headerCopy.blog, href: `/${locale}${WEB_PATHS.blog}` }]
+            : []),
         { title: headerCopy.contact, href: `/${locale}/contact` },
         ...(env.NEXT_PUBLIC_DOCS_URL
             ? [{ title: headerCopy.docs, href: env.NEXT_PUBLIC_DOCS_URL }]

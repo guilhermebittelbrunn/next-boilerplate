@@ -333,3 +333,51 @@ describe("useEntityCrud · undo after a delete", () => {
         expect(successAlertMock).toHaveBeenCalledTimes(1);
     });
 });
+
+describe("useEntityCrud · toggle while a search is cached", () => {
+    const searchRows = () =>
+        queryClient
+            .getQueryData<ListPages>(queryKeys.entities.list("ana"))
+            ?.pages.flatMap((page) => page.items);
+
+    beforeEach(() => {
+        queryClient.setQueryData(queryKeys.entities.list("ana"), {
+            pages: [{ items: [{ id: "1", enabled: true }], nextCursor: null }],
+            pageParams: [null],
+        });
+    });
+
+    it("flips the row in the search and in the list", async () => {
+        updateMock.mockResolvedValue({ id: "1" });
+        const { result } = renderHook(() => useEntityCrud(), { wrapper });
+
+        result.current.toggleEntityStatusMutation.mutate({
+            id: "1",
+            enabled: false,
+        });
+
+        await waitFor(() =>
+            expect(result.current.toggleEntityStatusMutation.isSuccess).toBe(
+                true
+            )
+        );
+        expect(searchRows()?.[0].enabled).toBe(false);
+        expect(rowInCache("1")?.enabled).toBe(false);
+    });
+
+    it("rolls both back on error", async () => {
+        updateMock.mockRejectedValue(new Error("boom"));
+        const { result } = renderHook(() => useEntityCrud(), { wrapper });
+
+        result.current.toggleEntityStatusMutation.mutate({
+            id: "1",
+            enabled: false,
+        });
+
+        await waitFor(() =>
+            expect(result.current.toggleEntityStatusMutation.isError).toBe(true)
+        );
+        expect(searchRows()?.[0].enabled).toBe(true);
+        expect(rowInCache("1")?.enabled).toBe(true);
+    });
+});
