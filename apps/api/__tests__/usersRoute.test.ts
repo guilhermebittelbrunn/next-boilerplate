@@ -30,13 +30,13 @@ const {
     FakeIdentityToolkitError: class extends Error {},
 }));
 
-// The organization resolver reaches Firestore through the repositories; it is not what
-// this file is about.
 const isPwnedMock = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
 vi.mock("@/(shared)/lib/pwned-passwords", () => ({
     isPwnedPassword: isPwnedMock,
 }));
 
+// The organization resolver reaches Firestore through the repositories; it is not what
+// this file is about.
 vi.mock("@/(shared)/lib/organization-membership", () => ({
     ensureOrganizationMembershipQuietly: vi.fn(),
 }));
