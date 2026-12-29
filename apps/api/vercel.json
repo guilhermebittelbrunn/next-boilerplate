@@ -4,6 +4,7 @@
   "crons": [
     { "path": "/cron/reengagement", "schedule": "0 12 * * *" },
     { "path": "/cron/jobs", "schedule": "0 13 * * *" },
-    { "path": "/cron/weekly-digest", "schedule": "0 11 * * *" }
+    { "path": "/cron/weekly-digest", "schedule": "0 11 * * *" },
+    { "path": "/cron/payment-events", "schedule": "0 10 * * *" }
   ]
 }

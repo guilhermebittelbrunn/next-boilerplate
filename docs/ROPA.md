@@ -80,7 +80,7 @@ Existe só com `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` definidas.
 | Medidas de segurança | Webhook com verificação de assinatura; cartão só no Checkout da Stripe. |
 | Período de armazenamento | `paymentEvent`: 30 dias (ver [Prazos de retenção declarados](#prazos-de-retenção-declarados)). `paidInvoice`, `subscriptionActivation` e `subscriptionCancellation` sobrevivem à exclusão da conta, sem perfil, nome ou e-mail. O hash de `subscriptionCancellation` é pseudonimização, não anonimização: quem tem acesso ao banco e aos ids da Stripe (que `subscriptionActivation` guarda) consegue casar os dois. O cliente na Stripe continua lá depois da exclusão. `[FORK]` prazo de guarda fiscal e decisão sobre apagar o cliente na Stripe. |
 | Processo, finalidade e hipótese legal | Processo: cobrança recorrente e compra avulsa. Finalidade: cobrar o plano contratado e o produto comprado. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar, e avaliar obrigação legal (art. 7º, II) para a guarda fiscal. |
-| Observações | Onde está no código: `packages/payments/index.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`, `packages/sdk/src/types/user/user.ts` (`stripeCustomerId`, `subscription`, `entitlements`, `checkoutPayment`, `purchaseAccess`), `apps/api/(shared)/repositories/purchase.repository.ts`, `apps/api/(shared)/repositories/credit.repository.ts`, `apps/api/(shared)/repositories/subscription-cancellation.repository.ts`. Transferência: Stripe, LLC nos Estados Unidos; mecanismo em [`SUBPROCESSORS.md`](SUBPROCESSORS.md). |
+| Observações | Onde está no código: `packages/payments/index.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`, `apps/api/(shared)/lib/payment-event-recovery.ts`, `packages/sdk/src/types/user/user.ts` (`stripeCustomerId`, `subscription`, `entitlements`, `checkoutPayment`, `purchaseAccess`), `apps/api/(shared)/repositories/purchase.repository.ts`, `apps/api/(shared)/repositories/credit.repository.ts`, `apps/api/(shared)/repositories/subscription-cancellation.repository.ts`. Transferência: Stripe, LLC nos Estados Unidos; mecanismo em [`SUBPROCESSORS.md`](SUBPROCESSORS.md). |
 
 ### 4. E-mail transacional (opcional)
 
@@ -201,7 +201,7 @@ Existe só com `SENTRY_DSN` definida e válida. Sem ela, o erro fica só no log 
 | Bloco | Conteúdo |
 |---|---|
 | Categorias de titulares | Titulares em geral (quem fez a requisição que falhou). |
-| Dados pessoais | Outros: método e caminho da requisição sem query string, que pode levar o id do registro pedido, inclusive de um perfil; `x-request-id`; tipo do erro e frames do stack; nome do app. Na falha do webhook de pagamento, o tipo do evento da Stripe. A mensagem do erro, cabeçalhos, corpo, cookie e a identidade de quem fez a requisição não saem. |
+| Dados pessoais | Outros: método e caminho da requisição sem query string, que pode levar o id do registro pedido, inclusive de um perfil; `x-request-id`; tipo do erro e frames do stack; nome do app. Na falha do webhook de pagamento, o tipo do evento da Stripe. Na recuperação de eventos, a quantidade e os tipos recuperados ou com falha, ou o tipo do erro da lista. A mensagem do erro, cabeçalhos, corpo, cookie e a identidade de quem fez a requisição não saem. |
 | Compartilhamento | O coletor escolhido pelo fork (Sentry ou compatível, como o GlitchTip). |
 | Medidas de segurança | Envio por HTTP com tempo limite de 2 segundos, sem SDK do provedor. Um DSN inválido desliga o envio e a API avisa no boot sem repetir o valor. |
 | Período de armazenamento | O da conta no coletor. `[FORK]` conferir no painel do provedor. |
@@ -307,7 +307,7 @@ registro correspondente acima, que o teste não lê.
 | `auditEvent` | `expiresAt` | 365 dias | `AUDIT_INFO_RETENTION_DAYS` em `apps/api/(shared)/lib/audit-level.ts` |
 | `notification` | `expiresAt` | 90 dias | `NOTIFICATION_RETENTION_DAYS` em `apps/api/(shared)/lib/notifications.ts` |
 | `organizationInvitation` | `expiresAt` | 7 dias | `ORGANIZATION_INVITATION_TTL_DAYS` em `apps/api/(shared)/lib/organization-invitation.ts` |
-| `paymentEvent` | `expiresAt` | 30 dias | `RETENTION_DAYS` em `apps/api/(shared)/repositories/payment-event.repository.ts` |
+| `paymentEvent` | `expiresAt` | 30 dias | `PAYMENT_EVENT_RETENTION_DAYS` em `apps/api/(shared)/repositories/payment-event.repository.ts` |
 
 Em `auditEvent`, só os eventos informativos têm a data; os sensíveis não vencem. `emailVerificationCode` também grava
 `expiresAt`, mas não tem política: o documento guarda os limites de envio.
