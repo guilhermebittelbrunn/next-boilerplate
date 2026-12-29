@@ -19,6 +19,7 @@ const {
     getStripeMock,
     isPaymentsConfiguredMock,
     portalCreateMock,
+    configurationsListMock,
     envMock,
 } = vi.hoisted(() => ({
     resolveApiActorMock: vi.fn(),
@@ -26,6 +27,7 @@ const {
     getStripeMock: vi.fn(),
     isPaymentsConfiguredMock: vi.fn(),
     portalCreateMock: vi.fn(),
+    configurationsListMock: vi.fn(),
     envMock: {
         NEXT_PUBLIC_APP_URL: "http://localhost:3000" as string | undefined,
     },
@@ -56,6 +58,9 @@ vi.mock("@repo/payments", () => ({
 vi.mock("@/env", () => ({ env: envMock }));
 
 const { POST } = await import("@/app/(routes)/payments/portal/route");
+const { resetPortalConfigurationCache } = await import(
+    "@/(shared)/lib/portal-configuration"
+);
 
 const OWNER_UID = "common-9";
 const ADMIN_UID = "admin-1";
@@ -101,6 +106,7 @@ beforeEach(() => {
         getStripeMock,
         isPaymentsConfiguredMock,
         portalCreateMock,
+        configurationsListMock,
     ]) {
         mock.mockReset();
     }
@@ -110,8 +116,13 @@ beforeEach(() => {
         Promise.resolve(uid === ADMIN_UID ? ADMIN_PROFILE : OWNER_PROFILE)
     );
     getStripeMock.mockReturnValue({
-        billingPortal: { sessions: { create: portalCreateMock } },
+        billingPortal: {
+            sessions: { create: portalCreateMock },
+            configurations: { list: configurationsListMock },
+        },
     });
+    configurationsListMock.mockResolvedValue({ data: [] });
+    resetPortalConfigurationCache();
     isPaymentsConfiguredMock.mockReturnValue(true);
     portalCreateMock.mockResolvedValue({ url: PORTAL_URL });
     warn = vi.spyOn(console, "warn").mockImplementation(() => {
@@ -195,6 +206,39 @@ describe("POST /payments/portal", () => {
 
         expect(response.status).toBe(HTTP_STATUS.SERVICE_UNAVAILABLE);
         expect(await codeOf(response)).toBe("PAYMENTS_PROVIDER_UNAVAILABLE");
+    });
+
+    it("abre a configuração criada pelo stripe-setup", async () => {
+        configurationsListMock.mockResolvedValue({
+            data: [{ id: "bpc_own", metadata: { kickoff_portal: "true" } }],
+        });
+
+        await POST(request({}));
+
+        expect(portalCreateMock).toHaveBeenCalledWith(
+            expect.objectContaining({ configuration: "bpc_own" })
+        );
+    });
+
+    it("abre o portal padrão quando a consulta das configurações falha", async () => {
+        configurationsListMock.mockRejectedValue(new Error("offline"));
+
+        const response = await POST(request({}));
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(portalCreateMock.mock.calls[0][0]).not.toHaveProperty(
+            "configuration"
+        );
+    });
+
+    it("relê as configurações depois de uma sessão que falhou", async () => {
+        portalCreateMock.mockRejectedValueOnce(new Error("inactive"));
+
+        const failed = await POST(request({}));
+        await POST(request({}));
+
+        expect(failed.status).toBe(HTTP_STATUS.SERVICE_UNAVAILABLE);
+        expect(configurationsListMock).toHaveBeenCalledTimes(2);
     });
 
     it("recusa escrita durante personificação", async () => {

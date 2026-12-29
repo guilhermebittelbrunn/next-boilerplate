@@ -76,3 +76,28 @@ test("a first segment that is not a locale answers 404 instead of the home page"
         expect(response.status(), path).toBe(NOT_FOUND);
     }
 });
+
+// The only check of the MDX compiled by the bundler, which the unit suite cannot load.
+test("a blog article opens from the listing", async ({ page }, testInfo) => {
+    const listingPath = `/${LOCALE}/blog`;
+    const response = await page.goto(`${WEB_URL}${listingPath}`, {
+        waitUntil: "domcontentloaded",
+    });
+    test.skip(response?.status() === NOT_FOUND, "no article in this language");
+
+    await expectAccessible(page, testInfo, { route: `web:${listingPath}` });
+    const firstArticle = page
+        .getByRole("main")
+        .getByRole("listitem")
+        .first()
+        .getByRole("link");
+    const title = await firstArticle.innerText();
+    await firstArticle.click();
+
+    await expect(
+        page.getByRole("heading", { level: 1, name: title })
+    ).toBeVisible();
+    await expectAccessible(page, testInfo, {
+        route: `web:${new URL(page.url()).pathname}`,
+    });
+});

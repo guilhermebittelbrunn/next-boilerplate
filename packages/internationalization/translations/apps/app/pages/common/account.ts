@@ -192,6 +192,7 @@ export const commonAccountPageTranslations = {
                     "account.secondFactor.recoveryUsed":
                         "Você entrou com um código de recuperação",
                     "account.email.change": "Você trocou o e-mail da conta",
+                    "job.retry": "Você repetiu uma tarefa em segundo plano",
                     "account.data.export":
                         "Você baixou uma cópia dos seus dados",
                     "account.delete": "Você excluiu a conta",
@@ -214,6 +215,10 @@ export const commonAccountPageTranslations = {
                     "subscription.cancellation.schedule":
                         "O cancelamento da assinatura foi agendado",
                     "subscription.end": "Sua assinatura terminou",
+                    "featureFlag.update": "Chave de recurso alterada",
+                    "announcement.create": "Você publicou um aviso",
+                    "announcement.update": "Você alterou um aviso",
+                    "announcement.end": "Você encerrou um aviso",
                 },
                 byOthers: {
                     "impersonation.session":
@@ -430,6 +435,8 @@ export const commonAccountPageTranslations = {
                 },
                 reasons: {
                     entityCreate: "Criação de registro",
+                    entityImport: "Importação de registros",
+                    aiGeneration: "Geração com IA",
                 },
             },
         },
@@ -679,6 +686,7 @@ export const commonAccountPageTranslations = {
                     "account.secondFactor.recoveryUsed":
                         "You signed in with a recovery code",
                     "account.email.change": "You changed the account email",
+                    "job.retry": "You retried a background job",
                     "account.data.export": "You downloaded a copy of your data",
                     "account.delete": "You deleted the account",
                     "organization.ownership.transfer":
@@ -699,6 +707,10 @@ export const commonAccountPageTranslations = {
                     "subscription.cancellation.schedule":
                         "Your subscription cancellation was scheduled",
                     "subscription.end": "Your subscription ended",
+                    "featureFlag.update": "Feature flag changed",
+                    "announcement.create": "You published an announcement",
+                    "announcement.update": "You changed an announcement",
+                    "announcement.end": "You ended an announcement",
                 },
                 byOthers: {
                     "impersonation.session":
@@ -913,6 +925,8 @@ export const commonAccountPageTranslations = {
                 },
                 reasons: {
                     entityCreate: "Record created",
+                    entityImport: "Records imported",
+                    aiGeneration: "AI generation",
                 },
             },
         },
@@ -1166,6 +1180,7 @@ export const commonAccountPageTranslations = {
                     "account.secondFactor.recoveryUsed":
                         "Iniciaste sesión con un código de recuperación",
                     "account.email.change": "Cambiaste el correo de la cuenta",
+                    "job.retry": "Reintentaste una tarea en segundo plano",
                     "account.data.export": "Descargaste una copia de tus datos",
                     "account.delete": "Eliminaste la cuenta",
                     "organization.ownership.transfer":
@@ -1187,6 +1202,10 @@ export const commonAccountPageTranslations = {
                     "subscription.cancellation.schedule":
                         "Se programó la cancelación de tu suscripción",
                     "subscription.end": "Tu suscripción terminó",
+                    "featureFlag.update": "Control de función modificado",
+                    "announcement.create": "Publicaste un aviso",
+                    "announcement.update": "Modificaste un aviso",
+                    "announcement.end": "Finalizaste un aviso",
                 },
                 byOthers: {
                     "impersonation.session":
@@ -1401,6 +1420,8 @@ export const commonAccountPageTranslations = {
                 },
                 reasons: {
                     entityCreate: "Registro creado",
+                    entityImport: "Importación de registros",
+                    aiGeneration: "Generación con IA",
                 },
             },
         },

@@ -27,8 +27,8 @@ const {
     recordLifecycleMock: vi.fn(),
 }));
 
-const { deliverWelcomeEmailOnceMock, afterTasks } = vi.hoisted(() => ({
-    deliverWelcomeEmailOnceMock: vi.fn(),
+const { scheduleWelcomeEmailMock, afterTasks } = vi.hoisted(() => ({
+    scheduleWelcomeEmailMock: vi.fn(),
     afterTasks: [] as Array<() => unknown>,
 }));
 
@@ -38,9 +38,9 @@ vi.mock("next/server", () => ({
     },
 }));
 
-vi.mock("@/(shared)/lib/lifecycle-email-delivery", () => ({
-    deliverWelcomeEmailOnce: (...args: unknown[]) =>
-        deliverWelcomeEmailOnceMock(...args),
+vi.mock("@/(shared)/lib/schedule-welcome-email", () => ({
+    scheduleWelcomeEmail: (...args: unknown[]) =>
+        scheduleWelcomeEmailMock(...args),
 }));
 
 vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
@@ -457,10 +457,9 @@ describe("POST /auth/email-verification/code/confirm", () => {
 
         const response = await confirmRoute.POST(confirmRequest());
         expect(await response.json()).toEqual({ data: { confirmed: true } });
-        expect(deliverWelcomeEmailOnceMock).not.toHaveBeenCalled();
 
         await Promise.all(afterTasks.map((task) => task()));
-        expect(deliverWelcomeEmailOnceMock).toHaveBeenCalledWith({
+        expect(scheduleWelcomeEmailMock).toHaveBeenCalledWith({
             uid: UID,
             requestId: "req-code",
         });

@@ -4,6 +4,7 @@ import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
 import { hasProvider } from "@/(shared)/lib/auth-providers";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
+import { scheduleSignInMethodLinkedAlert } from "@/(shared)/lib/sign-in-method-link-alert";
 import { parseSignInMethodLinked } from "@/(shared)/validation/account.schema";
 import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
 
@@ -52,6 +53,15 @@ export const POST = requireCommonPanelApi(async (req, ctx) => {
         targetUserId: ctx.subjectProfile.id,
         targetLabel: label,
         changedFields: [providerId],
+        requestId: requestIdFrom(req),
+    });
+
+    scheduleSignInMethodLinkedAlert({
+        uid: ctx.user.uid,
+        to: ctx.user.email,
+        name: ctx.user.displayName,
+        profile: ctx.subjectProfile,
+        providerId,
         requestId: requestIdFrom(req),
     });
 

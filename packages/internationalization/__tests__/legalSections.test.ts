@@ -15,6 +15,7 @@ const COOKIE_NAMES = [
     "x-locale",
     "x-timezone",
     "sidebar_state",
+    "bp:dismissed-announcements",
     "bp:last-sign-in-method",
     "bp:panel-request-role",
     "bp:impersonate-firebase-uid",

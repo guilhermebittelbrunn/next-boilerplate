@@ -32,6 +32,9 @@ export type SessionRecord = {
     secondFactorVerifiedAt: string | null;
     /** Wrong answers to the challenge given by this session. */
     secondFactorFailures: number;
+    /** Set on first contact while email is on; sessions from before never have it. */
+    newDeviceCheckRequired: boolean;
+    newDeviceCheckedAt: string | null;
     createdAt: string;
     updatedAt: string;
     deletedAt: string | null;
@@ -102,6 +105,8 @@ class BaseSessionMapper extends Mapper<SessionFirestoreRow, SessionRecord> {
                 record.secondFactorVerifiedAt
             ),
             secondFactorFailures: countOf(record.secondFactorFailures),
+            newDeviceCheckRequired: record.newDeviceCheckRequired === true,
+            newDeviceCheckedAt: instantOrNull(record.newDeviceCheckedAt),
             createdAt: normalizeFirestoreInstant(record.createdAt),
             updatedAt: normalizeFirestoreInstant(record.updatedAt),
             deletedAt: instantOrNull(record.deletedAt),
@@ -126,6 +131,8 @@ class BaseSessionMapper extends Mapper<SessionFirestoreRow, SessionRecord> {
             "secondFactorRequired",
             "secondFactorVerifiedAt",
             "secondFactorFailures",
+            "newDeviceCheckRequired",
+            "newDeviceCheckedAt",
         ];
         for (const key of keys) {
             if (input[key] !== undefined) {

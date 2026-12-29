@@ -1,9 +1,12 @@
+import { registerAllDictionaries } from "@repo/internationalization/testing/registerDictionaries";
 import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach } from "vitest";
 
 // With `globals` off, Testing Library finds no global `afterEach` to register its own
 // cleanup, so without this every test file would have to remember to unmount.
 afterEach(cleanup);
+
+registerAllDictionaries("app");
 
 // input-otp 1.4.2 re-reads the selection on 0/10/50 ms timers after every change and never
 // cancels them; one firing after jsdom is torn down throws `window is not defined` from

@@ -27,7 +27,7 @@ const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
  * over https must not pull its logo over plain http. Plain http stays allowed on
  * loopback, which browsers treat as a secure context, so a local logo keeps working.
  */
-const toHttpsUrl = (value: string | undefined): string | null => {
+export const toHttpsUrl = (value: string | undefined): string | null => {
     const trimmed = value?.trim();
     if (!trimmed) {
         return null;
@@ -45,7 +45,7 @@ const toHttpsUrl = (value: string | undefined): string | null => {
     }
 };
 
-const toEmail = (value: string | undefined): string | null => {
+export const toEmail = (value: string | undefined): string | null => {
     const trimmed = value?.trim();
     return trimmed && EMAIL_RE.test(trimmed) ? trimmed : null;
 };

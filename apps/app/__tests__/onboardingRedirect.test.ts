@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
     IMPERSONATE_UID_COOKIE,
     PANEL_ROLE_COOKIE,
@@ -142,5 +142,26 @@ describe("resolveOnboardingRedirect", () => {
         const resolveOnboardingRedirect = await loadResolver();
 
         expect(await resolveOnboardingRedirect(LOCALE)).not.toBeNull();
+    });
+});
+
+describe("pendência no passo de idioma", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it.each([
+        ["pt-br", null],
+        ["pt-br,en", "/pt-br/onboarding?redirect=%2Fpt-br%2Fentities%2Fcreate"],
+    ])("com %s publicado resolve %j", async (list, expected) => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", list);
+        givenSession({
+            uid: "uid-1",
+            type: "common",
+            onboarding: { step: "preferences", completedAt: null },
+        });
+        const resolve = await loadResolver();
+
+        expect(await resolve(LOCALE)).toBe(expected);
     });
 });
