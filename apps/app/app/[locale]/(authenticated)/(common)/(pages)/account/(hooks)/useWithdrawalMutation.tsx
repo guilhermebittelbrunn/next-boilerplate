@@ -6,6 +6,20 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/shared/lib/client";
 import { queryKeys } from "@/shared/lib/queryKeys";
 
+const CHECKOUT_RETURN_PARAMS = ["checkout", "purchase", "session_id"];
+
+/**
+ * With the subscription gone, the return URL of its checkout would read as one still
+ * waiting to be confirmed, which locks every action of the billing tab.
+ */
+function forgetCheckoutReturn(): void {
+    const url = new URL(window.location.href);
+    for (const param of CHECKOUT_RETURN_PARAMS) {
+        url.searchParams.delete(param);
+    }
+    window.history.replaceState(null, "", url.toString());
+}
+
 export function useWithdrawalMutation() {
     const queryClient = useQueryClient();
     const { successAlert, errorAlert } = useAlert();
@@ -15,7 +29,10 @@ export function useWithdrawalMutation() {
     return useMutation({
         mutationFn: (targetId: string) =>
             apiClient.payments.requestWithdrawal({ targetId }),
-        onSuccess: () => successAlert(copy.requested),
+        onSuccess: () => {
+            forgetCheckoutReturn();
+            successAlert(copy.requested);
+        },
         onError: (error) =>
             errorAlert(handleClientError(new FormattedError(error, locale))),
         // Returned so the request stays pending until the screen is up to date, and a
