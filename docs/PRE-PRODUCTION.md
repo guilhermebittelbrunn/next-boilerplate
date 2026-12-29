@@ -1006,8 +1006,8 @@ Numerado depois dos demais pelo mesmo motivo do item 12. Só é bloqueador para 
       `apps/api`. Projeto criado depois de 28/04/2025 não traz `localhost` na lista.
 - [ ] Itens 3 (Resend com domínio verificado), 4 (`NEXT_PUBLIC_APP_URL` na `apps/api`) e 8 (`ARCJET_KEY`)
       resolvidos. Sem o 3 ou o 4, a opção não aparece na tela de login e `POST /auth/sign-in/email-link/request`
-      responde `EMAIL_NOT_CONFIGURED` (503). Sem o 8, o pedido de link não tem limite por IP e envia e-mail sem
-      teto, como a recuperação de senha.
+      responde `EMAIL_NOT_CONFIGURED` (503). Sem o 8, o pedido de link não tem limite por IP, e o teto por
+      conta continua valendo.
 - [ ] `EMAIL_LINK_SIGN_IN_ENABLED="true"` na `apps/api` do ambiente que quer o recurso. Só `"true"` liga
       (maiúsculas e espaços não importam); qualquer outro valor deixa desligado.
 
@@ -1336,9 +1336,11 @@ Não impedem o deploy. Cada um é uma conta que chega depois.
 
 - [ ] Definida em produção, com o prefixo `ajkey_`
 
-Sem ela o `@repo/security` degrada para **no-op** e a API avisa uma vez, no boot. Isso inclui o pedido de
-redefinição de senha e o reenvio de verificação: sem limite, os dois viram **gerador gratuito de e-mail em
-nome do fork** — e a fatura do provedor é do fork.
+Sem ela o `@repo/security` degrada para **no-op** e a API avisa uma vez, no boot. O pedido de redefinição de
+senha, o link de acesso e o reenvio de verificação continuam com o teto por conta (60 segundos entre envios,
+5 por hora e 20 em 24 horas por tipo, [`SECURITY.md`](SECURITY.md), "Links de acesso por e-mail"), mas ficam
+sem limite por IP: um script que conheça muitos endereços ainda manda até 20 e-mails de cada tipo por dia a
+cada conta, e a fatura do provedor é do fork.
 
 O formulário de contato (`POST /contact`) entra na mesma conta. A rota é pública e cada envio aceito vai para
 a caixa de suporte do fork; sem a chave, qualquer script enche essa caixa e gasta a cota da Resend.
@@ -1359,6 +1361,10 @@ vira no-op e o boot registra um `console.error`, sem imprimir o valor. Em `app` 
 Sem a chave, o no-op cobre também o orçamento padrão: todo `POST`, `PUT`, `PATCH` e `DELETE` da API fica sem
 limite, não só as rotas de autenticação, e o aviso do boot diz isso.
 
+- [ ] Medir num projeto Firebase real por quanto tempo valem o link de redefinição e o de acesso, e se um pedido
+      novo invalida os anteriores. No emulador o link não expira e os antigos continuam valendo, então nada
+      disso foi confirmado. Importa para quem teve o teto diário esgotado por um terceiro: só resta usar um link
+      já recebido.
 - [ ] Conferir o plano do Arcjet contra o volume novo
 
 Com a chave, o orçamento padrão consulta o Arcjet em toda requisição mutável da API, além das 23 rotas da
