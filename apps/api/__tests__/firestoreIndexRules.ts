@@ -36,6 +36,8 @@ export type StructuredQuery = {
     where?: Filter;
     orderBy?: { field: FieldReference; direction: Direction }[];
     findNearest?: unknown;
+    /** Added by the probe: a `sum` or an `avg` also depends on the field it reads. */
+    aggregatesField?: boolean;
 };
 
 export type Need = {
@@ -87,6 +89,9 @@ function leafFilters(filter?: Filter): { fieldPath: string; op: string }[] {
 export function needOf(query: StructuredQuery): Need {
     if (query.findNearest) {
         throw new Error("the rule cannot read a vector search");
+    }
+    if (query.aggregatesField) {
+        throw new Error("the rule cannot read a sum or an average");
     }
 
     const prefixFields = new Map<string, IndexField>();
@@ -142,6 +147,10 @@ export function needOf(query: StructuredQuery): Need {
 
 const withoutName = (fields: IndexField[]) =>
     fields.filter((field) => field.fieldPath !== NAME);
+
+/** Whether the query sorts or takes a range, which merging single field indexes cannot serve. */
+export const isOrdered = ({ index, prefix }: Need) =>
+    prefix < index.fields.length;
 
 /** Firestore gives `__name__` the direction of the last ordered field unless it is written. */
 const nameDirectionOf = (fields: IndexField[]): Direction =>

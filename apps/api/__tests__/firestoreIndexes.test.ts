@@ -12,13 +12,14 @@ import { INDEX_EXEMPTIONS } from "./firestoreIndexExemptions";
 import {
     type CompositeIndex,
     type DeclaredIndexes,
+    isOrdered,
     needOf,
     type StructuredQuery,
     serves,
     verdictOf,
 } from "./firestoreIndexRules";
 import {
-    argumentFor,
+    argumentSets,
     type Documents,
     FOUND_ID,
     installProbe,
@@ -70,9 +71,15 @@ async function run(caller: string, fixture: Documents, call: () => unknown) {
 
 const anything: Documents = () => ({ createdAt: new Date() });
 
-/** Calls every public method of every repository, on an empty and on a filled database. */
+/**
+ * Calls every public method of every repository, on an empty and on a filled database,
+ * with and without what is optional.
+ */
 async function sweep() {
-    for (const file of readdirSync(REPOSITORIES)) {
+    const files = readdirSync(REPOSITORIES).filter((file) =>
+        file.endsWith(".ts")
+    );
+    for (const file of files) {
         const exported = await import(join(REPOSITORIES, file));
         for (const [name, repository] of Object.entries(exported)) {
             if (!(repository instanceof BaseRepository)) {
@@ -89,18 +96,17 @@ async function sweep() {
                         continue;
                     }
                     seen.add(key);
-                    for (const fixture of [noDocuments, anything]) {
-                        await run(`${name}.${key}`, fixture, () =>
-                            (
-                                repository as unknown as Record<
-                                    string,
-                                    (...args: unknown[]) => unknown
-                                >
-                            )[key].apply(
-                                repository,
-                                method.parameters.map(argumentFor)
-                            )
-                        );
+                    for (const values of argumentSets(method.parameters)) {
+                        for (const fixture of [noDocuments, anything]) {
+                            await run(`${name}.${key}`, fixture, () =>
+                                (
+                                    repository as unknown as Record<
+                                        string,
+                                        (...args: unknown[]) => unknown
+                                    >
+                                )[key].apply(repository, values)
+                            );
+                        }
                     }
                 }
                 prototype = Object.getPrototypeOf(prototype);
@@ -214,15 +220,18 @@ function evaluate(against: DeclaredIndexes) {
                 caller
             );
         } else if (verdict.kind === "missing-composite") {
+            const ordered = isOrdered(need);
             const exemption = INDEX_EXEMPTIONS.find(
                 (candidate) =>
-                    "index" in candidate && serves(candidate.index, need)
+                    "index" in candidate &&
+                    Boolean(candidate.ordered) === ordered &&
+                    serves(candidate.index, need)
             );
             if (exemption) {
                 exempted.add(exemption);
             } else {
                 report(
-                    `needs an index that firestore.indexes.json does not declare. Add to "indexes":\n\n${JSON.stringify(verdict.index)}\n\nIf Firestore serves this query without it, add the block to firestoreIndexExemptions.ts with the reason.`,
+                    `needs an index that firestore.indexes.json does not declare. Add to "indexes":\n\n${JSON.stringify(verdict.index)}\n\nIf Firestore serves this query without it, add the block to firestoreIndexExemptions.ts with ${ordered ? '"ordered: true" and ' : ""}the reason.`,
                     caller
                 );
             }

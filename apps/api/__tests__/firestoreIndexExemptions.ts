@@ -2,10 +2,11 @@ import type { CompositeIndex } from "./firestoreIndexRules";
 
 /**
  * Queries allowed to run without their composite index. Give the block the failure printed,
- * or `repository.method` for a query the rule cannot read, and say why.
+ * or `repository.method` for a query the rule cannot read, and say why. Without `ordered`
+ * it covers equalities alone: the same fields with a range or an ordering need the index.
  */
 export type IndexExemption =
-    | { index: CompositeIndex; reason: string }
+    | { index: CompositeIndex; ordered?: true; reason: string }
     | { query: string; reason: string };
 
 export const INDEX_EXEMPTIONS: IndexExemption[] = [

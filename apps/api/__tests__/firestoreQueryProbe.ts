@@ -20,6 +20,7 @@ export type Capture = {
 };
 
 export const FOUND_ID = "doc-1";
+const SAMPLE_DATE = new Date();
 const INSTANT = { seconds: 1, nanos: 0 };
 const MS_PER_SECOND = 1000;
 const SOURCE_FILE = /\.tsx?$/;
@@ -86,7 +87,12 @@ function answer(method: string, request: Request): unknown[] {
 
     const aggregation = request.structuredAggregationQuery;
     const query: StructuredQuery = (aggregation ?? request).structuredQuery;
-    capture.queries.push(query);
+    const aggregatesField = aggregation?.aggregations.some(
+        ({ sum, avg }: Request) => sum || avg
+    );
+    capture.queries.push(
+        aggregatesField ? { ...query, aggregatesField } : query
+    );
     const found = lookup(
         `${request.parent}/${query.from[0].collectionId}/${FOUND_ID}`
     );
@@ -268,16 +274,32 @@ function visit(
     ts.forEachChild(node, (child) => visit(child, source, root, sources));
 }
 
-/** A value of the written type. It only has to get the method as far as its query. */
-export function argumentFor({
-    type,
-    initializer,
-}: ts.ParameterDeclaration): unknown {
-    // A default is a better value than anything made up from the type.
-    return initializer ? undefined : sampleOf(type);
+/**
+ * Values of the written types, with everything optional given and then left out: a filter
+ * that is not applied can need another index. They only have to get the method as far as
+ * its query.
+ */
+export function argumentSets(
+    parameters: readonly ts.ParameterDeclaration[]
+): unknown[][] {
+    const given = parameters.map((parameter) => argumentFor(parameter, false));
+    const bare = parameters.map((parameter) => argumentFor(parameter, true));
+    return JSON.stringify(given) === JSON.stringify(bare)
+        ? [given]
+        : [given, bare];
 }
 
-function sampleOf(type: ts.TypeNode | undefined): unknown {
+function argumentFor(
+    { type, initializer, questionToken }: ts.ParameterDeclaration,
+    bare: boolean
+): unknown {
+    // A default is a better value than anything made up from the type.
+    return initializer || (bare && questionToken)
+        ? undefined
+        : sampleOf(type, bare);
+}
+
+function sampleOf(type: ts.TypeNode | undefined, bare: boolean): unknown {
     if (!type) {
         return {};
     }
@@ -287,31 +309,39 @@ function sampleOf(type: ts.TypeNode | undefined): unknown {
         case ts.SyntaxKind.NumberKeyword:
             return 10;
         case ts.SyntaxKind.BooleanKeyword:
-            return true;
+            return !bare;
         default:
     }
     if (ts.isTypeLiteralNode(type)) {
         return Object.fromEntries(
             type.members
                 .filter(ts.isPropertySignature)
-                .map((member) => [member.name.getText(), sampleOf(member.type)])
+                .map((member) => [
+                    member.name.getText(),
+                    bare && member.questionToken
+                        ? undefined
+                        : sampleOf(member.type, bare),
+                ])
         );
     }
     if (ts.isArrayTypeNode(type)) {
-        return [sampleOf(type.elementType)];
+        return [sampleOf(type.elementType, bare)];
     }
     if (ts.isTypeOperatorNode(type)) {
-        return sampleOf(type.type);
+        return sampleOf(type.type, bare);
     }
     if (ts.isUnionTypeNode(type)) {
-        return sampleOf(
-            type.types.find((member) => member.getText() !== "null")
+        const written = type.types.filter(
+            (member) => member.getText() !== "null"
         );
+        return bare && written.length < type.types.length
+            ? null
+            : sampleOf(written[0], bare);
     }
     if (ts.isTypeReferenceNode(type)) {
         const name = type.typeName.getText();
         if (name === "Date") {
-            return new Date();
+            return SAMPLE_DATE;
         }
         if (name === "PageRequest") {
             return { limit: 10, cursorId: null };
