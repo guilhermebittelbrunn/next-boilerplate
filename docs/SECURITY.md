@@ -18,9 +18,9 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 ## Autorização (guards da API)
 
-São **101** arquivos de rota em `apps/api/app/(routes)/`. **Setenta e quatro** exportam o handler embrulhado num
+São **102** arquivos de rota em `apps/api/app/(routes)/`. **Setenta e cinco** exportam o handler embrulhado num
 guard, que roda **antes** da lógica; **vinte e sete** exportam handler nu, e a tabela abaixo diz o motivo de cada um
-(medido em 2026-12-25 com `find "apps/api/app/(routes)" -name route.ts` e
+(medido em 2026-12-29 com `find "apps/api/app/(routes)" -name route.ts` e
 `grep -LE "require(CommonPanel|OwnAccount|Admin|Plan|Organization|AccountDataRights)Api"`):
 
 | grupo | quantas | por que não tem guard |
