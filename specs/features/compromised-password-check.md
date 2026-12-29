@@ -1,7 +1,7 @@
 ---
 id: compromised-password-check
 title: Recusar senha comum ou vazada
-status: proposed
+status: in-progress
 value: alto
 effort: P
 audience: confianca
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, apps/web, packages/shared, packages/internationalizat
 mode: ambos
 depends_on: []
 contends_on: ["apps/api/(shared)/validation/password.schema.ts", packages/shared/utils/helpers/passwordPolicy.ts]
-feature: "-"
-updated: 2026-12-24
+feature: compromised-password-check
+updated: 2026-12-29
 ---
 
 # Recusar senha comum ou vazada
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** cadastro, redefinição e troca de senha recusam senhas comuns e senhas que já vazaram.
 > - **Por quê:** quem tenta invadir contas começa por essas senhas, e hoje o core aceita "12345678".
-> - **Status:** `proposed` · valor alto · esforço P · confianca
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço P · confianca
+> - **Próximo passo:** `/develop`, a partir do [plano](../../docs/features/compromised-password-check/analyze/plan.md)
 
 ## Problema
 
