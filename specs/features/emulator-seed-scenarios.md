@@ -1,7 +1,7 @@
 ---
 id: emulator-seed-scenarios
 title: Contas de exemplo com assinatura, créditos e equipe
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: dx
@@ -9,8 +9,8 @@ area: [apps/api, apps/e2e, docs]
 mode: ambos
 depends_on: []
 contends_on: [apps/api/scripts/seed-emulator.mjs, apps/e2e/support/seedAccounts.ts, apps/e2e/support/stackEnv.ts]
-feature: "-"
-updated: 2026-12-24
+feature: emulator-seed-scenarios
+updated: 2026-12-28
 ---
 
 # Contas de exemplo com assinatura, créditos e equipe
@@ -19,8 +19,8 @@ updated: 2026-12-24
 > - **O quê:** `pnpm seed` cria uma conta para cada situação de cobrança e uma organização com membros.
 > - **Por quê:** hoje, para ver a tela de quem está com o pagamento atrasado, é preciso ter conta na Stripe e forçar a
 >   falha, ou montar os dados à mão.
-> - **Status:** `proposed` · valor médio · esforço M · dx
-> - **Próximo passo:** aguardando triagem; depois `/analyze emulator-seed-scenarios`
+> - **Status:** `in-progress` · valor médio · esforço M · dx
+> - **Próximo passo:** `/develop`, com o plano em `docs/features/emulator-seed-scenarios/analyze/plan.md`
 
 ## Problema
 

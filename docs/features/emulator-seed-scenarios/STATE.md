@@ -1,0 +1,26 @@
+---
+slug: emulator-seed-scenarios
+title: Contas de exemplo com assinatura, créditos e equipe
+task: -
+spec: emulator-seed-scenarios
+branch: feat/emulator-seed-scenarios
+epic: -
+updated: 2026-12-28 22:34
+---
+
+# Pipeline — Contas de exemplo com assinatura, créditos e equipe
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2026-12-28 22:34 | analyze/plan.md | 7 contas novas no `pnpm seed`, dados num módulo puro testado contra o emulador, cobrança ligada na suíte E2E sem chamar a Stripe, chaves fictícias só no `SETUP.md`; 4 commits. |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- Rodada autônoma dentro de um ciclo: nada foi perguntado. As 12 decisões estão em "Decisões tomadas" no plano, cada uma
+  com a alternativa descartada; cinco são de produto.
+- A spec foi escrita antes do último merge da `main`. As referências desatualizadas estão corrigidas na seção 1.1 do
+  plano.
