@@ -175,7 +175,7 @@ class OrganizationInvitationRepository extends BaseRepository<OrganizationInvita
         });
     }
 
-    /** Accepted ones are left out: they are history, not something the owner can act on. */
+    /** Accepted ones are left out: they are history, with nothing left to act on. */
     async listPendingByOrganization(
         organizationId: string
     ): Promise<OrganizationInvitationRecord[]> {
