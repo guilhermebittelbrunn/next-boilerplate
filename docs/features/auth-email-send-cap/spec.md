@@ -1,7 +1,7 @@
 ---
 id: auth-email-send-cap
 title: Teto de e-mails de acesso por conta
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: confianca
@@ -19,8 +19,8 @@ updated: 2026-12-29
 > - **O quê:** redefinição de senha, login por link e confirmação de endereço por link ganham intervalo e teto de envios
 >   por conta.
 > - **Por quê:** hoje qualquer visitante pode encher a caixa de entrada de outra pessoa usando o produto.
-> - **Status:** `in-progress` · valor alto · esforço M · confianca
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor alto · esforço M · confianca
+> - **Próximo passo:** entregue; ver "Conferência da entrega"
 
 ## Problema
 
@@ -68,20 +68,20 @@ para a mesma caixa.
 
 ## Proposta — corte de MVP
 
-- [ ] Cada tipo de envio (redefinição, login por link, confirmação por link) tem contador próprio por conta, com
+- [x] Cada tipo de envio (redefinição, login por link, confirmação por link) tem contador próprio por conta, com
       intervalo de 60 segundos, teto de 5 por hora e de 20 em 24 horas.
-- [ ] O teto funciona sem `ARCJET_KEY`, e pedidos simultâneos não passam dele.
-- [ ] Nas rotas públicas, a resposta é a mesma com ou sem envio, para não revelar quem tem conta.
-- [ ] No reenvio autenticado, a API recusa o pedido acima do limite com um código de erro traduzido nos três idiomas e o
+- [x] O teto funciona sem `ARCJET_KEY`, e pedidos simultâneos não passam dele.
+- [x] Nas rotas públicas, a resposta é a mesma com ou sem envio, para não revelar quem tem conta.
+- [x] No reenvio autenticado, a API recusa o pedido acima do limite com um código de erro traduzido nos três idiomas e o
       tempo de espera.
-- [ ] Todo corte gera uma linha de log com o tipo de envio, sem o endereço.
-- [ ] O contador não guarda o endereço em claro e é apagado com a conta, na exclusão pela própria pessoa e pelo admin.
+- [x] Todo corte gera uma linha de log com o tipo de envio, sem o endereço.
+- [x] O contador não guarda o endereço em claro e é apagado com a conta, na exclusão pela própria pessoa e pelo admin.
 
 ### Fora do corte
 
 - Tela nova para o reenvio por link: nenhuma tela usa essa rota hoje. O código de erro fica pronto para o fork que a usar.
 - Remover a rota de reenvio sem chamador: decisão separada, já registrada no
-  [`AUDIT.md`](../reference/AUDIT.md).
+  [`AUDIT.md`](../../../specs/reference/AUDIT.md).
 - Troca de e-mail (`POST /account/email`): também envia sem teto por conta, mas exige sessão e a senha atual, então um
   visitante não consegue abusar dela.
 - Limite por IP sem Arcjet, formulário de contato e cadastro: outra superfície, com outra chave de contagem.
@@ -124,3 +124,24 @@ para a mesma caixa.
 
 Nenhuma. Os limites seguem a recomendação da proposta aceita: os mesmos do código de confirmação, com contador separado
 por tipo de envio. Quem triar a spec pode trocar o teto diário da redefinição, pelo risco descrito acima.
+
+## Conferência da entrega
+
+Conferida em 2026-12-29 na branch `feat/auth-email-send-cap`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---|---|
+| Contador por conta e tipo, 60 s, 5 por hora, 20 em 24 horas | `apps/api/(shared)/repositories/auth-email-send.repository.ts:22-26` |
+| Funciona sem `ARCJET_KEY` e aguenta pedidos simultâneos | reserva em transação, `auth-email-send.repository.ts:59-81`, chamada em `apps/api/(shared)/lib/auth-action-email.ts:62` |
+| Resposta pública igual com ou sem envio | envio dentro do `after()`: `apps/api/app/(routes)/auth/password/reset-request/route.ts:26-36` e `apps/api/app/(routes)/auth/sign-in/email-link/request/route.ts:26-33` |
+| Reenvio recusado com código traduzido e tempo de espera | `apps/api/app/(routes)/auth/email-verification/send/route.ts:65-66`; `packages/internationalization/translations/packages/shared/utils.ts:199`, `:474`, `:764` |
+| Linha de log sem o endereço | `apps/api/(shared)/lib/auth-action-email.ts:67-73` |
+| Contador sem endereço em claro, apagado com a conta | `auth-email-send.repository.ts:101-105`; `apps/api/(shared)/lib/account-erasure.ts:292`; `apps/api/app/(routes)/users/[id]/route.ts:263` |
+
+**`/test`:** 16 critérios aprovados, nenhum reprovado, 1 não verificado (validade dos links, efeito de um pedido novo e
+cota do Firebase para o Admin SDK). Detalhe em [`test/report.md`](test/report.md).
+
+**Deriva:** nenhuma no corte. Em pedidos simultâneos, o `Retry-After` chega a 61 s.
+
+**Infra:** nenhuma variável, índice ou regra nova. Falta medir num projeto Firebase real o que ficou sem verificar
+([`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md), §8).

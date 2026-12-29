@@ -155,7 +155,7 @@ voltam a esta página até você mexer.
 ## Entregues
 
 <details>
-<summary>69 specs entregues e arquivadas junto da feature que as implementou</summary>
+<summary>70 specs entregues e arquivadas junto da feature que as implementou</summary>
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
@@ -254,11 +254,12 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 | `admin-announcements` | 2026-12-23 (aguardando merge) | [spec](../docs/features/admin-announcements/spec.md) |
 | `server-side-list-search` | 2026-12-23 | [spec](../docs/features/server-side-list-search/spec.md) (aguardando merge) |
 | `in-app-feedback` | 2026-12-23 (aguardando merge) | [spec](../docs/features/in-app-feedback/spec.md) |
+| `auth-email-send-cap` | 2026-12-29 (aguardando merge) | [spec](../docs/features/auth-email-send-cap/spec.md) |
 
 </details>
 
 ---
 
-`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 69. Última
+`approved` 0 · `proposed` 4 · `in-progress` 0 · `deferred` 1 · `rejected` 0 · `superseded` 0 · entregues 70. Última
 auditoria: 2026-12-17 (quinta do dia, na branch `feat/app-layout-single-domain`), no
 [registro de auditoria](reference/AUDIT.md).

@@ -1,6 +1,6 @@
 # Plano: teto de e-mails de acesso por conta
 
-Spec: [`specs/features/auth-email-send-cap.md`](../../../../specs/features/auth-email-send-cap.md) (aprovada no board). Branch:
+Spec: [`spec.md`](../spec.md) (aprovada no board). Branch:
 `feat/auth-email-send-cap`. Tamanho: M.
 
 Todos os caminhos sem prefixo abaixo partem de `apps/api/`.
