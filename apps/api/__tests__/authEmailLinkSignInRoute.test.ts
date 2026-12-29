@@ -240,6 +240,40 @@ describe("POST /auth/sign-in/email-link/request", () => {
         );
     });
 
+    it("answers the same, and mails nothing, past the account ceiling", async () => {
+        reserveMock.mockResolvedValue({
+            status: "limit-reached",
+            retryAfterSeconds: 3000,
+        });
+        const logSpy = vi.spyOn(console, "log").mockImplementation(() => {
+            // silence the expected report
+        });
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {
+            // silence the expected report
+        });
+
+        const response = await postJson({ email: ELIGIBLE_EMAIL });
+        await flushDeferredWork();
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(await response.json()).toEqual({ data: { requested: true } });
+        expect(mintAuthActionLinkMock).not.toHaveBeenCalled();
+        expect(sendEmailMock).not.toHaveBeenCalled();
+        logSpy.mockRestore();
+        warnSpy.mockRestore();
+    });
+
+    it("creates no counter for an address with no eligible account", async () => {
+        await postJson({ email: UNKNOWN_EMAIL });
+        await flushDeferredWork();
+
+        expect(findAuthActionAccountMock).toHaveBeenCalledWith(
+            "sign-in",
+            UNKNOWN_EMAIL
+        );
+        expect(reserveMock).not.toHaveBeenCalled();
+    });
+
     it("sends the confirmAccess action in the requested language", async () => {
         await postJson({ email: ELIGIBLE_EMAIL, locale: "es" });
         await flushDeferredWork();
