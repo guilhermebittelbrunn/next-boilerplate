@@ -116,6 +116,10 @@ export const VARIABLES = {
         required: "production",
         empty: NO_EMAIL,
     }),
+    RESEND_WEBHOOK_SECRET: {
+        apps: API,
+        empty: "o produto não fica sabendo que um e-mail não chegou",
+    },
     SESSION_COOKIE_DOMAIN: {
         apps: FRONTS,
         same: true,
