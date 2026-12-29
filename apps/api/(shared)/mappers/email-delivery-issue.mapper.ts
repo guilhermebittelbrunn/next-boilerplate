@@ -33,8 +33,19 @@ class EmailDeliveryIssueMapper extends Mapper<Row, EmailDeliveryIssueRecord> {
     toPersistence(
         input: AllOptional<EmailDeliveryIssueRecord>
     ): AllOptional<Record<string, unknown>> {
-        const { id: _id, ...fields } = input;
-        return fields as AllOptional<Record<string, unknown>>;
+        const out: Record<string, unknown> = {};
+        const keys: (keyof EmailDeliveryIssueRecord)[] = [
+            "reason",
+            "lastEventAt",
+            "failedMessageIds",
+            "expiresAt",
+        ];
+        for (const key of keys) {
+            if (input[key] !== undefined) {
+                out[key] = input[key];
+            }
+        }
+        return out as AllOptional<Record<string, unknown>>;
     }
 }
 
