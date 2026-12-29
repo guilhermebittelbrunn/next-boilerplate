@@ -3,6 +3,7 @@ import type { Transaction } from "firebase-admin/firestore";
 import db from "../infra/database";
 import {
     decideRefundWrite,
+    isUnfinished,
     type RefundSnapshot,
     type StoredWithdrawal,
 } from "../lib/withdrawal-state";
@@ -89,12 +90,12 @@ class WithdrawalRepository extends BaseRepository<StoredWithdrawal> {
         };
     }
 
-    /** Requests the provider has no refund for yet. */
+    /** Requests with a refund or a cancellation still to do. */
     async listOpenByUserId(userId: string): Promise<StoredWithdrawal[]> {
         const snapshot = await this.byOwner(userId).get();
         return snapshot.docs
             .map((doc) => toStoredWithdrawal(doc.id, doc.data() as Row))
-            .filter((withdrawal) => withdrawal.refundStatus === "requested");
+            .filter(isUnfinished);
     }
 
     async markAccessEnded(id: string, at: Date): Promise<void> {

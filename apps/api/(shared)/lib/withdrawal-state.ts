@@ -106,6 +106,23 @@ export function purchaseRefusal(
         : null;
 }
 
+/** A subscription that still runs, and so still charges, after the request. */
+export const owesCancellation = (
+    withdrawal: Pick<StoredWithdrawal, "kind" | "accessEndedAt">
+): boolean => withdrawal.kind === "subscription" && !withdrawal.accessEndedAt;
+
+/**
+ * A refund made by hand closes the refund half only: the subscription may still be waiting
+ * for a cancel that failed.
+ */
+export const isUnfinished = (
+    withdrawal: Pick<
+        StoredWithdrawal,
+        "kind" | "accessEndedAt" | "refundStatus"
+    >
+): boolean =>
+    withdrawal.refundStatus === "requested" || owesCancellation(withdrawal);
+
 const isRefundStatus = (value: unknown): value is WithdrawalRefundStatus =>
     (WITHDRAWAL_REFUND_STATUSES as readonly unknown[]).includes(value) &&
     value !== "requested";
@@ -133,18 +150,22 @@ const FINAL_STATUSES: readonly WithdrawalRefundStatus[] = [
 
 /**
  * The provider's statuses go back and forth, so the order comes from the event clock. A
- * partial refund made by hand before the request must not close the withdrawal.
+ * refund made by hand that gave back a part, or nothing, must not close the withdrawal.
  */
 export function decideRefundWrite(
     stored: StoredWithdrawal,
     next: RefundSnapshot
 ): "apply" | "skip" {
     if (!stored.refundId) {
-        const isEarlierPartial =
-            stored.refundStatus === "requested" &&
+        const leavesMoneyOwed =
+            next.amount < stored.amount ||
+            next.status === "failed" ||
+            next.status === "canceled";
+        return stored.refundStatus === "requested" &&
             next.withdrawalId !== stored.id &&
-            next.amount < stored.amount;
-        return isEarlierPartial ? "skip" : "apply";
+            leavesMoneyOwed
+            ? "skip"
+            : "apply";
     }
     if (stored.refundId !== next.id) {
         return stored.refundCreatedAt && next.createdAt < stored.refundCreatedAt

@@ -17,8 +17,10 @@ import { idOf, reconcileSubscription } from "./billing-sync";
 import type { JobHandler } from "./jobs/types";
 import { WITHDRAWAL_CANCELLATION_COMMENT } from "./subscription-cancellation";
 import {
+    isUnfinished,
     isWithinWindow,
     lastDayOf,
+    owesCancellation,
     purchaseRefusal,
     type StoredWithdrawal,
     toRefundSnapshot,
@@ -418,7 +420,7 @@ export async function completeWithdrawal(
     requestId: string | null
 ): Promise<void> {
     const withdrawal = await withdrawalRepository.find(id);
-    if (!withdrawal || withdrawal.refundStatus !== "requested") {
+    if (!(withdrawal && isUnfinished(withdrawal))) {
         return;
     }
     try {
@@ -426,10 +428,12 @@ export async function completeWithdrawal(
         if (!stripe) {
             throw new Error("payments-not-configured");
         }
-        if (withdrawal.kind === "subscription" && !withdrawal.accessEndedAt) {
+        if (owesCancellation(withdrawal)) {
             await endSubscription(stripe, withdrawal, requestId);
         }
-        await refund(stripe, withdrawal, requestId);
+        if (withdrawal.refundStatus === "requested") {
+            await refund(stripe, withdrawal, requestId);
+        }
     } catch (error) {
         const { type, name } = (error ?? {}) as ProviderError;
         await alertEvent("payments", "withdrawal-incomplete", {
