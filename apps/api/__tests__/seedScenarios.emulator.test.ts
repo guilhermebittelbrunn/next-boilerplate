@@ -1,3 +1,4 @@
+/* biome-ignore-all lint/style/noMagicNumbers: expected values are the seed fixture */
 import { randomUUID } from "node:crypto";
 import { UserType } from "@repo/sdk/src/types";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -51,6 +52,13 @@ const ORGANIZATION_ID = `${PREFIX}_team`;
 const SEEDED_SUBSCRIPTIONS = 4;
 const EXPECTED_BALANCE = 85;
 const PURCHASE_LIMIT = 10;
+const EXPECTED_LEDGER = [
+    [-10, 85],
+    [-5, 95],
+    [100, 100],
+    [-50, 0],
+    [50, 50],
+];
 
 const profileIds: Record<string, string> = Object.fromEntries(
     SCENARIO_ACCOUNTS.map(({ key }) => [key, `emu-seed-${key}-${RUN_ID}`])
@@ -168,13 +176,7 @@ describe("seed scenarios read back through the repositories", () => {
                 amount,
                 balanceAfter,
             ])
-        ).toEqual([
-            [-10, 85],
-            [-5, 95],
-            [100, 100],
-            [-50, 0],
-            [50, 50],
-        ]);
+        ).toEqual(EXPECTED_LEDGER);
     });
 
     it("reads the team and its pending invitation", async () => {
