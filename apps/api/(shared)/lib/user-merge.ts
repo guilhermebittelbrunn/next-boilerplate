@@ -47,11 +47,6 @@ export async function getMergedUserByUid(
 }
 
 /**
- * An archived profile means the admin took this account's access away: signing in again
- * must not hand it a fresh profile. Accounts archived while still enabled in Firebase
- * Auth are disabled here, on their first contact; a failure is retried on the next one.
- */
-/**
  * Another request may create the profile between the provider popup and the call that
  * carries the origin, so a profile just created still takes it. Never fails the sign-in.
  */
@@ -77,6 +72,11 @@ async function fillMissingSignupOrigin(
         );
 }
 
+/**
+ * An archived profile means the admin took this account's access away: signing in again
+ * must not hand it a fresh profile. Accounts archived while still enabled in Firebase
+ * Auth are disabled here, on their first contact; a failure is retried on the next one.
+ */
 async function findOrCreateProfile(
     uid: string,
     { locale, signupOrigin }: ProfileCreationOptions
