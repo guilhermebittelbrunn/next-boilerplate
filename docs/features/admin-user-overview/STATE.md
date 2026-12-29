@@ -5,7 +5,7 @@ task: -
 spec: admin-user-overview
 branch: feat/admin-user-overview
 epic: -
-updated: 2026-12-29 05:49
+updated: 2026-12-29 06:19
 ---
 
 # Pipeline: ficha do usuário no painel do admin
@@ -13,7 +13,7 @@ updated: 2026-12-29 05:49
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-29 05:49 | analyze/plan.md | Rota nova `GET /users/:id/overview` só para admin, com cobrança e equipe em `null` quando não se aplicam; tela `/admin/users/[id]` com ações da listagem extraídas; 10 eventos em requisição separada; trilha aceita `?userId=` |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-29 06:19 | develop/handoff.md | Rota, tela `/admin/users/[id]`, ações compartilhadas com a listagem e trilha por `?userId=` implementadas; gates verdes, nada executado em browser |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
