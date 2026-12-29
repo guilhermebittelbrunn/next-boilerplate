@@ -1,7 +1,7 @@
 ---
 id: emulator-seed-scenarios
 title: Contas de exemplo com assinatura, créditos e equipe
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: dx
@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [apps/api/scripts/seed-emulator.mjs, apps/e2e/support/seedAccounts.ts, apps/e2e/support/stackEnv.ts]
 feature: emulator-seed-scenarios
-updated: 2026-12-28
+updated: 2026-12-29
 ---
 
 # Contas de exemplo com assinatura, créditos e equipe
@@ -19,8 +19,8 @@ updated: 2026-12-28
 > - **O quê:** `pnpm seed` cria uma conta para cada situação de cobrança e uma organização com membros.
 > - **Por quê:** hoje, para ver a tela de quem está com o pagamento atrasado, é preciso ter conta na Stripe e forçar a
 >   falha, ou montar os dados à mão.
-> - **Status:** `in-progress` · valor médio · esforço M · dx
-> - **Próximo passo:** `/develop`, com o plano em `docs/features/emulator-seed-scenarios/analyze/plan.md`
+> - **Status:** `done` · valor médio · esforço M · dx
+> - **Próximo passo:** merge da PR
 
 ## Problema
 
@@ -142,3 +142,20 @@ As contas novas entram no `pnpm seed` padrão, sem comando separado: um segundo 
 ## Perguntas em aberto
 
 Nenhuma. A pergunta da proposta (as contas novas entram no `pnpm seed` padrão?) foi resolvida pela recomendação: sim.
+
+## Conferência da entrega
+
+Conferido em 2026-12-29 na branch `feat/emulator-seed-scenarios`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Contas ativa, em atraso, em teste e cancelada | `apps/api/scripts/seedScenarios.mjs:179-230` |
+| Créditos, compra paga e reembolsada | `apps/api/scripts/seedScenarios.mjs:244-272` |
+| Organização com dono, membro e convite pendente | `apps/api/scripts/seedScenarios.mjs:343-372` |
+| Resumo do admin coerente | `apps/api/scripts/seedScenarios.mjs:124-241` (planos, faturas e cancelamento) |
+| `SETUP.md` ensina a ligar e diz o que fica vazio | `docs/SETUP.md:577` |
+| Comando e `SETUP.md` listam as contas | `apps/api/scripts/seed-emulator.mjs:238-255`, `docs/SETUP.md:549` |
+| Teste de ponta a ponta com estado de cobrança | `apps/e2e/tests/billingScenarios.spec.ts:15` |
+
+`/test`: 9 critérios aprovados e 3 não verificados (revogar o convite, visão do membro, admin sem a seção e modo
+`simple` na tela). Suíte E2E 49/49. Nenhuma deriva. Nenhuma pendência de infra.

@@ -1,6 +1,6 @@
 # Plano: contas de exemplo com assinatura, créditos e equipe (`emulator-seed-scenarios`)
 
-Spec de origem: `specs/features/emulator-seed-scenarios.md`, aprovada no board. O problema, a evidência de mercado, o
+Spec de origem: [`spec.md`](../spec.md), aprovada no board. O problema, a evidência de mercado, o
 corte de MVP e o "Fora do corte" vêm dela e não são rediscutidos aqui. Este plano trata do como.
 
 Rodada autônoma. As decisões que a spec não tomou seguem a escada política do ciclo → spec → padrão do repo → menor
