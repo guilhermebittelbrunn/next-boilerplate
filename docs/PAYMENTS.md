@@ -856,7 +856,9 @@ precisa rever essa regra. Assinatura já encerrada vai para o suporte.
 transação que retira o acesso e os créditos). Na assinatura, cancela na Stripe, reconcilia o perfil e
 apaga as prorratas pendentes. Depois cria o reembolso total, com chave de idempotência e
 `metadata.withdrawalId`. O que falhar é repetido pela fila de tarefas (com `CRON_SECRET`) ou pelo botão
-"Tentar de novo".
+"Tentar de novo". Um reembolso feito à mão no Dashboard nesse meio-tempo é adotado, e a fila ainda encerra a
+assinatura. Dentro de 24 h, a Stripe repete a resposta gravada para a mesma chave de idempotência, inclusive
+um erro 500: se a criação falhou assim, tente de novo depois desse prazo, pelo botão ou em `/admin/jobs`.
 
 **Situação.** `requested`, `pending`, `requires_action`, `succeeded`, `failed` e `canceled`, atualizada
 por `refund.created`, `refund.updated` e `refund.failed`. Reembolso que falha não devolve o acesso.
