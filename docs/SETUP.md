@@ -121,7 +121,8 @@ no boot. Uma chave com prefixo errado (`pk_` como secret, por exemplo) falha a v
 [`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 12.
 
 ### Resend — e-mail · pacote `@repo/email` (`packages/email/keys.ts`)
-`RESEND_TOKEN` (API key `re_...`) e `RESEND_FROM` (remetente verificado).
+`RESEND_TOKEN` (API key `re_...`) e `RESEND_FROM` (remetente verificado). `RESEND_WEBHOOK_SECRET` (`whsec_...`) é
+opcional e liga a situação de entrega ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §3).
 
 O resumo semanal do produto é opcional e nasce desligado: `WEEKLY_DIGEST_RECIPIENTS` na `apps/api`, com até 5
 endereços separados por vírgula, liga. Também exige `CRON_SECRET` e `NEXT_PUBLIC_APP_URL`

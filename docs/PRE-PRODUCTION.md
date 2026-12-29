@@ -439,7 +439,7 @@ consulta sem índice. Para conferir: `npx -y firebase-tools@latest firestore:ind
 - [ ] políticas de TTL publicadas e ativas no projeto de referência
 - [ ] políticas de TTL publicadas e ativas **no projeto do seu fork** (exige faturamento ativo)
 
-Quatro coleções gravam `expiresAt`, e o Firestore apaga o documento vencido: `auditEvent` (só eventos informativos, 365
+Cinco coleções gravam `expiresAt`, e o Firestore apaga o documento vencido: `emailDeliveryIssue` (365 dias), `auditEvent` (só eventos informativos, 365
 dias), `notification` (90), `organizationInvitation` (7) e `paymentEvent` (30). As políticas estão em
 [`firestore.indexes.json`](../firestore.indexes.json), em `fieldOverrides`, e sobem com os índices.
 
@@ -459,7 +459,7 @@ npx -y firebase-tools@latest deploy --only firestore:indexes
 npx -y firebase-tools@latest firestore:indexes --pretty
 ```
 
-A saída precisa ter uma linha `[<coleção>.expiresAt] -- (no indexes) TTL(ACTIVE)` para cada uma das quatro. `CREATING`
+A saída precisa ter uma linha `[<coleção>.expiresAt] -- (no indexes) TTL(ACTIVE)` para cada uma das cinco. `CREATING`
 quer dizer que o Firestore ainda percorre os documentos existentes: espere e repita. Em `NEEDS_REPAIR`, publicar de novo
 não adianta, porque a CLI só confere se a política existe; trate pelo console do Firestore. A remoção costuma acontecer
 em até 24 horas depois do vencimento, então não dá para observá-la num teste curto.
@@ -526,6 +526,22 @@ confirmado, inclusive as criadas pelo admin, cai na tela do código no próximo 
 Enquanto não confirma, a conta não alcança a exportação nem a exclusão pela área de conta, que rodam atrás do
 mesmo guard. Conta que nunca confirma não é apagada sozinha: decida no fork se o admin vai excluí-las pela
 área admin, e conte quantas são no console do Firebase Authentication antes de ligar a Resend.
+
+#### Situação de entrega do e-mail (opcional)
+
+Sem este passo o produto funciona como antes, mas não fica sabendo que um e-mail não chegou. O código está pronto; o
+cadastro é feito à mão, e a entrega de um evento real ainda não rodou em nenhum ambiente.
+
+- [ ] endpoint `https://<domínio da api>/webhooks/email` cadastrado no Resend com `email.bounced`, `email.complained`,
+      `email.suppressed` e `email.delivered`
+- [ ] segredo do endpoint (`whsec_...`) gravado em `RESEND_WEBHOOK_SECRET`, só no projeto da `api`, e `api`
+      republicada
+- [ ] `firestore.indexes.json` publicado, para criar a TTL de `emailDeliveryIssue` (§1.15, exige o plano Blaze)
+- [ ] envio para um endereço de teste de devolução do Resend conferido como marcado em `/admin/users`
+- [ ] com um endereço suprimido, pedido de troca de e-mail conferido: o link chega ao endereço novo
+
+O webhook recebe os eventos de toda a conta do Resend. Use uma conta por fork: numa conta dividida, o hash do endereço
+de uma pessoa de outro produto pode ser guardado aqui.
 
 ### 4. As chaves que os links de ação carregam
 
