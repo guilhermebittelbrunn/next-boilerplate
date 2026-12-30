@@ -25,12 +25,12 @@ Para os demais casos, alinhe:
 > Antes de criar arquivos, **abra o recurso `entity`** e use como template em cada camada (caminhos abaixo). Replique a estrutura, troque nomes/campos.
 
 ## 1. Contrato no SDK (`packages/sdk`)
-- **Tipos** em `packages/sdk/src/types`: `XDTO`, `CreateXRequest`, `UpdateXRequest`, enums (`XType`).
+- **Tipos** em `packages/sdk/src/types`: `XDTO`, `CreateXRequest`, `UpdateXRequest` (com `expectedUpdatedAt?`), enums (`XType`).
 - **Action** em `packages/sdk/src/actions/<recurso>/action.ts` espelhando `actions/entity/action.ts`: `list`, `findById(id)`, `create(body)`, `update(id, body)` (retorna `{ id }`), `delete(id)`. Cada método usa `this.client.request<Response<...>>` e retorna `data.data`.
 - **Registre** a action no `Client` (`packages/sdk/src/client/index.ts`): campo `x!: XActions;` + `this.x = new XActions(this)` no construtor.
 
 ## 2. Camada API (`apps/api`)
-Siga [`/new-api-route`](../new-api-route/SKILL.md) na íntegra: validação Zod (`<recurso>.schema.ts`), mapper se houver normalização, repositório (`BaseRepository<XDTO>`), handlers em `(routes)/<plural>/route.ts` e `(routes)/<plural>/[id]/route.ts`, guards, `error.code`. Garanta os `apiErrors` correspondentes nos 3 idiomas.
+Siga [`/new-api-route`](../new-api-route/SKILL.md) na íntegra: validação Zod (`<recurso>.schema.ts`), mapper se houver normalização, repositório (`BaseRepository<XDTO>`), handlers em `(routes)/<plural>/route.ts` e `(routes)/<plural>/[id]/route.ts`, guards, `error.code`. O `PUT` com `expectedUpdatedAt` grava por `updateIfUnchanged` do repositório base e responde 409 `RECORD_CHANGED`; sem o campo, `update`. O schema de atualização não conta a versão como campo alterado. Garanta os `apiErrors` correspondentes nos 3 idiomas.
 
 **Busca na listagem (opcional, para listagem paginada pelo servidor).** Declare os campos em `apps/api/(shared)/lib/searchable-fields.mjs`, some o índice composto com `searchTerms` (`arrayConfig: CONTAINS`) em `firestore.indexes.json`, leia o termo com `parseSearchWords`, exponha no repositório um método sobre `paginateSearch`, aceite `SearchablePageQuery` na action e, no app, passe o termo ao hook e use a prop `search` do `Table`. `entity` é o exemplo.
 
@@ -38,14 +38,14 @@ Siga [`/new-api-route`](../new-api-route/SKILL.md) na íntegra: validação Zod 
 Colocados em `apps/app/app/[locale]/(authenticated)/(<contexto>)/(pages)/<plural>/(hooks)/`. Espelhe os hooks de `entities`:
 - **`useListX.tsx`**: exporta `LIST_X_QUERY_KEY`, `fetchXList()` (chama `apiClient.x.list()`) e `useListX()` (`useQuery`).
 - **`useFindXById.tsx`**: exporta `FIND_X_BY_ID_QUERY_KEY`, `findXById(id)` (retorna `undefined` se faltar `id`) e `useFindXById(id)` com `enabled: !!id`.
-- **`useXCrud.tsx`**: mutations `create`/`update`/`delete` (com `invalidateQueries` + `successAlert`/`errorAlert` via `useAlert` e `handleClientError`/`FormattedError`). Se houver `enabled`, `toggleXStatusMutation` que faz `PUT { enabled }` e atualiza **só** o cache com `setQueryData` (lista + por id), **sem** `invalidateQueries`.
+- **`useXCrud.tsx`**: mutations `create`/`update`/`delete` (com `invalidateQueries` + `successAlert`/`errorAlert` via `useAlert` e `handleClientError`/`FormattedError`). Se houver `enabled`, `toggleXStatusMutation` que faz `PUT { enabled }` e atualiza **só** o cache com `setQueryData` (lista + por id), **sem** `invalidateQueries`; no sucesso, `removeQueries` do detalhe inativo. O `update` não mostra toast em `RECORD_CHANGED`, e `reloadXMutation` relê o registro sem usar o `refetch` da query.
 
 ## 4. UI no app
 Sob `(pages)/<plural>/`:
 - **Validação do form**: `(validations)/xFormSchema.ts` — schema Zod do formulário (com mensagens do dictionary quando fizer sentido) + `EntityFormValues`-equivalente.
 - **Campos**: `(components)/XFormFields.tsx` usando `HookFormInput/Textarea/Select/Switch/DateInput/RadioGroup`, cada um importado do próprio arquivo em `@repo/design-system/components/form/hookform/` (o barrel é reprovado pelo Biome nos apps), envoltos em `FormContainer` (1 col mobile / 2 col md+).
 - **Lista**: `(pages)/(home)/page.tsx` com o `Table` do design system (`searchFields`, `onRefresh`, `refreshLoading`). Coluna `enabled` = `Switch` controlado disparando o toggle. Miniaturas via `ResponsiveImage`.
-- **Criar/editar**: `(pages)/create/page.tsx` e `(pages)/edit/[id]/page.tsx` com `Container` (`contentOnly`, `loadError`), `FormContainer` e `Footer` **dentro** do `<form>`.
+- **Criar/editar**: `(pages)/create/page.tsx` e `(pages)/edit/[id]/page.tsx` com `Container` (`contentOnly`, `loadError`), `FormContainer` e `Footer` **dentro** do `<form>`. A edição guarda a versão no mesmo passo do `form.reset`, só refaz o formulário com `!isDirty` e abre o `EditConflictDialog` (`apps/app/shared/components/ui/`) no conflito.
 - **Rotas/paths**: registre em `(authenticated)/(<contexto>)/paths.ts` e `routes.tsx`.
 - **Título da aba**: as três telas (lista, criar, editar) entram em `PANEL_PAGE_TITLES` (`apps/app/shared/lib/panelTitles.ts`), reaproveitando os rótulos de rota do `paths.ts`, e exportam `generateMetadata = panelPageMetadata("/<plural>")` (e `/<plural>/create`, `/<plural>/edit/[id]`). Página com `"use client"` leva o export num `layout.tsx` irmão que só devolve `children`. Sem isso, `apps/app/__tests__/panelTitles.test.ts` reprova o CRUD novo.
 - **Zona do `single`**: se o recurso cria um segmento novo logo abaixo de `apps/app/app/[locale]` (ex.: `/<plural>`), acrescente-o a `APP_ZONE_LOCALE_SEGMENTS` em `packages/next-config/app-layout.ts`. Sem isso, no arranjo `single` a landing responde 404 nesse caminho, e `apps/app/__tests__/appZoneContract.test.ts` reprova o CRUD novo.
@@ -83,6 +83,7 @@ packages/internationalization/translations/packages/shared/utils.ts   # apiError
 - [ ] Guards na API espelham a autorização; posse checada quando aplicável.
 - [ ] Zero string de UI literal; chaves nos 3 idiomas; `apiErrors` cobertos.
 - [ ] Hooks seguem `useListX`/`useFindXById`; toggle via `setQueryData`.
+- [ ] Edição manda a versão que preencheu o formulário e trata `RECORD_CHANGED`.
 - [ ] Design system usado (HookForm*/Table/Footer/FormContainer/Container); sem primitivos duplicados.
 - [ ] Segmento novo do app listado em `APP_ZONE_LOCALE_SEGMENTS` (o `appZoneContract.test.ts` cobra).
 - [ ] `pnpm check` + typechecks passam.
