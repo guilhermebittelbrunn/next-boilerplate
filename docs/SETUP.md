@@ -74,7 +74,11 @@ Usado por `apps/app` e `apps/web` (sign-in/sign-up no cliente, sessão).
 | `NEXT_PUBLIC_DOCS_URL` | `web` | Link de Documentação no header e no footer da landing, em aba nova (opcional; oculto se vazio). Com o link, a barra completa do header aparece a partir de 1280 px. |
 | `CORS_ORIGIN` | `api` | **Lista de origens separada por vírgula** (`https://app.example.com,https://example.com`) autorizadas a chamar a API pelo browser. **Obrigatória em produção**: sem ela (ou com valor vazio) o processo da API imprime `[boot] CORS_ORIGIN is required in production…` e sai com código 1 (`apps/api/instrumentation.ts`). Fora de produção, vazia = `http://localhost:3000,http://localhost:3001`. **Não existe coringa.** Requisição sem header `Origin` (servidor→servidor, prefetch RSC) passa sem cabeçalho de CORS, exceto escrita (`POST`/`PUT`/`PATCH`/`DELETE`) que leva o cookie `access-token` sem `Authorization`: essa recebe `403 AUTH_FORBIDDEN_ORIGIN`. Origem fora da lista também recebe `403 AUTH_FORBIDDEN_ORIGIN`. |
 
-> ⚠️ **Preview deploys**: o domínio efêmero (`*.vercel.app`) não está em `CORS_ORIGIN` e o browser será recusado. Acrescente a origem do preview à variável do ambiente de preview — mesma armadilha dos *Authorized domains* do Firebase.
+> ⚠️ **Deploy só pela branch `production`**: o `git.deploymentEnabled` dos três `vercel.json` desliga o deploy
+> automático de qualquer outra branch, `main` incluída. Publicar é mergear uma PR da `main` na `production`.
+> Passos e motivo em [`FORKING.md`](FORKING.md#publicar).
+
+> ⚠️ **Preview deploys** (só para quem liberar uma branch em `git.deploymentEnabled`): o domínio efêmero (`*.vercel.app`) não está em `CORS_ORIGIN` e o browser será recusado. Acrescente a origem do preview à variável do ambiente de preview — mesma armadilha dos *Authorized domains* do Firebase.
 
 ### Arranjo, cobrança e sessão · `@repo/next-config` (`packages/next-config/keys.ts`) + `@repo/auth/session`
 | Var | App | Para quê |
@@ -335,19 +339,20 @@ já está lá (`@grpc/grpc-js`) mostra o formato.
 ### Runbook — branch protection (ação manual no GitHub)
 
 Workflow é arquivo versionado; **required check não é**. Um fork clona `.github/workflows/` mas nasce sem
-nenhuma proteção — o CI apenas sinaliza, e nada impede um push direto em `main`. Para que a verificação
+nenhuma proteção — o CI apenas sinaliza, e nada impede um push direto em `main` ou `production`. Para que a verificação
 bloqueie o merge, alguém precisa ligar isto **uma vez por repositório**:
 
 1. Abra uma PR qualquer e deixe o workflow rodar ao menos uma vez — o GitHub só lista um check depois de
    tê-lo visto executar.
-2. `Settings` → `Branches` → `Add branch ruleset` (ou `Add rule` no modelo clássico), alvo `main`.
+2. `Settings` → `Branches` → `Add branch ruleset` (ou `Add rule` no modelo clássico), alvos `main` e `production`.
 3. Marque:
    - **Require a pull request before merging** — é o que fecha o push direto em `main`.
    - **Require status checks to pass before merging** e, na busca, selecione **`verify`**, **`e2e`**,
      **`secrets`** e **`audit`** (o `name:` de cada job). Um check só aparece na busca depois de ter rodado
      numa PR (passo 1). Não exija `changes` nem `coverage`: o primeiro só decide, o segundo é informativo. Se aparecerem checks com nome
      parecido, confira que vieram do workflow `CI`.
-   - **Require branches to be up to date before merging** — evita o merge que passa isolado e quebra a
+   - **Require branches to be up to date before merging** (só na `main`; na `production` ela pediria trazer de
+     volta o merge commit da publicação anterior) — evita o merge que passa isolado e quebra a
      `main` combinado com outro PR.
 4. Deixe **Allow force pushes** e **Allow deletions** desmarcados.
 5. Se o repositório usa administradores que também abrem PR, marque **Do not allow bypassing the above

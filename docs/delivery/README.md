@@ -40,6 +40,32 @@ O comando [`/deliver`](../../.claude/commands/deliver.md) segue estas especifica
 verificação, aciona os agents que cada parte pede e grava o relatório. Sem o Claude Code, siga as cinco
 especificações à mão e preencha o mesmo relatório.
 
+### Pelo backlog
+
+A entrega nasce junto com o MVP. O `/kickoff` termina rodando `pnpm delivery:specs`, que cria uma spec por parte
+em `specs/features/`:
+
+| Spec | Parte | Espera por |
+|------|-------|------------|
+| `launch-security` | 1 | todas as specs abertas do produto |
+| `launch-infra` | 2 | `launch-security` |
+| `launch-quality` | 3 | `launch-infra` |
+| `launch-docs` | 4 | `launch-quality` |
+| `launch-legal` | 5 | `launch-docs` |
+
+Elas passam pelo mesmo `/analyze → /develop → /review → /test` das outras, no terminal ou no board, e por isso
+corrigem o que reprovar em vez de só registrar. As cinco escrevem no mesmo relatório, que fica aberto até a
+assinatura. Num fork que já existia, rode o comando à mão; incluiu specs no MVP depois, rode de novo para
+atualizar a dependência da primeira:
+
+```bash
+pnpm delivery:specs                      # specs como proposed, para triagem
+pnpm delivery:specs --status=approved    # já na fila
+```
+
+As specs não aprovam a entrega: com a última fechada, o `/deliver` mede o commit que vai ao ar e uma pessoa
+assina.
+
 ## Conferência do produto no ar
 
 Um comando confere de fora o que está publicado, sem login: cabeçalhos, HTTPS, CORS, leitura direta do
