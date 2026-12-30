@@ -992,6 +992,10 @@ curl -s https://<api>/payments/catalog
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<api>/webhooks/payments -d '{}'   # 400
 ```
 
+Daqui em diante a API publicada precisa da chave de teste, do segredo de webhook de teste e de
+`BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"`. Sem essa variável, o evento de teste volta com
+`{"ok":true,"ignored":true}` e o checkout responde 503. Ao terminar, volte aos valores reais e esvazie a variável.
+
 Com a Stripe CLI logada na conta de teste, `stripe trigger customer.subscription.created` cria um cliente e
 uma assinatura de teste; em Developers → Webhooks → endpoint, a entrega aparece com resposta 200 (nenhum
 perfil tem aquele cliente, então a API registra `webhook-profile-not-found`). A resposta de sucesso é só

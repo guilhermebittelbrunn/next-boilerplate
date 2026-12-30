@@ -1206,7 +1206,8 @@ Com os três apps no ar:
 - [ ] Dados da empresa, encarregado e datas preenchidos e conferidos nas páginas legais
       ([seção 3.3](#dados-da-empresa-nas-páginas-legais)).
 - [ ] Se cobra: um checkout em modo de teste chega ao painel como assinatura ativa, e o evento aparece
-      entregue no Dashboard da Stripe.
+      entregue no Dashboard da Stripe. Em Production isso pede a chave e o segredo de webhook de teste mais
+      `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"`. Depois, volte aos valores reais e esvazie a variável.
 - [ ] O primeiro admin entra em `/admin`.
 - [ ] Proteção da `main` ligada no GitHub.
 

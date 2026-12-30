@@ -60,7 +60,7 @@ produto segue exigindo plano.
 | `POST /payments/checkout`, `/payments/checkout/confirm`, `/payments/purchases`, `/payments/portal` | 503 `PAYMENTS_NOT_CONFIGURED`, sem chamar a Stripe |
 | `GET /payments/plans`, `/payments/catalog`, `/payments/products` | 200 com `enabled: false`; a aba mostra "Cobrança em breve" e a `/pricing`, "Planos em breve" |
 | Exigência de plano, limites e créditos | Sem mudança: `planAccess.enforced` vem `true`, o limite vale e o débito acontece |
-| Quem já tinha assinatura gravada | Mantém o acesso |
+| Quem já tinha assinatura gravada | Mantém o acesso, mas a aba não mostra o plano nem o portal. Assinatura de teste não vence: o evento que a encerraria é ignorado |
 | Webhook com evento de teste (`livemode: false`) | 200 `{ "ok": true, "ignored": true }`, sem gravar nada nem marcar como processado |
 | Webhook com evento real (`livemode: true`) | Processa como antes |
 | Resumo do admin e resumo semanal | Sem mudança: leem o que já está gravado |
