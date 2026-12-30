@@ -1,7 +1,7 @@
 ---
 id: environment-mismatch-guard
 title: Impedir que o preview use a produção, e vice-versa
-status: in-progress
+status: done
 value: médio
 effort: P
 audience: dx
@@ -19,8 +19,8 @@ updated: 2026-12-30
 > - **O quê:** ao subir, a API confere se a chave da Stripe e o projeto do Firebase combinam com o ambiente. Preview com
 >   credencial de produção não sobe; produção com chave de teste sobe sem vender.
 > - **Por quê:** uma variável marcada no ambiente errado faz um teste cobrar cartão de verdade ou mexer em dado de cliente.
-> - **Status:** `in-progress` · valor médio · esforço P · dx
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço P · dx
+> - **Próximo passo:** nenhum; entregue, com o merge pendente
 
 ## Problema
 
@@ -132,3 +132,26 @@ produto no ar. Esta confere a cada subida, sem depender de alguém lembrar.
 
 Nenhuma. Produção com chave de teste só para de vender, sem derrubar a API, pela recomendação da proposta: tirar o produto
 do ar por causa da cobrança é pior que não vender.
+
+## Conferência da entrega
+
+Conferido no código em 2026-12-30, na branch `feat/environment-mismatch-guard`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---|---|
+| Preview e desenvolvimento não sobem com chave real | `apps/api/(shared)/lib/deployment-environment.ts:12-41`, `apps/api/instrumentation.ts:34` |
+| Produção com chave de teste sobe sem vender e registra erro | `apps/api/(shared)/lib/billing.ts:44-45`, `apps/api/instrumentation.ts:41-44` e as sete rotas em `apps/api/app/(routes)/payments/` |
+| O pago continua fechado e o evento de teste não libera nada | `apps/api/(shared)/lib/billing.ts:35-41` (`isBillingEnabled` não muda com a venda parada), `apps/api/app/(routes)/webhooks/payments/route.ts:295` |
+| Projeto Firebase de produção declarado recusa o preview | `apps/api/(shared)/lib/deployment-environment.ts:12-41` |
+| Variável de exceção, com aviso na subida | `apps/api/(shared)/lib/deployment-environment.ts:45`, `apps/api/instrumentation.ts:51`, `apps/api/env.ts:49` |
+| Nenhuma mensagem mostra a chave | `apps/api/__tests__/deploymentEnvironment.test.ts` e medição no app rodando |
+| Sem `VERCEL_ENV`, nada muda | `apps/api/(shared)/lib/deployment-environment.ts:15-18` e logs iguais aos de `origin/main` |
+
+**`/test`:** 14 critérios aprovados, 1 não verificado (deploy real na Vercel). `test:emulator` e `pnpm e2e` não rodaram.
+Detalhe em [`test/report.md`](test/report.md).
+
+**Deriva:** nenhuma.
+
+**Pendências de infra (do fork):** habilitar as variáveis de sistema da Vercel na `api`, declarar
+`FIREBASE_PRODUCTION_PROJECT_ID` na Preview, usar chave de teste na Preview e real em Production, e provar a queda num
+deploy real de Preview. Ver [`docs/PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md), item 12.
