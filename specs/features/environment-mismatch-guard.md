@@ -1,7 +1,7 @@
 ---
 id: environment-mismatch-guard
 title: Impedir que o preview use a produção, e vice-versa
-status: proposed
+status: in-progress
 value: médio
 effort: P
 audience: dx
@@ -9,8 +9,8 @@ area: [apps/api, packages/payments, docs]
 mode: ambos
 depends_on: []
 contends_on: [apps/api/instrumentation.ts, apps/api/env.ts, "apps/api/(shared)/lib/billing.ts"]
-feature: "-"
-updated: 2026-12-24
+feature: environment-mismatch-guard
+updated: 2026-12-30
 ---
 
 # Impedir que o preview use a produção, e vice-versa
@@ -19,8 +19,8 @@ updated: 2026-12-24
 > - **O quê:** ao subir, a API confere se a chave da Stripe e o projeto do Firebase combinam com o ambiente. Preview com
 >   credencial de produção não sobe; produção com chave de teste sobe sem vender.
 > - **Por quê:** uma variável marcada no ambiente errado faz um teste cobrar cartão de verdade ou mexer em dado de cliente.
-> - **Status:** `proposed` · valor médio · esforço P · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço P · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
