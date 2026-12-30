@@ -42,14 +42,14 @@ function reportTestKeyInProduction(): void {
 
     if (state === "blocked") {
         console.error(
-            '[payments] selling is DISABLED (STRIPE_SECRET_KEY is a test key in production). Paid features stay locked and test webhook events are ignored. Use the live key, or set BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true" for a demo.'
+            '[payments] selling is DISABLED (STRIPE_SECRET_KEY is a test key in production). Test webhook events are ignored and the plan requirement is unchanged. Use the live key, or set BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true" for a demo.'
         );
         return;
     }
 
     if (state === "allowed") {
         console.warn(
-            "[payments] BILLING_TEST_KEY_IN_PRODUCTION_ENABLED is on: production sells with a test key and nobody is charged."
+            "[payments] BILLING_TEST_KEY_IN_PRODUCTION_ENABLED is on: a test key may sell in production, and nobody is charged."
         );
     }
 }
