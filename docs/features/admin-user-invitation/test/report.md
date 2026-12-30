@@ -1,6 +1,6 @@
 # QA: convite de usuário pelo admin
 
-Nenhum defeito encontrado no que foi medido. O painel do admin não foi percorrido no navegador, por prazo e carga da máquina (load acima de 30).
+Nenhum defeito encontrado. A segunda rodada percorreu o painel do admin no navegador, a chegada ao painel depois do aceite e o cadastro sem e-mail configurado.
 
 ## Testes executados
 
@@ -12,7 +12,9 @@ Nenhum defeito encontrado no que foi medido. O painel do admin não foi percorri
 | `pnpm check` (orquestrador) | limpo |
 | Biome no teste novo | limpo |
 
-A execução dos 18 testes de emulador foi anterior a três ajustes de estilo no arquivo novo (constantes e formatação). O `tsc` da `api` apontou um erro de tipo no arquivo novo (`"common"` no lugar de `UserType.COMMON`), já corrigido; o typecheck não rodou de novo depois da correção, e os testes de emulador também não. A suíte `test:emulator` inteira não rodou nesta etapa.
+Fecho da segunda rodada, com a carga da máquina entre 300 e 500: `api` 3519/3519; `app` 2280/2281 e `web` 587/592 na suíte inteira. As 6 falhas foram em `entitiesListSelection.test.tsx` e `headerSession.test.tsx`, arquivos que esta feature não toca, e os dois passaram 11/11 rodando sozinhos com tempo limite maior. Os demais pacotes passaram e `pnpm check` saiu limpo. `pnpm test` da raiz não terminou verde nesta máquina.
+
+Na segunda rodada, `pnpm --filter api typecheck` saiu com 0 e `userInvitation.emulator.test.ts` passou 10/10 sobre a versão final do arquivo, contra emuladores em portas próprias. A suíte `test:emulator` inteira não rodou.
 
 O teste novo é o único caro: transação, consumo concorrente, `Timestamp` para o TTL e devolução do convite só se provam contra o Firestore. As rotas e telas já tinham testes unitários e não ganharam outros.
 
@@ -25,15 +27,15 @@ O teste novo é o único caro: transação, consumo concorrente, `Timestamp` par
 | 3 | Confirmado no convite: ao trocar para inglês a URL vira `/en/...` com o mesmo `token` e o formulário continua. `/reset-password`: 🔒 |
 | 4 | 🔒 |
 | 5 | Confirmado pela API: 400 `VALIDATION_FAILED` e o convite continua válido. Tela: 🔒 |
-| 6 | 🔒. No navegador, após o envio a tela mostrou "Account created"; a chegada ao painel não foi observada |
+| 6 | Confirmado: comum chega em `/pt-br` e admin em `/pt-br/admin`. Cartão intermediário piscando: 🔒, o observador se perdeu na navegação |
 | 7 | 🔒 |
 | 8 | 🔒 |
 | 9 | 🔒 (`web build` não rodou) |
 | 10 | Confirmado: `preview` e `accept` respondem `USER_INVITATION_INVALID` |
-| 11 | 🔒 |
+| 11 | Confirmado: cancelado só pelo teclado, o foco fica no botão "Mais ações" da linha seguinte |
 | 12 | 🔒 |
 | 13 | 🔒 |
-| 14 | Parcial: aceite em 390 px, escuro, `scrollWidth` 390. Lista com 15 convites e nomes longos: 🔒 |
+| 14 | Confirmado em 390 px escuro (pt-br, en, es): página sem rolagem lateral (`scrollWidth` 390), tabela rola dentro da própria caixa. Medido com 4 convites, não 15. Lista em 390 px claro: 🔒 |
 
 ## Também medido pela API
 
@@ -53,8 +55,25 @@ Anônimo 401, comum 403, `POST /users` com e-mail configurado 409 `USER_INVITATI
 
 ## Evidências do navegador
 
-Só a tela de aceite. Em pt-br: título "Crie sua senha", e-mail `qa-resend@example.com`, validade, dois campos e um botão primário, "Criar senha e entrar", que é o que vence a tela. Vista em claro, escuro e 390 px no escuro. Em inglês, "Create your password". Três prints enviados ao board; os arquivos em `test/e2e/` são ignorados pelo git. Sem e-mail configurado, lista, cadastro, cancelar e reenviar pela interface: validação visual não executada, por prazo.
+Primeira rodada, tela de aceite: em pt-br, título "Crie sua senha", e-mail, validade, dois campos e o botão "Criar senha e entrar", que vence a tela. Vista em claro, escuro e 390 px no escuro; em inglês, "Create your password".
+
+Segunda rodada, painel do admin:
+
+- Lista (1280 px, claro e escuro): linhas de convite com o selo "Convite pendente", "Vale até ..." na coluna de último acesso, sem chave de ativo. O botão "Novo" vence a tela.
+- Menu do convite: "Reenviar convite" e "Cancelar convite". Reenvio antes de 60 s mostra "Este convite acabou de ser enviado. Espere um minuto para reenviar." seguido do código do erro.
+- Cancelar: confirmação "Cancelar este convite?" com o e-mail, `DELETE` 204 e a linha some.
+- Cadastro por convite: texto "O link vale 7 dias", e-mail, nome e tipo, nenhum campo de senha, botão "Enviar convite", que vence a tela. O envio voltou para a lista com `POST` 201 e um e-mail capturado.
+- O nome longo parou no limite do campo e quebrou em várias linhas, assim como o e-mail longo.
+- 390 px, escuro, pt-br, en e es: lista e cadastro traduzidos, página com 390 px de largura, itens do menu com 32 px de altura.
+- Sem `RESEND_FROM` e `RESEND_TOKEN`: o cadastro mostra "Senha" e "Confirmar senha" com o botão "Salvar", `POST /users` responde 201, a conta aparece na lista e o menu do convite pendente só oferece "Cancelar convite".
+
+Quatro prints enviados ao board (lista e cadastro, claro e escuro). Os arquivos em `test/e2e/` são ignorados pelo git.
+
+## Sugestões de design
+
+- Em 1280 px a tabela com convites mede 1056 px numa caixa de 951 px, e a coluna "Ações" só aparece rolando para o lado. O texto "Vale até ..." com data e hora alarga a coluna de último acesso. Não bloqueia, porque a coluna é alcançável. A largura sem convites não foi medida para comparar.
+- O `impeccable`, o `sloplint` renderizado e a conferência de `prefers-reduced-motion` não rodaram.
 
 ## Ambiente
 
-Subidos por esta etapa, em portas próprias: emuladores (Firestore 18611, Auth 18612, Storage 18613), `api` 18621, `app` 18622 e um servidor local que capturou os e-mails em 18623 (`RESEND_BASE_URL`). Nenhum serviço de outra sessão foi usado, nem e-mail real enviado. Os dados criados viviam só no emulador. Processos encerrados por PID ao final. O arquivo temporário de configuração do Vitest foi removido.
+Cada rodada subiu o próprio ambiente em portas próprias, sem usar serviço de outra sessão. Na segunda: emuladores (Firestore 27611, Auth 27612, Storage 27613), `api` 27621, `app` 27622 e captura de e-mail em 27623, com `admin@example.com` semeado e contas `qa-*@example.com` só no emulador. Nenhum e-mail real saiu. Os processos foram encerrados por PID, as portas conferidas livres, as sessões `agent-browser` próprias fechadas e os temporários removidos. A carga da máquina passou de 200 durante a medição, então os tempos de resposta observados não dizem nada sobre o produto.
