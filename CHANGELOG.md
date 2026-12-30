@@ -30,6 +30,8 @@ tag é sempre manual.
 
 ### Adicionado
 
+- `pnpm test:changed` roda só os testes que alcançam o que a branch mudou ([`docs/TESTING.md`](docs/TESTING.md))
+- `pnpm delivery:specs` cria no backlog do fork as cinco specs da etapa de entrega ([`docs/delivery/README.md`](docs/delivery/README.md))
 - Seleção múltipla e ações em lote nas listagens ([`list-bulk-actions`](docs/features/list-bulk-actions/spec.md))
 - Diagnóstico do ambiente por comando ([`environment-doctor`](docs/features/environment-doctor/spec.md))
 - Indicação do último método de login usado ([`last-used-sign-in-method`](docs/features/last-used-sign-in-method/spec.md))
@@ -68,12 +70,21 @@ tag é sempre manual.
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
 
+### Alterado
+
+- O `vercel.json` de cada app só libera deploy da branch `production`; PR e merge na `main` não gastam mais a cota
+- O `pnpm vercel:provision` define `production` como branch de produção dos projetos que cria
+
 ### Corrigido
 
 - Revisão de UI/UX e performance do front-end do core ([`ui-ux-design-review`](docs/features/ui-ux-design-review/spec.md))
 
 ### O que o fork precisa fazer
 
+- Deploy só pela branch `production`. Antes de trazer esta versão, crie a branch
+  (`git push origin main:production`) e troque a branch de produção dos três projetos na Vercel (Settings →
+  Environments → Production → Branch Tracking). Sem isso nada mais vai ao ar; ver
+  [`docs/FORKING.md`](docs/FORKING.md#publicar).
 - `security-alert-emails`: nenhuma variável nova. Com a Resend configurada, os avisos passam a sair sozinhos.
   Confira o domínio verificado, `NEXT_PUBLIC_APP_URL` na `apps/api` e o índice de `auditEvent` publicado; ver
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3 sobre o domínio de e-mail.

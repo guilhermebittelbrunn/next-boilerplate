@@ -56,7 +56,7 @@ Trabalhe serviço por serviço, na ordem abaixo, e devolva no fim um relatório 
 
 ## 1. GitHub ({{OWNER}}/{{REPO}})
 
-- Settings › Rules › Rulesets: um ruleset ativo para `main` com pull request obrigatório, status checks
+- Settings › Rules › Rulesets: um ruleset ativo para `main` e `production` com pull request obrigatório, status checks
   obrigatórios `verify` e `e2e`, bloqueio de force push e bloqueio de exclusão da branch.
 - Settings › Code security: ligar Dependabot alerts, Dependabot security updates, Secret scanning e Push
   protection. Ligar CodeQL em "Default setup" se disponível no plano.
