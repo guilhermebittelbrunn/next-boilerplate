@@ -5,7 +5,7 @@ task: -
 spec: environment-mismatch-guard
 branch: feat/environment-mismatch-guard
 epic: -
-updated: 2026-12-30 02:55
+updated: 2026-12-30 02:59
 ---
 
 # Pipeline — Impedir que o preview use a produção, e vice-versa
@@ -16,7 +16,7 @@ updated: 2026-12-30 02:55
 | develop | done    | 2026-12-30 02:05 | develop/handoff.md | Conferência na subida, `isSellingEnabled` nas sete rotas de venda, webhook ignora evento de teste, duas variáveis e docs; 35/35 tarefas verdes; `next dev` recusado encerra em vez de responder 500, a remedir no `/test` |
 | review  | done    | 2026-12-30 02:18 | review/review.md | Sem bloqueante; mensagens da subida deixam de afirmar que o pago está fechado quando não está; quatro trechos de docs corrigidos; saída do `next dev` confirmada no código do Next; 9 itens para o `/test` |
 | test    | done    | 2026-12-30 02:55 | test/report.md | Aprovado: 9 itens do review confirmados no app rodando, 36/36 tarefas verdes (`api` 3544 testes), 6 casos novos; `test:emulator` não rodou (porta 8080 alheia); deploy real na Vercel segue sem medir |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-30 02:59 | observacao.md   | Preview e desenvolvimento com chave real não sobem; produção com chave de teste para de vender e ignora evento de teste; quem já assinava mantém o acesso; aviso para trocar a chave do Preview antes de atualizar |
 
 ## Notas
 
