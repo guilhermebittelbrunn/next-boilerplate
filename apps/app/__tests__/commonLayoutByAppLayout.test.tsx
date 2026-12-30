@@ -57,7 +57,7 @@ vi.mock("@/shared/components/notifications/NotificationsBell", () => ({
     default: () => null,
 }));
 vi.mock("@/shared/components/ui/EmailDeliveryNotice", () => ({
-    EmailDeliveryNotice: () => null,
+    EmailDeliveryNotice: marker("delivery-notice"),
 }));
 vi.mock("@/shared/components/ui/EmailNotVerifiedNotice", () => ({
     EmailNotVerifiedNotice: marker("email-notice"),
@@ -177,6 +177,34 @@ describe("faixa de aviso", () => {
             );
         }
     );
+});
+
+describe("aviso de entrega de e-mail", () => {
+    it.each(["single", "split"])(
+        "%s: montado entre a faixa de confirmação e a página",
+        async (layout) => {
+            vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", layout);
+            resolvePanelSnapshotMock.mockResolvedValue({
+                profileKind: "common",
+            });
+
+            await renderLayout(commonLayoutModule.default);
+
+            const notice = screen.getByTestId("delivery-notice");
+            expect(screen.getByTestId("email-notice").nextElementSibling).toBe(
+                notice
+            );
+            expect(notice.nextElementSibling).toBe(screen.getByTestId("page"));
+        }
+    );
+
+    it("não aparece no /admin", async () => {
+        resolvePanelSnapshotMock.mockResolvedValue({ profileKind: "admin" });
+
+        await renderLayout(adminLayoutModule.default);
+
+        expect(screen.queryByTestId("delivery-notice")).toBeNull();
+    });
 });
 
 describe("título da aba da área comum por modo", () => {
