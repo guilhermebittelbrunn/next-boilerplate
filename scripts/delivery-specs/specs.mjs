@@ -152,7 +152,7 @@ area: ${spec.area}
 mode: ambos
 depends_on: ${list(dependsOn)}
 contends_on: [docs/PRE-PRODUCTION.md]
-feature: -
+feature: "-"
 updated: ${date}
 ---
 

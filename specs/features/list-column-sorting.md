@@ -9,7 +9,7 @@ area: [apps/api, apps/app, packages/sdk, packages/design-system, packages/intern
 mode: ambos
 depends_on: []
 contends_on: [packages/design-system/components/ui/table.tsx, apps/api/(shared)/repositories/base.repository.ts, firestore.indexes.json]
-feature: -
+feature: "-"
 updated: 2026-11-30
 ---
 
