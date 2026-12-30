@@ -5,7 +5,7 @@ task: -
 spec: email-delivery-status
 branch: feat/email-delivery-status
 epic: -
-updated: 2026-12-30 20:34
+updated: 2026-12-30 20:37
 ---
 
 # Pipeline — Saber quando o e-mail não chegou
@@ -16,7 +16,7 @@ updated: 2026-12-30 20:34
 | develop | done    | 2026-12-28 21:06 | develop/handoff.md | oito itens implementados com testes; nada renderizado nem testado contra o Resend |
 | review  | done    | 2026-12-28 21:45 | review/review.md | sem bloqueante; exclusão de conta não confirmada passou a apagar a marca; ROPA e subprocessadores completados |
 | test    | done    | 2026-12-30 20:34 | test/report.md | 20 critérios passam, 0 falham, 1 depende do Resend; nenhum defeito |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-30 20:37 | observacao.md | aviso de devolução no painel e nas listas; lembrete pula endereço marcado; faltam infra e teste com o Resend real |
 
 ## Notas
 
