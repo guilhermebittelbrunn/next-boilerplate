@@ -1,5 +1,9 @@
 import { UserRoleLevel } from "@repo/auth/types";
-import { EntityType, UserType } from "@repo/sdk/src/types";
+import {
+    EntityType,
+    LIST_SEARCH_MAX_LENGTH,
+    UserType,
+} from "@repo/sdk/src/types";
 import { AUTH_REQUEST_HEADER } from "@repo/shared/utils/helpers/auth-request-headers";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import type { NextRequest } from "next/server";
@@ -12,11 +16,13 @@ const {
     findByReferenceIdMock,
     listByOrganizationMock,
     resolveMembershipMock,
+    searchInOrganizationMock,
 } = vi.hoisted(() => ({
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     listByOrganizationMock: vi.fn(),
     resolveMembershipMock: vi.fn(),
+    searchInOrganizationMock: vi.fn(),
 }));
 
 // Billing reaches Stripe through `server-only`; switched off, nothing is plan-gated,
@@ -54,6 +60,8 @@ vi.mock("@/(shared)/repositories/entity.repository", () => ({
     entityRepository: {
         listByOrganization: (...args: unknown[]) =>
             listByOrganizationMock(...args),
+        searchInOrganization: (...args: unknown[]) =>
+            searchInOrganizationMock(...args),
         findInOrganization: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
@@ -131,6 +139,7 @@ beforeEach(() => {
         findByReferenceIdMock,
         listByOrganizationMock,
         resolveMembershipMock,
+        searchInOrganizationMock,
     ]) {
         mock.mockReset();
     }
@@ -143,6 +152,10 @@ beforeEach(() => {
     });
     listByOrganizationMock.mockResolvedValue({
         items: [entity("e1")],
+        nextCursorId: null,
+    });
+    searchInOrganizationMock.mockResolvedValue({
+        items: [entity("e9")],
         nextCursorId: null,
     });
 });
@@ -248,5 +261,55 @@ describe("GET /entities", () => {
         );
 
         await expect(GET(listRequest())).rejects.toThrow("deadline exceeded");
+    });
+});
+
+describe("GET /entities with a search", () => {
+    it("searches inside the caller's organization with the normalized words", async () => {
+        const page = await pageOf(
+            await GET(listRequest("?search=Jo%C3%A3o%20Silva"))
+        );
+
+        expect(searchInOrganizationMock).toHaveBeenCalledWith(
+            ORGANIZATION_ID,
+            ["joao", "silva"],
+            { limit: 20, cursorId: null }
+        );
+        expect(listByOrganizationMock).not.toHaveBeenCalled();
+        expect(page.items.map((row) => row.id)).toEqual(["e9"]);
+    });
+
+    it("lists normally when the term is blank", async () => {
+        await GET(listRequest("?search=%20%20"));
+
+        expect(listByOrganizationMock).toHaveBeenCalled();
+        expect(searchInOrganizationMock).not.toHaveBeenCalled();
+    });
+
+    it("refuses a term that is too long without reading anything", async () => {
+        const response = await GET(
+            listRequest(`?search=${"a".repeat(LIST_SEARCH_MAX_LENGTH + 1)}`)
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(await errorCode(response)).toBe("VALIDATION_FAILED");
+        expect(searchInOrganizationMock).not.toHaveBeenCalled();
+        expect(listByOrganizationMock).not.toHaveBeenCalled();
+    });
+
+    it("degrades to 503 while the search index is not published", async () => {
+        searchInOrganizationMock.mockRejectedValue(
+            Object.assign(
+                new Error(
+                    "9 FAILED_PRECONDITION: The query requires an index."
+                ),
+                { code: 9 }
+            )
+        );
+
+        const response = await GET(listRequest("?search=ana"));
+
+        expect(response.status).toBe(HTTP_STATUS.SERVICE_UNAVAILABLE);
+        expect(await errorCode(response)).toBe("PAGINATION_INDEX_MISSING");
     });
 });

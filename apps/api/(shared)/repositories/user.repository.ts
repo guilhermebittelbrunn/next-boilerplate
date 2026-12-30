@@ -240,28 +240,14 @@ class UserRepository extends BaseRepository<UserDTO> {
     }
 
     /**
-     * Moves the welcome email from "pending" to "sent" inside a transaction, so two
-     * confirmations racing on the same account send it once. Written with a dotted path
-     * and without `updatedAt`: recording a delivery is not an edit of the profile.
+     * Written with a dotted path and without `updatedAt`: recording a delivery is not an
+     * edit of the profile.
      */
-    claimWelcomeEmail(id: string): Promise<boolean> {
-        const ref = this.db.collection(this.table).doc(id);
-
-        return this.db.runTransaction(async (transaction) => {
-            const snapshot = await transaction.get(ref);
-            if (snapshot.data()?.lifecycleEmails?.welcome !== "pending") {
-                return false;
-            }
-            transaction.update(ref, { "lifecycleEmails.welcome": "sent" });
-            return true;
-        });
-    }
-
-    async releaseWelcomeEmail(id: string): Promise<void> {
+    async markWelcomeSent(id: string): Promise<void> {
         await this.db
             .collection(this.table)
             .doc(id)
-            .update({ "lifecycleEmails.welcome": "pending" });
+            .update({ "lifecycleEmails.welcome": "sent" });
     }
 
     /**

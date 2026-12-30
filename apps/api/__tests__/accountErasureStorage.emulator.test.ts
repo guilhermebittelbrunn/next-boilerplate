@@ -3,6 +3,10 @@ import type { UserDTO } from "@repo/sdk/src/types";
 import { UserType } from "@repo/sdk/src/types";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/(shared)/lib/organization-records", () => ({
+    registeredRecordSources: () => [],
+}));
+
 vi.mock("server-only", () => ({}));
 
 vi.mock("@/env", () => ({

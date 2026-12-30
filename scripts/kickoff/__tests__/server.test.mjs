@@ -17,7 +17,7 @@ const CONFIRMED_SINGLE = {
     confirmed: true,
     confirmedAt: "2026-12-17",
 };
-const CURRENT_VERSION = 3;
+const CURRENT_VERSION = 4;
 const UNCONFIRMED_SPLIT = { value: "split", confirmed: false, confirmedAt: "" };
 
 const planWithCurrency = (currency) => ({
@@ -218,6 +218,44 @@ describe("the app layout confirmation on save", () => {
     });
 });
 
+describe("the plan lookup keys on save", () => {
+    const kickoffPath = () => path.join(outputDir, "kickoff.json");
+    const savedPlans = async () =>
+        JSON.parse(await readFile(kickoffPath(), "utf8")).monetization.plans;
+    const [formPlan] = planWithCurrency("BRL").monetization.plans;
+    const keyed = { ...formPlan, lookupKey: "pro_brl_month" };
+    const post = (plans) =>
+        fetch(`${BASE}/api/kickoff`, {
+            method: "POST",
+            headers: ORIGIN,
+            body: JSON.stringify({
+                product: { name: "Agendaí" },
+                monetization: { models: [], plans },
+            }),
+        });
+    const writeKeyed = () =>
+        writeFile(
+            kickoffPath(),
+            JSON.stringify({
+                version: CURRENT_VERSION,
+                monetization: { models: [], plans: [keyed] },
+            })
+        );
+
+    it("gives the key back from disk to a page that does not have it", async () => {
+        await writeKeyed();
+        assert.equal((await post([formPlan])).status, STATUS.ok);
+        assert.deepEqual(await savedPlans(), [keyed]);
+    });
+
+    it("keeps the key of a renamed plan", async () => {
+        await writeKeyed();
+        const renamed = { ...keyed, name: "Plus" };
+        assert.equal((await post([renamed])).status, STATUS.ok);
+        assert.deepEqual(await savedPlans(), [renamed]);
+    });
+});
+
 const runRender = async (dir) => {
     const render = spawn(process.execPath, [serverFile, "--render"], {
         env: { ...process.env, KICKOFF_PRODUCT_DIR: dir },
@@ -231,7 +269,7 @@ const runRender = async (dir) => {
 };
 
 describe("kickoff:render", () => {
-    it("rewrites a v2 file as v3, split not confirmed, without losing fields", async () => {
+    it("rewrites a v2 file as v4, split not confirmed, without losing fields", async () => {
         const dir = await mkdtemp(path.join(tmpdir(), "kickoff-render-"));
         const v2 = {
             version: 2,

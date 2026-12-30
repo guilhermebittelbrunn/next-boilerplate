@@ -1,5 +1,5 @@
 import type { BillingSummaryDTO } from "@repo/sdk/src/types";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { AxiosError, AxiosHeaders } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -73,6 +73,12 @@ const NOTHING: FunnelCounts = {
 };
 
 type EnabledSummary = Extract<BillingSummaryDTO, { enabled: true }>;
+
+const NO_CANCELLATIONS: EnabledSummary["cancellations"] = {
+    windowDays: 90,
+    requested: [],
+    otherCauses: [],
+};
 
 function funnelMonth(month: string, counts: FunnelCounts) {
     const start = new Date(`${month}-01T00:00:00.000Z`);
@@ -150,6 +156,7 @@ function enabledSummary(
             current: funnelMonth("2026-09", SEPTEMBER_FUNNEL),
             previous: funnelMonth("2026-08", AUGUST_FUNNEL),
         },
+        cancellations: NO_CANCELLATIONS,
         ...overrides,
     };
 }
@@ -466,5 +473,96 @@ describe("BillingInsightsSection, cartão de conversão", () => {
         render(<BillingInsightsSection />);
 
         expect(screen.queryByText("Cadastros")).toBeNull();
+    });
+});
+
+describe("BillingInsightsSection — cancelamentos", () => {
+    const cancellations: EnabledSummary["cancellations"] = {
+        windowDays: 90,
+        requested: [
+            { reason: "too_expensive", count: 1234 },
+            { reason: "not_informed", count: 2 },
+        ],
+        otherCauses: [{ cause: "account_closed", count: 1 }],
+    };
+
+    function rowsOf(title: string): string[] {
+        return within(screen.getByRole("list", { name: title }))
+            .getAllByRole("listitem")
+            .map((item) => item.textContent ?? "");
+    }
+
+    it.each([
+        {
+            locale: "pt-br",
+            title: "Cancelamentos nos últimos 90 dias",
+            requestedTitle: "Pediram para sair",
+            requested: ["Muito caro1.234", "Não informado2"],
+            otherTitle: "Outros encerramentos",
+            other: ["Conta excluída ou arquivada1"],
+        },
+        {
+            locale: "en",
+            title: "Cancellations in the last 90 days",
+            requestedTitle: "Asked to leave",
+            requested: ["Too expensive1,234", "Not given2"],
+            otherTitle: "Ended for other causes",
+            other: ["Account deleted or archived1"],
+        },
+        {
+            locale: "es",
+            title: "Cancelaciones en los últimos 90 días",
+            requestedTitle: "Pidieron irse",
+            requested: ["Demasiado caro1234", "No informado2"],
+            otherTitle: "Otros cierres",
+            other: ["Cuenta eliminada o archivada1"],
+        },
+    ])("mostra as duas listas em $locale", (expected) => {
+        setLocaleCookie(expected.locale);
+        givenBilling({ data: enabledSummary({ cancellations }) });
+
+        render(<BillingInsightsSection />);
+
+        expect(screen.getByText(expected.title)).toBeTruthy();
+        expect(rowsOf(expected.requestedTitle)).toEqual(expected.requested);
+        expect(rowsOf(expected.otherTitle)).toEqual(expected.other);
+    });
+
+    it("some com o título da lista vazia", () => {
+        givenBilling({
+            data: enabledSummary({
+                cancellations: { ...cancellations, otherCauses: [] },
+            }),
+        });
+
+        render(<BillingInsightsSection />);
+
+        expect(screen.getByText("Pediram para sair")).toBeTruthy();
+        expect(screen.queryByText("Outros encerramentos")).toBeNull();
+    });
+
+    it("explica de onde os dados virão quando há venda e nenhum cancelamento", () => {
+        render(<BillingInsightsSection />);
+
+        expect(normalizedText()).toContain(
+            "Nenhum cancelamento registrado neste período."
+        );
+        expect(screen.queryByText("Pediram para sair")).toBeNull();
+    });
+
+    it("mostra o cartão quando há cancelamento e nenhuma venda", () => {
+        givenBilling({
+            data: enabledSummary({
+                plans: [],
+                recentActivations: [],
+                revenue: EMPTY_REVENUE,
+                cancellations,
+            }),
+        });
+
+        render(<BillingInsightsSection />);
+
+        expect(screen.getByText("Pediram para sair")).toBeTruthy();
+        expect(screen.queryByText("Nenhuma assinatura ainda")).toBeNull();
     });
 });

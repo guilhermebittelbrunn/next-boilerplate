@@ -9,6 +9,7 @@ import {
 } from "@/(shared)/lib/firebase-identity-toolkit";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { clearSecondFactorFailures } from "@/(shared)/lib/second-factor-failures";
+import { scheduleSecurityAlert } from "@/(shared)/lib/security-alerts";
 import {
     revokeSessionsOrReport,
     sessionsNotRevokedResponse,
@@ -65,6 +66,15 @@ export const POST = requireOwnAccountApi(async (req, ctx) => {
             { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }
         );
     }
+
+    scheduleSecurityAlert({
+        uid: ctx.user.uid,
+        to: email,
+        name: ctx.user.displayName,
+        profile: ctx.subjectProfile,
+        event: { kind: "passwordChanged" },
+        requestId: requestIdFrom(req),
+    });
 
     // Every session of this account is dropped, including the caller's: Firebase cannot
     // revoke selectively, and leaving a stolen session alive would defeat the change.

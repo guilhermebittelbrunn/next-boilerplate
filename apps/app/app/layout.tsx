@@ -6,7 +6,10 @@ import { fonts } from "@repo/design-system/lib/fonts";
 import { themeColor } from "@repo/design-system/lib/themeColor";
 import { cn } from "@repo/design-system/lib/utils";
 import { LocaleProvider } from "@repo/internationalization/client";
-import { getDictionary } from "@repo/internationalization/server";
+import {
+    getClientDictionary,
+    getDictionary,
+} from "@repo/internationalization/server";
 import type { Viewport } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
@@ -82,7 +85,10 @@ export default async function RootLayout({ children }: RootLayoutProps) {
         >
             <body>
                 <DocumentLangSync />
-                <LocaleProvider>
+                <LocaleProvider
+                    app="app"
+                    clientDictionary={getClientDictionary("app", locale)}
+                >
                     <QueryProvider>
                         <AnalyticsProvider
                             consent={consent}

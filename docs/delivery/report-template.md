@@ -35,6 +35,12 @@ sozinho. Regras:
 
 **Decisão:** {{entrega aprovada / entrega bloqueada até ...}}
 
+## Conferência do produto no ar
+
+{{cole aqui a saída de `pnpm --silent run production:smoke`; sem URL pública, escreva o motivo}}
+
+Item aprovado aqui só fecha o item do roteiro se a parte manual dele também passou.
+
 ## 1. Segurança
 
 Especificação: [`01-security-review.md`](../../01-security-review.md).

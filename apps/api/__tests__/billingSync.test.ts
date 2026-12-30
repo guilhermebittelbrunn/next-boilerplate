@@ -21,6 +21,7 @@ const {
     ensurePlanLabelMock,
     emitOnceMock,
     auditAppendOnceMock,
+    reconcileCancellationMock,
 } = vi.hoisted(() => ({
     findByIdMock: vi.fn(),
     findByStripeCustomerIdMock: vi.fn(),
@@ -33,6 +34,7 @@ const {
     ensurePlanLabelMock: vi.fn(),
     emitOnceMock: vi.fn(),
     auditAppendOnceMock: vi.fn(),
+    reconcileCancellationMock: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -81,12 +83,22 @@ vi.mock("@/(shared)/repositories/audit-event.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/subscription-cancellation.repository", () => ({
+    subscriptionCancellationRepository: {
+        reconcile: (...args: unknown[]) => reconcileCancellationMock(...args),
+    },
+}));
+
 vi.mock("@/(shared)/lib/audit-label", () => ({
     resolveUserAuditLabel: () => Promise.resolve("dono@example.com"),
 }));
 
-const { isSessionOwnedBy, isSyncableCheckoutMode, syncCheckoutSession } =
-    await import("@/(shared)/lib/billing-sync");
+const {
+    isSessionOwnedBy,
+    isSyncableCheckoutMode,
+    reconcileSubscription,
+    syncCheckoutSession,
+} = await import("@/(shared)/lib/billing-sync");
 
 const MS = 1000;
 const SUBSCRIPTION_CREATED = 1_780_000_000;
@@ -186,6 +198,7 @@ beforeEach(() => {
     ensurePlanLabelMock.mockResolvedValue(undefined);
     emitOnceMock.mockResolvedValue("created");
     auditAppendOnceMock.mockResolvedValue(true);
+    reconcileCancellationMock.mockResolvedValue("written");
     warn = vi.spyOn(console, "warn").mockImplementation(() => {
         return;
     });
@@ -461,5 +474,101 @@ describe("isSyncableCheckoutMode", () => {
         ["setup", false],
     ] as const)("%s → %s", (mode, expected) => {
         expect(isSyncableCheckoutMode(mode)).toBe(expected);
+    });
+});
+
+describe("reconcileSubscription — registro de cancelamento", () => {
+    const ORIGIN = {
+        type: "customer.subscription.updated",
+        createdSeconds: NOW_SECONDS,
+        dedupeKey: "evt_cancel",
+    };
+    const scheduled = () =>
+        subscriptionObject({
+            cancel_at: PERIOD_END,
+            canceled_at: NOW_SECONDS,
+            cancellation_details: {
+                reason: "cancellation_requested",
+                feedback: "too_expensive",
+                comment: null,
+            },
+        }) as unknown as Stripe.Subscription;
+    const ended = () =>
+        subscriptionObject({
+            status: "canceled",
+            canceled_at: NOW_SECONDS,
+        }) as unknown as Stripe.Subscription;
+    const record = (subscription: Stripe.Subscription) =>
+        reconcileSubscription(stripe, ORIGIN, subscription, "req-9");
+
+    it("grava mesmo sem perfil", async () => {
+        findByStripeCustomerIdMock.mockResolvedValue(null);
+        findByIdMock.mockResolvedValue(null);
+
+        await record(scheduled());
+
+        expect(reconcileCancellationMock).toHaveBeenCalledWith(
+            "sub_qa",
+            expect.objectContaining({
+                cause: "requested",
+                feedback: "too_expensive",
+                priceId: "price_pro",
+                ended: false,
+            }),
+            new Date(NOW_SECONDS * MS)
+        );
+        expect(warn).toHaveBeenCalledWith(
+            "[payments] webhook-cancellation-recorded eventType=customer.subscription.updated requestId=req-9"
+        );
+    });
+
+    it("avisa o repositório quando a assinatura viva não está saindo", async () => {
+        await record(subscriptionObject() as unknown as Stripe.Subscription);
+
+        expect(reconcileCancellationMock).toHaveBeenCalledWith(
+            "sub_qa",
+            null,
+            new Date(NOW_SECONDS * MS)
+        );
+    });
+
+    it("ignora evento que o perfil recusou por ser antigo", async () => {
+        applySubscriptionStateMock.mockResolvedValue({
+            result: "skipped",
+            previous: null,
+        });
+
+        await record(scheduled());
+
+        expect(reconcileCancellationMock).not.toHaveBeenCalled();
+    });
+
+    it("grava o fim mesmo que o perfil recuse o evento", async () => {
+        applySubscriptionStateMock.mockResolvedValue({
+            result: "skipped",
+            previous: null,
+        });
+
+        await record(ended());
+
+        expect(reconcileCancellationMock).toHaveBeenCalledWith(
+            "sub_qa",
+            expect.objectContaining({ ended: true }),
+            new Date(NOW_SECONDS * MS)
+        );
+    });
+
+    it("propaga a falha da gravação, para a Stripe reentregar", async () => {
+        reconcileCancellationMock.mockRejectedValue(
+            new Error("firestore down")
+        );
+
+        await expect(record(scheduled())).rejects.toThrow("firestore down");
+    });
+
+    it("a volta do checkout não grava cancelamento", async () => {
+        await syncCheckoutSession(stripe, checkoutSession(), null, NOW);
+
+        expect(reconcileCancellationMock).not.toHaveBeenCalled();
     });
 });
