@@ -159,7 +159,8 @@ Siga [`.claude/rules/code-comments.md`](../rules/code-comments.md):
 - **Typecheck no escopo conforme avança**: `pnpm --filter <app> typecheck` (`app` | `api` | `web`).
 - **Lint**: `pnpm check` (o hook `PostToolUse` já roda `biome check --write` no arquivo editado).
   ⚠️ Esse hook **apaga import não usado** entre edições — adicione o uso junto do import.
-- **Testes**: `pnpm --filter <app> test`. Lembre que `turbo build` depende de `test`.
+- **Testes**: rode o arquivo do teste que escreveu enquanto itera e `pnpm test:changed` uma vez no fim. A
+  suíte completa é do CI ([`docs/TESTING.md`](../../docs/TESTING.md)).
 - **i18n**: `pnpm --filter @repo/internationalization test` (paridade dos 3 idiomas).
 - **Sem `--force` nos gates**: o cache do turbo vale aqui. Com cache o gate responde em ~300 ms, contra
   ~50 s sem ele, e o resultado é o mesmo. Quem precisa desconfiar do cache é a auditoria do `/spec --sync`,
