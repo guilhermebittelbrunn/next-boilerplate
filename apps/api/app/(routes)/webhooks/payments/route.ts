@@ -22,6 +22,7 @@ import {
     reconcileSubscription,
     webhookOrigin,
 } from "@/(shared)/lib/billing-sync";
+import { testKeyInProduction } from "@/(shared)/lib/deployment-environment";
 import { ensurePlanLabel } from "@/(shared)/lib/plan-label";
 import { purchaseStatusOf } from "@/(shared)/lib/purchase-state";
 import { paidInvoiceRepository } from "@/(shared)/repositories/paid-invoice.repository";
@@ -287,6 +288,16 @@ export const POST = async (request: Request): Promise<Response> => {
     } catch {
         logEvent("payments", "webhook-failed", { requestId });
         return signatureRejected();
+    }
+
+    // Answered with 200 because Stripe retries anything else, and left unmarked so it can
+    // be resent from the Dashboard once the fork allows test keys.
+    if (!event.livemode && testKeyInProduction() === "blocked") {
+        logEvent("payments", "webhook-test-event-ignored", {
+            eventType: event.type,
+            requestId,
+        });
+        return NextResponse.json({ ok: true, ignored: true });
     }
 
     try {
