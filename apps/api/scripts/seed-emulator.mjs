@@ -1,6 +1,11 @@
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
+import {
+    buildSearchTerms,
+    SEARCH_TERMS_FIELD,
+} from "../(shared)/lib/search-terms.mjs";
+import { SEARCHABLE_FIELDS } from "../(shared)/lib/searchable-fields.mjs";
 import { readEmulatorTarget, refuseSeedReason } from "./emulatorTarget.mjs";
 
 const target = readEmulatorTarget();
@@ -158,6 +163,10 @@ async function createEntities(db, profileId, entities) {
     for (const entity of entities) {
         await db.collection(ENTITIES_COLLECTION).add({
             ...entity,
+            [SEARCH_TERMS_FIELD]: buildSearchTerms(
+                entity,
+                SEARCHABLE_FIELDS.entity
+            ),
             // The author is the profile document id, not the Auth uid. There is no
             // `organizationId` on purpose: the first request of the owner stamps it with
             // their organization, the same path a fork in production takes for records

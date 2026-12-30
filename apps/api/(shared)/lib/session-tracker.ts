@@ -1,10 +1,12 @@
 import { isWithinAbsoluteCap } from "@repo/auth/session";
+import { isEmailEnabled } from "@repo/email/enabled";
 import type { AccountSessionDTO } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import type { SessionRecord } from "../mappers/session.mapper";
 import { sessionRepository } from "../repositories/session.repository";
 import { userSecondFactorRepository } from "../repositories/user-second-factor.repository";
 import { ACTIVITY_WINDOW_MINUTES } from "./activity-windows";
+import { scheduleNewDeviceCheck } from "./new-device-alert";
 import { isSecondFactorAvailable } from "./second-factor-key";
 import { type DeviceDescription, describeUserAgent } from "./user-agent";
 
@@ -21,6 +23,7 @@ export type SessionTrackInput = {
     uid: string;
     sessionKey: string;
     userAgent: string | null;
+    requestId?: string | null;
     now?: Date;
 };
 
@@ -104,6 +107,20 @@ function owesSecondFactor(record: SessionRecord): boolean {
     );
 }
 
+function checkDevice(
+    input: SessionTrackInput,
+    device: DeviceDescription | null
+): void {
+    if (device) {
+        scheduleNewDeviceCheck({
+            uid: input.uid,
+            sessionKey: input.sessionKey,
+            device,
+            requestId: input.requestId ?? null,
+        });
+    }
+}
+
 /**
  * Covered by an earlier "end the other sessions", the answer is a refusal even if the
  * write fails; the same holds for the second factor, which is read before anything is
@@ -116,6 +133,7 @@ async function recordNewSession(
 ): Promise<SessionStandingResult> {
     const secondFactorRequired = await accountOwesSecondFactor(input.uid);
     let covered = false;
+    let recorded = false;
     try {
         covered = await isCoveredByOthersRevocation(
             input.uid,
@@ -128,14 +146,22 @@ async function recordNewSession(
             device,
             revokedAt: covered ? now : null,
             secondFactorRequired,
+            newDeviceCheckRequired: isEmailEnabled(),
         });
+        recorded = true;
     } catch (error) {
         logEvent("auth", "session-touch-failed", { reason: reasonOf(error) });
     }
     if (covered) {
         return "revoked";
     }
-    return secondFactorRequired ? "second-factor-required" : "active";
+    if (secondFactorRequired) {
+        return "second-factor-required";
+    }
+    if (recorded) {
+        checkDevice(input, device);
+    }
+    return "active";
 }
 
 /**
@@ -181,6 +207,10 @@ export async function trackSession(
         await touchKnownSession(record, device, now);
     } catch (error) {
         logEvent("auth", "session-touch-failed", { reason: reasonOf(error) });
+    }
+    // The request's device, not the stored one: a late first write can have blanked it.
+    if (record.newDeviceCheckRequired && !record.newDeviceCheckedAt) {
+        checkDevice(input, device);
     }
     return "active";
 }

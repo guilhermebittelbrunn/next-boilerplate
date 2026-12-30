@@ -1,3 +1,4 @@
+import { blogTranslations } from "./blog";
 import { contactTranslations } from "./contact/contact";
 import { ctaTranslations } from "./cta";
 import { emailPreferencesTranslations } from "./emailPreferences";
@@ -13,6 +14,7 @@ import { waitlistTranslations } from "./waitlist";
 
 export const pagesTranslations = {
     "pt-br": {
+        blog: blogTranslations["pt-br"],
         contact: contactTranslations["pt-br"],
         home: homeTranslations["pt-br"],
         signIn: signInTranslations["pt-br"],
@@ -27,6 +29,7 @@ export const pagesTranslations = {
         emailPreferences: emailPreferencesTranslations["pt-br"],
     },
     en: {
+        blog: blogTranslations.en,
         contact: contactTranslations.en,
         home: homeTranslations.en,
         signIn: signInTranslations.en,
@@ -41,6 +44,7 @@ export const pagesTranslations = {
         emailPreferences: emailPreferencesTranslations.en,
     },
     es: {
+        blog: blogTranslations.es,
         contact: contactTranslations.es,
         home: homeTranslations.es,
         signIn: signInTranslations.es,

@@ -22,17 +22,20 @@ const refuse = (status: number, headers?: HeadersInit): ParsedJson => ({
 const refuseTooLarge = (): ParsedJson =>
     refuse(HTTP_STATUS.PAYLOAD_TOO_LARGE, { connection: "close" });
 
-const exceedsDeclaredLength = (req: Request): boolean => {
+const exceedsDeclaredLength = (req: Request, maxBytes: number): boolean => {
     const declared = Number(req.headers.get("content-length"));
-    return Number.isFinite(declared) && declared > REQUEST_JSON_MAX_BYTES;
+    return Number.isFinite(declared) && declared > maxBytes;
 };
 
 /**
  * Parses JSON body for POST/PUT handlers; returns a consistent 400 on invalid JSON
  * and 413 past the cap, measured before the body is parsed. The 413 closes the connection.
  */
-export async function parseRequestJson(req: Request): Promise<ParsedJson> {
-    if (exceedsDeclaredLength(req)) {
+export async function parseRequestJson(
+    req: Request,
+    maxBytes: number = REQUEST_JSON_MAX_BYTES
+): Promise<ParsedJson> {
+    if (exceedsDeclaredLength(req, maxBytes)) {
         return refuseTooLarge();
     }
     try {
@@ -40,7 +43,7 @@ export async function parseRequestJson(req: Request): Promise<ParsedJson> {
             // Without a stream there is nothing to count; json() rejects an absent body.
             return { ok: true, value: await req.json() };
         }
-        const bytes = await readCappedBody(req.body, REQUEST_JSON_MAX_BYTES);
+        const bytes = await readCappedBody(req.body, maxBytes);
         if (!bytes) {
             return refuseTooLarge();
         }

@@ -128,7 +128,7 @@ area: [apps/api, apps/app, packages/sdk]
 mode: ambos            # subscription | simple | ambos — modo de produto afetado
 depends_on: []         # ORDEM — ids de outras specs que precisam vir antes
 contends_on: []        # CONTENÇÃO — arquivos compartilhados existentes que esta spec altera
-feature: -             # slug em docs/features/<slug> quando entra em execução
+feature: "-"           # slug em docs/features/<slug> quando entra em execução
 updated: 2026-08-21
 ---
 ```

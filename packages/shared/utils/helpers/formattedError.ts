@@ -1,5 +1,8 @@
-import { globalTranslations } from "@repo/internationalization/translations/global";
-import type { Locale } from "@repo/internationalization/utils";
+import { readDictionary } from "@repo/internationalization/registry";
+import type {
+    IGetDictionaryResponse,
+    Locale,
+} from "@repo/internationalization/utils";
 import axios from "axios";
 import { HTTP_STATUS } from "./httpStatus";
 import { REQUEST_ID_HEADER } from "./request-id";
@@ -14,10 +17,10 @@ export default class FormattedError {
     retryAfterSeconds: number | null;
     /** Identifier the API stamped on this response, so the user can quote it. */
     requestId: string | null;
-    translations: (typeof globalTranslations)[keyof typeof globalTranslations];
+    translations: IGetDictionaryResponse["dictionary"] | undefined;
 
-    constructor(error: unknown, locale: Locale = "pt-br") {
-        this.translations = globalTranslations[locale];
+    constructor(error: unknown, locale?: Locale) {
+        this.translations = readDictionary(locale);
         this.message = this.formatMessage(error);
         this.status = this.formatStatus(error);
         this.retryAfterSeconds = this.formatRetryAfter(error);
