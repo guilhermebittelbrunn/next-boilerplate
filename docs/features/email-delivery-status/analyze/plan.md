@@ -1,6 +1,6 @@
 # Saber quando o e-mail não chegou: análise e blueprint
 
-Spec: `specs/features/email-delivery-status.md` (o corte de MVP dela vale inteiro). Branch: `feat/email-delivery-status`.
+Spec: [`spec.md`](../spec.md) (o corte de MVP dela vale inteiro). Branch: `feat/email-delivery-status`.
 
 Nos caminhos abaixo, `(shared)/` é `apps/api/(shared)/` e `routes/` é `apps/api/app/(routes)/`. As linhas foram
 conferidas em `0d2debe7`, que já traz a `main` de 2026-12-28.

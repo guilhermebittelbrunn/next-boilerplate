@@ -1,7 +1,7 @@
 ---
 id: email-delivery-status
 title: Saber quando o e-mail não chegou
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: confianca
@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [apps/api/env.ts]
 feature: email-delivery-status
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 # Saber quando o e-mail não chegou
@@ -18,8 +18,8 @@ updated: 2026-12-28
 > **Resumo**
 > - **O quê:** o produto registra e-mail devolvido ou marcado como spam e age sobre isso.
 > - **Por quê:** hoje "enviado" quer dizer só "o provedor aceitou"; quem errou o endereço espera um código que não vem.
-> - **Status:** `in-progress` · valor alto · esforço M · confianca
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor alto · esforço M · confianca
+> - **Próximo passo:** abrir a PR
 
 ## Problema
 
@@ -103,3 +103,25 @@ e-mail sai.
 
 Nenhuma. A proposta perguntava se o aviso no painel deve bloquear o uso. Vale a recomendação dela: não bloqueia, é um
 aviso com link para trocar o e-mail. Quem fizer a triagem pode mudar isso.
+
+## Entrega
+
+Conferida em 2026-12-30, na branch `feat/email-delivery-status`. PR: pendente de merge.
+
+| Item do corte | Onde está |
+|---|---|
+| Recebe devolução permanente, reclamação e supressão, com assinatura conferida | `apps/api/app/(routes)/webhooks/email/route.ts:41`, `apps/api/(shared)/validation/email-event.schema.ts:5` |
+| Situação guardada sem o endereço em claro | `apps/api/(shared)/lib/email-delivery.ts:7`, `apps/api/(shared)/repositories/email-delivery-issue.repository.ts:23` |
+| Aviso no painel com caminho para trocar o e-mail | `apps/app/shared/components/ui/EmailDeliveryNotice.tsx:23`, `apps/app/app/[locale]/(authenticated)/(common)/layout.tsx:97` |
+| Convite não entregue marcado na lista | `apps/api/app/(routes)/organization/invitations/route.ts:49`, `apps/app/app/[locale]/(authenticated)/(common)/(pages)/organization/(components)/OrganizationInvitationsTable.tsx:45` |
+| Contas marcadas na lista de usuários do admin | `apps/api/app/(routes)/users/route.ts:51`, `apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(pages)/(home)/UsersListClient.tsx:126` |
+| Lembrete a inativos pula o endereço | `apps/api/(shared)/lib/lifecycle-email-delivery.ts:143` |
+| Trocar o e-mail tira o aviso | `apps/api/app/(routes)/account/route.ts:35` (a marca é procurada pelo e-mail atual) |
+| Sem o segredo, funciona como antes | `apps/api/app/(routes)/webhooks/email/route.ts:26`, `apps/api/(shared)/lib/email-delivery-issues.ts:18` |
+
+O `/test` terminou com 20 critérios aprovados, nenhum reprovado e 1 não verificado: o comportamento contra o Resend e a
+infraestrutura publicada. O relatório está em [`test/report.md`](test/report.md).
+
+Falta fazer fora do código, conforme [`docs/PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md), seção 3: cadastrar o endpoint no
+Resend, gravar `RESEND_WEBHOOK_SECRET`, publicar os índices e conferir uma devolução real e a troca de e-mail com o
+endereço suprimido.
