@@ -258,13 +258,13 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 
 | Job | Quando roda | Executa | Teto |
 |-----|-------------|---------|------|
-| `verify` | toda PR e todo push em `main` | `pnpm turbo run lint typecheck test test:emulator` | 15 min |
+| `verify` | toda PR e todo push em `main` | `pnpm turbo run lint typecheck test test:emulator` | 25 min |
 | `secrets` | toda PR e todo push em `main` | Gitleaks `8.30.1` sobre os commits novos (ver [Varredura de segredo](#varredura-de-segredo)) | 5 min |
 | `audit` | toda PR e todo push em `main` | `pnpm audit --prod --audit-level=high` (ver [Auditoria de dependências](#auditoria-de-dependências)) | 5 min |
 | `changes` | toda PR e todo push em `main` | decide se o diff alcança o produto (ver abaixo) | 5 min |
 | `e2e` | quando `changes` diz que sim | `pnpm e2e` (ver [Testes E2E](#testes-e2e-playwright)) | 25 min |
-| `coverage` | quando `changes` diz que sim | `pnpm coverage` e o resumo por workspace no sumário do job | 15 min |
-| `generator` | quando `changes` diz que sim | `pnpm crud:check`: gera recursos numa cópia e roda lint, typecheck e test | 15 min |
+| `coverage` | quando `changes` diz que sim | `pnpm coverage` e o resumo por workspace no sumário do job | 25 min |
+| `generator` | quando `changes` diz que sim | `pnpm crud:check`: gera recursos numa cópia e roda lint, typecheck e test | 25 min |
 
 | Item | Valor |
 |------|-------|
