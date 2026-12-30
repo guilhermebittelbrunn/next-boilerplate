@@ -5,7 +5,7 @@ task: -
 spec: admin-user-invitation
 branch: feat/admin-user-invitation
 epic: -
-updated: 2026-12-30 01:50
+updated: 2026-12-30 02:08
 ---
 
 # Pipeline: admin convida o usuário em vez de criar a senha dele
@@ -16,7 +16,7 @@ updated: 2026-12-30 01:50
 | develop | done    | 2026-12-25 17:27 | develop/handoff.md | Slice completo (SDK, API, painel, página pública, i18n); gates verdes; faltam teste de emulador, teste da lista e a passada das skills de design |
 | review  | done    | 2026-12-25 17:43 | review/review.md | Sem bloqueante; 10 correções aplicadas (seletor de idioma perdia o token, senha longa virava convite inválido, tela presa após sessão recusada); falta o teste de emulador das transações |
 | test    | done    | 2026-12-30 01:50 | test/report.md  | Painel do admin, chegada após o aceite e cadastro sem e-mail percorridos sem defeito; emulador 10/10 e typecheck da api verdes; itens 🔒 listados no relatório |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-30 02:08 | observacao.md   | Observação para o card: convite por e-mail no lugar da senha do admin; pendências de infra (TTL no Firestore e variáveis da API na Vercel) |
 
 ## Notas
 
