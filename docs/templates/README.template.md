@@ -159,9 +159,8 @@ packages/
 nvm use
 pnpm install
 
-cp apps/api/.env.example apps/api/.env
-cp apps/app/.env.example apps/app/.env
-cp apps/web/.env.example apps/web/.env
+pnpm fork:setup   # cria os três .env a partir do docs/product/kickoff.json
+# sem kickoff.json: cp apps/<app>/.env.example apps/<app>/.env para api, app e web
 
 pnpm emulators   # terminal 1
 pnpm seed        # terminal 2
@@ -170,9 +169,11 @@ pnpm dev         # terminal 2
 
 | App | URL |
 |-----|-----|
-| 🖥️ Painel | http://localhost:3000 |
+| 🖥️ Painel | {{URL_LOCAL_DO_PAINEL}} |
 | 🌐 Landing | http://localhost:3001 |
 | ⚙️ API | http://localhost:3002 |
+
+**Modo de uso:** {{MODO_DE_USO}}
 
 Contas criadas pelo seed, que só existem no emulador:
 
@@ -191,6 +192,7 @@ Contas criadas pelo seed, que só existem no emulador:
 pnpm dev                    # todos os apps
 pnpm check                  # lint e formatação (Biome)
 pnpm --filter <app> typecheck
+pnpm test:changed           # só os testes que alcançam o que a branch mudou
 pnpm test                   # Vitest + suíte contra emulador (JDK 21)
 pnpm e2e                    # Playwright + axe
 pnpm build                  # build de produção

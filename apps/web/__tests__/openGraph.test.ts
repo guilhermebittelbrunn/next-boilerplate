@@ -1,5 +1,6 @@
 import { globalTranslations } from "@repo/internationalization/translations/global";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { generateStaticParams as generateArticleImageParams } from "@/app/[locale]/blog/[slug]/opengraph-image";
 import {
     contentType,
     generateStaticParams,
@@ -11,6 +12,17 @@ import {
     resolveOpenGraphCard,
     truncateTagline,
 } from "@/shared/lib/openGraph";
+
+vi.mock("@/shared/lib/blog/source", () => ({
+    articleMetadata: {
+        "/content/blog/hello/en.mdx": {
+            title: "Hello",
+            description: "Hello",
+            publishedAt: "2026-01-01",
+        },
+    },
+    articleBodies: {},
+}));
 
 const LOGO_URL = "https://cdn.example/logo.png";
 const PNG_BYTES = new TextEncoder().encode("\u0089PNG");
@@ -179,6 +191,18 @@ describe("share image route", () => {
             { locale: "en" },
             { locale: "es" },
         ]);
+    });
+
+    it("is generated once per published article", () => {
+        expect(generateArticleImageParams()).toEqual([
+            { locale: "en", slug: "hello" },
+        ]);
+    });
+
+    it("is generated only for the published locales", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+
+        expect(generateStaticParams()).toEqual([{ locale: "pt-br" }]);
     });
 
     it("declares the size social networks expect", () => {

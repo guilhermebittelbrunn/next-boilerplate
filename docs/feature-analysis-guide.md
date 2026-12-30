@@ -209,7 +209,8 @@ Uma rota = um arquivo `app/(routes)/<recurso>/route.ts` (e `[id]/route.ts`). Han
       `FormContainer`; `Footer` **dentro** do `<form>`; `Container` com `contentOnly` e `loadError`.
 - [ ] Sentinela para "sem valor" em select/radio (padrão `entityGenreUnset = "__none__"`), mapeada para
       `null` na mutation.
-- [ ] Lista via `Table` do design system com `searchFields`, `onRefresh`, `refreshLoading`,
+- [ ] Lista via `Table` do design system com `searchFields` (lista inteira em memória) ou `search`
+      (listagem paginada pelo servidor), `onRefresh`, `refreshLoading`,
       `locale.emptyText`, `rowKey`; coluna `enabled` é um `Switch` controlado; foto via
       `ResponsiveImage`; ações via `ActionsMenu`.
 - [ ] Estados: loading inicial (skeleton), submit com `isPending` (bloqueia duplo clique), vazio, erro.
@@ -255,7 +256,7 @@ Uma rota = um arquivo `app/(routes)/<recurso>/route.ts` (e `[id]/route.ts`). Han
       externo de pé** (emulador do Firebase em 9099/8080, app servindo) só quando o objeto do teste for a
       **infra** — consulta real que depende de índice, `firestore.rules`, serialização `Timestamp` contra
       o documento. Se planejar um, escreva o que ele prova que o unitário não provaria.
-- [ ] Use a skill `/write-tests`. Comandos: `pnpm --filter <app> test`, `pnpm test` (todos).
+- [ ] Use a skill `/write-tests`. Comandos: `pnpm test:changed` (só o que a branch mudou), `pnpm test` (todos).
 
 ---
 

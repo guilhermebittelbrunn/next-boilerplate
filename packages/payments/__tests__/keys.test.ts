@@ -26,6 +26,16 @@ describe("keys", () => {
         expect(resolved.STRIPE_WEBHOOK_SECRET).toBe("whsec_offline_qa");
     });
 
+    it.each(["rk_live_offline_qa", "rk_test_offline_qa"])(
+        "aceita a chave restrita %s",
+        (secretKey) => {
+            vi.stubEnv("STRIPE_SECRET_KEY", secretKey);
+            vi.stubEnv("STRIPE_WEBHOOK_SECRET", "");
+
+            expect(keys().STRIPE_SECRET_KEY).toBe(secretKey);
+        }
+    );
+
     it("derruba a leitura quando a chave secreta tem o prefixo errado", () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => {
             return;

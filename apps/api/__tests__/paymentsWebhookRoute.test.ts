@@ -30,9 +30,11 @@ const {
     auditAppendOnceMock,
     applyPurchaseTransitionMock,
     markRefundedMock,
+    reconcileCancellationMock,
 } = vi.hoisted(() => ({
     applyPurchaseTransitionMock: vi.fn(),
     markRefundedMock: vi.fn(),
+    reconcileCancellationMock: vi.fn(),
     emitOnceMock: vi.fn(),
     auditAppendOnceMock: vi.fn(),
     applyEntitlementsStateMock: vi.fn(),
@@ -136,6 +138,12 @@ vi.mock("@/(shared)/repositories/subscription-activation.repository", () => ({
             calls.push("recordActivation");
             return recordActivationMock(...args);
         },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/subscription-cancellation.repository", () => ({
+    subscriptionCancellationRepository: {
+        reconcile: (...args: unknown[]) => reconcileCancellationMock(...args),
     },
 }));
 
@@ -280,6 +288,7 @@ beforeEach(() => {
     listActiveEntitlementKeysMock.mockResolvedValue([]);
     emitOnceMock.mockResolvedValue("created");
     auditAppendOnceMock.mockResolvedValue(true);
+    reconcileCancellationMock.mockResolvedValue("skipped");
     warn = vi.spyOn(console, "warn").mockImplementation(() => {
         return;
     });
@@ -512,6 +521,25 @@ describe("POST /webhooks/payments — idempotência", () => {
             "ensurePlanLabel",
             "markProcessed",
         ]);
+    });
+
+    it("responde 500 e não marca quando o registro do cancelamento falha", async () => {
+        constructEventMock.mockReturnValue(
+            subscriptionEvent("customer.subscription.updated", {
+                cancel_at_period_end: true,
+            })
+        );
+        reconcileCancellationMock.mockRejectedValue(
+            new Error("firestore down")
+        );
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+        await expect(response.json()).resolves.toEqual({
+            error: { code: "PAYMENTS_WEBHOOK_HANDLER_FAILED" },
+        });
+        expect(markProcessedMock).not.toHaveBeenCalled();
     });
 
     it("responde 500 e não marca quando o handler falha, para a Stripe reentregar", async () => {
