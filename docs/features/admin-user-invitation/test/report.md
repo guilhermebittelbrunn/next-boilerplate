@@ -12,7 +12,7 @@ Nenhum defeito encontrado no que foi medido. O painel do admin não foi percorri
 | `pnpm check` (orquestrador) | limpo |
 | Biome no teste novo | limpo |
 
-A execução dos 18 testes de emulador foi anterior a três ajustes de estilo no arquivo novo (constantes e formatação). `tsc` da `api` com o arquivo novo não terminou no prazo. A suíte `test:emulator` inteira não rodou nesta etapa.
+A execução dos 18 testes de emulador foi anterior a três ajustes de estilo no arquivo novo (constantes e formatação). O `tsc` da `api` apontou um erro de tipo no arquivo novo (`"common"` no lugar de `UserType.COMMON`), já corrigido; o typecheck não rodou de novo depois da correção, e os testes de emulador também não. A suíte `test:emulator` inteira não rodou nesta etapa.
 
 O teste novo é o único caro: transação, consumo concorrente, `Timestamp` para o TTL e devolução do convite só se provam contra o Firestore. As rotas e telas já tinham testes unitários e não ganharam outros.
 
