@@ -385,6 +385,7 @@ pnpm run env:doctor         # variáveis de ambiente dos três apps
 pnpm check                  # lint e formatação (Biome)
 pnpm fix                    # corrige o que der
 pnpm --filter <app> typecheck
+pnpm test:changed           # só os testes que alcançam o que a branch mudou
 pnpm test                   # Vitest em todos os workspaces + suíte contra emulador (JDK 21)
 pnpm turbo run lint typecheck test test:emulator
 pnpm core:status            # no fork: o que chegou no core e o que vai conflitar

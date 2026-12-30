@@ -9,6 +9,7 @@ const REPO = "owner/repo";
 const TOKEN = "token-value-for-tests";
 const WRITES = ["POST project", "PATCH project", "POST env"];
 const PATCH_CALL = 4;
+const BRANCH_CALL = 5;
 const FIRST_WRITE = 3;
 const WARNINGS = 6;
 const MIN_API_NAMES = 10;
@@ -21,6 +22,7 @@ const REDACTED = /no access \[oculto\]/;
 const NO_ANSWER = /a Vercel não respondeu/;
 const REPOSITORY_HINT = /Se o motivo for o repositório/;
 const TIMEOUT_MS = 30_000;
+const BRANCH_HINT = /a branch de produção não virou production/;
 
 // A thrown handler reaches the client as a rejected request.
 const OUTAGES = [
@@ -87,10 +89,13 @@ describe("provision", () => {
             "GET project",
             "POST project",
             "PATCH project",
+            "PATCH branch",
             "POST project",
             "PATCH project",
+            "PATCH branch",
             "POST project",
             "PATCH project",
+            "PATCH branch",
             "POST env",
             "POST env",
             "POST env",
@@ -108,6 +113,9 @@ describe("provision", () => {
         );
         assert.deepEqual(vercel.calls[PATCH_CALL].body, {
             nodeVersion: "22.x",
+        });
+        assert.deepEqual(vercel.calls[BRANCH_CALL].body, {
+            branch: "production",
         });
         for (const call of vercel.calls) {
             assert.equal(call.url.origin, "https://api.vercel.com");
@@ -258,6 +266,44 @@ describe("provision", () => {
         const { settings, failures } = await result;
         assert.equal(settings.length, ["api", "app", "web"].length);
         assert.deepEqual(failures, []);
+    });
+
+    it("keeps going when the production branch cannot be set", async () => {
+        const { result } = start({
+            "PATCH branch": () => [
+                HTTP.notFound,
+                { error: { code: "branch_not_found" } },
+            ],
+        });
+        const { settings, failures } = await result;
+        assert.equal(settings.length, ["api", "app", "web"].length);
+        assert.match(settings[0], BRANCH_HINT);
+        assert.deepEqual(failures, []);
+    });
+
+    it("warns when an existing project deploys another branch", async () => {
+        const link = { type: "github", org: "owner", repo: "repo" };
+        const other = start({
+            "GET project": existing({
+                link: { ...link, productionBranch: "main" },
+            }),
+        });
+        await other.result;
+        assert.equal(
+            other.lines.filter((l) => l.includes("publica a branch main"))
+                .length,
+            ["api", "app", "web"].length
+        );
+        const right = start({
+            "GET project": existing({
+                link: { ...link, productionBranch: "production" },
+            }),
+        });
+        await right.result;
+        assert.equal(
+            right.lines.filter((l) => l.startsWith("Aviso")).length,
+            0
+        );
     });
 
     it("retries a 429 once, waiting at most 60 seconds", async () => {

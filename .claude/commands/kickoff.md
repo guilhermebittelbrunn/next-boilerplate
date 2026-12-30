@@ -255,8 +255,22 @@ Para cada colisão devolvida, `AskUserQuestion`: atualizar a spec existente com 
 (`docs/features/*/spec.md`) só aceita manter; diga isso. Com "atualizar", acione o agente de novo só para essas
 specs, editando o arquivo existente.
 
-Depois, triagem com `AskUserQuestion`: aprovar o lote inteiro (recomendado), aprovar só as primeiras N, ou
-revisar uma a uma.
+**Specs de entrega.** Com as specs do MVP gravadas, rode `pnpm delivery:specs`. Ele cria as cinco specs da etapa
+de entrega (`launch-security`, `launch-infra`, `launch-quality`, `launch-docs`, `launch-legal`): a primeira
+depende de todas as specs do MVP e cada uma das outras depende da anterior, então elas só entram na fila com o
+produto pronto. Acrescente-as ao fim do `specs/BACKLOG.md`, numa seção "Entrega". Rodar de novo, depois de
+incluir specs no MVP, só atualiza a dependência da primeira.
+
+Depois, triagem com `AskUserQuestion`: aprovar o lote inteiro, entrega incluída (recomendado), aprovar só as
+primeiras N, ou revisar uma a uma. Aprovar é trocar `status` para `approved` no frontmatter **e** no bloco Resumo.
+
+### Sem ninguém no teclado
+
+Quem chama este passo de uma sessão automática (a graduação de uma ideia, uma etapa do board) não tem como
+responder às perguntas. Nesse caso: exija `appLayout.confirmed` igual a `true`, porque o modo de uso continua
+sendo decisão de uma pessoa; em colisão, mantenha a spec existente e registre; grave as specs do MVP e as de
+entrega como `approved` só se quem chamou disse que a aprovação já foi dada, senão `proposed`; e devolva a lista
+de decisões tomadas no lugar das perguntas.
 
 ## Passo 5 — Fechar
 
