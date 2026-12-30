@@ -23,14 +23,14 @@ tudo lido de coleções que o webhook alimenta.
 | Rotas | `apps/api/app/(routes)/payments/{plans,checkout,checkout/confirm,portal}` | Catálogo, sessão de checkout, confirmação da volta do checkout e sessão de portal, todas com `requireCommonPanelApi`. |
 | Sincronização | `apps/api/(shared)/lib/billing-sync.ts` | Grava assinatura, recursos, pagamento pendente e compra avulsa no perfil. Usada pelo webhook e pela confirmação da volta. Ver "Confirmação na volta do checkout". |
 | Catálogo público | `apps/api/app/(routes)/payments/catalog`, `(shared)/lib/plan-catalog-cache.ts` | `GET /payments/catalog` sem guard, com o contrato de `GET /payments/plans` e cache de uma hora na memória do processo. Ver "Página de preços da landing". |
-| Resumo do admin | `apps/api/app/(routes)/payments/summary`, `(shared)/lib/billing-summary.ts` | `GET /payments/summary` com `requireAdminApi`: receita do mês por moeda, planos vigentes, contratações recentes e as contagens do funil (cadastros, novas assinaturas e compras avulsas no mês corrente e no anterior). Nunca chama a Stripe. Ver "Métricas do funil". |
+| Resumo do admin | `apps/api/app/(routes)/payments/summary`, `(shared)/lib/billing-summary.ts` | `GET /payments/summary` com `requireAdminApi`: receita do mês por moeda, planos vigentes, contratações recentes, as contagens do funil (cadastros, novas assinaturas e compras avulsas no mês corrente e no anterior) e os cancelamentos dos últimos 90 dias por motivo. Nunca chama a Stripe. Ver "Métricas do funil". |
 | Lógica | `apps/api/(shared)/lib/billing.ts`, `billing-state.ts`, `plan-label.ts` | Fala com a Stripe; converte assinatura, fatura e preço em snapshot/DTO/registro; decide se um evento pode sobrescrever o estado gravado; mantém o cache de nomes de plano. |
 | Pagamento assíncrono | `apps/api/(shared)/lib/checkout-payment-state.ts` | Estado da sessão paga com Boleto/Pix, regra de ordem e recusa de checkout enquanto está pendente. Ver "Pagamento assíncrono". |
 | Moeda e imposto | `apps/api/(shared)/lib/billing-currency.ts`, `isAutomaticTaxEnabled` em `billing.ts` | Opt-in por env. Ver "Moeda por região" e "Impostos (Stripe Tax)". |
 | Webhook | `apps/api/app/(routes)/webhooks/payments/route.ts` | Verifica a assinatura, deduplica por `event.id`, reconcilia o perfil (assinatura e recursos do plano) e registra faturas pagas. |
 | Acesso por plano | `apps/api/app/(guards)/plan.ts`, `(shared)/lib/plan-access.ts`, `(shared)/lib/plan-limits.ts`, `apps/app/shared/components/ui/PlanGate.tsx` | `requirePlanApi` recusa na API quem não tem assinatura viva ou o recurso pedido; `PlanGate` antecipa a mesma decisão na tela. `plan-limits.ts` declara quantos registros cada plano mantém. Ver "Acesso por plano" e "Limites por plano". |
 | UI | `apps/app/.../account/(components)/AccountBillingPanel.tsx` | Planos, plano atual, badge de status, avisos de retorno do checkout, card de pagamento pendente e alerta de pagamento que falhou. |
-| UI admin | `apps/app/.../admin/(pages)/(components)/BillingInsightsSection.tsx` | Seção de cobrança da home do admin: recebido no mês, planos mais vendidos, contratações recentes. |
+| UI admin | `apps/app/.../admin/(pages)/(components)/BillingInsightsSection.tsx` | Seção de cobrança da home do admin: recebido no mês, planos mais vendidos, contratações recentes e cancelamentos por motivo. |
 | Web | `apps/web/app/[locale]/pricing/`, `apps/web/shared/lib/planCatalog.ts`, `pricingCta.ts` | `/pricing` monta um card por plano do catálogo público; o botão de cada um leva ao cadastro da app com o plano no `redirect`. |
 
 **"Cobrança ligada"** exige quatro coisas ao mesmo tempo: `NEXT_PUBLIC_PRODUCT_MODE` diferente de `simple`,
@@ -138,19 +138,37 @@ estorno total chega antes de a compra existir (ver "Compra avulsa"). As duas cae
 Coleção `paymentEvent`: um documento por evento processado, com id igual ao `event.id`, `type`,
 `createdAt` e `expiresAt` (30 dias depois, lido pela política de TTL).
 
-Três coleções alimentam o resumo do admin, todas escritas só pelo webhook e nenhuma com TTL:
+Quatro coleções alimentam o resumo do admin, todas escritas só pelo webhook e nenhuma com TTL:
 
 | Coleção | Id | Campos | Escrita |
 |---------|----|--------|---------|
 | `paidInvoice` | `invoice.id` | `amountPaid` (menor unidade da moeda), `taxAmount` (soma de `invoice.total_taxes`, `0` sem imposto), `currency`, `paidAt`, `billingReason`, `subscriptionId`, `priceId`, `recordedAt` | toda `invoice.paid`, com `create()`: a mesma fatura nunca entra duas vezes |
 | `subscriptionActivation` | `subscription.id` | `customerId`, `priceId`, `activatedAt`, `recordedAt` | só a fatura com `billing_reason = subscription_create`, a primeira de cada assinatura |
 | `planLabel` | `price.id` | `name`, `productId`, `interval`, `intervalCount`, `resolvedAt` | `prices.retrieve` best-effort, renovado a cada 7 dias |
+| `subscriptionCancellation` | SHA-256 do `subscription.id` | `cause` (`requested`, `payment_failed`, `payment_disputed`, `account_closed`), `feedback` (o valor da Stripe ou `null`), `priceId`, `canceledAt` (data do pedido; `null` se a pessoa desistiu), `ended`, `lastEventAt`, `recordedAt` | `customer.subscription.*`, com e sem perfil, numa transação. Ver "Cancelamentos" |
 
-Nenhuma delas guarda perfil, nome ou e-mail. O assinante de uma contratação é achado na leitura, pelo
+Nenhuma delas guarda perfil, nome ou e-mail, e `subscriptionCancellation` também não guarda id da assinatura, do cliente nem o comentário. O assinante de uma contratação é achado na leitura, pelo
 `stripeCustomerId` do perfil; perfil apagado aparece como "Usuário removido". A contagem de planos lê
 `user.subscription` dos perfis não apagados com status em `LIVE_SUBSCRIPTION_STATUSES`. Nenhuma consulta pede
-índice composto. Cada abertura da home lê um documento por assinatura vigente e um por fatura paga no mês;
+índice composto. Cada abertura da home lê um documento por assinatura vigente, um por fatura paga no mês e um por cancelamento em 90 dias;
 acima de 5 000 assinaturas vigentes, vale trocar por um documento de contagem mantido pelo webhook.
+
+### Cancelamentos
+
+Um cancelamento conta desde o pedido. A assinatura viva com `cancel_at_period_end`, ou com `cancel_at` até o
+fim do período corrente (o formato do modo de cobrança `flexible`), está agendada para sair. Encerrada
+(`canceled`), conta pela `cancellation_details.reason`: falta de pagamento e disputa aparecem separadas de
+quem pediu. `incomplete_expired` não conta. Quem desiste antes do fim sai da conta. A data é `canceled_at`,
+e na falta dela `ended_at` ou a data do evento.
+
+O cancelamento que o próprio produto faz (exclusão de conta e arquivamento) envia
+`cancellation_details.comment = "account_closed_by_product"` e aparece como "Conta excluída ou arquivada",
+salvo se a pessoa já tinha pedido para sair ou informado um motivo. A marca substitui na Stripe um
+comentário anterior.
+
+Limitações: um término marcado para depois do período corrente só conta no último período, e some do cartão
+se o pedido tiver mais de 90 dias; um cancelamento feito pelo dono no Dashboard cai em "Não informado".
+Cancelamentos anteriores à entrega não são buscados.
 
 ## Eventos de webhook
 
@@ -172,7 +190,7 @@ no log.
 | `charge.refunded` | Estorno total (`refunded: true`) marca a compra do `payment_intent` como `refunded` e recalcula `purchaseAccess`. Estorno parcial só registra `webhook-charge-partially-refunded`; cobrança sem compra (fatura de assinatura) registra `webhook-charge-refunded-unmatched` |
 | `invoice.payment_failed` | Só registra `webhook-invoice-payment-failed` com o `billingReason`. A mudança de estado chega por `customer.subscription.updated` (`past_due`), que já avisa |
 | `mandate.updated` | Só registra `webhook-mandate-updated` com o `status`. O mandato não traz o cliente, e achar o dono pediria reler a Stripe dentro do webhook |
-| `customer.subscription.created` / `updated` / `deleted` | Acha o perfil pelo `customer` (fallback `metadata.profileId`) e grava o snapshot numa transação; garante o nome do plano no cache |
+| `customer.subscription.created` / `updated` / `deleted` | Acha o perfil pelo `customer` (fallback `metadata.profileId`) e grava o snapshot numa transação; registra ou atualiza o cancelamento em `subscriptionCancellation`, com ou sem perfil; garante o nome do plano no cache |
 | `invoice.paid` | Grava a fatura em `paidInvoice`; se for a primeira da assinatura (`subscription_create`), grava a contratação em `subscriptionActivation`; garante o nome do plano no cache |
 | `entitlements.active_entitlement_summary.updated` | Acha o perfil pelo `customer` (não há fallback: o resumo não traz metadata) e grava `entitlements` numa transação. O evento traz no máximo 10 recursos; com `has_more`, a lista completa é buscada em `entitlements.activeEntitlements.list` |
 | qualquer outro | Registra `webhook-unhandled-event` e responde 200 |
@@ -697,7 +715,8 @@ reembolso e validade dos créditos são decisão do fork: o core não expira cr�
 
 - O passo `billing` do expurgo roda **primeiro**. Com assinatura viva ou `incomplete`, cancela na Stripe
   (`subscriptions.cancel`, imediato, sem reembolso proporcional); assinatura que a Stripe já não tem conta
-  como feita. Se o cancelamento falhar, ou se a Stripe estiver desligada com assinatura viva gravada, nada
+  como feita. A chamada leva a marca descrita em "Cancelamentos", e o registro do cancelamento fica depois do
+  expurgo porque não aponta para a pessoa. Se o cancelamento falhar, ou se a Stripe estiver desligada com assinatura viva gravada, nada
   é apagado e `POST /account/deletion` responde 503 `ACCOUNT_DELETION_BILLING_FAILED`.
 - O arquivamento de usuário pelo admin (`DELETE /users/[id]`) segue a mesma regra antes do soft delete: com
   assinatura viva, cancela na hora; assinatura que a Stripe já não tem conta como cancelada. Se o
@@ -801,7 +820,8 @@ no modo `simple`, a seção inteira some.
 O core não calcula churn, MRR, conversão de teste nem retenção por coorte. O Dashboard da Stripe já mostra
 esses números em Billing → visão geral de análise
 ([Billing analytics](https://docs.stripe.com/billing/subscriptions/analytics)), com a mesma fonte de verdade
-das faturas. Para um fork em validação, leia ali.
+das faturas. Para um fork em validação, leia ali. A home do admin mostra os motivos dos cancelamentos; a taxa
+continua na Stripe.
 
 ## Fora do corte
 

@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -15,5 +16,12 @@ export default defineConfig({
         testTimeout: 20_000,
         // The language variables of the deploying project must not reach the suite.
         env: { NEXT_PUBLIC_DEFAULT_LOCALE: "", NEXT_PUBLIC_LAUNCH_LOCALES: "" },
+    },
+    resolve: {
+        // The source imports deep paths of sibling packages that their `exports` maps do
+        // not list; the apps resolve them the same way.
+        alias: {
+            "@repo": path.resolve(__dirname, ".."),
+        },
     },
 });

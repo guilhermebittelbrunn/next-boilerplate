@@ -5,6 +5,7 @@ import type { ReengagementData } from "./templates/reengagement";
 import type { SecurityAlertData } from "./templates/security-alert";
 import type { VerificationCodeData } from "./templates/verification-code";
 import type { WaitlistConfirmationData } from "./templates/waitlist-confirmation";
+import type { WeeklyDigestData } from "./templates/weekly-digest";
 import type { WelcomeData } from "./templates/welcome";
 
 export const welcomePreviewData: WelcomeData = {
@@ -52,4 +53,20 @@ export const securityAlertPreviewData: SecurityAlertData = {
     occurredAt: "2026-03-14T18:42:00.000Z",
     accountUrl: "https://app.example.com/pt-br/account?tab=security",
     resetPasswordUrl: "https://app.example.com/pt-br/forgot-password",
+};
+
+export const weeklyDigestPreviewData: WeeklyDigestData = {
+    weekStart: "2026-12-14T00:00:00.000Z",
+    weekEnd: "2026-12-21T00:00:00.000Z",
+    adminUrl: "https://app.example.com/pt-br/admin",
+    signUps: { current: 1284, previous: 977 },
+    billing: {
+        newSubscriptions: { current: 31, previous: 24 },
+        oneTimePurchases: { current: 6, previous: 0 },
+        revenue: [
+            { currency: "brl", current: 580_000, previous: 410_000 },
+            { currency: "jpy", current: 1250, previous: 0 },
+        ],
+    },
+    waitlistEntries: { current: 12, previous: 40 },
 };

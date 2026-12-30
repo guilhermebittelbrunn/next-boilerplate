@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { readFeatures } from "../features.mjs";
 import { exampleEnvs } from "./examples.mjs";
 
-const FEATURE_COUNT = 21;
+const FEATURE_COUNT = 22;
 const SECOND_FACTOR_KEY_BYTES = 32;
 
 const read = (envs, label) =>
@@ -87,6 +87,17 @@ describe("readFeatures", () => {
                     },
                 },
                 { api: { ...email, REENGAGEMENT_EMAILS_ENABLED: "true" } },
+            ],
+            [
+                "Resumo semanal por e-mail",
+                {
+                    api: {
+                        ...email,
+                        CRON_SECRET: "fake",
+                        WEEKLY_DIGEST_RECIPIENTS: "owner@example.com",
+                    },
+                },
+                { api: { WEEKLY_DIGEST_RECIPIENTS: "owner@example.com" } },
             ],
             [
                 "Domínio único",

@@ -187,6 +187,14 @@ export const readFeatures = (given) => {
                 "NEXT_PUBLIC_WEB_URL",
             ])
         ),
+        "Resumo semanal por e-mail": wanted(
+            Boolean(api.WEEKLY_DIGEST_RECIPIENTS),
+            lacking(api, "api", [
+                "CRON_SECRET",
+                ...RESEND,
+                "NEXT_PUBLIC_APP_URL",
+            ])
+        ),
         "Geração com IA": wanted(
             Boolean(api.AI_API_KEY || api.AI_MODEL),
             lacking(api, "api", ["AI_API_KEY", "AI_MODEL"])

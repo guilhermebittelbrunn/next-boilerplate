@@ -756,6 +756,8 @@ para quem vende assinatura; quem não vende pula inteiro.
       passo abaixo), com o segredo do webhook em `STRIPE_WEBHOOK_SECRET` na Vercel
 - [ ] Produtos e preços **recorrentes** na conta Stripe
 - [ ] Customer Portal configurado (cancelamento, troca de plano, cartão; reembolso conforme a lei)
+- [ ] Pergunta de motivo do cancelamento ligada no portal, em sandbox e em live (passo 2)
+- [ ] 🔒 Medir na sandbox o roteiro de cancelamento (passo 2)
 - [ ] E-mails de cobrança da Stripe ligados em Settings → Billing → Customer emails (pagamento falho, fim de
       teste grátis 7 dias antes, renovação, cartão vencendo), com o link apontando para o Customer Portal. O core
       não manda e-mail próprio para esses casos. Só têm efeito em modo live: na sandbox a Stripe envia apenas para
@@ -861,6 +863,17 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
    configure o reembolso da janela de arrependimento. Habilite também a edição do e-mail em *Customer
    information*: a troca de e-mail na conta não atualiza o `customer` da Stripe, e o portal é o caminho
    do titular para mudar o endereço de cobrança.
+
+   Em *Cancellations*, ligue a pergunta de motivo (em sandbox e em live). Sem ela, todo pedido aparece como
+   "Não informado" na home do admin. A documentação da Stripe se contradiz sobre o padrão, então confira.
+
+   **🔒 Roteiro de sandbox dos cancelamentos.** Nada disto foi medido com uma conta Stripe. (a) Cancelar
+   pelo portal escolhendo "muito caro": soma um nesse grupo e a aba de cobrança mostra "termina em".
+   (b) Anotar o formato do agendamento (`cancel_at_period_end` ou `cancel_at`), se `cancel_at` é igual ao
+   `current_period_end` do item e se `reason` e `canceled_at` já vêm no agendamento. (c) Ver se o motivo chega
+   no mesmo evento ou num posterior. (d) Excluir uma conta com assinatura e conferir se o
+   `customer.subscription.deleted` traz `cancellation_details.comment = "account_closed_by_product"` e se o
+   `feedback` anterior continua. (e) Ver que valor um motivo personalizado do portal traz.
 3. **Endpoint do webhook.** Dashboard → Developers → Webhooks → *Add endpoint*:
    - URL: `https://<host-da-api>/webhooks/payments`
    - Versão de API: **`2025-09-30.clover`** (a mesma de `packages/payments/client.ts`)
@@ -888,9 +901,9 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
    ciclo, segundo a documentação de Entitlements da Stripe.
 6. **TTL.** `paymentEvent` é apagado pela política da §1.15.
 
-   Não aplique TTL em `paidInvoice` nem em `subscriptionActivation`. São o livro de faturas pagas e a data
-   da primeira cobrança de cada assinatura; a home do admin soma a receita a partir deles, e um documento
-   expirado some do número sem aviso.
+   Não aplique TTL em `paidInvoice`, `subscriptionActivation` nem `subscriptionCancellation`. São o livro
+   de faturas pagas, a data da primeira cobrança de cada assinatura e os cancelamentos; a home do admin lê os
+   números deles, e um documento expirado some sem aviso.
 7. **Boleto e Pix (opcional).** Settings → Payment methods: ligue os métodos. A Stripe lista o Pix como
    "invite only" para empresa no Brasil, então confira a elegibilidade da conta. Configure o e-mail do
    voucher do boleto e o prazo de vencimento. No Customer Portal, habilite o histórico de faturas: é o
@@ -1152,7 +1165,8 @@ dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
 ### 23. E-mail de retorno a inativos — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
-uma vez por dia em todo fork que faz deploy da `api` na Vercel (o outro cron, `GET /cron/jobs`, está no item 27).
+uma vez por dia em todo fork que faz deploy da `api` na Vercel (os outros dois, `GET /cron/jobs` e
+`GET /cron/weekly-digest`, estão nos itens 27 e 30).
 Enquanto `CRON_SECRET` não existe, a rota responde
 `503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
 não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
@@ -1293,6 +1307,25 @@ Sem `NEXT_PUBLIC_LAUNCH_LOCALES`, `pt-br`, `en` e `es` ficam no ar e nada aqui s
 - [ ] `NEXT_PUBLIC_DEFAULT_LOCALE` nos três, inclusive na `api`, quando a lista não tiver `pt-br`.
 - [ ] Deploy novo dos três. As duas variáveis entram no build.
 - [ ] Reenviar o `sitemap.xml` no Search Console se um idioma já indexado foi desligado.
+
+
+### 31. Resumo semanal do produto — só se o fork liga
+
+Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda
+`GET /cron/weekly-digest` todo dia às 11h UTC. Sem destinatários a rota responde 200 e nada sai, então o fork que
+não usa não acumula falha no painel. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o resumo semanal".
+
+- [ ] `WEEKLY_DIGEST_RECIPIENTS` na `apps/api` da Vercel, até 5 endereços.
+- [ ] `CRON_SECRET`, item 3 (domínio verificado na Resend) e `NEXT_PUBLIC_APP_URL` na `apps/api`.
+- [ ] `NEXT_PUBLIC_DEFAULT_LOCALE` na `apps/api`, se o produto não é em português.
+- [ ] Destinatários registrados no registro 4 da [`ROPA.md`](ROPA.md).
+- [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com o segredo, `200` com
+      `{ "data": { "enabled": true, "week", "sent", "failed", "skipped" } }`. A primeira chamada envia de
+      verdade. Conferir também o cron no painel da Vercel.
+
+Nenhum índice e nenhuma regra nova do Firestore: a coleção `weeklyDigest` fica fechada ao cliente pela negação
+padrão. ⛔ A entrega numa caixa de entrada real, a inversão de cores de cada cliente de e-mail no modo escuro e o
+disparo pela Vercel não rodaram em nenhum ambiente.
 
 ---
 
