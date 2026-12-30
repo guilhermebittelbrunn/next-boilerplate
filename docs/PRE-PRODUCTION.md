@@ -1386,7 +1386,13 @@ Leia as decisões dessa semana no painel. Sem falso positivo em escrita legítim
 `"LIVE"` e faça o deploy; a recusa sai como `429 AUTH_RATE_LIMITED`. Com falso positivo, deixe em `DRY_RUN` e
 registre o motivo aqui.
 
-### 9. Branch protection na `main`
+### 9. Branch protection na `main` e na `production`
+
+- [ ] Criar a branch `production` a partir da `main` (`git push origin main:production`)
+- [ ] Na Vercel, trocar a branch de produção dos três projetos de `main` para `production` (Settings →
+      Environments → Production → Branch Tracking). **Faça antes de mergear o `vercel.json` que limita o
+      deploy**: enquanto a Vercel publicar a `main`, nada mais vai ao ar
+- [ ] Incluir as duas branches no mesmo ruleset
 
 - [ ] Exigir os checks `verify`, `e2e`, `secrets` e `audit` do CI antes do merge
 - [ ] Ligar, em Settings → Code security, Dependabot alerts, Dependabot security updates, secret scanning e

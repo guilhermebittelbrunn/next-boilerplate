@@ -40,8 +40,8 @@ e-mails de verdade são renderizados e enviados pela `api`, inclusive o do formu
 8. [Criar o primeiro admin](#9-primeiro-admin-em-produção).
 9. [Conferir tudo](#11-conferência-antes-de-abrir-para-usuários) e percorrer o
    [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md).
-10. Passar pela [etapa de entrega](delivery/README.md) (`/deliver`) antes da entrega final. Ela é
-    obrigatória para todo produto.
+10. Passar pela [etapa de entrega](delivery/README.md) antes da entrega final. Ela é obrigatória para todo
+    produto e já nasce no backlog: são as cinco specs `launch-*` que o `/kickoff` cria.
 
 ## 0. Kickoff: da ideia ao backlog
 
@@ -126,7 +126,12 @@ cd meu-produto
 git remote rename origin upstream
 git remote add origin <url-do-repositorio-do-produto>
 git push -u origin main
+git push origin main:production     # a branch que a Vercel publica
 ```
+
+A `main` acumula o trabalho e não publica nada. Quem vai ao ar é a `production`, sempre por PR vinda da
+`main` ([seção 6](#publicar)). Crie as duas agora, porque a Vercel só aceita como branch de produção uma que
+já existe.
 
 ### Preparar o fork
 
@@ -268,7 +273,7 @@ com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, q
 
 O workflow `.github/workflows/ci.yml` roda no fork sem ajuste: `verify` (lint, typecheck, test), `secrets`
 (Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e`,
-`coverage` e `generator` (confere o `pnpm crud`). Ele não precisa de segredo. Ligue a proteção da `main` exigindo `verify`, `e2e`, `secrets` e
+`coverage` e `generator` (confere o `pnpm crud`). Ele não precisa de segredo. Ligue a proteção da `main` e da `production` exigindo `verify`, `e2e`, `secrets` e
 `audit`: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 9, e [`SETUP.md`](SETUP.md), seção "Runbook — branch
 protection". O `.github/dependabot.yml` abre PRs semanais de dependências e de actions, mas os alertas de
 segurança do Dependabot são ligados no painel do GitHub (mesmo item 9).
@@ -641,6 +646,8 @@ Antes do `--apply`:
 - Instale o aplicativo da Vercel no GitHub e libere o repositório (GitHub > Settings > Applications >
   Vercel > Configure). Sem isso a criação do projeto falha.
 - O repositório sai do `origin` do Git. Para outro, use `--repo=<dono/repo>`.
+- Crie a branch `production` no GitHub ([seção 1](#1-criar-o-repositório-do-produto)). O comando a define como
+  branch de produção de cada projeto que cria, e avisa quando não consegue.
 - Rode o comando antes do push que vai gerar o primeiro deploy: um build sem variáveis falha.
 
 A simulação lista os nomes por projeto, sem nenhum valor, e diz o que é segredo (marcado como Secret na
@@ -650,7 +657,7 @@ o bucket de upload na `app` e na `api`), chave privada cortada ou um nome que el
 obrigatória: sem ela não há recuperação de senha.
 
 Rodar de novo reaproveita os projetos e atualiza os valores. A configuração de um projeto que já existia não
-é alterada, e o comando para se a pasta raiz ou o repositório dele não conferirem. `--only=api|app|web`
+é alterada: se ele publica outra branch que não a `production`, o comando só avisa. Ele para se a pasta raiz ou o repositório dele não conferirem. `--only=api|app|web`
 limita a um projeto, para repetir um envio que falhou.
 
 Continua manual:
@@ -687,8 +694,10 @@ Crie **três projetos** a partir do mesmo repositório, um por app:
 - Framework: Next.js. O repositório não fixa comando de build nem de instalação; valem os que a Vercel
   detecta para um monorepo pnpm.
 - Node: escolha a versão 22 nas configurações do projeto, igual ao `.nvmrc`.
-- O `vercel.json` de cada app só define `ignoreCommand`: um commit com `[skip ci]` na mensagem não gera
-  deploy.
+- Branch de produção: `production`, em Settings > Environments > Production > Branch Tracking, nos três
+  projetos. O padrão da Vercel é a `main`, e com ele nada vai ao ar.
+- O `vercel.json` de cada app só libera deploy da `production` (`git.deploymentEnabled`), e um commit com
+  `[skip ci]` na mensagem não gera build.
 - Ligue cada projeto ao seu domínio ([seção 5](#5-domínios-e-topologia)).
 - Preencha as variáveis de cada projeto com a [referência da seção 8](#8-referência-das-variáveis-de-ambiente),
   para Production e, se for usar, Preview.
@@ -714,6 +723,26 @@ Três cuidados:
    projeto.
 3. **Ordem do primeiro deploy:** `api` primeiro (os outros dois apontam para ela), depois `app` e `web`, e
    só então publique as rules do Firestore ([seção 4](#4-projeto-firebase), passo 8).
+
+### Publicar
+
+Abrir, atualizar ou mergear uma PR na `main` não gera deploy em nenhum projeto. Para publicar, abra uma PR da
+`main` para a `production` e feche com merge commit:
+
+```bash
+gh pr create --base production --head main --title "release: <resumo>"
+```
+
+O CI roda inteiro nessa PR, e o merge gera um deploy por projeto com tudo que se acumulou. Não faça commit
+direto na `production`: uma correção urgente também passa pela `main`, senão a próxima publicação a desfaz.
+
+O motivo é a cota da Vercel. No plano Hobby são 100 deploys por dia na conta inteira, e cada push numa branch
+de PR gerava três. Com o board trabalhando em várias tarefas, a cota acabava, a Vercel passava a responder
+"Deployment rate limited" e as PRs ficavam com check vermelho sem defeito nenhum no código.
+
+A regra vale para o commit que chega à Vercel: uma branch criada antes desta configuração continua gerando
+deploy até receber a `main`. Quem quiser preview de uma branch libera o nome dela em
+`git.deploymentEnabled` e preenche as variáveis de Preview do projeto.
 
 `VERCEL_PROJECT_PRODUCTION_URL` é definida pela própria Vercel e vira a base do `metadataBase` e, sem
 `NEXT_PUBLIC_WEB_URL`, a do `sitemap.xml` e do `robots.txt`. Fora da Vercel, defina-a com o domínio de
