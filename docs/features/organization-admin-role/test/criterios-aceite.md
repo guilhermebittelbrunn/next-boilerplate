@@ -40,7 +40,7 @@
   `GET /users` e `GET /audit-events` respondem `403 ADMIN_FORBIDDEN` para o administrador da organização. Meio: API direta.
 
 - [ ] **🔒 Convite de administrador que excluiu a conta continua válido**
-  A limpeza de `inviterEmail` tem teste (`accountErasure.test.ts`). A exclusão de conta não foi executada no app, e a tela de aceite sem remetente não foi vista.
+  A limpeza de `inviterEmail` tem teste (`accountErasure.test.ts`), que passou na suíte da `api`. A exclusão de conta não foi executada no app, e a tela de aceite sem remetente não foi vista.
 
 - [x] **✅ Falha ao atualizar a equipe tem saída**
   Com `GET /organization` bloqueado, a página inteira vira erro com "Tentar de novo", que recupera as seções. O e-mail digitado no convite se perde. A revisão aceitou esse comportamento. Meio: e2e.
