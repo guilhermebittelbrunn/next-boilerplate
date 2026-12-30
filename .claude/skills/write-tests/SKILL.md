@@ -130,4 +130,4 @@ describe("EntityFormFields", () => {
 - Nomeie o arquivo `*.test.ts(x)`; rode `pnpm --filter <workspace> test` e garanta verde antes de concluir.
 
 ## Onde rodar
-`pnpm test` (turbo, todos) · `pnpm --filter app test` · `pnpm --filter api test` · `pnpm --filter @repo/internationalization test` (inclui a paridade i18n).
+`pnpm test:changed` (só o que a branch mudou, o padrão no fluxo; [`docs/TESTING.md`](../../../docs/TESTING.md)) · `pnpm test` (turbo, todos; é o que o CI roda) · `pnpm --filter app test` · `pnpm --filter api test` · `pnpm --filter @repo/internationalization test` (inclui a paridade i18n).
