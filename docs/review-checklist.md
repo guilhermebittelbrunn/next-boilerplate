@@ -209,7 +209,7 @@ achados para cá.
       `Timestamp` ↔ ISO contra o documento real, emissão/revogação de sessão do Firebase Auth. Se existe
       um, o motivo está escrito — qual comportamento ele prova que o unitário não provaria.
 - [ ] Sem teste redundante: rota/módulo que já tinha cobertura e cujo **contrato de infra não mudou** não
-      ganha cenário novo só por precaução. Teste caro é custo em todo `pnpm test` e em toda PR.
+      ganha cenário novo só por precaução. Teste caro é custo em toda PR.
 - [ ] ⚠️ `turbo build` depende de `test` — teste quebrado bloqueia build. E o CI roda `test` em toda PR,
       então teste quebrado também bloqueia o merge.
 
@@ -223,8 +223,8 @@ screenshot.
 |-------|---------|------------------------|
 | `/develop` | smoke local, só para se desbloquear | nenhuma |
 | `/review` | `pnpm check` · `typecheck` · paridade de i18n | nenhuma |
-| `/test` | suíte Vitest **e** fluxo ponta a ponta com `agent-browser` | o **texto** do `test/report.md` |
-| CI | lint · typecheck · test · E2E (Playwright) · cobertura | log e artefatos do job |
+| `/test` | `pnpm test:changed` (só o que a branch mudou) **e** fluxo ponta a ponta com `agent-browser` | o **texto** do `test/report.md` |
+| CI | lint · typecheck · suíte completa · E2E (Playwright) · cobertura | log e artefatos do job |
 
 A suíte Playwright do CI e a passada com `agent-browser` do `/test` não se substituem. A suíte é rede de
 regressão: prova que o fluxo ainda funciona do navegador ao banco, e não julga tema, responsivo, idioma nem

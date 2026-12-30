@@ -40,6 +40,7 @@ pnpm --filter app dev   # sobe só um app (app | web | api | email)
 pnpm check          # lint/format check (Biome fixado no lockfile) — rode antes de finalizar
 pnpm fix            # auto-fix de lint/format
 pnpm test           # Vitest em todos os workspaces (turbo)
+pnpm test:changed   # só os testes que alcançam o que a branch mudou (docs/TESTING.md)
 pnpm build          # build de produção (turbo; depende de test)
 pnpm --filter app typecheck   # tsc --noEmit de um workspace
 pnpm bump-ui        # re-sincroniza componentes shadcn no design-system
@@ -55,6 +56,7 @@ pnpm kickoff        # formulário visual do começo de um fork (http://localhost
 pnpm vercel:provision --name=<produto>   # simula os três projetos da Vercel a partir do .env.vercel; --apply envia (docs/FORKING.md §6)
 pnpm --silent run production:smoke --help   # confere o produto publicado, de fora (docs/delivery/README.md)
 pnpm fork:setup     # no fork: aplica o kickoff.json (nome, .firebaserc, README, .env); recusa no core
+pnpm delivery:specs # no fork: cria as cinco specs da etapa de entrega (docs/delivery/README.md)
 pnpm test:scripts   # testes de scripts/ (node --test)
 pnpm core:status    # no fork: o que chegou no core e o que vai conflitar
 
@@ -66,7 +68,9 @@ relação a variáveis de ambiente). `lint` é task da **raiz** (`//#lint`) porq
 inteiro a partir de um único `biome.jsonc`. `test:emulator` é a exceção: roda a suíte da `apps/api` contra
 os emuladores de Firestore e Storage (security rules, upload, expurgo), nunca vem do cache e **exige JDK
 21**. `pnpm test` roda `test` e `test:emulator`; `pnpm turbo run test` e o `build` continuam sem Java.
-A mesma linha roda os testes de `scripts/` (`//#test:scripts`). **O CI roda exatamente essa linha** — se passa no seu terminal, passa no GitHub Actions. O pipeline está
+A mesma linha roda os testes de `scripts/` (`//#test:scripts`). **O CI roda exatamente essa linha** — se passa no seu terminal, passa no GitHub Actions.
+Nas etapas do fluxo, porém, o padrão é `pnpm test:changed`: a suíte completa fica com o CI, e o porquê está
+em [`docs/TESTING.md`](docs/TESTING.md). O pipeline está
 em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) e descrito em [`docs/SETUP.md`](docs/SETUP.md). O
 `pnpm e2e` fica fora dessa linha de propósito (precisa de JDK 21, browser e servidores de pé) e roda num job
 próprio, `e2e`, em toda PR que não é só documentação. A comparação visual (`pnpm visual`) tem o job `visual`, só
@@ -107,6 +111,7 @@ Node `22.12.0` (ver `.nvmrc`), pnpm `10.19.0`. A API roda webhooks da Stripe loc
 | `packages/*` | [`packages/CLAUDE.md`](packages/CLAUDE.md) |
 | Layout, visual, movimento de qualquer tela | [`docs/DESIGN.md`](docs/DESIGN.md) (contrato de design: tokens, regras de componente, gate antes de "pronto") |
 | Design system / formulários RHF | seção "Design system — inputs e formulários" em [`AGENTS.md`](AGENTS.md) |
+| Rodar ou escrever testes | [`docs/TESTING.md`](docs/TESTING.md) (o que roda em cada etapa, o roadmap de testes) |
 | Revisar um diff | [`docs/review-checklist.md`](docs/review-checklist.md) (fonte única das invariantes) |
 | Planejar/analisar uma tarefa | [`docs/feature-analysis-guide.md`](docs/feature-analysis-guide.md) |
 | Decidir **o que** construir | [`specs/README.md`](specs/README.md) + [`specs/BACKLOG.md`](specs/BACKLOG.md) (backlog de funcionalidades) |
@@ -149,13 +154,15 @@ descartou. Pendências que exigem infra externa vão para [`docs/PRE-PRODUCTION.
 
 **`/kickoff`** é o **começo de um fork**: o formulário do `pnpm kickoff` descreve produto, domínio, telas e
 marca (com pré-visualização ao vivo e o prompt de design para o Claude Design) e salva em `docs/product/`; o
-comando lê isso, completa as lacunas e gera as specs do MVP. Depois o `pnpm fork:setup` aplica o kickoff ao
+comando lê isso, completa as lacunas e gera as specs do MVP, mais as cinco da etapa de entrega
+(`pnpm delivery:specs`). Depois o `pnpm fork:setup` aplica o kickoff ao
 repositório do produto. Passo a passo em [`docs/FORKING.md`](docs/FORKING.md) §0 e §1.
 
 **`/deliver`** é a **etapa de entrega**, obrigatória antes da entrega final de todo fork: segurança, infra e
 hardening, qualidade do produto, documentação e políticas legais, cada parte com a sua especificação em
 [`docs/delivery/`](docs/delivery/README.md), e um relatório versionado em `docs/delivery/reports/<data>/`.
-Ele audita e registra; não corrige código nem commita. O README de todo fork segue
+Ele audita e registra; não corrige código nem commita. No backlog do fork as cinco partes são as specs
+`launch-*`, que passam pelo pipeline e corrigem o que reprovar. O README de todo fork segue
 [`docs/templates/README.template.md`](docs/templates/README.template.md), sempre.
 
 Apoio: [`docs/feature-analysis-guide.md`](docs/feature-analysis-guide.md) (roteiro de análise + formato dos

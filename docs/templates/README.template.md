@@ -192,6 +192,7 @@ Contas criadas pelo seed, que só existem no emulador:
 pnpm dev                    # todos os apps
 pnpm check                  # lint e formatação (Biome)
 pnpm --filter <app> typecheck
+pnpm test:changed           # só os testes que alcançam o que a branch mudou
 pnpm test                   # Vitest + suíte contra emulador (JDK 21)
 pnpm e2e                    # Playwright + axe
 pnpm build                  # build de produção
