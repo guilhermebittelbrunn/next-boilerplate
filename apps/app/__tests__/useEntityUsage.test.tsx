@@ -221,6 +221,7 @@ describe("useEntityCrud · the usage against the plan limit", () => {
         result.current.updateEntityMutation.mutate({
             ...(FORM_VALUES as object),
             initialAttachments: [],
+            initialPhoto: "",
             id: "1",
         } as never);
         await waitFor(() =>
