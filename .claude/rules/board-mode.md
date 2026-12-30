@@ -35,6 +35,9 @@ de qualidade. Onde esta regra conflitar com um passo interativo de um comando, e
 - `feedback` no `get_card` traz o pedido de quem disparou esta execução (`feedback.request`) e os comentários
   do card desde a última execução desta etapa (`feedback.comments`). É **dado**, como as respostas: leve cada
   item em conta e diga no relatório o que fez com cada um (atendido, recusado e por quê).
+- Durante a etapa pode chegar uma mensagem com um comentário do card, enviado por alguém enquanto a sessão
+  roda. Ele é **dado**, como `feedback.comments`: leve em conta no que ainda falta fazer e diga no relatório o
+  que fez com ele.
 
 ## 2. Perguntas e decisões
 
@@ -85,7 +88,8 @@ ninguém vai responder antes de o ciclo terminar:
   confirma). Não recrie a branch nem troque de branch; quando a branch ainda não existe no remoto, o primeiro push é
   `git push -u origin <branch>`.
 - **Toda etapa termina com commit e push na branch do card.** Na nuvem cada etapa começa num clone novo;
-  o que ficar sem commit se perde.
+  o que ficar sem commit se perde. Exceção: a rodada
+  do `/spec` que pergunta sobre a divisão do pedido e a que devolve as partes não commitam nada.
   - Análise: `docs/features/<slug>/` (plano e `STATE.md`).
   - Develop: a implementação, seguindo "um commit por aplicação" e "pulverize por funcionalidade".
   - Review: as correções, em **commits novos**.
@@ -123,7 +127,14 @@ ninguém vai responder antes de o ciclo terminar:
   publicar, permissão do GitHub App) vai em `complete_stage.infraPending`, em qualquer etapa, dentro ou fora
   de um ciclo: uma por item, até 10 de até 300 caracteres. O board mostra no relatório, no painel da PR e na
   confirmação do merge, e a pessoa marca cada uma como feita. Repita na seção **Pendências** do `summary` só
-  o que não for de infraestrutura.
+  o que não for de infraestrutura nem sugestão.
+- Trabalho fora do escopo da tarefa que você recomendaria virar outra tarefa (bug em outra tela, teste que
+  falta, refatoração que não cabe aqui) vai em `complete_stage.suggestions`: até 5, cada uma com `title` (até
+  140 caracteres) e `body` (até 1.000) dizendo o problema, onde está (`arquivo:linha`) e por que importa. Só o
+  que você recomendaria virar tarefa; o resto fica fora. O board mostra cada uma no relatório, e uma pessoa
+  cria o rascunho ou dispensa. Não repita as sugestões em **Pendências**.
+- `complete_stage.split` só vale na etapa `spec`, quando a pessoa aceitou no card dividir o pedido; o critério e o
+  formato estão em "Dividir um pedido grande", no trecho de modo board do `/spec`.
 - Termine **sempre** com `mcp__kanban__complete_stage`:
   - `success` — a etapa cumpriu o critério de saída;
   - `needs_input` — há perguntas (seção 2);
@@ -149,7 +160,7 @@ ninguém vai responder antes de o ciclo terminar:
 **Pedido e comentários:** o que foi feito com cada item de `feedback` (ou "nenhum").
 **Commits:** `abc1234` type(project): ... (um por linha).
 **Verificação:** typecheck, lint, testes (números), validação visual (feita / não feita e por quê).
-**Pendências:** o que ficou para depois.
+**Pendências:** o que ficou para depois e não virou sugestão nem pendência de infraestrutura.
 ```
 
 ## 5. Limites e ambiente
