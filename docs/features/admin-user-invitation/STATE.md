@@ -5,7 +5,7 @@ task: -
 spec: admin-user-invitation
 branch: feat/admin-user-invitation
 epic: -
-updated: 2026-12-25 17:43
+updated: 2026-12-30 01:17
 ---
 
 # Pipeline: admin convida o usuário em vez de criar a senha dele
@@ -15,7 +15,7 @@ updated: 2026-12-25 17:43
 | analyze | done    | 2026-12-25 17:03 | analyze/plan.md | Convite em coleção própria `userInvitation`, conta criada só no aceite; token e envio extraídos do convite de organização; `GET /users/invitations` diz se há e-mail; página pública `/invite/account` com um código único de recusa; medição desligada em URL com token |
 | develop | done    | 2026-12-25 17:27 | develop/handoff.md | Slice completo (SDK, API, painel, página pública, i18n); gates verdes; faltam teste de emulador, teste da lista e a passada das skills de design |
 | review  | done    | 2026-12-25 17:43 | review/review.md | Sem bloqueante; 10 correções aplicadas (seletor de idioma perdia o token, senha longa virava convite inválido, tela presa após sessão recusada); falta o teste de emulador das transações |
-| test    | pending | -                | -               | -                |
+| test    | blocked | 2026-12-30 01:17 | test/report.md  | Transações provadas no emulador (10 testes novos) e fluxo conferido pela API e na tela de aceite, sem defeito; falta percorrer o painel do admin no navegador (prazo da execução) |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
