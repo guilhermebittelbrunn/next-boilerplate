@@ -44,6 +44,12 @@ export const env = createEnv({
         // "true" shows the promotion code field in subscription checkout. Anything else,
         // empty included, keeps it off.
         BILLING_PROMOTION_CODES_ENABLED: z.string().optional(),
+        // "true" lets production sell with a Stripe test key, for demos. Anything else, empty
+        // included, halts sales while paid features stay locked.
+        BILLING_TEST_KEY_IN_PRODUCTION_ENABLED: z.string().optional(),
+        // Project id of the production database. A Vercel preview or development deployment
+        // pointing at it refuses to start. Empty skips the comparison.
+        FIREBASE_PRODUCTION_PROJECT_ID: z.string().optional(),
         // A whole number from 0 up caps how many entities an organization keeps on the free
         // tier while billing is on; a live subscription lifts the cap. Empty or malformed
         // leaves it off.
@@ -120,6 +126,10 @@ export const env = createEnv({
             process.env.BILLING_AUTOMATIC_TAX_ENABLED || undefined,
         BILLING_PROMOTION_CODES_ENABLED:
             process.env.BILLING_PROMOTION_CODES_ENABLED || undefined,
+        BILLING_TEST_KEY_IN_PRODUCTION_ENABLED:
+            process.env.BILLING_TEST_KEY_IN_PRODUCTION_ENABLED || undefined,
+        FIREBASE_PRODUCTION_PROJECT_ID:
+            process.env.FIREBASE_PRODUCTION_PROJECT_ID || undefined,
         ENTITY_FREE_LIMIT: process.env.ENTITY_FREE_LIMIT || undefined,
         ENTITY_CREDIT_COST: process.env.ENTITY_CREDIT_COST || undefined,
         AI_API_KEY: process.env.AI_API_KEY || undefined,
