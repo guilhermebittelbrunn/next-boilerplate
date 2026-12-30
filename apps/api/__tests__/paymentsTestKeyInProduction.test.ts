@@ -33,6 +33,14 @@ vi.mock("@/app/(guards)/common-panel", () => ({
             }),
 }));
 
+vi.mock("@/app/(guards)/admin", () => ({
+    requireAdminApi: (handler: () => unknown) => () => handler(),
+}));
+
+vi.mock("@/(shared)/lib/billing-summary", () => ({
+    buildBillingSummary: () => Promise.resolve({ activeSubscriptions: 1 }),
+}));
+
 const { isBillingEnabled, isSellingEnabled } = await import(
     "@/(shared)/lib/billing"
 );
@@ -47,6 +55,10 @@ const writes = {
     purchases: (await import("@/app/(routes)/payments/purchases/route")).POST,
     portal: (await import("@/app/(routes)/payments/portal/route")).POST,
 };
+
+const { GET: getSummary } = await import(
+    "@/app/(routes)/payments/summary/route"
+);
 
 const reads = {
     plans: {
@@ -113,11 +125,33 @@ describe("test key in production", () => {
         expect(creditChargeOf(1, "entity")).not.toBeNull();
     });
 
+    it("keeps showing the admin what was already sold", async () => {
+        const response = await getSummary(request() as never, {} as never);
+
+        expect(await response.json()).toEqual({
+            data: { enabled: true, activeSubscriptions: 1 },
+        });
+    });
+
     it("sells again with the exception on", () => {
         vi.stubEnv("BILLING_TEST_KEY_IN_PRODUCTION_ENABLED", "true");
 
         expect(isSellingEnabled()).toBe(true);
     });
+
+    it.each(Object.entries(writes))(
+        "lets %s past the sales check with the exception on",
+        async (_, handler) => {
+            vi.stubEnv("BILLING_TEST_KEY_IN_PRODUCTION_ENABLED", "true");
+
+            const response = await handler(
+                request("POST") as never,
+                {} as never
+            );
+
+            expect(response.status).not.toBe(HTTP_STATUS.SERVICE_UNAVAILABLE);
+        }
+    );
 
     it("sells with a live key", () => {
         vi.stubEnv("STRIPE_SECRET_KEY", "sk_live_offline_qa");

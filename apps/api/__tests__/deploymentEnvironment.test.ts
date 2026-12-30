@@ -35,6 +35,16 @@ describe("environmentRefusal", () => {
         expect(refusal).not.toContain(PRODUCTION_ID);
     });
 
+    it("has no exception for a live key outside production", () => {
+        expect(
+            environmentRefusal({
+                VERCEL_ENV: "preview",
+                STRIPE_SECRET_KEY: LIVE_KEY,
+                BILLING_TEST_KEY_IN_PRODUCTION_ENABLED: "true",
+            })
+        ).toContain("STRIPE_SECRET_KEY");
+    });
+
     it("names both causes at once", () => {
         const refusal = environmentRefusal({
             VERCEL_ENV: "preview",
