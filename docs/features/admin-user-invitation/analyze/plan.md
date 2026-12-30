@@ -1,6 +1,6 @@
 # Admin convida o usuário em vez de criar a senha dele
 
-- Spec: `specs/features/admin-user-invitation.md` (lida inteira; o corte dela não muda aqui)
+- Spec: [`spec.md`](../spec.md) (lida inteira; o corte dela não muda aqui)
 - Branch: `feat/admin-user-invitation`, base `origin/main` em `10dca926`
 - Projetos: `sdk`, `api`, `email`, `app`, `analytics`, `internationalization`
 - Nada foi executado nesta etapa. As afirmações sobre o código vêm de leitura; o que depende de execução está na

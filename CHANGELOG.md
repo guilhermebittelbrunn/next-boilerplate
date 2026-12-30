@@ -30,6 +30,7 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Admin convida o usuário em vez de criar a senha dele ([`admin-user-invitation`](docs/features/admin-user-invitation/spec.md))
 - Seleção múltipla e ações em lote nas listagens ([`list-bulk-actions`](docs/features/list-bulk-actions/spec.md))
 - Diagnóstico do ambiente por comando ([`environment-doctor`](docs/features/environment-doctor/spec.md))
 - Indicação do último método de login usado ([`last-used-sign-in-method`](docs/features/last-used-sign-in-method/spec.md))
@@ -74,6 +75,8 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `admin-user-invitation`: publique o índice de TTL de `userInvitation` e confira e-mail e `NEXT_PUBLIC_APP_URL` na
+  `apps/api`; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 1.15.
 - `security-alert-emails`: nenhuma variável nova. Com a Resend configurada, os avisos passam a sair sozinhos.
   Confira o domínio verificado, `NEXT_PUBLIC_APP_URL` na `apps/api` e o índice de `auditEvent` publicado; ver
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3 sobre o domínio de e-mail.

@@ -1,7 +1,7 @@
 ---
 id: admin-user-invitation
 title: Admin convida o usuário em vez de criar a senha dele
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: confianca
@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: ["apps/api/app/(routes)/users/route.ts", apps/api/proxy.ts]
 feature: admin-user-invitation
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 
 # Admin convida o usuário em vez de criar a senha dele
@@ -18,8 +18,8 @@ updated: 2026-12-25
 > **Resumo**
 > - **O quê:** o cadastro pelo admin manda um convite por e-mail, e a pessoa define a própria senha.
 > - **Por quê:** hoje o admin conhece a senha de quem cadastrou e precisa enviá-la por WhatsApp ou e-mail comum.
-> - **Status:** `in-progress` · valor médio · esforço M · confianca
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · confianca
+> - **Próximo passo:** nenhum, entregue
 
 ## Problema
 
@@ -50,9 +50,9 @@ e-mail digitado é de quem deveria ser. Quando a conta criada é de outro admin,
   texto trata de senha gerada e de redefinição; aplicá-lo à senha digitada no cadastro é leitura desta spec.
 - O Clerk tem convite de usuário por e-mail, com link único, validade de um mês e endereço confirmado no aceite.
 - O plugin de admin do Better-Auth cria o usuário com senha definida pelo admin, como este repositório. Nota:
-  [`saas-starter-feature-benchmark.md`](../reference/research/saas-starter-feature-benchmark.md).
+  [`saas-starter-feature-benchmark.md`](../../../specs/reference/research/saas-starter-feature-benchmark.md).
 - O tema foi avaliado em 2026-10-16 e em 2026-10-27, e ficou de fora por falta de prevalência medida (registro no
-  [`AUDIT.md`](../reference/AUDIT.md)). O argumento novo é o de segurança, e o mecanismo de convite que faltava já
+  [`AUDIT.md`](../../../specs/reference/AUDIT.md)). O argumento novo é o de segurança, e o mecanismo de convite que faltava já
   existe no core.
 - Prevalência entre starters: não medida.
 - Fontes, consultadas em 2026-12-23:
@@ -114,3 +114,28 @@ e-mail digitado é de quem deveria ser. Quando a conta criada é de outro admin,
 ## Perguntas em aberto
 
 Nenhuma. O prazo do convite segue a recomendação da proposta aceita: 7 dias, como o de organização.
+
+## Conferência da entrega
+
+PR: pendente de merge. Branch `feat/admin-user-invitation`, conferida em 2026-12-30.
+
+| Item do corte | Evidência |
+|---|---|
+| Cadastro por nome, e-mail e tipo, sem senha quando há e-mail | `apps/api/app/(routes)/users/route.ts:52` (`USER_INVITATION_REQUIRED`); `.../users/(pages)/create/CreateUserClient.tsx:122` (`mode="invite"`) |
+| A pessoa define a senha dentro da política e entra | `apps/api/(shared)/lib/accept-user-invitation.ts:66`; `.../invite/account/validations/acceptUserInvitationSchema.ts:12`; `.../invite/account/components/UserInvitationAcceptance.tsx:164` |
+| Link de 7 dias, uso único | `apps/api/(shared)/lib/invitation.ts:6`; `apps/api/(shared)/repositories/user-invitation.repository.ts:86` |
+| Lista mostra pendentes, com reenviar e cancelar | `.../users/(pages)/(home)/UsersListClient.tsx:162-196` |
+| Reenviar invalida o link anterior | medido no `/test`: o link antigo responde 400 e o novo, 200 |
+| Convite e aceite na trilha | `apps/api/app/(routes)/users/invitations/route.ts:120`; `apps/api/(shared)/lib/accept-user-invitation.ts:112` |
+| Sem e-mail, cadastro com senha continua | `.../users/(components)/UserFormFields.tsx:51`; medido no `/test` |
+
+`.../users` é `apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/users`, e `.../invite/account` é
+`apps/app/app/[locale]/(unauthenticated)/invite/account`.
+
+**`/test`:** nenhum defeito. Ficaram sem verificação o admin personificando, `/reset-password` com troca de idioma e os
+itens 4, 7, 8, 9, 12 e 13 da lista do `/review` ([relatório](test/report.md)). **Deriva:** nenhuma.
+
+**Pendências de infra:** publicar o TTL de `userInvitation`
+([`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md), seção 1.15); e-mail e `NEXT_PUBLIC_APP_URL` na `api`; `ARCJET_KEY`
+para o limite por IP nas rotas públicas.
+
