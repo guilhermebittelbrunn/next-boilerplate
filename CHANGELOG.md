@@ -30,6 +30,7 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Papel de administrador dentro da organização ([`organization-admin-role`](docs/features/organization-admin-role/spec.md))
 - Seleção múltipla e ações em lote nas listagens ([`list-bulk-actions`](docs/features/list-bulk-actions/spec.md))
 - Diagnóstico do ambiente por comando ([`environment-doctor`](docs/features/environment-doctor/spec.md))
 - Indicação do último método de login usado ([`last-used-sign-in-method`](docs/features/last-used-sign-in-method/spec.md))

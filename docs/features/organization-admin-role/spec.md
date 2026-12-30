@@ -1,7 +1,7 @@
 ---
 id: organization-admin-role
 title: Papel de administrador dentro da organização
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: produto
@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [apps/api/app/(guards)/organization.ts, apps/api/(shared)/repositories/organization-member.repository.ts, packages/sdk/src/types/organization/organization.ts]
 feature: organization-admin-role
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Papel de administrador dentro da organização
@@ -18,8 +18,8 @@ updated: 2026-12-29
 > **Resumo**
 > - **O quê:** o dono promove um membro a administrador, que cuida da equipe sem virar dono.
 > - **Por quê:** hoje a única forma de delegar convites e remoções é entregar a propriedade da organização.
-> - **Status:** `in-progress` · valor médio · esforço M · produto
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · produto
+> - **Próximo passo:** nenhum; entregue, aguardando merge
 
 ## Problema
 
@@ -51,7 +51,7 @@ propriedade: quem a entrega só a recupera se o novo dono devolver, e quem a rec
 
 ## Evidência de mercado
 
-- Nota: [`reference/research/saas-starter-feature-benchmark.md`](../reference/research/saas-starter-feature-benchmark.md),
+- Nota: [`reference/research/saas-starter-feature-benchmark.md`](../../../specs/reference/research/saas-starter-feature-benchmark.md),
   adendo de 2026-10-27, "Administração da organização depois do convite".
 - Um papel de administrador da equipe aparece em 3 das 6 referências da nota: Better Auth e Supastarter (`owner`,
   `admin`, `member`) e Clerk (`org:admin` e `org:member`, sem papel de dono). O starter da Vercel tem só `owner` e
@@ -61,7 +61,7 @@ propriedade: quem a entrega só a recupera se o novo dono devolver, e quem a rec
   proposta, que é mais restrita: aqui o administrador também não troca papéis.
 - O painel é pequeno e mistura bibliotecas com starters. Ele mostra que o papel é comum, sem medir prevalência.
 - O tema ficou fora do corte de
-  [`organization-ownership-transfer`](../../docs/features/organization-ownership-transfer/spec.md), para voltar se um
+  [`organization-ownership-transfer`](../organization-ownership-transfer/spec.md), para voltar se um
   fork pedisse delegação sem trocar o dono. Nenhum fork pediu. A proposta volta porque a transferência foi entregue e
   não resolve a delegação. Por isso o valor é médio.
 - Fontes: <https://www.better-auth.com/docs/plugins/organization> ·
@@ -70,17 +70,17 @@ propriedade: quem a entrega só a recupera se o novo dono devolver, e quem a rec
 
 ## Proposta: corte de MVP
 
-- [ ] O dono promove um membro a administrador e desfaz a promoção, pela tabela da equipe. Uma organização pode ter
+- [x] O dono promove um membro a administrador e desfaz a promoção, pela tabela da equipe. Uma organização pode ter
       vários administradores.
-- [ ] O administrador vê os convites pendentes, convida, reenvia e cancela convites, inclusive os enviados pelo dono, e
+- [x] O administrador vê os convites pendentes, convida, reenvia e cancela convites, inclusive os enviados pelo dono, e
       remove membros comuns.
-- [ ] O administrador não remove o dono nem outro administrador, não troca papéis e não transfere a propriedade. Ele
+- [x] O administrador não remove o dono nem outro administrador, não troca papéis e não transfere a propriedade. Ele
       pode sair da organização, como qualquer membro.
-- [ ] A API recusa cada ação proibida, mesmo que a tela seja contornada, e a mensagem explica o motivo certo para cada
+- [x] A API recusa cada ação proibida, mesmo que a tela seja contornada, e a mensagem explica o motivo certo para cada
       papel.
-- [ ] A troca de papel aparece na trilha de auditoria e avisa a pessoa no sino. O aviso de remoção deixa de afirmar que
+- [x] A troca de papel aparece na trilha de auditoria e avisa a pessoa no sino. O aviso de remoção deixa de afirmar que
       foi o dono quem removeu.
-- [ ] A troca vale na requisição seguinte, sem pedir novo login.
+- [x] A troca vale na requisição seguinte, sem pedir novo login.
 
 ### Fora do corte
 
@@ -133,3 +133,24 @@ propriedade: quem a entrega só a recupera se o novo dono devolver, e quem a rec
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Conferência da entrega
+
+Branch `feat/organization-admin-role`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---|---|
+| Dono promove e rebaixa; vários administradores | `apps/api/app/(routes)/organization/members/[id]/role/route.ts:67` e `:109`; `apps/app/app/[locale]/(authenticated)/(common)/(pages)/organization/(components)/OrganizationMembersTable.tsx:85` e `:108` |
+| Administrador cuida de convites e remove membros comuns | `apps/api/app/(routes)/organization/invitations/route.ts:46` e `:180`; `invitations/[id]/route.ts:33`; `members/[id]/route.ts:90` |
+| Administrador não remove dono nem administrador, não troca papéis, não transfere | `apps/api/(shared)/repositories/organization-member.repository.ts:218` e `:228`; `members/[id]/role/route.ts:109`; `members/[id]/ownership/route.ts:96` |
+| API recusa e explica o motivo | os guards e o repositório acima; textos em `packages/internationalization/translations/packages/shared/utils.ts` |
+| Trilha e aviso no sino | `packages/sdk/src/types/audit/audit.ts:21`; `packages/sdk/src/types/notification/notification.ts:12`; `members/[id]/role/route.ts:101` |
+| Vale na requisição seguinte | o guard lê o vínculo a cada requisição (`apps/api/app/(guards)/organization.ts`); confirmado no app pelo `/test` |
+
+**Placar do `/test`:** 13 critérios aprovados e 3 não verificados de ponta a ponta (convidar e reenviar, que pedem provedor
+de e-mail; cancelar convite pela tela; convite de quem excluiu a conta). Testes de `api`, `app` e `sdk`, typecheck e lint
+passaram; o turbo inteiro e o emulador completo não fecharam na máquina local.
+
+**Deriva:** nenhuma encontrada nos itens do corte.
+
+**Infra:** nada novo. Convidar continua dependendo do provedor de e-mail já descrito em `docs/PRE-PRODUCTION.md`.
