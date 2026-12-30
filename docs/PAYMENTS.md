@@ -49,7 +49,32 @@ as duas chaves Stripe e `NEXT_PUBLIC_APP_URL` na API (é a base das URLs de reto
 Sem `BILLING_CURRENCY_BY_*` e sem `BILLING_AUTOMATIC_TAX_ENABLED`, a sessão de Checkout, o catálogo e a aba
 são os mesmos de antes dessas opções: nenhum `currency`, nenhum campo de imposto, nenhum `currencyOptions`.
 
+### Chave de teste em produção
+
+Na Vercel, com `VERCEL_ENV=production` e `STRIPE_SECRET_KEY` começando com `sk_test_` ou `rk_test_`, a API
+sobe, registra um erro `[payments] selling is DISABLED` e para de vender. A cobrança continua ligada: o
+produto segue exigindo plano.
+
+| Superfície | Resposta |
+|------------|----------|
+| `POST /payments/checkout`, `/payments/checkout/confirm`, `/payments/purchases`, `/payments/portal` | 503 `PAYMENTS_NOT_CONFIGURED`, sem chamar a Stripe |
+| `GET /payments/plans`, `/payments/catalog`, `/payments/products` | 200 com `enabled: false`; a aba mostra "Cobrança em breve" e a `/pricing`, "Planos em breve" |
+| Exigência de plano, limites e créditos | Sem mudança: `planAccess.enforced` vem `true`, o limite vale e o débito acontece |
+| Quem já tinha assinatura gravada | Mantém o acesso |
+| Webhook com evento de teste (`livemode: false`) | 200 `{ "ok": true, "ignored": true }`, sem gravar nada nem marcar como processado |
+| Webhook com evento real (`livemode: true`) | Processa como antes |
+| Resumo do admin e resumo semanal | Sem mudança: leem o que já está gravado |
+
+Para demonstrar o produto com chave de teste, defina `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"` na
+`apps/api`. A venda volta, ninguém é cobrado e a subida registra um aviso. Eventos ignorados antes disso
+podem ser reenviados pelo Dashboard.
+
+Em preview, ambiente customizado e `vercel dev`, o caso é o inverso: com chave real a API não sobe, e não há
+exceção. Sem `VERCEL_ENV` (máquina local, outro host, projeto sem as variáveis de sistema da Vercel), nada
+disso é conferido.
+
 O webhook depende só das duas chaves, porque um evento que chega precisa ser reconciliado em qualquer modo.
+A única ressalva é o evento de teste descrito em "Chave de teste em produção".
 Sem elas responde 503 `PAYMENTS_NOT_CONFIGURED`, e a Stripe reentrega por até 3 dias. Com só uma das duas
 chaves, a API avisa no boot: `[payments] billing is DISABLED (no STRIPE_WEBHOOK_SECRET)`.
 
@@ -545,7 +570,8 @@ segundos, até o evento de recursos chegar.
   checagem na mesma ordem; é assim que o `POST /entities` usa.
 - **Conta:** `GET /account` e `PUT /account` devolvem `planAccess` (`enforced`, `subscribed`, `features` e,
   só para quem comprou algum recurso, `purchasedFeatures`),
-  calculado a cada requisição sem chamar a Stripe. `enforced` é `isBillingEnabled()`.
+  calculado a cada requisição sem chamar a Stripe. `enforced` é `isBillingEnabled()`; se a API pode vender é
+  outra pergunta, respondida por `isSellingEnabled()`.
 - **App:** `<PlanGate requirement={...} loadingFallback={...}>` em `apps/app/shared/components/ui/PlanGate.tsx`
   lê a conta com `useMyAccount` e, negado, troca o conteúdo por um convite traduzido com link para
   `/<locale>/account?tab=billing`. Se a conta não carrega, mostra o conteúdo: a API recusa de qualquer jeito e
@@ -718,6 +744,9 @@ reembolso e validade dos créditos são decisão do fork: o core não expira cr�
   como feita. A chamada leva a marca descrita em "Cancelamentos", e o registro do cancelamento fica depois do
   expurgo porque não aponta para a pessoa. Se o cancelamento falhar, ou se a Stripe estiver desligada com assinatura viva gravada, nada
   é apagado e `POST /account/deletion` responde 503 `ACCOUNT_DELETION_BILLING_FAILED`.
+- ⚠️ Se a chave real for trocada pela de teste em produção, o expurgo não alcança as assinaturas reais. A
+  Stripe deve responder que a assinatura não existe (não medido), o que conta como cancelamento feito: a conta
+  seria apagada e a assinatura real continuaria cobrando. Cancele essas assinaturas no Dashboard da conta real.
 - O arquivamento de usuário pelo admin (`DELETE /users/[id]`) segue a mesma regra antes do soft delete: com
   assinatura viva, cancela na hora; assinatura que a Stripe já não tem conta como cancelada. Se o
   cancelamento falhar, ou se a Stripe estiver desligada com assinatura viva gravada, o usuário não é
