@@ -256,7 +256,7 @@ Uma rota = um arquivo `app/(routes)/<recurso>/route.ts` (e `[id]/route.ts`). Han
       externo de pé** (emulador do Firebase em 9099/8080, app servindo) só quando o objeto do teste for a
       **infra** — consulta real que depende de índice, `firestore.rules`, serialização `Timestamp` contra
       o documento. Se planejar um, escreva o que ele prova que o unitário não provaria.
-- [ ] Use a skill `/write-tests`. Comandos: `pnpm --filter <app> test`, `pnpm test` (todos).
+- [ ] Use a skill `/write-tests`. Comandos: `pnpm test:changed` (só o que a branch mudou), `pnpm test` (todos).
 
 ---
 
