@@ -5,7 +5,7 @@ task: -
 spec: organization-admin-role
 branch: feat/organization-admin-role
 epic: -
-updated: 2026-12-30 01:52
+updated: 2026-12-30 02:06
 ---
 
 # Pipeline: papel de administrador dentro da organização
@@ -16,7 +16,7 @@ updated: 2026-12-30 01:52
 | develop | done    | 2026-12-29 01:29 | develop/handoff.md | Papel `admin` no SDK, na API e na tela da equipe, com os textos nos três idiomas; testes dos workspaces tocados e de emulador rodados; nada visto no browser |
 | review  | done    | 2026-12-29 01:52 | review/review.md | Sem bloqueio; corrigidos o ROPA dos avisos e textos que citavam só o dono; gates estáticos verdes; nove itens para medir no `/test` |
 | test    | done    | 2026-12-30 01:52 | test/report.md  | Fluxos principais confirmados no app; testes de api, app e sdk, typecheck e lint passaram (7 falhas do app sob carga passaram isoladas); turbo inteiro e emulador completo ficam para o CI; 3 critérios sem verificação de ponta a ponta |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-30 02:06 | observacao.md   | Dono promove administradores que convidam, reenviam e cancelam convites e removem membros comuns; sem remover dono ou outro administrador nem trocar papéis; aviso de CTO para publicar a API antes do painel |
 
 ## Notas
 
