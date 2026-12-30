@@ -9,7 +9,7 @@ area: [apps/app, apps/web, apps/api, packages/shared]
 mode: ambos
 depends_on: []
 contends_on: [apps/app/app/global-error.tsx, apps/web/app/global-error.tsx, packages/shared/utils/helpers/errorCollector.ts]
-feature: -
+feature: "-"
 updated: 2026-12-17
 ---
 

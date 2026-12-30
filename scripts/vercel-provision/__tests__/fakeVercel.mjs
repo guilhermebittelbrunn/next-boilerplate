@@ -13,6 +13,7 @@ const DEFAULTS = {
     "GET project": () => [HTTP.notFound, { error: { code: "not_found" } }],
     "POST project": ({ body }) => [HTTP.ok, { id: `prj_${body.name}` }],
     "PATCH project": () => [HTTP.ok, {}],
+    "PATCH branch": () => [HTTP.ok, {}],
     "POST env": () => [HTTP.created, { created: [], failed: [] }],
     "GET domains": () => [HTTP.ok, { domains: [] }],
 };
@@ -20,6 +21,9 @@ const DEFAULTS = {
 const routeOf = (method, pathname) => {
     if (pathname.endsWith("/env")) {
         return `${method} env`;
+    }
+    if (pathname.endsWith("/branch")) {
+        return `${method} branch`;
     }
     if (pathname.endsWith("/domains")) {
         return `${method} domains`;

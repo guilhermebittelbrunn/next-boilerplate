@@ -56,7 +56,10 @@
       "!apps/email/.react-email",
       "!packages/cms/basehub-types.d.ts",
       // Gravado pelo formulário do `pnpm kickoff`, que é o dono do formato.
-      "!docs/product/kickoff.json"
+      "!docs/product/kickoff.json",
+      // Telas desenhadas fora do repositório: servem de referência visual e não
+      // fazem parte da aplicação.
+      "!docs/product/screens"
     ]
   },
   "overrides": [
