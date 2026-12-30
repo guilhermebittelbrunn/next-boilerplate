@@ -14,6 +14,8 @@ const STATUS = {
     clientError: 400,
     serverError: 500,
 };
+/** The only branch `git.deploymentEnabled` lets each vercel.json deploy. */
+export const PRODUCTION_BRANCH = "production";
 const SAFE_CODE = /^[\w-]{1,64}$/;
 
 export class ProvisionError extends Error {}
@@ -107,6 +109,14 @@ const readProjects = async (client, projects) => {
 
 const linkedRepo = (link) => `${link.org}/${link.repo}`;
 
+const warnOtherBranch = (name, { productionBranch }, report) => {
+    if (productionBranch && productionBranch !== PRODUCTION_BRANCH) {
+        report(
+            `Aviso: ${name} publica a branch ${productionBranch}, e os vercel.json só liberam a ${PRODUCTION_BRANCH}. Troque em Settings > Environments > Production > Branch Tracking.`
+        );
+    }
+};
+
 const checkExisting = (found, { repo, nodeVersion, report }) => {
     const wrong = [];
     for (const { name, rootDirectory, existing } of found) {
@@ -121,6 +131,8 @@ const checkExisting = (found, { repo, nodeVersion, report }) => {
             report(`Aviso: ${name} não está ligado a um repositório.`);
         } else if (linkedRepo(link).toLowerCase() !== repo.toLowerCase()) {
             wrong.push(`${name}: está ligado a outro repositório`);
+        } else {
+            warnOtherBranch(name, link, report);
         }
         if (existing.nodeVersion && existing.nodeVersion !== nodeVersion) {
             report(
@@ -191,6 +203,16 @@ const createMissing = async (client, found, { repo, nodeVersion, report }) => {
         if (!isOk(patch.status)) {
             failures.push(
                 `${project.name}: o Node ${nodeVersion} não foi fixado (${describe(client, patch)}). Ajuste no painel.`
+            );
+        }
+        const branch = await client.request(
+            "PATCH",
+            `/v9/projects/${encodeURIComponent(id)}/branch`,
+            { branch: PRODUCTION_BRANCH }
+        );
+        if (!isOk(branch.status)) {
+            failures.push(
+                `${project.name}: a branch de produção não virou ${PRODUCTION_BRANCH} (${describe(client, branch)}). Confira se ela existe no GitHub e troque em Settings > Environments > Production > Branch Tracking.`
             );
         }
         ready.push({ ...project, id });

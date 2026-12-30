@@ -8,6 +8,12 @@ allowed-tools: Agent, AskUserQuestion, Read, Write, Edit, Grep, Glob, Bash, Skil
 
 Partes (opcional): **$ARGUMENTS**
 
+> **Entrega pelo backlog.** As cinco partes também existem como specs (`launch-security`, `launch-infra`,
+> `launch-quality`, `launch-docs` e `launch-legal`), criadas pelo `/kickoff` ou por `pnpm delivery:specs`. Elas
+> seguem o pipeline normal e **corrigem** o que reprovar; este comando só audita. Se a parte pedida tem uma spec
+> aberta em `specs/features/`, diga isso e pergunte se a pessoa quer seguir por ela. Com tudo entregue, rode
+> `/deliver` uma última vez para medir o commit que vai ao ar e colher a assinatura.
+
 Você é o orquestrador da **etapa de entrega**. O conteúdo de cada parte está nas especificações; este
 comando só define a ordem, quem executa o quê e onde a evidência fica. Leia antes:
 
@@ -40,6 +46,9 @@ Regra em [`.claude/rules/writing-skills.md`](../rules/writing-skills.md).
 5. Crie `docs/delivery/reports/<AAAA-MM-DD>/report.md` a partir de
    [`docs/delivery/report-template.md`](../../docs/delivery/report-template.md), com o cabeçalho
    preenchido. Se a pasta do dia já existir, acrescente `-2`, `-3`.
+   - **Continue o relatório aberto em vez de criar outro** quando o mais recente em `docs/delivery/reports/`
+     não tem assinatura: atualize commit e ambiente no cabeçalho e mexa só nas seções das partes pedidas. É
+     o caso das specs `launch-*`, que preenchem as cinco partes no mesmo relatório, uma por vez.
 6. Com URL pública, rode uma vez o comando da seção "Conferência do produto no ar" do
    [`docs/delivery/README.md`](../../docs/delivery/README.md), sempre com `pnpm --silent`, cole a saída na
    seção de mesmo nome do relatório e use o resultado nas partes 1, 2, 3 e 5. Sem URL pública, não rode e
