@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { UserType } from "@repo/sdk/src/types";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -35,7 +36,7 @@ async function issue(
         id,
         email,
         displayName: "Pessoa de Teste",
-        type: "common",
+        type: UserType.COMMON,
         tokenHash,
         now,
         expiresAt: options.expiresAt ?? new Date(now.getTime() + DAY_MS),
