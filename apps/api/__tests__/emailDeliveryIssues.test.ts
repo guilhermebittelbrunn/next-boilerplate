@@ -67,6 +67,7 @@ describe("readEmailDeliveryIssues", () => {
     it.each([
         ["a lapsed document", { expiresAt: new Date(0) }],
         ["a cleared mark", { reason: null }],
+        ["an unknown reason", { reason: "deferred" }],
     ])("reports no issue for %s", async (_label, overrides) => {
         getAllMock.mockResolvedValue([stored(overrides)]);
 
