@@ -3,8 +3,7 @@ import { getUserFromSessionCookie } from "@repo/auth/server";
 import { clearSessionCookie } from "@repo/auth/session";
 import {
     LOCALE_REQUEST_HEADER,
-    locales,
-    resolveLocale,
+    toPublishedPath,
 } from "@repo/internationalization/utils";
 import { getBrandLogoOrigin } from "@repo/next-config/brand";
 import { secure } from "@repo/security";
@@ -40,6 +39,10 @@ const isAnalyticsEnabled = Boolean(
     env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.startsWith("G-")
 );
 const isStorageConfigured = Boolean(env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET);
+/** Browser uploads post to the bucket; the path keeps other buckets of the host out. */
+const storageUploadSource = isStorageConfigured
+    ? `${STORAGE_ORIGIN}/${env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}/`
+    : null;
 const firebaseAuthOrigin = env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
     ? `https://${env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}`
     : null;
@@ -66,6 +69,8 @@ const securityOptions = buildBrowserAppOptions({
         IDENTITY_TOOLKIT_ORIGIN,
         SECURE_TOKEN_ORIGIN,
         ...(authEmulatorOrigin ? [authEmulatorOrigin] : []),
+        ...(storageUploadSource ? [storageUploadSource] : []),
+        ...(storageEmulatorOrigin ? [storageEmulatorOrigin] : []),
         ...(isAnalyticsEnabled ? GOOGLE_ANALYTICS_ORIGINS : []),
     ],
     imgSrc: [
@@ -234,26 +239,16 @@ async function route(request: NextRequest) {
     const cookieStore = await cookies();
     const localeCookie = preferenceCookieOptions(request.nextUrl.protocol);
 
-    const currentLocale = pathname.split("/")[1];
-
-    if (
-        !(
-            currentLocale &&
-            locales.includes(currentLocale as "pt-br" | "en" | "es")
-        )
-    ) {
-        const targetLocale = resolveLocale(
-            request.cookies.get("x-locale")?.value
-        );
-        const newUrl = new URL(
-            `/${targetLocale}${pathname}${search}`,
-            request.url
-        );
-        cookieStore.set("x-locale", targetLocale, localeCookie);
-        return NextResponse.redirect(newUrl);
-    }
-
+    const { locale: currentLocale, pathname: publishedPath } = toPublishedPath(
+        pathname,
+        request.cookies.get("x-locale")?.value
+    );
     cookieStore.set("x-locale", currentLocale, localeCookie);
+    if (publishedPath !== pathname) {
+        return NextResponse.redirect(
+            new URL(`${publishedPath}${search}`, request.url)
+        );
+    }
 
     const appPath = pathWithoutLocale(pathname, currentLocale);
     const isPublic = isPublicPath(appPath);

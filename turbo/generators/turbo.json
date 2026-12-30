@@ -1,0 +1,21 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/biome.jsonc",
+        "$TURBO_ROOT$/firestore.indexes.json",
+        "$TURBO_ROOT$/packages/sdk/src/**",
+        "$TURBO_ROOT$/packages/next-config/app-layout.ts",
+        "$TURBO_ROOT$/packages/internationalization/translations/**",
+        "$TURBO_ROOT$/apps/api/*/lib/organization-records.ts",
+        "$TURBO_ROOT$/apps/api/*/lib/account-erasure.ts",
+        "$TURBO_ROOT$/apps/api/*/repositories/**",
+        "$TURBO_ROOT$/apps/app/shared/lib/*.ts",
+        "$TURBO_ROOT$/apps/app/app/**/paths.ts",
+        "$TURBO_ROOT$/apps/app/app/**/routes.tsx"
+      ]
+    }
+  }
+}
