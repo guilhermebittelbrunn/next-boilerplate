@@ -1,6 +1,6 @@
 # Recusar senha comum ou vazada: plano
 
-- Spec: [`specs/features/compromised-password-check.md`](../../../../specs/features/compromised-password-check.md)
+- Spec: [`spec.md`](../spec.md)
 - Branch: `feat/compromised-password-check`, com `origin/main` (`8b8b0616`) já incorporada
 - Data: 2026-12-29
 - Linhas citadas abaixo conferidas depois do merge

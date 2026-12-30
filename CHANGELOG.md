@@ -67,6 +67,7 @@ tag é sempre manual.
 - Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
+- Recusa de senha comum ou vazada no cadastro, na redefinição, na troca e na criação pelo admin ([`compromised-password-check`](docs/features/compromised-password-check/spec.md))
 
 ### Corrigido
 
@@ -74,6 +75,9 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `compromised-password-check`: a consulta ao Pwned Passwords nasce ligada e não pede chave. Confirme os termos do
+  serviço e preencha o item 14 de [`docs/SUBPROCESSORS.md`](docs/SUBPROCESSORS.md), ou desligue com
+  `PWNED_PASSWORDS_ENABLED="false"` na `apps/api`.
 - `security-alert-emails`: nenhuma variável nova. Com a Resend configurada, os avisos passam a sair sozinhos.
   Confira o domínio verificado, `NEXT_PUBLIC_APP_URL` na `apps/api` e o índice de `auditEvent` publicado; ver
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3 sobre o domínio de e-mail.

@@ -1,7 +1,7 @@
 ---
 id: compromised-password-check
 title: Recusar senha comum ou vazada
-status: in-progress
+status: done
 value: alto
 effort: P
 audience: confianca
@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: ["apps/api/(shared)/validation/password.schema.ts", packages/shared/utils/helpers/passwordPolicy.ts]
 feature: compromised-password-check
-updated: 2026-12-29
+updated: 2026-12-30
 ---
 
 # Recusar senha comum ou vazada
@@ -18,8 +18,8 @@ updated: 2026-12-29
 > **Resumo**
 > - **O quê:** cadastro, redefinição e troca de senha recusam senhas comuns e senhas que já vazaram.
 > - **Por quê:** quem tenta invadir contas começa por essas senhas, e hoje o core aceita "12345678".
-> - **Status:** `in-progress` · valor alto · esforço P · confianca
-> - **Próximo passo:** `/develop`, a partir do [plano](../../docs/features/compromised-password-check/analyze/plan.md)
+> - **Status:** `done` · valor alto · esforço P · confianca
+> - **Próximo passo:** abrir a PR; ver a [conferência da entrega](#conferência-da-entrega)
 
 ## Problema
 
@@ -47,7 +47,7 @@ Conferido no código em 2026-12-24.
 - **Lacuna:** nenhuma lista de bloqueio nem consulta a vazamentos (`pwned` e `hibp`: 0 ocorrências em `apps/`,
   `packages/` e `scripts/`).
 
-A spec de [`account-security-mfa`](../../docs/features/account-security-mfa/spec.md) deixou o tema fora por depender de
+A spec de [`account-security-mfa`](../account-security-mfa/spec.md) deixou o tema fora por depender de
 serviço externo. A lista das senhas mais comuns fica no próprio código e não depende de ninguém. A consulta a
 vazamentos é gratuita e não pede chave.
 
@@ -55,7 +55,7 @@ vazamentos é gratuita e não pede chave.
 
 Páginas lidas em 2026-12-23. Não foram relidas em 2026-12-24, porque a sessão que gravou esta spec não tinha acesso à
 web. O item 6.2.4 do ASVS também está na nota
-[`compliance-trust-baseline.md`](../reference/research/compliance-trust-baseline.md), válida até 2027-08-21.
+[`compliance-trust-baseline.md`](../../../specs/reference/research/compliance-trust-baseline.md), válida até 2027-08-21.
 
 - [OWASP ASVS 5.0.0](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/en/0x15-V6-Authentication.md): o item 6.2.4,
   de **nível 1**, pede comparação com ao menos as 3.000 senhas mais comuns. O 6.2.12, de nível 2, pede as vazadas.
@@ -69,11 +69,11 @@ web. O item 6.2.4 do ASVS também está na nota
 
 ## Proposta — corte de MVP
 
-- [ ] Uma senha da lista das mais comuns é recusada nos cinco pontos que definem senha, sem chamada de rede.
-- [ ] Uma senha encontrada no Pwned Passwords é recusada. Se o serviço falhar ou demorar, o cadastro segue.
-- [ ] A consulta ao Pwned Passwords nasce ligada, e o fork pode desligá-la por variável. A lista local fica sempre ativa.
-- [ ] O campo mostra o motivo da recusa nos 3 idiomas, com código de erro próprio.
-- [ ] Na redefinição de senha, a recusa não invalida o link: a pessoa tenta outra senha na mesma tela.
+- [x] Uma senha da lista das mais comuns é recusada nos cinco pontos que definem senha, sem chamada de rede.
+- [x] Uma senha encontrada no Pwned Passwords é recusada. Se o serviço falhar ou demorar, o cadastro segue.
+- [x] A consulta ao Pwned Passwords nasce ligada, e o fork pode desligá-la por variável. A lista local fica sempre ativa.
+- [x] O campo mostra o motivo da recusa nos 3 idiomas, com código de erro próprio.
+- [x] Na redefinição de senha, a recusa não invalida o link: a pessoa tenta outra senha na mesma tela.
 
 ### Fora do corte
 
@@ -116,3 +116,21 @@ web. O item 6.2.4 do ASVS também está na nota
 
 Nenhuma. A proposta perguntava se a consulta a vazamentos nasce ligada. O corte segue a recomendação dela: sim, com
 variável para desligar. Se você preferir desligada por padrão, mude o terceiro item do corte na triagem.
+
+## Conferência da entrega
+
+Conferido em 2026-12-30, na branch `feat/compromised-password-check`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---|---|
+| Senha comum recusada nos cinco pontos, sem rede | `apps/api/(shared)/lib/compromised-password.ts:11-14`, chamada em `auth/sign-up/route.ts:67`, `auth/password/reset/route.ts:30`, `account/password/route.ts:44`, `account/password/set/route.ts:62` e `users/route.ts:66` |
+| Senha vazada recusada; falha ou demora do serviço deixa passar | `apps/api/(shared)/lib/pwned-passwords.ts:31-77` |
+| Consulta ligada por padrão, desligável por variável; lista sempre ativa | `apps/api/(shared)/lib/pwned-passwords.ts:11-13`, `apps/api/env.ts:40` |
+| Motivo no campo, 3 idiomas, código próprio | `packages/shared/utils/helpers/passwordRefusal.ts:24-33`, `packages/internationalization/translations/packages/shared/utils.ts:146`, `:426` e `:708` |
+| Recusa na redefinição preserva o link | `apps/api/app/(routes)/auth/password/reset/route.ts:30-41` |
+
+- **`/test`:** 15 critérios aprovados, nenhum reprovado, 1 não verificado (primeira senha em conta só Google, no
+  navegador). O `pnpm e2e` e o build de produção não rodaram. Detalhe no [relatório](test/report.md).
+- **Deriva:** nenhuma.
+- **Infra:** nenhuma variável obrigatória. Cada fork confirma os termos do Have I Been Pwned e preenche o item 14 de
+  [`docs/SUBPROCESSORS.md`](../../SUBPROCESSORS.md).
