@@ -153,6 +153,27 @@ describe("app security headers", () => {
     });
 });
 
+describe("app violation reports", () => {
+    it.each([
+        ["GET", "/pt-br/entities", "session-cookie"],
+        ["POST", "/api/auth/session", "session-cookie"],
+        ["GET", "/pt-br/entities", null],
+    ])("announces the destination on %s %s", async (method, path, session) => {
+        getUserFromSessionCookieMock.mockResolvedValue(
+            session ? { uid: "uid-1" } : null
+        );
+
+        const response = await proxy(makeRequest(path, method));
+
+        expect(response.headers.get("reporting-endpoints")).toBe(
+            `csp-endpoint="${API_URL}/csp-reports"`
+        );
+        expect(response.headers.get("content-security-policy")).toContain(
+            `report-uri ${API_URL}/csp-reports; report-to csp-endpoint;`
+        );
+    });
+});
+
 describe("app security headers on the session routes", () => {
     it.each([
         ["POST", "/api/auth/session"],
