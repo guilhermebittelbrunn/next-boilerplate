@@ -297,6 +297,7 @@ const { fakeDb } = vi.hoisted(() => {
                                 id,
                                 exists: row !== undefined,
                                 data: () => (row ? { ...row } : undefined),
+                                get: (field: string) => row?.[field],
                             });
                         },
                         update(patch: Row) {
@@ -831,6 +832,29 @@ describe("BaseRepository.updateIfUnchanged", () => {
         fakeDb.seed("entity", "e1", entityRow());
 
         await rename(CREATED_AT_ISO);
+
+        expect(stored()?.searchTerms).toContain("renamed");
+    });
+
+    it("rewrites the search terms when a rename travels with files", async () => {
+        fakeDb.seed("entity", "e1", entityRow({ attachments: [] }));
+
+        await entityRepository.updateWithAttachments({
+            id: "e1",
+            organizationId: "org-1",
+            fields: { name: "Renamed" },
+            add: [
+                {
+                    id: "f1",
+                    name: "contract.pdf",
+                    contentType: "application/pdf",
+                    size: 1,
+                },
+            ],
+            removeIds: [],
+            maxFiles: 10,
+            expectedUpdatedAt: CREATED_AT_ISO,
+        });
 
         expect(stored()?.searchTerms).toContain("renamed");
     });
