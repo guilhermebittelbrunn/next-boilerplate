@@ -45,6 +45,7 @@ const READABLE = new Set([
     "AI_BASE_URL",
     "AI_CREDIT_COST",
     "AI_DAILY_LIMIT",
+    "CSP_ENFORCEMENT_ENABLED",
 ]);
 
 export const isNeverSent = (name) =>
