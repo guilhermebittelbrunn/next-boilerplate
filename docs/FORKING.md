@@ -273,7 +273,9 @@ com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, q
 
 O workflow `.github/workflows/ci.yml` roda no fork sem ajuste: `verify` (lint, typecheck, test), `secrets`
 (Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e`,
-`coverage` e `generator` (confere o `pnpm crud`). Ele não precisa de segredo. Ligue a proteção da `main` e da `production` exigindo `verify`, `e2e`, `secrets` e
+`coverage` e `generator` (confere o `pnpm crud`). Ele não precisa de segredo. O `verify` também reprova dependência sem uso
+ou usada sem declarar (`pnpm unused`, ver [`SETUP.md`](SETUP.md), seção "CI"). Isso vale para as dependências que o fork
+acrescentar, inclusive as que já existiam quando ele atualizar a partir do core. Ligue a proteção da `main` e da `production` exigindo `verify`, `e2e`, `secrets` e
 `audit`: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 9, e [`SETUP.md`](SETUP.md), seção "Runbook — branch
 protection". O `.github/dependabot.yml` abre PRs semanais de dependências e de actions, mas os alertas de
 segurança do Dependabot são ligados no painel do GitHub (mesmo item 9).
@@ -1003,7 +1005,8 @@ admin".
 - **Origem externa nova** (uma API de terceiro, um CDN de imagem) precisa entrar na CSP do proxy do app
   correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia.
 - **O `entity` de exemplo** pode ficar como referência ou ser removido. Se remover, apague as quatro camadas
-  juntas (as pastas estão no [README](../README.md#-crud-de-referência)).
+  juntas (as pastas estão no [README](../README.md#-crud-de-referência)). Depois rode `pnpm unused` e limpe o que
+  aparecer. Se apagar um app inteiro, tire também a entrada dele em `workspaces` no `knip.jsonc`.
 
 ### Ligar um recurso aos poucos
 

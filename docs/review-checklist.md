@@ -19,6 +19,7 @@ reexecutados à mão numa revisão**, e um "está verde" só vale como resposta 
 | Coberto pelo CI | O que isso garante |
 |---|---|
 | `pnpm check` (Biome) | formatação, ordenação de imports/atributos, `console.log`, regras de lint |
+| `pnpm unused` (Knip, roda antes do `lint` do turbo) | dependência sem uso, pacote usado sem declarar e import que não resolve. Arquivo e export sem uso só avisam, e `@repo/*` sem declaração só num teste passa |
 | `typecheck` nos workspaces que declaram o script | erro de tipo em qualquer app ou pacote |
 | `pnpm test` | as suítes Vitest, **inclusive a paridade pt-br/en/es** do `@repo/internationalization` |
 | `test:emulator` (`apps/api`) | `firestore.rules` e `storage.rules` negando cliente anônimo e autenticado; upload, leitura pela URL devolvida, troca de avatar e expurgo contra o Storage emulado |
