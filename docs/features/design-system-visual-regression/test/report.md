@@ -1,94 +1,101 @@
-# QA: comparação de telas do design system (segunda rodada)
+# QA: comparação de telas do design system (terceira rodada)
 
-Resultado: bloqueado por falta de medição. Não achei defeito de código. O contêiner que sobrevivia agora sai, mas a
-comparação completa das 81 referências não coube no prazo da execução: o load da máquina ficou entre 15 e 80, por causa
-de outras tarefas.
+Resultado: aprovado, sem defeito de código. A segunda rodada tinha ficado bloqueada por falta de medição. Desta vez a
+comparação completa rodou cinco vezes sem diferença, e os critérios 3 e 8 foram medidos. Ficam dois itens 🔒: o job
+`visual` no runner do GitHub (10) e a linha completa do gate (14), que só a PR prova.
 
-## Contêiner do navegador
+A rodada foi feita sobre `b0dd52a3`, já com a `main` trazida por merge. No `ci.yml`, o merge só subiu de 15 para 25 min
+o teto dos jobs `verify`, `coverage` e `generator`. O job `visual`, o `visual-changed` e o filtro do `changes` ficaram
+inteiros.
 
-| Situação, com `pnpm visual` literal | Contêiner | Execução seguinte |
-|-------------------------------------|-----------|-------------------|
-| `SIGINT` no grupo do processo, com navegadores abertos | saiu em 3 s | começou |
-| Teto de tempo estourado, com falhas e teardown também estourado | saiu | não repetida; porta 3330 livre |
+## Comparação completa
 
-O defeito da primeira rodada está corrigido nessas duas situações. O fim normal com saída 0 não foi medido aqui: o
-handoff o mediu com uma config enxuta.
+`pnpm visual` literal, com um worker e a porta padrão do contêiner (3030).
 
-## Comparação
+| Execução | Saída | Testes | Duração |
+|----------|-------|--------|---------|
+| 1 | 0 | 85/85 | 502 s |
+| 2 | 0 | 85/85 | 495 s |
+| 3 | 0 | 85/85 | 503 s |
+| 4 | 0 | 85/85 | 510 s |
+| 5 | 0 | 85/85 | 519 s |
 
-| Execução | O que rodou | Resultado |
-|----------|-------------|-----------|
-| 1, `--workers=3 --global-timeout=1080000`, interrompida aos 13 min | 4 `setup` e 21 capturas: `tokens`, `typography`, `page-header`, `settings-section`, `navbar`, `panel-navbar-controls` e `language-switcher` nas três variações | 21 sem diferença |
-| 2, com mudanças de propósito, `-g "(typography\|ds-card\|qa-probe)$"`, teto de 520 s | 4 `setup` e 9 capturas | 6 falhas esperadas; as 3 de `ds-card` cortadas pelo teto |
+Os 85 são 4 de `setup` e 81 capturas. Em 405 comparações não houve diferença, então `threshold` 0,02 com
+`maxDiffPixels` 0 não gerou alarme falso neste Mac. Depois de cada execução não havia contêiner do Playwright nem
+processo nas portas do app, da API, do contêiner e dos emuladores. A execução seguinte começou todas as vezes.
 
-Cada captura levou de 40 s a 1,7 min, e o `setup`, cerca de 3 min. Nesse ritmo as 81 levariam mais de 30 min.
+A segunda rodada levou de 40 s a 1,7 min por captura, com load entre 15 e 80. Agora cada uma levou cerca de 6 s.
 
-Na execução 2, `typography` falhou nas três variações (951x315 virou 951x359 no desktop, 358x472 virou 358x516 no
-celular) e a seção nova `qa-probe` falhou com `A snapshot doesn't exist`. Essa execução grava o PNG que falta em
-`references/`; apaguei os três.
+## Mudanças de propósito
+
+Uma execução completa com duas trocas temporárias: `--border` do bloco `.dark` igual a `--card`, e uma linha a mais na
+seção `typography`. Saída 1, 16 capturas com diferença e 69 testes passando, em 555 s.
+
+| Variação | O que falhou |
+|----------|--------------|
+| `light` | `typography` |
+| `mobile` | `typography` |
+| `dark` | `typography`, `tokens`, `page-header`, `settings-section`, `navbar`, `form-container`, `metric-strip`, `ds-badge`, `ds-card`, `ds-table`, `ds-feedback`, `ds-disclosure`, `ds-misc`, `ds-catalog` |
+
+`typography` no claro passou de 951x315 para 951x359. Abri a diferença de `ds-card` no escuro: ela marca o contorno do
+cartão e as duas linhas divisórias, sem mudança no texto. O `report.mjs` sobre essa execução saiu com 0, gravou
+`changed=14` e a lista das seções.
 
 ## Lista "Verificar no /test"
 
 | # | Item | Veredito |
 |---|------|----------|
-| 1 | Contêiner depois de `pnpm visual`, e a execução seguinte | confirmado para interrupção e teto estourado; fim com saída 0 não medido |
-| 2 | Encerramento em Docker nativo no Linux | impossível aqui, sem máquina Linux |
-| 3 | Servidores depois de um sinal externo | confirmado que ficam: depois do `SIGINT`, `api`, `app`, `web` e os emuladores seguiam nas portas 30 s depois. O contêiner saiu |
-| 4 | Comparação completa sem diferença | não confirmado, 21 de 81 |
-| 5 | Ruído em cinco execuções | não medido |
-| 6 | Critérios 3, 8 e 9 | 9 confirmado; 8 pela metade; 3 não medido |
-| 7 | Cache do gate | confirmado: segunda execução veio do cache; um espaço no `ci.yml` deu `MISS`; revertido deu `HIT` |
-| 8 | Itens que só a PR prova | impossível sem PR |
+| 1 | Contêiner depois de `pnpm visual`, e a execução seguinte | confirmado para saída 0 (terceira rodada), interrupção e teto estourado (segunda) |
+| 2 | Encerramento em Docker nativo no Linux | 🔒 sem máquina Linux |
+| 3 | Servidores depois de um sinal externo | confirmado que ficam (segunda rodada), não repetido |
+| 4 | Comparação completa sem diferença | confirmado, 81 de 81 |
+| 5 | Ruído em cinco execuções | confirmado, nenhuma diferença |
+| 6 | Critérios 3, 8 e 9 | confirmados |
+| 7 | Cache do gate | confirmado (segunda rodada) |
+| 8 | Itens que só a PR prova | 🔒 sem PR |
 
-Sobre o item 3: o sinal foi mandado com `kill -INT` ao grupo, não por um terminal, e o `pnpm` registrou
-`Command failed with signal "SIGTERM"`. Minha hipótese é que o `pnpm` derruba o Playwright antes do teardown. Não testei
-o `pnpm e2e`, que usa as mesmas entradas de servidor, então não sei se o comportamento é herdado. O `SETUP.md` só
-promete a saída do contêiner. Quem interromper a suíte deve conferir as portas. Fica como observação, sem reprovar a
-feature.
+Sobre o item 3: na segunda rodada, depois de um `kill -INT` no grupo, `api`, `app`, `web` e os emuladores seguiam nas
+portas 30 s depois, e o contêiner saiu. O sinal não veio de um terminal, e não testei o mesmo no `pnpm e2e`, que usa as
+mesmas entradas de servidor. O `SETUP.md` só promete a saída do contêiner. Quem interromper a suíte deve conferir as
+portas.
 
-Da primeira rodada, sem repetir porque o código desses caminhos não mudou: o raio dos botões apontou `ds-button`,
-`footer` e `page-form-footer`; o update seletivo regravou só três PNG; o `report.mjs` e o Docker inacessível se
-comportaram como esperado.
-
-## Testes
+## Testes e gates
 
 | Comando | Resultado |
 |---------|-----------|
-| `pnpm check` | 1973 arquivos, sem correções |
+| `pnpm check` | 1979 arquivos, sem correções |
 | `pnpm --filter e2e typecheck` | sem erro |
-| `pnpm --filter e2e test` | 9 arquivos, 67/67 |
-| `node --test` das três pastas de `scripts/` | 205/205 |
-| `pnpm turbo run test --filter=e2e` | 2 tasks com sucesso |
+| `pnpm test:changed` | `e2e` 9 arquivos, 67/67; `scripts/` de `vercel-provision` 47/47, `production-smoke` 72/72 e `env-doctor` 48/48 |
+| `pnpm turbo run lint typecheck` | 17/17 tasks, sem cache |
+| `pnpm --filter e2e exec playwright test --list` | 47 testes em 11 arquivos |
 
-A primeira tentativa do `pnpm --filter e2e test` deu 66/67. A causa foi a minha troca temporária da porta 8080 para
-8180 em `urls.ts`; com o arquivo restaurado passou.
+O `test:changed` comparou 112 arquivos com `origin/main` (`914bb6d5`) e escolheu o `e2e` inteiro e os pacotes de
+`scripts/`. A suíte completa, o `test:emulator` e o `pnpm e2e` ficam com o CI. O diff não toca tradução, então a
+paridade de i18n não se aplica.
 
-O `pnpm test` do root não rodou nesta rodada: o turbo não tinha cache das tasks, e na primeira rodada a linha levou
-15 min com tempos esgotados. A paridade de i18n não foi rodada, o diff não toca tradução. Não criei teste novo: os três
-da primeira rodada cobrem o que dá para provar sem Docker.
+Não criei teste novo. Os três da primeira rodada cobrem o que dá para provar sem Docker, e nenhum teste da faixa cara
+entrou no repositório.
 
 ### Lacunas herdadas
 
 | Lacuna | Situação |
 |--------|----------|
 | `report.mjs`, filtro `appearance` e referência órfã sem teste | fechadas na primeira rodada |
-| Comparação completa e cinco rodadas | aberta |
+| Comparação completa e cinco rodadas | fechada nesta rodada |
 | Ciclo de vida do contêiner sem teste automatizado | aberta, só se prova com Docker |
 | Job `visual` no runner do GitHub | aberta, depende da PR |
 | Seção `feature-flag` fora da comparação | fora de escopo, documentada no `SETUP.md` |
 
 ## Escopo que não se aplica
 
-O diff não toca tela do produto, então não usei `agent-browser` nem `/impeccable`. Não abri imagens nesta rodada; a
-primeira viu as 81, e as referências não mudaram desde então.
+O diff não toca tela do produto, então não usei `agent-browser` nem `/impeccable`, e não há print para enviar.
 
 ## Ambiente
 
-Subi, pelo `pnpm visual`, o contêiner na porta 3330, os emuladores (Firestore em 8180, Auth, Storage e UI) e `api`,
-`app` e `web` em 3102, 3000 e 3001. Depois da interrupção encerrei pelo PID os servidores e emuladores que sobraram.
-No fim, `docker ps -a --filter publish=3330` e as portas 3000, 3001, 3102, 3330, 8180, 9099, 9199 e 4001 estavam
-vazios.
+As portas estavam livres no começo, e tudo que subiu foi pelo `pnpm visual`: contêiner, emuladores e os três apps. Cada
+execução derrubou o que subiu, e não precisei encerrar processo na mão. No fim, as portas 3000, 3001, 3002, 3030, 3102,
+3330, 8080, 9099, 9199, 4001, 4400 e 4500 estavam vazias e não havia contêiner da imagem do Playwright. Os contêineres
+`comanda10-*`, de outro projeto, continuam de pé e não foram tocados.
 
-As trocas temporárias em `urls.ts`, `firebase.json`, `page.tsx` do playground, `globals.css` e `ci.yml` foram
-revertidas. Não toquei nos processos das portas 3002 e 8080 nem no contêiner da porta 3030, de outras worktrees. Não
-criei conta fora do emulador.
+As trocas em `globals.css` e no `page.tsx` do playground foram revertidas com `git checkout`. Nenhum PNG novo ficou em
+`references/`. Não criei conta fora do emulador.
