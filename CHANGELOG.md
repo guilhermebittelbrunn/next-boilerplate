@@ -69,6 +69,7 @@ tag é sempre manual.
 - Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
+- Dependência sem uso ou não declarada reprova o CI (`pnpm unused`) ([`unused-code-gate`](docs/features/unused-code-gate/spec.md))
 
 ### Alterado
 
@@ -155,6 +156,7 @@ tag é sempre manual.
 - `in-app-feedback`: índice composto novo `feedback (status ASC, createdAt DESC)` em `firestore.indexes.json`.
   Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
   `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
+- `unused-code-gate`: depois de atualizar, rode `pnpm unused` e declare ou remova o que ele apontar nas dependências do fork. Código do fork que monta o `AuthProvider` do `@repo/auth` direto precisa passar os alertas, ou usar o `AuthProviderWithAlerts` do design system
 
 ### Alterado
 

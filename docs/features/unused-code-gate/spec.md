@@ -1,7 +1,7 @@
 ---
 id: unused-code-gate
 title: Código e dependências sem uso reprovados no CI
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: dx
@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [package.json, turbo.json, .github/workflows/ci.yml]
 feature: unused-code-gate
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # Código e dependências sem uso reprovados no CI
@@ -19,8 +19,8 @@ updated: 2026-12-30
 > - **O quê:** um comando aponta código e dependências sem uso, ou usados sem declarar, e o CI reprova dependência nova
 >   nessa situação.
 > - **Por quê:** o core é copiado para cada fork, e o que sobra aqui é instalado, auditado e atualizado em todos eles.
-> - **Status:** `in-progress` · valor médio · esforço M · dx
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · dx
+> - **Próximo passo:** nenhum; entregue, aguardando merge
 
 ## Problema
 
@@ -110,3 +110,26 @@ desenvolvimento, contando o download da ferramenta.
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Entrega
+
+Conferido no código da branch `feat/unused-code-gate` em 2026-12-31. PR: pendente de merge.
+
+| item do corte | evidência |
+|---------------|-----------|
+| Comando na raiz que lista sobras e usos sem declaração | `package.json:24` (`pnpm unused`), `scripts/unused/cli.mjs`, Knip fixado em `package.json:55` |
+| Configuração que conhece o repositório | `knip.jsonc` |
+| Dependências sem uso removidas e usadas declaradas | `apps/api/package.json:25`, `apps/web/package.json:22`, demais `package.json` de apps e pacotes; `pnpm unused` sai com exit 0 |
+| CI reprova, com mensagem, na linha única de gates | `turbo.json:8` e `turbo.json:12`, `.github/workflows/ci.yml:53`, texto de correção em `scripts/unused/cli.mjs` |
+| Arquivos e exports sem uso só avisam | `knip.jsonc`, bloco `rules` |
+
+**`/test`:** 12 critérios aprovados, nenhum reprovado, 1 não verificado (tempo do gate no job `verify`, que só a PR
+mede). Detalhe em [`test/report.md`](test/report.md).
+
+**Deriva:** o ciclo entre `auth` e `design-system` foi desfeito passando os alertas para o provider de
+autenticação, mudança que o corte não previa e que a declaração das dependências exigiu.
+
+**Limites:** import de pacote não declarado em arquivo que ninguém importa só aparece como arquivo sem uso. Os
+demais limites estão em [`docs/SETUP.md`](../../SETUP.md), seção "CI".
+
+**Pendências de infra:** nenhuma.
