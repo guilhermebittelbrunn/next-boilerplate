@@ -69,6 +69,7 @@ tag é sempre manual.
 - Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
+- Relatos de violação da CSP no log da API, e bloqueio da política da landing por variável ([`csp-violation-reports`](docs/features/csp-violation-reports/spec.md))
 
 ### Alterado
 
@@ -81,6 +82,9 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `csp-violation-reports`: preencha `NEXT_PUBLIC_API_URL` na landing e no painel e inclua as duas origens em
+  `CORS_ORIGIN`. `CSP_ENFORCEMENT_ENABLED` é nova e opcional na `web`; ligue só depois de ler os relatos
+  (item 10 do [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md)).
 - Deploy só pela branch `production`. Antes de trazer esta versão, crie a branch
   (`git push origin main:production`) e troque a branch de produção dos três projetos na Vercel (Settings →
   Environments → Production → Branch Tracking). Sem isso nada mais vai ao ar; ver

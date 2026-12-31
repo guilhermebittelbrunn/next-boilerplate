@@ -1,6 +1,6 @@
 # Análise e blueprint: receber os relatos da política de segurança do navegador
 
-- **Spec de origem:** [`csp-violation-reports`](../../../../specs/features/csp-violation-reports.md), aprovada no board.
+- **Spec de origem:** [`csp-violation-reports`](../spec.md), aprovada no board.
 - **Branch:** `feat/csp-violation-reports`.
 - **Rodada:** modo board, sem ninguém para responder. As decisões estão no fim, com a alternativa descartada.
 

@@ -1,7 +1,7 @@
 ---
 id: csp-violation-reports
 title: Receber os relatos da política de segurança do navegador
-status: in-progress
+status: done
 value: médio
 effort: P
 audience: confianca
@@ -19,8 +19,8 @@ updated: 2026-12-30
 > - **O quê:** quando o navegador de um visitante acusa violação da CSP, o fork fica sabendo; e a landing passa a poder
 >   bloquear, por configuração.
 > - **Por quê:** a landing observa para decidir quando bloquear, mas a observação não chega a ninguém.
-> - **Status:** `in-progress` · valor médio · esforço P · confianca
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço P · confianca
+> - **Próximo passo:** nenhum; ver [Entrega](#entrega)
 
 ## Problema
 
@@ -136,3 +136,36 @@ Pela leitura do código, um fork com `NEXT_PUBLIC_GA_MEASUREMENT_ID` que ligue o
 
 - Mandar as violações também ao coletor de erros? **Recomendação:** não por padrão; uma origem errada geraria centenas de
   eventos e gastaria a cota gratuita.
+
+## Entrega
+
+Conferida em 2026-12-30 na branch `feat/csp-violation-reports`, lendo o código do working tree. PR: pendente de merge.
+
+| Item do corte | Veredito | Evidência |
+|---------------|----------|-----------|
+| 1. Linha de log com diretiva, origem barrada e página sem query, nos dois formatos | implementado | `apps/api/(shared)/validation/csp-report.schema.ts:8-28`, `apps/api/app/(routes)/csp-reports/route.ts:38-44`, `apps/api/(shared)/lib/csp-violation.ts:104-110` |
+| 2. Sem IP, trecho de código, página anterior nem dado da pessoa | implementado | o schema só declara o que pode chegar ao log (`csp-report.schema.ts:7-28`); o caminho é mascarado em `csp-violation.ts:72-80` |
+| 3. Relatos de extensão descartados | implementado | `csp-violation.ts:14` e `:88` |
+| 4. Teto de tamanho e de registros | implementado | `route.ts:54` (`parseRequestJson`, com leitura limitada) e `:14-24`; `apps/api/(shared)/lib/log-budget.ts:7-35` |
+| 5. Landing bloqueia por variável | implementado | `apps/web/proxy.ts:75-77`, `apps/web/env.ts:11` |
+| 6. Origens do Google Analytics na política da landing | implementado | `apps/web/proxy.ts:48-68` |
+| 7. Sem URL da API, nenhum destino | implementado | `packages/security/csp-report.ts:8-13`, `packages/security/middleware.ts:183-199` |
+| 8. Roteiro de pré-produção sem a afirmação de zero violações | implementado | `docs/PRE-PRODUCTION.md:1460-1491` |
+
+**Veredito:** 8/8.
+
+No `/test`, 12 critérios foram aprovados e 1 não foi verificado (o limite por IP, que pede `ARCJET_KEY`). O relatório
+está em [`test/report.md`](test/report.md).
+
+Diferença em relação à spec: o primeiro sinal de pronto fala em pôr uma imagem na landing e ver a linha no log. No
+Chromium isso só acontece com a página em HTTPS; em `http://localhost` nada é enviado.
+
+Ficam abertos:
+
+- o Zod testa `Function("")` nas páginas com formulário e gera um relato `blocked=eval`, que o item 10 do
+  `docs/PRE-PRODUCTION.md` não menciona;
+- `docs/SETUP.md` não diz que a prova do canal pede HTTPS;
+- Firefox, Safari e o recebimento dos eventos numa propriedade real do Google Analytics não foram medidos.
+
+Pendências de infra: `NEXT_PUBLIC_API_URL` na landing e no painel, as duas origens em `CORS_ORIGIN`, `ARCJET_KEY` na
+API e `CSP_ENFORCEMENT_ENABLED="true"` na landing depois de ler os relatos (`docs/PRE-PRODUCTION.md`, item 10).
