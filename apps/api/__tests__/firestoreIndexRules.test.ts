@@ -4,6 +4,7 @@ import {
     type DeclaredIndexes,
     type Direction,
     type Filter,
+    isOrdered,
     needOf,
     type StructuredQuery,
     serves,
@@ -138,13 +139,29 @@ describe("which query needs a composite index", () => {
         });
     });
 
-    it.each([
-        ["an OR", { compositeFilter: { op: "OR", filters: [] } }],
-        ["an unknown operator", where("a", "SOUNDS_LIKE")],
-    ])("refuses to guess on %s", (_, filter) => {
-        expect(() => needOf({ ...query([]), where: filter })).toThrow(
+    it.each<[string, Partial<StructuredQuery>]>([
+        ["an OR", { where: { compositeFilter: { op: "OR", filters: [] } } }],
+        ["an unknown operator", { where: where("a", "SOUNDS_LIKE") }],
+        ["an unknown kind of filter", { where: {} }],
+        ["a vector search", { findNearest: {} }],
+        ["a sum or an average", { aggregatesField: true }],
+    ])("refuses to guess on %s", (_, extra) => {
+        expect(() => needOf({ ...query([where("b")]), ...extra })).toThrow(
             "cannot read"
         );
+    });
+
+    it.each([
+        ["equalities alone", query([where("a"), where("b")]), false],
+        [
+            "an array-contains and an equality",
+            query([where("a", "ARRAY_CONTAINS"), where("b")]),
+            false,
+        ],
+        ["an order", query([where("a")], [by("b")]), true],
+        ["a range", query([where("a"), where("b", "NOT_EQUAL")]), true],
+    ])("tells whether %s sorts or takes a range", (_, structured, ordered) => {
+        expect(isOrdered(needOf(structured))).toBe(ordered);
     });
 });
 
