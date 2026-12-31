@@ -210,6 +210,9 @@ export function EditEntityClient() {
                                         createdAtValue={entity.createdAt}
                                         key={fieldsRevision}
                                         mode="update"
+                                        photoDisabled={
+                                            updateEntityMutation.isPending
+                                        }
                                         photoPreviewUrl={entity.photoUrl}
                                         uploadPhoto={uploadFile}
                                     />
