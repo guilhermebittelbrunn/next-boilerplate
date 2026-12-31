@@ -74,21 +74,24 @@ describe("report delivery through the proxy", () => {
         expect(response.headers.get("access-control-allow-origin")).toBeNull();
     });
 
-    it("keeps refusing an opaque origin elsewhere", async () => {
-        const response = await proxy(
-            request("POST", "/contact", { origin: "null" })
-        );
+    it.each([
+        ["POST", "/contact"],
+        ["POST", `${CSP_REPORTS_PATH}/x`],
+        ["DELETE", CSP_REPORTS_PATH],
+    ])("keeps refusing an opaque origin on %s %s", async (method, p) => {
+        const response = await proxy(request(method, p, { origin: "null" }));
 
         expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
     });
 
     it.each([
-        [CSP_REPORTS_PATH, false],
-        ["/contact", true],
+        ["POST", CSP_REPORTS_PATH, false],
+        ["DELETE", CSP_REPORTS_PATH, true],
+        ["POST", "/contact", true],
     ])(
-        "on a cookie write without origin, %s refuses: %s",
-        async (p, refused) => {
-            const response = await proxy(request("POST", p, { cookie: true }));
+        "on a cookie write without origin, %s %s refuses: %s",
+        async (method, p, refused) => {
+            const response = await proxy(request(method, p, { cookie: true }));
 
             expect(response.status === HTTP_STATUS.FORBIDDEN).toBe(refused);
         }

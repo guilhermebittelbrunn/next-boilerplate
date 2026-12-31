@@ -171,15 +171,16 @@ type OriginRefusalReason = "origin" | "missing-origin";
 const isCspReport = (request: NextRequest): boolean =>
     request.nextUrl.pathname === CSP_REPORTS_PATH;
 
+const isCspReportDelivery = (request: NextRequest): boolean =>
+    request.method === "POST" && isCspReport(request);
+
 /**
  * Our pages send `Referrer-Policy: no-referrer`, so a report outside CORS mode arrives with
  * the literal "null". The route reads no session, so there it counts as an absent origin.
  */
 function readOrigin(request: NextRequest): string | null {
     const origin = request.headers.get("origin");
-    const isOpaqueReport =
-        origin === "null" && request.method === "POST" && isCspReport(request);
-    return isOpaqueReport ? null : origin;
+    return origin === "null" && isCspReportDelivery(request) ? null : origin;
 }
 
 async function subjectFor(
@@ -275,7 +276,7 @@ export async function proxy(request: NextRequest) {
         );
     }
 
-    if (!isCspReport(request) && isUnprovenCookieWrite(request)) {
+    if (!isCspReportDelivery(request) && isUnprovenCookieWrite(request)) {
         return withRequestId(
             withSecurityHeaders(
                 withCors(
