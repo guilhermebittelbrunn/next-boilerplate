@@ -31,6 +31,12 @@ vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
 vi.mock("@/shared/hooks/useAuthorizedQuery", async () => ({
     useAuthorizedQuery: (await import("@tanstack/react-query")).useQuery,
 }));
+const { storageEnabledMock } = vi.hoisted(() => ({
+    storageEnabledMock: vi.fn(() => false),
+}));
+vi.mock("@/shared/lib/storageEnabled", () => ({
+    isStorageEnabled: storageEnabledMock,
+}));
 vi.mock("@/shared/lib/client", () => ({
     apiClient: { entity: { update: updateMock, findById: findByIdMock } },
 }));
@@ -120,6 +126,7 @@ beforeEach(() => {
         },
     });
     queryClient.setQueryData(queryKeys.entities.detail("entity-1"), ENTITY);
+    storageEnabledMock.mockReturnValue(false);
     updateMock.mockRejectedValueOnce(CONFLICT).mockResolvedValue({ id: "x" });
     findByIdMock.mockResolvedValue(CURRENT);
 });
@@ -227,5 +234,47 @@ describe("entity edit · conflict", () => {
 
         await waitFor(() => expect(updateMock).toHaveBeenCalled());
         expect(updateMock.mock.calls[0]?.[1].expectedUpdatedAt).toBe(LOADED_AT);
+    });
+});
+
+describe("entity edit · stored photo", () => {
+    const PHOTO = "https://images.example.com/face.png";
+
+    beforeEach(() => {
+        queryClient.setQueryData(queryKeys.entities.detail("entity-1"), {
+            ...ENTITY,
+            photo: PHOTO,
+        });
+    });
+
+    it("never sends back a photo the person did not change", async () => {
+        await reachConflict();
+
+        fireEvent.click(button("Salvar por cima"));
+
+        await waitFor(() => expect(pushMock).toHaveBeenCalled());
+        expect(updateMock.mock.calls[0]?.[1].photo).toBeUndefined();
+        expect(updateMock.mock.calls[1]?.[1].photo).toBeUndefined();
+    });
+
+    it("locks the photo field while the record is being saved", async () => {
+        storageEnabledMock.mockReturnValue(true);
+        updateMock.mockReset().mockReturnValue(new Promise(vi.fn()));
+        render(
+            <QueryClientProvider client={queryClient}>
+                <EditEntityClient />
+            </QueryClientProvider>
+        );
+        await screen.findByDisplayValue("Acme");
+        const photoInput = () =>
+            document.querySelector<HTMLInputElement>(
+                'input[type="file"][accept^="image"]'
+            );
+        expect(photoInput()?.disabled).toBe(false);
+
+        type("Typed");
+        await save();
+
+        await waitFor(() => expect(photoInput()?.disabled).toBe(true));
     });
 });
