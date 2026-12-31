@@ -5,7 +5,7 @@ task: -
 spec: unused-code-gate
 branch: feat/unused-code-gate
 epic: -
-updated: 2026-12-31 00:15
+updated: 2026-12-31 00:14
 ---
 
 # Pipeline: código e dependências sem uso reprovados no CI
@@ -16,7 +16,7 @@ updated: 2026-12-31 00:15
 | develop | done    | 2026-12-30 23:33 | develop/handoff.md | Gate implementado com o blueprint inteiro; `turbo run lint typecheck test` 37/37, três builds com exit 0, sinais de pronto provados; `e2e`, `test:emulator`, `crud:check` e o login no navegador ficam para o `/test` |
 | review  | done    | 2026-12-30 23:40 | review/review.md | Sem bloqueante; o gate passa a dizer por que não rodou e o que fazer com `devDependencies` usada em produção; três limites do Knip documentados; `lint typecheck` 18/18 |
 | test    | done    | 2026-12-31 00:15 | test/report.md  | Aprovado sem defeito da tarefa: `test:changed`, emulador, `crud:check` e `e2e` (47/47) verdes; sinais de pronto medidos; toasts de login conferidos em `app` e `web`; falta só o tempo do gate no CI |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-31 00:14 | observacao.md | Verificação de código e dependências sem uso no CI; nada muda para o usuário final, e forks precisam ser avisados ao receberem o núcleo |
 
 ## Notas
 
