@@ -5,7 +5,7 @@ task: -
 spec: concurrent-edit-protection
 branch: feat/concurrent-edit-protection
 epic: -
-updated: 2026-12-30 03:18
+updated: 2026-12-30 22:46
 ---
 
 # Pipeline: Aviso quando outra pessoa já alterou o registro
@@ -14,7 +14,7 @@ updated: 2026-12-30 03:18
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-28 19:46 | analyze/plan.md | `expectedUpdatedAt` opcional no `PUT` de `entity`; `updateIfUnchanged` em transação no `BaseRepository`; 409 `RECORD_CHANGED`; diálogo compartilhado com três botões; detalhe removido do cache depois do interruptor e do lote; gerador incluído; nenhuma env, índice ou regra nova |
 | develop | done    | 2026-12-30 03:18 | develop/handoff.md | versão conferida em transação na API, diálogo na edição, gerador e textos; gates e `crud:check` passam; tela não aberta em navegador |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2026-12-30 22:46 | review/review.md | sem bloqueante; campo de foto travado durante o salvamento; gates estáticos passam; 12 itens para medir no `/test` |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
