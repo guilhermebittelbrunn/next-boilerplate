@@ -230,7 +230,8 @@ não levam destino. A API não anuncia destino na política dela. Os dois proxie
 lugar, `packages/analytics/policy-sources.ts`.
 
 A rota aceita `{ "csp-report": … }` e o formato da Reporting API, um objeto ou um lote de até 100 itens, e responde 204
-sem corpo. JSON que não é relato recebe 400 e corpo acima de 100 KiB recebe 413.
+sem corpo. Num lote, o item que não é relato de CSP é ignorado. Fora de lote, JSON que não é relato recebe 400. Corpo
+acima de 100 KiB recebe 413.
 
 Vão ao log a diretiva, a origem barrada, a página e a disposição. Ficam de fora IP, `referrer`, trecho de código, user
 agent, query e fragmento. Na página, todo segmento de caminho que não é palavra minúscula nem número curto vira `*`, o

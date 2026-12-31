@@ -148,7 +148,7 @@ Existe só com `ARCJET_KEY` definida e com o prefixo `ajkey_`. Um valor sem o pr
 | Categorias de titulares | Titulares em geral (qualquer pessoa que faz requisição). |
 | Dados pessoais | Outros: IP e cabeçalhos da requisição. |
 | Compartilhamento | Arcjet. |
-| Medidas de segurança | O log de bloqueio da API não grava endereço, cabeçalho nem corpo (`apps/api/proxy.ts:122-134`). |
+| Medidas de segurança | O log de bloqueio da API não grava endereço, cabeçalho nem corpo (`apps/api/proxy.ts`, `logBlocked`). |
 | Período de armazenamento | 30 dias na Arcjet, e dado agregado por mais tempo ([privacidade da Arcjet](https://docs.arcjet.com/privacy)). |
 | Processo, finalidade e hipótese legal | Processo: limite de requisições e bloqueio de bot. Finalidade: segurança do serviço. Hipótese sugerida: legítimo interesse (art. 7º, IX). `[FORK]` confirmar. |
 | Observações | Onde está no código: `packages/security/index.ts:37-47`, `packages/security/index.ts:80`. Transferência: várias regiões sem garantia; DPA da Arcjet não encontrado ([`SUBPROCESSORS.md`](SUBPROCESSORS.md)). |

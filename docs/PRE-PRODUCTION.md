@@ -1485,8 +1485,9 @@ API, que grava uma linha de log.
 4. **Decidir.** Confira de quem é cada origem antes de incluí-la na política: qualquer pessoa pode enviar um relato
    falso. Uma extensão que injeta script sem se identificar aparece como `inline`.
 5. **Virar a chave** depois de sete dias de tráfego real sem origem legítima nova, com o consentimento de analítica
-   aceito em parte das visitas. Defina `CSP_ENFORCEMENT_ENABLED="true"` na `web`, faça o deploy e percorra home,
-   preços, contato, cadastro, login e blog.
+   aceito em parte das visitas e sem linha `csp-violation-limit`, que indica relato descartado. Se a plataforma guarda o
+   log por menos de sete dias (item 11), leia os relatos dentro da janela dela ou exporte o log. Defina
+   `CSP_ENFORCEMENT_ENABLED="true"` na `web`, faça o deploy e percorra home, preços, contato, cadastro, login e blog.
 6. **Voltar atrás:** esvazie a variável e faça o deploy.
 
 ### 11. Fechar o circuito de observabilidade
