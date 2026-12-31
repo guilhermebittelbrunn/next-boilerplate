@@ -1,7 +1,7 @@
 ---
 id: unused-code-gate
 title: Código e dependências sem uso reprovados no CI
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: dx
@@ -9,8 +9,8 @@ area: [package.json, .github/workflows, apps/api, apps/app, apps/web, packages]
 mode: ambos
 depends_on: []
 contends_on: [package.json, turbo.json, .github/workflows/ci.yml]
-feature: "-"
-updated: 2026-12-24
+feature: unused-code-gate
+updated: 2026-12-30
 ---
 
 # Código e dependências sem uso reprovados no CI
@@ -19,8 +19,8 @@ updated: 2026-12-24
 > - **O quê:** um comando aponta código e dependências sem uso, ou usados sem declarar, e o CI reprova dependência nova
 >   nessa situação.
 > - **Por quê:** o core é copiado para cada fork, e o que sobra aqui é instalado, auditado e atualizado em todos eles.
-> - **Status:** `proposed` · valor médio · esforço M · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
