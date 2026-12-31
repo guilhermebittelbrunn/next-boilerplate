@@ -5,8 +5,20 @@
   "envMode": "loose",
   "tasks": {
     "//#lint": {
+      "dependsOn": ["//#unused"],
       "outputs": [],
       "env": []
+    },
+    "//#unused": {
+      "outputs": [],
+      "env": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!.claude/**",
+        "!docs/**",
+        "!specs/**",
+        "!**/*.md"
+      ]
     },
     "transit": {
       "dependsOn": ["^transit"]

@@ -21,6 +21,7 @@
     "check": "biome check --no-errors-on-unmatched ./",
     "fix": "biome check --write --no-errors-on-unmatched ./",
     "lint": "pnpm run check",
+    "unused": "node scripts/unused/cli.mjs",
     "test": "turbo test test:emulator",
     "test:changed": "node scripts/test-changed/cli.mjs",
     "coverage": "NODE_ENV=test vitest run --coverage",
@@ -36,7 +37,7 @@
     "kickoff:test": "node --test scripts/kickoff/__tests__/*.test.mjs",
     "core:status": "node scripts/core-status.mjs",
     "core:status:test": "node --test scripts/__tests__/*.test.mjs",
-    "test:scripts": "node --test scripts/__tests__/*.test.mjs scripts/kickoff/__tests__/*.test.mjs scripts/fork-setup/__tests__/*.test.mjs scripts/test-changed/__tests__/*.test.mjs scripts/delivery-specs/__tests__/*.test.mjs",
+    "test:scripts": "node --test scripts/__tests__/*.test.mjs scripts/kickoff/__tests__/*.test.mjs scripts/fork-setup/__tests__/*.test.mjs scripts/test-changed/__tests__/*.test.mjs scripts/delivery-specs/__tests__/*.test.mjs scripts/unused/__tests__/*.test.mjs",
     "analyze": "turbo analyze",
     "crud": "gen run crud",
     "crud:check": "node scripts/crud-check.mjs",
@@ -45,15 +46,14 @@
     "clean": "git clean -xdf node_modules"
   },
   "devDependencies": {
-    "@auto-it/first-time-contributor": "^11.3.0",
     "@biomejs/biome": "2.3.1",
     "@repo/typescript-config": "workspace:*",
     "@turbo/gen": "^2.5.8",
     "@types/node": "^24.9.1",
     "@vitest/coverage-v8": "4.0.3",
     "firebase-tools": "15.30.1",
+    "knip": "6.59.0",
     "sharp": "^0.35.5",
-    "tsup": "^8.5.0",
     "turbo": "^2.5.8",
     "typescript": "^5.9.3",
     "ultracite": "6.0.3",
@@ -64,8 +64,7 @@
   },
   "packageManager": "pnpm@10.19.0",
   "dependencies": {
-    "@clack/prompts": "^0.11.0",
-    "commander": "^14.0.2"
+    "@clack/prompts": "^0.11.0"
   },
   "pnpm": {
     "overrides": {
