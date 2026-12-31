@@ -5,7 +5,7 @@ task: -
 spec: firestore-index-coverage
 branch: feat/firestore-index-coverage
 epic: -
-updated: 2026-12-30 23:04
+updated: 2026-12-30 23:09
 ---
 
 # Pipeline — Índice que falta no Firestore quebra o teste, não a produção
@@ -16,7 +16,7 @@ updated: 2026-12-30 23:04
 | develop | done    | 2026-12-28 23:22 | develop/handoff.md | Cinco arquivos em `apps/api/__tests__` e seis de documentação; 82 de 82 pontos, 15 de 15 remoções detectadas, 3513 testes passam |
 | review  | done    | 2026-12-28 23:41 | review/review.md | Exceção que calava consulta com intervalo, filtro opcional nunca testado desligado e `sum`/`avg` sem leitura: corrigidos no código do teste; a suíte ainda não rodou com as correções |
 | test    | done    | 2026-12-30 23:04 | test/report.md  | 15 de 15 remoções reprovam, `pnpm test:changed` passa (47 testes na API), `pnpm crud` coberto; um achado baixo (índice redundante reprova em vez de avisar) e a conferência em projeto real pendente |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-30 23:09 | observacao.md   | Consulta sem configuração quebra o teste antes do merge, não a tela em produção; pendências: conferência em projeto real e índice repetido que reprova |
 
 ## Notas
 
