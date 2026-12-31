@@ -1,7 +1,7 @@
 ---
 id: design-system-visual-regression
 title: Comparação de telas para mudanças no design system
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: dx
@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [apps/e2e/playwright.config.ts, .github/workflows/ci.yml]
 feature: design-system-visual-regression
-updated: 2026-12-24
+updated: 2026-12-31
 ---
 
 # Comparação de telas para mudanças no design system
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** o playground do design system é comparado com imagens de referência a cada mudança de UI.
 > - **Por quê:** atualizar um componente ou um token muda telas que ninguém abriu, e nenhum teste atual percebe.
-> - **Status:** `in-progress` · valor médio · esforço M · dx
-> - **Próximo passo:** `/develop`, com o plano em `docs/features/design-system-visual-regression/`
+> - **Status:** `done` · valor médio · esforço M · dx
+> - **Próximo passo:** conferir o job `visual` na PR
 
 ## Problema
 
@@ -104,3 +104,26 @@ O `/test` percorre as telas da tarefa. Ele não percorre as que a tarefa não de
 
 Nenhuma. Uma decisão técnica foi tomada pela recomendação da proposta: as imagens ficam no git comum, sem Git LFS, e o
 plano mede o tamanho total. O LFS acrescentaria um passo a todo fork.
+
+## Entrega
+
+Conferido em 2026-12-31 na branch `feat/design-system-visual-regression`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Comando compara cada seção em claro, escuro e celular | `package.json:29`, `apps/e2e/visual/visual.spec.ts:36`, `apps/e2e/visual/playwright.config.ts:93` |
+| Falha diz a seção e mostra antes, depois e diferença | `apps/e2e/visual/visual.spec.ts:36`, `apps/e2e/visual/playwright.config.ts:53`, `apps/e2e/visual/report.mjs` |
+| Outro comando atualiza as referências, versionadas na PR | `package.json:30`, `apps/e2e/visual/references/` (81 PNG) |
+| Referências geradas no mesmo ambiente do CI | `apps/e2e/visual/browserServer.ts:35` (imagem do Playwright em `linux/amd64`) |
+| CI roda só quando a aparência pode mudar | `.github/workflows/ci.yml:144`, `.github/workflows/ci.yml:210` |
+| Diferença avisa e não bloqueia | `.github/workflows/ci.yml:265` |
+| Roteiro do fork explica como refazer as referências | `docs/FORKING.md:347` |
+
+**QA:** 14 critérios aprovados, nenhum reprovado, 2 não verificados (o job `visual` no runner do GitHub e a linha
+completa do gate), que só a PR prova. Cinco execuções completas sem diferença, em cerca de 8,5 min cada.
+
+**Diferença em relação à proposta:** a seção `feature-flag` do playground fica fora da comparação
+(`docs/SETUP.md`, "Comparação visual do design system").
+
+**Infra:** nenhuma configuração nova.
+
