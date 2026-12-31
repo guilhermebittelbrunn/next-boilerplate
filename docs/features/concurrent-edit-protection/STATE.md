@@ -5,7 +5,7 @@ task: -
 spec: concurrent-edit-protection
 branch: feat/concurrent-edit-protection
 epic: -
-updated: 2026-12-30 23:58
+updated: 2026-12-31 00:01
 ---
 
 # Pipeline: Aviso quando outra pessoa já alterou o registro
@@ -16,7 +16,7 @@ updated: 2026-12-30 23:58
 | develop | done    | 2026-12-30 03:18 | develop/handoff.md | versão conferida em transação na API, diálogo na edição, gerador e textos; gates e `crud:check` passam; tela não aberta em navegador |
 | review  | done    | 2026-12-30 22:46 | review/review.md | sem bloqueante; campo de foto travado durante o salvamento; gates estáticos passam; 12 itens para medir no `/test` |
 | test    | done    | 2026-12-30 23:58 | test/report.md  | sem defeito; 12 itens da revisão confirmados, 16 critérios aprovados, 3 testes novos; suíte completa, e2e e `crud:check` com o CI |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-31 00:01 | observacao.md   | aviso de edição concorrente explicado em dois parágrafos; sem pendência de infraestrutura |
 
 ## Notas
 
