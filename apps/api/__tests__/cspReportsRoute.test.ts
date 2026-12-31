@@ -111,6 +111,18 @@ describe("POST /csp-reports", () => {
         }
     );
 
+    it("keeps a forged line out of the log", async () => {
+        const post = await loadRoute();
+
+        await post(
+            JSON.stringify(legacy("x\n[security] blocked reason=origin"))
+        );
+
+        expect(lines()).toEqual([
+            "[security] csp-violation directive=img-src blocked=other page=https://example.com/pt-br/invite disposition=report",
+        ]);
+    });
+
     it("refuses an oversized body", async () => {
         const post = await loadRoute();
 

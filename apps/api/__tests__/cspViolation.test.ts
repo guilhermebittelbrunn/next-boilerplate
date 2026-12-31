@@ -82,6 +82,7 @@ describe("blocked value", () => {
 describe("noise", () => {
     it.each([
         "chrome-extension://abc/x.js",
+        "chrome-extension",
         "moz-extension",
         "safari-extension://abc",
         "safari-web-extension://abc",
