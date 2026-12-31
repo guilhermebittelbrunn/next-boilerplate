@@ -1,6 +1,6 @@
 # Plano: código e dependências sem uso reprovados no CI
 
-Spec de origem: `specs/features/unused-code-gate.md`. Problema, evidência e corte de MVP vêm dela.
+Spec de origem: [`spec.md`](../spec.md). Problema, evidência e corte de MVP vêm dela.
 
 Os números foram medidos em 2026-12-30 com `knip@6.59.0`, Node 22.13.0 e pnpm 10.19.0, em cópias descartáveis do
 repositório fora do worktree. A cópia principal recebeu todas as mudanças da seção 3 e a configuração da seção 9.1.
