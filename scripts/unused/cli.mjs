@@ -9,13 +9,26 @@ Problema de dependência reprova. Para cada linha acima:
                                           (pnpm --filter <workspace> remove <pacote>).
   Unlisted dependencies                   declare no workspace do arquivo que importa
                                           (pnpm --filter <workspace> add <pacote>; "workspace:*" para @repo/*).
+                                          Já está em devDependencies? Código de produção pede dependencies
+                                          (o mesmo comando com --save-prod).
   Unlisted binaries, Unresolved imports   declare o pacote que traz o comando, ou corrija o caminho.
 O pacote é carregado pelo nome, sem import? Ensine o knip.jsonc, com o motivo num comentário.
 Arquivos e exports sem uso são só aviso.`;
 
-const run = (...args) =>
-    spawnSync(knip, ["--no-progress", ...args], { stdio: "inherit" }).status ??
-    2;
+const run = (...args) => {
+    const result = spawnSync(knip, ["--no-progress", ...args], {
+        stdio: "inherit",
+    });
+    if (result.status === null) {
+        console.error(
+            result.error
+                ? `O Knip não iniciou (${result.error.message}). Rode pnpm install.`
+                : `O Knip foi interrompido (${result.signal}).`
+        );
+        process.exit(2);
+    }
+    return result.status;
+};
 
 const status = Math.max(
     run("--files", "--exports", "--no-config-hints"),
