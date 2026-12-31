@@ -5,7 +5,7 @@ task: -
 spec: csp-violation-reports
 branch: feat/csp-violation-reports
 epic: -
-updated: 2026-12-30 23:54
+updated: 2026-12-30 23:57
 ---
 
 # Pipeline — Receber os relatos da política de segurança do navegador
@@ -16,7 +16,7 @@ updated: 2026-12-30 23:54
 | develop | done    | 2026-12-30 23:13 | develop/handoff.md | Rota, proxies, chave de bloqueio, ferramentas de ambiente e docs prontos; testes de componente oscilam com a máquina carregada |
 | review  | done    | 2026-12-30 23:32 | review/review.md | Sem bloqueante; exceções de origem restritas ao `POST` e cinco documentos corrigidos; 11 itens para medir no `/test` |
 | test    | done    | 2026-12-30 23:54 | test/report.md  | Corte de MVP medido no Chromium e testes afetados verdes; `blocked=eval` do Zod vira ruído no log, relato não chega em `http://localhost` e Arcjet sem verificação |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2026-12-30 23:57 | observacao.md | Bloqueios e avisos da CSP viram linhas no log; landing bloqueia por variável; pendências: `CSP_ENFORCEMENT_ENABLED` na Vercel e medição do Arcjet |
 
 ## Notas
 
