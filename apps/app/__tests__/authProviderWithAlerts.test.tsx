@@ -2,7 +2,7 @@ import useAuth from "@repo/auth/provider";
 import { AuthProviderWithAlerts } from "@repo/design-system/providers/auth";
 import { LocaleProvider } from "@repo/internationalization/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import type { User } from "firebase/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -72,6 +72,7 @@ describe("AuthProviderWithAlerts", () => {
                 .catch(() => null);
         });
 
+        await waitFor(() => expect(auth?.loading).toBe(false));
         expect(toastMock.error).toHaveBeenCalledTimes(1);
         expect(toastMock.success).not.toHaveBeenCalled();
     });
