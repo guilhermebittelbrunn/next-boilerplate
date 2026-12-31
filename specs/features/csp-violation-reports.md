@@ -1,7 +1,7 @@
 ---
 id: csp-violation-reports
 title: Receber os relatos da política de segurança do navegador
-status: proposed
+status: in-progress
 value: médio
 effort: P
 audience: confianca
@@ -9,8 +9,8 @@ area: [packages/security, apps/api, apps/web, apps/app]
 mode: ambos
 depends_on: []
 contends_on: [packages/security/middleware.ts, apps/web/proxy.ts, apps/web/env.ts, apps/app/proxy.ts]
-feature: "-"
-updated: 2026-12-24
+feature: csp-violation-reports
+updated: 2026-12-30
 ---
 
 # Receber os relatos da política de segurança do navegador
@@ -19,8 +19,8 @@ updated: 2026-12-24
 > - **O quê:** quando o navegador de um visitante acusa violação da CSP, o fork fica sabendo; e a landing passa a poder
 >   bloquear, por configuração.
 > - **Por quê:** a landing observa para decidir quando bloquear, mas a observação não chega a ninguém.
-> - **Status:** `proposed` · valor médio · esforço P · confianca
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço P · confianca
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
