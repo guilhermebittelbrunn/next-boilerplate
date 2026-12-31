@@ -320,7 +320,7 @@ dos três apps. Continuam à mão a passada no [securityheaders.com](https://sec
 domínios e a conferência das origens de terceiros na CSP.
 
 **Aprovado quando** os três respondem `Strict-Transport-Security`, `Content-Security-Policy` (na landing
-pode ser `Report-Only`, ver [`PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) item 10), `X-Content-Type-Options:
+pode ser `Report-Only` enquanto `CSP_ENFORCEMENT_ENABLED` não for `"true"`, ver [`PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) item 10), `X-Content-Type-Options:
 nosniff`, `Referrer-Policy` e proteção contra frame (`frame-ancestors` ou `X-Frame-Options`), e nenhum
 responde `X-Powered-By`. Toda origem de terceiro que o fork acrescentou está na CSP do app que a carrega.
 Gravidade: 🔴 se faltar HSTS ou CSP no painel; 🟡 nos demais casos.
