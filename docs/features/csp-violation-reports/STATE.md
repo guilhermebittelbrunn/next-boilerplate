@@ -5,7 +5,7 @@ task: -
 spec: csp-violation-reports
 branch: feat/csp-violation-reports
 epic: -
-updated: 2026-12-30 22:43
+updated: 2026-12-30 23:13
 ---
 
 # Pipeline — Receber os relatos da política de segurança do navegador
@@ -13,15 +13,14 @@ updated: 2026-12-30 22:43
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2026-12-30 22:43 | analyze/plan.md | `POST /csp-reports` na API aceita os dois formatos e grava uma linha sem query, id nem trecho de código, com teto por instância; `reportUrl` em `applySecurityHeaders`; landing bloqueia com `CSP_ENFORCEMENT_ENABLED="true"`; origens do GA saem de `@repo/analytics` para os dois proxies |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2026-12-30 23:13 | develop/handoff.md | Rota, proxies, chave de bloqueio, ferramentas de ambiente e docs prontos; testes de componente oscilam com a máquina carregada |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
 
-- Próximo passo: `/develop`. A ordem é `packages/security`, `packages/analytics`, `apps/api`, `apps/app`, `apps/web`,
-  `scripts/` e `docs/`.
+- Próximo passo: `/review`.
 - Plano feito no modo board, sem perguntas. As 16 decisões estão no fim do `analyze/plan.md`, com a alternativa descartada.
 - A spec cita `docs/PRE-PRODUCTION.md:1258-1264`; o trecho hoje é o item 10, em `:1460-1466`. A tabela no começo do plano
   traz as outras linhas que andaram.
