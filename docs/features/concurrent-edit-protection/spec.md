@@ -1,7 +1,7 @@
 ---
 id: concurrent-edit-protection
 title: Aviso quando outra pessoa já alterou o registro
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: produto
@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: ["apps/api/(shared)/repositories/base.repository.ts"]
 feature: concurrent-edit-protection
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 # Aviso quando outra pessoa já alterou o registro
@@ -18,8 +18,8 @@ updated: 2026-12-28
 > **Resumo**
 > - **O quê:** quem salva um registro que mudou desde que a tela abriu recebe um aviso e decide o que fazer.
 > - **Por quê:** numa organização com mais de uma pessoa, a última gravação apaga a anterior em silêncio.
-> - **Status:** `in-progress` · valor alto · esforço M · produto
-> - **Próximo passo:** `/develop`, com o [plano](../../docs/features/concurrent-edit-protection/analyze/plan.md) pronto
+> - **Status:** `done` · valor alto · esforço M · produto
+> - **Próximo passo:** nenhum; a entrega está registrada no fim deste arquivo, com o [plano](analyze/plan.md)
 
 ## Problema
 
@@ -57,13 +57,13 @@ Sem tratamento, cada recurso criado a partir do CRUD de exemplo herda essa perda
 
 ## Proposta: corte de MVP
 
-- [ ] Ao salvar a edição de `entity`, a API recusa com conflito quando o registro mudou depois da leitura da pessoa.
-- [ ] A conferência e a gravação acontecem no mesmo passo: duas gravações simultâneas nunca passam as duas.
-- [ ] A tela mostra um diálogo com duas saídas: carregar a versão atual (descarta o que foi digitado) ou salvar por
+- [x] Ao salvar a edição de `entity`, a API recusa com conflito quando o registro mudou depois da leitura da pessoa.
+- [x] A conferência e a gravação acontecem no mesmo passo: duas gravações simultâneas nunca passam as duas.
+- [x] A tela mostra um diálogo com duas saídas: carregar a versão atual (descarta o que foi digitado) ou salvar por
   cima. As duas existem para todo mundo que pode editar o registro.
-- [ ] Enquanto a pessoa decide, nada do que ela digitou se perde.
-- [ ] A capacidade mora no repositório base, para que um recurso novo a use sem escrever a regra de novo.
-- [ ] Quem chama a API sem informar a versão continua funcionando como hoje.
+- [x] Enquanto a pessoa decide, nada do que ela digitou se perde.
+- [x] A capacidade mora no repositório base, para que um recurso novo a use sem escrever a regra de novo.
+- [x] Quem chama a API sem informar a versão continua funcionando como hoje.
 
 ### Fora do corte
 
@@ -110,3 +110,23 @@ Sem tratamento, cada recurso criado a partir do CRUD de exemplo herda essa perda
 
 Nenhuma. A proposta perguntava se "salvar por cima" deve existir para todos. Vale a recomendação dela: sim, porque sem
 essa saída a pessoa perde o que digitou.
+
+## Entrega
+
+Conferido em 2026-12-30 na branch `feat/concurrent-edit-protection`. PR: pendente de merge.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| A API recusa com conflito quando o registro mudou | `apps/api/app/(routes)/entities/[id]/route.ts:46`, `route.ts:147` |
+| Conferência e gravação no mesmo passo | `apps/api/(shared)/repositories/base.repository.ts:513`, `base.repository.ts:524` |
+| Diálogo com as duas saídas, para quem pode editar | `apps/app/shared/components/ui/EditConflictDialog.tsx:79` |
+| O que foi digitado se mantém enquanto a pessoa decide | `apps/app/app/[locale]/(authenticated)/(common)/(pages)/entities/(pages)/edit/[id]/EditEntityClient.tsx:134` |
+| A capacidade mora no repositório base | `apps/api/(shared)/repositories/base.repository.ts:502` |
+| Quem não informa a versão continua como antes | `apps/api/app/(routes)/entities/[id]/route.ts:142` |
+
+`/test`: 16 critérios aprovados, nenhum reprovado, nenhum sem verificação. Detalhes em [`test/report.md`](test/report.md).
+
+Deriva: o diálogo ganhou um terceiro botão, "Continuar editando"; o gerador de CRUD passou a criar a mesma proteção; o
+campo de foto fica travado durante o salvamento. O corte não perdeu item.
+
+Pendências de infra: nenhuma.

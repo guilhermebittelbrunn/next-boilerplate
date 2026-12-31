@@ -69,6 +69,7 @@ tag é sempre manual.
 - Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
+- Aviso quando outra pessoa já alterou o registro ([`concurrent-edit-protection`](docs/features/concurrent-edit-protection/spec.md))
 
 ### Alterado
 

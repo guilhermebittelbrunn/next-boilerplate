@@ -1,6 +1,6 @@
 # Plano: aviso quando outra pessoa já alterou o registro
 
-Spec de origem: [`concurrent-edit-protection`](../../../../specs/features/concurrent-edit-protection.md), aprovada no
+Spec de origem: [`concurrent-edit-protection`](../spec.md), aprovada no
 board. O problema, a evidência e o corte de MVP vêm dela e não são rediscutidos aqui. O plano saiu de uma rodada sem
 ninguém no teclado: o que era ambíguo está na seção 13, com a alternativa descartada e a regra usada.
 
