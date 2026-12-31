@@ -69,6 +69,7 @@ tag é sempre manual.
 - Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
+- Índice que falta no Firestore reprova o teste antes da publicação ([`firestore-index-coverage`](docs/features/firestore-index-coverage/spec.md))
 
 ### Alterado
 
@@ -81,6 +82,9 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `firestore-index-coverage`: a suíte da `apps/api` passa a reprovar consulta sem índice declarado, inclusive nos
+  repositórios do fork; a falha imprime o bloco para `firestore.indexes.json`. Publique os índices e confira as duas
+  exceções num projeto real; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.16.
 - Deploy só pela branch `production`. Antes de trazer esta versão, crie a branch
   (`git push origin main:production`) e troque a branch de produção dos três projetos na Vercel (Settings →
   Environments → Production → Branch Tracking). Sem isso nada mais vai ao ar; ver

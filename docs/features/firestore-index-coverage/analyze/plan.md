@@ -1,6 +1,6 @@
 # Plano: índice que falta no Firestore quebra o teste, não a produção
 
-- **Spec:** `specs/features/firestore-index-coverage.md`
+- **Spec:** [`spec.md`](../spec.md)
 - **Branch:** `feat/firestore-index-coverage`
 - **Escrito contra:** `origin/main` em `8b8b0616`, 26 commits à frente da base da branch. Todas as linhas citadas são
   de lá. O `/develop` começa pelo merge de `origin/main`.

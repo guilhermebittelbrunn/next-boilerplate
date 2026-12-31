@@ -1,7 +1,7 @@
 ---
 id: firestore-index-coverage
 title: Índice que falta no Firestore quebra o teste, não a produção
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: dx
@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [firestore.indexes.json, apps/api/__tests__/firestoreIndexes.test.ts]
 feature: firestore-index-coverage
-updated: 2026-12-28
+updated: 2026-12-30
 ---
 
 # Índice que falta no Firestore quebra o teste, não a produção
@@ -18,8 +18,8 @@ updated: 2026-12-28
 > **Resumo**
 > - **O quê:** a suíte deduz os índices que as consultas exigem e falha quando algum não está declarado.
 > - **Por quê:** o emulador aceita consulta sem índice, então o esquecimento só aparece no produto publicado.
-> - **Status:** `in-progress` · valor médio · esforço M · dx
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · dx
+> - **Próximo passo:** nenhum; entregue
 
 ## Problema
 
@@ -112,3 +112,27 @@ da spec é prevenir, sobretudo nos forks.
 ## Perguntas em aberto
 
 Nenhuma.
+
+## Entrega
+
+Conferido em 2026-12-30 na branch `feat/firestore-index-coverage`. PR: pendente de merge. Caminhos relativos a
+`apps/api/__tests__/`, salvo indicação.
+
+| Item do corte | Evidência |
+|---------------|-----------|
+| Registra as consultas e deduz o índice | `firestoreQueryProbe.ts:115`, `firestoreIndexRules.ts:89` |
+| Índice ausente falha e imprime o bloco | `firestoreIndexes.test.ts:264`, `firestoreIndexRules.ts:212` |
+| Índice sem uso avisa | `firestoreIndexes.test.ts:293` |
+| Exceção declarada com motivo | `firestoreIndexExemptions.ts:8`, `firestoreIndexes.test.ts:273` |
+| Relatório das consultas não exercitadas | `firestoreIndexes.test.ts:313` |
+| Lista manual substituída sem perda | `firestoreIndexes.test.ts:279` e as 15 remoções do [relatório de QA](test/report.md) |
+| Roteiro do fork aponta para o teste | `docs/FORKING.md:997` |
+
+**Placar do `/test`:** 16 aprovados, 1 reprovado, 1 não verificado.
+
+- Reprovado (severidade baixa): um índice equivalente a outro já declarado, com as igualdades em outra ordem, reprova
+  o caso de `firestoreIndexes.test.ts:279` quando a spec pede só aviso. O índice sem uso comum só avisa, e o arquivo
+  atual não tem índice redundante.
+- Não verificado: as duas exceções num projeto Firebase real (`docs/PRE-PRODUCTION.md` §1.16).
+
+**Diferença em relação ao texto acima:** o arquivo tem 15 índices, não 12. Com os 15 a suíte passa.
