@@ -287,9 +287,11 @@ Consequências que valem entender antes de mexer:
   fork (`pnpm core:status`, [`docs/FORKING.md`](FORKING.md#atualizar-a-partir-do-core)).
 - **Dependência sem uso reprova.** O `lint` do turbo depende do `//#unused` (`pnpm unused`, com o Knip e o
   `knip.jsonc` da raiz). Reprovam a dependência declarada que ninguém importa, o pacote ou binário usado sem
-  declarar e o import que não resolve. Arquivo e export sem uso aparecem como aviso, porque vários são
-  superfície para os forks. Pacote carregado pelo nome, sem import, entra no `knip.jsonc` com o motivo num
-  comentário. Um limite: `@repo/*` importado sem declaração só num arquivo de teste não reprova.
+  declarar, o pacote de `devDependencies` importado por código de produção e o import que não resolve. Arquivo e
+  export sem uso aparecem como aviso, porque vários são superfície para os forks. Pacote carregado pelo nome, sem
+  import, entra no `knip.jsonc` com o motivo num comentário. Três usos sem declaração passam: `@repo/*` importado só
+  num arquivo de teste, `server-only` em workspace que declara o `next` (o Knip o dá como fornecido pelo Next) e
+  `tailwindcss` importado só por CSS.
 - **O comando é o mesmo dos dois lados.** `pnpm turbo run lint typecheck test test:emulator` roda igual no
   seu terminal e no runner. Nada de lint só do diff no CI: isso reintroduz o "passa aqui, quebra lá".
 - **`test:emulator` é o único gate que precisa de Java.** Por isso o `verify` instala o Temurin 21. Ele não
