@@ -39,7 +39,7 @@ percebe. O primeiro sinal acaba sendo a fatura no cartão.
   que faltam. Ele não altera um endpoint que já existe.
 - `packages/sdk/src/types/notification/notification.ts:1-16`: 14 tipos de notificação, nenhum sobre teste.
 - `apps/api/(shared)/lib/notifications.ts:16`: chave que impede a mesma notificação de sair duas vezes.
-- `apps/app/shared/lib/notifications.ts:58-65`: os valores do aviso entram no texto sem formatação. Nenhum tipo atual
+- `apps/app/shared/lib/notifications.ts:57-64`: os valores do aviso entram no texto sem formatação. Nenhum tipo atual
   leva data ou dinheiro.
 - `apps/api/(shared)/lib/payment-event-recovery.ts:72`: a recuperação diária busca os eventos da mesma lista e reprocessa
   o que se perdeu.
