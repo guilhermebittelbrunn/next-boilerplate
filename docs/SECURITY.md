@@ -19,7 +19,7 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 ## Autorização (guards da API)
 
-São **104** arquivos de rota em `apps/api/app/(routes)/`. **Setenta e quatro** exportam o handler embrulhado num
+São **105** arquivos de rota em `apps/api/app/(routes)/`. **Setenta e cinco** exportam o handler embrulhado num
 guard, que roda **antes** da lógica; **trinta** exportam handler nu, e a tabela abaixo diz o motivo de cada um
 (medido em 2026-12-31 com `find "apps/api/app/(routes)" -name route.ts` e
 `grep -LE "require(CommonPanel|OwnAccount|Admin|Plan|Organization|AccountDataRights)Api"`):
@@ -38,10 +38,10 @@ guard, que roda **antes** da lógica; **trinta** exportam handler nu, e a tabela
 | `/email-preferences/unsubscribe` | 1 | o link de descadastro é aberto sem sessão; quem autoriza é o token do link |
 | `/cron/reengagement`, `/cron/jobs` | 2 | chamadas pelo agendador, autenticadas por segredo (`CRON_SECRET`), não por sessão |
 | `/cron/weekly-digest` | 1 | também autenticada por `CRON_SECRET`. A exceção é o fork sem `WEEKLY_DIGEST_RECIPIENTS` e sem o segredo: responde `200 { enabled: false }` a qualquer um, sem ler o banco nem enviar nada |
-| `/cron/payment-events` | 1 | também autenticada por `CRON_SECRET`. A exceção é o fork sem as duas chaves Stripe e sem o segredo: responde `200 { enabled: false }` a qualquer um, sem ler o banco nem chamar a Stripe |
+| `/cron/payment-events` | 1 | também autenticada por `CRON_SECRET`. A exceção é o fork sem as duas chaves Stripe, ou com a chave de teste bloqueada em produção, e sem o segredo: responde `200 { enabled: false }` a qualquer um, sem ler o banco nem chamar a Stripe |
 
-As **setenta e quatro** rotas de negócio restantes (`account/*` ×19, `entities/*` ×11, `attachments/*` ×2, `files`,
-`users` ×4, `audit-events`, `ai`, `jobs/*` ×2, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7,
+As **setenta e cinco** rotas de negócio restantes (`account/*` ×19, `entities/*` ×11, `attachments/*` ×2, `files`,
+`users` ×5, `audit-events`, `ai`, `jobs/*` ×2, `payments/*` ×9, `notifications/*` ×4, `organization/*` ×7,
 `invitations/accept`, `feedback` ×2, `waitlist/*` ×2, `announcements/*` ×4 e `feature-flags/*` ×4) passam por um dos seis guards (o `files` e o `feedback` usam dois). O
 `POST /feedback` usa o `requireCommonPanelApi` e aceita 10 envios por pessoa por dia (`429
 FEEDBACK_LIMIT_REACHED`, vale sem `ARCJET_KEY`); `GET /feedback` e `PUT /feedback/:id` usam o `requireAdminApi`. As de chave de recurso são `GET /feature-flags`
@@ -200,6 +200,12 @@ nosecone não tem essa opção, então `applySecurityHeaders` põe o cabeçalho 
 `Permissions-Policy` continua valendo. Um fork que precise de uma dessas APIs edita a constante e libera só a
 origem necessária, sem tirar o cabeçalho: o botão Payment Request da Stripe, por exemplo, pede
 `payment=(self "https://js.stripe.com")`.
+
+Páginas e respostas da API saem com `Referrer-Policy: no-referrer`. Resposta de redirect do proxy (com `Location`)
+sai sem esse cabeçalho, porque o navegador aplica a política do redirect à requisição seguinte, e o `no-referrer`
+apagaria o site de onde a pessoa veio, que a origem do cadastro lê em `document.referrer`. Isso não expõe código de
+redefinição de senha nem de convite: a URL do redirect nunca vira referrer, só a página de onde a pessoa saiu, e a
+página de destino continua com `no-referrer`.
 
 As rotas de sessão das front-ends (`/api/auth/session`, `/api/auth/session/refresh` e
 `/api/auth/custom-token`, em `apps/app` e `apps/web`) passam pelo proxy e saem com a mesma política das

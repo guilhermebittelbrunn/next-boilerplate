@@ -265,6 +265,18 @@ beforeEach(() => {
     findAllFeedbackMock.mockResolvedValue({ items: [], truncated: false });
 });
 
+describe("GET /account/export sign-up origin", () => {
+    it("carries the origin stored on the profile", async () => {
+        mergedUserMock.mockResolvedValue(
+            mergedAccount({ signupOrigin: { source: "ads" } })
+        );
+
+        const { account } = await payloadOf(await exportData(request()));
+
+        expect(account).toMatchObject({ signupOrigin: { source: "ads" } });
+    });
+});
+
 describe("GET /account/export", () => {
     it("entrega o perfil do titular, com o último acesso dentro", async () => {
         const response = await exportData(request());

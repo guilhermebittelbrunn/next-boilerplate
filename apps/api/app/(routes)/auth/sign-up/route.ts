@@ -94,10 +94,13 @@ export async function POST(req: Request) {
     }
 
     try {
-        await createDefaultUserProfile(uid, undefined, {
-            requestId: requestIdFrom(req),
-            locale: parsed.value.locale,
-        });
+        const { signupOrigin, locale } = parsed.value;
+        // Firestore refuses an explicit `undefined`, so the key only exists with a value.
+        await createDefaultUserProfile(
+            uid,
+            signupOrigin ? { signupOrigin } : undefined,
+            { requestId: requestIdFrom(req), locale }
+        );
     } catch {
         const requestId = requestIdFrom(req);
         logEvent("auth", "profile-create-failed", { requestId });

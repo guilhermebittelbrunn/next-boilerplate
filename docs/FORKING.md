@@ -1235,6 +1235,13 @@ transferida e membro que saiu) e dois de uso (limite do plano perto e saldo de c
 O texto nunca é gravado no documento, então mudar a copy vale também para os avisos que já existem. Uma
 notificação de um tipo que o build não conhece mais aparece com o texto genérico (`fallback`).
 
+### Marcar um link para saber de onde vêm os cadastros
+
+Acrescente `utm_source` (e, se quiser, `utm_medium` e `utm_campaign`) ao endereço que você divulga, por exemplo
+`https://seuproduto.com/?utm_source=newsletter&utm_campaign=lancamento`. A home do admin mostra cadastros e inscrições
+na lista de espera por origem, em 7, 30 ou 90 dias. Sem UTM, o produto guarda só o domínio do site de onde a pessoa
+veio. Não coloque dado pessoal nesses parâmetros: eles são gravados no perfil e saem na exportação da conta.
+
 ## 11. Conferência antes de abrir para usuários
 
 Com os três apps no ar:

@@ -39,8 +39,16 @@ const ACCOUNTS = [
         type: "admin",
         shows: "admin area and billing summary",
     },
-    { email: "user@example.com", type: "common" },
-    { email: "user2@example.com", type: "common" },
+    {
+        email: "user@example.com",
+        signupOrigin: { source: "newsletter", medium: "email" },
+        type: "common",
+    },
+    {
+        email: "user2@example.com",
+        signupOrigin: { referrer: "news.ycombinator.com" },
+        type: "common",
+    },
     ...SCENARIO_ACCOUNTS,
 ];
 
@@ -147,7 +155,7 @@ async function wipe() {
  * The account has to exist in Auth before the profile is written: the admin listing
  * joins the two by `reference_id` and drops any profile whose uid it cannot find.
  */
-async function createAccount(auth, db, { email, type }) {
+async function createAccount(auth, db, { email, type, signupOrigin }) {
     const user = await auth.createUser({
         email,
         password: SEED_PASSWORD,
@@ -159,6 +167,7 @@ async function createAccount(auth, db, { email, type }) {
     const profile = await db.collection(USERS_COLLECTION).add({
         reference_id: user.uid,
         type,
+        ...(signupOrigin ? { signupOrigin } : {}),
         createdAt: now,
         updatedAt: now,
         // Not decorative: every lookup filters on `deletedAt == null`, and Firestore

@@ -1,3 +1,5 @@
+import type { SignupOrigin } from "../user/signup-origin";
+
 export type WaitlistSource = "home" | "pricing";
 
 export type JoinWaitlistRequest = {
@@ -8,6 +10,7 @@ export type JoinWaitlistRequest = {
     locale?: string;
     /** Left empty by people; filled by bots that complete every field. */
     website?: string;
+    signupOrigin?: SignupOrigin;
 };
 
 export type WaitlistJoined = { joined: true };

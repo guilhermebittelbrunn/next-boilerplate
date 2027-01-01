@@ -41,7 +41,7 @@ export async function POST(req: Request) {
         return parsed.response;
     }
 
-    const { email, source, locale, website } = parsed.value;
+    const { email, source, locale, website, signupOrigin } = parsed.value;
     if (website) {
         return joined();
     }
@@ -56,6 +56,7 @@ export async function POST(req: Request) {
             locale: resolveLocale(locale),
             source,
             consentVersion: WAITLIST_CONSENT_VERSION,
+            ...(signupOrigin ? { signupOrigin } : {}),
         },
         waitlistConfirmationJob(id, requestIdFrom(req))
     );

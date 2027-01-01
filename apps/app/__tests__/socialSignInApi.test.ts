@@ -15,7 +15,9 @@ const {
     signInWithProviderApiMock,
     setAuthorizationHeaderMock,
     isNewAccountMock,
+    readOriginMock,
 } = vi.hoisted(() => ({
+    readOriginMock: vi.fn(),
     authClient: { name: "auth-client" },
     signInWithProviderMock: vi.fn(),
     signOutMock: vi.fn(),
@@ -44,6 +46,10 @@ vi.mock("@/shared/lib/client", () => ({
         setAuthorizationHeader: (...args: unknown[]) =>
             setAuthorizationHeaderMock(...args),
     },
+}));
+
+vi.mock("@/shared/lib/signupOrigin", () => ({
+    readPanelSignupOrigin: () => readOriginMock(),
 }));
 
 const { SecondFactorRequiredError, signInWithProviderViaApi } = await import(
@@ -122,6 +128,16 @@ describe("signInWithProviderViaApi", () => {
             });
         }
     );
+
+    it("manda à API a origem lida na chegada", async () => {
+        readOriginMock.mockReturnValueOnce({ source: "ads" });
+
+        await signInWithProviderViaApi("google.com");
+
+        expect(signInWithProviderApiMock).toHaveBeenCalledWith(
+            expect.objectContaining({ signupOrigin: { source: "ads" } })
+        );
+    });
 
     it("grava o mesmo ID token no cookie de sessão e no header da API", async () => {
         await signInWithProviderViaApi("github.com");

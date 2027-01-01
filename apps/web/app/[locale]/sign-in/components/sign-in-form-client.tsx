@@ -84,7 +84,7 @@ export const SignInFormClient = ({
         router.push(`/${locale}`);
     }, [user, authLoading, router, locale]);
 
-    if (user && !authLoading) {
+    if (user && !(authLoading || signInWithGoogle.isPending)) {
         return null;
     }
 

@@ -1,3 +1,4 @@
+import { DEFAULT_SIGNUP_ORIGIN_PERIOD } from "@repo/sdk/src/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -6,12 +7,14 @@ const {
     summaryMock,
     activityMock,
     billingMock,
+    originsMock,
 } = vi.hoisted(() => ({
     billingMock: vi.fn(),
     getServerApiClientMock: vi.fn(),
     isImpersonatingMock: vi.fn(),
     summaryMock: vi.fn(),
     activityMock: vi.fn(),
+    originsMock: vi.fn(),
 }));
 
 vi.mock("@/lib/server/apiServerClient", () => ({
@@ -45,7 +48,11 @@ function givenSession(hasSession: boolean) {
     getServerApiClientMock.mockResolvedValue(
         hasSession
             ? {
-                  user: { summary: summaryMock, activitySummary: activityMock },
+                  user: {
+                      summary: summaryMock,
+                      activitySummary: activityMock,
+                      signupOrigins: originsMock,
+                  },
                   payments: { summary: billingMock },
               }
             : null
@@ -74,6 +81,7 @@ beforeEach(() => {
     summaryMock.mockReset().mockResolvedValue(SUMMARY);
     activityMock.mockReset().mockResolvedValue(ACTIVITY);
     billingMock.mockReset().mockResolvedValue({ enabled: false });
+    originsMock.mockReset().mockResolvedValue({ days: 30 });
     isImpersonatingMock.mockResolvedValue(false);
     vi.stubEnv("NEXT_PUBLIC_PRODUCT_MODE", "subscription");
     givenSession(true);
@@ -90,6 +98,7 @@ describe("AdminHome prefetch", () => {
         expect(dehydratedKeys(element).sort()).toEqual([
             "payments.summary",
             "users.activitySummary",
+            "users.signupOrigins.30",
             "users.summary",
         ]);
     });
@@ -100,6 +109,12 @@ describe("AdminHome prefetch", () => {
         expect(summaryMock).toHaveBeenCalledTimes(1);
         expect(activityMock).toHaveBeenCalledTimes(1);
         expect(billingMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("seeds the sign-up origins of the default period", async () => {
+        await renderPage();
+
+        expect(originsMock).toHaveBeenCalledWith(DEFAULT_SIGNUP_ORIGIN_PERIOD);
     });
 
     it("requests the admin context, which is the one the route guard expects", async () => {
@@ -162,6 +177,7 @@ describe("AdminHome prefetch when an aggregate fails", () => {
 
         expect(dehydratedKeys(element).sort()).toEqual([
             "payments.summary",
+            "users.signupOrigins.30",
             "users.summary",
         ]);
     });
@@ -173,6 +189,7 @@ describe("AdminHome prefetch when an aggregate fails", () => {
 
         expect(dehydratedKeys(element).sort()).toEqual([
             "users.activitySummary",
+            "users.signupOrigins.30",
             "users.summary",
         ]);
     });
