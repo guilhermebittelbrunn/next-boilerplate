@@ -75,6 +75,7 @@ tag é sempre manual.
 - Aviso quando outra pessoa já alterou o registro ([`concurrent-edit-protection`](docs/features/concurrent-edit-protection/spec.md))
 - Recusa de senha comum ou vazada no cadastro, na redefinição, na troca e na criação pelo admin ([`compromised-password-check`](docs/features/compromised-password-check/spec.md))
 - Saber quando o e-mail não chegou ([`email-delivery-status`](docs/features/email-delivery-status/spec.md))
+- Dependência sem uso ou não declarada reprova o CI (`pnpm unused`) ([`unused-code-gate`](docs/features/unused-code-gate/spec.md))
 
 ### Alterado
 
@@ -173,6 +174,7 @@ tag é sempre manual.
 - `email-delivery-status`: opcional. Para ligar, cadastre o endpoint de webhook no Resend, grave
   `RESEND_WEBHOOK_SECRET` na `apps/api` e publique os índices do Firestore; ver
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3, "Situação de entrega do e-mail".
+- `unused-code-gate`: depois de atualizar, rode `pnpm unused` e declare ou remova o que ele apontar nas dependências do fork. Código do fork que monta o `AuthProvider` do `@repo/auth` direto precisa passar os alertas, ou usar o `AuthProviderWithAlerts` do design system
 
 ### Alterado
 

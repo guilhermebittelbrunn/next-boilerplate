@@ -381,6 +381,7 @@ pnpm fork:setup             # aplica o kickoff ao fork (recusa no core)
 pnpm run env:doctor         # variáveis de ambiente dos três apps
 pnpm check                  # lint e formatação (Biome)
 pnpm fix                    # corrige o que der
+pnpm unused                 # dependências, arquivos e exports sem uso (Knip)
 pnpm --filter <app> typecheck
 pnpm test:changed           # só os testes que alcançam o que a branch mudou
 pnpm test                   # Vitest em todos os workspaces + suíte contra emulador (JDK 21)

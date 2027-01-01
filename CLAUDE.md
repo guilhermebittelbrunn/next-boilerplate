@@ -38,6 +38,7 @@ O que **ainda falta** no core está catalogado em [`specs/`](specs/README.md) �
 pnpm dev            # sobe todos os apps via turbo (3000/3001/3002/3003)
 pnpm --filter app dev   # sobe só um app (app | web | api | email)
 pnpm check          # lint/format check (Biome fixado no lockfile) — rode antes de finalizar
+pnpm unused         # dependência sem uso ou não declarada reprova; arquivo e export sem uso só avisam
 pnpm fix            # auto-fix de lint/format
 pnpm test           # Vitest em todos os workspaces (turbo)
 pnpm test:changed   # só os testes que alcançam o que a branch mudou (docs/TESTING.md)
@@ -65,7 +66,7 @@ pnpm turbo run lint typecheck test test:emulator   # os gates do job verify do C
 
 `lint`, `typecheck` e `test` são tasks do turbo: cacheadas, paralelas e com `env: []` (herméticas em
 relação a variáveis de ambiente). `lint` é task da **raiz** (`//#lint`) porque o Biome varre o repositório
-inteiro a partir de um único `biome.jsonc`. `test:emulator` é a exceção: roda a suíte da `apps/api` contra
+inteiro a partir de um único `biome.jsonc`. Antes do `lint`, o turbo roda o `//#unused` (Knip), também da raiz. `test:emulator` é a exceção: roda a suíte da `apps/api` contra
 os emuladores de Firestore e Storage (security rules, upload, expurgo), nunca vem do cache e **exige JDK
 21**. `pnpm test` roda `test` e `test:emulator`; `pnpm turbo run test` e o `build` continuam sem Java.
 A mesma linha roda os testes de `scripts/` (`//#test:scripts`). **O CI roda exatamente essa linha** — se passa no seu terminal, passa no GitHub Actions.
