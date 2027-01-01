@@ -30,6 +30,7 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Erros do navegador no mesmo coletor dos erros do servidor ([`client-error-reporting`](docs/features/client-error-reporting/spec.md))
 - Contas de exemplo com assinatura, créditos e equipe ([`emulator-seed-scenarios`](docs/features/emulator-seed-scenarios/spec.md))
 - Desistir da compra dentro do prazo legal, com reembolso ([`purchase-withdrawal`](docs/features/purchase-withdrawal/spec.md))
 - Ficha do usuário no painel do admin ([`admin-user-overview`](docs/features/admin-user-overview/spec.md))
@@ -99,6 +100,8 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `client-error-reporting`: opcional. Com `SENTRY_DSN` nos três projetos, faça um deploy novo de `app` e `web`, que
+  leem a variável no build (`docs/PRE-PRODUCTION.md`, item 11).
 - `purchase-withdrawal`: inscrever os eventos `refund.*` no webhook, ajustar a chave restrita, decidir `BILLING_WITHDRAWAL_DAYS`, definir `NEXT_PUBLIC_APP_SUPPORT_EMAIL` e agendar `/cron/jobs` (`docs/PRE-PRODUCTION.md`)
 - `environment-mismatch-guard`: ⚠️ **muda o comportamento de quem publica na Vercel.** Produção com chave de teste da
   Stripe para de vender: checkout, compra avulsa e portal respondem `PAYMENTS_NOT_CONFIGURED`, e o que é pago continua

@@ -1,6 +1,6 @@
 # Análise e blueprint: erros do navegador no mesmo coletor
 
-- **Spec de origem:** [`client-error-reporting`](../../../../specs/features/client-error-reporting.md), aprovada no board.
+- **Spec de origem:** [`client-error-reporting`](../spec.md), aprovada no board.
 - **Branch:** `feat/client-error-reporting`.
 - **Rodada:** dentro de um ciclo, sem ninguém para responder. As decisões estão no fim, com a regra e a alternativa descartada.
 - **Precedente:** [`csp-violation-reports`](../../csp-violation-reports/analyze/plan.md), a outra rota pública que recebe relato do navegador.
