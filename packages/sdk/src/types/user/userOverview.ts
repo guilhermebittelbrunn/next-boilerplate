@@ -1,6 +1,7 @@
 import type { OrganizationRole } from "../organization";
 import type { SubscriptionStateDTO } from "../payments/payments";
 import type { PurchaseDTO } from "../payments/purchase";
+import type { WithdrawalRefundStatus } from "../payments/withdrawal";
 import type { UserType } from "./user";
 
 export type UserOverviewAccountDTO = {
@@ -31,13 +32,21 @@ export type UserOverviewSubscriptionDTO = Pick<
 > & {
     planName: string | null;
     trialEnd: string | null;
+    /** `null` when the person did not withdraw from it. */
+    refundStatus: WithdrawalRefundStatus | null;
+};
+
+/** A purchase given back is `refunded` at once, while its money may still be pending or have failed. */
+export type UserOverviewPurchaseDTO = PurchaseDTO & {
+    /** `null` when the person did not withdraw from it. */
+    refundStatus: WithdrawalRefundStatus | null;
 };
 
 export type UserOverviewBillingDTO = {
     subscription: UserOverviewSubscriptionDTO | null;
     paymentPending: boolean;
     creditBalance: number;
-    purchases: PurchaseDTO[];
+    purchases: UserOverviewPurchaseDTO[];
     purchasesTruncated: boolean;
     stripeCustomerUrl: string | null;
 };
