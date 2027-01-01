@@ -43,6 +43,21 @@ export const planEmulatorRun = ({ firestoreUp, storageUp }) => {
     return "refuse";
 };
 
+/** With no files the whole suite runs; with files, only the tests that reach them. */
+export const vitestArguments = (files) =>
+    files.length === 0
+        ? ["run", "--config", vitestConfig]
+        : [
+              "related",
+              "--run",
+              "--passWithNoTests",
+              "--config",
+              vitestConfig,
+              ...files,
+          ];
+
+export const shellQuote = (value) => `'${value.replaceAll("'", `'\\''`)}'`;
+
 const readEmulatorPorts = () => {
     const firebaseJson = JSON.parse(
         readFileSync(path.join(repoRoot, "firebase.json"), "utf8")
@@ -76,6 +91,7 @@ const run = (command, args) =>
     });
 
 const main = async () => {
+    const vitestArgs = vitestArguments(process.argv.slice(2));
     const ports = readEmulatorPorts();
     const [firestoreUp, storageUp] = await Promise.all([
         isListening(ports.firestore),
@@ -89,7 +105,7 @@ const main = async () => {
     }
 
     if (plan === "reuse") {
-        return await run("vitest", ["run", "--config", vitestConfig]);
+        return await run("vitest", vitestArgs);
     }
 
     return await run("firebase", [
@@ -98,7 +114,7 @@ const main = async () => {
         "firestore,storage",
         "--project",
         DEMO_PROJECT_ID,
-        `vitest run --config "${vitestConfig}"`,
+        ["vitest", ...vitestArgs.map(shellQuote)].join(" "),
     ]);
 };
 

@@ -10,6 +10,17 @@ export default defineConfig({
     // Pages are rendered in tests without the React plugin, so JSX needs the automatic
     // runtime that Next applies in the build.
     esbuild: { jsx: "automatic" },
+    // `vitest related` parses every module it reaches, and only the Next build compiles MDX.
+    plugins: [
+        {
+            name: "mdx-stub",
+            enforce: "pre",
+            transform: (_code, id) =>
+                id.endsWith(".mdx")
+                    ? "export const metadata = {}; export default () => null;"
+                    : undefined,
+        },
+    ],
     test: {
         environment: "node",
         setupFiles: ["./vitest.setup.ts"],
