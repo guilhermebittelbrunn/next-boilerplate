@@ -1,7 +1,7 @@
 ---
 id: firestore-data-migrations
 title: Migrações de dados versionadas para o Firestore
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: dx
@@ -9,8 +9,8 @@ area: [apps/api, docs]
 mode: ambos
 depends_on: []
 contends_on: [apps/api/package.json, docs/FORKING.md]
-feature: "-"
-updated: 2026-12-17
+feature: firestore-data-migrations
+updated: 2027-01-01
 ---
 
 # Migrações de dados versionadas para o Firestore
@@ -20,8 +20,8 @@ updated: 2026-12-17
 >   do que já rodou em cada projeto.
 > - **Por quê:** cada entrega que muda a forma de um documento hoje traz um script avulso, e o fork não sabe quais já
 >   rodou no próprio banco.
-> - **Status:** `proposed` · valor médio · esforço M · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
