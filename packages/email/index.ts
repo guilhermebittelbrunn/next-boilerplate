@@ -3,7 +3,10 @@ import { type Locale, resolveLocale } from "@repo/internationalization/utils";
 import { getBrand } from "@repo/next-config/brand";
 import { Resend } from "resend";
 import { emailCopy } from "./copy";
-import { isEmailEnabled as isEmailDeliveryConfigured } from "./enabled";
+import {
+    isEmailWebhookConfigured as isDeliveryWebhookConfigured,
+    isEmailEnabled as isEmailDeliveryConfigured,
+} from "./enabled";
 import { keys } from "./keys";
 import { withBrandSender } from "./sender";
 import type { EmailTemplate } from "./template";
@@ -79,6 +82,38 @@ const cleanRecipients = (
 
 /** Whether email can actually leave: Resend requires both a sender and a token. */
 export const isEmailEnabled = (): boolean => isEmailDeliveryConfigured();
+
+/** Whether the provider can report back what happened to an email after accepting it. */
+export const isEmailWebhookConfigured = (): boolean =>
+    isDeliveryWebhookConfigured();
+
+/** The signed event, or null when the signature does not hold or the webhook is not configured. */
+export const verifyEmailWebhook = (
+    payload: string,
+    headers: Headers
+): unknown => {
+    const { RESEND_TOKEN: token, RESEND_WEBHOOK_SECRET: webhookSecret } =
+        keys();
+    const client = getResendClient(token);
+    const id = headers.get("svix-id");
+    const timestamp = headers.get("svix-timestamp");
+    const signature = headers.get("svix-signature");
+
+    if (!(client && webhookSecret && id && timestamp && signature)) {
+        return null;
+    }
+
+    try {
+        return client.webhooks.verify({
+            payload,
+            headers: { id, timestamp, signature },
+            webhookSecret,
+        });
+    } catch {
+        // A secret that is not valid base64 throws a plain Error, so nothing is filtered by type.
+        return null;
+    }
+};
 
 /** The fork's support address, where contact messages land. Null until the fork sets one. */
 export const supportInbox = (): string | null => getBrand().supportEmail;

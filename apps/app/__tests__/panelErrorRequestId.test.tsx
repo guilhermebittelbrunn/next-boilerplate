@@ -83,6 +83,7 @@ async function submitFailingUpdate() {
         photo: "",
         attachments: [],
         initialAttachments: [],
+        initialPhoto: "",
         genre: "unset",
         birthdate: "",
         enabled: true,

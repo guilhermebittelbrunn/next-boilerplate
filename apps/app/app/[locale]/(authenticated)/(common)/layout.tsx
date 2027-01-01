@@ -14,6 +14,7 @@ import { resolvePanelSnapshot } from "@/lib/server/panelSnapshot";
 import { resolveSidebarDefaultOpen } from "@/lib/server/sidebarState";
 import { AnnouncementBanner } from "@/shared/components/announcements/AnnouncementBanner";
 import NotificationsBell from "@/shared/components/notifications/NotificationsBell";
+import { EmailDeliveryNotice } from "@/shared/components/ui/EmailDeliveryNotice";
 import { EmailNotVerifiedNotice } from "@/shared/components/ui/EmailNotVerifiedNotice";
 import Navbar from "@/shared/components/ui/Navbar";
 import { commonAreaLabel } from "@/shared/lib/commonAreaLabel";
@@ -93,6 +94,7 @@ const AppLayout = async ({ children, params }: AppLayoutProperties) => {
                     <main className="relative flex w-full flex-1 flex-col">
                         {announcementBanner}
                         <EmailNotVerifiedNotice />
+                        <EmailDeliveryNotice />
                         {children}
                     </main>
                 </div>
@@ -107,6 +109,7 @@ const AppLayout = async ({ children, params }: AppLayoutProperties) => {
                     <Navbar notifications={<NotificationsBell />} />
                     {announcementBanner}
                     <EmailNotVerifiedNotice />
+                    <EmailDeliveryNotice />
                     {children}
                 </SidebarCommon>
             </UnsavedChangesProvider>

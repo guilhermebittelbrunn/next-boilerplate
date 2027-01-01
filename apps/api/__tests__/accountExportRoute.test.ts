@@ -40,6 +40,13 @@ const {
     findAllFeedbackMock: vi.fn(),
 }));
 
+const { issueOfMock } = vi.hoisted(() => ({ issueOfMock: vi.fn() }));
+
+vi.mock("@/(shared)/lib/email-delivery-issues", () => ({
+    readEmailDeliveryIssues: () =>
+        Promise.resolve({ issueOf: () => issueOfMock() }),
+}));
+
 vi.mock("@/(shared)/lib/organization-records", () => ({
     registeredRecordSources: () => [],
 }));
@@ -274,6 +281,17 @@ describe("GET /account/export", () => {
             name: "account-data-export",
             version: 1,
         });
+    });
+
+    it("leva a situação de entrega só quando há marca", async () => {
+        const issue = { reason: "bounced", reportedAt: "2026-12-28" };
+        issueOfMock.mockReturnValue(issue);
+        const marked = await payloadOf(await exportData(request()));
+        issueOfMock.mockReturnValue(undefined);
+        const clean = await payloadOf(await exportData(request()));
+
+        expect(marked.emailDeliveryIssue).toEqual(issue);
+        expect(clean).not.toHaveProperty("emailDeliveryIssue");
     });
 
     it("leva o estado da assinatura e o cliente Stripe do titular", async () => {

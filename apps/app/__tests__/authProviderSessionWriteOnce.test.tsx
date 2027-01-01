@@ -48,14 +48,10 @@ vi.mock("@repo/auth/client", () => ({
     },
 }));
 
-vi.mock("@repo/design-system/hooks/useAlert", () => ({
-    default: () => ({
-        errorAlert: errorAlertMock,
-        infoAlert: vi.fn(),
-        successAlert: vi.fn(),
-        warningAlert: vi.fn(),
-    }),
-}));
+const alerts = {
+    errorAlert: errorAlertMock,
+    successAlert: vi.fn(),
+};
 
 // `packages/auth` has its own `next` entry. Depending on how pnpm resolves it, the provider's
 // `next/navigation` is either a separate copy or the very module the locale provider loads,
@@ -178,6 +174,7 @@ async function renderProvider({ waitForLoading = true } = {}) {
         <LocaleProvider>
             <QueryClientProvider client={queryClient}>
                 <AuthProvider
+                    alerts={alerts}
                     postLoginNavigation="full-page"
                     resolveDefaultPostLoginPath={async () => DESTINATION}
                 >

@@ -4,6 +4,7 @@ import { resolveLocale } from "@repo/internationalization/utils";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
+import { refuseCompromisedPassword } from "@/(shared)/lib/compromised-password";
 import { issueAndSendVerificationCode } from "@/(shared)/lib/email-verification-code-delivery";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import {
@@ -61,6 +62,11 @@ export async function POST(req: Request) {
     const parsed = parseSignUp(parsedBody.value);
     if (!parsed.ok) {
         return parsed.response;
+    }
+
+    const refusal = await refuseCompromisedPassword(parsed.value.password, req);
+    if (refusal) {
+        return refusal;
     }
 
     let uid: string;
