@@ -1,16 +1,16 @@
 ---
 id: firebase-rules-deploy-ci
 title: Publicar regras e índices do Firebase pelo CI, opt-in
-status: proposed
+status: in-progress
 value: médio
 effort: P
 audience: dx
 area: [.github/workflows, docs, firebase.json]
 mode: ambos
 depends_on: []
-contends_on: [docs/PRE-PRODUCTION.md, docs/FORKING.md]
-feature: "-"
-updated: 2026-12-17
+contends_on: [.github/workflows/ci.yml, docs/PRE-PRODUCTION.md, docs/FORKING.md, docs/SECURITY.md, docs/SETUP.md]
+feature: firebase-rules-deploy-ci
+updated: 2027-01-01
 ---
 
 # Publicar regras e índices do Firebase pelo CI, opt-in
@@ -20,8 +20,8 @@ updated: 2026-12-17
 >   fork, quando o fork configurou a identidade do CI.
 > - **Por quê:** hoje a publicação é manual, e o projeto real pode ficar dias com regra ou índice diferente do que está
 >   no repositório sem ninguém perceber.
-> - **Status:** `proposed` · valor médio · esforço P · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço P · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
@@ -99,5 +99,6 @@ o repositório diz ter e o projeto não tem.
 
 ## Perguntas em aberto
 
-- Qual é o papel mínimo do Google Cloud que publica regras do Firestore, regras do Storage e índices? Fica para o
-  `/analyze` confirmar na documentação do provedor.
+- Nenhuma. O papel mínimo, que estava em aberto, são quatro papéis predefinidos: `firebaserules.admin`,
+  `datastore.indexAdmin`, `serviceusage.serviceUsageConsumer` e, para quem usa Storage, `firebasestorage.viewer`. A
+  documentação do Google e o código da CLI confirmam a lista; falta ver um deploy com eles num projeto real.
