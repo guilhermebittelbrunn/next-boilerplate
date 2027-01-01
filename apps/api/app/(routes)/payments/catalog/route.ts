@@ -2,7 +2,7 @@ import { getStripe } from "@repo/payments";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
-import { isBillingEnabled } from "@/(shared)/lib/billing";
+import { isSellingEnabled } from "@/(shared)/lib/billing";
 import {
     isRegionalCurrencyEnabled,
     localizePlan,
@@ -23,7 +23,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
     const stripe = getStripe();
 
-    if (!(stripe && isBillingEnabled())) {
+    if (!(stripe && isSellingEnabled())) {
         return Response.json({ data: { enabled: false, plans: [] } });
     }
 

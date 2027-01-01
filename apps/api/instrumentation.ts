@@ -4,6 +4,10 @@ import { createRequestErrorReporter } from "@repo/shared/utils/helpers/requestEr
 import type { Instrumentation } from "next";
 import { resolveAiBaseUrl } from "@/(shared)/lib/ai-base-url";
 import { parseAllowedOrigins } from "@/(shared)/lib/cors";
+import {
+    environmentRefusal,
+    testKeyInProduction,
+} from "@/(shared)/lib/deployment-environment";
 
 /**
  * One Stripe key without the other leaves billing switched off, which is safe but easy to
@@ -23,6 +27,31 @@ function warnOnHalfConfiguredPayments(): void {
     console.warn(
         `[payments] billing is DISABLED (no ${missing}). Set both Stripe keys or neither.`
     );
+}
+
+/** Production credentials outside production would let a test charge or erase real people. */
+function refuseMismatchedEnvironment(): void {
+    const refusal = environmentRefusal();
+    if (refusal) {
+        throw new Error(refusal);
+    }
+}
+
+function reportTestKeyInProduction(): void {
+    const state = testKeyInProduction();
+
+    if (state === "blocked") {
+        console.error(
+            '[payments] selling is DISABLED (STRIPE_SECRET_KEY is a test key in production). Test webhook events are ignored and the plan requirement is unchanged. Use the live key, or set BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true" for a demo.'
+        );
+        return;
+    }
+
+    if (state === "allowed") {
+        console.warn(
+            "[payments] BILLING_TEST_KEY_IN_PRODUCTION_ENABLED is on: a test key may sell in production, and nobody is charged."
+        );
+    }
 }
 
 /**
@@ -113,6 +142,8 @@ function warnOnMalformedCollectorDsn(): void {
  * missing, because the proxy would read it as an empty allowlist.
  */
 async function prepareServer(): Promise<void> {
+    refuseMismatchedEnvironment();
+
     if (
         process.env.NODE_ENV === "production" &&
         parseAllowedOrigins(process.env.CORS_ORIGIN).length === 0
@@ -125,6 +156,7 @@ async function prepareServer(): Promise<void> {
     await warnOnMalformedSecondFactorKey();
     warnOnDisabledRateLimit();
     warnOnHalfConfiguredPayments();
+    reportTestKeyInProduction();
     warnOnHalfConfiguredAi();
     warnOnMalformedCollectorDsn();
 

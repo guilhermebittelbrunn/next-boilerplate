@@ -58,6 +58,7 @@ const refusal = (status: number, code: string) => ({
 
 beforeEach(() => {
     vi.clearAllMocks();
+    vi.unstubAllEnvs();
     envMock.CRON_SECRET = SECRET;
     configuredMock.mockReturnValue(true);
     runMock.mockResolvedValue(SUMMARY);
@@ -87,6 +88,24 @@ describe("GET /cron/payment-events", () => {
                 body: { data: { enabled: false } },
             });
             expect(runMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it.each([
+        ["blocked", undefined, false],
+        ["allowed", "true", true],
+    ])(
+        "with a test key %s in production (exception %s), answers enabled=%s",
+        async (_, exception, enabled) => {
+            vi.stubEnv("VERCEL_ENV", "production");
+            vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_offline_qa");
+            vi.stubEnv("BILLING_TEST_KEY_IN_PRODUCTION_ENABLED", exception);
+
+            const { status, body } = await authorized();
+
+            expect(status).toBe(HTTP_STATUS.OK);
+            expect(body.data.enabled).toBe(enabled);
+            expect(runMock).toHaveBeenCalledTimes(enabled ? 1 : 0);
         }
     );
 

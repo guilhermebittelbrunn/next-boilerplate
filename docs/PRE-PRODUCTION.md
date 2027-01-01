@@ -925,13 +925,21 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
 
    Copie o *Signing secret* (`whsec_…`).
 4. **Variáveis**, no painel da Vercel de cada app:
-   - `apps/api` → `STRIPE_SECRET_KEY` (`sk_live_…`, `rk_live_…` ou as de teste) e `STRIPE_WEBHOOK_SECRET` (passo 3)
+   - `apps/api` → `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` (passo 3). Em Production, `sk_live_…` ou
+     `rk_live_…`: com chave de teste a API sobe e não vende, a menos que
+     `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"` (só para demonstração). Em Preview, só chave de teste:
+     com chave real a API não sobe
    - `apps/api` e `apps/web` → `NEXT_PUBLIC_APP_URL` com o host real da `apps/app`
    - `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor em `apps/api`, `apps/app` e `apps/web` (ausente vale
      `subscription`)
    - Opcional: `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` com o mesmo `lookup_key` em `apps/api` e `apps/app`,
      para a criação de `entity` exigir aquele recurso. Na `apps/app` o valor entra no build: mudar pede
      novo deploy.
+
+   - [ ] Variáveis de sistema da Vercel habilitadas no projeto da `apps/api`. Sem `VERCEL_ENV`, o ambiente não
+     é conferido.
+   - [ ] `FIREBASE_PRODUCTION_PROJECT_ID` declarada no ambiente Preview da `apps/api`, com o id do projeto de
+     produção.
 
    Uma chave com o prefixo errado (`pk_` no lugar de `sk_` ou `rk_`) derruba o `next build` da API com
    `Invalid environment variables`. `apps/app` e `apps/web` não leem as chaves da Stripe.
@@ -1024,6 +1032,10 @@ curl -s https://<api>/payments/catalog
 # webhook sem assinatura: a configuração está lida (sem chaves seria 503)
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<api>/webhooks/payments -d '{}'   # 400
 ```
+
+Daqui em diante a API publicada precisa da chave de teste, do segredo de webhook de teste e de
+`BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"`. Sem essa variável, o evento de teste volta com
+`{"ok":true,"ignored":true}` e o checkout responde 503. Ao terminar, volte aos valores reais e esvazie a variável.
 
 Com a Stripe CLI logada na conta de teste, `stripe trigger customer.subscription.created` cria um cliente e
 uma assinatura de teste; em Developers → Webhooks → endpoint, a entrega aparece com resposta 200 (nenhum

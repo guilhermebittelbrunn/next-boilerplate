@@ -72,6 +72,7 @@ tag é sempre manual.
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
 - Recuperar eventos de pagamento perdidos ([`payment-event-recovery`](docs/features/payment-event-recovery/spec.md))
+- A API recusa credencial de produção em preview e para de vender com chave de teste em produção ([`environment-mismatch-guard`](docs/features/environment-mismatch-guard/spec.md))
 - Índice que falta no Firestore reprova o teste antes da publicação ([`firestore-index-coverage`](docs/features/firestore-index-coverage/spec.md))
 - Relatos de violação da CSP no log da API, e bloqueio da política da landing por variável ([`csp-violation-reports`](docs/features/csp-violation-reports/spec.md))
 - Aviso quando outra pessoa já alterou o registro ([`concurrent-edit-protection`](docs/features/concurrent-edit-protection/spec.md))
@@ -90,6 +91,12 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `environment-mismatch-guard`: ⚠️ **muda o comportamento de quem publica na Vercel.** Produção com chave de teste da
+  Stripe para de vender: checkout, compra avulsa e portal respondem `PAYMENTS_NOT_CONFIGURED`, e o que é pago continua
+  fechado. Para demonstrar com chave de teste, defina `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"` na `apps/api`.
+  Preview, ambiente customizado ou `vercel dev` com chave real não sobe mais: troque a chave antes de atualizar.
+  Opcional: `FIREBASE_PRODUCTION_PROJECT_ID` no ambiente Preview da `apps/api` recusa o preview que aponta para o banco de
+  produção. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12.
 - `firestore-index-coverage`: a suíte da `apps/api` passa a reprovar consulta sem índice declarado, inclusive nos
   repositórios do fork; a falha imprime o bloco para `firestore.indexes.json`. Publique os índices e confira as duas
   exceções num projeto real; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.16.

@@ -30,7 +30,10 @@ produção), `$OWNER/$REPO` é o repositório no GitHub e `$PROJECT` é o id do 
 `RESEND_WEBHOOK_SECRET`, `ARCJET_KEY`, `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_WEB_API_KEY`) fica só nas
 variáveis da Vercel, marcada como **Sensitive**, e só no projeto que a usa (a API usa quase todas; `app` e
 `web` não precisam das chaves da Stripe nem da Resend). Production e Preview têm valores separados, e a
-Preview nunca usa chave `live` da Stripe.
+Preview nunca usa chave `live` da Stripe. A `api` recusa subir na Preview com chave real e, se
+`FIREBASE_PRODUCTION_PROJECT_ID` estiver declarada ali, com o projeto Firebase de produção. No painel da
+Vercel, confira no projeto da `api`: variáveis de sistema habilitadas (sem elas a recusa não roda),
+`FIREBASE_PRODUCTION_PROJECT_ID` na Preview e `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED` vazia em Production.
 
 **Como verificar.** O ambiente de produção passa no diagnóstico, com um arquivo por app chamado
 `.env.production-check` (comando em [`FORKING.md`](../FORKING.md), seção 6):

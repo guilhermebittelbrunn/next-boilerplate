@@ -3,6 +3,7 @@ import { alertEvent } from "@repo/shared/utils/helpers/errorCollector";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
+import { testKeyInProduction } from "@/(shared)/lib/deployment-environment";
 import { isCronAuthorized } from "@/(shared)/lib/lifecycle-emails";
 import {
     PaymentEventListingError,
@@ -49,7 +50,8 @@ async function recover(stripe: Stripe, req: Request): Promise<Response> {
 
 /**
  * GET because that is how Vercel Cron calls a route. A fork without billing answers 200
- * even without the secret, so its scheduler records no failure.
+ * even without the secret, so its scheduler records no failure. A test key blocked in
+ * production only lists the test events the webhook ignored, so it stays off too.
  */
 export async function GET(req: Request) {
     const secret = env.CRON_SECRET;
@@ -58,7 +60,10 @@ export async function GET(req: Request) {
     }
 
     const stripe = getStripe();
-    if (!(stripe && isPaymentsConfigured())) {
+    if (
+        !(stripe && isPaymentsConfigured()) ||
+        testKeyInProduction() === "blocked"
+    ) {
         return Response.json({ data: { enabled: false } });
     }
     if (!secret) {

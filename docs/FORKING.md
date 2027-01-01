@@ -674,6 +674,17 @@ Continua manual:
   existia vale conferir as variáveis de Preview depois do envio;
 - apagar uma variável. Esvaziar o valor no arquivo não a remove da Vercel.
 
+Em qualquer dos dois caminhos, Preview e Production têm valores separados. No projeto da `api`:
+
+- habilite as variáveis de sistema da Vercel (Settings > Environment Variables): sem `VERCEL_ENV` a API não
+  confere o ambiente, e não avisa;
+- use chave de teste da Stripe na Preview. Com chave real a API não sobe ali;
+- marque `FIREBASE_PRODUCTION_PROJECT_ID`, com o id do projeto Firebase de produção, na Preview (e em
+  Development, se usar). Um preview que aponte para esse projeto não sobe. O `vercel:provision` não envia essa
+  variável.
+
+O build do preview errado passa: a API cai na primeira chamada, com a causa no log.
+
 Valor novo só vale num deploy novo. O `.env.vercel` reúne todos os segredos do produto: apague-o depois ou
 guarde num cofre.
 
@@ -803,6 +814,7 @@ webhook `https://api.example.com/webhooks/payments` na versão de API `2025-09-3
 Depois, nos dois caminhos:
 
 1. `STRIPE_SECRET_KEY` (`sk_…` ou `rk_…`) e `STRIPE_WEBHOOK_SECRET` (`whsec_…`) **só na `api`**, o único app que as lê.
+   Em Production, chave de teste não vende: ver [`PAYMENTS.md`](PAYMENTS.md), "Chave de teste em produção".
 2. `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor nos três apps, e diferente de `simple`.
 3. Ligue os e-mails de cobrança da própria Stripe em Settings → Billing → Customer emails: pagamento falho,
    aviso de fim de teste grátis (7 dias antes), aviso de renovação e cartão vencendo. Aponte o link desses
@@ -885,6 +897,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `FIREBASE_ADMIN_PROJECT_ID` · `FIREBASE_ADMIN_CLIENT_EMAIL` · `FIREBASE_ADMIN_PRIVATE_KEY` | api, app, web | obrigatória | Credencial do servidor. Na `api` é o acesso ao Firestore; em `app` e `web` cria e verifica o cookie de sessão | A `api` não sobe nem faz build. `app` e `web` ficam sem sessão |
+| `FIREBASE_PRODUCTION_PROJECT_ID` | api (declarar em Preview e Development) | recomendada | Um preview cujo projeto Firebase é este não sobe | O projeto não é conferido |
 | `FIREBASE_WEB_API_KEY` | api | obrigatória | Login, cadastro, confirmação de redefinição de senha e de verificação de e-mail pela API | Cai para `NEXT_PUBLIC_FIREBASE_API_KEY` |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID` | app, web (`_PROJECT_ID` também na api) | obrigatória | Config do Firebase no browser. `_AUTH_DOMAIN` também entra na CSP | Em desenvolvimento o client cai num app de mentira; login real não funciona |
 | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `_MEASUREMENT_ID` | app, web | opcional | Completam a config do Firebase no browser. Mesmo valor nas duas | O login funciona sem elas |
@@ -953,6 +966,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `REENGAGEMENT_INACTIVE_DAYS` | api | opcional | Dias sem entrar até o lembrete (inteiro, 1 ou mais) | 30 dias |
 | `WEEKLY_DIGEST_RECIPIENTS` | api | opcional | Endereços separados por vírgula, até 5, que recebem o resumo semanal do produto. Ver "Ligar o resumo semanal" | Nada é enviado; `GET /cron/weekly-digest` responde 200 com `enabled: false` |
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
+| `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED` | api | opcional | `"true"` deixa Production vender com chave de teste, para demonstração | Production com chave de teste não vende |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
 | `CSP_ENFORCEMENT_ENABLED` | web | opcional | `"true"` faz a CSP da landing bloquear. Antes, leia [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 10 | A landing só relata as violações |
@@ -1240,7 +1254,8 @@ Com os três apps no ar:
 - [ ] Dados da empresa, encarregado e datas preenchidos e conferidos nas páginas legais
       ([seção 3.3](#dados-da-empresa-nas-páginas-legais)).
 - [ ] Se cobra: um checkout em modo de teste chega ao painel como assinatura ativa, e o evento aparece
-      entregue no Dashboard da Stripe.
+      entregue no Dashboard da Stripe. Em Production isso pede a chave e o segredo de webhook de teste mais
+      `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"`. Depois, volte aos valores reais e esvazie a variável.
 - [ ] O primeiro admin entra em `/admin`.
 - [ ] Proteção da `main` ligada no GitHub.
 
