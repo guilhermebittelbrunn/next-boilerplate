@@ -5,7 +5,7 @@ task: -
 spec: firestore-data-migrations
 branch: feat/firestore-data-migrations
 epic: -
-updated: 2027-01-01 14:49
+updated: 2027-01-01 15:01
 ---
 
 # Pipeline — Migrações de dados versionadas para o Firestore
@@ -13,7 +13,7 @@ updated: 2027-01-01 14:49
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2027-01-01 14:49 | analyze/plan.md | Comando `migrate` na `apps/api` com simulação por padrão, registro em `dataMigration` e confirmação pelo id do projeto; os três backfills viram migrações e os scripts saem; blueprint provado no emulador |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2027-01-01 15:01 | develop/handoff.md | Comando `migrate`, três migrações, scripts `backfill-*` removidos e roteiros atualizados; gates verdes, CLI com dados na forma antiga fica para o `/test` |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
