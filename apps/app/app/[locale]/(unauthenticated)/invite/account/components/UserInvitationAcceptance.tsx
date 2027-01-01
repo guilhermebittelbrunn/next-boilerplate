@@ -11,6 +11,10 @@ import type { UserInvitationPreviewDTO } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import {
+    isPasswordCompromised,
+    showPasswordCompromised,
+} from "@repo/shared/utils/helpers/passwordRefusal";
+import {
     CloudOffIcon,
     Link2OffIcon,
     UserRoundCheckIcon,
@@ -65,11 +69,14 @@ function InvalidInvitation() {
 type PasswordFormProps = {
     readonly invitation: UserInvitationPreviewDTO;
     readonly submitting: boolean;
-    readonly onSubmit: (password: string) => void;
+    readonly onSubmit: (
+        password: string,
+        onPasswordRefused: (error: unknown) => void
+    ) => void;
 };
 
 function PasswordForm({ invitation, submitting, onSubmit }: PasswordFormProps) {
-    const { dictionary } = getDictionary();
+    const { dictionary, locale } = getDictionary();
     const copy = dictionary.apps.app.pages.userInvitation;
     const formatDateTime = useFormatDisplayDateTime();
     const schema = useMemo(
@@ -101,7 +108,9 @@ function PasswordForm({ invitation, submitting, onSubmit }: PasswordFormProps) {
                     className="flex flex-col gap-4"
                     noValidate
                     onSubmit={form.handleSubmit(({ password }) =>
-                        onSubmit(password)
+                        onSubmit(password, (error) =>
+                            showPasswordCompromised(form, error, locale)
+                        )
                     )}
                 >
                     {/* Password managers pair the new password with this address. */}
@@ -284,7 +293,10 @@ export function UserInvitationAcceptance({
     }
 
     // The token is single use, so a double click must not send two requests.
-    const accept = (password: string) => {
+    const accept = (
+        password: string,
+        onPasswordRefused: (error: unknown) => void
+    ) => {
         if (acceptInFlightRef.current) {
             return;
         }
@@ -295,6 +307,10 @@ export function UserInvitationAcceptance({
                 onSuccess: ({ email }) => signIn.mutate({ email, password }),
                 onError: (error) => {
                     acceptInFlightRef.current = false;
+                    if (isPasswordCompromised(error)) {
+                        onPasswordRefused(error);
+                        return;
+                    }
                     const code = apiErrorCodeOf(error);
                     // These swap the whole card, so a toast would repeat it.
                     if (code !== EMAIL_IN_USE_CODE && code !== DEAD_LINK_CODE) {

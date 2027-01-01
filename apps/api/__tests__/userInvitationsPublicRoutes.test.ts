@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     deleteUser: vi.fn(),
     createProfile: vi.fn(),
     audit: vi.fn(),
+    isPwned: vi.fn(),
 }));
 
 vi.mock("@/(shared)/repositories/user-invitation.repository", () => ({
@@ -24,6 +25,9 @@ vi.mock("@/(shared)/repositories/user.repository", () => ({
 }));
 vi.mock("@/(shared)/lib/audit-recorder", () => ({
     recordAuditEvent: mocks.audit,
+}));
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: mocks.isPwned,
 }));
 vi.mock("@repo/auth/server", () => ({
     getAuthInstance: () => ({
@@ -57,6 +61,7 @@ beforeEach(() => {
     mocks.consume.mockResolvedValue(INVITATION);
     mocks.createUser.mockResolvedValue({ uid: "u1" });
     mocks.createProfile.mockResolvedValue({ id: "p1" });
+    mocks.isPwned.mockResolvedValue(false);
 });
 
 describe("POST /users/invitations/preview", () => {
@@ -103,6 +108,17 @@ describe("POST /users/invitations/accept", () => {
 
         expect(await codeOf(response)).toBe("AUTH_PASSWORD_TOO_SHORT");
         expect(mocks.consume).not.toHaveBeenCalled();
+    });
+
+    it("keeps the invitation when the password is compromised", async () => {
+        mocks.isPwned.mockResolvedValue(true);
+
+        const response = await acceptWith();
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(await codeOf(response)).toBe("AUTH_PASSWORD_COMPROMISED");
+        expect(mocks.consume).not.toHaveBeenCalled();
+        expect(mocks.createUser).not.toHaveBeenCalled();
     });
 
     it("answers a spent link with the single code", async () => {

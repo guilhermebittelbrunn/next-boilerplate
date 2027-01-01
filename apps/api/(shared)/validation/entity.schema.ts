@@ -11,6 +11,8 @@ import { attachmentIdsSchema } from "./attachment.schema";
 const NAME_MAX = 255;
 const DESCRIPTION_MAX = 10_000;
 const PHOTO_URL_MAX = 2048;
+/** Compared as opaque text: a record stamped long ago may not be in ISO format. */
+const VERSION_MAX = 100;
 
 const entityTypeSchema = z.nativeEnum(EntityType);
 
@@ -74,9 +76,10 @@ export const updateEntitySchema = z
                 remove: attachmentIdsSchema.optional(),
             })
             .optional(),
+        expectedUpdatedAt: z.string().min(1).max(VERSION_MAX).optional(),
     })
     .refine(
-        ({ attachments, ...fields }) =>
+        ({ attachments, expectedUpdatedAt: _version, ...fields }) =>
             Object.keys(fields).length > 0 ||
             Boolean(attachments?.add?.length || attachments?.remove?.length),
         { message: "empty" }

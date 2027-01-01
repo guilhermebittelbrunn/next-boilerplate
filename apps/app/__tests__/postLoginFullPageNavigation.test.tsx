@@ -42,14 +42,10 @@ vi.mock("@repo/auth/client", () => ({
     },
 }));
 
-vi.mock("@repo/design-system/hooks/useAlert", () => ({
-    default: () => ({
-        errorAlert: vi.fn(),
-        infoAlert: vi.fn(),
-        successAlert: vi.fn(),
-        warningAlert: vi.fn(),
-    }),
-}));
+const alerts = {
+    errorAlert: vi.fn(),
+    successAlert: vi.fn(),
+};
 
 vi.mock("@repo/design-system", () => ({
     DesignSystemProvider: ({
@@ -120,7 +116,7 @@ function firebaseUser() {
 }
 
 function renderProvider(
-    providerProps: Omit<AuthProviderProps, "children">,
+    providerProps: Omit<AuthProviderProps, "alerts" | "children">,
     children?: ReactNode
 ) {
     const queryClient = new QueryClient({
@@ -137,7 +133,7 @@ function renderProvider(
     render(
         <LocaleProvider>
             <QueryClientProvider client={queryClient}>
-                <AuthProvider {...providerProps}>
+                <AuthProvider alerts={alerts} {...providerProps}>
                     <ContextProbe />
                     {children}
                 </AuthProvider>

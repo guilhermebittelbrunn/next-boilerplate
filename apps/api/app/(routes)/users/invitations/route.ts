@@ -129,7 +129,7 @@ export const POST = requireAdminApi(async (req, ctx) => {
     });
 
     // Sent after the write lands: a refused email leaves an invitation the admin can resend.
-    const delivery = await deliverInvitation({
+    const { delivery } = await deliverInvitation({
         to: email,
         token,
         inviterEmail: ctx.user.email ?? null,

@@ -22,6 +22,11 @@ export const adminUsersPageTranslations = {
                 approximate:
                     "Valor aproximado, vindo do provedor de autenticação",
             },
+            emailDeliveryIssue: {
+                bounced: "E-mail devolvido",
+                complained: "Marcou como spam",
+                suppressed: "Envio suspenso",
+            },
             typeLabels: {
                 admin: "Administrador",
                 common: "Usuário",
@@ -105,6 +110,11 @@ export const adminUsersPageTranslations = {
                 approximate:
                     "Approximate value, from the authentication provider",
             },
+            emailDeliveryIssue: {
+                bounced: "Email bounced",
+                complained: "Marked as spam",
+                suppressed: "Sending suspended",
+            },
             typeLabels: {
                 admin: "Administrator",
                 common: "User",
@@ -185,6 +195,11 @@ export const adminUsersPageTranslations = {
             lastAccess: {
                 never: "Nunca accedió",
                 approximate: "Valor aproximado, del proveedor de autenticación",
+            },
+            emailDeliveryIssue: {
+                bounced: "Correo devuelto",
+                complained: "Marcó como spam",
+                suppressed: "Envío suspendido",
             },
             typeLabels: {
                 admin: "Administrador",

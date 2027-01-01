@@ -27,14 +27,10 @@ vi.mock("@repo/auth/client", () => ({
     },
 }));
 
-vi.mock("@repo/design-system/hooks/useAlert", () => ({
-    default: () => ({
-        errorAlert: errorAlertMock,
-        infoAlert: vi.fn(),
-        successAlert: successAlertMock,
-        warningAlert: vi.fn(),
-    }),
-}));
+const alerts = {
+    errorAlert: errorAlertMock,
+    successAlert: successAlertMock,
+};
 
 // `packages/auth` pins its own copy of Next, so the provider's `next/navigation` is a
 // different module from the one this file resolves. Bundlers collapse the two; the test
@@ -115,7 +111,7 @@ function renderProvider() {
     });
     render(
         <QueryClientProvider client={queryClient}>
-            <AuthProvider>{null}</AuthProvider>
+            <AuthProvider alerts={alerts}>{null}</AuthProvider>
         </QueryClientProvider>
     );
 }

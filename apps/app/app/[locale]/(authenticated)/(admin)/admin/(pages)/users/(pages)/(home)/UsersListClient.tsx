@@ -264,11 +264,28 @@ export function UsersListClient() {
         {
             title: adminUsersList.columns.email,
             dataIndex: "email",
-            render: (value: string | null) => (
-                <span className="block min-w-48 max-w-xs text-muted-foreground [overflow-wrap:anywhere]">
-                    {value ?? "—"}
-                </span>
-            ),
+            render: (value: string | null, record: UserListRow) => {
+                const issue =
+                    record.kind === "account"
+                        ? record.account.emailDeliveryIssue
+                        : undefined;
+                return (
+                    <div className="flex min-w-48 max-w-xs flex-col items-start gap-1">
+                        <span className="text-muted-foreground [overflow-wrap:anywhere]">
+                            {value ?? "—"}
+                        </span>
+                        {issue ? (
+                            <Badge variant="warning">
+                                {
+                                    adminUsersList.emailDeliveryIssue[
+                                        issue.reason
+                                    ]
+                                }
+                            </Badge>
+                        ) : null}
+                    </div>
+                );
+            },
         },
         {
             title: adminUsersList.columns.type,

@@ -135,6 +135,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "emailDeliveryIssue",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "notification",
       "fieldPath": "expiresAt",
       "ttl": true,

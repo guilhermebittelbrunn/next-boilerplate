@@ -1,6 +1,10 @@
 /** biome-ignore-all lint/style/noParameterProperties: the constructor args are the repository's configuration */
 
 import {
+    normalizeFirestoreInstant,
+    readFirestoreInstant,
+} from "@repo/shared/utils/helpers/normalizeFirestoreInstant";
+import {
     type DocumentData,
     FieldPath,
     type Firestore,
@@ -32,6 +36,11 @@ export type UpdateRequest<DTO> = Omit<
     id: string;
     deletedAt?: Date;
 };
+
+export type GuardedUpdateResult<DTO> =
+    | { status: "updated"; previous: DTO }
+    | { status: "changed" }
+    | { status: "not-found" };
 
 /** Persisted document merged with id (mapper input shape). */
 export type FirestoreDocumentRow = Record<string, unknown> & { id: string };
@@ -80,6 +89,15 @@ export class PurgeNotFinishedError extends Error {
         this.name = "PurgeNotFinishedError";
     }
 }
+
+/** Always later than the stamp it replaces, so two writes never share a version. */
+const nextStamp = (previous: unknown): Date =>
+    new Date(
+        Math.max(
+            Date.now(),
+            (readFirestoreInstant(previous)?.getTime() ?? 0) + 1
+        )
+    );
 
 export class BaseRepository<DTO> {
     constructor(
@@ -452,6 +470,67 @@ export class BaseRepository<DTO> {
         await ref.update(stamped(touched.length > 0 ? patch : null));
 
         return id;
+    }
+
+    protected isSameVersion(
+        raw: DocumentData,
+        expectedUpdatedAt: string
+    ): boolean {
+        return normalizeFirestoreInstant(raw.updatedAt) === expectedUpdatedAt;
+    }
+
+    /** The patch for a write that has just read `raw` inside its own transaction. */
+    protected editOver(
+        raw: DocumentData,
+        patch: Record<string, unknown>
+    ): DocumentData {
+        const touchesSearch = this.searchFields.some(
+            (field) => patch[field] !== undefined
+        );
+        return {
+            ...patch,
+            ...(touchesSearch ? this.searchPatch({ ...raw, ...patch }) : {}),
+            updatedAt: nextStamp(raw.updatedAt),
+        };
+    }
+
+    /**
+     * Writes only if the record still carries `expectedUpdatedAt`, checked in the same
+     * transaction as the write. A record `isReachable` refuses answers like a missing one,
+     * so a conflict never confirms that it exists.
+     */
+    async updateIfUnchanged(
+        data: UpdateRequest<DTO>,
+        expectedUpdatedAt: string,
+        isReachable: (current: DTO) => boolean
+    ): Promise<GuardedUpdateResult<DTO>> {
+        const { id, ...patch } = data;
+        if (!isUsableDocumentId(id)) {
+            return { status: "not-found" };
+        }
+        const ref = this.db.collection(this.table).doc(id);
+
+        return await this.db.runTransaction<GuardedUpdateResult<DTO>>(
+            async (tx) => {
+                const snap = await tx.get(ref);
+                const raw = snap.data();
+                if (!raw || raw.deletedAt != null) {
+                    return { status: "not-found" };
+                }
+                const previous = this.toDTO(snap.id, raw);
+                if (!isReachable(previous)) {
+                    return { status: "not-found" };
+                }
+                if (!this.isSameVersion(raw, expectedUpdatedAt)) {
+                    return { status: "changed" };
+                }
+                tx.update(
+                    ref,
+                    this.editOver(raw, patch as Record<string, unknown>)
+                );
+                return { status: "updated", previous };
+            }
+        );
     }
 
     async updateBulk(data: UpdateRequest<DTO>[]): Promise<string[]> {

@@ -6,6 +6,7 @@ import { normalizeInvitationEmail } from "../lib/invitation";
 import { aiUsageRepository } from "../repositories/ai-usage.repository";
 import { auditEventRepository } from "../repositories/audit-event.repository";
 import { creditRepository } from "../repositories/credit.repository";
+import { emailDeliveryIssueRepository } from "../repositories/email-delivery-issue.repository";
 import { emailUnsubscribeTokenRepository } from "../repositories/email-unsubscribe-token.repository";
 import { emailVerificationCodeRepository } from "../repositories/email-verification-code.repository";
 import { entityRepository } from "../repositories/entity.repository";
@@ -61,6 +62,8 @@ export type AccountErasureInput = {
     uid: string;
     /** The address invitations to the subject were sent to; `null` skips that sweep. */
     email: string | null;
+    /** The address of the Auth account, confirmed or not: no other account can hold it. */
+    accountEmail: string;
     requestId: string | null;
 };
 
@@ -286,6 +289,8 @@ async function eraseData(
             await emailUnsubscribeTokenRepository.purgeByUserId(profileId);
             await userRepository.purgeProfile(profileId);
             await jobRepository.purgeBySubject(input.uid);
+            // Not gated on the webhook being configured: marks outlive a removed secret.
+            await emailDeliveryIssueRepository.purgeByEmail(input.accountEmail);
             // Last, so a failure on a bare counter cannot leave the profile behind.
             await aiUsageRepository.purgeByUserId(profileId);
         }),

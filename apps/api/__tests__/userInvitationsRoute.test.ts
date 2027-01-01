@@ -82,7 +82,10 @@ beforeEach(() => {
         status: "issued",
         invitation: invitation(UserType.COMMON),
     });
-    mocks.deliver.mockResolvedValue("sent");
+    mocks.deliver.mockResolvedValue({
+        delivery: "sent",
+        messageId: "email-1",
+    });
 });
 
 describe("GET /users/invitations", () => {
@@ -123,7 +126,10 @@ describe("POST /users/invitations", () => {
     });
 
     it("keeps the invitation when the email does not go out", async () => {
-        mocks.deliver.mockResolvedValue("failed");
+        mocks.deliver.mockResolvedValue({
+            delivery: "failed",
+            messageId: null,
+        });
 
         const response = await post();
 

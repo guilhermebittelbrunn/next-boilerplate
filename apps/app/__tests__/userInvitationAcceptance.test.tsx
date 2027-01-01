@@ -7,6 +7,7 @@ import {
     screen,
     waitFor,
 } from "@testing-library/react";
+import { AxiosError } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -49,7 +50,7 @@ const copy = globalTranslations["pt-br"].apps.app.pages.userInvitation;
 const PASSWORD = "a-long-enough-password";
 
 const apiError = (code: string) =>
-    Object.assign(new Error(code), {
+    Object.assign(new AxiosError(code), {
         response: { data: { error: { code } } },
     });
 
@@ -132,6 +133,24 @@ describe("UserInvitationAcceptance", () => {
             })
         );
         expect(mocks.accept).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows a refused password on the field and lets the person retry", async () => {
+        mocks.accept.mockRejectedValueOnce(
+            apiError("AUTH_PASSWORD_COMPROMISED")
+        );
+        renderPage();
+        await submit();
+
+        await screen.findByText(
+            globalTranslations["pt-br"].packages.utils.apiErrors
+                .AUTH_PASSWORD_COMPROMISED
+        );
+        expect(mocks.errorAlert).not.toHaveBeenCalled();
+
+        await submit();
+        await waitFor(() => expect(mocks.signIn).toHaveBeenCalled());
+        expect(mocks.accept).toHaveBeenCalledTimes(2);
     });
 
     it("leads to sign-in when the address already has an account", async () => {

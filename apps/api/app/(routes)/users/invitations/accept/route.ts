@@ -2,6 +2,7 @@ import { resolveLocale } from "@repo/internationalization/utils";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { acceptUserInvitation } from "@/(shared)/lib/accept-user-invitation";
+import { refuseCompromisedPassword } from "@/(shared)/lib/compromised-password";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { statusForAuthErrorCode } from "@/(shared)/lib/toolkit-error-codes";
 import { parseAcceptUserInvitation } from "@/(shared)/validation/user-invitation.schema";
@@ -21,6 +22,12 @@ export const POST = async (req: Request) => {
     const parsed = parseAcceptUserInvitation(parsedBody.value);
     if (!parsed.ok) {
         return parsed.response;
+    }
+
+    // Ahead of the invitation, which accepting spends: a refused password keeps the link.
+    const refusal = await refuseCompromisedPassword(parsed.value.password, req);
+    if (refusal) {
+        return refusal;
     }
 
     const outcome = await acceptUserInvitation({

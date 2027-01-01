@@ -149,6 +149,7 @@ class OrganizationInvitationRepository extends BaseRepository<OrganizationInvita
                 inviterEmail: input.inviterEmail,
                 expiresAt: input.expiresAt,
                 lastSentAt: input.now,
+                emailMessageId: null,
                 acceptedAt: null,
                 acceptedByUserId: null,
                 createdAt: input.now,

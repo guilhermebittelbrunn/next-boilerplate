@@ -46,14 +46,10 @@ vi.mock("@repo/auth/client", () => ({
     },
 }));
 
-vi.mock("@repo/design-system/hooks/useAlert", () => ({
-    default: () => ({
-        errorAlert: errorAlertMock,
-        infoAlert: vi.fn(),
-        successAlert: successAlertMock,
-        warningAlert: vi.fn(),
-    }),
-}));
+const alerts = {
+    errorAlert: errorAlertMock,
+    successAlert: successAlertMock,
+};
 
 vi.mock("next/navigation", () => ({
     useParams: () => params,
@@ -104,7 +100,9 @@ function firebaseUser() {
     return { getIdToken: () => Promise.resolve("id-token") } as unknown as User;
 }
 
-function renderProvider(providerProps: Omit<AuthProviderProps, "children">) {
+function renderProvider(
+    providerProps: Omit<AuthProviderProps, "alerts" | "children">
+) {
     const queryClient = new QueryClient({
         defaultOptions: {
             mutations: { retry: false },
@@ -119,7 +117,7 @@ function renderProvider(providerProps: Omit<AuthProviderProps, "children">) {
     render(
         <LocaleProvider>
             <QueryClientProvider client={queryClient}>
-                <AuthProvider {...providerProps}>
+                <AuthProvider alerts={alerts} {...providerProps}>
                     <ContextProbe />
                 </AuthProvider>
             </QueryClientProvider>
@@ -132,7 +130,7 @@ const withChallenge = {
     postLoginNavigation: "full-page",
     resolveDefaultPostLoginPath: async () => DESTINATION,
     secondFactorPath: (locale: string) => `/${locale}/sign-in/second-factor`,
-} satisfies Omit<AuthProviderProps, "children">;
+} satisfies Omit<AuthProviderProps, "alerts" | "children">;
 
 function givenSearch(search: string) {
     Object.defineProperty(window, "location", {

@@ -5,6 +5,7 @@ import {
     resolvePreferences,
     withAvatarUrl,
 } from "@/(shared)/lib/account-avatar";
+import { readEmailDeliveryIssues } from "@/(shared)/lib/email-delivery-issues";
 import {
     isOwnStorageObject,
     isUsablePhotoReference,
@@ -28,11 +29,17 @@ const notFound = (): Response =>
 
 const toAccountResponse = async (
     merged: Record<string, unknown>
-): Promise<AccountDTO> => ({
-    ...(await withAvatarUrl(merged)),
-    planAccess: toPlanAccess(merged),
-    reengagementEmailsAvailable: reengagementEmailsAvailable(),
-});
+): Promise<AccountDTO> => {
+    const account = await withAvatarUrl(merged);
+    const issues = await readEmailDeliveryIssues([account.email]);
+    const emailDeliveryIssue = issues.issueOf(account.email);
+    return {
+        ...account,
+        ...(emailDeliveryIssue ? { emailDeliveryIssue } : {}),
+        planAccess: toPlanAccess(merged),
+        reengagementEmailsAvailable: reengagementEmailsAvailable(),
+    };
+};
 
 type AvatarResolution =
     | { ok: true; value: string | null | undefined }

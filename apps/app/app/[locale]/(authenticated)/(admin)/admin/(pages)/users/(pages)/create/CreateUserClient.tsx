@@ -4,6 +4,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
 import { UserType } from "@repo/sdk/src/types";
+import {
+    isPasswordCompromised,
+    showPasswordCompromised,
+} from "@repo/shared/utils/helpers/passwordRefusal";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
@@ -52,6 +56,11 @@ function PasswordUserForm() {
     const onSubmit = (values: CreateUserFormValues) => {
         createUserMutation.mutate(values, {
             onSuccess: () => router.push(routes.users.list.url),
+            onError: (error) => {
+                if (isPasswordCompromised(error)) {
+                    showPasswordCompromised(form, error, locale);
+                }
+            },
         });
     };
 

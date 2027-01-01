@@ -20,10 +20,10 @@ export type InvitationDeliveryInput = {
  */
 export async function deliverInvitation(
     input: InvitationDeliveryInput
-): Promise<"sent" | "failed"> {
+): Promise<{ delivery: "sent" | "failed"; messageId: string | null }> {
     const base = env.NEXT_PUBLIC_APP_URL;
     if (!base) {
-        return "failed";
+        return { delivery: "failed", messageId: null };
     }
 
     const result = await sendEmail({
@@ -37,5 +37,7 @@ export async function deliverInvitation(
         },
     });
 
-    return result.sent ? "sent" : "failed";
+    return result.sent
+        ? { delivery: "sent", messageId: result.id }
+        : { delivery: "failed", messageId: null };
 }

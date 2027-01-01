@@ -6,6 +6,7 @@ import type {
 } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import { isPasswordCompromised } from "@repo/shared/utils/helpers/passwordRefusal";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { apiClient } from "@/shared/lib/client";
@@ -52,6 +53,10 @@ export const useUserCrud = () => {
             successAlert(messages.created);
         },
         onError: async (error) => {
+            // The create page shows this refusal on the password field.
+            if (isPasswordCompromised(error)) {
+                return;
+            }
             errorAlert(formatClientError(error));
             // The configuration changed under the open screen: read it again.
             if (apiErrorCodeOf(error) === "USER_INVITATION_REQUIRED") {
