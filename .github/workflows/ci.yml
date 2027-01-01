@@ -8,12 +8,15 @@ on:
 # The jobs only check out the code, run the gates and upload artifacts, so they
 # never need write access. Declaring it here also overrides whatever default the
 # repository or the organization grants, which a fork does not inherit.
+# `firebase-deploy` adds an identity token of its own, still without write access.
 permissions:
   contents: read
 
+# A new push cancels the run of its pull request. On main the runs wait in line, so a
+# merge never interrupts a deploy halfway.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -122,6 +125,7 @@ jobs:
     outputs:
       product: ${{ steps.scope.outputs.product }}
       visual: ${{ steps.scope.outputs.visual }}
+      firebase: ${{ steps.firebase.outputs.ready }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,6 +151,24 @@ jobs:
             echo "visual=true" >> "$GITHUB_OUTPUT"
           else
             echo "visual=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # A job condition cannot read secrets, so whether the repository has a Google Cloud
+      # identity is decided here, along with the reason `firebase-deploy` is skipped.
+      - id: firebase
+        if: github.ref == 'refs/heads/main'
+        env:
+          PROVIDER: ${{ vars.FIREBASE_DEPLOY_WORKLOAD_IDENTITY_PROVIDER }}
+          ACCOUNT: ${{ vars.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
+          HAS_KEY: ${{ secrets.FIREBASE_DEPLOY_CREDENTIALS_JSON != '' }}
+        run: |
+          if [ -n "$PROVIDER" ] && [ -n "$ACCOUNT" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          elif [ -z "$PROVIDER$ACCOUNT" ] && [ "$HAS_KEY" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Firebase deploy skipped::Rules and indexes were not published. Set FIREBASE_DEPLOY_WORKLOAD_IDENTITY_PROVIDER and FIREBASE_DEPLOY_SERVICE_ACCOUNT to publish them from here (docs/FORKING.md, section 4)."
           fi
 
   e2e:
@@ -320,3 +342,60 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - run: pnpm crud:check
+
+  # Publishes to the project the identity belongs to, never to the .firebaserc default,
+  # which a fork may still have pointing at the reference project.
+  firebase-deploy:
+    name: firebase-deploy
+    needs: [changes, verify, e2e, secrets, audit]
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.firebase == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # Re-running an old run would put its older rules back in production.
+      - if: github.run_attempt > 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$tip" != "$GITHUB_SHA" ]; then
+            echo "::error::main has moved on since this run. Re-run the latest one instead."
+            exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.FIREBASE_DEPLOY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
+          credentials_json: ${{ vars.FIREBASE_DEPLOY_WORKLOAD_IDENTITY_PROVIDER == '' && secrets.FIREBASE_DEPLOY_CREDENTIALS_JSON || '' }}
+
+      # One command per target: in a single one, a failure in the indexes or in Storage
+      # leaves the new Firestore rules uploaded and inactive. Never add --force, which
+      # deletes the indexes that are not in the file.
+      - run: pnpm exec firebase deploy --only firestore:rules --project "${GOOGLE_CLOUD_PROJECT:?}" --non-interactive
+
+      - if: vars.FIREBASE_DEPLOY_TTL != 'false'
+        run: pnpm exec firebase deploy --only firestore:indexes --project "${GOOGLE_CLOUD_PROJECT:?}" --non-interactive
+
+      # TTL policies need billing, so a project without it publishes the indexes alone.
+      - if: vars.FIREBASE_DEPLOY_TTL == 'false'
+        run: pnpm firestore:indexes:free-plan --project "${GOOGLE_CLOUD_PROJECT:?}" --non-interactive
+
+      - if: vars.FIREBASE_DEPLOY_STORAGE != 'false'
+        run: pnpm exec firebase deploy --only storage --project "${GOOGLE_CLOUD_PROJECT:?}" --non-interactive
