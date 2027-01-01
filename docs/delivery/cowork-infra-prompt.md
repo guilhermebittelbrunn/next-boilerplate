@@ -119,7 +119,7 @@ Para cada projeto:
 
 - Developers › API keys: registrar se a API usa chave restrita (`rk_`) ou secreta completa (`sk_`). Se for
   `sk_`, propor uma restrita com só as permissões usadas (Checkout Sessions, Customers, Billing Portal e
-  Subscriptions em escrita; Prices, Products e Entitlements em leitura) e pedir confirmação antes de criar.
+  Subscriptions em escrita; Prices, Products, Entitlements, Events e Invoices em leitura) e pedir confirmação antes de criar.
 - A chave do `pnpm --filter api stripe-setup` é outra, com `product_write`, `plan_write`, `webhook_write` e
   `customer_portal_write`, e não vai para a Vercel.
 - Developers › Webhooks: o endpoint de produção aponta para `{{domínio da API}}/webhooks/payments` e está

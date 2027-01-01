@@ -30,6 +30,7 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Contas de exemplo com assinatura, créditos e equipe ([`emulator-seed-scenarios`](docs/features/emulator-seed-scenarios/spec.md))
 - Comparação de telas do playground para mudanças no design system ([`design-system-visual-regression`](docs/features/design-system-visual-regression/spec.md))
 - `pnpm test:changed` roda só os testes que alcançam o que a branch mudou ([`docs/TESTING.md`](docs/TESTING.md))
 - `pnpm delivery:specs` cria no backlog do fork as cinco specs da etapa de entrega ([`docs/delivery/README.md`](docs/delivery/README.md))
@@ -70,6 +71,7 @@ tag é sempre manual.
 - Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
+- Recuperar eventos de pagamento perdidos ([`payment-event-recovery`](docs/features/payment-event-recovery/spec.md))
 - A API recusa credencial de produção em preview e para de vender com chave de teste em produção ([`environment-mismatch-guard`](docs/features/environment-mismatch-guard/spec.md))
 - Índice que falta no Firestore reprova o teste antes da publicação ([`firestore-index-coverage`](docs/features/firestore-index-coverage/spec.md))
 - Relatos de violação da CSP no log da API, e bloqueio da política da landing por variável ([`csp-violation-reports`](docs/features/csp-violation-reports/spec.md))
@@ -178,6 +180,7 @@ tag é sempre manual.
 - `in-app-feedback`: índice composto novo `feedback (status ASC, createdAt DESC)` em `firestore.indexes.json`.
   Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
   `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
+- `payment-event-recovery`: com a cobrança ligada, definir `CRON_SECRET` na `apps/api` e fazer o deploy para registrar o cron (`docs/PRE-PRODUCTION.md`, item 12)
 - `email-delivery-status`: opcional. Para ligar, cadastre o endpoint de webhook no Resend, grave
   `RESEND_WEBHOOK_SECRET` na `apps/api` e publique os índices do Firestore; ver
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3, "Situação de entrega do e-mail".

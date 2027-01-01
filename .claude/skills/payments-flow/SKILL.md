@@ -59,7 +59,7 @@ Compõe [`/new-api-route`](../new-api-route/SKILL.md) (rotas) e [`/i18n-sync`](.
 ### Tratar um evento novo
 
 1. Acrescente o evento em `STRIPE_WEBHOOK_EVENTS` (`packages/payments/account-setup.ts`) e o `case` em
-   `dispatch` (`webhooks/payments/route.ts`); o `typecheck` falha se faltar um dos dois. Um endpoint já criado
+   `dispatch` (`(shared)/lib/payment-events.ts`); o `typecheck` falha se faltar um dos dois. Um endpoint já criado
    precisa receber o evento no Dashboard.
 2. Se o evento muda a assinatura, converta com `toSubscriptionState` e grave com `applySubscriptionState`.
    Se só liga dados, use um método pequeno no `userRepository`.

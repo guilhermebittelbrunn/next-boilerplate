@@ -22,8 +22,13 @@ const { fakeDb, rows, createMock } = vi.hoisted(() => {
         rows: store,
         createMock: create,
         fakeDb: {
+            getAll: (...refs: { id: string }[]) =>
+                Promise.resolve(
+                    refs.map(({ id }) => ({ id, exists: store.has(id) }))
+                ),
             collection: (table: string) => ({
                 doc: (id: string) => ({
+                    id,
                     get: () =>
                         Promise.resolve({
                             exists: table === "paymentEvent" && store.has(id),
@@ -71,6 +76,23 @@ describe("paymentEventRepository", () => {
         await expect(
             paymentEventRepository.wasProcessed("evt_1")
         ).resolves.toBe(true);
+    });
+
+    it("devolve em lote só os eventos já marcados", async () => {
+        await paymentEventRepository.markProcessed({ id: "evt_1", type: "x" });
+
+        await expect(
+            paymentEventRepository.findProcessedIds(["evt_1", "evt_2"])
+        ).resolves.toEqual(new Set(["evt_1"]));
+    });
+
+    it("não consulta o banco com a lista vazia", async () => {
+        const getAll = vi.spyOn(fakeDb, "getAll");
+
+        await expect(
+            paymentEventRepository.findProcessedIds([])
+        ).resolves.toEqual(new Set());
+        expect(getAll).not.toHaveBeenCalled();
     });
 
     it("engole a marcação concorrente do mesmo evento", async () => {

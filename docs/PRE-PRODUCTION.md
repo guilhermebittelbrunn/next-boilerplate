@@ -784,6 +784,14 @@ curl -s -L -H 'Cookie: bp:cookie-consent=v1:analytics=granted' http://localhost:
 Numerado depois dos recomendados para não mudar a numeração que outros documentos citam. É bloqueador
 para quem vende assinatura; quem não vende pula inteiro.
 
+- [ ] `CRON_SECRET` (`openssl rand -hex 32`) na `apps/api` da Vercel. Sem ele, `GET /cron/payment-events`
+      responde 503 todo dia e nenhum evento perdido é recuperado.
+- [ ] Depois do deploy, `pnpm --filter api recover-payment-events --api-url=https://<api>` responde sem erro
+      ([`PAYMENTS.md`](PAYMENTS.md), "Eventos perdidos"). Chave restrita precisa ler eventos, assinaturas e
+      faturas.
+- [ ] 🔒 Medir na sandbox: desativar o endpoint, cancelar uma assinatura de teste, reativar e rodar o comando
+      sem `--apply`; o evento tem de aparecer. Anotar se `delivery_success=false` o devolve, a `api_version`
+      dele e o tempo de uma página de 100 eventos.
 - [ ] `pnpm --filter api stripe-setup --apply` rodado na conta de teste e na real (ou o cadastro à mão do passo a
       passo abaixo), com o segredo do webhook em `STRIPE_WEBHOOK_SECRET` na Vercel
 - [ ] Produtos e preços **recorrentes** na conta Stripe
@@ -1209,8 +1217,8 @@ dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
 ### 23. E-mail de retorno a inativos — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
-uma vez por dia em todo fork que faz deploy da `api` na Vercel (os outros dois, `GET /cron/jobs` e
-`GET /cron/weekly-digest`, estão nos itens 27 e 30).
+uma vez por dia em todo fork que faz deploy da `api` na Vercel (os outros três são `GET /cron/jobs` e
+`GET /cron/weekly-digest`, nos itens 27 e 30, e `GET /cron/payment-events`, no item 12).
 Enquanto `CRON_SECRET` não existe, a rota responde
 `503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
 não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
