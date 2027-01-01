@@ -27,6 +27,8 @@
     "coverage": "NODE_ENV=test vitest run --coverage",
     "e2e": "pnpm --filter e2e e2e",
     "lighthouse": "pnpm --filter e2e lighthouse",
+    "visual": "pnpm --filter e2e visual",
+    "visual:update": "pnpm --filter e2e visual:update",
     "env:doctor": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/env-doctor/cli.mjs",
     "production:smoke": "node scripts/production-smoke/cli.mjs",
     "fork:setup": "node scripts/fork-setup/cli.mjs",
