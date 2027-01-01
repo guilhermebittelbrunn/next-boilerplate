@@ -994,8 +994,10 @@ admin".
   o `createManyOnce` do `BaseRepository` e o `stageDebit` de créditos. O recurso novo escreve as colunas e a
   conversão de valores (`entities/(validations)/entityCsv.ts`), a tela, as rotas `import` e `export` e os
   textos.
-- **Coleção nova com consulta composta** precisa de entrada em `firestore.indexes.json` e de um novo
-  `deploy --only firestore:indexes`.
+- **Consulta nova** em repositório: rode `pnpm --filter api test`. Se faltar índice,
+  `firestoreIndexes.test.ts` diz qual consulta o pede e imprime o bloco para colar em `firestore.indexes.json`.
+  Consulta que ele não conseguiu alcançar só gera aviso no log, com arquivo e linha: acrescente o caso em
+  `explicitCases`. Publicar continua manual, com um novo `deploy --only firestore:indexes`.
 - **Listagem com busca no servidor** declara os campos pesquisáveis em
   `apps/api/(shared)/lib/searchable-fields.mjs`.
 - **Coleção que vence** grava `expiresAt` no repositório e ganha entrada em `fieldOverrides`, no mesmo arquivo. O
