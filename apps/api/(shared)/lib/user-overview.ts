@@ -9,6 +9,7 @@ import {
     type UserOverviewOrganizationDTO,
     type UserOverviewSubscriptionDTO,
     UserType,
+    type WithdrawalRefundStatus,
 } from "@repo/sdk/src/types";
 import { readFirestoreInstant } from "@repo/shared/utils";
 import type { UserRecord } from "firebase-admin/auth";
@@ -18,6 +19,7 @@ import { organizationMemberRepository } from "../repositories/organization-membe
 import { planLabelRepository } from "../repositories/plan-label.repository";
 import { purchaseRepository } from "../repositories/purchase.repository";
 import { userRepository } from "../repositories/user.repository";
+import { withdrawalRepository } from "../repositories/withdrawal.repository";
 import { isBillingEnabled } from "./billing";
 import { authUsersByUid } from "./organization-member-profiles";
 import { isOrganizationMembersEnabled } from "./organization-members";
@@ -25,6 +27,9 @@ import { adminErrorCodeOf } from "./toolkit-error-codes";
 
 /** The purchase query does not order in the database, so a small limit would not mean "latest". */
 const OVERVIEW_MAX_PURCHASES = 100;
+const OVERVIEW_MAX_WITHDRAWALS = 100;
+
+type RefundStatusOf = (targetId: string) => WithdrawalRefundStatus | null;
 
 const isoOrNull = (value: unknown): string | null =>
     readFirestoreInstant(value)?.toISOString() ?? null;
@@ -66,7 +71,8 @@ function describeAccount(
 }
 
 async function describeSubscription(
-    subscription: UserDTO["subscription"]
+    subscription: UserDTO["subscription"],
+    refundStatusOf: RefundStatusOf
 ): Promise<UserOverviewSubscriptionDTO | null> {
     if (!subscription) {
         return null;
@@ -86,6 +92,7 @@ async function describeSubscription(
         currentPeriodEnd: isoOrNull(subscription.currentPeriodEnd),
         trialEnd: isoOrNull(subscription.trialEnd),
         cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+        refundStatus: refundStatusOf(subscription.subscriptionId),
     };
 }
 
@@ -101,17 +108,26 @@ async function describeBilling(
         return null;
     }
 
-    const [subscription, creditBalance, purchases] = await Promise.all([
-        describeSubscription(profile.subscription),
+    const [creditBalance, purchases, withdrawals] = await Promise.all([
         creditRepository.getBalance(profile.id),
         purchaseRepository.listByUserId(profile.id, OVERVIEW_MAX_PURCHASES),
+        withdrawalRepository.listByUserId(profile.id, OVERVIEW_MAX_WITHDRAWALS),
     ]);
+    const refundStatusOf: RefundStatusOf = (targetId) =>
+        withdrawals.items.find((item) => item.targetId === targetId)
+            ?.refundStatus ?? null;
 
     return {
-        subscription,
+        subscription: await describeSubscription(
+            profile.subscription,
+            refundStatusOf
+        ),
         paymentPending: isCheckoutPaymentPending(profile.checkoutPayment, now),
         creditBalance,
-        purchases: purchases.items,
+        purchases: purchases.items.map((purchase) => ({
+            ...purchase,
+            refundStatus: refundStatusOf(purchase.id),
+        })),
         purchasesTruncated: purchases.truncated,
         stripeCustomerUrl: getStripeCustomerUrl(profile.stripeCustomerId),
     };
