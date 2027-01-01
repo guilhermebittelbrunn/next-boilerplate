@@ -87,8 +87,8 @@ consulta continua recusada.
 
 ⚠️ **O emulador não cobra índice composto**: ele serve a consulta de qualquer jeito. Rodar contra
 `pnpm emulators` prova ordenação e cursor, mas não prova que a entrada existe. O gate automatizado é
-`apps/api/__tests__/firestoreIndexes.test.ts`, que lê o arquivo versionado — ele pega a entrada apagada,
-não o índice não publicado.
+`apps/api/__tests__/firestoreIndexes.test.ts`, que confere cada consulta dos repositórios contra o arquivo
+versionado. Ele pega a entrada que falta no arquivo, não o índice não publicado.
 
 #### 1.2 Índice composto do filtro por usuário da trilha de auditoria e da atividade da conta
 
@@ -187,8 +187,8 @@ a recusa persiste.
 Para conferir depois de publicar: `npx -y firebase-tools@latest firestore:indexes` lista as três entradas;
 na tela, os cartões mostram números em vez do alerta. Vale o mesmo aviso dos índices anteriores — **o
 emulador serve a consulta com ou sem índice**, então `pnpm emulators` não prova que a entrada existe.
-`apps/api/__tests__/firestoreIndexes.test.ts` cobre o arquivo versionado, o que pega a entrada apagada e
-não o índice não publicado.
+`apps/api/__tests__/firestoreIndexes.test.ts` confere cada consulta contra o arquivo versionado, o que pega a
+entrada que falta nele e não o índice não publicado.
 
 #### 1.6 Índice composto da busca de perfil por `reference_id`
 
@@ -246,7 +246,7 @@ declara **9**: as duas de `notification` (§1.9) entraram depois da medição e 
 publicadas. Em 2026-10-22 as três de `entity` trocaram `userId` por `organizationId` (§1.10); as novas também
 nunca foram medidas. Em 2026-11-26 entraram as duas de `auditEvent` por `level` (§1.11), e o arquivo passou
 a declarar **11**. A tabela não contava a de `creditEntry`, que também está no arquivo, a busca por nome
-somou mais uma em `entity` (§1.13) e o filtro por situação do feedback outra (§1.14): são **14**. Contam como pendentes até alguém rodar o comando de novo.
+somou mais uma em `entity` (§1.13), o filtro por situação do feedback outra (§1.14), e há ainda a de `job`: são **15**. Contam como pendentes até alguém rodar o comando de novo.
 
 | coleção | campos | publicado no projeto de referência |
 |---------|--------|-----------------------------------|
@@ -263,7 +263,7 @@ somou mais uma em `entity` (§1.13) e o filtro por situação do feedback outra 
 | `auditEvent` | `involvedUserIds` + `level` + `createdAt` | não medido (entrada posterior, §1.11) |
 | `notification` | `userId` + `createdAt` | não medido (entrada posterior) |
 | `notification` | `userId` + `readAt` | não medido (entrada posterior) |
-| `creditEntry` | `userId` + `createdAt` | não medido (entrada posterior, item 24) |
+| `job` | `status` + `createdAt` | não medido (entrada posterior) |
 | `feedback` | `status` + `createdAt` | não medido (entrada posterior, §1.14) |
 
 **Uma de sete.** As subseções acima marcam cada índice como pendente uma a uma, o que estava certo em
@@ -271,7 +271,7 @@ substância e escondia que a de `reference_id` já tinha subido — provavelment
 rules. Publicar as restantes é o mesmo comando único, e ele é idempotente para a que já existe.
 
 ⛔ **Não leia esta tabela como estado do seu fork.** Ela descreve o projeto de referência
-(`next-boilerplate-576d0`). Um fork roda em outro projeto Firebase, onde **nenhuma** das treze existe.
+(`next-boilerplate-576d0`). Um fork roda em outro projeto Firebase, onde **nenhuma** das quinze existe.
 
 Uma consulta que esta entrega acrescentou **não** entrou nessa fila, de propósito: o expurgo da trilha
 ordena por `FieldPath.documentId()` sobre um `array-contains`, e todo índice de campo único termina em
@@ -315,8 +315,8 @@ notificação fica até a exclusão da conta.
 
 A listagem e os resumos de `entity` filtram por `organizationId` desde 2026-10-22. As três entradas estão em
 [`firestore.indexes.json`](../firestore.indexes.json) (§1.1 e §1.5) e cobertas por
-`apps/api/__tests__/firestoreIndexes.test.ts`, que também falha se alguma entrada de `entity` voltar a usar
-`userId`.
+`apps/api/__tests__/firestoreIndexes.test.ts`. Uma entrada de `entity` por `userId`, que nenhuma consulta usa,
+aparece como aviso no log do teste.
 
 ```bash
 npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes
@@ -473,6 +473,23 @@ exclusão da conta apaga as notificações e os convites; em `auditEvent` ela s�
 
 **Quem já ligou a TTL à mão** não precisa desfazer nada. Política ou isenção de índice que exista no projeto e não esteja
 no arquivo é removida por `--force`: copie a entrada para `fieldOverrides` antes.
+
+#### 1.16 Duas consultas sem índice próprio a conferir num projeto real
+
+- [ ] `GET /entities/usage` e a criação de `entity` com limite de plano respondem sem `FAILED_PRECONDITION`
+- [ ] a segunda página de `GET /account/activity` responde 200
+
+Duas consultas rodam sem índice composto declarado, como exceção escrita em
+`apps/api/__tests__/firestoreIndexExemptions.ts`. Nenhuma foi medida contra um projeto real, e o emulador aceita
+as duas:
+
+| coleção | consulta | se o Firestore recusar |
+|---------|----------|------------------------|
+| `entity` | contagem por `organizationId` + `deletedAt` | erro genérico em `GET /entities/usage` e, com limite de plano, ao criar, importar e restaurar: essas rotas não traduzem a falta de índice. `GET /entities/summary` responde `503 SUMMARY_INDEX_MISSING` |
+| `auditEvent` | busca da âncora da página por `involvedUserIds` (array-contains) + `createdAt` igual | `503 PAGINATION_INDEX_MISSING` na segunda página |
+
+Se alguma for recusada, mova o bloco da exceção para `firestore.indexes.json`, apague a exceção e publique. Leia a
+§1.15 antes: publicar os índices também liga a retenção.
 
 ### 2. Service account do Firebase Admin
 
@@ -1200,7 +1217,8 @@ não debita nada. Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Créditos por uso".
 - [ ] Índice composto `creditEntry (userId ASC, createdAt DESC)` publicado
       (`npx -y firebase-tools@latest deploy --only firestore:indexes`; leia a §1.15 antes). Sem ele, o extrato responde
       `503 PAGINATION_INDEX_MISSING` e a seção mostra o erro; o saldo continua aparecendo. O emulador não cobra o
-      índice, então nenhum teste local pega a falta.
+      índice. `firestoreIndexes.test.ts` pega a entrada que falta no arquivo, mas nenhum teste local vê se ela foi
+      publicada.
 - [ ] Termos de uso com a regra de reembolso e de validade dos créditos. O core não expira crédito, e o estorno
       total pode deixar o saldo negativo. Se o enquadramento de crédito pré-pago de uso interno pede algo além disso
       na regulação brasileira, não foi confirmado.
