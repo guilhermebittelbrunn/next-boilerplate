@@ -286,3 +286,47 @@ describe("robots header", () => {
         expect(headers.get(CSP_REPORT_ONLY_HEADER)).toContain("default-src");
     });
 });
+
+describe("violation report destination", () => {
+    const REPORT_URL = "https://api.example.com/csp-reports";
+
+    it.each([
+        ["enforced", false, CSP_HEADER],
+        ["report-only", true, CSP_REPORT_ONLY_HEADER],
+    ])(
+        "announces it to both mechanisms on the %s policy",
+        (_label, reportOnly, header) => {
+            const headers = headersFor(buildBrowserAppOptions(), {
+                reportOnly,
+                reportUrl: REPORT_URL,
+            });
+            const policy = directives(headers.get(header) ?? "");
+
+            expect(policy.get("report-uri")).toEqual([REPORT_URL]);
+            expect(policy.get("report-to")).toEqual(["csp-endpoint"]);
+            expect(headers.get("reporting-endpoints")).toBe(
+                `csp-endpoint="${REPORT_URL}"`
+            );
+        }
+    );
+
+    it("changes nothing without a URL", () => {
+        const plain = headersFor(buildBrowserAppOptions());
+        const withUrl = headersFor(buildBrowserAppOptions(), {
+            reportUrl: REPORT_URL,
+        });
+
+        expect(plain.get("reporting-endpoints")).toBeNull();
+        expect(plain.get(CSP_HEADER)).not.toContain("report-");
+        expect(withUrl.get(CSP_HEADER)).toBe(
+            `${plain.get(CSP_HEADER)} report-uri ${REPORT_URL}; report-to csp-endpoint;`
+        );
+    });
+
+    it("leaves the API policy without a destination", () => {
+        const headers = headersFor(buildApiOptions());
+
+        expect(headers.get(CSP_HEADER)).not.toContain("report-");
+        expect(headers.get("reporting-endpoints")).toBeNull();
+    });
+});

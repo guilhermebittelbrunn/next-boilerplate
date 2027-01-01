@@ -69,6 +69,10 @@ tag é sempre manual.
 - Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
+- Índice que falta no Firestore reprova o teste antes da publicação ([`firestore-index-coverage`](docs/features/firestore-index-coverage/spec.md))
+- Relatos de violação da CSP no log da API, e bloqueio da política da landing por variável ([`csp-violation-reports`](docs/features/csp-violation-reports/spec.md))
+- Aviso quando outra pessoa já alterou o registro ([`concurrent-edit-protection`](docs/features/concurrent-edit-protection/spec.md))
+- Recusa de senha comum ou vazada no cadastro, na redefinição, na troca e na criação pelo admin ([`compromised-password-check`](docs/features/compromised-password-check/spec.md))
 - Saber quando o e-mail não chegou ([`email-delivery-status`](docs/features/email-delivery-status/spec.md))
 
 ### Alterado
@@ -82,6 +86,15 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `firestore-index-coverage`: a suíte da `apps/api` passa a reprovar consulta sem índice declarado, inclusive nos
+  repositórios do fork; a falha imprime o bloco para `firestore.indexes.json`. Publique os índices e confira as duas
+  exceções num projeto real; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.16.
+- `csp-violation-reports`: preencha `NEXT_PUBLIC_API_URL` na landing e no painel e inclua as duas origens em
+  `CORS_ORIGIN`. `CSP_ENFORCEMENT_ENABLED` é nova e opcional na `web`; ligue só depois de ler os relatos
+  (item 10 do [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md)).
+- `compromised-password-check`: a consulta ao Pwned Passwords nasce ligada e não pede chave. Confirme os termos do
+  serviço e preencha o item 14 de [`docs/SUBPROCESSORS.md`](docs/SUBPROCESSORS.md), ou desligue com
+  `PWNED_PASSWORDS_ENABLED="false"` na `apps/api`.
 - Deploy só pela branch `production`. Antes de trazer esta versão, crie a branch
   (`git push origin main:production`) e troque a branch de produção dos três projetos na Vercel (Settings →
   Environments → Production → Branch Tracking). Sem isso nada mais vai ao ar; ver

@@ -30,6 +30,11 @@ const {
     FakeIdentityToolkitError: class extends Error {},
 }));
 
+const isPwnedMock = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: isPwnedMock,
+}));
+
 // The organization resolver reaches Firestore through the repositories; it is not what
 // this file is about.
 const { readIssuesMock } = vi.hoisted(() => ({ readIssuesMock: vi.fn() }));
@@ -242,7 +247,7 @@ describe("POST /users password policy", () => {
         identitySignUpMock.mockRejectedValue(
             new FakeIdentityToolkitError("EMAIL_EXISTS")
         );
-        const password = "a".repeat(PASSWORD_MIN_LENGTH);
+        const password = "zq".repeat(PASSWORD_MIN_LENGTH / 2);
 
         const response = await POST(createRequest(body(password)));
 
@@ -254,6 +259,26 @@ describe("POST /users password policy", () => {
             error: { code: "USERS_AUTH_EMAIL_ALREADY_IN_USE" },
         });
     });
+
+    it.each([
+        ["a common password", "12345678", false],
+        ["a leaked password", "brand-new-secret", true],
+    ])(
+        "refuses %s before anything happens",
+        async (_case, password, leaked) => {
+            if (leaked) {
+                isPwnedMock.mockResolvedValueOnce(true);
+            }
+
+            const response = await POST(createRequest(body(password)));
+
+            expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+            expect(await response.json()).toEqual({
+                error: { code: "AUTH_PASSWORD_COMPROMISED" },
+            });
+            expect(identitySignUpMock).not.toHaveBeenCalled();
+        }
+    );
 });
 
 describe("POST /users email ceiling", () => {
@@ -276,7 +301,7 @@ describe("POST /users email ceiling", () => {
 
     const body = (email: string) => ({
         email,
-        password: "a".repeat(PASSWORD_MIN_LENGTH),
+        password: "zq".repeat(PASSWORD_MIN_LENGTH / 2),
         type: UserType.COMMON,
     });
 
@@ -313,7 +338,7 @@ describe("POST /users leaves a trail", () => {
     const NEW_UID = "new-uid-3";
     const body = {
         email: "qa-audit-levels-created@example.com",
-        password: "a".repeat(PASSWORD_MIN_LENGTH),
+        password: "zq".repeat(PASSWORD_MIN_LENGTH / 2),
         type: UserType.COMMON,
     };
     const deleteUserMock = vi.fn();

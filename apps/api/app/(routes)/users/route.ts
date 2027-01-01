@@ -10,6 +10,7 @@ import {
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
+import { refuseCompromisedPassword } from "@/(shared)/lib/compromised-password";
 import { readEmailDeliveryIssues } from "@/(shared)/lib/email-delivery-issues";
 import {
     IdentityToolkitError,
@@ -71,6 +72,11 @@ export const POST = requireAdminApi(async (req, ctx) => {
                 status: 400,
             }
         );
+    }
+
+    const refusal = await refuseCompromisedPassword(parsed.data.password, req);
+    if (refusal) {
+        return refusal;
     }
 
     const input = parsed.data;

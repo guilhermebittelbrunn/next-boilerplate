@@ -1,4 +1,5 @@
 import { announcementTranslations } from "./announcement";
+import { editConflictTranslations } from "./editConflict";
 import { emailDeliveryTranslations } from "./emailDelivery";
 import { feedbackTranslations } from "./feedback";
 import { notificationsTranslations } from "./notifications";
@@ -38,6 +39,7 @@ export const appSharedTranslations = {
         topNavigation: topNavigationTranslations["pt-br"],
         siteLink: siteLinkTranslations["pt-br"],
         announcement: announcementTranslations["pt-br"],
+        editConflict: editConflictTranslations["pt-br"],
         emailDelivery: emailDeliveryTranslations["pt-br"],
     },
     en: {
@@ -71,6 +73,7 @@ export const appSharedTranslations = {
         topNavigation: topNavigationTranslations.en,
         siteLink: siteLinkTranslations.en,
         announcement: announcementTranslations.en,
+        editConflict: editConflictTranslations.en,
         emailDelivery: emailDeliveryTranslations.en,
     },
     es: {
@@ -104,6 +107,7 @@ export const appSharedTranslations = {
         topNavigation: topNavigationTranslations.es,
         siteLink: siteLinkTranslations.es,
         announcement: announcementTranslations.es,
+        editConflict: editConflictTranslations.es,
         emailDelivery: emailDeliveryTranslations.es,
     },
 };

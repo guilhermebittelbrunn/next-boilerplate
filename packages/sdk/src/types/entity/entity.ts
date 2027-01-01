@@ -54,6 +54,8 @@ export type UpdateEntityRequest = {
     genre?: string | null;
     birthdate?: string | null;
     enabled?: boolean;
+    /** `updatedAt` as it was read. When it no longer matches, the API answers `RECORD_CHANGED`. */
+    expectedUpdatedAt?: string;
 };
 
 /**

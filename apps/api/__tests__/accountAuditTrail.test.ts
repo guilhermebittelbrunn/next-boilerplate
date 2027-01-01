@@ -28,6 +28,10 @@ class FakeIdentityToolkitError extends Error {
     }
 }
 
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: () => Promise.resolve(false),
+}));
+
 vi.mock("@/(shared)/lib/audit-recorder", () => ({
     recordAuditEvent: (...args: unknown[]) => recordAuditEventMock(...args),
     recordImpersonationSession: vi.fn(),

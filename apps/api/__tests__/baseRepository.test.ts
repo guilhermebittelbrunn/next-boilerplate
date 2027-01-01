@@ -297,6 +297,7 @@ const { fakeDb } = vi.hoisted(() => {
                                 id,
                                 exists: row !== undefined,
                                 data: () => (row ? { ...row } : undefined),
+                                get: (field: string) => row?.[field],
                             });
                         },
                         update(patch: Row) {
@@ -378,6 +379,7 @@ const repository = new BaseRepository<EntityDTO>(
 const CREATED_AT_ISO = "2024-03-01T10:00:00.000Z";
 const DOCUMENT_ID_MAX_BYTES = 1500;
 const TWO_BYTE_CHAR = "é";
+const CLOCK_LEAD_MS = 60_000;
 
 function entityRow(overrides: Row = {}): Row {
     return {
@@ -726,6 +728,135 @@ describe("BaseRepository.update and delete", () => {
         expect(stored).toBeDefined();
         expect(stored?.deletedAt).toBeInstanceOf(Date);
         await expect(repository.findById("e1")).resolves.toBeNull();
+    });
+});
+
+describe("BaseRepository.updateIfUnchanged", () => {
+    const reachable = (current: EntityDTO) =>
+        current.organizationId === "org-1";
+    const unreachable = (current: EntityDTO) =>
+        current.organizationId === "org-2";
+    const rename = (expected: string, isReachable = reachable) =>
+        repository.updateIfUnchanged(
+            { id: "e1", name: "Renamed" },
+            expected,
+            isReachable
+        );
+    const stored = () => fakeDb.read("entity", "e1");
+    const stampOf = () => (stored()?.updatedAt as Date).getTime();
+
+    it.each([
+        ["a Date", new Date(CREATED_AT_ISO), CREATED_AT_ISO],
+        [
+            "a Timestamp with digits past the millisecond",
+            adminTimestamp("2024-03-01T10:00:00.000456Z"),
+            CREATED_AT_ISO,
+        ],
+        [
+            "an old ISO string without milliseconds",
+            "2024-03-01T10:00:00Z",
+            "2024-03-01T10:00:00Z",
+        ],
+        ["absent", undefined, new Date(0).toISOString()],
+    ])(
+        "writes over the version it was read at, stored as %s",
+        async (_label, updatedAt, expected) => {
+            fakeDb.seed("entity", "e1", entityRow({ updatedAt }));
+
+            const result = await rename(expected);
+
+            expect(result.status).toBe("updated");
+            expect(stored()?.name).toBe("Renamed");
+        }
+    );
+
+    it("answers the record as it was before the write", async () => {
+        fakeDb.seed("entity", "e1", entityRow());
+
+        const result = await rename(CREATED_AT_ISO);
+
+        expect(result.status === "updated" && result.previous.name).toBe(
+            "Acme"
+        );
+    });
+
+    it("writes nothing over another version", async () => {
+        fakeDb.seed("entity", "e1", entityRow());
+
+        await expect(rename("2020-01-01T00:00:00.000Z")).resolves.toEqual({
+            status: "changed",
+        });
+        expect(stored()?.name).toBe("Acme");
+    });
+
+    it.each([
+        ["soft-deleted", { deletedAt: new Date() }, reachable],
+        ["out of reach", {}, unreachable],
+    ])(
+        "answers not-found for a %s record, whatever the version",
+        async (_label, overrides, isReachable) => {
+            fakeDb.seed("entity", "e1", entityRow(overrides));
+
+            for (const expected of [CREATED_AT_ISO, "stale"]) {
+                await expect(rename(expected, isReachable)).resolves.toEqual({
+                    status: "not-found",
+                });
+            }
+            expect(stored()?.name).toBe("Acme");
+        }
+    );
+
+    it.each(["missing", "a/b"])(
+        "answers not-found for the id %s",
+        async (id) => {
+            await expect(
+                repository.updateIfUnchanged(
+                    { id, name: "x" },
+                    CREATED_AT_ISO,
+                    reachable
+                )
+            ).resolves.toEqual({ status: "not-found" });
+        }
+    );
+
+    it("stamps after the version it replaces, even with the clock behind", async () => {
+        const ahead = new Date(Date.now() + CLOCK_LEAD_MS);
+        fakeDb.seed("entity", "e1", entityRow({ updatedAt: ahead }));
+
+        await rename(ahead.toISOString());
+
+        expect(stampOf()).toBe(ahead.getTime() + 1);
+    });
+
+    it("rewrites the search terms of a renamed record", async () => {
+        fakeDb.seed("entity", "e1", entityRow());
+
+        await rename(CREATED_AT_ISO);
+
+        expect(stored()?.searchTerms).toContain("renamed");
+    });
+
+    it("rewrites the search terms when a rename travels with files", async () => {
+        fakeDb.seed("entity", "e1", entityRow({ attachments: [] }));
+
+        await entityRepository.updateWithAttachments({
+            id: "e1",
+            organizationId: "org-1",
+            fields: { name: "Renamed" },
+            add: [
+                {
+                    id: "f1",
+                    name: "contract.pdf",
+                    contentType: "application/pdf",
+                    size: 1,
+                },
+            ],
+            removeIds: [],
+            maxFiles: 10,
+            expectedUpdatedAt: CREATED_AT_ISO,
+        });
+
+        expect(stored()?.searchTerms).toContain("renamed");
     });
 });
 
