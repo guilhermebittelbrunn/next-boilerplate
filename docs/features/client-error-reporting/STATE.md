@@ -1,0 +1,24 @@
+---
+slug: client-error-reporting
+title: Erros do navegador no mesmo coletor dos erros do servidor
+task: -
+spec: client-error-reporting
+branch: feat/client-error-reporting
+epic: -
+updated: 2027-01-01 13:58
+---
+
+# Pipeline — Erros do navegador no mesmo coletor dos erros do servidor
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2027-01-01 13:58 | analyze/plan.md | `POST /client-errors` na API repassa ao coletor tipo, frames e página mascarada; `global-error` das duas front-ends e `PageRenderError` enviam só quando o build viu uma `SENTRY_DSN` válida; uma vez por falha a cada 10 minutos por instância |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- Plano feito dentro de um ciclo, sem perguntas. As 13 decisões estão no fim do `analyze/plan.md`; D2 e D7 são de produto.
+- Sonda usada na análise: um `next.config.ts` temporário em `apps/app`, já removido.
