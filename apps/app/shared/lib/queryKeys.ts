@@ -123,6 +123,7 @@ export const queryKeys = {
         products: (locale: string) =>
             [...queryKeys.payments.all, "products", locale] as const,
         purchases: () => [...queryKeys.payments.all, "purchases"] as const,
+        withdrawals: () => [...queryKeys.payments.all, "withdrawals"] as const,
         credits: () => [...queryKeys.payments.all, "credits"] as const,
         creditEntries: () =>
             [...queryKeys.payments.all, "credits", "entries"] as const,

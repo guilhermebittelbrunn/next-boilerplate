@@ -795,7 +795,11 @@ para quem vende assinatura; quem não vende pula inteiro.
 - [ ] `pnpm --filter api stripe-setup --apply` rodado na conta de teste e na real (ou o cadastro à mão do passo a
       passo abaixo), com o segredo do webhook em `STRIPE_WEBHOOK_SECRET` na Vercel
 - [ ] Produtos e preços **recorrentes** na conta Stripe
-- [ ] Customer Portal configurado (cancelamento, troca de plano, cartão; reembolso conforme a lei)
+- [ ] Customer Portal configurado (cancelamento, troca de plano, cartão)
+- [ ] Eventos `refund.created`, `refund.updated` e `refund.failed` no endpoint (o `stripe-setup` só relata a falta em endpoint existente)
+- [ ] Chave restrita: escrita em reembolsos, assinaturas e itens de fatura; leitura em faturas
+- [ ] Desistência da compra: decidir `BILLING_WITHDRAWAL_DAYS` (7; União Europeia pede 14), preencher `NEXT_PUBLIC_APP_SUPPORT_EMAIL` na `apps/app` (novo build), `CRON_SECRET` com o agendamento de `/cron/jobs`, e revisão jurídica do prazo, da regra de créditos e dos termos
+- [ ] 🔒 Sandbox da desistência: cartão, Pix e boleto nos três tipos de compra; `refund.failed`; trocar de plano, desistir e conferir o ciclo seguinte sem fatura
 - [ ] Pergunta de motivo do cancelamento ligada no portal, em sandbox e em live (passo 2)
 - [ ] 🔒 Medir na sandbox o roteiro de cancelamento (passo 2)
 - [ ] E-mails de cobrança da Stripe ligados em Settings → Billing → Customer emails (pagamento falho, fim de
@@ -825,7 +829,7 @@ para quem vende assinatura; quem não vende pula inteiro.
       produto e `BILLING_AUTOMATIC_TAX_ENABLED="true"` na `apps/api` (passo 9)
 - [ ] 🔒 Medir na sandbox o roteiro de pagamento assíncrono (passo 10) antes de anunciar Boleto ou Pix
 - [ ] Opcional, compra avulsa: preço **One-off** e Features ligadas ao produto, `charge.refunded` no endpoint
-      e preços avulsos que não são para venda arquivados (passo 11); 🔒 roteiro de sandbox do passo 11
+      os `refund.*` e preços avulsos que não são para venda arquivados (passo 11); 🔒 roteiro de sandbox do passo 11
 - [ ] 🔒 Medir na sandbox o roteiro F1–F3 da confirmação na volta do checkout
       ([`checkout-return-sync/test/criterios-aceite.md`](features/checkout-return-sync/test/criterios-aceite.md)):
       plano ativo na volta sem `stripe listen`, uma só `subscription.activate` na trilha com o webhook ligado e
@@ -899,8 +903,8 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
    descrição e *marketing features* do produto aparecem no card, no idioma em que foram escritos. Preço
    avulso (**One-off**) ativo aparece na seção "Compras avulsas", abaixo dos planos (passo 11).
 2. **Customer Portal.** Dashboard → Settings → Billing → Customer portal. Habilite cancelamento, atualização
-   de forma de pagamento e troca de plano (adicione os produtos à lista). Se o produto está sujeito ao CDC,
-   configure o reembolso da janela de arrependimento. Habilite também a edição do e-mail em *Customer
+   de forma de pagamento e troca de plano (adicione os produtos à lista). O portal não reembolsa: a
+   desistência no prazo legal é feita na aba de cobrança do produto. Habilite também a edição do e-mail em *Customer
    information*: a troca de e-mail na conta não atualiza o `customer` da Stripe, e o portal é o caminho
    do titular para mudar o endereço de cobrança.
 
@@ -986,7 +990,7 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
     Em *Features* do produto, ligue as features que a compra libera, com as mesmas lookup keys que o fork
     pede no `requirePlanApi` ou em `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE`. Sem feature ligada, a compra é
     registrada mas não libera nada. A lista vai nos metadados da sessão e não passa de 500 caracteres; acima
-    disso o checkout responde 503. Acrescente `charge.refunded` ao endpoint (passo 3). Arquive todo preço
+    disso o checkout responde 503. Acrescente `charge.refunded` e os três `refund.*` ao endpoint (passo 3). Arquive todo preço
     avulso ativo que não seja para venda (taxa antiga, teste): ele passa a aparecer na aba. Não há variável
     de ambiente.
     - **Risco aceito:** um Boleto de compra que compense depois do expurgo da conta não acha o perfil
@@ -1245,8 +1249,8 @@ cobrança fica como antes e `GET /payments/credits` responde saldo 0. Com `ENTIT
 não debita nada. Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Créditos por uso".
 
 - [ ] Item 12 (Stripe) pronto, com os eventos da compra avulsa assinados no webhook (`checkout.session.completed`,
-      `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`).
-      Nenhum evento novo.
+      `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`,
+      `refund.created`, `refund.updated`, `refund.failed`).
 - [ ] Opcional: `CREDITS_LOW_BALANCE` na `apps/api`, para avisar a pessoa quando o saldo cair abaixo desse número.
 - [ ] Produto com preço One-off e Metadata `credits` = inteiro de 1 a 1 000 000 no Dashboard. Valor que não é
       inteiro tira o produto do catálogo em vez de vendê-lo como compra comum.
@@ -1789,7 +1793,7 @@ infra do fork:
 
 | Passo | Estado no boilerplate | O que destrava |
 |---|---|---|
-| `billing` | Roda **primeiro**. `skipped: no-subscription` para quem não tem assinatura viva nem `incomplete`; com assinatura viva ou `incomplete` (um boleto compensado depois a ativaria), cancela na Stripe (imediato, sem reembolso proporcional) e reporta `done`. | Configurar a Stripe (item 12). Se o cancelamento falhar, ou se a Stripe estiver desligada e o perfil tiver assinatura viva gravada, o expurgo **para antes de apagar qualquer coisa**: os outros passos saem como `skipped: billing-failed` e a rota responde 503 `ACCOUNT_DELETION_BILLING_FAILED`. Apagar o perfil com a assinatura ativa deixaria a pessoa sendo cobrada sem vínculo para descobrir de quem é a assinatura. O cliente Stripe (e-mail e histórico de faturas) **continua** na Stripe: apagá-lo é decisão fiscal e jurídica de cada fork. As coleções `paidInvoice` e `subscriptionActivation` também ficam: guardam só ids da Stripe, valor, moeda e datas, sem perfil, nome ou e-mail. Depois do expurgo, a contratação aparece na home do admin como "Usuário removido" e o valor pago continua na receita. |
+| `billing` | Roda **primeiro**. Antes de tudo completa as desistências com reembolso em aberto; se não conseguir, para como uma falha de cancelamento. `skipped: no-subscription` para quem não tem assinatura viva nem `incomplete`; com assinatura viva ou `incomplete` (um boleto compensado depois a ativaria), cancela na Stripe (imediato, sem reembolso proporcional) e reporta `done`. | Configurar a Stripe (item 12). Se o cancelamento falhar, ou se a Stripe estiver desligada e o perfil tiver assinatura viva gravada, o expurgo **para antes de apagar qualquer coisa**: os outros passos saem como `skipped: billing-failed` e a rota responde 503 `ACCOUNT_DELETION_BILLING_FAILED`. Apagar o perfil com a assinatura ativa deixaria a pessoa sendo cobrada sem vínculo para descobrir de quem é a assinatura. O cliente Stripe (e-mail e histórico de faturas) **continua** na Stripe: apagá-lo é decisão fiscal e jurídica de cada fork. As coleções `paidInvoice` e `subscriptionActivation` também ficam: guardam só ids da Stripe, valor, moeda e datas, sem perfil, nome ou e-mail. Depois do expurgo, a contratação aparece na home do admin como "Usuário removido" e o valor pago continua na receita. |
 | `storage` | `skipped: storage-not-configured` | Ativar o Cloud Storage (item 6). Sem bucket não existe objeto para apagar. Com bucket, varre o prefixo pessoal (`uploads/<profileId>/`) e o da organização de casa (`uploads/org-<organizationId>/`), anexos e pendentes incluídos. |
 
 **O que fica com a organização.** Os registros que o titular criou como membro da organização de outra pessoa

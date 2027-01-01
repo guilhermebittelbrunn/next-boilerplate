@@ -60,6 +60,16 @@ const calls: string[] = [];
 
 vi.mock("server-only", () => ({}));
 
+vi.mock("@/env", () => ({ env: {} }));
+
+const { applyRefundMock } = vi.hoisted(() => ({ applyRefundMock: vi.fn() }));
+
+vi.mock("@/(shared)/repositories/withdrawal.repository", () => ({
+    withdrawalRepository: {
+        applyRefund: (...args: unknown[]) => applyRefundMock(...args),
+    },
+}));
+
 vi.mock("@repo/payments", () => ({
     getStripe: () => getStripeMock(),
     getWebhookSecret: () => getWebhookSecretMock(),
@@ -2281,6 +2291,50 @@ describe("POST /webhooks/payments — compra avulsa", () => {
             expect.any(Date)
         );
         expect(markProcessedMock).toHaveBeenCalled();
+    });
+});
+
+describe("POST /webhooks/payments — refunds", () => {
+    const refundEvent = (type: string, paymentIntent: string | null) => ({
+        id: "evt_refund",
+        type,
+        created: EVENT_CREATED,
+        data: {
+            object: {
+                id: "re_1",
+                status: "failed",
+                amount: 4900,
+                created: EVENT_CREATED,
+                payment_intent: paymentIntent,
+                metadata: {},
+                failure_reason: "expired_or_canceled_card",
+            },
+        },
+    });
+
+    it.each(["refund.created", "refund.updated", "refund.failed"])(
+        "records %s",
+        async (type) => {
+            constructEventMock.mockReturnValue(refundEvent(type, "pi_1"));
+            applyRefundMock.mockResolvedValue("applied");
+
+            const response = await POST(request());
+
+            expect(response.status).toBe(HTTP_STATUS.OK);
+            expect(applyRefundMock).toHaveBeenCalledWith(
+                "pi_1",
+                expect.objectContaining({ id: "re_1", status: "failed" })
+            );
+        }
+    );
+
+    it("answers 200 for a refund of no payment intent", async () => {
+        constructEventMock.mockReturnValue(refundEvent("refund.failed", null));
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(applyRefundMock).not.toHaveBeenCalled();
     });
 });
 

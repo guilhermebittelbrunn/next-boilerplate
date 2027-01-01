@@ -59,7 +59,8 @@ produto segue exigindo plano.
 
 | Superfície | Resposta |
 |------------|----------|
-| `POST /payments/checkout`, `/payments/checkout/confirm`, `/payments/purchases`, `/payments/portal` | 503 `PAYMENTS_NOT_CONFIGURED`, sem chamar a Stripe |
+| `POST /payments/checkout`, `/payments/checkout/confirm`, `/payments/purchases`, `/payments/portal`, `/payments/withdrawals` | 503 `PAYMENTS_NOT_CONFIGURED`, sem chamar a Stripe |
+| `GET /payments/withdrawals` e desistência já aceita | A lista traz só o histórico; a desistência em aberto espera a chave real |
 | `GET /payments/plans`, `/payments/catalog`, `/payments/products` | 200 com `enabled: false`; a aba mostra "Cobrança em breve" e a `/pricing`, "Planos em breve" |
 | Exigência de plano, limites e créditos | Sem mudança: `planAccess.enforced` vem `true`, o limite vale e o débito acontece |
 | Quem já tinha assinatura gravada | Mantém o acesso, mas a aba não mostra o plano nem o portal. Assinatura de teste não vence: o evento que a encerraria é ignorado |
@@ -174,7 +175,7 @@ Quatro coleções alimentam o resumo do admin, todas escritas só pelo webhook e
 | `paidInvoice` | `invoice.id` | `amountPaid` (menor unidade da moeda), `taxAmount` (soma de `invoice.total_taxes`, `0` sem imposto), `currency`, `paidAt`, `billingReason`, `subscriptionId`, `priceId`, `recordedAt` | toda `invoice.paid`, com `create()`: a mesma fatura nunca entra duas vezes |
 | `subscriptionActivation` | `subscription.id` | `customerId`, `priceId`, `activatedAt`, `recordedAt` | só a fatura com `billing_reason = subscription_create`, a primeira de cada assinatura |
 | `planLabel` | `price.id` | `name`, `productId`, `interval`, `intervalCount`, `resolvedAt` | `prices.retrieve` best-effort, renovado a cada 7 dias |
-| `subscriptionCancellation` | SHA-256 do `subscription.id` | `cause` (`requested`, `payment_failed`, `payment_disputed`, `account_closed`), `feedback` (o valor da Stripe ou `null`), `priceId`, `canceledAt` (data do pedido; `null` se a pessoa desistiu), `ended`, `lastEventAt`, `recordedAt` | `customer.subscription.*`, com e sem perfil, numa transação. Ver "Cancelamentos" |
+| `subscriptionCancellation` | SHA-256 do `subscription.id` | `cause` (`requested`, `payment_failed`, `payment_disputed`, `account_closed`, `withdrawal`), `feedback` (o valor da Stripe ou `null`), `priceId`, `canceledAt` (data do pedido; `null` se a pessoa desistiu), `ended`, `lastEventAt`, `recordedAt` | `customer.subscription.*`, com e sem perfil, numa transação. Ver "Cancelamentos" |
 
 Nenhuma delas guarda perfil, nome ou e-mail, e `subscriptionCancellation` também não guarda id da assinatura, do cliente nem o comentário. O assinante de uma contratação é achado na leitura, pelo
 `stripeCustomerId` do perfil; perfil apagado aparece como "Usuário removido". A contagem de planos lê
@@ -218,6 +219,7 @@ no log.
 | `checkout.session.async_payment_succeeded` | Grava `checkoutPayment` como `paid` e, se a transição foi aplicada, avisa no sino (`checkoutPaymentConfirmed`). Com `mode: "payment"`, a compra vira `paid` |
 | `checkout.session.async_payment_failed` | Grava `checkoutPayment` como `failed` e, se a transição foi aplicada, avisa no sino (`checkoutPaymentFailed`). Com `mode: "payment"`, a compra vira `failed` |
 | `charge.refunded` | Estorno total (`refunded: true`) marca a compra do `payment_intent` como `refunded` e recalcula `purchaseAccess`. Estorno parcial só registra `webhook-charge-partially-refunded`; cobrança sem compra (fatura de assinatura) registra `webhook-charge-refunded-unmatched` |
+| `refund.created` / `updated` / `failed` | Atualiza a situação da desistência do `payment_intent`; sem desistência, registra `webhook-refund-unmatched` |
 | `invoice.payment_failed` | Só registra `webhook-invoice-payment-failed` com o `billingReason`. A mudança de estado chega por `customer.subscription.updated` (`past_due`), que já avisa |
 | `mandate.updated` | Só registra `webhook-mandate-updated` com o `status`. O mandato não traz o cliente, e achar o dono pediria reler a Stripe dentro do webhook |
 | `customer.subscription.created` / `updated` / `deleted` | Acha o perfil pelo `customer` (fallback `metadata.profileId`) e grava o snapshot numa transação; registra ou atualiza o cancelamento em `subscriptionCancellation`, com ou sem perfil; garante o nome do plano no cache |
@@ -303,7 +305,7 @@ data.
 ## Eventos perdidos
 
 A Stripe reentrega um evento por até três dias. Para quedas mais longas, `GET /cron/payment-events` roda todo
-dia às 10h UTC (`apps/api/vercel.json`), lista os eventos dos 11 tipos tratados criados nos últimos 30 dias e
+dia às 10h UTC (`apps/api/vercel.json`), lista os eventos dos 14 tipos tratados criados nos últimos 30 dias e
 processa os que não têm marca em `paymentEvent`, do mais antigo ao mais novo, pelo mesmo código do webhook
 (`(shared)/lib/payment-events.ts`). Eventos com menos de 15 minutos ficam de fora, porque ainda podem estar em
 entrega normal. A tarefa liga junto com as duas chaves Stripe e usa o `CRON_SECRET`.
@@ -923,7 +925,7 @@ continua na Stripe.
 ## Fora do corte
 
 Teste grátis sem cartão, aviso próprio antes do fim do teste, cupom aplicado automaticamente por link ou
-campanha, downgrade proporcional, reembolso e faturas em UI própria; MRR, churn e receita líquida de
+campanha, downgrade proporcional, faturas em UI própria; reembolso parcial, proporcional ou de renovação e painel de reembolsos no admin; MRR, churn e receita líquida de
 reembolso no resumo do admin; importar faturas anteriores ao cadastro de `invoice.paid`; bloquear acesso em
 `past_due`, `unpaid` ou `paused`; cotas por período e metering; créditos mensais da assinatura e recarga na
 renovação, expiração de crédito, crédito concedido pelo admin, saldo por organização e Stripe Meters; teto
@@ -931,13 +933,43 @@ lido da metadata da Stripe;
 comparação de limites na `/pricing`; assento por membro; tela de administração de
 recursos por plano; cobrança por organização; nome e descrição de plano traduzidos (vêm da
 Stripe num idioma só). Na compra avulsa: quantidade escolhida no checkout, carrinho com vários itens, compra sem conta, cupom,
-reembolso pela UI, receita avulsa na home do admin (a contagem de compras pagas aparece no cartão de
+receita avulsa na home do admin (a contagem de compras pagas aparece no cartão de
 conversão; o valor não), estorno parcial e disputa (só registram), Payment Links
 criados no Dashboard e produto avulso na landing.
 
-Reembolso programático, se um fork precisar: `stripe.refunds.create({ payment_intent })` numa rota com
-`requireAdminApi`. Política de reembolso (ex.: arrependimento de 7 dias do CDC) se configura no Customer
-Portal.
+## Desistência da compra
+
+O Customer Portal não reembolsa. A pessoa desiste pela aba de cobrança (`GET` e `POST
+/payments/withdrawals`, `requireCommonPanelApi`; o código está em `apps/api/(shared)/lib/withdrawals.ts`).
+
+**Prazo.** `BILLING_WITHDRAWAL_DAYS`, inteiro de 0 a 90; vazia ou inválida vale 7, e `0` desliga. Conta do
+pagamento, sem o dia do próprio pagamento: a API aceita enquanto `agora < paidAt + (N + 1) × 24 h`.
+
+**Elegível.** Compra avulsa ou pacote pago com valor, e a primeira cobrança com valor da assinatura viva
+(a fatura do teste grátis não conta). Um pacote é devolvido enquanto o saldo cobre os créditos dele; o
+gasto conta primeiro contra os outros créditos. O fork que criar crédito de outra origem (bônus, plano)
+precisa rever essa regra. Assinatura já encerrada vai para o suporte.
+
+**Ordem.** O pedido aceito grava `purchaseWithdrawal/<payment_intent>` (na compra avulsa, na mesma
+transação que retira o acesso e os créditos). Na assinatura, cancela na Stripe, reconcilia o perfil e
+apaga as prorratas pendentes. Depois cria o reembolso total, com chave de idempotência e
+`metadata.withdrawalId`. O que falhar é repetido pela fila de tarefas (com `CRON_SECRET`) ou pelo botão
+"Tentar de novo". Um reembolso feito à mão no Dashboard nesse meio-tempo é adotado, e a fila ainda encerra a
+assinatura. Dentro de 24 h, a Stripe repete a resposta gravada para a mesma chave de idempotência, inclusive
+um erro 500: se a criação falhou assim, tente de novo depois desse prazo, pelo botão ou em `/admin/jobs`.
+
+**Situação.** `requested`, `pending`, `requires_action`, `succeeded`, `failed` e `canceled`, atualizada
+por `refund.created`, `refund.updated` e `refund.failed`. Reembolso que falha não devolve o acesso.
+
+**Modo degradado.** Sem Stripe, em modo `simple` ou com chave de teste bloqueada em produção, o `POST` responde `503 PAYMENTS_NOT_CONFIGURED` e o
+`GET` devolve só o histórico. Sem Resend, o e-mail de confirmação não sai. Sem os eventos `refund.*`, a
+situação fica na última resposta da API.
+
+**Dados.** `purchaseWithdrawal` guarda `userId`, `kind`, `targetId`, `invoiceId`, `name`, `amount`,
+`currency`, `requestedAt`, `accessEndedAt`, `refundId`, `refundStatus`, `refundCreatedAt`,
+`refundEventAt`, `failureReason` e `updatedAt`. Sem índice composto e sem TTL. A exclusão de conta
+completa o que está em aberto e apaga os documentos; a exportação traz `purchaseWithdrawals`. O
+encerramento de assinatura por desistência aparece no admin como causa `withdrawal`.
 
 ## Teste local
 

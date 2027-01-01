@@ -159,6 +159,7 @@ voltam a esta página até você mexer.
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
+| `purchase-withdrawal` | 2026-12-29 (aguardando merge) | [spec](../docs/features/purchase-withdrawal/spec.md) |
 | `firestore-admin-access` | 2026-08-31 | [spec](../docs/features/firestore-admin-access/spec.md) |
 | `ci-pipeline` | 2026-09-01 | [spec](../docs/features/ci-pipeline/spec.md) |
 | `api-hardening` | 2026-09-09 | [spec](../docs/features/api-hardening/spec.md) |

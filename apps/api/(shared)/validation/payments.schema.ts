@@ -18,6 +18,16 @@ export const confirmCheckoutSchema = z.object({
     sessionId: z.string().trim().startsWith("cs_").max(CHECKOUT_SESSION_ID_MAX),
 });
 
+const WITHDRAWAL_TARGET = /^(cs|sub)_\w+$/;
+
+export const requestWithdrawalSchema = z.object({
+    targetId: z
+        .string()
+        .trim()
+        .regex(WITHDRAWAL_TARGET)
+        .max(CHECKOUT_SESSION_ID_MAX),
+});
+
 export const openPortalSchema = z.object({
     locale: localeSchema,
 });
@@ -88,6 +98,15 @@ export function parseConfirmCheckout(
     body: unknown
 ): Parsed<ConfirmCheckoutInput> {
     const parsed = confirmCheckoutSchema.safeParse(body);
+    return parsed.success
+        ? { ok: true, value: parsed.data }
+        : validationFailed();
+}
+
+export function parseRequestWithdrawal(
+    body: unknown
+): Parsed<z.infer<typeof requestWithdrawalSchema>> {
+    const parsed = requestWithdrawalSchema.safeParse(body);
     return parsed.success
         ? { ok: true, value: parsed.data }
         : validationFailed();

@@ -7,6 +7,7 @@ import type { VerificationCodeData } from "./templates/verification-code";
 import type { WaitlistConfirmationData } from "./templates/waitlist-confirmation";
 import type { WeeklyDigestData } from "./templates/weekly-digest";
 import type { WelcomeData } from "./templates/welcome";
+import type { WithdrawalConfirmationData } from "./templates/withdrawal-confirmation";
 
 export const welcomePreviewData: WelcomeData = {
     name: "Jane Smith",
@@ -69,4 +70,14 @@ export const weeklyDigestPreviewData: WeeklyDigestData = {
         ],
     },
     waitlistEntries: { current: 12, previous: 40 },
+};
+
+export const withdrawalConfirmationPreviewData: WithdrawalConfirmationData = {
+    name: "Jane Smith",
+    kind: "purchase",
+    productName: "Pro pack",
+    amount: 4900,
+    currency: "brl",
+    requestedAt: "2026-03-14T18:42:00.000Z",
+    billingUrl: "https://app.example.com/pt-br/account?tab=billing",
 };

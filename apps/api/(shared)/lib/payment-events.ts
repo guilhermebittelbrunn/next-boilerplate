@@ -18,10 +18,12 @@ import {
 } from "@/(shared)/lib/billing-sync";
 import { ensurePlanLabel } from "@/(shared)/lib/plan-label";
 import { purchaseStatusOf } from "@/(shared)/lib/purchase-state";
+import { toRefundSnapshot } from "@/(shared)/lib/withdrawal-state";
 import { paidInvoiceRepository } from "@/(shared)/repositories/paid-invoice.repository";
 import { paymentEventRepository } from "@/(shared)/repositories/payment-event.repository";
 import { purchaseRepository } from "@/(shared)/repositories/purchase.repository";
 import { subscriptionActivationRepository } from "@/(shared)/repositories/subscription-activation.repository";
+import { withdrawalRepository } from "@/(shared)/repositories/withdrawal.repository";
 
 const MS_PER_SECOND = 1000;
 
@@ -59,6 +61,32 @@ async function revokeRefundedPurchase(
     logEvent("payments", "webhook-purchase-reconciled", {
         eventType: event.type,
         status: "refunded",
+        result,
+        requestId,
+    });
+}
+
+/** Moves the status a person follows; the access already left when they asked. */
+async function recordRefund(
+    event: Stripe.Event,
+    refund: Stripe.Refund,
+    requestId: string | null
+): Promise<void> {
+    const paymentIntentId = idOf(refund.payment_intent);
+    const result = paymentIntentId
+        ? await withdrawalRepository.applyRefund(
+              paymentIntentId,
+              toRefundSnapshot(refund, event.created)
+          )
+        : "missing";
+
+    if (result === "missing") {
+        logEvent("payments", "webhook-refund-unmatched", { requestId });
+        return;
+    }
+    logEvent("payments", "webhook-refund-reconciled", {
+        eventType: event.type,
+        status: refund.status,
         result,
         requestId,
     });
@@ -172,6 +200,12 @@ async function dispatch(
         }
         case "charge.refunded": {
             await revokeRefundedPurchase(event, event.data.object, requestId);
+            break;
+        }
+        case "refund.created":
+        case "refund.updated":
+        case "refund.failed": {
+            await recordRefund(event, event.data.object, requestId);
             break;
         }
         // The subscription moves to `past_due` in its own event, which already notifies.

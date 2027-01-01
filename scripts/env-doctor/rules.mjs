@@ -190,7 +190,7 @@ export const VARIABLES = {
         apps: ALL,
         same: true,
         recommended: true,
-        empty: "o formulário de contato fica indisponível",
+        empty: "o formulário de contato fica indisponível e a desistência de compra não mostra contato",
     },
     NEXT_PUBLIC_PRIVACY_CONTACT: {
         apps: ["web"],
@@ -252,6 +252,7 @@ export const VARIABLES = {
             "BILLING_CURRENCY_BY_LOCALE",
             "BILLING_AUTOMATIC_TAX_ENABLED",
             "BILLING_PROMOTION_CODES_ENABLED",
+            "BILLING_WITHDRAWAL_DAYS",
             "BILLING_TEST_KEY_IN_PRODUCTION_ENABLED",
             "FIREBASE_PRODUCTION_PROJECT_ID",
             "ENTITY_FREE_LIMIT",
