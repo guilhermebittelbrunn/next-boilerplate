@@ -494,6 +494,49 @@ describe("updatePlanPrice", () => {
 
         expect(await codeOf(change(fake))).toBe(code);
     });
+
+    it("goes back to the former amount with a third price", async () => {
+        const fake = fakeStripe();
+        await change(fake);
+
+        expect(await codeOf(change(fake, OLD_AMOUNT, "price_new1"))).toBe("ok");
+        expect(fake.createdCount()).toBe(2);
+        expect(
+            fake.rows.filter((row) => row.active).map((row) => row.unit_amount)
+        ).toEqual([OLD_AMOUNT]);
+        expect(audit).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([
+        ["a one-off price", { recurring: null }, true],
+        ["an archived product", {}, false],
+    ])("answers 404 for %s", async (_label, overrides, productActive) => {
+        const fake = fakeStripe({ prices: [price(overrides)] });
+        const retrieve = fake.prices.retrieve.getMockImplementation();
+        fake.prices.retrieve.mockImplementation(async (id: string) => {
+            const found = await retrieve?.(id);
+            return {
+                ...found,
+                product: { ...found?.product, active: productActive },
+            } as Awaited<ReturnType<NonNullable<typeof retrieve>>>;
+        });
+
+        expect(await codeOf(change(fake))).toBe("PAYMENTS_PLAN_NOT_FOUND");
+        expect(fake.prices.create).not.toHaveBeenCalled();
+    });
+
+    it.each(["default", "archive"])(
+        "names the missing permission when %s is refused",
+        async (call) => {
+            const fake = fakeStripe();
+            fake.failures.set(call, providerFailure("StripePermissionError"));
+
+            expect(await codeOf(change(fake))).toBe(
+                "PAYMENTS_PROVIDER_PERMISSION_DENIED"
+            );
+            expect(fake.rows[0].active).toBe(true);
+        }
+    );
 });
 
 describe("planPriceLockOf", () => {
@@ -542,6 +585,52 @@ describe("listPlanPrices", () => {
                     pendingUnitAmount: NEW_AMOUNT,
                 },
             ],
+        });
+    });
+
+    it("orders by amount and leaves out plans of an archived product", async () => {
+        const product = (id: string, active: boolean) => ({
+            id,
+            name: id,
+            active,
+        });
+        const fake = fakeStripe();
+        fake.prices.list.mockResolvedValueOnce({
+            data: [
+                price({
+                    id: "price_high",
+                    unit_amount: OTHER_AMOUNT,
+                    product: product("prod_high", true),
+                }),
+                price({
+                    id: "price_gone",
+                    product: product("prod_gone", false),
+                }),
+                price({
+                    id: "price_low",
+                    product: product("prod_low", true),
+                }),
+            ],
+        } as never);
+
+        const outcome = await listPlanPrices(fake.stripe, null);
+
+        expect(outcome.ok && outcome.value.map((plan) => plan.priceId)).toEqual(
+            ["price_low", "price_high"]
+        );
+    });
+
+    it.each([
+        ["StripeAPIError", "PAYMENTS_PROVIDER_UNAVAILABLE"],
+        ["StripePermissionError", "PAYMENTS_PROVIDER_PERMISSION_DENIED"],
+    ])("answers a code when the list fails with %s", async (type, code) => {
+        const fake = fakeStripe();
+        fake.failures.set("list", providerFailure(type));
+
+        await expect(listPlanPrices(fake.stripe, null)).resolves.toMatchObject({
+            ok: false,
+            code,
+            status: 503,
         });
     });
 });
