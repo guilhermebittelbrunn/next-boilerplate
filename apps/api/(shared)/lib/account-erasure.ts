@@ -4,6 +4,7 @@ import type { UserDTO } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { aiUsageRepository } from "../repositories/ai-usage.repository";
 import { auditEventRepository } from "../repositories/audit-event.repository";
+import { authEmailSendRepository } from "../repositories/auth-email-send.repository";
 import { creditRepository } from "../repositories/credit.repository";
 import { emailDeliveryIssueRepository } from "../repositories/email-delivery-issue.repository";
 import { emailUnsubscribeTokenRepository } from "../repositories/email-unsubscribe-token.repository";
@@ -293,6 +294,7 @@ async function eraseData(
         await runStep("authAccount", async () => {
             await emailVerificationCodeRepository.purgeByUid(input.uid);
             await userSecondFactorRepository.purgeByUid(input.uid);
+            await authEmailSendRepository.purgeByUid(input.uid);
             await revokeUserSessions(input.uid);
             await getAuthInstance().deleteUser(input.uid);
         }),

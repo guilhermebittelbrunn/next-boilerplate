@@ -75,6 +75,7 @@ tag é sempre manual.
 - A API recusa credencial de produção em preview e para de vender com chave de teste em produção ([`environment-mismatch-guard`](docs/features/environment-mismatch-guard/spec.md))
 - Aviso antes de bater no limite do plano ([`usage-limit-warnings`](docs/features/usage-limit-warnings/spec.md))
 - De onde vieram os cadastros ([`signup-attribution`](docs/features/signup-attribution/spec.md))
+- Teto de e-mails de acesso por conta ([`auth-email-send-cap`](docs/features/auth-email-send-cap/spec.md))
 - Índice que falta no Firestore reprova o teste antes da publicação ([`firestore-index-coverage`](docs/features/firestore-index-coverage/spec.md))
 - Relatos de violação da CSP no log da API, e bloqueio da política da landing por variável ([`csp-violation-reports`](docs/features/csp-violation-reports/spec.md))
 - Aviso quando outra pessoa já alterou o registro ([`concurrent-edit-protection`](docs/features/concurrent-edit-protection/spec.md))
@@ -212,6 +213,8 @@ tag é sempre manual.
   obrigatório `cancellations`: mock ou mapper que monta o objeto à mão reprova no `typecheck` até acrescentá-lo.
 - `admin-weekly-digest`: só se o fork liga o resumo, preencher `WEEKLY_DIGEST_RECIPIENTS` e `CRON_SECRET` na
   `apps/api` (`docs/PRE-PRODUCTION.md` §30).
+- `auth-email-send-cap`: nenhuma variável, índice ou regra nova. Num projeto Firebase real, meça a validade dos
+  links de redefinição e de acesso; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 8.
 
 ## [1.0.0] - 2026-11-30
 

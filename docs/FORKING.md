@@ -828,8 +828,9 @@ Passo a passo, verificação e riscos aceitos: [`PAYMENTS.md`](PAYMENTS.md) e
 ### 7.3 Arcjet (limite de requisições)
 
 `ARCJET_KEY` (`ajkey_…`) em `api`, `app` e `web`. Sem ela, as rotas públicas de autenticação aceitam
-requisições sem limite, incluindo cadastro, redefinição de senha e reenvio de verificação, que disparam
-e-mail cobrado na sua conta Resend. [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 8.
+requisições sem limite por IP, incluindo cadastro, redefinição de senha e reenvio de verificação, que disparam
+e-mail cobrado na sua conta Resend. A redefinição, o link de acesso e o reenvio mantêm um teto de envios por
+conta, que não depende da chave. [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 8.
 
 Um valor sem o prefixo `ajkey_` é tratado como ausente na `api`, que registra um erro no boot, e faz o build
 de `app` e `web` falhar. Em `app` e `web`, a chave liga também o bloqueio de bot do proxy: cliente

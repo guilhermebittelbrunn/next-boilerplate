@@ -46,6 +46,18 @@ function firebaseError(code: string, message = "firebase said no") {
     return Object.assign(new Error(message), { code });
 }
 
+async function buildAuthActionLink(
+    kind: "reset-password" | "sign-in" | "verify-email",
+    email: string,
+    locale: "pt-br" | "en" | "es"
+) {
+    const { findAuthActionAccount, mintAuthActionLink } = await import(
+        "@/(shared)/lib/auth-action-links"
+    );
+    const account = await findAuthActionAccount(kind, email);
+    return account ? mintAuthActionLink(kind, email, locale) : null;
+}
+
 beforeEach(() => {
     vi.clearAllMocks();
     isEmailEnabledMock.mockReturnValue(true);
@@ -55,10 +67,6 @@ beforeEach(() => {
 describe("buildAuthActionLink", () => {
     it("keeps only the action code and rebuilds the link against our own page", async () => {
         generatePasswordResetLinkMock.mockResolvedValue(FIREBASE_LINK);
-        const { buildAuthActionLink } = await import(
-            "@/(shared)/lib/auth-action-links"
-        );
-
         const link = await buildAuthActionLink(
             "reset-password",
             EMAIL,
@@ -73,10 +81,6 @@ describe("buildAuthActionLink", () => {
 
     it("never points at the Firebase hosted handler", async () => {
         generateEmailVerificationLinkMock.mockResolvedValue(FIREBASE_LINK);
-        const { buildAuthActionLink } = await import(
-            "@/(shared)/lib/auth-action-links"
-        );
-
         const link = await buildAuthActionLink("verify-email", EMAIL, "es");
 
         expect(link).toBe(
@@ -89,10 +93,6 @@ describe("buildAuthActionLink", () => {
         generatePasswordResetLinkMock.mockResolvedValue(
             "https://project.firebaseapp.com/__/auth/action?oobCode=a%2Bb%2Fc%3D"
         );
-        const { buildAuthActionLink } = await import(
-            "@/(shared)/lib/auth-action-links"
-        );
-
         const link = await buildAuthActionLink("reset-password", EMAIL, "en");
 
         expect(link).toBe(
@@ -104,10 +104,6 @@ describe("buildAuthActionLink", () => {
         getUserByEmailMock.mockRejectedValue(
             firebaseError("auth/user-not-found")
         );
-        const { buildAuthActionLink } = await import(
-            "@/(shared)/lib/auth-action-links"
-        );
-
         await expect(
             buildAuthActionLink("reset-password", EMAIL, "en")
         ).resolves.toBeNull();
@@ -126,10 +122,6 @@ describe("buildAuthActionLink", () => {
         const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {
             // silence the expected report
         });
-        const { buildAuthActionLink } = await import(
-            "@/(shared)/lib/auth-action-links"
-        );
-
         await expect(
             buildAuthActionLink("reset-password", EMAIL, "en")
         ).resolves.toBeNull();
@@ -146,10 +138,6 @@ describe("buildAuthActionLink", () => {
         const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {
             // silence the expected report
         });
-        const { buildAuthActionLink } = await import(
-            "@/(shared)/lib/auth-action-links"
-        );
-
         await buildAuthActionLink("reset-password", EMAIL, "en");
 
         for (const [line] of warnSpy.mock.calls) {
@@ -162,10 +150,6 @@ describe("buildAuthActionLink", () => {
         generatePasswordResetLinkMock.mockResolvedValue(
             "https://project.firebaseapp.com/__/auth/action?mode=resetPassword"
         );
-        const { buildAuthActionLink } = await import(
-            "@/(shared)/lib/auth-action-links"
-        );
-
         await expect(
             buildAuthActionLink("reset-password", EMAIL, "en")
         ).resolves.toBeNull();
@@ -173,10 +157,6 @@ describe("buildAuthActionLink", () => {
 
     it("propagates a lookup failure that is not a missing account", async () => {
         getUserByEmailMock.mockRejectedValue(new Error("firestore down"));
-        const { buildAuthActionLink } = await import(
-            "@/(shared)/lib/auth-action-links"
-        );
-
         await expect(
             buildAuthActionLink("reset-password", EMAIL, "en")
         ).rejects.toThrow("firestore down");
@@ -201,10 +181,7 @@ describe("buildAuthActionLink for sign-in", () => {
         };
     }
 
-    async function signInLink(locale: "pt-br" | "en" | "es" = "pt-br") {
-        const { buildAuthActionLink } = await import(
-            "@/(shared)/lib/auth-action-links"
-        );
+    function signInLink(locale: "pt-br" | "en" | "es" = "pt-br") {
         return buildAuthActionLink("sign-in", EMAIL, locale);
     }
 
@@ -327,10 +304,6 @@ describe("buildAuthActionLink for sign-in", () => {
         );
         generatePasswordResetLinkMock.mockResolvedValue(FIREBASE_LINK);
         generateEmailVerificationLinkMock.mockResolvedValue(FIREBASE_LINK);
-        const { buildAuthActionLink } = await import(
-            "@/(shared)/lib/auth-action-links"
-        );
-
         await expect(
             buildAuthActionLink("reset-password", EMAIL, "en")
         ).resolves.toBe(
