@@ -92,7 +92,8 @@ Mudança de forma de documento é retrocompatível por natureza — o risco est�
       composto. Ordenação ou busca diferente disso é **decisão de arquitetura a registrar**, não algo a
       improvisar no handler.
 - [ ] Consulta nova precisa de **índice composto** no Firestore? (`where` + `orderBy` em campos
-      diferentes exige.) Registre o índice a criar.
+      diferentes exige.) Registre o índice a criar. `apps/api/__tests__/firestoreIndexes.test.ts` reprova a que
+      ficar sem declaração.
 - [ ] Regras de segurança do Firestore precisam mudar? Ver [`SECURITY.md`](SECURITY.md).
 
 ### 2.3 Dados existentes
@@ -256,7 +257,7 @@ Uma rota = um arquivo `app/(routes)/<recurso>/route.ts` (e `[id]/route.ts`). Han
       externo de pé** (emulador do Firebase em 9099/8080, app servindo) só quando o objeto do teste for a
       **infra** — consulta real que depende de índice, `firestore.rules`, serialização `Timestamp` contra
       o documento. Se planejar um, escreva o que ele prova que o unitário não provaria.
-- [ ] Use a skill `/write-tests`. Comandos: `pnpm --filter <app> test`, `pnpm test` (todos).
+- [ ] Use a skill `/write-tests`. Comandos: `pnpm test:changed` (só o que a branch mudou), `pnpm test` (todos).
 
 ---
 
