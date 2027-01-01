@@ -5,7 +5,7 @@ task: -
 spec: firebase-rules-deploy-ci
 branch: feat/firebase-rules-deploy-ci
 epic: -
-updated: 2027-01-01 14:10
+updated: 2027-01-01 14:14
 ---
 
 # Pipeline: regras e índices do Firebase publicados pelo CI, opt-in
@@ -14,7 +14,7 @@ updated: 2027-01-01 14:10
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2027-01-01 14:04 | analyze/plan.md | Job `firebase-deploy` no `ci.yml`, só na `main` e depois dos quatro checks obrigatórios; federação com conta de serviço e quatro papéis; sem configuração, pula com aviso; CLI 15.30.1 exercitada contra um servidor local |
 | develop | done    | 2027-01-01 14:10 | develop/handoff.md | Job `firebase-deploy`, teste do gate (8 de 8) e cinco documentos; `pnpm check` e testes afetados verdes; nada publicado em projeto real |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2027-01-01 14:14 | review/review.md | Sem bloqueante; o job com credencial deixou de usar o cache do pnpm, e a documentação pede a proteção da `main`; `pnpm check` e typecheck do `e2e` verdes |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
