@@ -64,6 +64,7 @@ export const adminAuditTrailPageTranslations = {
                 "announcement.create": "Aviso publicado",
                 "announcement.update": "Aviso alterado",
                 "announcement.end": "Aviso encerrado",
+                "plan.price.update": "Preço de plano alterado",
             },
         },
         filters: {
@@ -143,6 +144,7 @@ export const adminAuditTrailPageTranslations = {
                 "announcement.create": "Announcement published",
                 "announcement.update": "Announcement changed",
                 "announcement.end": "Announcement ended",
+                "plan.price.update": "Plan price changed",
             },
         },
         filters: {
@@ -228,6 +230,7 @@ export const adminAuditTrailPageTranslations = {
                 "announcement.create": "Aviso publicado",
                 "announcement.update": "Aviso modificado",
                 "announcement.end": "Aviso finalizado",
+                "plan.price.update": "Precio de plan cambiado",
             },
         },
         filters: {
