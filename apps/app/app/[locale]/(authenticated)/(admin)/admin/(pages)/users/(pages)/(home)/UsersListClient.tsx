@@ -72,7 +72,10 @@ export function UsersListClient() {
         if (record.kind === "invitation") {
             const expired = record.invitation.status === "expired";
             return (
-                <Badge variant={expired ? "warning" : "secondary"}>
+                <Badge
+                    className="whitespace-normal text-center"
+                    variant={expired ? "warning" : "secondary"}
+                >
                     {expired
                         ? adminUsersList.invitation.expired
                         : adminUsersList.invitation.pending}
@@ -104,7 +107,7 @@ export function UsersListClient() {
         record.status === "expired" ? (
             <span className="text-muted-foreground">—</span>
         ) : (
-            <span className="whitespace-nowrap text-muted-foreground">
+            <span className="block min-w-32 max-w-44 text-muted-foreground">
                 {adminUsersList.invitation.validUntil.replace(
                     "{date}",
                     formatDateTime(record.expiresAt)
@@ -176,7 +179,7 @@ export function UsersListClient() {
                     record.kind === "account" ? record.account : null;
                 if (value) {
                     return (
-                        <span className="block min-w-40 max-w-xs font-medium [overflow-wrap:anywhere]">
+                        <span className="block min-w-36 max-w-xs font-medium [overflow-wrap:anywhere]">
                             {account ? overviewLink(account, value) : value}
                         </span>
                     );
