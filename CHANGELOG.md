@@ -73,6 +73,7 @@ tag é sempre manual.
 - Relatos de violação da CSP no log da API, e bloqueio da política da landing por variável ([`csp-violation-reports`](docs/features/csp-violation-reports/spec.md))
 - Aviso quando outra pessoa já alterou o registro ([`concurrent-edit-protection`](docs/features/concurrent-edit-protection/spec.md))
 - Recusa de senha comum ou vazada no cadastro, na redefinição, na troca e na criação pelo admin ([`compromised-password-check`](docs/features/compromised-password-check/spec.md))
+- Saber quando o e-mail não chegou ([`email-delivery-status`](docs/features/email-delivery-status/spec.md))
 
 ### Alterado
 
@@ -168,6 +169,9 @@ tag é sempre manual.
 - `in-app-feedback`: índice composto novo `feedback (status ASC, createdAt DESC)` em `firestore.indexes.json`.
   Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
   `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
+- `email-delivery-status`: opcional. Para ligar, cadastre o endpoint de webhook no Resend, grave
+  `RESEND_WEBHOOK_SECRET` na `apps/api` e publique os índices do Firestore; ver
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3, "Situação de entrega do e-mail".
 
 ### Alterado
 
