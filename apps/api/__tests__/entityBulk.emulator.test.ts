@@ -121,7 +121,10 @@ describe("entity bulk writes against the Firestore emulator", () => {
                 organizationId,
                 null
             )
-        ).resolves.toEqual({ applied: ROUND_TRIP_RECORDS, changedIds: ids });
+        ).resolves.toEqual({
+            result: { applied: ROUND_TRIP_RECORDS, changedIds: ids },
+            total: null,
+        });
         expect(
             await entityRepository.summaryByOrganization(organizationId)
         ).toEqual(summary);
@@ -166,7 +169,10 @@ describe("entity bulk writes against the Firestore emulator", () => {
                 organizationId,
                 LIMIT
             )
-        ).resolves.toEqual({ applied: LIMIT, changedIds: fitting });
+        ).resolves.toEqual({
+            result: { applied: LIMIT, changedIds: fitting },
+            total: LIMIT,
+        });
         expect(
             await entityRepository.countActiveInOrganization(organizationId)
         ).toBe(LIMIT);
@@ -197,7 +203,8 @@ describe("entity bulk writes against the Firestore emulator", () => {
                 ]);
 
                 expect(
-                    Number(created !== null) + restored.changedIds.length,
+                    Number(created !== null) +
+                        restored.result.changedIds.length,
                     `round ${round}`
                 ).toBe(1);
                 expect(

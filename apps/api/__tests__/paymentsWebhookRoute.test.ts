@@ -2337,3 +2337,64 @@ describe("POST /webhooks/payments — refunds", () => {
         expect(applyRefundMock).not.toHaveBeenCalled();
     });
 });
+
+describe("POST /webhooks/payments — chave de teste em produção", () => {
+    beforeEach(() => {
+        vi.stubEnv("VERCEL_ENV", "production");
+        vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_offline_qa");
+    });
+
+    const receive = (livemode: boolean) => {
+        constructEventMock.mockReturnValue({
+            ...subscriptionEvent("customer.subscription.updated"),
+            livemode,
+        });
+        return POST(request());
+    };
+
+    it("responde ignored a um evento de teste sem gravar nada", async () => {
+        const response = await receive(false);
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        await expect(response.json()).resolves.toEqual({
+            ok: true,
+            ignored: true,
+        });
+        expect(calls).toEqual([]);
+        expect(wasProcessedMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["um evento real", true, {}],
+        [
+            "um evento de teste com a exceção ligada",
+            false,
+            { BILLING_TEST_KEY_IN_PRODUCTION_ENABLED: "true" },
+        ],
+        [
+            "um evento de teste com chave real",
+            false,
+            { STRIPE_SECRET_KEY: "sk_live_offline_qa" },
+        ],
+    ])("processa %s", async (_, livemode, env) => {
+        for (const [name, value] of Object.entries(env)) {
+            vi.stubEnv(name, value as string);
+        }
+
+        const response = await receive(livemode);
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(applySubscriptionStateMock).toHaveBeenCalled();
+        expect(markProcessedMock).toHaveBeenCalled();
+    });
+
+    it("continua recusando uma assinatura que não confere", async () => {
+        constructEventMock.mockImplementation(() => {
+            throw new Error("No signatures found matching the expected");
+        });
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+    });
+});

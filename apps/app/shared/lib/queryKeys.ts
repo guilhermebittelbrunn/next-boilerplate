@@ -112,6 +112,8 @@ export const queryKeys = {
         activitySummary: () =>
             [...queryKeys.users.all, "activitySummary"] as const,
         detail: (id: string) => [...queryKeys.users.all, "detail", id] as const,
+        signupOrigins: (days: number) =>
+            [...queryKeys.users.all, "signupOrigins", days] as const,
     },
     payments: {
         all: ["payments"] as const,

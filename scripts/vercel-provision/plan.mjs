@@ -153,6 +153,9 @@ const ignoredReason = (name, layout) => {
     if (name.startsWith("VERCEL_")) {
         return "a Vercel define, ou só vale no terminal";
     }
+    if (name === "FIREBASE_PRODUCTION_PROJECT_ID") {
+        return "só protege na Preview; preencha no painel da Vercel";
+    }
     if (isNeverSent(name)) {
         return "só de desenvolvimento ou de ferramenta";
     }

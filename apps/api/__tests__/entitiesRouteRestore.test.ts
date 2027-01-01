@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+    notifyPlanLimitMock,
     resolveApiActorMock,
     findByReferenceIdMock,
     findIncludingDeletedMock,
@@ -15,6 +16,7 @@ const {
     isBillingEnabledMock,
     envMock,
 } = vi.hoisted(() => ({
+    notifyPlanLimitMock: vi.fn(),
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     findIncludingDeletedMock: vi.fn(),
@@ -25,6 +27,10 @@ const {
     envMock: { ENTITY_FREE_LIMIT: undefined as string | undefined },
 }));
 
+vi.mock("@/(shared)/lib/plan-limit-notice", () => ({
+    notifyPlanLimitQuietly: (...args: unknown[]) =>
+        notifyPlanLimitMock(...args),
+}));
 vi.mock("@/(shared)/lib/billing", () => ({
     isBillingEnabled: () => isBillingEnabledMock(),
 }));
@@ -117,6 +123,7 @@ const FREE_LIMIT = 3;
 
 beforeEach(() => {
     for (const mock of [
+        notifyPlanLimitMock,
         resolveApiActorMock,
         findByReferenceIdMock,
         findIncludingDeletedMock,
@@ -194,7 +201,10 @@ describe("POST /entities/[id]/restore — plan limit", () => {
     });
 
     it("restores inside the limit of the subject's organization", async () => {
-        restoreWithinLimitMock.mockResolvedValue("restored");
+        restoreWithinLimitMock.mockResolvedValue({
+            status: "restored",
+            total: 2,
+        });
 
         const response = await RESTORE(asMember(), idContext);
 
@@ -206,10 +216,18 @@ describe("POST /entities/[id]/restore — plan limit", () => {
             FREE_LIMIT
         );
         expect(restoreMock).not.toHaveBeenCalled();
+        expect(notifyPlanLimitMock).toHaveBeenCalledWith({
+            userId: MEMBER_PROFILE.id,
+            organizationId: ORGANIZATION_ID,
+            resource: "entity",
+            limit: FREE_LIMIT,
+            total: 2,
+            added: 1,
+        });
     });
 
     it("refuses with PLAN_LIMIT_REACHED when the organization is at the limit", async () => {
-        restoreWithinLimitMock.mockResolvedValue("limit-reached");
+        restoreWithinLimitMock.mockResolvedValue({ status: "limit-reached" });
 
         const response = await RESTORE(asMember(), idContext);
 
@@ -220,7 +238,7 @@ describe("POST /entities/[id]/restore — plan limit", () => {
     });
 
     it("answers 404 when the document disappears inside the transaction", async () => {
-        restoreWithinLimitMock.mockResolvedValue("not-found");
+        restoreWithinLimitMock.mockResolvedValue({ status: "not-found" });
 
         const response = await RESTORE(asMember(), idContext);
 
@@ -237,6 +255,7 @@ describe("POST /entities/[id]/restore — plan limit", () => {
 
         expect(response.status).toBe(HTTP_STATUS.OK);
         expect(restoreWithinLimitMock).not.toHaveBeenCalled();
+        expect(notifyPlanLimitMock).not.toHaveBeenCalled();
     });
 
     it("keeps the plain restore for a live subscription", async () => {

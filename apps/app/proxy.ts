@@ -14,6 +14,7 @@ import {
     buildBrowserAppOptions,
 } from "@repo/security/middleware";
 import { handleClientError, preferenceCookieOptions } from "@repo/shared/utils";
+import { SIGNUP_ORIGIN_PARAMS } from "@repo/shared/utils/helpers/signupOrigin";
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { env } from "@/env";
@@ -226,6 +227,22 @@ async function isEndedElsewhere(
     return standing === "revoked";
 }
 
+function signInUrl(request: NextRequest, locale: string) {
+    const { pathname, search, searchParams } = request.nextUrl;
+    const url = request.nextUrl.clone();
+    url.pathname = `/${locale}/sign-in`;
+    url.search = "";
+    url.searchParams.set("redirect", `${pathname}${search}`);
+    // The sign-up screen reads them from its own address, not from `redirect`.
+    for (const param of Object.values(SIGNUP_ORIGIN_PARAMS)) {
+        const value = searchParams.get(param);
+        if (value) {
+            url.searchParams.set(param, value);
+        }
+    }
+    return url;
+}
+
 async function route(request: NextRequest) {
     const { pathname, search } = request.nextUrl;
 
@@ -255,11 +272,7 @@ async function route(request: NextRequest) {
     const sessionUser = token ? await getUserFromSessionCookie(token) : null;
 
     if (!(isPublic || sessionUser)) {
-        const url = request.nextUrl.clone();
-        url.pathname = `/${currentLocale}/sign-in`;
-        url.search = "";
-        url.searchParams.set("redirect", `${pathname}${search}`);
-        return NextResponse.redirect(url);
+        return NextResponse.redirect(signInUrl(request, currentLocale));
     }
 
     // Without the API URL the authenticated layouts cannot confirm any session and send the

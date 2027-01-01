@@ -784,6 +784,14 @@ curl -s -L -H 'Cookie: bp:cookie-consent=v1:analytics=granted' http://localhost:
 Numerado depois dos recomendados para não mudar a numeração que outros documentos citam. É bloqueador
 para quem vende assinatura; quem não vende pula inteiro.
 
+- [ ] `CRON_SECRET` (`openssl rand -hex 32`) na `apps/api` da Vercel. Sem ele, `GET /cron/payment-events`
+      responde 503 todo dia e nenhum evento perdido é recuperado.
+- [ ] Depois do deploy, `pnpm --filter api recover-payment-events --api-url=https://<api>` responde sem erro
+      ([`PAYMENTS.md`](PAYMENTS.md), "Eventos perdidos"). Chave restrita precisa ler eventos, assinaturas e
+      faturas.
+- [ ] 🔒 Medir na sandbox: desativar o endpoint, cancelar uma assinatura de teste, reativar e rodar o comando
+      sem `--apply`; o evento tem de aparecer. Anotar se `delivery_success=false` o devolve, a `api_version`
+      dele e o tempo de uma página de 100 eventos.
 - [ ] `pnpm --filter api stripe-setup --apply` rodado na conta de teste e na real (ou o cadastro à mão do passo a
       passo abaixo), com o segredo do webhook em `STRIPE_WEBHOOK_SECRET` na Vercel
 - [ ] Produtos e preços **recorrentes** na conta Stripe
@@ -921,13 +929,21 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
 
    Copie o *Signing secret* (`whsec_…`).
 4. **Variáveis**, no painel da Vercel de cada app:
-   - `apps/api` → `STRIPE_SECRET_KEY` (`sk_live_…`, `rk_live_…` ou as de teste) e `STRIPE_WEBHOOK_SECRET` (passo 3)
+   - `apps/api` → `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` (passo 3). Em Production, `sk_live_…` ou
+     `rk_live_…`: com chave de teste a API sobe e não vende, a menos que
+     `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"` (só para demonstração). Em Preview, só chave de teste:
+     com chave real a API não sobe
    - `apps/api` e `apps/web` → `NEXT_PUBLIC_APP_URL` com o host real da `apps/app`
    - `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor em `apps/api`, `apps/app` e `apps/web` (ausente vale
      `subscription`)
    - Opcional: `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` com o mesmo `lookup_key` em `apps/api` e `apps/app`,
      para a criação de `entity` exigir aquele recurso. Na `apps/app` o valor entra no build: mudar pede
      novo deploy.
+
+   - [ ] Variáveis de sistema da Vercel habilitadas no projeto da `apps/api`. Sem `VERCEL_ENV`, o ambiente não
+     é conferido.
+   - [ ] `FIREBASE_PRODUCTION_PROJECT_ID` declarada no ambiente Preview da `apps/api`, com o id do projeto de
+     produção.
 
    Uma chave com o prefixo errado (`pk_` no lugar de `sk_` ou `rk_`) derruba o `next build` da API com
    `Invalid environment variables`. `apps/app` e `apps/web` não leem as chaves da Stripe.
@@ -1021,6 +1037,10 @@ curl -s https://<api>/payments/catalog
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<api>/webhooks/payments -d '{}'   # 400
 ```
 
+Daqui em diante a API publicada precisa da chave de teste, do segredo de webhook de teste e de
+`BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"`. Sem essa variável, o evento de teste volta com
+`{"ok":true,"ignored":true}` e o checkout responde 503. Ao terminar, volte aos valores reais e esvazie a variável.
+
 Com a Stripe CLI logada na conta de teste, `stripe trigger customer.subscription.created` cria um cliente e
 uma assinatura de teste; em Developers → Webhooks → endpoint, a entrega aparece com resposta 200 (nenhum
 perfil tem aquele cliente, então a API registra `webhook-profile-not-found`). A resposta de sucesso é só
@@ -1043,8 +1063,8 @@ Numerado depois dos demais pelo mesmo motivo do item 12. Só é bloqueador para 
       `apps/api`. Projeto criado depois de 28/04/2025 não traz `localhost` na lista.
 - [ ] Itens 3 (Resend com domínio verificado), 4 (`NEXT_PUBLIC_APP_URL` na `apps/api`) e 8 (`ARCJET_KEY`)
       resolvidos. Sem o 3 ou o 4, a opção não aparece na tela de login e `POST /auth/sign-in/email-link/request`
-      responde `EMAIL_NOT_CONFIGURED` (503). Sem o 8, o pedido de link não tem limite por IP e envia e-mail sem
-      teto, como a recuperação de senha.
+      responde `EMAIL_NOT_CONFIGURED` (503). Sem o 8, o pedido de link não tem limite por IP, e o teto por
+      conta continua valendo.
 - [ ] `EMAIL_LINK_SIGN_IN_ENABLED="true"` na `apps/api` do ambiente que quer o recurso. Só `"true"` liga
       (maiúsculas e espaços não importam); qualquer outro valor deixa desligado.
 
@@ -1201,8 +1221,8 @@ dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
 ### 23. E-mail de retorno a inativos — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
-uma vez por dia em todo fork que faz deploy da `api` na Vercel (os outros dois, `GET /cron/jobs` e
-`GET /cron/weekly-digest`, estão nos itens 27 e 30).
+uma vez por dia em todo fork que faz deploy da `api` na Vercel (os outros três são `GET /cron/jobs` e
+`GET /cron/weekly-digest`, nos itens 27 e 30, e `GET /cron/payment-events`, no item 12).
 Enquanto `CRON_SECRET` não existe, a rota responde
 `503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
 não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
@@ -1231,6 +1251,7 @@ não debita nada. Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Créditos por uso".
 - [ ] Item 12 (Stripe) pronto, com os eventos da compra avulsa assinados no webhook (`checkout.session.completed`,
       `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`,
       `refund.created`, `refund.updated`, `refund.failed`).
+- [ ] Opcional: `CREDITS_LOW_BALANCE` na `apps/api`, para avisar a pessoa quando o saldo cair abaixo desse número.
 - [ ] Produto com preço One-off e Metadata `credits` = inteiro de 1 a 1 000 000 no Dashboard. Valor que não é
       inteiro tira o produto do catálogo em vez de vendê-lo como compra comum.
 - [ ] Índice composto `creditEntry (userId ASC, createdAt DESC)` publicado
@@ -1374,9 +1395,12 @@ Não impedem o deploy. Cada um é uma conta que chega depois.
 
 - [ ] Definida em produção, com o prefixo `ajkey_`
 
-Sem ela o `@repo/security` degrada para **no-op** e a API avisa uma vez, no boot. Isso inclui o pedido de
-redefinição de senha e o reenvio de verificação: sem limite, os dois viram **gerador gratuito de e-mail em
-nome do fork** — e a fatura do provedor é do fork.
+Sem ela o `@repo/security` degrada para **no-op** e a API avisa uma vez, no boot. O pedido de redefinição de
+senha, o link de acesso e o reenvio de verificação continuam com o teto por conta (60 segundos entre envios,
+5 por hora e 20 em 24 horas por tipo, [`SECURITY.md`](SECURITY.md), "Links de acesso por e-mail"), mas ficam
+sem limite por IP. Um script que conheça muitos endereços ainda manda, a cada conta, até 20 e-mails de
+redefinição por janela de 24 horas, e outros 20 de link de acesso se o fork ligou essa opção. O reenvio de
+verificação exige sessão. A fatura do provedor é do fork.
 
 O formulário de contato (`POST /contact`) entra na mesma conta. A rota é pública e cada envio aceito vai para
 a caixa de suporte do fork; sem a chave, qualquer script enche essa caixa e gasta a cota da Resend.
@@ -1397,6 +1421,10 @@ vira no-op e o boot registra um `console.error`, sem imprimir o valor. Em `app` 
 Sem a chave, o no-op cobre também o orçamento padrão: todo `POST`, `PUT`, `PATCH` e `DELETE` da API fica sem
 limite, não só as rotas de autenticação, e o aviso do boot diz isso.
 
+- [ ] Medir num projeto Firebase real por quanto tempo valem o link de redefinição e o de acesso, e se um pedido
+      novo invalida os anteriores. No emulador o link não expira e os antigos continuam valendo, então nada
+      disso foi confirmado. Importa para quem teve o teto diário esgotado por um terceiro: só resta usar um link
+      já recebido.
 - [ ] Conferir o plano do Arcjet contra o volume novo
 
 Com a chave, o orçamento padrão consulta o Arcjet em toda requisição mutável da API, além das 23 rotas da

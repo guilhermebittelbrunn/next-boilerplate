@@ -263,7 +263,7 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
         if (creditDelta) {
             creditRepository.stageEntry(transaction, {
                 userId: record.userId,
-                currentBalance: balanceOf(balanceSnap),
+                balanceSnap,
                 entryId: `${creditDelta.kind}_${record.id}`,
                 kind: creditDelta.kind,
                 amount: creditDelta.amount,

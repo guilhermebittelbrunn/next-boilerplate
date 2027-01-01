@@ -12,6 +12,7 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { ADMIN_ROUTES } from "../../paths";
 import { useUserSummary } from "../(hooks)/useUserSummary";
 import { BillingInsightsSection } from "./BillingInsightsSection";
+import { SignupOriginsSection } from "./SignupOriginsSection";
 import { UserActivitySection } from "./UserActivitySection";
 import { WaitlistSection } from "./WaitlistSection";
 
@@ -89,6 +90,7 @@ export function AdminHomeClient() {
                         />
                     )}
                     <WaitlistSection />
+                    <SignupOriginsSection />
                     <UserActivitySection />
                     <BillingInsightsSection />
                 </div>

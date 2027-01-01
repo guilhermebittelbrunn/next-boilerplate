@@ -38,7 +38,7 @@ vi.mock("@/(shared)/repositories/user.repository", () => ({
 }));
 vi.mock("@repo/payments", () => ({ getStripe: mocks.stripe }));
 vi.mock("@/(shared)/lib/billing", () => ({
-    isBillingEnabled: mocks.billingEnabled,
+    isSellingEnabled: mocks.billingEnabled,
 }));
 vi.mock("@/(shared)/lib/withdrawals", () => ({
     acceptWithdrawal: mocks.accept,

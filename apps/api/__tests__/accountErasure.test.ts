@@ -25,6 +25,7 @@ const {
     cancelSubscriptionMock,
     purgeVerificationCodeMock,
     purgeSecondFactorMock,
+    purgeEmailSendMock,
     purgePurchasesMock,
     purgeCreditsMock,
     purgeUnsubscribeTokensMock,
@@ -57,6 +58,7 @@ const {
     cancelSubscriptionMock: vi.fn(),
     purgeVerificationCodeMock: vi.fn(),
     purgeSecondFactorMock: vi.fn(),
+    purgeEmailSendMock: vi.fn(),
 }));
 
 /** Records the order the orchestrator touched each collaborator in. */
@@ -159,6 +161,15 @@ vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
         purgeByUid: (...args: unknown[]) => {
             calls.push("secondFactor");
             return purgeSecondFactorMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/auth-email-send.repository", () => ({
+    authEmailSendRepository: {
+        purgeByUid: (...args: unknown[]) => {
+            calls.push("emailSend");
+            return purgeEmailSendMock(...args);
         },
     },
 }));
@@ -442,6 +453,7 @@ describe("runAccountErasure", () => {
             "aiUsage",
             "verificationCode",
             "secondFactor",
+            "emailSend",
             "revokeSessions",
             "authAccount",
         ]);
@@ -467,6 +479,13 @@ describe("runAccountErasure", () => {
         const report = await runAccountErasure(INPUT);
 
         expect(purgeVerificationCodeMock).toHaveBeenCalledWith("uid-1");
+        expect(statusOf(report, "authAccount")?.status).not.toBe("failed");
+    });
+
+    it("apaga os contadores de e-mail de acesso pelo uid, junto da conta de Auth", async () => {
+        const report = await runAccountErasure(INPUT);
+
+        expect(purgeEmailSendMock).toHaveBeenCalledWith("uid-1");
         expect(statusOf(report, "authAccount")?.status).not.toBe("failed");
     });
 

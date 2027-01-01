@@ -95,6 +95,10 @@ vi.mock("@/(shared)/repositories/session.repository", () => ({
 vi.mock("@/(shared)/repositories/user.repository", () => ({
     userRepository: emptyRepository(),
 }));
+vi.mock("@/(shared)/repositories/auth-email-send.repository", () => ({
+    authEmailSendRepository: emptyRepository(),
+}));
+
 vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
     userSecondFactorRepository: emptyRepository(),
 }));

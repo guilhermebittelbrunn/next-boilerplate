@@ -34,6 +34,7 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Contas de exemplo com assinatura, créditos e equipe ([`emulator-seed-scenarios`](docs/features/emulator-seed-scenarios/spec.md))
 - Desistir da compra dentro do prazo legal, com reembolso ([`purchase-withdrawal`](docs/features/purchase-withdrawal/spec.md))
 - Comparação de telas do playground para mudanças no design system ([`design-system-visual-regression`](docs/features/design-system-visual-regression/spec.md))
 - `pnpm test:changed` roda só os testes que alcançam o que a branch mudou ([`docs/TESTING.md`](docs/TESTING.md))
@@ -75,6 +76,11 @@ tag é sempre manual.
 - Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
 - Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
+- Recuperar eventos de pagamento perdidos ([`payment-event-recovery`](docs/features/payment-event-recovery/spec.md))
+- A API recusa credencial de produção em preview e para de vender com chave de teste em produção ([`environment-mismatch-guard`](docs/features/environment-mismatch-guard/spec.md))
+- Aviso antes de bater no limite do plano ([`usage-limit-warnings`](docs/features/usage-limit-warnings/spec.md))
+- De onde vieram os cadastros ([`signup-attribution`](docs/features/signup-attribution/spec.md))
+- Teto de e-mails de acesso por conta ([`auth-email-send-cap`](docs/features/auth-email-send-cap/spec.md))
 - Índice que falta no Firestore reprova o teste antes da publicação ([`firestore-index-coverage`](docs/features/firestore-index-coverage/spec.md))
 - Relatos de violação da CSP no log da API, e bloqueio da política da landing por variável ([`csp-violation-reports`](docs/features/csp-violation-reports/spec.md))
 - Aviso quando outra pessoa já alterou o registro ([`concurrent-edit-protection`](docs/features/concurrent-edit-protection/spec.md))
@@ -93,6 +99,12 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `environment-mismatch-guard`: ⚠️ **muda o comportamento de quem publica na Vercel.** Produção com chave de teste da
+  Stripe para de vender: checkout, compra avulsa e portal respondem `PAYMENTS_NOT_CONFIGURED`, e o que é pago continua
+  fechado. Para demonstrar com chave de teste, defina `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"` na `apps/api`.
+  Preview, ambiente customizado ou `vercel dev` com chave real não sobe mais: troque a chave antes de atualizar.
+  Opcional: `FIREBASE_PRODUCTION_PROJECT_ID` no ambiente Preview da `apps/api` recusa o preview que aponta para o banco de
+  produção. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12.
 - `firestore-index-coverage`: a suíte da `apps/api` passa a reprovar consulta sem índice declarado, inclusive nos
   repositórios do fork; a falha imprime o bloco para `firestore.indexes.json`. Publique os índices e confira as duas
   exceções num projeto real; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.16.
@@ -176,6 +188,12 @@ tag é sempre manual.
 - `in-app-feedback`: índice composto novo `feedback (status ASC, createdAt DESC)` em `firestore.indexes.json`.
   Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
   `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
+- `payment-event-recovery`: com a cobrança ligada, definir `CRON_SECRET` na `apps/api` e fazer o deploy para registrar o cron (`docs/PRE-PRODUCTION.md`, item 12)
+- `usage-limit-warnings`: variável nova e opcional `CREDITS_LOW_BALANCE` na `apps/api`. Vazia, só o aviso de 80% do limite
+  funciona; um número liga o aviso de saldo baixo. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `usage-limit-warnings` (quebra no SDK e nos repositórios): `CreditBalanceDTO` ganhou o campo obrigatório `low`, e
+  `createWithinLimit` e `restoreWithinLimit` mudaram de retorno. Mock ou repositório próprio do fork reprova no
+  `typecheck` até ser ajustado.
 - `email-delivery-status`: opcional. Para ligar, cadastre o endpoint de webhook no Resend, grave
   `RESEND_WEBHOOK_SECRET` na `apps/api` e publique os índices do Firestore; ver
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3, "Situação de entrega do e-mail".
@@ -200,6 +218,8 @@ tag é sempre manual.
   obrigatório `cancellations`: mock ou mapper que monta o objeto à mão reprova no `typecheck` até acrescentá-lo.
 - `admin-weekly-digest`: só se o fork liga o resumo, preencher `WEEKLY_DIGEST_RECIPIENTS` e `CRON_SECRET` na
   `apps/api` (`docs/PRE-PRODUCTION.md` §30).
+- `auth-email-send-cap`: nenhuma variável, índice ou regra nova. Num projeto Firebase real, meça a validade dos
+  links de redefinição e de acesso; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 8.
 
 ## [1.0.0] - 2026-11-30
 

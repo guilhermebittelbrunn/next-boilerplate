@@ -46,7 +46,7 @@ vi.mock("@/(shared)/repositories/plan-label.repository", () => ({
     planLabelRepository: { find: vi.fn() },
 }));
 vi.mock("@/(shared)/lib/billing", () => ({
-    isBillingEnabled: mocks.billingEnabled,
+    isSellingEnabled: mocks.billingEnabled,
 }));
 vi.mock("@/(shared)/lib/billing-state", () => ({
     isLiveSubscription: (value: { status: string }) =>

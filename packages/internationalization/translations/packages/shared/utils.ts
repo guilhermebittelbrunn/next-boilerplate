@@ -210,6 +210,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível confirmar o e-mail. Peça um novo link.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirme seu e-mail com o código enviado para continuar.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "Ainda não dá para pedir outro link de confirmação. Tente de novo mais tarde.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Código incorreto. Confira os 6 dígitos e tente de novo.",
             EMAIL_VERIFICATION_CODE_EXPIRED:
@@ -497,6 +499,8 @@ export const sharedUtilsTranslations = {
                 "Could not confirm the email. Request a new link.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirm your email with the code we sent to continue.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "You can't request another confirmation link yet. Try again later.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Wrong code. Check the 6 digits and try again.",
             EMAIL_VERIFICATION_CODE_EXPIRED:
@@ -799,6 +803,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo confirmar el correo. Solicita un enlace nuevo.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirma tu correo con el código que enviamos para continuar.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "Todavía no puedes pedir otro enlace de confirmación. Inténtalo de nuevo más tarde.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Código incorrecto. Revisa los 6 dígitos e inténtalo de nuevo.",
             EMAIL_VERIFICATION_CODE_EXPIRED:

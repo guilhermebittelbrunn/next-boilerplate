@@ -11,9 +11,10 @@ import { creditRepository } from "../repositories/credit.repository";
 import { planLabelRepository } from "../repositories/plan-label.repository";
 import { purchaseRepository } from "../repositories/purchase.repository";
 import { withdrawalRepository } from "../repositories/withdrawal.repository";
-import { isBillingEnabled } from "./billing";
+import { isSellingEnabled } from "./billing";
 import { isLiveSubscription } from "./billing-state";
 import { idOf, reconcileSubscription } from "./billing-sync";
+import { testKeyInProduction } from "./deployment-environment";
 import type { JobHandler } from "./jobs/types";
 import { WITHDRAWAL_CANCELLATION_COMMENT } from "./subscription-cancellation";
 import {
@@ -425,7 +426,8 @@ export async function completeWithdrawal(
     }
     try {
         const stripe = getStripe();
-        if (!stripe) {
+        // A test key does not find a real payment, and that reads as a final refusal.
+        if (!stripe || testKeyInProduction() === "blocked") {
             throw new Error("payments-not-configured");
         }
         if (owesCancellation(withdrawal)) {
@@ -533,7 +535,7 @@ export async function listWithdrawals(
     };
     const stripe = getStripe();
     const days = withdrawalDays();
-    if (!(stripe && isBillingEnabled() && days > 0)) {
+    if (!(stripe && isSellingEnabled() && days > 0)) {
         return result;
     }
 

@@ -1,5 +1,10 @@
 "use client";
 
+import {
+    Alert,
+    AlertDescription,
+    AlertTitle,
+} from "@repo/design-system/components/ui/alert";
 import { buttonVariants } from "@repo/design-system/components/ui/button";
 import {
     Card,
@@ -15,10 +20,13 @@ import {
     type PlanRequirement,
     planAccessDenial,
 } from "@repo/sdk/src/types";
+import { TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useMyAccount } from "@/shared/hooks/useMyAccount";
 import { withLocalePath } from "@/shared/lib/localePath";
+
+const BILLING_TAB_PATH = "/account?tab=billing";
 
 type PlanGateProps = {
     requirement: PlanRequirement;
@@ -76,11 +84,44 @@ export function PlanGateInvite({ denial }: { denial: PlanInviteReason }) {
             <CardFooter>
                 <Link
                     className={buttonVariants()}
-                    href={withLocalePath(locale, "/account?tab=billing")}
+                    href={withLocalePath(locale, BILLING_TAB_PATH)}
                 >
                     {planGateCopy.viewPlans}
                 </Link>
             </CardFooter>
         </Card>
+    );
+}
+
+/** `status`, not `alert`: it is already on the page when it loads and must not interrupt. */
+export function PlanNearLimitNotice({ remaining }: { remaining: number }) {
+    const { dictionary, locale } = getDictionary();
+    const { nearLimit, viewPlans } = dictionary.apps.app.shared.planGate;
+    const message =
+        remaining === 1 ? nearLimit.remaining.one : nearLimit.remaining.other;
+
+    return (
+        <Alert role="status">
+            <TriangleAlertIcon aria-hidden="true" className="text-warning!" />
+            <AlertTitle>{nearLimit.title}</AlertTitle>
+            <AlertDescription className="gap-2">
+                <p>
+                    {message.replace(
+                        "{count}",
+                        new Intl.NumberFormat(locale).format(remaining)
+                    )}
+                </p>
+                <Link
+                    className={buttonVariants({
+                        size: "sm",
+                        variant: "outline",
+                        className: "hit-area",
+                    })}
+                    href={withLocalePath(locale, BILLING_TAB_PATH)}
+                >
+                    {viewPlans}
+                </Link>
+            </AlertDescription>
+        </Alert>
     );
 }

@@ -37,7 +37,7 @@ vi.mock("@/(shared)/repositories/credit.repository", () => ({
 vi.mock("@/(shared)/repositories/plan-label.repository", () => ({
     planLabelRepository: {},
 }));
-vi.mock("@/(shared)/lib/billing", () => ({ isBillingEnabled: () => true }));
+vi.mock("@/(shared)/lib/billing", () => ({ isSellingEnabled: () => true }));
 vi.mock("@/(shared)/lib/billing-sync", () => ({
     idOf: (value: string | { id: string } | null | undefined) =>
         (typeof value === "string" ? value : value?.id) ?? null,
@@ -101,6 +101,7 @@ const providerError = (type: string, code?: string) =>
 
 beforeEach(() => {
     vi.resetAllMocks();
+    vi.unstubAllEnvs();
     mocks.repository.find.mockResolvedValue(withdrawal);
     mocks.stripe.subscriptions.cancel.mockResolvedValue(canceled);
     mocks.stripe.invoiceItems.list.mockResolvedValue({ data: [] });
@@ -192,6 +193,19 @@ describe("completeWithdrawal", () => {
         ).toBeLessThan(
             mocks.stripe.refunds.create.mock.invocationCallOrder[0] as number
         );
+    });
+
+    it("leaves the request open while a test key is blocked in production", async () => {
+        vi.stubEnv("VERCEL_ENV", "production");
+        vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_offline_qa");
+
+        await expect(completeWithdrawal("pi_1", null)).rejects.toThrow(
+            "payments-not-configured"
+        );
+
+        expect(mocks.stripe.subscriptions.cancel).not.toHaveBeenCalled();
+        expect(mocks.stripe.refunds.create).not.toHaveBeenCalled();
+        expect(mocks.repository.markRejected).not.toHaveBeenCalled();
     });
 
     it("does not refund when the cancel fails", async () => {

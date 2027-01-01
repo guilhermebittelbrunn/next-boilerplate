@@ -46,6 +46,11 @@ vi.mock(
     })
 );
 
+vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/(components)/SignupOriginsSection",
+    () => ({ SignupOriginsSection: () => null })
+);
+
 const { AdminHomeClient } = await import(
     "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/(components)/AdminHomeClient"
 );

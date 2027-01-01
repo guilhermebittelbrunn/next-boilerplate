@@ -3,7 +3,7 @@ import { JobType } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
-import { isBillingEnabled } from "@/(shared)/lib/billing";
+import { isSellingEnabled } from "@/(shared)/lib/billing";
 import { jobQueue } from "@/(shared)/lib/jobs/queue";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { scheduleWithdrawalConfirmation } from "@/(shared)/lib/withdrawal-email";
@@ -68,7 +68,7 @@ export const GET = requireCommonPanelApi(async (req, ctx) =>
 /** The body only names the target: the amount and the dates come from the records. */
 export const POST = requireCommonPanelApi(async (req, ctx) => {
     const stripe = getStripe();
-    if (!(stripe && isBillingEnabled())) {
+    if (!(stripe && isSellingEnabled())) {
         return refuse(
             "PAYMENTS_NOT_CONFIGURED",
             HTTP_STATUS.SERVICE_UNAVAILABLE
