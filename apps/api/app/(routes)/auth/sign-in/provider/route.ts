@@ -66,6 +66,7 @@ export async function POST(req: Request) {
 
     const user = await getMergedUserByUid(session.user.uid, {
         locale: parsed.value.locale,
+        signupOrigin: parsed.value.signupOrigin,
     });
     if (!user) {
         return errorResponse("USERS_NOT_FOUND", HTTP_STATUS.NOT_FOUND);

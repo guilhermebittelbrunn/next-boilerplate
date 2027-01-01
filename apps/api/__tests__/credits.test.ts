@@ -7,16 +7,20 @@ const debit = vi.fn();
 const reverseDebit = vi.fn();
 const isBillingEnabled = vi.fn();
 const logEvent = vi.fn();
+const claimLowBalanceNotice = vi.fn();
+const emitNotificationQuietly = vi.fn();
+const env: { CREDITS_LOW_BALANCE?: string } = {};
 
 vi.mock("@/(shared)/repositories/credit.repository", () => ({
-    creditRepository: { debit, reverseDebit },
+    creditRepository: { debit, reverseDebit, claimLowBalanceNotice },
 }));
+vi.mock("@/env", () => ({ env }));
+vi.mock("@/(shared)/lib/notifications", () => ({ emitNotificationQuietly }));
 vi.mock("@/(shared)/lib/billing", () => ({ isBillingEnabled }));
 vi.mock("@repo/shared/utils/helpers/log", () => ({ logEvent }));
 
-const { chargeCredits, creditChargeOf, insufficientCredits } = await import(
-    "@/(shared)/lib/credits"
-);
+const { chargeCredits, creditChargeOf, insufficientCredits, lowCreditBalance } =
+    await import("@/(shared)/lib/credits");
 
 const CHARGE = { amount: 5, reason: "entityCreate" };
 const NEGATIVE_COST = -5;
@@ -24,7 +28,9 @@ const FRACTIONAL_COST = 2.5;
 
 beforeEach(() => {
     vi.clearAllMocks();
+    env.CREDITS_LOW_BALANCE = undefined;
     isBillingEnabled.mockReturnValue(true);
+    claimLowBalanceNotice.mockResolvedValue(true);
     debit.mockResolvedValue({ ok: true, entryId: "entry-1", balance: 95 });
     reverseDebit.mockResolvedValue("reversed");
 });
@@ -121,5 +127,85 @@ describe("insufficientCredits", () => {
         await expect(response.json()).resolves.toEqual({
             error: { code: "CREDITS_INSUFFICIENT" },
         });
+    });
+});
+
+describe("low credit balance", () => {
+    const done = async () => "ok";
+
+    beforeEach(() => {
+        env.CREDITS_LOW_BALANCE = "10";
+        debit.mockResolvedValue({ ok: true, entryId: "entry-1", balance: 7 });
+    });
+
+    it("notifies once the action counted", async () => {
+        await chargeCredits("user-1", CHARGE, done);
+
+        expect(claimLowBalanceNotice).toHaveBeenCalledWith("user-1", 10);
+        expect(emitNotificationQuietly).toHaveBeenCalledWith({
+            userId: "user-1",
+            type: "creditBalanceLow",
+            params: {},
+        });
+    });
+
+    it("stays quiet when the balance is exactly the minimum", async () => {
+        debit.mockResolvedValue({ ok: true, entryId: "entry-1", balance: 10 });
+
+        await chargeCredits("user-1", CHARGE, done);
+
+        expect(claimLowBalanceNotice).not.toHaveBeenCalled();
+    });
+
+    it("stays quiet when someone was already told", async () => {
+        claimLowBalanceNotice.mockResolvedValue(false);
+
+        await chargeCredits("user-1", CHARGE, done);
+
+        expect(emitNotificationQuietly).not.toHaveBeenCalled();
+    });
+
+    it("stays quiet for a debit that was given back", async () => {
+        await chargeCredits("user-1", CHARGE, async () => null);
+        await expect(
+            chargeCredits("user-1", CHARGE, () =>
+                Promise.reject(new Error("provider"))
+            )
+        ).rejects.toThrow("provider");
+
+        expect(claimLowBalanceNotice).not.toHaveBeenCalled();
+    });
+
+    it("keeps the debit when the notice cannot be claimed", async () => {
+        claimLowBalanceNotice.mockRejectedValue(new TypeError("path/secret"));
+
+        await expect(chargeCredits("user-1", CHARGE, done)).resolves.toEqual({
+            ok: true,
+            value: "ok",
+        });
+        expect(reverseDebit).not.toHaveBeenCalled();
+        expect(logEvent).toHaveBeenCalledWith(
+            "payments",
+            "low-balance-claim-failed",
+            { reason: "TypeError" }
+        );
+    });
+
+    it.each([undefined, "", "0", "-1", "2.5", "abc"])(
+        "is off when the minimum is %j",
+        async (raw) => {
+            env.CREDITS_LOW_BALANCE = raw;
+
+            await chargeCredits("user-1", CHARGE, done);
+
+            expect(lowCreditBalance()).toBeNull();
+            expect(claimLowBalanceNotice).not.toHaveBeenCalled();
+        }
+    );
+
+    it("is off with billing off", () => {
+        isBillingEnabled.mockReturnValue(false);
+
+        expect(lowCreditBalance()).toBeNull();
     });
 });

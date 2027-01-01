@@ -41,7 +41,8 @@ segurança do produto.
   e os parâmetros de hash do projeto são sensíveis: nenhum dos dois entra no repositório.
 - **Objetos do Cloud Storage.** O bucket tem política própria; `[FORK]` se o produto usa upload.
 - **Dados na Stripe.** A Stripe é a fonte da verdade da cobrança. Depois de uma restauração, o estado de
-  assinatura gravado no perfil volta ao da data do backup; confira com o painel da Stripe.
+  assinatura gravado no perfil volta ao da data do backup; confira com o painel da Stripe. A tarefa diária
+  `GET /cron/payment-events` reprocessa os eventos de até 30 dias cujas marcas se perderam na restauração.
 - **Variáveis de ambiente e a service account.** Ficam no painel da Vercel e no console do Firebase.
 - **Políticas de TTL.** Não vão no backup. Elas estão declaradas em `firestore.indexes.json`; se o banco
   restaurado virar o banco em uso, publique e confira de novo pelo passo de

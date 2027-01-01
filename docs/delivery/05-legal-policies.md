@@ -152,7 +152,8 @@ pago ([CDC, art. 49](https://www.planalto.gov.br/ccivil_03/leis/l8078compilado.h
 A Stripe também pede uma política de reembolso visível
 ([checklist de site](https://docs.stripe.com/get-started/checklist/website)).
 
-**O core já faz.** Cancelamento e troca de plano pelo portal da Stripe. Não há página de reembolso nem
+**O core já faz.** Cancelamento e troca de plano pelo portal da Stripe, e a desistência com reembolso total
+na aba de cobrança, no prazo de `BILLING_WITHDRAWAL_DAYS` (7 por padrão). Não há página de reembolso nem
 texto sobre arrependimento nos termos.
 
 **Como medir.** Se o produto não cobra (`NEXT_PUBLIC_PRODUCT_MODE=simple` ou sem Stripe), o item é ➖.
@@ -162,8 +163,8 @@ Se cobra, confira:
   checkout;
 - ela diz o prazo de arrependimento de 7 dias, como pedir, em quanto tempo o dinheiro volta e o que
   acontece com o acesso;
-- o que ela promete é possível no painel da Stripe (o reembolso é manual, pelo Dashboard, a não ser que o
-  fork tenha automatizado).
+- o que ela promete é possível no painel da Stripe (fora da desistência no prazo, o reembolso é manual,
+  pelo Dashboard).
 
 **Aprovado quando** os três pontos conferem. Gravidade: 🔴 se o produto cobra e não há política; 🟡 se a
 política existe mas não cita o prazo de 7 dias.

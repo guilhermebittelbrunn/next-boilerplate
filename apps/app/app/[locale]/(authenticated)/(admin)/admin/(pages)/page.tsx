@@ -1,4 +1,5 @@
 import { isSubscriptionMode } from "@repo/next-config/product-mode";
+import { DEFAULT_SIGNUP_ORIGIN_PERIOD } from "@repo/sdk/src/types";
 import {
     dehydrate,
     HydrationBoundary,
@@ -23,6 +24,13 @@ export default async function AdminHome() {
                 queryClient.prefetchQuery({
                     queryKey: queryKeys.users.activitySummary(),
                     queryFn: () => client.user.activitySummary(),
+                }),
+                queryClient.prefetchQuery({
+                    queryKey: queryKeys.users.signupOrigins(
+                        DEFAULT_SIGNUP_ORIGIN_PERIOD
+                    ),
+                    queryFn: () =>
+                        client.user.signupOrigins(DEFAULT_SIGNUP_ORIGIN_PERIOD),
                 }),
                 queryClient.prefetchQuery({
                     queryKey: queryKeys.waitlist.summary(),

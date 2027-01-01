@@ -1639,6 +1639,8 @@ saíram da tabela com o `/spec --close` de 2026-12-17 e entram em [Entregues](#e
 
 ## Entregues
 
+**`purchase-withdrawal`** (2026-12-29, aguardando merge): conferência em [spec](../../docs/features/purchase-withdrawal/spec.md). `/test` com 21 aprovados e 1 não verificado.
+
 Specs concluídas e **arquivadas** junto da feature que as implementou.
 
 | id | entregue em | spec arquivada |

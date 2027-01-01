@@ -10,7 +10,13 @@ const MS_PER_SECOND = 1000;
 
 /** Travels on the cancel call, so it reaches the event even after the profile is erased. */
 export const PRODUCT_CANCELLATION_COMMENT = "account_closed_by_product";
+export const WITHDRAWAL_CANCELLATION_COMMENT = "withdrawn_within_legal_period";
 export const CANCELLATION_WINDOW_DAYS = 90;
+
+const CAUSE_BY_COMMENT = new Map<string, BillingCancellationOtherCause>([
+    [PRODUCT_CANCELLATION_COMMENT, "account_closed"],
+    [WITHDRAWAL_CANCELLATION_COMMENT, "withdrawal"],
+]);
 
 export type CancellationCause = "requested" | BillingCancellationOtherCause;
 
@@ -42,10 +48,10 @@ function causeOf(
     ) {
         return details.reason;
     }
-    return details?.comment === PRODUCT_CANCELLATION_COMMENT &&
-        !details.feedback
-        ? "account_closed"
-        : "requested";
+    const fromProduct = details?.feedback
+        ? undefined
+        : CAUSE_BY_COMMENT.get(details?.comment ?? "");
+    return fromProduct ?? "requested";
 }
 
 /**
@@ -88,7 +94,8 @@ function mergeCancellation(
     const keepsOwnRequest =
         wasCounted &&
         stored.cause === "requested" &&
-        incoming.cause === "account_closed";
+        (incoming.cause === "account_closed" ||
+            incoming.cause === "withdrawal");
     return {
         cause: keepsOwnRequest ? stored.cause : incoming.cause,
         feedback: incoming.feedback ?? (wasCounted ? stored.feedback : null),

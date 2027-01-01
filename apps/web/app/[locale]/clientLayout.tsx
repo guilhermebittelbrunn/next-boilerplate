@@ -6,6 +6,7 @@ import { type ReactNode, useEffect } from "react";
 import { env } from "@/env";
 import { apiClient } from "@/shared/lib/client";
 import { resolvePanelHomeHref } from "@/shared/lib/pricingCta";
+import { readWebSignupOrigin } from "@/shared/lib/signupOrigin";
 
 type ClientLayoutProps = {
     children: ReactNode;
@@ -35,8 +36,23 @@ export default function ClientLayout({ children }: ClientLayoutProps) {
             resolvePanelHomeHref({ appUrl: env.NEXT_PUBLIC_APP_URL, locale })
         );
 
+    // A social sign-up creates no profile on its own: this call does, with the origin.
+    const registerNewAccount = ({
+        idToken,
+        locale,
+    }: {
+        idToken: string;
+        locale: string;
+    }) =>
+        apiClient.authApi.signInWithProvider({
+            idToken,
+            locale,
+            signupOrigin: readWebSignupOrigin(),
+        });
+
     return (
         <AuthProviderWithAlerts
+            onNewAccount={registerNewAccount}
             postLoginNavigation={
                 env.NEXT_PUBLIC_APP_URL ? "full-page" : "client"
             }

@@ -1,7 +1,16 @@
 import type { AssignableOrganizationRole } from "@repo/sdk/src/types";
-import type { DocumentSnapshot, Query } from "firebase-admin/firestore";
+import {
+    type DocumentSnapshot,
+    type Query,
+    Timestamp,
+} from "firebase-admin/firestore";
 import db from "../infra/database";
 import { isAlreadyExistsError } from "../infra/firestore-errors";
+import {
+    decidePlanLimitNotice,
+    type PlanLimitNoticeState,
+} from "../lib/plan-limit-notice-state";
+import type { PlanLimitedResource } from "../lib/plan-limits";
 import {
     type OrganizationMemberRecord,
     organizationMemberMapper,
@@ -83,6 +92,21 @@ function stringOrNull(value: unknown): string | null {
     return typeof value === "string" && value.length > 0 ? value : null;
 }
 
+function toNoticeState(value: unknown): PlanLimitNoticeState | null {
+    const stored = value as Record<string, unknown> | null | undefined;
+    if (
+        typeof stored?.limit !== "number" ||
+        !(stored.notifiedAt instanceof Timestamp)
+    ) {
+        return null;
+    }
+    return {
+        limit: stored.limit,
+        notifiedAt: stored.notifiedAt.toDate(),
+        rearmed: stored.rearmed === true,
+    };
+}
+
 class OrganizationMemberRepository extends BaseRepository<OrganizationMemberRecord> {
     constructor() {
         super(db, "organizationMember", organizationMemberMapper);
@@ -144,6 +168,43 @@ class OrganizationMemberRepository extends BaseRepository<OrganizationMemberReco
             .collection(this.table)
             .doc(profileId)
             .update({ legacyClaimPending: false });
+    }
+
+    /** `true` when this call is the one that has to send the notice. */
+    claimPlanLimitNotice({
+        userId,
+        organizationId,
+        resource,
+        limit,
+        crossed,
+        now,
+    }: {
+        userId: string;
+        organizationId: string;
+        resource: PlanLimitedResource;
+        limit: number;
+        crossed: boolean;
+        now: Date;
+    }): Promise<boolean> {
+        const ref = this.db.collection(this.table).doc(userId);
+        const field = `planLimitNotices.${resource}`;
+
+        return this.db.runTransaction(async (tx) => {
+            const current = await tx.get(ref);
+            if (current.get("organizationId") !== organizationId) {
+                return false;
+            }
+            const decision = decidePlanLimitNotice(
+                toNoticeState(current.get(field)),
+                { limit, crossed, now }
+            );
+            if (decision === "notify") {
+                tx.update(ref, { [field]: { limit, notifiedAt: now } });
+            } else if (decision === "rearm") {
+                tx.update(ref, { [`${field}.rearmed`]: true });
+            }
+            return decision === "notify";
+        });
     }
 
     /** Single-field query; an organization holds a handful of people, so no page is needed. */

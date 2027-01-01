@@ -61,6 +61,14 @@ export const notificationsTranslations = {
                 title: "Você não é mais administrador da organização",
                 body: "{name} mudou o seu papel para membro comum. Você continua na equipe, com acesso aos mesmos registros.",
             },
+            planLimitNear: {
+                title: "Pouco espaço no seu plano",
+                body: "Você já usa 80% ou mais do que o seu plano permite. Veja os planos na aba de cobrança.",
+            },
+            creditBalanceLow: {
+                title: "Saldo de créditos baixo",
+                body: "Os seus créditos estão acabando. Você pode comprar mais na aba de cobrança.",
+            },
         },
         fallback: {
             title: "Nova notificação",
@@ -129,6 +137,14 @@ export const notificationsTranslations = {
                 title: "You are no longer an organization admin",
                 body: "{name} changed your role to regular member. You are still on the team, with access to the same records.",
             },
+            planLimitNear: {
+                title: "Your plan is filling up",
+                body: "You are using 80% or more of what your plan allows. See the plans in the billing tab.",
+            },
+            creditBalanceLow: {
+                title: "Low credit balance",
+                body: "You are running low on credits. You can buy more in the billing tab.",
+            },
         },
         fallback: {
             title: "New notification",
@@ -196,6 +212,14 @@ export const notificationsTranslations = {
             organizationAdminRevoked: {
                 title: "Ya no eres administrador de la organización",
                 body: "{name} cambió tu rol a miembro común. Sigues en el equipo, con acceso a los mismos registros.",
+            },
+            planLimitNear: {
+                title: "Poco espacio en tu plan",
+                body: "Ya usas el 80% o más de lo que permite tu plan. Mira los planes en la pestaña de facturación.",
+            },
+            creditBalanceLow: {
+                title: "Saldo de créditos bajo",
+                body: "Te quedan pocos créditos. Puedes comprar más en la pestaña de facturación.",
             },
         },
         fallback: {

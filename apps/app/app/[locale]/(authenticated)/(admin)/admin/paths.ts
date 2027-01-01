@@ -28,6 +28,11 @@ export const ADMIN_ROUTES = (
                     .update,
                 url: buildPath(`/admin/users/edit/${id}`),
             }),
+            overview: (id: string) => ({
+                label: dictionary?.apps.app.pages.admin.routes.platform.users
+                    .overview,
+                url: buildPath(`/admin/users/${id}`),
+            }),
         },
         audit: {
             list: {
@@ -35,6 +40,8 @@ export const ADMIN_ROUTES = (
                     .list,
                 url: buildPath("/admin/audit"),
             },
+            byUser: (userId: string) =>
+                buildPath(`/admin/audit?userId=${encodeURIComponent(userId)}`),
         },
         feedback: {
             list: {

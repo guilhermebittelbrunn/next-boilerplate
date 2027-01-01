@@ -2,6 +2,7 @@
 export enum JobType {
     WELCOME_EMAIL = "welcomeEmail",
     WAITLIST_CONFIRMATION = "waitlistConfirmation",
+    PURCHASE_WITHDRAWAL = "purchaseWithdrawal",
 }
 
 export enum JobErrorCode {

@@ -1,4 +1,8 @@
-import type { WaitlistEntryDTO, WaitlistSource } from "@repo/sdk/src/types";
+import type {
+    SignupOrigin,
+    WaitlistEntryDTO,
+    WaitlistSource,
+} from "@repo/sdk/src/types";
 import { FieldValue } from "firebase-admin/firestore";
 import db from "../infra/database";
 import {
@@ -19,6 +23,7 @@ export type JoinWaitlistEntryInput = {
     locale: string;
     source: WaitlistSource;
     consentVersion: string;
+    signupOrigin?: SignupOrigin;
 };
 
 export type WaitlistJoinOutcome = "joined" | "already-joined";
@@ -133,6 +138,22 @@ class WaitlistEntryRepository extends BaseRepository<WaitlistEntryDTO> {
                 .where("createdAt", ">=", start)
                 .where("createdAt", "<", end)
         );
+    }
+
+    /** Raw stored values, newest first. */
+    async listSignupOriginsSince(
+        start: Date,
+        limit: number
+    ): Promise<unknown[]> {
+        const snapshot = await this.db
+            .collection(this.table)
+            .where("createdAt", ">=", start)
+            .orderBy("createdAt", "desc")
+            .limit(limit)
+            .select("signupOrigin")
+            .get();
+
+        return snapshot.docs.map((docSnap) => docSnap.data().signupOrigin);
     }
 
     async listForExport(): Promise<WaitlistEntryDTO[]> {

@@ -16,6 +16,23 @@ export const adminHomePageTranslations = {
                 hint: "Perfis que operam o painel comum.",
             },
         },
+        signupOrigins: {
+            title: "Origem dos cadastros",
+            description:
+                "Campanha do link ou site de onde a pessoa veio. O dado é informado pelo navegador e serve para comparar canais.",
+            period: { label: "Período", option: "Últimos {days} dias" },
+            columns: {
+                origin: "Origem",
+                signUps: "Cadastros",
+                waitlist: "Lista de espera",
+            },
+            unknown: "Sem origem identificada",
+            others: "Outras origens ({count})",
+            empty: "Nenhum cadastro nos últimos {days} dias.",
+            hint: "Para identificar um canal, acrescente ?utm_source=nome ao link que você divulga.",
+            truncated:
+                "A contagem usa os 2.000 registros mais recentes de cada coluna.",
+        },
         waitlist: {
             title: "Lista de espera",
             description:
@@ -153,6 +170,7 @@ export const adminHomePageTranslations = {
                 causes: {
                     payment_failed: "Falha no pagamento",
                     payment_disputed: "Cobrança contestada",
+                    withdrawal: "Desistência no prazo legal",
                     account_closed: "Conta excluída ou arquivada",
                 },
                 commentNote:
@@ -177,6 +195,23 @@ export const adminHomePageTranslations = {
                 label: "Common users",
                 hint: "Profiles that operate the common panel.",
             },
+        },
+        signupOrigins: {
+            title: "Sign-up sources",
+            description:
+                "The link's campaign or the site the person came from. It is reported by the browser and is meant for comparing channels.",
+            period: { label: "Period", option: "Last {days} days" },
+            columns: {
+                origin: "Source",
+                signUps: "Sign-ups",
+                waitlist: "Waitlist",
+            },
+            unknown: "No identified source",
+            others: "Other sources ({count})",
+            empty: "No sign-ups in the last {days} days.",
+            hint: "To identify a channel, add ?utm_source=name to the link you share.",
+            truncated:
+                "The count uses the 2,000 most recent records in each column.",
         },
         waitlist: {
             title: "Waitlist",
@@ -315,6 +350,7 @@ export const adminHomePageTranslations = {
                 causes: {
                     payment_failed: "Payment failed",
                     payment_disputed: "Disputed charge",
+                    withdrawal: "Withdrawal within the legal period",
                     account_closed: "Account deleted or archived",
                 },
                 commentNote:
@@ -339,6 +375,23 @@ export const adminHomePageTranslations = {
                 label: "Usuarios comunes",
                 hint: "Perfiles que operan el panel común.",
             },
+        },
+        signupOrigins: {
+            title: "Origen de los registros",
+            description:
+                "La campaña del enlace o el sitio de donde vino la persona. Lo informa el navegador y sirve para comparar canales.",
+            period: { label: "Período", option: "Últimos {days} días" },
+            columns: {
+                origin: "Origen",
+                signUps: "Registros",
+                waitlist: "Lista de espera",
+            },
+            unknown: "Sin origen identificado",
+            others: "Otros orígenes ({count})",
+            empty: "Ningún registro en los últimos {days} días.",
+            hint: "Para identificar un canal, agrega ?utm_source=nombre al enlace que compartes.",
+            truncated:
+                "El conteo usa los 2.000 registros más recientes de cada columna.",
         },
         waitlist: {
             title: "Lista de espera",
@@ -477,6 +530,7 @@ export const adminHomePageTranslations = {
                 causes: {
                     payment_failed: "Pago fallido",
                     payment_disputed: "Cargo disputado",
+                    withdrawal: "Desistimiento dentro del plazo legal",
                     account_closed: "Cuenta eliminada o archivada",
                 },
                 commentNote:

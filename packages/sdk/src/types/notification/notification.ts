@@ -11,6 +11,8 @@ export const NOTIFICATION_TYPES = [
     "organizationMemberLeft",
     "organizationAdminGranted",
     "organizationAdminRevoked",
+    "planLimitNear",
+    "creditBalanceLow",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -34,6 +36,8 @@ export type NotificationParamsByType = {
     organizationMemberLeft: { actorUserId: string };
     organizationAdminGranted: { actorUserId: string };
     organizationAdminRevoked: { actorUserId: string };
+    planLimitNear: Record<string, never>;
+    creditBalanceLow: Record<string, never>;
 };
 
 /** The API counts unread notifications up to this number; the badge reads `99+` from here on. */

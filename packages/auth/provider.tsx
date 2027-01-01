@@ -2,6 +2,7 @@
 
 import {
     getIdToken,
+    isNewAccount,
     loginWithCustomToken,
     logout,
     signIn,
@@ -98,6 +99,7 @@ function useStableMutation<TData, TError, TVariables, TOnMutateResult>(
 }
 
 const UNAUTHORIZED_STATUS = 401;
+const NEW_ACCOUNT_TIMEOUT_MS = 3000;
 const SESSION_EXPIRED_CODE = "AUTH_SESSION_EXPIRED";
 const SESSION_REVOKED_CODE = "AUTH_SESSION_REVOKED";
 const NO_SESSION_CODE = "AUTH_NO_SESSION";
@@ -225,6 +227,14 @@ export type AuthProviderProps = {
      * is told to use the front-end that has the challenge.
      */
     secondFactorPath?: (locale: string) => string;
+    /**
+     * Runs when a sign-in creates the Firebase account, before anyone is navigated.
+     * The sign-in waits a few seconds at most and ignores a failure.
+     */
+    onNewAccount?: (args: {
+        idToken: string;
+        locale: string;
+    }) => Promise<unknown>;
 };
 
 export function AuthProvider({
@@ -235,6 +245,7 @@ export function AuthProvider({
     postLoginNavigation = "client",
     postLoginOrigin,
     secondFactorPath,
+    onNewAccount,
 }: AuthProviderProps): ReactElement {
     const { errorAlert, successAlert } = alerts;
     const router = useRouter();
@@ -550,11 +561,29 @@ export function AuthProvider({
         );
     };
 
+    const reportNewAccount = async (credential: UserCredential) => {
+        // The prop goes first: without it nothing about the credential is inspected.
+        if (!(onNewAccount && isNewAccount(credential))) {
+            return;
+        }
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, NEW_ACCOUNT_TIMEOUT_MS);
+        });
+        const report = async () => {
+            const idToken = await credential.user.getIdToken();
+            await onNewAccount({ idToken, locale });
+        };
+        await Promise.race([report().catch(() => null), timeout]);
+        clearTimeout(timer);
+    };
+
     // Recorded once the first factor is accepted: a second-factor challenge the person
     // abandons, or a session the API refuses, still proves which button knows them.
     const onSignedInWith =
-        (method: SignInMethod) => (credential: UserCredential) => {
+        (method: SignInMethod) => async (credential: UserCredential) => {
             rememberLastSignInMethod(method);
+            await reportNewAccount(credential);
             return onAuthSuccess(credential);
         };
 

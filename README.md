@@ -289,6 +289,9 @@ dado real. O seed cria estas contas, que só existem no emulador:
 | `user@example.com` | comum | `demo1234` |
 | `user2@example.com` | comum | `demo1234` |
 
+O seed cria também uma conta por situação de cobrança e um par dono e membro de equipe. A lista e o que
+ligar para vê-las estão em [`docs/SETUP.md`](docs/SETUP.md#estado-que-o-pnpm-seed-cria).
+
 > [!NOTE]
 > Instalação do JDK, variáveis por serviço e como apontar para um projeto Firebase real estão em
 > [`docs/SETUP.md`](docs/SETUP.md).

@@ -135,6 +135,7 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/invitations/accept",
     "/payments/checkout",
     "/payments/portal",
+    "/payments/withdrawals",
     "/ai/generations",
     "/feedback",
 ];
@@ -147,6 +148,7 @@ const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/waitlist", ["POST"]],
     ["/ai/generations", ["POST"]],
     ["/feedback", ["POST"]],
+    ["/payments/withdrawals", ["POST"]],
 ]);
 
 /** Stripe and Resend retry from a handful of addresses; a 429 here is a lost event. */

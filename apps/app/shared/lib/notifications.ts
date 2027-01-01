@@ -44,6 +44,8 @@ export const notificationPresentation: Record<
         level: "warning",
         href: () => ORGANIZATION_PATH,
     },
+    planLimitNear: { level: "warning", href: () => BILLING_TAB_PATH },
+    creditBalanceLow: { level: "warning", href: () => BILLING_TAB_PATH },
 };
 
 function presentationOf(type: string): NotificationPresentation | null {

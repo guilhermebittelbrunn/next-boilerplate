@@ -1,6 +1,8 @@
 import { isAppZonePath, isSingleLayout } from "@repo/next-config/app-layout";
 import Link from "next/link";
 import type { ComponentProps } from "react";
+import { isAccountEntryHref } from "@/shared/lib/signupOrigin";
+import { AccountEntryLink } from "./AccountEntryLink";
 
 type ZoneLinkProperties = ComponentProps<"a"> & { href: string };
 
@@ -13,7 +15,13 @@ const QUERY_OR_HASH = /[?#]/;
  */
 export function ZoneLink({ href, ...anchorProps }: ZoneLinkProperties) {
     const [pathname = href] = href.split(QUERY_OR_HASH, 1);
-    if (isSingleLayout() && isAppZonePath(pathname)) {
+    const native = isSingleLayout() && isAppZonePath(pathname);
+    if (isAccountEntryHref(href)) {
+        return (
+            <AccountEntryLink href={href} native={native} {...anchorProps} />
+        );
+    }
+    if (native) {
         return <a href={href} {...anchorProps} />;
     }
     return <Link href={href} {...anchorProps} />;

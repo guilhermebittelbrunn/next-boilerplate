@@ -153,3 +153,65 @@ describe("créditos contra o emulador do Firestore", () => {
         ).toBe(false);
     });
 });
+
+describe("aviso de saldo baixo contra o emulador do Firestore", () => {
+    const MINIMUM = 10;
+
+    it(
+        "duas marcas simultâneas: só uma avisa; volta a valer quando o saldo alcança o mínimo",
+        async () => {
+            const userId = await withBalance("low-notice", MINIMUM + 2);
+            const claim = () =>
+                creditRepository.claimLowBalanceNotice(userId, MINIMUM);
+            const debit = () =>
+                creditRepository.debit({
+                    userId,
+                    amount: COST,
+                    reason: "entityCreate",
+                });
+
+            const first = await debit();
+            const claims = await Promise.all([claim(), claim()]);
+            expect(claims.filter(Boolean)).toHaveLength(1);
+
+            // A debit that leaves the balance under the minimum keeps the mark.
+            await debit();
+            await expect(claim()).resolves.toBe(false);
+
+            // Giving back one debit reaches 7, still short; the second one reaches 12.
+            await creditRepository.reverseDebit(first.ok ? first.entryId : "");
+            await expect(claim()).resolves.toBe(false);
+            await db().runTransaction(async (tx) => {
+                const balanceSnap = await tx.get(
+                    creditRepository.balanceRef(userId)
+                );
+                creditRepository.stageEntry(tx, {
+                    userId,
+                    balanceSnap,
+                    entryId: `purchase_${userId}`,
+                    kind: "purchase",
+                    amount: COST,
+                    reason: null,
+                    purchaseId: null,
+                    at: new Date(),
+                });
+            });
+            await expect(claim()).resolves.toBe(false);
+
+            await debit();
+            await expect(claim()).resolves.toBe(true);
+        },
+        RACE_TIMEOUT_MS
+    );
+
+    it("sem documento de saldo não avisa nem cria o documento", async () => {
+        const userId = `emu-credit-low-missing-${RUN_ID}`;
+
+        await expect(
+            creditRepository.claimLowBalanceNotice(userId, MINIMUM)
+        ).resolves.toBe(false);
+        expect((await creditRepository.balanceRef(userId).get()).exists).toBe(
+            false
+        );
+    });
+});
