@@ -136,28 +136,57 @@ os informativos.
 finalidade for atingida. O prazo é decisão de cada fork, com finalidade declarada — "a lei exige 6 meses"
 é generalização falsa e vem da confusão com o registro de acesso a aplicações (§11), que é outra coisa.
 
-#### 1.4 Backfill de instantes em base que já tem dado
+#### 1.4 Migrações de dados
 
-- [ ] backfill rodado, ou confirmado como desnecessário
+- [ ] migrações aplicadas no projeto de referência
+- [ ] migrações aplicadas **no projeto do seu fork**
 
-Só para quem já tem documentos gravados antes desta entrega. Até aqui, o primeiro `PUT` num registro
-reescrevia `createdAt` como string ISO em vez de `Timestamp`; o Firestore ordena por tipo antes de por
-valor, então uma coleção com os dois tipos não volta em ordem cronológica. A causa foi corrigida em
-`BaseRepository.update`, mas o que já está gravado continua como está.
+Uma entrega que muda a forma de um documento traz um arquivo em `apps/api/migrations`. Um comando roda os que
+o projeto ainda não rodou, em ordem de data, e registra cada um na coleção `dataMigration`.
 
-```bash
-pnpm --filter api backfill-instants --collection=entity           # dry-run
-pnpm --filter api backfill-instants --collection=entity --apply
+| comando | efeito |
+|---------|--------|
+| `pnpm --filter api migrate` | lista as pendentes e simula cada uma, sem gravar |
+| `pnpm --filter api migrate --apply` | aplica, no emulador |
+| `pnpm --filter api migrate --apply --project=<id>` | aplica, num projeto real |
+| `pnpm --filter api migrate --rerun=<migração>` | simula uma já registrada; aceita `--apply` |
+
+| migração | o que faz |
+|----------|-----------|
+| `202609162335-normalize-instants` | em `entity` e `user`, converte instante gravado como texto para `Timestamp` e grava `deletedAt: null` onde falta |
+| `202611271636-fill-audit-levels` | grava `level: "sensitive"` nos eventos da trilha sem nível (§1.12) |
+| `202612251339-fill-search-terms` | grava os termos de busca das coleções pesquisáveis (§1.13) |
+
+**Alvo.** Com `FIRESTORE_EMULATOR_HOST` preenchido, o comando vai no emulador. Com os dois hosts de emulador
+vazios, usa a service account de `apps/api/.env` num projeto real. Só o host do Auth preenchido é recusado.
+O cabeçalho da saída diz qual é o projeto. Para gravar num projeto real, escreva em `--project` o id do
+projeto que você quer atingir: se o `.env` aponta para outro, o comando recusa sem ler o banco.
+
+**Ordem.** Índices, API, app e só então as migrações. Antes disso, a API antiga continuaria gravando a forma
+antiga depois de a migração já estar registrada.
+
+**Banco já em uso ou novo.** Quem já rodou os antigos `backfill-*` vê as três como pendentes: elas mudam 0
+documentos e ficam registradas. Num banco vazio acontece o mesmo, com 0 lidos; vale rodar uma vez no
+lançamento. No emulador não é preciso, porque o estado morre a cada reinício.
+
+**Coleção própria do fork.** A migração de instantes cobre só `entity` e `user`. Um fork que criou um CRUD
+antes da versão 1.0.0 do core acrescenta um arquivo de duas linhas, com a data de hoje no nome:
+
+```js
+export { patch } from "./202609162335-normalize-instants.mjs";
+export const collections = ["client"];
 ```
 
-O script converte `createdAt`/`updatedAt`/`deletedAt` de string para `Timestamp` e estampa
-`deletedAt: null` onde o campo está ausente — sem isso o documento some da listagem, porque o Firestore
-não casa campo ausente contra `null`. Rodar duas vezes não muda nada. O projeto de referência roda no
-emulador, cujo estado morre a cada reinício: lá é dispensável.
+**Cota.** Simular e aplicar leem cada coleção inteira, uma vez cada. A cota gratuita do Firestore é de 50.000
+leituras e 20.000 escritas por dia. A simulação termina com o total de leituras e de escritas. Se a base passa
+da cota de leitura, ligue o faturamento antes: cada tentativa recomeça do início.
 
-Ele lê o alvo como os outros scripts de bootstrap: com os hosts do emulador preenchidos, vai no emulador
-sem credencial; com eles vazios, exige o service account de `apps/api/.env` e anuncia no cabeçalho que o
-projeto é real. Confira essa linha antes de repetir o comando com `--apply`.
+**Falha no meio.** O comando para, não começa as seguintes e sai com 1, dizendo a coleção e o último documento
+da última página concluída. Corrija a causa e repita: o que já foi convertido é lido e não é regravado. Um
+documento editado entre a leitura e a escrita derruba a página em vez de ser sobrescrito; repetir resolve.
+
+**Volta de versão.** Se a API voltou para a versão anterior e gravou documentos na forma antiga, rode a
+migração de novo com `--rerun` quando subir a versão nova.
 
 #### 1.5 Índices compostos dos resumos da home
 
@@ -370,58 +399,42 @@ Para conferir depois de publicar: `npx -y firebase-tools@latest firestore:indexe
 de `auditEvent` com `level`; na tela, escolher um nível devolve a lista em vez do alerta. O emulador serve a
 consulta com ou sem índice, então nenhum gate local pega a falta.
 
-#### 1.12 Backfill de nível em trilha que já tem eventos
+#### 1.12 Nível em trilha que já tem eventos
 
-- [ ] backfill de nível rodado, ou confirmado como desnecessário
+- [ ] migração `202611271636-fill-audit-levels` aplicada, ou confirmada como desnecessária
 
 Só para quem já tem eventos gravados antes de a trilha ter níveis. Esses documentos não têm o campo
 `level`. Na listagem "Todos os níveis" eles aparecem como "Sensível", porque a API lê a ausência assim (todas
 as ações daquela época eram sensíveis). O filtro "Sensível", porém, não os encontra: o Firestore não casa
 igualdade contra campo ausente.
 
-```bash
-pnpm --filter api backfill-audit-levels           # dry-run: conta o que mudaria
-pnpm --filter api backfill-audit-levels --apply   # grava level: "sensitive" onde falta
-```
-
-O script percorre `auditEvent` em lotes de 400, grava só `level: "sensitive"` nos documentos sem nível e não
-mexe em `updatedAt` nem em `expiresAt`. Rodar duas vezes não muda nada na segunda. Ele escolhe o alvo como o
-`backfill-instants` (§1.4): com os hosts do emulador preenchidos vai no emulador sem credencial; com eles
-vazios exige o service account de `apps/api/.env` e anuncia no cabeçalho que o projeto é real. Confira essa
-linha antes de repetir com `--apply`.
-
-Sem o backfill, nada quebra: os eventos antigos só ficam de fora do filtro "Sensível". Para conferir, rode o
-dry-run de novo depois do `--apply`; a contagem de "would be updated" tem de sair `0`.
+A migração grava só `level: "sensitive"` nos documentos sem nível e não mexe em `updatedAt` nem em
+`expiresAt`. Comandos em §1.4. Sem ela, nada quebra: os eventos antigos só ficam de fora do filtro "Sensível".
 
 Cada recurso criado com `pnpm crud` acrescenta um índice a `firestore.indexes.json`. Publique-o no fork antes
 de subir a API; sem ele a listagem responde `503 PAGINATION_INDEX_MISSING`.
 
-#### 1.13 Índice e backfill da busca por nome em `entity`
+#### 1.13 Índice e termos da busca por nome em `entity`
 
 - [ ] índice com `searchTerms` publicado no projeto do seu fork, **antes** do deploy
 - [ ] API e app atualizadas, a API primeiro
-- [ ] backfill rodado, e o dry-run seguinte informando `0`
+- [ ] migração `202612251339-fill-search-terms` aplicada
 
 A busca da listagem consulta o campo `searchTerms`, que a API grava ao criar um registro e ao trocar o nome.
 Faça nesta ordem:
 
-```bash
-npx -y firebase-tools@latest deploy --only firestore:indexes   # 1. espere o índice ficar pronto
-# 2. deploy da API, depois do app
-pnpm --filter api backfill-search-terms                        # 3. dry-run: conta o que mudaria
-pnpm --filter api backfill-search-terms --apply                #    grava os termos
-pnpm --filter api backfill-search-terms                        #    tem de informar 0
-```
+1. `npx -y firebase-tools@latest deploy --only firestore:indexes`, e espere o índice ficar pronto.
+2. Deploy da API, depois do app.
+3. Aplique as migrações pendentes (§1.4).
 
 A API vai antes do app porque a API antiga ignora o parâmetro `search` e o app novo mostraria a listagem
-inteira como resultado. O backfill vem depois do código porque um registro criado pela API antiga nasce sem
-termos. Ele escolhe o alvo como o `backfill-audit-levels` (§1.12): confira no cabeçalho se o projeto é o
-real antes de repetir com `--apply`. Grava só `searchTerms`, inclui os registros excluídos (que podem ser
-restaurados) e não mexe em `updatedAt`.
+inteira como resultado. A migração vem depois do código porque um registro criado pela API antiga nasce sem
+termos. Ela grava só `searchTerms`, inclui os registros excluídos (que podem ser restaurados) e não mexe em
+`updatedAt`.
 
-Sem o índice, só a busca responde `503 PAGINATION_INDEX_MISSING`; a listagem continua. Sem o backfill, o
-registro antigo aparece na lista e não na busca, sem erro nenhum. Depois de um rollback, rode o backfill de
-novo ao subir: edições feitas pela versão antiga deixam termos desatualizados. O emulador serve a consulta
+Sem o índice, só a busca responde `503 PAGINATION_INDEX_MISSING`; a listagem continua. Sem a migração, o
+registro antigo aparece na lista e não na busca, sem erro nenhum. Depois de um rollback, rode-a de novo com
+`--rerun` ao subir: edições feitas pela versão antiga deixam termos desatualizados. O emulador serve a consulta
 sem índice.
 
 #### 1.14 Índice do filtro por situação do feedback

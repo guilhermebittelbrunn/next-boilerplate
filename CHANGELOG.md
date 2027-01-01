@@ -13,7 +13,7 @@ O core derivou do next-forge 5.2.3. O histórico daquele projeto está em
   ação ou campo do `@repo/sdk` removido ou renomeado; rota da API removida; campo de documento renomeado;
   variável de ambiente nova sem a qual a app não sobe.
 - **Minor** (`1.1.0`): funcionalidade nova que não quebra o fork, inclusive quando pede passo manual
-  (índice, regra, backfill, variável opcional). É o caso normal de uma spec entregue.
+  (índice, regra, migração de dados, variável opcional). É o caso normal de uma spec entregue.
 - **Patch** (`1.0.1`): correção ou documentação, sem passo manual.
 
 ## Como cortar uma versão
@@ -99,6 +99,9 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `firestore-data-migrations`: depois do deploy, rode `pnpm --filter api migrate`, confira o projeto e as contagens e
+  repita com `--apply --project=<id>` ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.4). Os comandos
+  `backfill-*` saíram; isto substitui o passo que a 1.0.0 mandava rodar com eles.
 - `purchase-withdrawal`: inscrever os eventos `refund.*` no webhook, ajustar a chave restrita, decidir `BILLING_WITHDRAWAL_DAYS`, definir `NEXT_PUBLIC_APP_SUPPORT_EMAIL` e agendar `/cron/jobs` (`docs/PRE-PRODUCTION.md`)
 - `environment-mismatch-guard`: ⚠️ **muda o comportamento de quem publica na Vercel.** Produção com chave de teste da
   Stripe para de vender: checkout, compra avulsa e portal respondem `PAYMENTS_NOT_CONFIGURED`, e o que é pago continua
@@ -127,7 +130,7 @@ tag é sempre manual.
 - `crud-code-generator`: cada recurso criado com `pnpm crud` acrescenta um índice a `firestore.indexes.json`.
   Publique-o antes de usar a listagem; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
 - `server-side-list-search`: busca da listagem de `entity` no servidor. Publique os índices do Firestore, suba a API antes do app e
-  rode `pnpm --filter api backfill-search-terms`, nesta ordem
+  rode `pnpm --filter api migrate`, nesta ordem
   ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13). A busca de `entity` passa a olhar só o nome,
   pelo começo de cada palavra: deixa de achar pela descrição e pelo meio da palavra.
 - `declared-data-retention`: ⚠️ a próxima publicação de índices, feita por qualquer motivo, liga a TTL e apaga em
