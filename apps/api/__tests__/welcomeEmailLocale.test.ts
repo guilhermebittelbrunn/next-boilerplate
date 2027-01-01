@@ -29,6 +29,10 @@ const {
     applyOobMock: vi.fn(),
 }));
 
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: () => Promise.resolve(false),
+}));
+
 vi.mock("next/server", () => ({
     after: (task: () => unknown) => {
         afterTasks.push(task);

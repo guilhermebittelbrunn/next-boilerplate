@@ -145,6 +145,8 @@ export const sharedUtilsTranslations = {
             USERS_AUTH_WEAK_PASSWORD: "Senha muito fraca.",
             AUTH_PASSWORD_TOO_SHORT:
                 "A senha deve ter pelo menos 8 caracteres.",
+            AUTH_PASSWORD_COMPROMISED:
+                "Essa senha é muito comum ou já apareceu em vazamentos de dados. Escolha outra.",
             USERS_AUTH_INVALID_EMAIL: "E-mail inválido.",
             USERS_AUTH_RATE_LIMITED:
                 "Muitas tentativas. Tente novamente em instantes.",
@@ -425,6 +427,8 @@ export const sharedUtilsTranslations = {
             USERS_AUTH_WEAK_PASSWORD: "Password is too weak.",
             AUTH_PASSWORD_TOO_SHORT:
                 "The password must have at least 8 characters.",
+            AUTH_PASSWORD_COMPROMISED:
+                "This password is too common or has appeared in a data breach. Choose another one.",
             USERS_AUTH_INVALID_EMAIL: "Invalid email.",
             USERS_AUTH_RATE_LIMITED: "Too many attempts. Try again shortly.",
             USERS_AUTH_SIGN_UP_FAILED: "Could not create the user.",
@@ -707,6 +711,8 @@ export const sharedUtilsTranslations = {
             USERS_AUTH_WEAK_PASSWORD: "La contraseña es demasiado débil.",
             AUTH_PASSWORD_TOO_SHORT:
                 "La contraseña debe tener al menos 8 caracteres.",
+            AUTH_PASSWORD_COMPROMISED:
+                "Esta contraseña es muy común o ya apareció en una filtración de datos. Elige otra.",
             USERS_AUTH_INVALID_EMAIL: "Correo no válido.",
             USERS_AUTH_RATE_LIMITED:
                 "Demasiados intentos. Inténtalo de nuevo en unos momentos.",

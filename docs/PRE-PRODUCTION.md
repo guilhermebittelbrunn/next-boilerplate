@@ -1867,6 +1867,8 @@ com senha de 6 ou 7 caracteres, porque o mínimo do Firebase é 6. O prejuízo f
 própria conta dele que nasce com senha fraca. As contas criadas antes da política também podem ter senha de
 6 ou 7, e o login continua aceitando essas senhas; o servidor não sabe o tamanho delas e não força troca.
 
+A recusa de senha comum ou vazada também vive só na API. A chamada direta a `accounts:signUp`, ou `updatePassword` feito por quem já tem sessão, grava a senha sem passar por ela. Contas criadas antes continuam com a senha que têm, porque o login não a confere.
+
 **Como fechar, se o fork precisar.** As duas saídas exigem o upgrade para Firebase Authentication with
 Identity Platform:
 

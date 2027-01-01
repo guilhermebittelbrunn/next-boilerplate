@@ -144,6 +144,8 @@ real também exige o "Link de e-mail" ativo no Firebase e o domínio da app auto
 ([`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 15). Com o emulador, o código do link aparece em
 `GET http://127.0.0.1:9099/emulator/v1/projects/demo-next-boilerplate/oobCodes`.
 
+A recusa de senha vazada é ligada por padrão e não pede chave: a `apps/api` consulta o Pwned Passwords a cada senha nova, e `PWNED_PASSWORDS_ENABLED="false"` desliga. A lista local de senhas comuns vale sempre. Com o emulador de Auth a consulta é pulada, então uma senha vazada aceita na sua máquina pode ser recusada em produção.
+
 A verificação em duas etapas (código de app autenticador + 10 códigos de recuperação) é opcional e nasce
 desligada: `AUTH_SECOND_FACTOR_KEY` na `apps/api`, com 32 bytes em base64 (`openssl rand -base64 32`), liga.
 Vazia, ausente ou malformada, a aba Segurança não mostra o painel e o login é o de sempre. A mesma chave cifra

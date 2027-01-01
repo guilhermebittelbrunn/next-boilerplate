@@ -4,6 +4,7 @@ import useAlert from "@repo/design-system/hooks/useAlert";
 import { getDictionary } from "@repo/internationalization/client";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import { isPasswordCompromised } from "@repo/shared/utils/helpers/passwordRefusal";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { apiClient } from "@/shared/lib/client";
@@ -43,7 +44,13 @@ export const useSignInMethodMutations = () => {
             return apiClient.account.setPassword({ reauthIdToken, password });
         },
         onSuccess: () => successAlert(accountMessages.passwordSet),
-        onError: alertUnlessDismissed,
+        // The form shows this refusal on the new password field.
+        onError: (error) => {
+            if (isPasswordCompromised(error)) {
+                return;
+            }
+            alertUnlessDismissed(error);
+        },
     });
 
     // The link may already exist when recording it fails, so the list is refreshed either way.
