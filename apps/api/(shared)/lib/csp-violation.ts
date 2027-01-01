@@ -1,4 +1,5 @@
 import type { RawCspReport } from "../validation/csp-report.schema";
+import { maskPath } from "./mask-path";
 
 export type CspViolation = {
     directive: string;
@@ -49,12 +50,6 @@ const ORIGIN_PROTOCOLS = new Set(["http:", "https:", "ws:", "wss:"]);
 const PAGE_PROTOCOLS = new Set(["http:", "https:"]);
 const OPAQUE_PROTOCOLS = new Set(["data:", "blob:", "filesystem:"]);
 
-/**
- * Lowercase words and short numbers, joined by hyphens. Anything else may be an
- * identifier or a token, and is masked.
- */
-const WORD_SEGMENT = /^(?:[a-z]{1,24}|\d{1,4})(?:-(?:[a-z]{1,24}|\d{1,4}))*$/;
-
 function summarizeBlocked(value: string): string {
     if (BLOCKED_KEYWORDS.has(value)) {
         return value;
@@ -67,16 +62,6 @@ function summarizeBlocked(value: string): string {
         return url.protocol.slice(0, -1);
     }
     return "other";
-}
-
-function maskPath(pathname: string): string {
-    return pathname
-        .split("/")
-        .map((segment) =>
-            segment === "" || WORD_SEGMENT.test(segment) ? segment : "*"
-        )
-        .join("/")
-        .slice(0, MAX_FIELD_LENGTH);
 }
 
 /** `null` for what must not be logged: extensions, unknown directives, pages of other sites. */
