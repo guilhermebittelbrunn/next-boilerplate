@@ -5,7 +5,7 @@ task: -
 spec: firebase-rules-deploy-ci
 branch: feat/firebase-rules-deploy-ci
 epic: -
-updated: 2027-01-01 14:30
+updated: 2027-01-01 14:40
 ---
 
 # Pipeline: regras e índices do Firebase publicados pelo CI, opt-in
@@ -16,7 +16,7 @@ updated: 2027-01-01 14:30
 | develop | done    | 2027-01-01 14:10 | develop/handoff.md | Job `firebase-deploy`, teste do gate (8 de 8) e cinco documentos; `pnpm check` e testes afetados verdes; nada publicado em projeto real |
 | review  | done    | 2027-01-01 14:14 | review/review.md | Sem bloqueante; o job com credencial deixou de usar o cache do pnpm, e a documentação pede a proteção da `main`; `pnpm check` e typecheck do `e2e` verdes |
 | test    | done    | 2027-01-01 14:30 | test/report.md  | Nada reprovado; 8 testes novos (16 no arquivo), deploy simulado contra servidor local; token, papéis e comportamento do GitHub não verificados |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2027-01-01 14:40 | observacao.md   | Observação de 3 parágrafos para o card: publicação automática após o merge na branch principal, sem apagar índice; pendências de identidade no Google Cloud e variáveis no GitHub |
 
 ## Notas
 
