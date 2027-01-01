@@ -1,8 +1,8 @@
 export type LogClaim = "write" | "skip" | "exhausted";
 
 /**
- * One line per distinct key and a ceiling of lines per window, counted in this process. It
- * bounds log volume and memory only; it does not limit requests.
+ * One claim per distinct key and a ceiling of claims per window, counted in this process. It
+ * bounds what a claim guards (log lines, collector sends) and memory; it does not limit requests.
  */
 export function createLogBudget({
     maxLines,
