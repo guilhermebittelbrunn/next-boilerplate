@@ -392,6 +392,26 @@ describe("updatePlanPrice", () => {
         expect(fake.prices.update).not.toHaveBeenCalled();
     });
 
+    it("finishes the change when the key was taken by the same amount", async () => {
+        const fake = fakeStripe();
+        fake.prices.create.mockImplementationOnce(() => {
+            fake.rows.push(
+                price({
+                    id: "price_theirs",
+                    unit_amount: NEW_AMOUNT,
+                    metadata: { replaces_price: "price_old" },
+                })
+            );
+            return Promise.reject(providerFailure("StripeIdempotencyError"));
+        });
+
+        await expect(change(fake)).resolves.toMatchObject({
+            ok: true,
+            value: { plan: { priceId: "price_theirs" } },
+        });
+        expect(fake.rows.filter((row) => row.active)).toHaveLength(1);
+    });
+
     it("refuses as unavailable when the key is taken and nothing was created", async () => {
         const fake = fakeStripe();
         fake.failures.set("create", providerFailure("StripeIdempotencyError"));

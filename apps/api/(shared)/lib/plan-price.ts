@@ -378,9 +378,13 @@ async function createSuccessor(
             throw error;
         }
         const current = await listActivePrices(stripe, old.product.id);
-        return successorOf(current, old.id)
-            ? REFUSAL.changed
-            : REFUSAL.unavailable;
+        const theirs = successorOf(current, old.id);
+        if (!theirs) {
+            return REFUSAL.unavailable;
+        }
+        return theirs.unit_amount === unitAmount
+            ? { ok: true, value: theirs }
+            : REFUSAL.changed;
     }
 
     // A replayed idempotent response carries the body of the first execution.
