@@ -32,6 +32,8 @@ export type OrganizationInvitationDTO = {
     expiresAt: string;
     lastSentAt: string;
     createdAt: string;
+    /** The provider reported that this invitation's own email did not arrive. */
+    deliveryFailed: boolean;
 };
 
 export type CreateOrganizationInvitationRequest = {

@@ -12,6 +12,9 @@ const { sources, emptyRepository } = vi.hoisted(() => ({
         }),
 }));
 
+vi.mock("@/(shared)/repositories/email-delivery-issue.repository", () => ({
+    emailDeliveryIssueRepository: emptyRepository(),
+}));
 vi.mock("@/(shared)/lib/organization-records", () => ({
     registeredRecordSources: () => sources,
 }));
@@ -105,6 +108,7 @@ const erase = (subject: UserDTO = profile) =>
         profile: subject,
         uid: "uid",
         email: null,
+        accountEmail: "person@example.com",
         requestId: null,
     });
 

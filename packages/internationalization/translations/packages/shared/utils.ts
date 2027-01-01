@@ -115,6 +115,8 @@ export const sharedUtilsTranslations = {
                 "Não há assinatura para gerenciar nesta conta.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "O serviço de pagamento não respondeu. Tente de novo em instantes.",
+            EMAIL_WEBHOOK_HANDLER_FAILED:
+                "Não foi possível processar o evento de e-mail.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
                 "Não foi possível processar o evento de pagamento.",
             PLAN_SUBSCRIPTION_REQUIRED: "Esta ação exige uma assinatura ativa.",
@@ -398,6 +400,8 @@ export const sharedUtilsTranslations = {
                 "There is no subscription to manage on this account.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "The payment service did not respond. Try again in a moment.",
+            EMAIL_WEBHOOK_HANDLER_FAILED:
+                "The email event could not be processed.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
                 "The payment event could not be processed.",
             PLAN_SUBSCRIPTION_REQUIRED:
@@ -684,6 +688,8 @@ export const sharedUtilsTranslations = {
                 "No hay ninguna suscripción que gestionar en esta cuenta.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "El servicio de pago no respondió. Inténtalo de nuevo en unos instantes.",
+            EMAIL_WEBHOOK_HANDLER_FAILED:
+                "No se pudo procesar el evento de correo.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
                 "No se pudo procesar el evento de pago.",
             PLAN_SUBSCRIPTION_REQUIRED:

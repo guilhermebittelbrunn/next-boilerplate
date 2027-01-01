@@ -18,6 +18,7 @@ export type OrganizationInvitationRecord = {
     inviterEmail: string | null;
     expiresAt: string;
     lastSentAt: string;
+    emailMessageId: string | null;
     acceptedAt: string | null;
     acceptedByUserId: string | null;
     createdAt: string;
@@ -51,6 +52,7 @@ class OrganizationInvitationMapper extends Mapper<
             inviterEmail: stringIfExists(record.inviterEmail),
             expiresAt: normalizeFirestoreInstant(record.expiresAt),
             lastSentAt: normalizeFirestoreInstant(record.lastSentAt),
+            emailMessageId: stringIfExists(record.emailMessageId),
             acceptedAt: instantOrNull(record.acceptedAt),
             acceptedByUserId: stringIfExists(record.acceptedByUserId),
             createdAt: normalizeFirestoreInstant(record.createdAt),
@@ -72,6 +74,7 @@ class OrganizationInvitationMapper extends Mapper<
             "inviterEmail",
             "expiresAt",
             "lastSentAt",
+            "emailMessageId",
             "acceptedAt",
             "acceptedByUserId",
         ];
@@ -89,7 +92,8 @@ export const organizationInvitationMapper = new OrganizationInvitationMapper();
 /** The expiry is checked on every read, so a lapsed invitation reads as expired at once. */
 export const toOrganizationInvitationDTO = (
     record: OrganizationInvitationRecord,
-    now: Date = new Date()
+    now: Date = new Date(),
+    deliveryFailed = false
 ): OrganizationInvitationDTO => ({
     id: record.id,
     email: record.email,
@@ -101,4 +105,5 @@ export const toOrganizationInvitationDTO = (
     expiresAt: record.expiresAt,
     lastSentAt: record.lastSentAt,
     createdAt: record.createdAt,
+    deliveryFailed,
 });
