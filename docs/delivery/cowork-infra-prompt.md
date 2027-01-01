@@ -131,6 +131,9 @@ Para cada projeto:
 - Domains: o domínio de envio está verificado com SPF e DKIM; registrar se há registro DMARC.
 - API Keys: a chave de produção tem permissão "Sending access" restrita ao domínio. Se for "Full access",
   propor a troca e pedir confirmação.
+- Webhooks (só se a API tem `RESEND_WEBHOOK_SECRET`): o endpoint aponta para
+  `{{domínio da API}}/webhooks/email`, com `email.bounced`, `email.complained`, `email.suppressed` e
+  `email.delivered`, e está sem falhas recentes.
 
 ## Relatório final
 

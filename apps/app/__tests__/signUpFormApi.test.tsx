@@ -178,6 +178,23 @@ describe("SignUpFormClient", () => {
         expect(signInMutateMock).not.toHaveBeenCalled();
     });
 
+    it("shows a refused password on the field, without a toast", async () => {
+        signUpApiMock.mockRejectedValue(apiError("AUTH_PASSWORD_COMPROMISED"));
+
+        renderForm();
+        fillAndSubmit(ACCEPTED_PASSWORD);
+
+        const message = await screen.findByText(
+            dictionary.packages.utils.apiErrors.AUTH_PASSWORD_COMPROMISED
+        );
+        const field = inputNamed("password");
+        expect(field.getAttribute("aria-invalid")).toBe("true");
+        expect(field.getAttribute("aria-describedby")).toContain(message.id);
+        expect(document.activeElement).toBe(field);
+        expect(errorAlertMock).not.toHaveBeenCalled();
+        expect(signInMutateMock).not.toHaveBeenCalled();
+    });
+
     it("invites to create an account and asks whether the visitor already has one", () => {
         renderForm();
 

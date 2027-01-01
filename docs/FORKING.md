@@ -273,7 +273,10 @@ com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, q
 
 O workflow `.github/workflows/ci.yml` roda no fork sem ajuste: `verify` (lint, typecheck, test), `secrets`
 (Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e`,
-`coverage` e `generator` (confere o `pnpm crud`). Ele não precisa de segredo. Ligue a proteção da `main` e da `production` exigindo `verify`, `e2e`, `secrets` e
+`coverage`, `generator` (confere o `pnpm crud`) e, em PR que mexe na aparência, `visual` e `visual changed, see the report`,
+que só avisam. Ele não precisa de segredo. O `verify` também reprova dependência sem uso ou usada sem declarar
+(`pnpm unused`, ver [`SETUP.md`](SETUP.md), seção "CI"). Isso vale para as dependências que o fork acrescentar, inclusive as
+que já existiam quando ele atualizar a partir do core. Ligue a proteção da `main` e da `production` exigindo `verify`, `e2e`, `secrets` e
 `audit`: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 9, e [`SETUP.md`](SETUP.md), seção "Runbook — branch
 protection". O `.github/dependabot.yml` abre PRs semanais de dependências e de actions, mas os alertas de
 segurança do Dependabot são ligados no painel do GitHub (mesmo item 9).
@@ -342,6 +345,10 @@ ao padrão do formulário são ignorados, a não ser com `--include-defaults`.
 | `apps/web/app/[locale]/opengraph-image.tsx` | Imagem de compartilhamento da landing (1200 × 630, uma por idioma). É gerada no build a partir de `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_LOGO_URL` e da frase `apps.web.pages.home.meta.description` de cada idioma; sem logo, ou com o logo fora do ar, sai a inicial da marca num quadrado. O fork troca a marca e a frase, não a imagem. Depois de publicar com a marca nova, peça nova coleta nos validadores de Open Graph, porque a URL da imagem não muda. |
 | `packages/email/brand.ts` | Paleta dos e-mails, em hex literal, porque cliente de e-mail não entende `oklch()` nem `var()`. |
 | `packages/design-system/styles/globals.css` | Tokens do tema (light e dark). A cor principal é `--primary`, repetida em `--ring`, `--chart-1`, `--sidebar-primary` e `--sidebar-ring`; mantenha os neutros na matiz do primário e rode `pnpm --filter @repo/design-system test` (contraste). O passo a passo e o que não muda estão na seção 6 de [`DESIGN.md`](DESIGN.md#6-trocar-a-marca-num-fork). |
+
+Trocada a cor, refaça as imagens de referência do playground com `pnpm visual:update` (precisa do Docker ligado e
+do JDK 21), confira o que mudou e commite os PNG. Enquanto isso não for feito, o CI avisa diferença em toda PR que
+mexer na aparência. Detalhes em [`SETUP.md`](SETUP.md#comparação-visual-do-design-system).
 
 ### 3.3 Textos
 
@@ -759,6 +766,11 @@ Sem e-mail, quem esquece a senha perde a conta: o pedido de redefinição respon
    formulário de contato da landing, que chama `POST /contact` da API e entrega na caixa de
    `NEXT_PUBLIC_APP_SUPPORT_EMAIL` ([seção 3.1](#31-marca)), com o `RESEND_FROM` de remetente. Nem a `app`
    nem a `web` leem as duas variáveis.
+
+   Opcional: para o produto saber que um e-mail não chegou, cadastre no Resend o endpoint
+   `https://<domínio da api>/webhooks/email` (`email.bounced`, `email.complained`, `email.suppressed`,
+   `email.delivered`) e grave o segredo dele em `RESEND_WEBHOOK_SECRET`, na `api`. Use uma conta do Resend por
+   fork: o webhook recebe os eventos da conta inteira.
 3. `NEXT_PUBLIC_APP_URL` na `api`, apontando para o painel: é a base dos links de redefinição de senha e de
    verificação de e-mail.
 
@@ -925,6 +937,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `EMAIL_LINK_SIGN_IN_ENABLED` | api | opcional | `"true"` liga o login com link por e-mail. Precisa da Resend, de `NEXT_PUBLIC_APP_URL` e do provedor habilitado no Firebase | Desligado |
 | `GITHUB_SIGN_IN_ENABLED` | api | opcional | `"true"` mostra o botão do GitHub e aceita o provedor, que também precisa ser habilitado no Firebase | Desligado |
 | `MICROSOFT_SIGN_IN_ENABLED` | api | opcional | `"true"` mostra o botão da Microsoft e aceita o provedor, que também precisa ser habilitado no Firebase | Desligado |
+| `PWNED_PASSWORDS_ENABLED` | api | opcional | `"false"` desliga a consulta ao Pwned Passwords ao definir senha. A lista local de senhas comuns continua valendo | Consulta ligada |
 | `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` | api, app | opcional | Demonstração do bloqueio por plano: criar `entity` exige assinatura com essa feature da Stripe. Mesmo valor nas duas | CRUD sem bloqueio |
 | `ENTITY_FREE_LIMIT` | api | opcional | Demonstração de limite por plano: quantas `entity` uma organização mantém sem assinatura | Sem limite |
 | `ENTITY_CREDIT_COST` | api | opcional | Demonstração de créditos: quanto cada `entity` criada debita | Não debita |
@@ -947,6 +960,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `RESEND_TOKEN` · `RESEND_FROM` | api | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente; o formulário de contato entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
+| `RESEND_WEBHOOK_SECRET` | api | opcional | Segredo do webhook do Resend em `<api>/webhooks/email`: avisa no painel, nos convites e no admin quando um e-mail não chega, e faz o lembrete a inativos pular o endereço | Rota responde `503 EMAIL_NOT_CONFIGURED`; nada é rastreado |
 | `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement`, `GET /cron/jobs` e `GET /cron/weekly-digest` | As rotas respondem `503 CRON_NOT_CONFIGURED` (o resumo semanal, sem destinatários, responde 200), e a tarefa em segundo plano que falha na primeira tentativa fica pendente, fora da tela do admin |
 | `REENGAGEMENT_EMAILS_ENABLED` | api | opcional | `"true"` liga o e-mail de retorno a inativos e mostra o switch na aba de preferências. Ver "Ligar o e-mail de retorno a inativos" | Job responde `503 REENGAGEMENT_UNAVAILABLE`; switch oculto |
 | `REENGAGEMENT_INACTIVE_DAYS` | api | opcional | Dias sem entrar até o lembrete (inteiro, 1 ou mais) | 30 dias |
@@ -955,6 +969,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED` | api | opcional | `"true"` deixa Production vender com chave de teste, para demonstração | Production com chave de teste não vende |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
+| `CSP_ENFORCEMENT_ENABLED` | web | opcional | `"true"` faz a CSP da landing bloquear. Antes, leia [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 10 | A landing só relata as violações |
 | `BILLING_CURRENCY_BY_COUNTRY` | api | opcional | Pares `<PAÍS>:<moeda>` (ex.: `BR:brl,US:usd`). Vence o idioma | Cada preço na moeda padrão |
 | `BILLING_CURRENCY_BY_LOCALE` | api | opcional | Pares `<idioma>:<moeda>` (ex.: `pt-br:brl,en:usd`) | Cada preço na moeda padrão |
 | `BILLING_AUTOMATIC_TAX_ENABLED` | api | opcional | `"true"` liga o Stripe Tax no checkout | Sem cálculo de imposto |
@@ -1017,9 +1032,11 @@ admin".
   teste `firestoreRetention.test.ts` cobra a política ou uma exceção justificada. O prazo entra na tabela "Prazos de
   retenção declarados" da [`ROPA.md`](ROPA.md).
 - **Origem externa nova** (uma API de terceiro, um CDN de imagem) precisa entrar na CSP do proxy do app
-  correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia.
+  correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia. A origem que faltar aparece no log
+  da API, numa linha `csp-violation`.
 - **O `entity` de exemplo** pode ficar como referência ou ser removido. Se remover, apague as quatro camadas
-  juntas (as pastas estão no [README](../README.md#-crud-de-referência)).
+  juntas (as pastas estão no [README](../README.md#-crud-de-referência)). Depois rode `pnpm unused` e limpe o que
+  aparecer. Se apagar um app inteiro, tire também a entrada dele em `workspaces` no `knip.jsonc`.
 
 ### Ligar um recurso aos poucos
 
@@ -1262,6 +1279,7 @@ relatório versionado. Sem ela o produto não é entregue.
 | `apps.web.pages.home.meta.description` (3 idiomas) | Frase da imagem social da landing, gerada por `opengraph-image.tsx` | [3.2](#32-ícones-imagens-e-cores) |
 | `packages/email/brand.ts` | Cores dos e-mails | [3.2](#32-ícones-imagens-e-cores) |
 | `packages/design-system/styles/globals.css` | Cores do tema | [3.2](#32-ícones-imagens-e-cores) |
+| `apps/e2e/visual/references/` | Imagens de referência do playground, refeitas depois da troca de marca | [3.2](#32-ícones-imagens-e-cores) |
 | `packages/internationalization/translations/apps/web/pages/*` | Textos da landing, preços e contato | [3.3](#33-textos) |
 | `packages/internationalization/translations/apps/web/pages/legal/*` | Política de privacidade e termos | [3.3](#33-textos) |
 | `packages/internationalization/translations/packages/email/*` | Textos dos e-mails | [3.3](#33-textos) |

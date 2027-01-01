@@ -2,7 +2,6 @@
 
 import { AuthProvider, type AuthProviderProps } from "@repo/auth/provider";
 import { getDictionary } from "@repo/internationalization/client";
-import { handleClientError } from "@repo/shared/utils";
 import type { ReactNode } from "react";
 import { useAlert } from "../hooks/useAlert";
 
@@ -24,15 +23,15 @@ export function AuthProviderWithAlerts({
     secondFactorPath,
     homePath,
 }: AuthProviderWithAlertsProps) {
-    const { errorAlert } = useAlert();
+    const alerts = useAlert();
     const getRedirectPath = () => {
         const { locale } = getDictionary();
         return homePath ? homePath(locale) : `/${locale}`;
     };
     return (
         <AuthProvider
+            alerts={alerts}
             getRedirectPath={getRedirectPath}
-            onError={(error) => errorAlert(handleClientError(error))}
             postLoginNavigation={postLoginNavigation}
             postLoginOrigin={postLoginOrigin}
             resolveDefaultPostLoginPath={resolveDefaultPostLoginPath}

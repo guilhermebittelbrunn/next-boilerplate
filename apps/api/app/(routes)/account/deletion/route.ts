@@ -98,6 +98,7 @@ export const POST = requireAccountDataRightsApi(async (req, ctx) => {
         profile: ctx.subjectProfile,
         uid: ctx.user.uid,
         email: invitationEmail,
+        accountEmail: email,
         requestId,
     });
 

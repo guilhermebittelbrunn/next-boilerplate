@@ -115,6 +115,8 @@ export const sharedUtilsTranslations = {
                 "Não há assinatura para gerenciar nesta conta.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "O serviço de pagamento não respondeu. Tente de novo em instantes.",
+            EMAIL_WEBHOOK_HANDLER_FAILED:
+                "Não foi possível processar o evento de e-mail.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
                 "Não foi possível processar o evento de pagamento.",
             PLAN_SUBSCRIPTION_REQUIRED: "Esta ação exige uma assinatura ativa.",
@@ -137,12 +139,16 @@ export const sharedUtilsTranslations = {
                 "Não foi possível salvar seu progresso. Tente de novo.",
             USERS_NOTHING_TO_UPDATE: "Nenhum dado para atualizar.",
             VALIDATION_FAILED: "Dados inválidos.",
+            RECORD_CHANGED:
+                "Este registro foi alterado depois que você o abriu. Atualize a página e tente de novo.",
             BULK_LIMIT_EXCEEDED:
                 "Registros demais para uma ação só. Selecione menos e tente de novo.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "Este e-mail já está em uso.",
             USERS_AUTH_WEAK_PASSWORD: "Senha muito fraca.",
             AUTH_PASSWORD_TOO_SHORT:
                 "A senha deve ter pelo menos 8 caracteres.",
+            AUTH_PASSWORD_COMPROMISED:
+                "Essa senha é muito comum ou já apareceu em vazamentos de dados. Escolha outra.",
             USERS_AUTH_INVALID_EMAIL: "E-mail inválido.",
             USERS_AUTH_RATE_LIMITED:
                 "Muitas tentativas. Tente novamente em instantes.",
@@ -392,6 +398,8 @@ export const sharedUtilsTranslations = {
                 "There is no subscription to manage on this account.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "The payment service did not respond. Try again in a moment.",
+            EMAIL_WEBHOOK_HANDLER_FAILED:
+                "The email event could not be processed.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
                 "The payment event could not be processed.",
             PLAN_SUBSCRIPTION_REQUIRED:
@@ -415,12 +423,16 @@ export const sharedUtilsTranslations = {
                 "Your progress could not be saved. Try again.",
             USERS_NOTHING_TO_UPDATE: "Nothing to update.",
             VALIDATION_FAILED: "Invalid data.",
+            RECORD_CHANGED:
+                "This record was changed after you opened it. Refresh the page and try again.",
             BULK_LIMIT_EXCEEDED:
                 "Too many records for a single action. Select fewer and try again.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "This email is already in use.",
             USERS_AUTH_WEAK_PASSWORD: "Password is too weak.",
             AUTH_PASSWORD_TOO_SHORT:
                 "The password must have at least 8 characters.",
+            AUTH_PASSWORD_COMPROMISED:
+                "This password is too common or has appeared in a data breach. Choose another one.",
             USERS_AUTH_INVALID_EMAIL: "Invalid email.",
             USERS_AUTH_RATE_LIMITED: "Too many attempts. Try again shortly.",
             USERS_AUTH_SIGN_UP_FAILED: "Could not create the user.",
@@ -672,6 +684,8 @@ export const sharedUtilsTranslations = {
                 "No hay ninguna suscripción que gestionar en esta cuenta.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "El servicio de pago no respondió. Inténtalo de nuevo en unos instantes.",
+            EMAIL_WEBHOOK_HANDLER_FAILED:
+                "No se pudo procesar el evento de correo.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
                 "No se pudo procesar el evento de pago.",
             PLAN_SUBSCRIPTION_REQUIRED:
@@ -695,12 +709,16 @@ export const sharedUtilsTranslations = {
                 "No se pudo guardar tu progreso. Inténtalo de nuevo.",
             USERS_NOTHING_TO_UPDATE: "No hay datos para actualizar.",
             VALIDATION_FAILED: "Datos no válidos.",
+            RECORD_CHANGED:
+                "Este registro se modificó después de que lo abriste. Actualiza la página e inténtalo de nuevo.",
             BULK_LIMIT_EXCEEDED:
                 "Demasiados registros para una sola acción. Selecciona menos e inténtalo de nuevo.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "Este correo ya está en uso.",
             USERS_AUTH_WEAK_PASSWORD: "La contraseña es demasiado débil.",
             AUTH_PASSWORD_TOO_SHORT:
                 "La contraseña debe tener al menos 8 caracteres.",
+            AUTH_PASSWORD_COMPROMISED:
+                "Esta contraseña es muy común o ya apareció en una filtración de datos. Elige otra.",
             USERS_AUTH_INVALID_EMAIL: "Correo no válido.",
             USERS_AUTH_RATE_LIMITED:
                 "Demasiados intentos. Inténtalo de nuevo en unos momentos.",

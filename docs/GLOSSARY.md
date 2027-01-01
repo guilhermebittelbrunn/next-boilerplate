@@ -87,7 +87,9 @@ exemplos de `entity`).
 - **`queryKeys`** — fábrica central de chaves do React Query (`apps/app/shared/lib/queryKeys.ts`), usada
   tanto no prefetch quanto nos hooks.
 - **Toggle otimista** — mutation de `enabled` que atualiza o cache com `setQueryData` (lista + detalhe) e
-  faz rollback no erro, **sem** `invalidateQueries`.
+  faz rollback no erro, **sem** `invalidateQueries`. No sucesso, o detalhe inativo sai do cache.
+- **Conflito de edição** — salvar sobre um registro que mudou desde que a tela abriu. A API responde 409
+  `RECORD_CHANGED` e a tela oferece continuar editando, carregar a versão atual ou salvar por cima.
 - **`HookForm*`** — os componentes de `packages/design-system/components/form/hookform/` que ligam os
   primitivos ao React Hook Form. A prop de erro é **`error`**, nunca `errorMessage`.
 - **`Container` / `FormContainer` / `Footer`** — o casco de página/formulário. ⚠️ Ficam em

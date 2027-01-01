@@ -6,7 +6,7 @@ import { parseEnv } from "node:util";
 import { PLATFORM_VARIABLES, VARIABLES } from "../../env-doctor/rules.mjs";
 import { APPS, isNeverSent, isSecret, receives } from "../variables.mjs";
 
-const SENDABLE_COUNT = 71;
+const SENDABLE_COUNT = 74;
 const repoRoot = path.join(import.meta.dirname, "..", "..", "..");
 const read = (file) => readFileSync(path.join(repoRoot, file), "utf8");
 const exampleNames = (file) => Object.keys(parseEnv(read(file)));
@@ -92,6 +92,7 @@ describe("variable map", () => {
             "FIREBASE_ADMIN_PRIVATE_KEY",
             "FIREBASE_WEB_API_KEY",
             "RESEND_TOKEN",
+            "RESEND_WEBHOOK_SECRET",
             "SENTRY_DSN",
             "STRIPE_SECRET_KEY",
             "STRIPE_WEBHOOK_SECRET",

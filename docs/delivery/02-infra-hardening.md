@@ -27,10 +27,10 @@ produção), `$OWNER/$REPO` é o repositório no GitHub e `$PROJECT` é o id do 
 **Onde.** Repositório (item 1.1) e painel da Vercel.
 
 **O que fazer.** Toda chave secreta (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_TOKEN`,
-`ARCJET_KEY`, `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_WEB_API_KEY`) fica só nas variáveis da Vercel,
-marcada como **Sensitive**, e só no projeto que a usa (a API usa quase todas; `app` e `web` não precisam
-das chaves da Stripe nem da Resend). Production e Preview têm valores separados, e a Preview nunca usa
-chave `live` da Stripe. A `api` recusa subir na Preview com chave real e, se
+`RESEND_WEBHOOK_SECRET`, `ARCJET_KEY`, `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_WEB_API_KEY`) fica só nas
+variáveis da Vercel, marcada como **Sensitive**, e só no projeto que a usa (a API usa quase todas; `app` e
+`web` não precisam das chaves da Stripe nem da Resend). Production e Preview têm valores separados, e a
+Preview nunca usa chave `live` da Stripe. A `api` recusa subir na Preview com chave real e, se
 `FIREBASE_PRODUCTION_PROJECT_ID` estiver declarada ali, com o projeto Firebase de produção. No painel da
 Vercel, confira no projeto da `api`: variáveis de sistema habilitadas (sem elas a recusa não roda),
 `FIREBASE_PRODUCTION_PROJECT_ID` na Preview e `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED` vazia em Production.
@@ -122,7 +122,7 @@ npx -y firebase-tools@latest deploy --only storage --project "$PROJECT"
 npx -y firebase-tools@latest deploy --only firestore:indexes --project "$PROJECT"
 ```
 
-Depois, confira as quatro políticas em `TTL(ACTIVE)` como na mesma §1.15. As rules do Firestore vão sozinhas porque, num
+Depois, confira as cinco políticas em `TTL(ACTIVE)` como na mesma §1.15. As rules do Firestore vão sozinhas porque, num
 projeto sem Storage criado, a CLI recusa o comando inteiro que inclui `storage`.
 
 A ordem e o rollback estão em [`docs/SECURITY.md`](../SECURITY.md), seção "Publicar rules e índices".
@@ -323,7 +323,7 @@ dos três apps. Continuam à mão a passada no [securityheaders.com](https://sec
 domínios e a conferência das origens de terceiros na CSP.
 
 **Aprovado quando** os três respondem `Strict-Transport-Security`, `Content-Security-Policy` (na landing
-pode ser `Report-Only`, ver [`PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) item 10), `X-Content-Type-Options:
+pode ser `Report-Only` enquanto `CSP_ENFORCEMENT_ENABLED` não for `"true"`, ver [`PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) item 10), `X-Content-Type-Options:
 nosniff`, `Referrer-Policy` e proteção contra frame (`frame-ancestors` ou `X-Frame-Options`), e nenhum
 responde `X-Powered-By`. Toda origem de terceiro que o fork acrescentou está na CSP do app que a carrega.
 Gravidade: 🔴 se faltar HSTS ou CSP no painel; 🟡 nos demais casos.

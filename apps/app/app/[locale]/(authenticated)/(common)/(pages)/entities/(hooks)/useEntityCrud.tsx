@@ -17,6 +17,7 @@ import {
     useMutation,
     useQueryClient,
 } from "@tanstack/react-query";
+import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { apiClient } from "@/shared/lib/client";
 import { queryKeys } from "@/shared/lib/queryKeys";
 import {
@@ -28,7 +29,20 @@ type UpdateEntityMutationInput = EntityFormValues & {
     id: string;
     /** What the person saw when editing began, not the newest copy in the cache. */
     initialAttachments: AttachmentDTO[];
+    initialPhoto: string;
+    /** Left out to write over whatever the record holds now. */
+    expectedUpdatedAt?: string;
 };
+
+/**
+ * `undefined` for a photo the person did not change: sending it back would restore a file
+ * that someone else has replaced, and deleted, in the meantime.
+ */
+const changedPhoto = (
+    initial: string,
+    current: string
+): string | null | undefined =>
+    current.trim() === initial.trim() ? undefined : current.trim() || null;
 
 type ToggleEntityStatusInput = { id: string; enabled: boolean };
 
@@ -114,7 +128,7 @@ export const useEntityCrud = () => {
                 name: input.name,
                 description: input.description,
                 type: input.type,
-                photo: input.photo.trim() === "" ? null : input.photo.trim(),
+                photo: changedPhoto(input.initialPhoto, input.photo),
                 genre: input.genre === entityGenreUnset ? null : input.genre,
                 birthdate:
                     input.birthdate.trim() === ""
@@ -125,6 +139,7 @@ export const useEntityCrud = () => {
                     input.initialAttachments,
                     input.attachments
                 ),
+                expectedUpdatedAt: input.expectedUpdatedAt,
             };
             return apiClient.entity.update(input.id, body);
         },
@@ -141,6 +156,20 @@ export const useEntityCrud = () => {
             });
             successAlert(messages.updated);
         },
+        onError: (error) => {
+            // The screen that asked for the write offers the ways out of a conflict.
+            if (apiErrorCodeOf(error) !== "RECORD_CHANGED") {
+                errorAlert(formatClientError(error));
+            }
+        },
+    });
+
+    // A mutation and not the query's `refetch`: a failed refetch puts the query in error,
+    // which swaps the filled form for the load error screen.
+    const reloadEntityMutation = useMutation({
+        mutationFn: (id: string) => apiClient.entity.findById(id),
+        onSuccess: (record, id) =>
+            queryClient.setQueryData(queryKeys.entities.detail(id), record),
         onError: (error) => errorAlert(formatClientError(error)),
     });
 
@@ -203,6 +232,12 @@ export const useEntityCrud = () => {
 
             return { previousLists, previousDetail, previousSummary };
         },
+        // The cached copy still carries the version from before this write.
+        onSuccess: (_data, input) =>
+            queryClient.removeQueries({
+                queryKey: queryKeys.entities.detail(input.id),
+                type: "inactive",
+            }),
         onError: (error, input, context) => {
             for (const [key, data] of context?.previousLists ?? []) {
                 queryClient.setQueryData(key, data);
@@ -274,6 +309,7 @@ export const useEntityCrud = () => {
     return {
         createEntityMutation,
         updateEntityMutation,
+        reloadEntityMutation,
         toggleEntityStatusMutation,
         deleteEntityMutation,
         restoreEntityMutation,

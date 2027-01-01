@@ -86,6 +86,7 @@ describe("useEntityCrud · attachment changes", () => {
             ...VALUES,
             id: "1",
             initialAttachments: [file("a"), file("b")],
+            initialPhoto: "",
             attachments: [file("b"), file("c")],
         } as never);
 
@@ -103,6 +104,7 @@ describe("useEntityCrud · attachment changes", () => {
             ...VALUES,
             id: "1",
             initialAttachments: [file("a")],
+            initialPhoto: "",
             attachments: [file("a")],
         } as never);
 

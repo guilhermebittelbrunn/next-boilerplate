@@ -6,6 +6,7 @@ import type {
 } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import { isPasswordCompromised } from "@repo/shared/utils/helpers/passwordRefusal";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { apiClient } from "@/shared/lib/client";
@@ -51,7 +52,13 @@ export const useUserCrud = () => {
             });
             successAlert(messages.created);
         },
-        onError: (error) => errorAlert(formatClientError(error)),
+        // The create page shows this refusal on the password field.
+        onError: (error) => {
+            if (isPasswordCompromised(error)) {
+                return;
+            }
+            errorAlert(formatClientError(error));
+        },
     });
 
     const updateUserMutation = useMutation({
