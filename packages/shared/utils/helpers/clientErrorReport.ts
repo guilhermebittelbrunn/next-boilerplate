@@ -22,7 +22,7 @@ const reported = new Set<string>();
  * which could look like one of their frames, so it is never read with their format.
  */
 function browserFrames(error: unknown): StackFrame[] {
-    if (!(error instanceof Error && error.stack)) {
+    if (!(error instanceof Error && typeof error.stack === "string")) {
         return [];
     }
     const { stack, message } = error;
