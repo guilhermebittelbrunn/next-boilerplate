@@ -1477,11 +1477,36 @@ passe a encostar em 20 s é sinal de problema no teste, não motivo para subir o
 
 ### 10. CSP bloqueante na `apps/web`
 
-- [ ] Trocar `Report-Only` por enforcing
+- [ ] Ler os relatos de violação e ligar `CSP_ENFORCEMENT_ENABLED` na landing
 
-Na `apps/app` e na `apps/api` a CSP já é bloqueante; na landing é `Report-Only` (`apps/web/proxy.ts`). Foi
-decisão deliberada para observar antes de bloquear — e a política rodou com **zero violações reportadas**,
-então virar a chave é barato.
+Na `apps/app` e na `apps/api` a CSP já bloqueia. Na landing ela só relata (`Content-Security-Policy-Report-Only`) até
+`CSP_ENFORCEMENT_ENABLED="true"`. O navegador manda cada violação da landing e do painel para `POST /csp-reports`, na
+API, que grava uma linha de log.
+
+1. **Pré-requisitos.** `NEXT_PUBLIC_API_URL` preenchida no projeto da `web` e a origem da landing em `CORS_ORIGIN`.
+   Sem a primeira, nenhum destino é anunciado. Sem a segunda, a API recusa o relato e grava
+   `[security] blocked reason=origin path=/csp-reports`.
+2. **Ler.** No log da API, filtre por `csp-violation`:
+
+   ```
+   [security] csp-violation directive=img-src blocked=https://img.example.net page=https://example.com/pt-br/invite disposition=report
+   ```
+
+   `directive` é a regra violada. `blocked` é a origem barrada, ou `inline`, `eval`, `data`, `blob` e afins. `page` é a
+   página sem query, com `*` no lugar de cada trecho que não parece palavra. `disposition` diz se o navegador só
+   relatou (`report`) ou bloqueou (`enforce`). Cada combinação de disposição, diretiva, origem barrada e app sai uma vez
+   a cada 10 minutos por instância, então o número de linhas não é o número de violações. A linha
+   `csp-violation-limit` avisa que chegaram mais combinações do que as 50 que cabem na janela.
+3. **Provar que o canal funciona antes de confiar no silêncio.** Abra a landing publicada, rode
+   `new Image().src = "https://example.org/x.png"` no console e ache a linha no log. O navegador pode demorar alguns
+   minutos para enviar.
+4. **Decidir.** Confira de quem é cada origem antes de incluí-la na política: qualquer pessoa pode enviar um relato
+   falso. Uma extensão que injeta script sem se identificar aparece como `inline`.
+5. **Virar a chave** depois de sete dias de tráfego real sem origem legítima nova, com o consentimento de analítica
+   aceito em parte das visitas e sem linha `csp-violation-limit`, que indica relato descartado. Se a plataforma guarda o
+   log por menos de sete dias (item 11), leia os relatos dentro da janela dela ou exporte o log. Defina
+   `CSP_ENFORCEMENT_ENABLED="true"` na `web`, faça o deploy e percorra home, preços, contato, cadastro, login e blog.
+6. **Voltar atrás:** esvazie a variável e faça o deploy.
 
 ### 11. Fechar o circuito de observabilidade
 

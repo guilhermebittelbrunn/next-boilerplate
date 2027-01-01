@@ -941,6 +941,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
+| `CSP_ENFORCEMENT_ENABLED` | web | opcional | `"true"` faz a CSP da landing bloquear. Antes, leia [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 10 | A landing só relata as violações |
 | `BILLING_CURRENCY_BY_COUNTRY` | api | opcional | Pares `<PAÍS>:<moeda>` (ex.: `BR:brl,US:usd`). Vence o idioma | Cada preço na moeda padrão |
 | `BILLING_CURRENCY_BY_LOCALE` | api | opcional | Pares `<idioma>:<moeda>` (ex.: `pt-br:brl,en:usd`) | Cada preço na moeda padrão |
 | `BILLING_AUTOMATIC_TAX_ENABLED` | api | opcional | `"true"` liga o Stripe Tax no checkout | Sem cálculo de imposto |
@@ -1003,7 +1004,8 @@ admin".
   teste `firestoreRetention.test.ts` cobra a política ou uma exceção justificada. O prazo entra na tabela "Prazos de
   retenção declarados" da [`ROPA.md`](ROPA.md).
 - **Origem externa nova** (uma API de terceiro, um CDN de imagem) precisa entrar na CSP do proxy do app
-  correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia.
+  correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia. A origem que faltar aparece no log
+  da API, numa linha `csp-violation`.
 - **O `entity` de exemplo** pode ficar como referência ou ser removido. Se remover, apague as quatro camadas
   juntas (as pastas estão no [README](../README.md#-crud-de-referência)).
 

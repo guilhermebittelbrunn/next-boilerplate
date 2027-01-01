@@ -136,6 +136,15 @@ describe("connect sources", () => {
     });
 });
 
+describe("violation report destination", () => {
+    it("announces none without an API url", async () => {
+        const policy = await policyWith({ NEXT_PUBLIC_API_URL: undefined });
+
+        expect(policy.has("report-uri")).toBe(false);
+        expect(policy.has("report-to")).toBe(false);
+    });
+});
+
 /**
  * The policy here is blocking, so a fork pointed at the Auth emulator cannot sign in
  * unless its plain-http origin is named. The mirror case matters just as much: a fork
