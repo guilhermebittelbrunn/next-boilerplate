@@ -137,6 +137,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível salvar seu progresso. Tente de novo.",
             USERS_NOTHING_TO_UPDATE: "Nenhum dado para atualizar.",
             VALIDATION_FAILED: "Dados inválidos.",
+            RECORD_CHANGED:
+                "Este registro foi alterado depois que você o abriu. Atualize a página e tente de novo.",
             BULK_LIMIT_EXCEEDED:
                 "Registros demais para uma ação só. Selecione menos e tente de novo.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "Este e-mail já está em uso.",
@@ -417,6 +419,8 @@ export const sharedUtilsTranslations = {
                 "Your progress could not be saved. Try again.",
             USERS_NOTHING_TO_UPDATE: "Nothing to update.",
             VALIDATION_FAILED: "Invalid data.",
+            RECORD_CHANGED:
+                "This record was changed after you opened it. Refresh the page and try again.",
             BULK_LIMIT_EXCEEDED:
                 "Too many records for a single action. Select fewer and try again.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "This email is already in use.",
@@ -699,6 +703,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo guardar tu progreso. Inténtalo de nuevo.",
             USERS_NOTHING_TO_UPDATE: "No hay datos para actualizar.",
             VALIDATION_FAILED: "Datos no válidos.",
+            RECORD_CHANGED:
+                "Este registro se modificó después de que lo abriste. Actualiza la página e inténtalo de nuevo.",
             BULK_LIMIT_EXCEEDED:
                 "Demasiados registros para una sola acción. Selecciona menos e inténtalo de nuevo.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "Este correo ya está en uso.",

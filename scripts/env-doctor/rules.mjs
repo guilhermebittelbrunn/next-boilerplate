@@ -223,6 +223,7 @@ export const VARIABLES = {
         empty: "rotas públicas sem limite de requisições",
     },
     ...each(["SENTRY_DSN", "VERCEL_PROJECT_PRODUCTION_URL"], { apps: ALL }),
+    CSP_ENFORCEMENT_ENABLED: { apps: ["web"] },
     NEXT_PUBLIC_GA_MEASUREMENT_ID: { apps: FRONTS },
     ...each(
         [
