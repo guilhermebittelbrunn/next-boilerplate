@@ -55,6 +55,8 @@ export const PANEL_PAGE_TITLES = {
         dictionary.apps.app.pages.admin.routes.platform.announcements.update,
     "/admin/feedback": (dictionary: Dictionary) =>
         dictionary.apps.app.pages.admin.routes.platform.feedback.list,
+    "/admin/prices": (dictionary: Dictionary) =>
+        dictionary.apps.app.pages.admin.routes.platform.prices.list,
     "/admin/account": (dictionary: Dictionary) =>
         dictionary.apps.app.pages.admin.routes.platform.account,
 } as const;
