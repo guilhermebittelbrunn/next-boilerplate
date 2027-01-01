@@ -10,17 +10,14 @@ import {
     type TableColumn,
 } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
-import type {
-    PurchaseDTO,
-    PurchaseStatus,
-    WithdrawalsDTO,
-} from "@repo/sdk/src/types";
+import type { PurchaseDTO, WithdrawalsDTO } from "@repo/sdk/src/types";
 import {
     formatPeriodEnd,
     formatPlanPrice,
 } from "@repo/shared/utils/helpers/formatPlanPrice";
 import { useSearchParams } from "next/navigation";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
+import { PURCHASE_STATUS_BADGE } from "@/shared/lib/billingStatus";
 import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
 import { useListOneTimeProducts } from "../(hooks)/useListOneTimeProducts";
 import { useListPurchases } from "../(hooks)/useListPurchases";
@@ -30,16 +27,6 @@ import { useShouldConfirmCheckoutReturn } from "../(hooks)/useShouldConfirmCheck
 import { BillingProductCard } from "./BillingProductCard";
 import { type SelectWithdrawal, WithdrawalButton } from "./WithdrawalButton";
 import { WITHDRAWAL_BADGE } from "./withdrawalStatus";
-
-const STATUS_BADGE: Record<
-    PurchaseStatus,
-    "success" | "secondary" | "destructive"
-> = {
-    paid: "success",
-    pending: "secondary",
-    failed: "destructive",
-    refunded: "destructive",
-};
 
 type PurchaseRow = PurchaseDTO & Record<string, unknown>;
 
@@ -149,7 +136,7 @@ function purchaseColumns(
                         {withdrawCopy.status[withdrawal.refundStatus]}
                     </Badge>
                 ) : (
-                    <Badge variant={STATUS_BADGE[purchase.status]}>
+                    <Badge variant={PURCHASE_STATUS_BADGE[purchase.status]}>
                         {purchasesCopy.status[purchase.status]}
                     </Badge>
                 );

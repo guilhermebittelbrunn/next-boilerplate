@@ -24,7 +24,6 @@ import {
     LIVE_SUBSCRIPTION_STATUSES,
     type PlanDTO,
     type SubscriptionStateDTO,
-    type SubscriptionStatus,
     type WithdrawalOptionDTO,
     type WithdrawalsDTO,
 } from "@repo/sdk/src/types";
@@ -36,6 +35,10 @@ import {
 import { useSearchParams } from "next/navigation";
 import { type Ref, useRef, useState } from "react";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
+import {
+    PAYMENT_ISSUE_STATUSES,
+    subscriptionBadgeVariant,
+} from "@/shared/lib/billingStatus";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { useCheckoutConfirmation } from "../(hooks)/useCheckoutConfirmation";
 import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
@@ -55,25 +58,11 @@ import { BillingPlanCard, type PlanEmphasis } from "./BillingPlanCard";
 import { type SelectWithdrawal, WithdrawalButton } from "./WithdrawalButton";
 import { WithdrawalDialog } from "./WithdrawalDialog";
 
-const PAYMENT_ISSUE_STATUSES: readonly SubscriptionStatus[] = [
-    "past_due",
-    "unpaid",
-];
-
 const isLive = (
     subscription: SubscriptionStateDTO | null
 ): subscription is SubscriptionStateDTO =>
     subscription !== null &&
     LIVE_SUBSCRIPTION_STATUSES.includes(subscription.status);
-
-const badgeVariantFor = (status: SubscriptionStatus) => {
-    if (PAYMENT_ISSUE_STATUSES.includes(status)) {
-        return "destructive" as const;
-    }
-    return status === "active" || status === "trialing"
-        ? ("success" as const)
-        : ("secondary" as const);
-};
 
 type BillingCopy = ReturnType<
     typeof getDictionary
@@ -194,7 +183,9 @@ function CurrentPlanCard({
                     <h3>{planName}</h3>
                 </CardTitle>
                 <CardAction>
-                    <Badge variant={badgeVariantFor(subscription.status)}>
+                    <Badge
+                        variant={subscriptionBadgeVariant(subscription.status)}
+                    >
                         {billingCopy.status[subscription.status]}
                     </Badge>
                 </CardAction>

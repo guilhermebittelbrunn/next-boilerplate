@@ -8,6 +8,7 @@ import type {
     SignupOriginPeriod,
     SignupOriginsDTO,
     UserActivitySummaryDTO,
+    UserOverviewDTO,
     UserSummaryDTO,
     UserType,
     UserWithAuthDTO,
@@ -67,6 +68,15 @@ export default class UserActions {
     async findById(id: string): Promise<UserWithAuthDTO> {
         const { data } = await this.client.request<Response<UserWithAuthDTO>>({
             url: `/users/${id}`,
+            method: "GET",
+        });
+
+        return data.data;
+    }
+
+    async overview(id: string): Promise<UserOverviewDTO> {
+        const { data } = await this.client.request<Response<UserOverviewDTO>>({
+            url: `/users/${id}/overview`,
             method: "GET",
         });
 

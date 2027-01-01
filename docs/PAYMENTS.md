@@ -10,7 +10,9 @@ O fluxo existe de ponta a ponta no modo de produto `subscription`: o usuário co
 `/account?tab=billing`, paga no Stripe Checkout, volta para o app e vê o plano, a situação e o fim do
 período gravados no próprio perfil. Quem já assina abre o Customer Portal pela mesma aba. O admin vê, na
 home do painel, o valor recebido no mês, os planos com mais assinaturas vigentes e as últimas contratações,
-tudo lido de coleções que o webhook alimenta.
+tudo lido de coleções que o webhook alimenta. A ficha de uma pessoa (`/admin/users/[id]`) mostra ao admin o
+plano, o saldo de créditos e as compras dela, com um atalho para o cliente na Stripe no modo (teste ou
+produção) da chave secreta configurada.
 
 **Peças, por camada:**
 

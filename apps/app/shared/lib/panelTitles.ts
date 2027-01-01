@@ -39,6 +39,8 @@ export const PANEL_PAGE_TITLES = {
         dictionary.apps.app.pages.admin.routes.platform.users.create,
     "/admin/users/edit/[id]": (dictionary: Dictionary) =>
         dictionary.apps.app.pages.admin.routes.platform.users.update,
+    "/admin/users/[id]": (dictionary: Dictionary) =>
+        dictionary.apps.app.pages.admin.routes.platform.users.overview,
     "/admin/audit": (dictionary: Dictionary) =>
         dictionary.apps.app.pages.admin.routes.platform.audit.list,
     "/admin/jobs": (dictionary: Dictionary) =>

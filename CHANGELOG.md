@@ -36,6 +36,7 @@ tag é sempre manual.
 
 - Contas de exemplo com assinatura, créditos e equipe ([`emulator-seed-scenarios`](docs/features/emulator-seed-scenarios/spec.md))
 - Desistir da compra dentro do prazo legal, com reembolso ([`purchase-withdrawal`](docs/features/purchase-withdrawal/spec.md))
+- Ficha do usuário no painel do admin ([`admin-user-overview`](docs/features/admin-user-overview/spec.md))
 - Comparação de telas do playground para mudanças no design system ([`design-system-visual-regression`](docs/features/design-system-visual-regression/spec.md))
 - `pnpm test:changed` roda só os testes que alcançam o que a branch mudou ([`docs/TESTING.md`](docs/TESTING.md))
 - `pnpm delivery:specs` cria no backlog do fork as cinco specs da etapa de entrega ([`docs/delivery/README.md`](docs/delivery/README.md))

@@ -249,6 +249,7 @@ voltam a esta página até você mexer.
 | `cancellation-reasons-insight` | 2026-12-25 (aguardando merge) | [spec](../docs/features/cancellation-reasons-insight/spec.md) |
 | `admin-weekly-digest` | 2026-12-25 (aguardando merge) | [spec](../docs/features/admin-weekly-digest/spec.md) |
 | `emulator-seed-scenarios` | 2026-12-29 (aguardando merge) | [spec](../docs/features/emulator-seed-scenarios/spec.md) |
+| `admin-user-overview` | 2026-12-29 (aguardando merge) | [spec](../docs/features/admin-user-overview/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
 [Entregues no registro de auditoria](reference/AUDIT.md#entregues).

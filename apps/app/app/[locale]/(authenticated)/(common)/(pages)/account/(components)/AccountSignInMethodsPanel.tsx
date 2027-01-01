@@ -21,7 +21,7 @@ import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { useEnabledSocialProviders } from "@/shared/hooks/useSignInProviders";
 import {
     PASSWORD_PROVIDER_ID,
-    socialProviderLabel,
+    signInMethodLabel,
 } from "@/shared/lib/signInMethods";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { useSignInMethodMutations } from "../(hooks)/useSignInMethodMutations";
@@ -58,15 +58,8 @@ export function AccountSignInMethodsPanel({
     ];
     const actionsDisabled = isImpersonating || isMutating;
 
-    const labelOf = (providerId: string) => {
-        if (providerId === PASSWORD_PROVIDER_ID) {
-            return methodsCopy.methods.password;
-        }
-        if (isSocialProviderId(providerId)) {
-            return socialProviderLabel(providerId, methodsCopy.methods);
-        }
-        return providerId;
-    };
+    const labelOf = (providerId: string) =>
+        signInMethodLabel(providerId, methodsCopy.methods);
 
     const warningOf = (providerId: string) => {
         if (providerId === PASSWORD_PROVIDER_ID) {
