@@ -753,6 +753,11 @@ Sem e-mail, quem esquece a senha perde a conta: o pedido de redefinição respon
    formulário de contato da landing, que chama `POST /contact` da API e entrega na caixa de
    `NEXT_PUBLIC_APP_SUPPORT_EMAIL` ([seção 3.1](#31-marca)), com o `RESEND_FROM` de remetente. Nem a `app`
    nem a `web` leem as duas variáveis.
+
+   Opcional: para o produto saber que um e-mail não chegou, cadastre no Resend o endpoint
+   `https://<domínio da api>/webhooks/email` (`email.bounced`, `email.complained`, `email.suppressed`,
+   `email.delivered`) e grave o segredo dele em `RESEND_WEBHOOK_SECRET`, na `api`. Use uma conta do Resend por
+   fork: o webhook recebe os eventos da conta inteira.
 3. `NEXT_PUBLIC_APP_URL` na `api`, apontando para o painel: é a base dos links de redefinição de senha e de
    verificação de e-mail.
 
@@ -917,6 +922,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `EMAIL_LINK_SIGN_IN_ENABLED` | api | opcional | `"true"` liga o login com link por e-mail. Precisa da Resend, de `NEXT_PUBLIC_APP_URL` e do provedor habilitado no Firebase | Desligado |
 | `GITHUB_SIGN_IN_ENABLED` | api | opcional | `"true"` mostra o botão do GitHub e aceita o provedor, que também precisa ser habilitado no Firebase | Desligado |
 | `MICROSOFT_SIGN_IN_ENABLED` | api | opcional | `"true"` mostra o botão da Microsoft e aceita o provedor, que também precisa ser habilitado no Firebase | Desligado |
+| `PWNED_PASSWORDS_ENABLED` | api | opcional | `"false"` desliga a consulta ao Pwned Passwords ao definir senha. A lista local de senhas comuns continua valendo | Consulta ligada |
 | `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` | api, app | opcional | Demonstração do bloqueio por plano: criar `entity` exige assinatura com essa feature da Stripe. Mesmo valor nas duas | CRUD sem bloqueio |
 | `ENTITY_FREE_LIMIT` | api | opcional | Demonstração de limite por plano: quantas `entity` uma organização mantém sem assinatura | Sem limite |
 | `ENTITY_CREDIT_COST` | api | opcional | Demonstração de créditos: quanto cada `entity` criada debita | Não debita |
@@ -939,6 +945,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `RESEND_TOKEN` · `RESEND_FROM` | api | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente; o formulário de contato entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
+| `RESEND_WEBHOOK_SECRET` | api | opcional | Segredo do webhook do Resend em `<api>/webhooks/email`: avisa no painel, nos convites e no admin quando um e-mail não chega, e faz o lembrete a inativos pular o endereço | Rota responde `503 EMAIL_NOT_CONFIGURED`; nada é rastreado |
 | `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement`, `GET /cron/jobs` e `GET /cron/weekly-digest` | As rotas respondem `503 CRON_NOT_CONFIGURED` (o resumo semanal, sem destinatários, responde 200), e a tarefa em segundo plano que falha na primeira tentativa fica pendente, fora da tela do admin |
 | `REENGAGEMENT_EMAILS_ENABLED` | api | opcional | `"true"` liga o e-mail de retorno a inativos e mostra o switch na aba de preferências. Ver "Ligar o e-mail de retorno a inativos" | Job responde `503 REENGAGEMENT_UNAVAILABLE`; switch oculto |
 | `REENGAGEMENT_INACTIVE_DAYS` | api | opcional | Dias sem entrar até o lembrete (inteiro, 1 ou mais) | 30 dias |
@@ -946,6 +953,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
+| `CSP_ENFORCEMENT_ENABLED` | web | opcional | `"true"` faz a CSP da landing bloquear. Antes, leia [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 10 | A landing só relata as violações |
 | `BILLING_CURRENCY_BY_COUNTRY` | api | opcional | Pares `<PAÍS>:<moeda>` (ex.: `BR:brl,US:usd`). Vence o idioma | Cada preço na moeda padrão |
 | `BILLING_CURRENCY_BY_LOCALE` | api | opcional | Pares `<idioma>:<moeda>` (ex.: `pt-br:brl,en:usd`) | Cada preço na moeda padrão |
 | `BILLING_AUTOMATIC_TAX_ENABLED` | api | opcional | `"true"` liga o Stripe Tax no checkout | Sem cálculo de imposto |
@@ -998,15 +1006,18 @@ admin".
   o `createManyOnce` do `BaseRepository` e o `stageDebit` de créditos. O recurso novo escreve as colunas e a
   conversão de valores (`entities/(validations)/entityCsv.ts`), a tela, as rotas `import` e `export` e os
   textos.
-- **Coleção nova com consulta composta** precisa de entrada em `firestore.indexes.json` e de um novo
-  `deploy --only firestore:indexes`.
+- **Consulta nova** em repositório: rode `pnpm --filter api test`. Se faltar índice,
+  `firestoreIndexes.test.ts` diz qual consulta o pede e imprime o bloco para colar em `firestore.indexes.json`.
+  Consulta que ele não conseguiu alcançar só gera aviso no log, com arquivo e linha: acrescente o caso em
+  `explicitCases`. Publicar continua manual, com um novo `deploy --only firestore:indexes`.
 - **Listagem com busca no servidor** declara os campos pesquisáveis em
   `apps/api/(shared)/lib/searchable-fields.mjs`.
 - **Coleção que vence** grava `expiresAt` no repositório e ganha entrada em `fieldOverrides`, no mesmo arquivo. O
   teste `firestoreRetention.test.ts` cobra a política ou uma exceção justificada. O prazo entra na tabela "Prazos de
   retenção declarados" da [`ROPA.md`](ROPA.md).
 - **Origem externa nova** (uma API de terceiro, um CDN de imagem) precisa entrar na CSP do proxy do app
-  correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia.
+  correspondente (`apps/app/proxy.ts`, `apps/web/proxy.ts`), ou o browser bloqueia. A origem que faltar aparece no log
+  da API, numa linha `csp-violation`.
 - **O `entity` de exemplo** pode ficar como referência ou ser removido. Se remover, apague as quatro camadas
   juntas (as pastas estão no [README](../README.md#-crud-de-referência)).
 

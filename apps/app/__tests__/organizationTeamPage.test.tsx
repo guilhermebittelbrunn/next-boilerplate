@@ -616,3 +616,18 @@ describe("team page while an admin impersonates", () => {
         ).toBe(true);
     });
 });
+
+describe("invitation delivery", () => {
+    it("flags only the invitation whose email did not arrive", () => {
+        given({ viewerRole: "owner" });
+        invitationsMock.mockReturnValue(
+            listResult([{ ...PENDING, deliveryFailed: true }, EXPIRED])
+        );
+
+        render(<OrganizationClient />);
+
+        const label = organizationCopy.invitations.notDelivered;
+        expect(within(rowOf(PENDING.email)).getByText(label)).toBeTruthy();
+        expect(within(rowOf(EXPIRED.email)).queryByText(label)).toBeNull();
+    });
+});

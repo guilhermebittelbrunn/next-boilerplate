@@ -8,6 +8,10 @@ import useAlert from "@repo/design-system/hooks/useAlert";
 import { getDictionary } from "@repo/internationalization/client";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import {
+    isPasswordCompromised,
+    showPasswordCompromised,
+} from "@repo/shared/utils/helpers/passwordRefusal";
 import { useMutation } from "@tanstack/react-query";
 import { CircleCheckIcon, Link2OffIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
@@ -52,6 +56,10 @@ export function ResetPasswordForm({ oobCode }: ResetPasswordFormProps) {
             }),
         onError: (error) => {
             if (apiErrorCodeOf(error) === SESSIONS_NOT_REVOKED) {
+                return;
+            }
+            if (isPasswordCompromised(error)) {
+                showPasswordCompromised(form, error, locale);
                 return;
             }
             errorAlert(handleClientError(new FormattedError(error, locale)));

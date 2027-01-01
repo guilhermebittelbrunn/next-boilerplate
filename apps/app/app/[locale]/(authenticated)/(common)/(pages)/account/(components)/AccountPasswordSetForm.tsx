@@ -6,6 +6,10 @@ import { HookFormInputPassword } from "@repo/design-system/components/form/hookf
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
 import type { AccountDTO } from "@repo/sdk/src/types";
+import {
+    isPasswordCompromised,
+    showPasswordCompromised,
+} from "@repo/shared/utils/helpers/passwordRefusal";
 import { useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { Footer } from "@/shared/components/ui/Footer";
@@ -29,7 +33,7 @@ type AccountPasswordSetFormProps = {
 export function AccountPasswordSetForm({
     account,
 }: AccountPasswordSetFormProps) {
-    const { dictionary } = getDictionary();
+    const { dictionary, locale } = getDictionary();
     const { isImpersonating } = useAuthRequestPanel();
     const { signOut } = useAuthActions();
     const accountSecurity = dictionary.apps.app.pages.common.account.security;
@@ -66,6 +70,11 @@ export function AccountPasswordSetForm({
             { password: values.password, providerId },
             {
                 onSuccess: () => signOut.mutate(),
+                onError: (error) => {
+                    if (isPasswordCompromised(error)) {
+                        showPasswordCompromised(form, error, locale);
+                    }
+                },
                 onSettled: () => {
                     inFlightRef.current = false;
                 },

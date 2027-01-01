@@ -126,7 +126,8 @@ no boot. Uma chave com prefixo errado (`pk_` como secret, por exemplo) falha a v
 [`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 12.
 
 ### Resend — e-mail · pacote `@repo/email` (`packages/email/keys.ts`)
-`RESEND_TOKEN` (API key `re_...`) e `RESEND_FROM` (remetente verificado).
+`RESEND_TOKEN` (API key `re_...`) e `RESEND_FROM` (remetente verificado). `RESEND_WEBHOOK_SECRET` (`whsec_...`) é
+opcional e liga a situação de entrega ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §3).
 
 O resumo semanal do produto é opcional e nasce desligado: `WEEKLY_DIGEST_RECIPIENTS` na `apps/api`, com até 5
 endereços separados por vírgula, liga. Também exige `CRON_SECRET` e `NEXT_PUBLIC_APP_URL`
@@ -145,6 +146,8 @@ real também exige o "Link de e-mail" ativo no Firebase e o domínio da app auto
 ([`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 15). Com o emulador, o código do link aparece em
 `GET http://127.0.0.1:9099/emulator/v1/projects/demo-next-boilerplate/oobCodes`.
 
+A recusa de senha vazada é ligada por padrão e não pede chave: a `apps/api` consulta o Pwned Passwords a cada senha nova, e `PWNED_PASSWORDS_ENABLED="false"` desliga. A lista local de senhas comuns vale sempre. Com o emulador de Auth a consulta é pulada, então uma senha vazada aceita na sua máquina pode ser recusada em produção.
+
 A verificação em duas etapas (código de app autenticador + 10 códigos de recuperação) é opcional e nasce
 desligada: `AUTH_SECOND_FACTOR_KEY` na `apps/api`, com 32 bytes em base64 (`openssl rand -base64 32`), liga.
 Vazia, ausente ou malformada, a aba Segurança não mostra o painel e o login é o de sempre. A mesma chave cifra
@@ -159,6 +162,12 @@ Com a `ARCJET_KEY`, a landing bloqueia robôs e deixa passar quatro categorias: 
 monitoramento e robôs de IA (`CATEGORY:AI`), para a landing poder ser lida e citada por assistentes de IA, como o
 `robots.txt` já permite. Para bloquear os robôs de IA, tire `"CATEGORY:AI"` da lista em `apps/web/proxy.ts` e
 acrescente as regras correspondentes ao `robots.txt`.
+
+### CSP da landing · só na `apps/web`
+`CSP_ENFORCEMENT_ENABLED` (opcional). Com `"true"` o navegador bloqueia o que a política da landing proíbe; vazia, só
+relata. Os relatos vão para `<NEXT_PUBLIC_API_URL>/csp-reports` e aparecem no log da API como `csp-violation`. O
+`.env.example` da `web` traz `NEXT_PUBLIC_API_URL` vazia, então a landing local não anuncia destino até você preenchê-la.
+Como ler e quando ligar: [`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 10.
 
 ### Coletor de erro (opcional) · `@repo/shared` (`packages/shared/utils/helpers/errorCollector.ts`)
 `SENTRY_DSN` nos três apps: DSN de um coletor compatível com o Sentry (Sentry, GlitchTip). Vazia ou ausente,
@@ -572,7 +581,7 @@ npx -y firebase-tools@latest deploy --only firestore:indexes   # projeto com fat
 As regras vão primeiro e sozinhas: no mesmo comando, um erro nos índices impede a ativação das regras novas. Sem
 faturamento, troque a segunda linha por `pnpm firestore:indexes:free-plan --project <id>`.
 
-- Os índices compostos das consultas atuais estão em [`firestore.indexes.json`](../firestore.indexes.json). Sem eles, as listagens paginadas respondem 503 `PAGINATION_INDEX_MISSING` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.1). O arquivo também declara a retenção, em `fieldOverrides`. Se uma consulta nova responder `FAILED_PRECONDITION … requires an index`, a mensagem do Firestore nomeia o índice exato: acrescente a entrada ao arquivo e republique.
+- Os índices compostos das consultas atuais estão em [`firestore.indexes.json`](../firestore.indexes.json). Sem eles, as listagens paginadas respondem 503 `PAGINATION_INDEX_MISSING` ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.1). O arquivo também declara a retenção, em `fieldOverrides`. Para consulta nova, `pnpm --filter api test` já imprime a entrada que falta no arquivo. Se mesmo assim o projeto responder `FAILED_PRECONDITION … requires an index`, a mensagem do Firestore nomeia o índice exato: acrescente a entrada ao arquivo e republique.
 
 ### Projeto alvo — `.firebaserc` é versionado
 

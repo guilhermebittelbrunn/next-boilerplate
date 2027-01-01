@@ -265,6 +265,9 @@ old ? { ...old, ...patch } : old
 
 return { previousList, previousDetail };
 },
+// The cached copy still carries the version from before this write.
+onSuccess: (_data, { id }) =>
+queryClient.removeQueries({ queryKey: ${keys}.detail(id), type: "inactive" }),
 onError: (error, { id }, context) => {
 if (context?.previousList) {
 queryClient.setQueryData(${keys}.list(), context.previousList);
@@ -283,6 +286,7 @@ ${toggles ? `import type { ${pascal}DTO, PageDTO, Update${pascal}Request } from 
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { ${toggles ? "type InfiniteData, " : ""}useMutation, useQueryClient } from "@tanstack/react-query";
+import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { apiClient } from "@/shared/lib/client";
 import { queryKeys } from "@/shared/lib/queryKeys";
 import { type ${pascal}FormValues, to${pascal}Request } from "../(validations)/${camel}FormSchema";
@@ -315,12 +319,25 @@ onError: (error) => errorAlert(formatClientError(error)),
 });
 
 const update${pascal}Mutation = useMutation({
-mutationFn: ({ id, ...values }: ${pascal}FormValues & { id: string }) =>
-apiClient.${camel}.update(id, to${pascal}Request(values)),
+// Without \`expectedUpdatedAt\` the write lands over whatever the record holds now.
+mutationFn: ({ id, expectedUpdatedAt, ...values }: ${pascal}FormValues & { id: string; expectedUpdatedAt?: string }) =>
+apiClient.${camel}.update(id, { ...to${pascal}Request(values), expectedUpdatedAt }),
 onSuccess: async (_data, { id }) => {
 await refresh(id);
 successAlert(messages.updated);
 },
+onError: (error) => {
+// The screen that asked for the write offers the ways out of a conflict.
+if (apiErrorCodeOf(error) !== "RECORD_CHANGED") {
+errorAlert(formatClientError(error));
+}
+},
+});
+
+// Not the query's \`refetch\`: a failed one swaps the filled form for the load error screen.
+const reload${pascal}Mutation = useMutation({
+mutationFn: (id: string) => apiClient.${camel}.findById(id),
+onSuccess: (current, id) => queryClient.setQueryData(${keys}.detail(id), current),
 onError: (error) => errorAlert(formatClientError(error)),
 });
 ${toggles ? toggle : ""}
@@ -347,6 +364,7 @@ onError: (error) => errorAlert(formatClientError(error)),
 return {
 create${pascal}Mutation,
 update${pascal}Mutation,
+reload${pascal}Mutation,
 ${toggles ? `toggle${pascal}Mutation,` : ""}
 delete${pascal}Mutation,
 restore${pascal}Mutation,
