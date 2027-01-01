@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { LOCALE, ptBr } from "../support/dictionary";
 import { AUTH_STATE } from "../support/paths";
+import { withoutPaymentsCatalog } from "../support/paymentsCatalog";
 
 test.use({ storageState: AUTH_STATE.common });
 
@@ -69,6 +70,7 @@ test("a link without a section lands on the profile", async ({ page }) => {
 test("the billing deep link keeps the checkout outcome in the URL", async ({
     page,
 }) => {
+    await withoutPaymentsCatalog(page);
     await page.goto(`${accountPath}?tab=billing&checkout=canceled`);
 
     await expect(

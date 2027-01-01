@@ -846,6 +846,8 @@ Portal.
 
 - Sem conta Stripe, a suíte cobre o fluxo com cliente mockado, e o teste do webhook assina payloads com
   `stripe.webhooks.generateTestHeaderString`, que calcula o HMAC localmente.
+- Para só ver as telas de cobrança, sem conta na Stripe, use as contas do seed:
+  [Ligar cobrança e equipe](SETUP.md#ligar-cobrança-e-equipe-com-as-contas-do-seed).
 - Com conta de teste: preencha as duas chaves no `.env` da API e rode `pnpm --filter api dev:with-stripe`
   (API + `stripe listen`). Sem o listener (`pnpm --filter api dev`), a confirmação da volta ainda grava a
   assinatura e a compra; faturas e contadores do admin ficam vazios. Dispare eventos com `stripe trigger customer.subscription.created` e pague com o
