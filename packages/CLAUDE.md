@@ -27,6 +27,10 @@ guarda em `__tests__/shadcnDivergences.test.ts`, que lê o arquivo e falha nomea
 `bump-ui`, rode `pnpm --filter @repo/design-system test` e reaplique o que a guarda apontar. Correção que cabe no
 `globals.css` (movimento reduzido, cor do anel de foco, `hit-area`) vai para lá e não entra nesta lista.
 
+As guardas só cobrem o que está na tabela. Depois do teste, rode `pnpm visual` (Docker ligado) para ver quais seções
+do playground mudaram de aparência; o `table.tsx` aparece em `ds-table`. Restaure o que não era para mudar e rode
+`pnpm visual:update` para o que for intencional.
+
 | Arquivo | O que diverge | Por quê | Guarda |
 |---|---|---|---|
 | `sidebar.tsx` | `motion-reduce:transition-none` nas quatro transições do recolher, `ease-(--ease-in-out)` no lugar de `ease-linear`, `motion-reduce:active:scale-100` no botão do menu, `TooltipProvider` com `delayDuration={400} skipDelayDuration={300}` | movimento reduzido (WCAG 2.3.3); o `TooltipProvider` do registro começa em 0 ms e anularia o atraso do provedor raiz | `shadcnDivergences.test.ts` |

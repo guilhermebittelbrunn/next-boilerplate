@@ -19,11 +19,15 @@ reexecutados à mão numa revisão**, e um "está verde" só vale como resposta 
 | Coberto pelo CI | O que isso garante |
 |---|---|
 | `pnpm check` (Biome) | formatação, ordenação de imports/atributos, `console.log`, regras de lint |
+| `pnpm unused` (Knip, roda antes do `lint` do turbo) | dependência sem uso, pacote usado sem declarar e import que não resolve. Arquivo e export sem uso só avisam, e `@repo/*` sem declaração só num teste passa |
 | `typecheck` nos workspaces que declaram o script | erro de tipo em qualquer app ou pacote |
 | `pnpm test` | as suítes Vitest, **inclusive a paridade pt-br/en/es** do `@repo/internationalization` |
 | `test:emulator` (`apps/api`) | `firestore.rules` e `storage.rules` negando cliente anônimo e autenticado; upload, leitura pela URL devolvida, troca de avatar e expurgo contra o Storage emulado |
 | `pnpm e2e` (job `e2e`, pulado em PR só de documentação) | cadastro, login, CRUD de `entity`, troca de painel e landing no navegador, contra o emulador, e axe sem violação `critical`/`serious` fora da allowlist nas telas percorridas |
 | `pnpm crud:check` (job `generator`, pulado em PR só de documentação) | o código que o `pnpm crud` gera passa em lint, typecheck e test, e repetir o nome não altera arquivo |
+
+A comparação visual (job `visual`, só em PR que mexe na aparência) avisa e não reprova. Referência regravada no
+diff se confere olhando a imagem.
 
 A consequência prática é onde a revisão humana precisa se concentrar — e é o resto deste arquivo:
 convenção de camada, autorização, ownership, escolha de `queryKey`, string de UI que existe nos 3 idiomas

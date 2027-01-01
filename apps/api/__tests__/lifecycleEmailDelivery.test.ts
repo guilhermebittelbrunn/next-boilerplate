@@ -12,6 +12,7 @@ const {
     issueTokenMock,
     revokeTokenMock,
     logEventMock,
+    findIssuesMock,
 } = vi.hoisted(() => ({
     envMock: {} as Record<string, string | undefined>,
     isEmailEnabledMock: vi.fn(),
@@ -23,6 +24,7 @@ const {
     issueTokenMock: vi.fn(),
     revokeTokenMock: vi.fn(),
     logEventMock: vi.fn(),
+    findIssuesMock: vi.fn(),
 }));
 
 vi.mock("@/env", () => ({ env: envMock }));
@@ -32,6 +34,12 @@ vi.mock("@repo/email", () => ({
 }));
 vi.mock("@repo/email/enabled", () => ({
     isEmailEnabled: () => isEmailEnabledMock(),
+    isEmailWebhookConfigured: () => true,
+}));
+vi.mock("@/(shared)/repositories/email-delivery-issue.repository", () => ({
+    emailDeliveryIssueRepository: {
+        findByEmails: (...args: unknown[]) => findIssuesMock(...args),
+    },
 }));
 vi.mock("@repo/email/templates/reengagement", () => ({
     reengagementEmail: { id: "reengagement" },
@@ -59,6 +67,7 @@ vi.mock("@repo/shared/utils/helpers/log", () => ({
     logEvent: (...args: unknown[]) => logEventMock(...args),
 }));
 
+const { emailDeliveryIssueId } = await import("@/(shared)/lib/email-delivery");
 const { runReengagementJob } = await import(
     "@/(shared)/lib/lifecycle-email-delivery"
 );
@@ -107,6 +116,7 @@ beforeEach(() => {
     issueTokenMock.mockResolvedValue("token+/=");
     releaseReengagementMock.mockResolvedValue(undefined);
     revokeTokenMock.mockResolvedValue(undefined);
+    findIssuesMock.mockResolvedValue(new Map());
 });
 
 describe("runReengagementJob", () => {
@@ -120,6 +130,33 @@ describe("runReengagementJob", () => {
             })
         );
     };
+
+    it("skips an address with a delivery issue, without claiming the send", async () => {
+        pageOf([profile("p1")]);
+        findIssuesMock.mockResolvedValue(
+            new Map([
+                [
+                    emailDeliveryIssueId("uid-p1@example.com"),
+                    { reason: "bounced", lastEventAt: NOW.toISOString() },
+                ],
+            ])
+        );
+
+        const summary = await runReengagementJob(NOW);
+
+        expect(summary).toEqual({ scanned: 1, sent: 0, failed: 0, skipped: 1 });
+        expect(claimReengagementMock).not.toHaveBeenCalled();
+        expect(sendEmailMock).not.toHaveBeenCalled();
+    });
+
+    it("sends as usual when the delivery issues cannot be read", async () => {
+        pageOf([profile("p1")]);
+        findIssuesMock.mockRejectedValue(new Error("down"));
+
+        const summary = await runReengagementJob(NOW);
+
+        expect(summary).toMatchObject({ sent: 1, skipped: 0 });
+    });
 
     it("emails a person past the limit with the way back and the unsubscribe link", async () => {
         pageOf([profile("p1")]);

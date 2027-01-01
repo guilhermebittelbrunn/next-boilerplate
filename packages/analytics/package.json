@@ -10,7 +10,6 @@
   "dependencies": {
     "@next/third-parties": "16.4.6",
     "@repo/design-system": "workspace:*",
-    "@repo/internationalization": "workspace:*",
     "@repo/shared": "workspace:*",
     "@t3-oss/env-nextjs": "^0.13.8",
     "@vercel/analytics": "^1.5.0",
