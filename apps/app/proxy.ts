@@ -1,3 +1,4 @@
+import { analyticsPolicySources } from "@repo/analytics/policy-sources";
 import { postAuthRedirectTarget } from "@repo/auth/redirect";
 import { getUserFromSessionCookie } from "@repo/auth/server";
 import { clearSessionCookie } from "@repo/auth/session";
@@ -7,6 +8,7 @@ import {
 } from "@repo/internationalization/utils";
 import { getBrandLogoOrigin } from "@repo/next-config/brand";
 import { secure } from "@repo/security";
+import { cspReportUrl } from "@repo/security/csp-report";
 import {
     applySecurityHeaders,
     buildBrowserAppOptions,
@@ -25,19 +27,6 @@ const SECURE_TOKEN_ORIGIN = "https://securetoken.googleapis.com";
 const GOOGLE_AVATAR_ORIGIN = "https://lh3.googleusercontent.com";
 /** Host of the V4 signed URLs Cloud Storage issues (path-style, one fixed host). */
 const STORAGE_ORIGIN = "https://storage.googleapis.com";
-const TAG_MANAGER_ORIGIN = "https://www.googletagmanager.com";
-const GOOGLE_ANALYTICS_ORIGINS = [
-    TAG_MANAGER_ORIGIN,
-    "https://www.google-analytics.com",
-    "https://region1.google-analytics.com",
-];
-/** Vercel Analytics only loads from this host while developing; in production it is served same-origin. */
-const VERCEL_SCRIPTS_ORIGIN = "https://va.vercel-scripts.com";
-
-const isDevelopment = process.env.NODE_ENV === "development";
-const isAnalyticsEnabled = Boolean(
-    env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.startsWith("G-")
-);
 const isStorageConfigured = Boolean(env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET);
 /** Browser uploads post to the bucket; the path keeps other buckets of the host out. */
 const storageUploadSource = isStorageConfigured
@@ -59,11 +48,10 @@ const storageEmulatorOrigin = env.NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST
     : null;
 const brandLogoOrigin = getBrandLogoOrigin();
 
+const analytics = analyticsPolicySources(env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+
 const securityOptions = buildBrowserAppOptions({
-    scriptSrc: [
-        ...(isAnalyticsEnabled ? [TAG_MANAGER_ORIGIN] : []),
-        ...(isDevelopment ? [VERCEL_SCRIPTS_ORIGIN] : []),
-    ],
+    scriptSrc: analytics.scriptSrc,
     connectSrc: [
         env.NEXT_PUBLIC_API_URL ?? "",
         IDENTITY_TOOLKIT_ORIGIN,
@@ -71,13 +59,13 @@ const securityOptions = buildBrowserAppOptions({
         ...(authEmulatorOrigin ? [authEmulatorOrigin] : []),
         ...(storageUploadSource ? [storageUploadSource] : []),
         ...(storageEmulatorOrigin ? [storageEmulatorOrigin] : []),
-        ...(isAnalyticsEnabled ? GOOGLE_ANALYTICS_ORIGINS : []),
+        ...analytics.connectSrc,
     ],
     imgSrc: [
         GOOGLE_AVATAR_ORIGIN,
         ...(isStorageConfigured ? [STORAGE_ORIGIN] : []),
         ...(storageEmulatorOrigin ? [storageEmulatorOrigin] : []),
-        ...(isAnalyticsEnabled ? [TAG_MANAGER_ORIGIN] : []),
+        ...analytics.imgSrc,
         ...(brandLogoOrigin ? [brandLogoOrigin] : []),
     ],
     // The Google sign-in flow embeds a relay iframe served by whichever auth backend is
@@ -126,6 +114,11 @@ function isPublicPath(path: string): boolean {
 function isOobActionPath(path: string): boolean {
     return matchesPathPrefix(path, OOB_ACTION_PATHS);
 }
+
+const securityFlags = {
+    noIndex: true,
+    reportUrl: cspReportUrl(env.NEXT_PUBLIC_API_URL),
+};
 
 export const config = {
     // matcher tells Next.js which routes to run the proxy on. This runs on all
@@ -203,14 +196,18 @@ export default async function proxy(request: NextRequest) {
     // Route handlers answer JSON on their own: no locale to resolve, no page session to
     // enforce and no bot check, only the headers every response carries.
     if (isApiPath(request.nextUrl.pathname)) {
-        return applySecurityHeaders(NextResponse.next(), securityOptions, {
-            noIndex: true,
-        });
+        return applySecurityHeaders(
+            NextResponse.next(),
+            securityOptions,
+            securityFlags
+        );
     }
 
-    return applySecurityHeaders(await route(request), securityOptions, {
-        noIndex: true,
-    });
+    return applySecurityHeaders(
+        await route(request),
+        securityOptions,
+        securityFlags
+    );
 }
 
 /**

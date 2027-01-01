@@ -414,7 +414,11 @@ describe("POST /account/deletion — envio de e-mail ligado", () => {
             VALID_BODY.currentPassword
         );
         expect(runAccountErasureMock).toHaveBeenCalledWith(
-            expect.objectContaining({ uid: OWNER_UID, email: null })
+            expect.objectContaining({
+                uid: OWNER_UID,
+                email: null,
+                accountEmail: OWNER_EMAIL,
+            })
         );
     });
 

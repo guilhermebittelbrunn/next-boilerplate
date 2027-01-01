@@ -91,11 +91,22 @@ export function UsersListClient() {
             title: adminUsersList.columns.email,
             dataIndex: "email",
             render: (value: string | null, record: UserWithAuthDTO) => (
-                <span className="block min-w-48 max-w-xs text-muted-foreground [overflow-wrap:anywhere]">
-                    {value && !record.displayName
-                        ? overviewLink(record, value)
-                        : (value ?? "—")}
-                </span>
+                <div className="flex min-w-48 max-w-xs flex-col items-start gap-1">
+                    <span className="text-muted-foreground [overflow-wrap:anywhere]">
+                        {value && !record.displayName
+                            ? overviewLink(record, value)
+                            : (value ?? "—")}
+                    </span>
+                    {record.emailDeliveryIssue ? (
+                        <Badge variant="warning">
+                            {
+                                adminUsersList.emailDeliveryIssue[
+                                    record.emailDeliveryIssue.reason
+                                ]
+                            }
+                        </Badge>
+                    ) : null}
+                </div>
             ),
         },
         {

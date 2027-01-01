@@ -25,6 +25,11 @@ const {
     clearSecondFactorFailuresMock: vi.fn(),
 }));
 
+const isPwnedMock = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: isPwnedMock,
+}));
+
 vi.mock("@/(shared)/lib/second-factor-failures", () => ({
     clearSecondFactorFailures: (...args: unknown[]) =>
         clearSecondFactorFailuresMock(...args),
@@ -257,7 +262,7 @@ describe("POST /account/password", () => {
 
     it("aceita a senha atual curta de uma conta criada antes da política", async () => {
         const currentPassword = "b".repeat(EXISTING_PASSWORD_MIN_LENGTH);
-        const password = "a".repeat(PASSWORD_MIN_LENGTH);
+        const password = "zq".repeat(PASSWORD_MIN_LENGTH / 2);
 
         const response = await changePassword(
             request({ currentPassword, password })
@@ -317,6 +322,29 @@ describe("POST /account/password", () => {
         expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
         expect(updateUserMock).not.toHaveBeenCalled();
     });
+
+    it.each([
+        ["a common password", "12345678", false],
+        ["a leaked password", "brand-new-secret", true],
+    ])(
+        "refuses %s before anything happens",
+        async (_case, password, leaked) => {
+            if (leaked) {
+                isPwnedMock.mockResolvedValueOnce(true);
+            }
+
+            const response = await changePassword(
+                request({ ...VALID_BODY, password })
+            );
+
+            expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+            expect(await response.json()).toEqual({
+                error: { code: "AUTH_PASSWORD_COMPROMISED" },
+            });
+            expect(signInWithPasswordMock).not.toHaveBeenCalled();
+            expect(updateUserMock).not.toHaveBeenCalled();
+        }
+    );
 });
 
 describe("POST /account/sessions/revoke", () => {

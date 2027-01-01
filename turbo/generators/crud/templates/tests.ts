@@ -32,6 +32,7 @@ findInOrganization: vi.fn(),
 findInOrganizationIncludingDeleted: vi.fn(),
 create: vi.fn(),
 update: vi.fn(),
+updateIfUnchanged: vi.fn(),
 delete: vi.fn(),
 restore: vi.fn(),
 },
@@ -154,6 +155,19 @@ expect(repository.delete).not.toHaveBeenCalled();
 expect(repository.restore).not.toHaveBeenCalled();
 });
 
+it("answers 409 to an edit made over an older version", async () => {
+repository.updateIfUnchanged.mockResolvedValue({ status: "changed" });
+
+const response = await item.PUT(
+request("PUT", { ...VALID_BODY, expectedUpdatedAt: "2026-01-01T00:00:00.000Z" }),
+context
+);
+
+expect(response.status).toBe(HTTP_STATUS.CONFLICT);
+expect(await errorCode(response)).toBe("RECORD_CHANGED");
+expect(repository.update).not.toHaveBeenCalled();
+});
+
 it("refuses a write while impersonating", async () => {
 const response = await collection.POST(request("POST", VALID_BODY, "uid-2"));
 
@@ -261,6 +275,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { use${pascal}Crud } from "@/app/[locale]/(authenticated)/(common)/(pages)/${kebabPlural}/(hooks)/use${pascal}Crud";
+import { ${camel}FormDefaults } from "@/app/[locale]/(authenticated)/(common)/(pages)/${kebabPlural}/(validations)/${camel}FormSchema";
 import { queryKeys } from "@/shared/lib/queryKeys";
 
 const { api, successAlert } = vi.hoisted(() => ({
@@ -294,6 +309,20 @@ await waitFor(() => expect(successAlert).toHaveBeenCalled());
 successAlert.mock.calls[0][1].action.onClick();
 
 await waitFor(() => expect(api.restore).toHaveBeenCalledWith("record-1"));
+});
+
+it("sends the version the form was filled from", async () => {
+const { result } = setup();
+const values = { ...${camel}FormDefaults, id: "record-1", expectedUpdatedAt: "2026-01-01T00:00:00.000Z" };
+
+result.current.update${pascal}Mutation.mutate(values);
+
+await waitFor(() =>
+expect(api.update).toHaveBeenCalledWith(
+"record-1",
+expect.objectContaining({ expectedUpdatedAt: "2026-01-01T00:00:00.000Z" })
+)
+);
 });
 ${toggleTest}});
 `;

@@ -22,6 +22,11 @@ const {
     recordAuditEventMock: vi.fn(),
 }));
 
+const isPwnedMock = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: isPwnedMock,
+}));
+
 vi.mock("@/(shared)/lib/audit-recorder", () => ({
     recordAuditEvent: (...args: unknown[]) => recordAuditEventMock(...args),
     recordImpersonationSession: vi.fn(),
@@ -395,6 +400,29 @@ describe("POST /account/password/set", () => {
         expect(response.status).toBe(HTTP_STATUS.UNAUTHORIZED);
         expect(nothingWritten()).toBe(true);
     });
+
+    it.each([
+        ["a common password", "12345678", false],
+        ["a leaked password", "brand-new-secret", true],
+    ])(
+        "refuses %s before anything happens",
+        async (_case, password, leaked) => {
+            if (leaked) {
+                isPwnedMock.mockResolvedValueOnce(true);
+            }
+
+            const response = await setPassword(
+                request({ ...VALID_BODY, password })
+            );
+
+            expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+            expect(await response.json()).toEqual({
+                error: { code: "AUTH_PASSWORD_COMPROMISED" },
+            });
+            expect(verifyIdTokenClaimsMock).not.toHaveBeenCalled();
+            expect(nothingWritten()).toBe(true);
+        }
+    );
 });
 
 describe("POST /account/password/set — admin na própria conta", () => {

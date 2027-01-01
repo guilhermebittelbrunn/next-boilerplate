@@ -376,3 +376,20 @@ describe("users list page header", () => {
         );
     });
 });
+
+describe("email column", () => {
+    it("shows the delivery issue only on the affected account", () => {
+        givenUsers([
+            user({
+                emailDeliveryIssue: { reason: "complained", reportedAt: "x" },
+            }),
+            user({ id: "p2", email: "fine@example.com" }),
+        ]);
+
+        render(<UsersListClient />);
+
+        const [marked, clean] = screen.getAllByTestId("cell-email");
+        expect(marked.textContent).toBe("user@example.comMarcou como spam");
+        expect(clean.textContent).toBe("fine@example.com");
+    });
+});
