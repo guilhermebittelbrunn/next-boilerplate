@@ -69,6 +69,23 @@ describe("buildPlan", () => {
         );
     });
 
+    it("leaves the production project id to the Preview environment", () => {
+        const result = plan({
+            ...SPLIT,
+            FIREBASE_PRODUCTION_PROJECT_ID: "loja-prod",
+        });
+        assert.deepEqual(result.issues, []);
+        assert.deepEqual(result.ignored, [
+            {
+                name: "FIREBASE_PRODUCTION_PROJECT_ID",
+                reason: "só protege na Preview; preencha no painel da Vercel",
+            },
+        ]);
+        assert.ok(
+            !keysOf(result, "api").includes("FIREBASE_PRODUCTION_PROJECT_ID")
+        );
+    });
+
     it("refuses development values", () => {
         const cases = {
             FIRESTORE_EMULATOR_HOST: "emulator",

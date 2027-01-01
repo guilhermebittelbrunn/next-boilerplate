@@ -6,6 +6,7 @@ import { env } from "@/env";
 import { userRepository } from "../repositories/user.repository";
 import { isRegionalCurrencyEnabled } from "./billing-currency";
 import { toOneTimeProductDTO, toPlanDTO } from "./billing-state";
+import { testKeyInProduction } from "./deployment-environment";
 import {
     findPortalConfigurationId,
     resetPortalConfigurationCache,
@@ -27,8 +28,9 @@ const STRIPE_LOCALE: Record<Locale, "pt-BR" | "en" | "es"> = {
 };
 
 /**
- * Selling needs the product in subscription mode, both Stripe keys (without the webhook
- * secret nothing ever reaches the profile) and the app URL the provider sends people back to.
+ * Whether the product demands a plan: subscription mode, both Stripe keys (without the
+ * webhook secret nothing ever reaches the profile) and the app URL the provider sends
+ * people back to. Whether it may sell right now is `isSellingEnabled`.
  */
 export function isBillingEnabled(): boolean {
     return (
@@ -36,6 +38,11 @@ export function isBillingEnabled(): boolean {
         isPaymentsConfigured() &&
         Boolean(env.NEXT_PUBLIC_APP_URL)
     );
+}
+
+/** Apart from `isBillingEnabled` so that a halt in sales never opens what is paid. */
+export function isSellingEnabled(): boolean {
+    return isBillingEnabled() && testKeyInProduction() !== "blocked";
 }
 
 export function isAutomaticTaxEnabled(): boolean {

@@ -7,6 +7,12 @@ import {
 } from "../(shared)/lib/search-terms.mjs";
 import { SEARCHABLE_FIELDS } from "../(shared)/lib/searchable-fields.mjs";
 import { readEmulatorTarget, refuseSeedReason } from "./emulatorTarget.mjs";
+import {
+    buildScenarioDocuments,
+    SCENARIO_ACCOUNTS,
+    seedNotices,
+    writeScenarioDocuments,
+} from "./seedScenarios.mjs";
 
 const target = readEmulatorTarget();
 const refusal = refuseSeedReason(target);
@@ -24,13 +30,18 @@ const NOTIFICATION_RETENTION_DAYS = 90;
 const MS_PER_DAY = 86_400_000;
 const MS_PER_MINUTE = 60_000;
 const SEED_PASSWORD = "demo1234";
-const EMAIL_COLUMN_WIDTH = 20;
+const EMAIL_COLUMN_WIDTH = 30;
 const TYPE_COLUMN_WIDTH = 7;
 
 const ACCOUNTS = [
-    { email: "admin@example.com", type: "admin" },
+    {
+        email: "admin@example.com",
+        type: "admin",
+        shows: "admin area and billing summary",
+    },
     { email: "user@example.com", type: "common" },
     { email: "user2@example.com", type: "common" },
+    ...SCENARIO_ACCOUNTS,
 ];
 
 /**
@@ -212,18 +223,28 @@ async function main() {
     await wipe();
 
     const rows = [];
+    const profileIds = {};
     for (const account of ACCOUNTS) {
         const { profileId } = await createAccount(auth, db, account);
         const entities = ENTITIES_BY_OWNER[account.email] ?? [];
         await createEntities(db, profileId, entities);
         const notifications = NOTIFICATIONS_BY_OWNER[account.email] ?? [];
         await createNotifications(db, profileId, notifications);
+        if (account.key) {
+            profileIds[account.key] = profileId;
+        }
         rows.push({
             ...account,
-            entities: entities.length,
-            notifications: notifications.length,
+            shows:
+                account.shows ??
+                `${entities.length} entities, ${notifications.length} notifications`,
         });
     }
+
+    await writeScenarioDocuments(
+        db,
+        buildScenarioDocuments({ now: new Date(), profileIds })
+    );
 
     process.stdout.write(
         [
@@ -231,9 +252,10 @@ async function main() {
             "",
             ...rows.map(
                 (row) =>
-                    `  ${row.email.padEnd(EMAIL_COLUMN_WIDTH)} ${row.type.padEnd(TYPE_COLUMN_WIDTH)} ${row.entities} entities, ${row.notifications} notifications`
+                    `  ${row.email.padEnd(EMAIL_COLUMN_WIDTH)} ${row.type.padEnd(TYPE_COLUMN_WIDTH)} ${row.shows}`
             ),
             "",
+            ...seedNotices().flatMap((notice) => [notice, ""]),
             "This state lives only in the emulators and is rebuilt from scratch every run.",
             "",
         ].join("\n")

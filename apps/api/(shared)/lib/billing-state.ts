@@ -367,6 +367,14 @@ export function decideSubscriptionWrite(
         if (isLiveSubscription(current) && !isLiveSubscription(next)) {
             return skip("older-subscription-ended");
         }
+        // Nor may an older event of the replaced one bring it back over the live one: its
+        // own `deleted` would then apply and take the access away.
+        if (
+            isLiveSubscription(current) &&
+            next.lastEventAt.getTime() < current.lastEventAtMs
+        ) {
+            return skip("stale");
+        }
         return APPLY;
     }
 
