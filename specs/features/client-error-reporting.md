@@ -1,16 +1,16 @@
 ---
 id: client-error-reporting
 title: Erros do navegador no mesmo coletor dos erros do servidor
-status: proposed
+status: in-progress
 value: médio
 effort: P
 audience: dx
 area: [apps/app, apps/web, apps/api, packages/shared]
 mode: ambos
 depends_on: []
-contends_on: [apps/app/app/global-error.tsx, apps/web/app/global-error.tsx, packages/shared/utils/helpers/errorCollector.ts]
-feature: "-"
-updated: 2026-12-17
+contends_on: [apps/app/app/global-error.tsx, apps/web/app/global-error.tsx, apps/app/shared/components/ui/PageRenderError.tsx, packages/shared/utils/helpers/errorCollector.ts, packages/sdk/src/client/index.ts, apps/api/proxy.ts, apps/app/next.config.ts, apps/web/next.config.ts, turbo.json]
+feature: client-error-reporting
+updated: 2027-01-01
 ---
 
 # Erros do navegador no mesmo coletor dos erros do servidor
@@ -19,8 +19,8 @@ updated: 2026-12-17
 > - **O quê:** quando uma tela quebra no navegador, o erro chega ao coletor que já recebe os erros do servidor, com o
 >   app e a página de origem.
 > - **Por quê:** hoje só falha de servidor é registrada; a tela branca que a pessoa vê no navegador não deixa rastro.
-> - **Status:** `proposed` · valor médio · esforço P · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço P · dx
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
