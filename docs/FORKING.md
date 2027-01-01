@@ -552,7 +552,8 @@ ele nunca roda. O destino é o projeto da conta de serviço, e o `.firebaserc` n
 
 ⛔ Antes de criar as variáveis, a API precisa estar no ar com o Admin SDK, o banco Firestore precisa existir e você
 precisa ter lido a [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15. O primeiro merge liga a retenção e, em base com
-dados, apaga o que já venceu.
+dados, apaga o que já venceu. Ligue também a proteção da `main` (item 9 do mesmo arquivo): sem ela, quem tem escrita no
+repositório publica regras com um push direto.
 
 A identidade usa Workload Identity Federation, sem chave guardada no GitHub. Com `gcloud` e `gh` autenticados:
 

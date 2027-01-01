@@ -284,9 +284,9 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 |------|-------|
 | Dispara em | toda `pull_request` (qualquer branch alvo) e todo `push` em `main` |
 | Node / pnpm | lidos do repositório: `.nvmrc` (`22.12.0`) e `packageManager` (`pnpm@10.19.0`) |
-| Cache | store do pnpm, via `actions/setup-node` com chave no `pnpm-lock.yaml`; no `verify` e no `e2e`, os JARs do emulador (chave no `pnpm-lock.yaml` e no `firebase.json`); no `e2e`, também o Chromium do Playwright |
+| Cache | store do pnpm, via `actions/setup-node` com chave no `pnpm-lock.yaml` (o `firebase-deploy` não usa, de propósito); no `verify` e no `e2e`, os JARs do emulador (chave no `pnpm-lock.yaml` e no `firebase.json`); no `e2e`, também o Chromium do Playwright |
 | Secrets | nenhum obrigatório; `firebase-deploy` usa a identidade do fork, se houver |
-| Concorrência | em PR, a execução anterior é cancelada; na `main`, a nova espera |
+| Concorrência | em PR, a execução anterior é cancelada; na `main`, a nova espera a que está rodando e substitui a que estiver na fila, então um commit intermediário pode ficar sem execução própria |
 | Actions | pinadas pelo SHA do commit, com a versão em comentário (`@<sha> # v7.0.1`). O Dependabot (`.github/dependabot.yml`) atualiza SHA e comentário juntos, uma vez por semana |
 
 O `changes` pula `e2e`, `coverage` e `generator` numa PR que só mexe em `docs/`, `specs/`, `.claude/` ou
