@@ -51,6 +51,9 @@ vi.mock("@repo/auth/server", () => ({
             ),
     }),
 }));
+vi.mock("@/(shared)/lib/email-delivery-issues", () => ({
+    readEmailDeliveryIssues: () => Promise.resolve(new Map()),
+}));
 vi.mock("@/(shared)/repositories/user.repository", () => ({
     userRepository: {
         findByReferenceId: () =>

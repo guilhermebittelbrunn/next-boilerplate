@@ -84,9 +84,9 @@
       }
     },
     {
-      // Configuração do ferramental de IA: é lida por script, não pela aplicação,
-      // e os comentários são metade do valor do arquivo.
-      "includes": [".claude/**/*.jsonc"],
+      // Configuração de ferramental (IA e Knip): é lida por ferramenta, não pela
+      // aplicação, e os comentários são metade do valor do arquivo.
+      "includes": [".claude/**/*.jsonc", "knip.jsonc"],
       "json": {
         "parser": {
           "allowComments": true

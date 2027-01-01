@@ -38,8 +38,15 @@ export function OrganizationInvitationsTable() {
         {
             title: invitationsCopy.columns.email,
             dataIndex: "email",
-            render: (value: string) => (
-                <span className="break-all font-medium">{value}</span>
+            render: (value: string, record: OrganizationInvitationDTO) => (
+                <div className="flex flex-col items-start gap-1">
+                    <span className="break-all font-medium">{value}</span>
+                    {record.deliveryFailed ? (
+                        <Badge variant="warning">
+                            {invitationsCopy.notDelivered}
+                        </Badge>
+                    ) : null}
+                </div>
             ),
         },
         {

@@ -26,6 +26,9 @@ const {
     afterTasks: [] as Array<() => unknown>,
 }));
 
+vi.mock("@/(shared)/repositories/email-delivery-issue.repository", () => ({
+    emailDeliveryIssueRepository: {},
+}));
 vi.mock("@/env", () => ({ env: envMock }));
 vi.mock("next/server", () => ({
     after: (task: () => unknown) => {

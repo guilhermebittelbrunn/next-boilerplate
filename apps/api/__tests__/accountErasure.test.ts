@@ -223,6 +223,16 @@ vi.mock("@/(shared)/repositories/email-unsubscribe-token.repository", () => ({
     },
 }));
 
+const { purgeDeliveryIssueMock } = vi.hoisted(() => ({
+    purgeDeliveryIssueMock: vi.fn(),
+}));
+
+vi.mock("@/(shared)/repositories/email-delivery-issue.repository", () => ({
+    emailDeliveryIssueRepository: {
+        purgeByEmail: (...args: unknown[]) => purgeDeliveryIssueMock(...args),
+    },
+}));
+
 vi.mock("@/(shared)/repositories/ai-usage.repository", () => ({
     aiUsageRepository: {
         purgeByUserId: (...args: unknown[]) => {
@@ -282,6 +292,7 @@ const INPUT = {
     profile: PROFILE,
     uid: "uid-1",
     email: "Owner@Example.com",
+    accountEmail: "Owner@Example.com",
     requestId: "req-1",
 };
 
@@ -437,6 +448,14 @@ describe("runAccountErasure", () => {
         expect(purgeUnsubscribeTokensMock).toHaveBeenCalledWith("profile-1");
         expect(purgeAiUsageMock).toHaveBeenCalledWith("profile-1");
         expect(statusOf(report, "profile")?.status).toBe("done");
+    });
+
+    it("apaga a situação de entrega do e-mail da conta, mesmo sem endereço confirmado", async () => {
+        purgeDeliveryIssueMock.mockClear();
+
+        await runAccountErasure({ ...INPUT, email: null });
+
+        expect(purgeDeliveryIssueMock).toHaveBeenCalledWith(INPUT.accountEmail);
     });
 
     it("apaga o desafio do código de confirmação pelo uid, junto da conta de Auth", async () => {

@@ -38,6 +38,7 @@ O que **ainda falta** no core está catalogado em [`specs/`](specs/README.md) �
 pnpm dev            # sobe todos os apps via turbo (3000/3001/3002/3003)
 pnpm --filter app dev   # sobe só um app (app | web | api | email)
 pnpm check          # lint/format check (Biome fixado no lockfile) — rode antes de finalizar
+pnpm unused         # dependência sem uso ou não declarada reprova; arquivo e export sem uso só avisam
 pnpm fix            # auto-fix de lint/format
 pnpm test           # Vitest em todos os workspaces (turbo)
 pnpm test:changed   # só os testes que alcançam o que a branch mudou (docs/TESTING.md)
@@ -45,6 +46,8 @@ pnpm build          # build de produção (turbo; depende de test)
 pnpm --filter app typecheck   # tsc --noEmit de um workspace
 pnpm bump-ui        # re-sincroniza componentes shadcn no design-system
 pnpm e2e            # suíte Playwright (apps/e2e): sobe emulador + api/app/web e roda os fluxos críticos
+pnpm visual         # compara as seções do playground com as imagens de referência (Docker + JDK 21)
+pnpm visual:update  # regrava as referências que mudaram
 pnpm coverage       # cobertura Vitest consolidada do repo em coverage/ (sem limiar)
 pnpm lighthouse     # Lighthouse mobile do build de produção da landing (medição, não gate)
 pnpm crud           # gera um CRUD da organização (SDK, API, painel, i18n, testes)
@@ -63,7 +66,7 @@ pnpm turbo run lint typecheck test test:emulator   # os gates do job verify do C
 
 `lint`, `typecheck` e `test` são tasks do turbo: cacheadas, paralelas e com `env: []` (herméticas em
 relação a variáveis de ambiente). `lint` é task da **raiz** (`//#lint`) porque o Biome varre o repositório
-inteiro a partir de um único `biome.jsonc`. `test:emulator` é a exceção: roda a suíte da `apps/api` contra
+inteiro a partir de um único `biome.jsonc`. Antes do `lint`, o turbo roda o `//#unused` (Knip), também da raiz. `test:emulator` é a exceção: roda a suíte da `apps/api` contra
 os emuladores de Firestore e Storage (security rules, upload, expurgo), nunca vem do cache e **exige JDK
 21**. `pnpm test` roda `test` e `test:emulator`; `pnpm turbo run test` e o `build` continuam sem Java.
 A mesma linha roda os testes de `scripts/` (`//#test:scripts`). **O CI roda exatamente essa linha** — se passa no seu terminal, passa no GitHub Actions.
@@ -71,7 +74,8 @@ Nas etapas do fluxo, porém, o padrão é `pnpm test:changed`: a suíte completa
 em [`docs/TESTING.md`](docs/TESTING.md). O pipeline está
 em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) e descrito em [`docs/SETUP.md`](docs/SETUP.md). O
 `pnpm e2e` fica fora dessa linha de propósito (precisa de JDK 21, browser e servidores de pé) e roda num job
-próprio, `e2e`, em toda PR que não é só documentação.
+próprio, `e2e`, em toda PR que não é só documentação. A comparação visual (`pnpm visual`) tem o job `visual`, só
+em PR que mexe na aparência, e a diferença avisa sem reprovar.
 
 Node `22.12.0` (ver `.nvmrc`), pnpm `10.19.0`. A API roda webhooks da Stripe localmente com `pnpm --filter api dev:with-stripe`.
 

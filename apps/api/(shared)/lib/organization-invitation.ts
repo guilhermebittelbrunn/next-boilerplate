@@ -127,10 +127,13 @@ export type InvitationDeliveryInput = {
  */
 export async function deliverInvitation(
     input: InvitationDeliveryInput
-): Promise<OrganizationInvitationDelivery> {
+): Promise<{
+    delivery: OrganizationInvitationDelivery;
+    messageId: string | null;
+}> {
     const url = invitationLink(input.token, input.locale);
     if (!url) {
-        return "failed";
+        return { delivery: "failed", messageId: null };
     }
 
     const result = await sendEmail({
@@ -144,5 +147,7 @@ export async function deliverInvitation(
         },
     });
 
-    return result.sent ? "sent" : "failed";
+    return result.sent
+        ? { delivery: "sent", messageId: result.id }
+        : { delivery: "failed", messageId: null };
 }
