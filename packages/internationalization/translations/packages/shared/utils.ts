@@ -273,7 +273,15 @@ export const sharedUtilsTranslations = {
             ORGANIZATION_OWNERSHIP_TARGET_ARCHIVED:
                 "Esta conta foi desativada e não pode receber a propriedade da equipe.",
             ORGANIZATION_OWNER_CANNOT_LEAVE:
-                "O dono não pode sair nem ser removido da equipe. Para sair, transfira antes a propriedade a outro membro.",
+                "O dono não pode sair nem ser removido da equipe. Antes, ele precisa transferir a propriedade a outro membro.",
+            ORGANIZATION_ADMIN_REQUIRED:
+                "Só o dono da equipe ou um administrador da organização pode fazer isso.",
+            ORGANIZATION_ADMIN_REMOVAL_FORBIDDEN:
+                "Só o dono da equipe pode remover um administrador da organização.",
+            ORGANIZATION_ROLE_TARGET_OWNER:
+                "O papel do dono só muda quando ele transfere a propriedade da equipe.",
+            ORGANIZATION_ROLE_TARGET_ARCHIVED:
+                "Esta conta foi desativada e não pode ser administradora da organização.",
             ORGANIZATION_INVITATION_NOT_FOUND: "Convite não encontrado.",
             ORGANIZATION_INVITATION_ALREADY_MEMBER:
                 "Esta pessoa já faz parte da equipe.",
@@ -565,7 +573,15 @@ export const sharedUtilsTranslations = {
             ORGANIZATION_OWNERSHIP_TARGET_ARCHIVED:
                 "This account was deactivated and cannot receive team ownership.",
             ORGANIZATION_OWNER_CANNOT_LEAVE:
-                "The owner cannot leave or be removed from the team. To leave, hand ownership to another member first.",
+                "The owner cannot leave or be removed from the team. They must hand ownership to another member first.",
+            ORGANIZATION_ADMIN_REQUIRED:
+                "Only the team owner or an organization admin can do this.",
+            ORGANIZATION_ADMIN_REMOVAL_FORBIDDEN:
+                "Only the team owner can remove an organization admin.",
+            ORGANIZATION_ROLE_TARGET_OWNER:
+                "The owner's role only changes when they transfer team ownership.",
+            ORGANIZATION_ROLE_TARGET_ARCHIVED:
+                "This account was deactivated and cannot be an organization admin.",
             ORGANIZATION_INVITATION_NOT_FOUND: "Invitation not found.",
             ORGANIZATION_INVITATION_ALREADY_MEMBER:
                 "This person is already part of the team.",
@@ -867,7 +883,15 @@ export const sharedUtilsTranslations = {
             ORGANIZATION_OWNERSHIP_TARGET_ARCHIVED:
                 "Esta cuenta fue desactivada y no puede recibir la propiedad del equipo.",
             ORGANIZATION_OWNER_CANNOT_LEAVE:
-                "El dueño no puede salir ni ser quitado del equipo. Para salir, transfiere antes la propiedad a otro miembro.",
+                "El dueño no puede salir ni ser quitado del equipo. Antes debe transferir la propiedad a otro miembro.",
+            ORGANIZATION_ADMIN_REQUIRED:
+                "Solo el dueño del equipo o un administrador de la organización puede hacer esto.",
+            ORGANIZATION_ADMIN_REMOVAL_FORBIDDEN:
+                "Solo el dueño del equipo puede quitar a un administrador de la organización.",
+            ORGANIZATION_ROLE_TARGET_OWNER:
+                "El rol del dueño solo cambia cuando transfiere la propiedad del equipo.",
+            ORGANIZATION_ROLE_TARGET_ARCHIVED:
+                "Esta cuenta fue desactivada y no puede ser administradora de la organización.",
             ORGANIZATION_INVITATION_NOT_FOUND: "Invitación no encontrada.",
             ORGANIZATION_INVITATION_ALREADY_MEMBER:
                 "Esta persona ya forma parte del equipo.",

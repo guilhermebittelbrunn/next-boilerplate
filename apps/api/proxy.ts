@@ -85,7 +85,7 @@ const claimCspRefusalLine = createLogBudget({
  * POST; the admin list reads the same path. The daily ceiling per person holds without a budget.
  *
  * Organization invitations: `/organization/invitations` sends an email on every accepted
- * POST and counts only the POST, since the owner's table reads it after every change.
+ * POST and counts only the POST, since the team page reads it after every change.
  * `/invitations/preview` is public and answers whether a token is live, `/invitations/accept`
  * consumes one. The pending ceiling and the resend interval still hold without a budget.
  *

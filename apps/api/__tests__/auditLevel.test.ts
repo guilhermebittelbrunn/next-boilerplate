@@ -18,7 +18,7 @@ const INFO_ACTIONS = [
 ];
 
 /** The 18 actions recorded before levels existed, `user.create`, the four second factor actions, `job.retry`, the feature flag change and the three announcement ones. */
-const SENSITIVE_ACTION_COUNT = 28;
+const SENSITIVE_ACTION_COUNT = 30;
 const DAYS_IN_A_NON_LEAP_YEAR = 365;
 
 const ALL_ACTIONS = Object.values(AuditAction);

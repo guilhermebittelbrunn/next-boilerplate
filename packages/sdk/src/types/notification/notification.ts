@@ -9,6 +9,8 @@ export const NOTIFICATION_TYPES = [
     "organizationMemberRemoved",
     "organizationOwnershipReceived",
     "organizationMemberLeft",
+    "organizationAdminGranted",
+    "organizationAdminRevoked",
     "planLimitNear",
     "creditBalanceLow",
 ] as const;
@@ -32,6 +34,8 @@ export type NotificationParamsByType = {
     organizationMemberRemoved: Record<string, never>;
     organizationOwnershipReceived: { actorUserId: string };
     organizationMemberLeft: { actorUserId: string };
+    organizationAdminGranted: { actorUserId: string };
+    organizationAdminRevoked: { actorUserId: string };
     planLimitNear: Record<string, never>;
     creditBalanceLow: Record<string, never>;
 };

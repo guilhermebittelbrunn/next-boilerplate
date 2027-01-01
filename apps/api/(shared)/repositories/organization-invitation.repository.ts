@@ -20,6 +20,9 @@ const ORGANIZATION_COLLECTION = "organization";
 const MEMBER_COLLECTION = "organizationMember";
 const USER_COLLECTION = "user";
 
+/** Firestore refuses a batch with more than 500 writes. */
+const BATCH_SIZE = 500;
+
 export type IssueInvitationInput = {
     /** Derived from the organization and the address, so a second invitation reuses it. */
     id: string;
@@ -115,7 +118,7 @@ class OrganizationInvitationRepository extends BaseRepository<OrganizationInvita
     }
 
     /**
-     * Runs as a transaction over the organization's invitations, so two owners' clicks
+     * Runs as a transaction over the organization's invitations, so two clicks
      * cannot both slip under the ceiling, and the same address never gets two documents.
      * Writing the document again replaces the token: the link sent before stops working.
      */
@@ -173,7 +176,7 @@ class OrganizationInvitationRepository extends BaseRepository<OrganizationInvita
         });
     }
 
-    /** Accepted ones are left out: they are history, not something the owner can act on. */
+    /** Accepted ones are left out: they are history, with nothing left to act on. */
     async listPendingByOrganization(
         organizationId: string
     ): Promise<OrganizationInvitationRecord[]> {
@@ -349,6 +352,32 @@ class OrganizationInvitationRepository extends BaseRepository<OrganizationInvita
                         : null,
             };
         });
+    }
+
+    /**
+     * The invitation outlives the account that sent it; the sender's address does not. An
+     * organization holds few pending invitations, but accepted ones accumulate, so the
+     * writes are split to fit the Firestore batch limit.
+     */
+    async clearInviterEmail(profileId: string): Promise<void> {
+        const sent = await this.db
+            .collection(this.table)
+            .where("invitedByUserId", "==", profileId)
+            .get();
+        const carrying = sent.docs.filter(
+            (docSnap) => docSnap.get("inviterEmail") != null
+        );
+
+        for (let start = 0; start < carrying.length; start += BATCH_SIZE) {
+            const batch = this.db.batch();
+            for (const docSnap of carrying.slice(start, start + BATCH_SIZE)) {
+                batch.update(docSnap.ref, {
+                    inviterEmail: null,
+                    updatedAt: new Date(),
+                });
+            }
+            await batch.commit();
+        }
     }
 
     purgeByOrganization(organizationId: string): Promise<number> {

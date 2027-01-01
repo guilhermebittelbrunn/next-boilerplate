@@ -62,7 +62,7 @@ function firebaseErrorCode(error: unknown): string | null {
 
 /**
  * Looks the address up only to compare it with this organization's own members, so the
- * owner learns nothing about whether it has an account or where else it belongs.
+ * inviter learns nothing about whether it has an account or where else it belongs.
  */
 export async function isMemberOfOrganization(
     normalizedEmail: string,

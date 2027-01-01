@@ -13,6 +13,7 @@ const {
     purgeMembershipsMock,
     purgeInvitationsByOrganizationMock,
     purgeInvitationsByEmailMock,
+    clearInviterEmailMock,
     anonymizeUserLabelsMock,
     purgeSessionsMock,
     purgeNotificationsMock,
@@ -46,6 +47,7 @@ const {
     purgeMembershipsMock: vi.fn(),
     purgeInvitationsByOrganizationMock: vi.fn(),
     purgeInvitationsByEmailMock: vi.fn(),
+    clearInviterEmailMock: vi.fn(),
     anonymizeUserLabelsMock: vi.fn(),
     purgeSessionsMock: vi.fn(),
     purgeNotificationsMock: vi.fn(),
@@ -121,6 +123,10 @@ vi.mock("@/(shared)/repositories/organization-invitation.repository", () => ({
         purgeByOrganization: (...args: unknown[]) => {
             calls.push("invitations");
             return purgeInvitationsByOrganizationMock(...args);
+        },
+        clearInviterEmail: (...args: unknown[]) => {
+            calls.push("inviterEmail");
+            return clearInviterEmailMock(...args);
         },
         purgeByEmail: (...args: unknown[]) => {
             calls.push("invitationsToSubject");
@@ -380,6 +386,7 @@ beforeEach(() => {
         purgeMembershipsMock,
         purgeInvitationsByOrganizationMock,
         purgeInvitationsByEmailMock,
+        clearInviterEmailMock,
         anonymizeUserLabelsMock,
         purgeSessionsMock,
         purgeNotificationsMock,
@@ -441,6 +448,7 @@ describe("runAccountErasure", () => {
             "memberships",
             "invitations",
             "organization",
+            "inviterEmail",
             "auditTrail",
             "sessions",
             "notifications",
@@ -457,6 +465,12 @@ describe("runAccountErasure", () => {
             "revokeSessions",
             "authAccount",
         ]);
+    });
+
+    it("limpa o e-mail do titular dos convites que ele enviou", async () => {
+        await runAccountErasure(INPUT);
+
+        expect(clearInviterEmailMock).toHaveBeenCalledWith("profile-1");
     });
 
     it("apaga os links de descadastro do titular pelo id do perfil, junto do perfil", async () => {

@@ -55,6 +55,18 @@ describe("activityPhrase", () => {
         ).toBe("You were removed from the team");
     });
 
+    it("phrases a role change for whoever made it and whoever received it", () => {
+        const activityCopy = activityCopyOf("en");
+        const action = AuditAction.ORGANIZATION_ADMIN_GRANT;
+
+        expect(
+            activityPhrase(activityCopy, { action, actorRole: "self" })
+        ).toBe("You made someone an organization admin");
+        expect(
+            activityPhrase(activityCopy, { action, actorRole: "operator" })
+        ).toBe("You became an organization admin");
+    });
+
     it("falls back to a neutral phrase for an operator action without its own copy", () => {
         const activityCopy = activityCopyOf("pt-br");
 

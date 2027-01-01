@@ -28,10 +28,24 @@ export type OrganizationHandler<TRouteContext extends RouteContext> = (
             : TRouteContext)
 ) => Promise<Response>;
 
+type RestrictedRole = Exclude<OrganizationRole, "member">;
+
+/** Listed in full, so a new role enters no requirement until someone adds it here. */
+const ROLE_REQUIREMENTS: Record<
+    RestrictedRole,
+    { allowed: readonly OrganizationRole[]; code: string }
+> = {
+    owner: { allowed: ["owner"], code: "ORGANIZATION_FORBIDDEN" },
+    admin: {
+        allowed: ["owner", "admin"],
+        code: "ORGANIZATION_ADMIN_REQUIRED",
+    },
+};
+
 export type OrganizationGuardOptions = {
     plan?: PlanRequirementSource;
-    /** `owner` refuses a member with 403; absent lets any member through. */
-    role?: OrganizationRole;
+    /** Refuses whoever is below it with 403; absent lets any member through. */
+    role?: RestrictedRole;
 };
 
 /**
@@ -60,9 +74,12 @@ export function requireOrganizationApi<
             ctx.subjectProfile.id
         );
 
-        if (options.role === "owner" && membership.role !== "owner") {
+        const requirement = options.role
+            ? ROLE_REQUIREMENTS[options.role]
+            : null;
+        if (requirement && !requirement.allowed.includes(membership.role)) {
             return Response.json(
-                { error: { code: "ORGANIZATION_FORBIDDEN" } },
+                { error: { code: requirement.code } },
                 { status: HTTP_STATUS.FORBIDDEN }
             );
         }

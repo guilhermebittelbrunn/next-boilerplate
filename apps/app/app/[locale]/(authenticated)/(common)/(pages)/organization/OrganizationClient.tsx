@@ -29,7 +29,8 @@ export function OrganizationClient() {
     const loadError = error
         ? handleClientError(new FormattedError(error, locale))
         : null;
-    const isOwner = organization?.viewerRole === "owner";
+    const viewerRole = organization?.viewerRole;
+    const canManageTeam = viewerRole === "owner" || viewerRole === "admin";
 
     return (
         <>
@@ -54,10 +55,10 @@ export function OrganizationClient() {
             >
                 <div className="flex w-full flex-col gap-6">
                     <ImpersonationReadOnlyNotice />
-                    {isOwner ? <InviteMemberForm /> : null}
-                    <OrganizationMembersTable isOwner={isOwner} />
-                    {isOwner ? <OrganizationInvitationsTable /> : null}
-                    {organization && !isOwner ? (
+                    {canManageTeam ? <InviteMemberForm /> : null}
+                    <OrganizationMembersTable viewerRole={viewerRole} />
+                    {canManageTeam ? <OrganizationInvitationsTable /> : null}
+                    {viewerRole && viewerRole !== "owner" ? (
                         <LeaveOrganizationButton />
                     ) : null}
                 </div>

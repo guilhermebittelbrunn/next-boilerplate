@@ -75,4 +75,19 @@ describe("OrganizationActions", () => {
             method: "POST",
         });
     });
+
+    it("changes a member's role with PUT, sending only the role", async () => {
+        requestMock.mockResolvedValue({
+            data: { data: { userId: "a/b", role: "admin" } },
+        });
+
+        const result = await actions.changeMemberRole("a/b", { role: "admin" });
+
+        expect(result).toEqual({ userId: "a/b", role: "admin" });
+        expect(requestMock).toHaveBeenCalledWith({
+            url: "/organization/members/a%2Fb/role",
+            method: "PUT",
+            data: { role: "admin" },
+        });
+    });
 });

@@ -262,6 +262,7 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 | `usage-limit-warnings` | 2026-12-29 (aguardando merge) | [spec](../docs/features/usage-limit-warnings/spec.md) |
 | `signup-attribution` | 2026-12-29 (aguardando merge) | [spec](../docs/features/signup-attribution/spec.md) |
 | `auth-email-send-cap` | 2026-12-29 (aguardando merge) | [spec](../docs/features/auth-email-send-cap/spec.md) |
+| `organization-admin-role` | 2026-12-30 (aguardando merge) | [spec](../docs/features/organization-admin-role/spec.md) |
 | `compromised-password-check` | 2026-12-30 (aguardando merge) | [spec](../docs/features/compromised-password-check/spec.md) |
 
 </details>

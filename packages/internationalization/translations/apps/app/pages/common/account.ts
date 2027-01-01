@@ -198,6 +198,10 @@ export const commonAccountPageTranslations = {
                     "account.delete": "Você excluiu a conta",
                     "organization.ownership.transfer":
                         "Você transferiu a propriedade da equipe",
+                    "organization.admin.grant":
+                        "Você tornou alguém administrador da organização",
+                    "organization.admin.revoke":
+                        "Você tornou um administrador da organização membro comum",
                     "organization.invitation.send":
                         "Você convidou alguém para a equipe",
                     "organization.invitation.accept":
@@ -228,6 +232,10 @@ export const commonAccountPageTranslations = {
                     "organization.member.remove": "Você foi removido da equipe",
                     "organization.ownership.transfer":
                         "A propriedade da equipe foi transferida para você",
+                    "organization.admin.grant":
+                        "Você virou administrador da organização",
+                    "organization.admin.revoke":
+                        "Você deixou de ser administrador da organização",
                 },
                 byOthersFallback: "Outra pessoa fez uma alteração na sua conta",
                 unknownAction: "Houve uma alteração na sua conta",
@@ -751,6 +759,10 @@ export const commonAccountPageTranslations = {
                     "account.delete": "You deleted the account",
                     "organization.ownership.transfer":
                         "You transferred ownership of the team",
+                    "organization.admin.grant":
+                        "You made someone an organization admin",
+                    "organization.admin.revoke":
+                        "You made an organization admin a regular member",
                     "organization.invitation.send":
                         "You invited someone to the team",
                     "organization.invitation.accept":
@@ -781,6 +793,10 @@ export const commonAccountPageTranslations = {
                         "You were removed from the team",
                     "organization.ownership.transfer":
                         "Ownership of the team was transferred to you",
+                    "organization.admin.grant":
+                        "You became an organization admin",
+                    "organization.admin.revoke":
+                        "You are no longer an organization admin",
                 },
                 byOthersFallback: "Someone else made a change to your account",
                 unknownAction: "There was a change to your account",
@@ -1305,6 +1321,10 @@ export const commonAccountPageTranslations = {
                     "account.delete": "Eliminaste la cuenta",
                     "organization.ownership.transfer":
                         "Transferiste la propiedad del equipo",
+                    "organization.admin.grant":
+                        "Hiciste a alguien administrador de la organización",
+                    "organization.admin.revoke":
+                        "Hiciste miembro común a un administrador de la organización",
                     "organization.invitation.send":
                         "Invitaste a alguien al equipo",
                     "organization.invitation.accept":
@@ -1335,6 +1355,10 @@ export const commonAccountPageTranslations = {
                     "organization.member.remove": "Te quitaron del equipo",
                     "organization.ownership.transfer":
                         "Te transfirieron la propiedad del equipo",
+                    "organization.admin.grant":
+                        "Te hicieron administrador de la organización",
+                    "organization.admin.revoke":
+                        "Dejaste de ser administrador de la organización",
                 },
                 byOthersFallback: "Otra persona hizo un cambio en tu cuenta",
                 unknownAction: "Hubo un cambio en tu cuenta",

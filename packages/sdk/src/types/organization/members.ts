@@ -1,5 +1,8 @@
 import type { UserPreferences } from "../user/user";
-import type { OrganizationRole } from "./organization";
+import type {
+    AssignableOrganizationRole,
+    OrganizationRole,
+} from "./organization";
 
 export type OrganizationDTO = {
     id: string;
@@ -20,6 +23,15 @@ export type OrganizationMemberDTO = {
 };
 
 export type TransferOrganizationOwnershipResponse = { ownerUserId: string };
+
+export type ChangeOrganizationMemberRoleRequest = {
+    role: AssignableOrganizationRole;
+};
+
+export type ChangeOrganizationMemberRoleResponse = {
+    userId: string;
+    role: AssignableOrganizationRole;
+};
 
 export type OrganizationInvitationStatus = "pending" | "expired";
 
@@ -43,8 +55,8 @@ export type CreateOrganizationInvitationRequest = {
 };
 
 /**
- * `failed` means the invitation is stored but the provider refused the email: the owner
- * can send it again.
+ * `failed` means the invitation is stored but the provider refused the email: it can be
+ * sent again.
  */
 export type OrganizationInvitationDelivery = "sent" | "failed";
 

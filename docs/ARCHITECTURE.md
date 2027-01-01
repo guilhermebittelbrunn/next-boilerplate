@@ -79,17 +79,19 @@ nunca vê essa organização: ela tem um dono só, a própria pessoa, e nenhuma 
   (`inOrganization`, `findInOrganization`). Um handler repassa `ctx.organization.organizationId` e responde 404 ao
   `null`; ele nunca compara ids por conta própria.
 - **Dois eixos de papel.** `UserType` (`admin`/`common`) é papel de plataforma. `organizationMember.role`
-  (`owner`/`member`) é papel dentro da organização. O `requireAdminApi` olha só o perfil e o `requireOrganizationApi`
-  olha só o vínculo. O vínculo de um admin de plataforma nunca é lido, porque ele só alcança o painel comum
-  personificando alguém, e aí vale a organização do personificado. Quem é promovido a admin guarda o vínculo antigo,
-  sem efeito.
+  (`owner`/`admin`/`member`) é papel dentro da organização, e o `admin` de lá não é o `UserType.ADMIN`. O
+  `requireAdminApi` olha só o perfil e o `requireOrganizationApi` olha só o vínculo. O vínculo de um
+  admin de plataforma nunca é lido, porque ele só alcança o painel comum personificando alguém, e aí vale a
+  organização do personificado. Quem é promovido a admin guarda o vínculo antigo, sem efeito.
 - **Registros de antes das organizações.** O primeiro pedido de cada pessoa carimba com a organização de casa os
   `entity` dela que ainda não têm `organizationId`, sem mexer em `updatedAt`. A migração é idempotente e não precisa de
   script nem de janela de manutenção.
 - **Membros e convites (B2B).** Com `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED="true"` na `api` e na `app`, o dono
   convida por e-mail (`organizationInvitation`, um documento por organização e endereço, só o hash do token,
-  7 dias, uso único), o convidado aceita em `/invite` com uma conta do mesmo e-mail e passa a membro. O dono
-  remove membros e o membro sai, voltando à organização de casa. O dono também transfere a propriedade a um membro
+  7 dias, uso único), o convidado aceita em `/invite` com uma conta do mesmo e-mail e passa a membro. O dono e os
+  administradores da organização convidam e removem membros comuns; só o dono remove um administrador, promove e
+  rebaixa (`PUT /organization/members/:id/role`). Há sempre um dono só. O membro e o administrador saem, voltando
+  à organização de casa. O dono também transfere a propriedade a um membro
   com perfil vivo (`POST /organization/members/:id/ownership`): numa transação, `ownerUserId` e os dois papéis
   trocam, e o antigo dono continua na equipe como membro. Quem transferiu fica sem organização de casa; se sair,
   ganha uma nova e vazia. Sem a variável, as rotas `/organization/*` e
