@@ -5,7 +5,7 @@ task: -
 spec: client-error-reporting
 branch: feat/client-error-reporting
 epic: -
-updated: 2027-01-01 14:36
+updated: 2027-01-01 14:40
 ---
 
 # Pipeline — Erros do navegador no mesmo coletor dos erros do servidor
@@ -16,7 +16,7 @@ updated: 2027-01-01 14:36
 | develop | done    | 2027-01-01 14:06 | develop/handoff.md | rota, envio pelos dois fronts e docs entregues; typecheck, `pnpm check` e `pnpm test:changed` passam; nada rodado em navegador |
 | review  | done    | 2027-01-01 14:15 | review/review.md | sem bloqueante; guarda no `stack` que não é texto, documentos de log e teto corrigidos; typecheck e `pnpm check` passam; 11 itens para medir no `/test` |
 | test    | done    | 2027-01-01 14:36 | test/report.md  | nenhum critério reprovado; envio visto num coletor falso local; Arcjet, Firefox e Safari não verificados |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2027-01-01 14:40 | observacao.md   | erro de tela no navegador chega ao coletor com app e página; CTO/QA com DSN na Vercel, Arcjet e Firefox/Safari |
 
 ## Notas
 
