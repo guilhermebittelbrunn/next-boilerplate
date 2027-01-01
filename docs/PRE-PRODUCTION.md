@@ -815,7 +815,9 @@ para quem vende assinatura; quem não vende pula inteiro.
 - [ ] 🔒 Medir na sandbox a troca de preço pela tela: arquivar depois de trocar o `default_price`; transferência
       da `lookup_key`; `update` parcial do portal preservando `enabled`, `default_allowed_updates` e
       `proration_behavior`; portal com preço arquivado, inclusive para quem assina o antigo; Checkout Session
-      aberta antes da troca; chave sem cada uma das permissões; assinatura existente renovando no valor antigo
+      aberta antes da troca; chave sem cada uma das permissões; assinatura existente renovando no valor antigo;
+      valor recusado pela Stripe seguido de outro valor no mesmo plano, que não pode esbarrar na chave de
+      idempotência da recusa
 - [ ] Conferir na conta Stripe se o Entitlements tem custo: a documentação lida em 2026-09-30 não fala em preço
 - [ ] Opcional, só para ver a demonstração do gate: `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` com o mesmo valor na
       `apps/api` e na `apps/app`

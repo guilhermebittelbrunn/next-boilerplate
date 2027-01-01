@@ -153,9 +153,10 @@ ordem:
 5. troca o id na configuração do portal criada pelo `stripe-setup`;
 6. arquiva o antigo.
 
-Se o passo 4 ou o 6 falhar, a API responde `PAYMENTS_PLAN_PRICE_INCOMPLETE`, os dois preços ficam ativos e a
-linha mostra "Troca incompleta". "Concluir troca" repete os passos 3 a 6 sem criar outro preço. Enquanto isso,
-o catálogo público mostra os dois.
+Uma falha depois do passo 1 deixa os dois preços ativos, e a linha mostra "Troca incompleta". O código depende
+de onde parou: `PAYMENTS_PROVIDER_UNAVAILABLE` no passo 2 e `PAYMENTS_PLAN_PRICE_INCOMPLETE` nos passos 4 e 6,
+ou `PAYMENTS_PROVIDER_PERMISSION_DENIED` em qualquer um deles se a Stripe recusar a chave. "Concluir troca"
+repete os passos 3 a 6 sem criar outro preço. Enquanto isso, o catálogo público mostra os dois.
 
 Quando o portal é o configurado no Dashboard, ou quando a atualização falha, a troca vale e a tela pede que se
 confira Settings → Billing → Customer portal.
