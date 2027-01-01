@@ -1,6 +1,7 @@
 import { getAuthInstance, revokeUserSessionsOrThrow } from "@repo/auth/server";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
+import { refuseCompromisedPassword } from "@/(shared)/lib/compromised-password";
 import {
     IdentityToolkitError,
     identityResetPassword,
@@ -24,6 +25,11 @@ export async function POST(req: Request) {
     const parsed = parsePasswordResetConfirm(parsedBody.value);
     if (!parsed.ok) {
         return parsed.response;
+    }
+
+    const refusal = await refuseCompromisedPassword(parsed.value.password, req);
+    if (refusal) {
+        return refusal;
     }
 
     let email: string;

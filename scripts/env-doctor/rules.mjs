@@ -116,6 +116,10 @@ export const VARIABLES = {
         required: "production",
         empty: NO_EMAIL,
     }),
+    RESEND_WEBHOOK_SECRET: {
+        apps: API,
+        empty: "o produto não fica sabendo que um e-mail não chegou",
+    },
     SESSION_COOKIE_DOMAIN: {
         apps: FRONTS,
         same: true,
@@ -223,6 +227,7 @@ export const VARIABLES = {
         empty: "rotas públicas sem limite de requisições",
     },
     ...each(["SENTRY_DSN", "VERCEL_PROJECT_PRODUCTION_URL"], { apps: ALL }),
+    CSP_ENFORCEMENT_ENABLED: { apps: ["web"] },
     NEXT_PUBLIC_GA_MEASUREMENT_ID: { apps: FRONTS },
     ...each(
         [
@@ -242,6 +247,7 @@ export const VARIABLES = {
             "EMAIL_LINK_SIGN_IN_ENABLED",
             "GITHUB_SIGN_IN_ENABLED",
             "MICROSOFT_SIGN_IN_ENABLED",
+            "PWNED_PASSWORDS_ENABLED",
             "BILLING_CURRENCY_BY_COUNTRY",
             "BILLING_CURRENCY_BY_LOCALE",
             "BILLING_AUTOMATIC_TAX_ENABLED",

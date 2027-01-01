@@ -73,6 +73,15 @@
         "$TURBO_ROOT$/packages/internationalization/translations/apps/web/pages/legal/index.ts"
       ]
     },
+    "e2e#test": {
+      "dependsOn": ["^test"],
+      "env": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.github/workflows/ci.yml",
+        "$TURBO_ROOT$/apps/app/app/**/playground/page.tsx"
+      ]
+    },
     "//#test:scripts": {
       "cache": false,
       "outputs": [],

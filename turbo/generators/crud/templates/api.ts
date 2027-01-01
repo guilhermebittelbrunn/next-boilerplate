@@ -196,6 +196,7 @@ function schemaFile(resource: Resource): GeneratedFile {
         ofType(resource, "textarea").length > 0
             ? "const LONG_TEXT_MAX = 10_000;"
             : "",
+        "const VERSION_MAX = 100;",
     ];
     const parser = (verb: "Create" | "Update", schema: string) => `
 export function parse${verb}${pascal}(body: unknown): { ok: true; value: ${verb}${pascal}Input } | { ok: false; response: Response } {
@@ -226,7 +227,8 @@ ${lines(fields.map((field) => `${field.name}: ${zodOf(resource, field)},`))}
 
 export const update${pascal}Schema = create${pascal}Schema
 .partial()
-.refine((value) => Object.keys(value).length > 0, { message: "empty" });
+.extend({ expectedUpdatedAt: z.string().min(1).max(VERSION_MAX).optional() })
+.refine(({ expectedUpdatedAt: _version, ...fields }) => Object.keys(fields).length > 0, { message: "empty" });
 
 export type Create${pascal}Input = z.infer<typeof create${pascal}Schema>;
 export type Update${pascal}Input = z.infer<typeof update${pascal}Schema>;
@@ -337,6 +339,12 @@ ${guard}
 
 ${notFound}
 
+const recordChanged = () =>
+Response.json(
+{ error: { code: "RECORD_CHANGED" } },
+{ status: HTTP_STATUS.CONFLICT }
+);
+
 export const GET = requireOrganizationApi<RouteIdParamsContext>(async (_req, ctx) => {
 ${find("findInOrganization")}
 return Response.json({ data: existing });
@@ -355,7 +363,23 @@ if (!parsed.ok) {
 return parsed.response;
 }
 
-await ${camel}Repository.update({ id, ...omitUndefined(parsed.value) });
+const { expectedUpdatedAt, ...patch } = omitUndefined(parsed.value);
+if (expectedUpdatedAt === undefined) {
+await ${camel}Repository.update({ id, ...patch });
+return Response.json({ data: { id } });
+}
+
+const result = await ${camel}Repository.updateIfUnchanged(
+{ id, ...patch },
+expectedUpdatedAt,
+(current) => current.organizationId === ctx.organization.organizationId
+);
+if (result.status === "not-found") {
+return notFound();
+}
+if (result.status === "changed") {
+return recordChanged();
+}
 return Response.json({ data: { id } });
 });
 

@@ -18,7 +18,8 @@ Regras de escopo para a aplicação do usuário (dashboard, cadastro, **admin** 
 - Busca por identificador: prefixo **`useFind`** + recurso + **`By`** + parâmetro, ex.: `useFindUserById`. Para vários filtros, mantenha `useList…` com query params no `queryKey`.
 - No cliente, use nomes de domínio genéricos (`id`, `userId`); **não** use termos de infraestrutura (`firestoreId`, `docId`) salvo em código exclusivo de infraestrutura da API.
 - No **mesmo ficheiro** do hook, exporte sempre uma função imperativa (`fetchEntitiesList`, `findEntityById`, …) que chama o `apiClient`/SDK. Se faltarem parâmetros obrigatórios, essa função pode devolver `undefined`; o `useQuery` correspondente deve usar `enabled` coerente com esses parâmetros.
-- Em CRUDs, mutations de **toggle de `enabled`** só atualizam cache (`setQueryData` na lista e na query por id, fazendo merge de `enabled` quando a API devolve só `{ id }`), **sem** `invalidateQueries`, salvo regra explícita do produto.
+- Em CRUDs, mutations de **toggle de `enabled`** só atualizam cache (`setQueryData` na lista e na query por id, fazendo merge de `enabled` quando a API devolve só `{ id }`), **sem** `invalidateQueries`, salvo regra explícita do produto. No sucesso, o detalhe inativo sai do cache (`removeQueries` com `type: "inactive"`), porque guarda a versão anterior à escrita.
+- Formulário de edição que envia todos os campos manda `expectedUpdatedAt` com a versão que **preencheu o formulário** (guardada junto do `form.reset`, não a do cache) e trata 409 `RECORD_CHANGED` com o `EditConflictDialog`. Referência: `EditEntityClient.tsx`.
 
 ## Tabelas e listas
 

@@ -26,6 +26,9 @@ reexecutados à mão numa revisão**, e um "está verde" só vale como resposta 
 | `pnpm e2e` (job `e2e`, pulado em PR só de documentação) | cadastro, login, CRUD de `entity`, troca de painel e landing no navegador, contra o emulador, e axe sem violação `critical`/`serious` fora da allowlist nas telas percorridas |
 | `pnpm crud:check` (job `generator`, pulado em PR só de documentação) | o código que o `pnpm crud` gera passa em lint, typecheck e test, e repetir o nome não altera arquivo |
 
+A comparação visual (job `visual`, só em PR que mexe na aparência) avisa e não reprova. Referência regravada no
+diff se confere olhando a imagem.
+
 A consequência prática é onde a revisão humana precisa se concentrar — e é o resto deste arquivo:
 convenção de camada, autorização, ownership, escolha de `queryKey`, string de UI que existe nos 3 idiomas
 mas está **errada**, e afirmação de comportamento que ninguém mediu. Nada disso um linter enxerga.
@@ -78,7 +81,9 @@ responsabilidade da revisão e do deploy da Vercel.
       recebem id (404, não 403 — não vaze existência). Nenhum id do body é confiado sem checar o vínculo.
 - [ ] Input validado na borda com Zod: `parseCreateX`/`parseUpdateX` retornando
       `{ ok: true; value } | { ok: false; response }`; body via `parseRequestJson`; patch via
-      `omitUndefined`; `updateXSchema` tem `.refine` que rejeita objeto vazio.
+      `omitUndefined`; `updateXSchema` tem `.refine` que rejeita objeto vazio (o corpo só com `expectedUpdatedAt` conta como vazio).
+- [ ] Edição feita por formulário aceita `expectedUpdatedAt` e grava por `updateIfUnchanged`; a versão nunca
+      vai para o documento.
 - [ ] Magic numbers do schema extraídos em consts (regra do Biome).
 - [ ] Erro é sempre `{ error: { code: "SCREAMING_SNAKE" } }` + status (prefira `HTTP_STATUS`).
       Nunca stack trace nem mensagem interna como copy.
@@ -109,7 +114,10 @@ responsabilidade da revisão e do deploy da Vercel.
 - [ ] Hooks: `useListX` + `fetchXList` no mesmo arquivo; `useFindXById` + `findXById` no mesmo arquivo,
       a função retorna `undefined` sem parâmetro e o `useQuery` tem `enabled` coerente.
 - [ ] Toggle de `enabled`: atualização **otimista via `setQueryData`** (lista + detalhe) com rollback no
-      `onError` — **sem** `invalidateQueries`. Create/update/delete usam `invalidateQueries`.
+      `onError` — **sem** `invalidateQueries`; no sucesso, `removeQueries` do detalhe inativo. Create/update/delete
+      usam `invalidateQueries`.
+- [ ] Formulário de edição que envia todos os campos manda a versão que o preencheu (não a do cache) e trata
+      `RECORD_CHANGED` sem perder o digitado.
 - [ ] Erro tratado com `handleClientError(new FormattedError(error, locale))` + `errorAlert`. Sem
       `try/catch` vazio; mutations tratam `onSuccess`/`onError`.
 - [ ] Formulário: schema factory `buildXFormSchema(dictionary)` + `zodResolver`; campos via

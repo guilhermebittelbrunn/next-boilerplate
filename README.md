@@ -247,7 +247,7 @@ durante o desenvolvimento.
 | ✉️ E-mail | Resend + React Email |
 | 🛡️ Segurança | CSP e cabeçalhos via nosecone, rate limit com Arcjet, CORS por allowlist |
 | 🧹 Qualidade | Biome/Ultracite, TypeScript estrito, Vitest, Playwright + axe |
-| 🔁 CI | GitHub Actions (`verify`, `e2e`, `coverage`) |
+| 🔁 CI | GitHub Actions (`verify`, `e2e`, `coverage`, `visual`) |
 | ▲ Deploy | Vercel, um projeto por app |
 
 A stack foi escolhida para **começar sem custo fixo**: Vercel, Firebase (plano Spark), Stripe, Resend e
@@ -388,6 +388,8 @@ pnpm test                   # Vitest em todos os workspaces + suíte contra emul
 pnpm turbo run lint typecheck test test:emulator
 pnpm core:status            # no fork: o que chegou no core e o que vai conflitar
 pnpm e2e                    # Playwright + axe
+pnpm visual                 # compara o playground com as imagens de referência (Docker + JDK 21)
+pnpm visual:update          # regrava as referências que mudaram
 pnpm coverage               # cobertura em coverage/
 pnpm --silent run production:smoke --help   # confere o produto publicado
 ```
