@@ -1,4 +1,5 @@
 import { announcementTranslations } from "./announcement";
+import { editConflictTranslations } from "./editConflict";
 import { feedbackTranslations } from "./feedback";
 import { notificationsTranslations } from "./notifications";
 import { siteLinkTranslations } from "./siteLink";
@@ -37,6 +38,7 @@ export const appSharedTranslations = {
         topNavigation: topNavigationTranslations["pt-br"],
         siteLink: siteLinkTranslations["pt-br"],
         announcement: announcementTranslations["pt-br"],
+        editConflict: editConflictTranslations["pt-br"],
     },
     en: {
         profileDropdown: {
@@ -69,6 +71,7 @@ export const appSharedTranslations = {
         topNavigation: topNavigationTranslations.en,
         siteLink: siteLinkTranslations.en,
         announcement: announcementTranslations.en,
+        editConflict: editConflictTranslations.en,
     },
     es: {
         profileDropdown: {
@@ -101,5 +104,6 @@ export const appSharedTranslations = {
         topNavigation: topNavigationTranslations.es,
         siteLink: siteLinkTranslations.es,
         announcement: announcementTranslations.es,
+        editConflict: editConflictTranslations.es,
     },
 };
