@@ -147,7 +147,7 @@ eles.
 | 👥 Organização 🔌 | `organization`, `organization/members/*` (inclui papel do membro e transferência de propriedade), `organization/invitations/*`, `organization/leave`, `invitations/preview`, `invitations/accept` |
 | 🛡️ Admin | `users` (CRUD), `users/summary`, `users/activity-summary`, `audit-events`, `announcements` |
 | 🚩 Chaves de recurso | `feature-flags`, `feature-flags/:key`, `feature-flags/decisions`, `feature-flags/example` |
-| 💳 Pagamentos 🔌 | `payments/catalog`, `payments/plans`, `payments/checkout`, `payments/portal`, `payments/summary`, `webhooks/payments` |
+| 💳 Pagamentos 🔌 | `payments/catalog`, `payments/plans`, `payments/checkout`, `payments/portal`, `payments/summary`, `payments/plan-prices`, `webhooks/payments` |
 | 📁 Arquivos 🔌 | `files` (upload com URL assinada), `attachments` (envio direto ao bucket, conferido pela API) |
 | ✉️ Contato | `contact` |
 | 💬 Feedback | `feedback`, `feedback/:id` |

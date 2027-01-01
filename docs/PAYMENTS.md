@@ -44,6 +44,7 @@ as duas chaves Stripe e `NEXT_PUBLIC_APP_URL` na API (é a base das URLs de reto
 | Superfície | Resposta |
 |------------|----------|
 | `GET /payments/plans`, `GET /payments/catalog` | 200 `{ "enabled": false, "plans": [] }`, sem chamar a Stripe |
+| `GET /payments/plan-prices` | 200 `{ "data": { "enabled": false, "plans": [] } }`; o `PUT /payments/plan-prices/:id` responde 503 `PAYMENTS_NOT_CONFIGURED` |
 | `GET /payments/summary` | 200 `{ "data": { "enabled": false } }`, sem ler as coleções de cobrança (o guard ainda lê o perfil do admin); a home do admin não mostra a seção |
 | `POST /payments/checkout`, `POST /payments/checkout/confirm`, `POST /payments/portal` | 503 `PAYMENTS_NOT_CONFIGURED` |
 | Aba billing | O mesmo placeholder "Cobrança em breve" que existia antes da feature |
@@ -63,6 +64,7 @@ produto segue exigindo plano.
 | Superfície | Resposta |
 |------------|----------|
 | `POST /payments/checkout`, `/payments/checkout/confirm`, `/payments/purchases`, `/payments/portal`, `/payments/withdrawals` | 503 `PAYMENTS_NOT_CONFIGURED`, sem chamar a Stripe |
+| `GET /payments/plan-prices` e o `PUT` | `GET` responde 200 com `enabled: false`; `PUT`, 503 `PAYMENTS_NOT_CONFIGURED`. O item "Preços" continua no menu do admin |
 | `GET /payments/withdrawals` e desistência já aceita | A lista traz só o histórico; a desistência em aberto espera a chave real |
 | `GET /payments/plans`, `/payments/catalog`, `/payments/products` | 200 com `enabled: false`; a aba mostra "Cobrança em breve" e a `/pricing`, "Planos em breve" |
 | Exigência de plano, limites e créditos | Sem mudança: `planAccess.enforced` vem `true`, o limite vale e o débito acontece |
@@ -112,7 +114,8 @@ rota não tem guard e responde o mesmo `{ enabled, plans }` de `GET /payments/pl
 Para a Stripe não receber uma chamada por visita, a API guarda o catálogo por uma hora na memória do
 processo: visitas simultâneas com o cache vazio dividem a mesma requisição, e uma falha não fica guardada.
 A validade vale por instância. Em serverless, cada instância quente pede o catálogo no máximo uma vez por
-hora, e um preço criado ou arquivado leva até uma hora para mudar na landing. A aba de cobrança da app
+hora, e um preço criado ou arquivado leva até uma hora para mudar na landing. A troca feita pela tela de
+preços do admin limpa o cache só da instância que a executou. A aba de cobrança da app
 continua lendo `GET /payments/plans` sem cache, e o checkout confere o preço na Stripe antes de abrir a
 sessão.
 
@@ -134,6 +137,35 @@ a API fora do ar (a chamada desiste em 5 s) ou com a Stripe falhando, a página 
 "Planos em breve" e nenhum preço. Uma falha deixa no log da landing a linha
 `[payments] catalog-unavailable status=<status> reason=<código>`, e a API registra
 `[payments] catalog-failed requestId=<id>` quando a Stripe falha.
+
+## Mudar o preço pelo admin
+
+A tela `/admin/prices` lista os preços recorrentes ativos e troca o valor de um deles. Um preço da Stripe não
+muda de valor, então `PUT /payments/plan-prices/:id` cria outro no mesmo produto e arquiva o antigo, nesta
+ordem:
+
+1. cria o preço novo com a mesma moeda, intervalo, metadata (é onde mora o `trial_period_days`), apelido,
+   `tax_behavior` e `lookup_key` (transferida), marcando `metadata.replaces_price`. A chave de idempotência é
+   `plan-price-<id antigo>`, sem o valor;
+2. relê o preço novo e para se ele não estiver ativo;
+3. grava o evento `plan.price.update` na auditoria, com o valor anterior e o novo;
+4. se o antigo era o `default_price` do produto, passa o padrão para o novo;
+5. troca o id na configuração do portal criada pelo `stripe-setup`;
+6. arquiva o antigo.
+
+Se o passo 4 ou o 6 falhar, a API responde `PAYMENTS_PLAN_PRICE_INCOMPLETE`, os dois preços ficam ativos e a
+linha mostra "Troca incompleta". "Concluir troca" repete os passos 3 a 6 sem criar outro preço. Enquanto isso,
+o catálogo público mostra os dois.
+
+Quando o portal é o configurado no Dashboard, ou quando a atualização falha, a troca vale e a tela pede que se
+confira Settings → Billing → Customer portal.
+
+A tela não edita, e explica o motivo: qualquer preço com o catálogo regional ligado, preço em mais de uma
+moeda, por faixa, por uso, de valor livre ou com fração de centavo.
+
+Quem já assina continua no valor antigo e mantém o nome do plano na aba de cobrança, achado pelo produto. A
+Stripe desativa os Payment Links do preço arquivado (o core não cria nenhum). O mínimo de cobrança depende da
+moeda de liquidação da conta e não é conferido: um valor abaixo dele é aceito aqui e falha no checkout.
 
 ## Dados
 
@@ -386,6 +418,10 @@ pnpm --filter api stripe-setup --api-url=https://api.example.com --apply   # cri
 
 A landing guarda o catálogo por até uma hora. Com Stripe Tax ligado, confira o comportamento de imposto dos
 preços, que o comando não define.
+
+Depois da primeira troca de preço pela tela do admin, o valor do `kickoff.json` é só o inicial. Uma nova
+execução acha o plano pela `lookup_key`, que foi transferida, relata a diferença de valor e não recria o
+preço. Com `--apply`, também conserta o portal próprio que não listar o preço novo.
 
 ## Checkout, portal e erros
 
