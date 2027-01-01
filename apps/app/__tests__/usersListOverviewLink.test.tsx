@@ -35,6 +35,28 @@ vi.mock(
     })
 );
 
+vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(hooks)/useListUserInvitations",
+    () => ({
+        useListUserInvitations: () => ({
+            data: undefined,
+            isError: false,
+            isFetching: false,
+            refetch: vi.fn(),
+        }),
+    })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(hooks)/useUserInvitationActions",
+    () => ({
+        useUserInvitationActions: () => ({
+            inviteUserMutation: { mutate: vi.fn(), isPending: false },
+            cancelInvitationMutation: { mutateAsync: vi.fn() },
+        }),
+    })
+);
+
 const { UsersListClient } = await import(
     "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(pages)/(home)/UsersListClient"
 );

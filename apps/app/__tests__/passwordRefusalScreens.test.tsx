@@ -48,6 +48,18 @@ vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
     useAuthRequestPanel: () => ({ isImpersonating: false }),
 }));
 
+vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(hooks)/useListUserInvitations",
+    () => ({
+        useListUserInvitations: () => ({
+            data: { enabled: false },
+            isError: false,
+            isFetching: false,
+            refetch: vi.fn(),
+        }),
+    })
+);
+
 vi.mock("@/shared/components/ui/Header", () => ({ Header: () => null }));
 
 vi.mock("next/navigation", () => ({
@@ -58,8 +70,8 @@ vi.mock("next/navigation", () => ({
 const { AccountSecurityForm } = await import(
     "@/app/[locale]/(authenticated)/(common)/(pages)/account/(components)/AccountSecurityForm"
 );
-const { default: CreateUserPage } = await import(
-    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(pages)/create/page"
+const { CreateUserClient } = await import(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(pages)/create/CreateUserClient"
 );
 
 const dictionary = globalTranslations["pt-br"];
@@ -133,7 +145,7 @@ const SCREENS: PasswordScreen[] = [
     },
     {
         screen: "user creation by the admin",
-        ui: () => <CreateUserPage />,
+        ui: () => <CreateUserClient />,
         values: {
             email: "qa-refused-password@example.com",
             password: PASSWORD,

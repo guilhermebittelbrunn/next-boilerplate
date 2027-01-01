@@ -88,6 +88,8 @@ const claimCspRefusalLine = createLogBudget({
  * POST and counts only the POST, since the team page reads it after every change.
  * `/invitations/preview` is public and answers whether a token is live, `/invitations/accept`
  * consumes one. The pending ceiling and the resend interval still hold without a budget.
+ * The admin's `/users/invitations` and its public `preview` and `accept` follow the same
+ * rule, with the resend interval alone.
  *
  * The email verification code counts only the POST that sends mail and the confirmation,
  * since the confirm screen reads the challenge every time it opens. Its resend interval,
@@ -133,6 +135,9 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/organization/invitations",
     "/invitations/preview",
     "/invitations/accept",
+    "/users/invitations",
+    "/users/invitations/preview",
+    "/users/invitations/accept",
     "/payments/checkout",
     "/payments/portal",
     "/payments/withdrawals",
@@ -143,6 +148,7 @@ const STRICT_RATE_LIMITED_PATHS = [
 /** Listed paths that count only these methods; every other listed path counts any method. */
 const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/organization/invitations", ["POST"]],
+    ["/users/invitations", ["POST"]],
     ["/auth/email-verification/code", ["POST"]],
     ["/auth/sign-in/provider", ["POST"]],
     ["/waitlist", ["POST"]],

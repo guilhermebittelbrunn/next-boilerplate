@@ -204,6 +204,9 @@ export const commonAccountPageTranslations = {
                         "Você tornou um administrador da organização membro comum",
                     "organization.invitation.send":
                         "Você convidou alguém para a equipe",
+                    "user.invitation.send": "Você convidou um usuário",
+                    "user.invitation.accept":
+                        "Você aceitou o convite e criou a conta",
                     "organization.invitation.accept":
                         "Você aceitou o convite para a equipe",
                     "organization.member.remove":
@@ -765,6 +768,9 @@ export const commonAccountPageTranslations = {
                         "You made an organization admin a regular member",
                     "organization.invitation.send":
                         "You invited someone to the team",
+                    "user.invitation.send": "You invited a user",
+                    "user.invitation.accept":
+                        "You accepted the invitation and created the account",
                     "organization.invitation.accept":
                         "You accepted the team invitation",
                     "organization.member.remove": "You removed a team member",
@@ -1327,6 +1333,9 @@ export const commonAccountPageTranslations = {
                         "Hiciste miembro común a un administrador de la organización",
                     "organization.invitation.send":
                         "Invitaste a alguien al equipo",
+                    "user.invitation.send": "Invitaste a un usuario",
+                    "user.invitation.accept":
+                        "Aceptaste la invitación y creaste la cuenta",
                     "organization.invitation.accept":
                         "Aceptaste la invitación al equipo",
                     "organization.member.remove":

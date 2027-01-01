@@ -29,6 +29,13 @@ const LOCALE_COOKIE_TTL_DAYS = 180;
 const SECONDS_IN_A_DAY = 60 * 60 * 24;
 const LOCALE_COOKIE_TTL_SECONDS = LOCALE_COOKIE_TTL_DAYS * SECONDS_IN_A_DAY;
 
+/** A reset, a verification or an invitation lives only in the URL: the switch must keep it. */
+function singleUseCodeQuery(): string {
+    const { search } = window.location;
+    const query = new URLSearchParams(search);
+    return query.has("token") || query.has("oobCode") ? search : "";
+}
+
 type LanguageSwitcherProps = {
     showLabel?: boolean;
     triggerProps?: React.ComponentProps<typeof Button>;
@@ -55,7 +62,7 @@ export const LanguageSwitcher = ({
 
         // Build the new path with the selected locale
         setCookie("x-locale", newLocale, LOCALE_COOKIE_TTL_SECONDS);
-        const newPath = `/${newLocale}${pathWithoutLocale}`;
+        const newPath = `/${newLocale}${pathWithoutLocale}${singleUseCodeQuery()}`;
 
         navigateInLocale(newLocale, newPath, () => router.push(newPath));
     };

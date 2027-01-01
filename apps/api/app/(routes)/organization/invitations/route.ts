@@ -8,14 +8,16 @@ import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
 import { canSendAuthActionLink } from "@/(shared)/lib/auth-action-links";
 import { readEmailDeliveryIssues } from "@/(shared)/lib/email-delivery-issues";
 import {
-    deliverInvitation,
     generateInvitationToken,
     hashInvitationToken,
     invitationDocumentId,
     invitationExpiry,
     invitationResendNotBefore,
-    isMemberOfOrganization,
     normalizeInvitationEmail,
+} from "@/(shared)/lib/invitation";
+import { deliverInvitation } from "@/(shared)/lib/invitation-delivery";
+import {
+    isMemberOfOrganization,
     ORGANIZATION_PENDING_INVITATIONS_MAX,
 } from "@/(shared)/lib/organization-invitation";
 import { whenOrganizationMembersEnabled } from "@/(shared)/lib/organization-members";
@@ -169,6 +171,8 @@ export const POST = whenOrganizationMembersEnabled(
                 token,
                 inviterEmail,
                 locale: resolveLocale(parsed.value.locale),
+                path: "invite",
+                action: "organizationInvitation",
             });
             if (delivery === "failed") {
                 logEvent("organization", "invitation-delivery-failed", {

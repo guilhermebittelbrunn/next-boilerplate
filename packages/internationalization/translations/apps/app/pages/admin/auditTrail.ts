@@ -46,6 +46,8 @@ export const adminAuditTrailPageTranslations = {
                 "organization.admin.revoke":
                     "Administrador da organização tornado membro comum",
                 "organization.invitation.send": "Convite para a equipe enviado",
+                "user.invitation.send": "Convite de usuário enviado",
+                "user.invitation.accept": "Convite de usuário aceito",
                 "organization.invitation.accept":
                     "Convite para a equipe aceito",
                 "organization.member.remove": "Membro removido da equipe",
@@ -124,6 +126,8 @@ export const adminAuditTrailPageTranslations = {
                 "organization.admin.revoke":
                     "Organization admin made regular member",
                 "organization.invitation.send": "Team invitation sent",
+                "user.invitation.send": "User invitation sent",
+                "user.invitation.accept": "User invitation accepted",
                 "organization.invitation.accept": "Team invitation accepted",
                 "organization.member.remove": "Member removed from the team",
                 "organization.member.leave": "Left the team",
@@ -206,6 +210,8 @@ export const adminAuditTrailPageTranslations = {
                 "organization.admin.revoke":
                     "Administrador de la organización hecho miembro común",
                 "organization.invitation.send": "Invitación al equipo enviada",
+                "user.invitation.send": "Invitación de usuario enviada",
+                "user.invitation.accept": "Invitación de usuario aceptada",
                 "organization.invitation.accept":
                     "Invitación al equipo aceptada",
                 "organization.member.remove": "Miembro quitado del equipo",

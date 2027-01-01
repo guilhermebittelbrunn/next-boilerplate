@@ -7,9 +7,11 @@ import {
     UserType,
     type UserWithAuthDTO,
 } from "@repo/sdk/src/types";
+import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
+import { canSendAuthActionLink } from "@/(shared)/lib/auth-action-links";
 import { refuseCompromisedPassword } from "@/(shared)/lib/compromised-password";
 import { readEmailDeliveryIssues } from "@/(shared)/lib/email-delivery-issues";
 import {
@@ -56,6 +58,14 @@ export const GET = requireAdminApi(async (req, ctx) => {
 });
 
 export const POST = requireAdminApi(async (req, ctx) => {
+    // With email on, the person picks their own password through an invitation.
+    if (canSendAuthActionLink()) {
+        return Response.json(
+            { error: { code: "USER_INVITATION_REQUIRED" } },
+            { status: HTTP_STATUS.CONFLICT }
+        );
+    }
+
     const parsedBody = await parseRequestJson(req);
     if (!parsedBody.ok) {
         return parsedBody.response;

@@ -5,9 +5,10 @@ import { HookFormInputPassword } from "@repo/design-system/components/form/hookf
 import { HookFormSelect } from "@repo/design-system/components/form/hookform/hookformSelect";
 import { getDictionary } from "@repo/internationalization/client";
 import { UserType } from "@repo/sdk/src/types";
+import { MAX_DISPLAY_NAME_LENGTH } from "../(validations)/userFormSchema";
 
 type UserFormFieldsProps = {
-    mode: "create" | "update";
+    mode: "create" | "invite" | "update";
     lockType?: boolean;
 };
 
@@ -30,23 +31,24 @@ export function UserFormFields({
     ];
 
     const isCreate = mode === "create";
+    const hasEmailInput = mode !== "update";
 
     return (
         <div className="contents">
             <div className="col-span-1 md:col-span-2">
                 <HookFormInput
                     autoComplete="off"
-                    disabled={!isCreate}
+                    disabled={!hasEmailInput}
                     label={adminUsers.form.email}
                     name="email"
                     placeholder={adminUsers.form.email}
-                    required={isCreate}
+                    required={hasEmailInput}
                     spellCheck={false}
                     type="email"
                 />
             </div>
 
-            {isCreate ? (
+            {isCreate && (
                 <>
                     <div className="col-span-1">
                         <HookFormInputPassword
@@ -67,11 +69,13 @@ export function UserFormFields({
                         />
                     </div>
                 </>
-            ) : (
+            )}
+            {!isCreate && (
                 <div className="col-span-1">
                     <HookFormInput
                         autoComplete="off"
                         label={adminUsers.form.displayName}
+                        maxLength={MAX_DISPLAY_NAME_LENGTH}
                         name="displayName"
                         placeholder={adminUsers.form.displayName}
                         type="text"

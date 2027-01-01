@@ -69,6 +69,9 @@ vi.mock("@/(shared)/repositories/notification.repository", () => ({
 vi.mock("@/(shared)/repositories/organization-invitation.repository", () => ({
     organizationInvitationRepository: emptyRepository(),
 }));
+vi.mock("@/(shared)/repositories/user-invitation.repository", () => ({
+    userInvitationRepository: { purgeByEmail: vi.fn().mockResolvedValue(0) },
+}));
 vi.mock("@/(shared)/repositories/organization-member.repository", () => ({
     organizationMemberRepository: emptyRepository({
         findByUserId: () => Promise.resolve(null),

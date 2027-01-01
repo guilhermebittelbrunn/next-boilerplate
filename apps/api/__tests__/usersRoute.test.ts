@@ -84,6 +84,11 @@ vi.mock("@/(shared)/lib/firebase-identity-toolkit", () => ({
     IdentityToolkitError: FakeIdentityToolkitError,
 }));
 
+const canSendAuthActionLinkMock = vi.hoisted(() => vi.fn(() => false));
+vi.mock("@/(shared)/lib/auth-action-links", () => ({
+    canSendAuthActionLink: () => canSendAuthActionLinkMock(),
+}));
+
 const { GET, POST } = await import("@/app/(routes)/users/route");
 
 const ACTOR_UID = "admin-1";
@@ -405,6 +410,20 @@ describe("POST /users leaves a trail", () => {
         await POST(createRequest(body));
 
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("POST /users com e-mail configurado", () => {
+    it("responde 409 USER_INVITATION_REQUIRED sem criar conta", async () => {
+        canSendAuthActionLinkMock.mockReturnValueOnce(true);
+
+        const response = await POST(createRequest({}));
+
+        expect(response.status).toBe(HTTP_STATUS.CONFLICT);
+        expect((await response.json()).error.code).toBe(
+            "USER_INVITATION_REQUIRED"
+        );
+        expect(identitySignUpMock).not.toHaveBeenCalled();
     });
 });
 

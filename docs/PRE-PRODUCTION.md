@@ -439,8 +439,8 @@ consulta sem índice. Para conferir: `npx -y firebase-tools@latest firestore:ind
 - [ ] políticas de TTL publicadas e ativas no projeto de referência
 - [ ] políticas de TTL publicadas e ativas **no projeto do seu fork** (exige faturamento ativo)
 
-Cinco coleções gravam `expiresAt`, e o Firestore apaga o documento vencido: `emailDeliveryIssue` (365 dias), `auditEvent` (só eventos informativos, 365
-dias), `notification` (90), `organizationInvitation` (7) e `paymentEvent` (30). As políticas estão em
+Seis coleções gravam `expiresAt`, e o Firestore apaga o documento vencido: `emailDeliveryIssue` (365 dias), `auditEvent` (só eventos informativos, 365
+dias), `notification` (90), `organizationInvitation` (7), `userInvitation` (7) e `paymentEvent` (30). As políticas estão em
 [`firestore.indexes.json`](../firestore.indexes.json), em `fieldOverrides`, e sobem com os índices.
 
 ⛔ **A primeira ativação apaga em massa tudo o que já venceu.** Não dá para desfazer, e cada remoção é cobrada como
@@ -1112,7 +1112,7 @@ reaproveitado) ou apagado na exclusão da conta do dono. Há no máximo um docum
 
 **O que o convite guarda.** O endereço convidado, o e-mail de quem convidou e o hash `sha256` do token. O token
 só existe no link do e-mail; um vazamento do banco não entrega links que funcionam. A validade de 7 dias é a
-constante `ORGANIZATION_INVITATION_TTL_DAYS` em `apps/api/(shared)/lib/organization-invitation.ts`, e a cópia do
+constante `INVITATION_TTL_DAYS` em `apps/api/(shared)/lib/invitation.ts`, e a cópia do
 e-mail diz "7 dias" nos três idiomas: mudar uma exige mudar a outra.
 
 **Desligar depois de ter membros não desfaz a equipe.** Os vínculos continuam, os membros seguem vendo os

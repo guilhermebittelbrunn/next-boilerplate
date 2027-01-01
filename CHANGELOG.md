@@ -26,10 +26,6 @@ O core derivou do next-forge 5.2.3. O histórico daquele projeto está em
 O `/spec --close` acrescenta a linha de cada spec entregue em `## [Não lançado]`. Cortar a versão e criar a
 tag é sempre manual.
 
-### O que o fork precisa fazer
-
-- `purchase-withdrawal`: inscrever os eventos `refund.*` no webhook, ajustar a chave restrita, decidir `BILLING_WITHDRAWAL_DAYS`, definir `NEXT_PUBLIC_APP_SUPPORT_EMAIL` e agendar `/cron/jobs` (`docs/PRE-PRODUCTION.md`)
-
 ## [Não lançado]
 
 ### Adicionado
@@ -38,6 +34,7 @@ tag é sempre manual.
 - Desistir da compra dentro do prazo legal, com reembolso ([`purchase-withdrawal`](docs/features/purchase-withdrawal/spec.md))
 - Ficha do usuário no painel do admin ([`admin-user-overview`](docs/features/admin-user-overview/spec.md))
 - Papel de administrador dentro da organização ([`organization-admin-role`](docs/features/organization-admin-role/spec.md))
+- Admin convida o usuário em vez de criar a senha dele ([`admin-user-invitation`](docs/features/admin-user-invitation/spec.md))
 - Comparação de telas do playground para mudanças no design system ([`design-system-visual-regression`](docs/features/design-system-visual-regression/spec.md))
 - `pnpm test:changed` roda só os testes que alcançam o que a branch mudou ([`docs/TESTING.md`](docs/TESTING.md))
 - `pnpm delivery:specs` cria no backlog do fork as cinco specs da etapa de entrega ([`docs/delivery/README.md`](docs/delivery/README.md))
@@ -101,12 +98,15 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `purchase-withdrawal`: inscrever os eventos `refund.*` no webhook, ajustar a chave restrita, decidir `BILLING_WITHDRAWAL_DAYS`, definir `NEXT_PUBLIC_APP_SUPPORT_EMAIL` e agendar `/cron/jobs` (`docs/PRE-PRODUCTION.md`)
 - `environment-mismatch-guard`: ⚠️ **muda o comportamento de quem publica na Vercel.** Produção com chave de teste da
   Stripe para de vender: checkout, compra avulsa e portal respondem `PAYMENTS_NOT_CONFIGURED`, e o que é pago continua
   fechado. Para demonstrar com chave de teste, defina `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"` na `apps/api`.
   Preview, ambiente customizado ou `vercel dev` com chave real não sobe mais: troque a chave antes de atualizar.
   Opcional: `FIREBASE_PRODUCTION_PROJECT_ID` no ambiente Preview da `apps/api` recusa o preview que aponta para o banco de
   produção. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12.
+- `admin-user-invitation`: publique o índice de TTL de `userInvitation` e confira e-mail e `NEXT_PUBLIC_APP_URL` na
+  `apps/api`; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 1.15.
 - `firestore-index-coverage`: a suíte da `apps/api` passa a reprovar consulta sem índice declarado, inclusive nos
   repositórios do fork; a falha imprime o bloco para `firestore.indexes.json`. Publique os índices e confira as duas
   exceções num projeto real; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.16.

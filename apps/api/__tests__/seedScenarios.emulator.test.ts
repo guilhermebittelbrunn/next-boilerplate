@@ -40,9 +40,7 @@ const { organizationInvitationRepository } = await import(
     "@/(shared)/repositories/organization-invitation.repository"
 );
 const { buildBillingSummary } = await import("@/(shared)/lib/billing-summary");
-const { invitationDocumentId } = await import(
-    "@/(shared)/lib/organization-invitation"
-);
+const { invitationDocumentId } = await import("@/(shared)/lib/invitation");
 
 const RUN_ID = randomUUID();
 const PREFIX = `emu-${RUN_ID}`;

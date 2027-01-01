@@ -54,12 +54,18 @@ export const useUserCrud = () => {
             });
             successAlert(messages.created);
         },
-        // The create page shows this refusal on the password field.
-        onError: (error) => {
+        onError: async (error) => {
+            // The create page shows this refusal on the password field.
             if (isPasswordCompromised(error)) {
                 return;
             }
             errorAlert(formatClientError(error));
+            // The configuration changed under the open screen: read it again.
+            if (apiErrorCodeOf(error) === "USER_INVITATION_REQUIRED") {
+                await queryClient.invalidateQueries({
+                    queryKey: queryKeys.users.invitations(),
+                });
+            }
         },
     });
 
