@@ -7,6 +7,7 @@ export const adminRoutesTranslations = {
                 list: "Usuários",
                 create: "Criar Usuário",
                 update: "Editar Usuário",
+                overview: "Ficha do usuário",
             },
             audit: {
                 list: "Auditoria",
@@ -41,6 +42,7 @@ export const adminRoutesTranslations = {
                 list: "Users",
                 create: "Create User",
                 update: "Edit User",
+                overview: "User overview",
             },
             audit: {
                 list: "Audit trail",
@@ -75,6 +77,7 @@ export const adminRoutesTranslations = {
                 list: "Usuarios",
                 create: "Crear Usuario",
                 update: "Editar Usuario",
+                overview: "Ficha del usuario",
             },
             audit: {
                 list: "Auditoría",

@@ -4,13 +4,18 @@ import {
     PLAN_LIMIT_REACHED,
 } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
-import { creditChargeOf, insufficientCredits } from "@/(shared)/lib/credits";
+import {
+    creditChargeOf,
+    insufficientCredits,
+    notifyLowCreditsQuietly,
+} from "@/(shared)/lib/credits";
 import {
     entityCreditCost,
     entityPlanRequirement,
 } from "@/(shared)/lib/entity-plan";
 import { toEntityRecord } from "@/(shared)/lib/entity-record";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
+import { notifyPlanLimitQuietly } from "@/(shared)/lib/plan-limit-notice";
 import { resolvePlanLimit } from "@/(shared)/lib/plan-limits";
 import { entityRepository } from "@/(shared)/repositories/entity.repository";
 import { parseImportEntities } from "@/(shared)/validation/entity.schema";
@@ -45,6 +50,8 @@ export const POST = requireOrganizationApi(
 
         const { organizationId } = ctx.organization;
         const userId = ctx.subjectProfile.id;
+        const limit = resolvePlanLimit(ctx.subjectProfile, "entity");
+        const charge = creditChargeOf(entityCreditCost(), "entityImport");
         const outcome = await entityRepository.importInOrganization({
             organizationId,
             importId,
@@ -56,8 +63,8 @@ export const POST = requireOrganizationApi(
                     photo: null,
                 }),
             })),
-            limit: resolvePlanLimit(ctx.subjectProfile, "entity"),
-            charge: creditChargeOf(entityCreditCost(), "entityImport"),
+            limit,
+            charge,
             userId,
         });
 
@@ -68,6 +75,18 @@ export const POST = requireOrganizationApi(
                       { error: { code: PLAN_LIMIT_REACHED } },
                       { status: HTTP_STATUS.FORBIDDEN }
                   );
+        }
+
+        await notifyPlanLimitQuietly({
+            userId,
+            organizationId,
+            resource: "entity",
+            limit,
+            total: outcome.total,
+            added: outcome.created,
+        });
+        if (charge && outcome.created > 0) {
+            await notifyLowCreditsQuietly(userId);
         }
 
         return Response.json({

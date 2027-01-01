@@ -9,9 +9,12 @@ import type {
     AdminUpdateUserRequest,
     CreateUserInvitationRequest,
     CreateUserInvitationResponse,
+    SignupOriginPeriod,
+    SignupOriginsDTO,
     UserActivitySummaryDTO,
     UserInvitationPreviewDTO,
     UserInvitationsDTO,
+    UserOverviewDTO,
     UserSummaryDTO,
     UserType,
     UserWithAuthDTO,
@@ -58,9 +61,28 @@ export default class UserActions {
         return data.data;
     }
 
+    async signupOrigins(days: SignupOriginPeriod): Promise<SignupOriginsDTO> {
+        const { data } = await this.client.request<Response<SignupOriginsDTO>>({
+            url: "/users/signup-origins",
+            method: "GET",
+            params: { days },
+        });
+
+        return data.data;
+    }
+
     async findById(id: string): Promise<UserWithAuthDTO> {
         const { data } = await this.client.request<Response<UserWithAuthDTO>>({
             url: `/users/${id}`,
+            method: "GET",
+        });
+
+        return data.data;
+    }
+
+    async overview(id: string): Promise<UserOverviewDTO> {
+        const { data } = await this.client.request<Response<UserOverviewDTO>>({
+            url: `/users/${id}/overview`,
             method: "GET",
         });
 

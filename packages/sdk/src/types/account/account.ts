@@ -11,6 +11,7 @@ import type {
     PlanAccessDTO,
 } from "../payments/plan-access";
 import type { PurchaseAccessStateDTO, PurchaseDTO } from "../payments/purchase";
+import type { WithdrawalDTO } from "../payments/withdrawal";
 import type {
     EmailDeliveryIssueDTO,
     ResolvedUserPreferences,
@@ -173,6 +174,8 @@ export type AccountDataExportDTO = {
     feedback: { items: FeedbackDTO[]; truncated: boolean };
     /** Present only for someone who ever checked out a one-off purchase. */
     purchases?: { items: PurchaseDTO[]; truncated: boolean };
+    /** Present only for someone who ever withdrew from a purchase. */
+    purchaseWithdrawals?: { items: WithdrawalDTO[]; truncated: boolean };
     /** Present only for someone who ever held or moved credits. */
     credits?: {
         balance: number;

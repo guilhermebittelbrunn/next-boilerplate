@@ -23,11 +23,18 @@ import {
     type UpdateUserFormValues,
 } from "../../../(validations)/userFormSchema";
 
-export function EditUserClient() {
+export function EditUserClient({
+    returnToOverview = false,
+}: {
+    returnToOverview?: boolean;
+}) {
     const { id } = useParams<{ id: string }>();
     const router = useRouter();
     const { dictionary, locale } = getDictionary();
     const routes = ADMIN_ROUTES(dictionary, locale);
+    const returnUrl = returnToOverview
+        ? routes.users.overview(id).url
+        : routes.users.list.url;
 
     const adminUsersForm = dictionary.apps.app.pages.admin.users.form;
     const adminUsersMessages = dictionary.apps.app.pages.admin.users.messages;
@@ -73,7 +80,7 @@ export function EditUserClient() {
         if (user) {
             updateUserMutation.mutate(
                 { ...values, id: user.id },
-                { onSuccess: () => router.push(routes.users.list.url) }
+                { onSuccess: () => router.push(returnUrl) }
             );
         }
     };
@@ -118,9 +125,7 @@ export function EditUserClient() {
                                 confirmLabel={adminUsersForm.save}
                                 disabled={updateUserMutation.isPending || !user}
                                 isLoading={updateUserMutation.isPending}
-                                onBack={() =>
-                                    router.push(routes.users.list.url)
-                                }
+                                onBack={() => router.push(returnUrl)}
                             />
                         </form>
                     </Form>

@@ -85,7 +85,7 @@ const claimCspRefusalLine = createLogBudget({
  * POST; the admin list reads the same path. The daily ceiling per person holds without a budget.
  *
  * Organization invitations: `/organization/invitations` sends an email on every accepted
- * POST and counts only the POST, since the owner's table reads it after every change.
+ * POST and counts only the POST, since the team page reads it after every change.
  * `/invitations/preview` is public and answers whether a token is live, `/invitations/accept`
  * consumes one. The pending ceiling and the resend interval still hold without a budget.
  * The admin's `/users/invitations` and its public `preview` and `accept` follow the same
@@ -140,6 +140,7 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/users/invitations/accept",
     "/payments/checkout",
     "/payments/portal",
+    "/payments/withdrawals",
     "/ai/generations",
     "/feedback",
 ];
@@ -153,6 +154,7 @@ const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/waitlist", ["POST"]],
     ["/ai/generations", ["POST"]],
     ["/feedback", ["POST"]],
+    ["/payments/withdrawals", ["POST"]],
 ]);
 
 /** Stripe and Resend retry from a handful of addresses; a 429 here is a lost event. */

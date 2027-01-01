@@ -20,7 +20,7 @@ class FeedbackRepository extends BaseRepository<FeedbackDTO> {
     }
 
     /** Answers `null` when the person already used up the day's messages. */
-    createForToday(
+    async createForToday(
         data: CreateRequest<FeedbackDTO>,
         now: Date
     ): Promise<FeedbackDTO | null> {
@@ -29,10 +29,12 @@ class FeedbackRepository extends BaseRepository<FeedbackDTO> {
             .collection(this.table)
             .where("quotaKey", "==", quotaKey);
         // `quotaKey` only exists in the document: the mapper keeps it out of the DTO.
-        return this.createWithinLimit(scope, FEEDBACK_DAILY_LIMIT, {
-            ...data,
-            quotaKey,
-        } as CreateRequest<FeedbackDTO>);
+        const created = await this.createWithinLimit(
+            scope,
+            FEEDBACK_DAILY_LIMIT,
+            { ...data, quotaKey } as CreateRequest<FeedbackDTO>
+        );
+        return created?.record ?? null;
     }
 
     /** No `deletedAt` filter: nothing soft-deletes here, and it would widen the index. */

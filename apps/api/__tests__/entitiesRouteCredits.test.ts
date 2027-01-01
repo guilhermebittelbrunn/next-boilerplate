@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+    notifyPlanLimitMock,
     resolveApiActorMock,
     findByReferenceIdMock,
     createMock,
@@ -16,6 +17,7 @@ const {
     reverseDebitMock,
     envMock,
 } = vi.hoisted(() => ({
+    notifyPlanLimitMock: vi.fn(),
     debitMock: vi.fn(),
     reverseDebitMock: vi.fn(),
     resolveApiActorMock: vi.fn(),
@@ -31,6 +33,13 @@ const {
     },
 }));
 
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: vi.fn(),
+}));
+vi.mock("@/(shared)/lib/plan-limit-notice", () => ({
+    notifyPlanLimitQuietly: (...args: unknown[]) =>
+        notifyPlanLimitMock(...args),
+}));
 vi.mock("@/env", () => ({ env: envMock }));
 
 vi.mock("@/(shared)/lib/billing", () => ({
@@ -125,6 +134,7 @@ const echoCreated = (input: Record<string, unknown>) =>
 
 beforeEach(() => {
     for (const mock of [
+        notifyPlanLimitMock,
         resolveApiActorMock,
         findByReferenceIdMock,
         createMock,
@@ -147,7 +157,10 @@ beforeEach(() => {
         role: "member",
     });
     createMock.mockImplementation(echoCreated);
-    createWithinLimitMock.mockImplementation(echoCreated);
+    createWithinLimitMock.mockImplementation(async (input) => ({
+        record: await echoCreated(input),
+        total: 1,
+    }));
     debitMock.mockResolvedValue({ ok: true, entryId: "debit-1", balance: 95 });
     reverseDebitMock.mockResolvedValue("reversed");
 });

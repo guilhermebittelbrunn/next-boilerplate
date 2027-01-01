@@ -2,6 +2,7 @@ import useAlert from "@repo/design-system/hooks/useAlert";
 import { getDictionary } from "@repo/internationalization/client";
 import type {
     AdminUpdateUserRequest,
+    UserOverviewDTO,
     UserWithAuthDTO,
 } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
@@ -25,6 +26,7 @@ const SESSIONS_NOT_REVOKED = "USERS_SESSIONS_NOT_REVOKED";
 type ToggleUserStatusContext = {
     previousList?: UserWithAuthDTO[];
     previousDetail?: UserWithAuthDTO;
+    previousOverview?: UserOverviewDTO;
 };
 
 export const useUserCrud = () => {
@@ -103,12 +105,19 @@ export const useUserCrud = () => {
             await queryClient.cancelQueries({
                 queryKey: queryKeys.users.detail(input.id),
             });
+            await queryClient.cancelQueries({
+                queryKey: queryKeys.users.overview(input.id),
+            });
 
             const previousList = queryClient.getQueryData<UserWithAuthDTO[]>(
                 queryKeys.users.list()
             );
             const previousDetail = queryClient.getQueryData<UserWithAuthDTO>(
                 queryKeys.users.detail(input.id)
+            );
+
+            const previousOverview = queryClient.getQueryData<UserOverviewDTO>(
+                queryKeys.users.overview(input.id)
             );
 
             queryClient.setQueryData<UserWithAuthDTO[]>(
@@ -125,7 +134,18 @@ export const useUserCrud = () => {
                 (old) => (old ? { ...old, disabled: input.disabled } : old)
             );
 
-            return { previousList, previousDetail };
+            queryClient.setQueryData<UserOverviewDTO>(
+                queryKeys.users.overview(input.id),
+                (old) =>
+                    old
+                        ? {
+                              ...old,
+                              user: { ...old.user, disabled: input.disabled },
+                          }
+                        : old
+            );
+
+            return { previousList, previousDetail, previousOverview };
         },
         onError: (error, input, context) => {
             // The account is already disabled on the server; only ending its sessions failed.
@@ -143,6 +163,12 @@ export const useUserCrud = () => {
                 queryClient.setQueryData(
                     queryKeys.users.detail(input.id),
                     context.previousDetail
+                );
+            }
+            if (context?.previousOverview) {
+                queryClient.setQueryData(
+                    queryKeys.users.overview(input.id),
+                    context.previousOverview
                 );
             }
             errorAlert(formatClientError(error));

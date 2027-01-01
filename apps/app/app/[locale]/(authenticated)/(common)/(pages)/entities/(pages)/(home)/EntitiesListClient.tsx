@@ -11,6 +11,7 @@ import {
     type EntityDTO,
     EntityType,
     type EntityUsageDTO,
+    isNearPlanLimit,
     LIST_SEARCH_MAX_LENGTH,
     PLAN_LIMIT_REACHED,
 } from "@repo/sdk/src/types";
@@ -24,7 +25,10 @@ import { Header } from "@/shared/components/ui/Header";
 import { ImpersonationReadOnlyNotice } from "@/shared/components/ui/ImpersonationReadOnlyNotice";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
-import { PlanGateInvite } from "@/shared/components/ui/PlanGate";
+import {
+    PlanGateInvite,
+    PlanNearLimitNotice,
+} from "@/shared/components/ui/PlanGate";
 import { RecordAvatar } from "@/shared/components/ui/RecordAvatar";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
@@ -65,6 +69,15 @@ function formatUsage(
     return template
         .replace("{used}", numberFormat.format(usage.used))
         .replace("{limit}", numberFormat.format(usage.limit));
+}
+
+/** `null` away from the limit, and once it is reached: the invite takes over there. */
+function itemsLeftNearLimit(usage: EntityUsageDTO | undefined) {
+    if (!usage || usage.limit === null || !isNearPlanLimit(usage)) {
+        return null;
+    }
+    const left = usage.limit - usage.used;
+    return left > 0 ? left : null;
 }
 
 function EntityEnabledSwitch(props: {
@@ -155,6 +168,7 @@ export function EntitiesListClient() {
     const entitiesCopy = dictionary.apps.app.pages.common.entities;
     const entitiesList = entitiesCopy.list;
     const atLimit = usage?.limit != null && usage.used >= usage.limit;
+    const itemsLeft = itemsLeftNearLimit(usage);
     const usageText = formatUsage(entitiesList.usage, usage, locale);
     const listLoadError = listError
         ? handleClientError(new FormattedError(listError, locale))
@@ -332,6 +346,9 @@ export function EntitiesListClient() {
                     {atLimit ? (
                         <PlanGateInvite denial={PLAN_LIMIT_REACHED} />
                     ) : null}
+                    {itemsLeft === null ? null : (
+                        <PlanNearLimitNotice remaining={itemsLeft} />
+                    )}
                     <Table<EntityDTO>
                         columns={columns}
                         dataSource={entities}

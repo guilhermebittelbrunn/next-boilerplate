@@ -25,6 +25,12 @@ const {
     },
 }));
 
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: vi.fn(),
+}));
+vi.mock("@/(shared)/lib/plan-limit-notice", () => ({
+    notifyPlanLimitQuietly: vi.fn(),
+}));
 vi.mock("@/env", () => ({ env: envMock }));
 
 vi.mock("@/(shared)/lib/billing", () => ({

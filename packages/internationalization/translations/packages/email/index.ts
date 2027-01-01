@@ -74,6 +74,21 @@ export const emailTranslations = {
             body: "Recebemos um pedido para trocar o e-mail da sua conta para {newEmail}. Nada muda até alguém abrir o link enviado a esse endereço.",
             advice: "Se não foi você, troque sua senha agora e fale com o suporte.",
         },
+        withdrawalConfirmation: {
+            subject: "Recebemos sua desistência em {brand}",
+            preview: "Seu pedido de desistência em {brand} foi registrado",
+            title: "Olá, {name}",
+            bodyPurchase:
+                "Recebemos seu pedido para desistir de {product}. O acesso ao que a compra liberou terminou.",
+            bodySubscription:
+                "Recebemos seu pedido para desistir de {product}. A assinatura será encerrada e não haverá nova cobrança.",
+            unnamedProduct: "sua assinatura",
+            amount: "Valor a devolver: {amount}",
+            requestedAt: "Pedido registrado em {when} (UTC)",
+            refundNote:
+                "O dinheiro volta pela mesma forma de pagamento. Se você pagou com boleto, a Stripe pode pedir seus dados bancários por e-mail.",
+            cta: "Acompanhar o reembolso",
+        },
         securityAlert: {
             title: "Olá, {name}",
             occurredAt: "Quando: {when} (UTC)",
@@ -293,6 +308,21 @@ export const emailTranslations = {
             body: "We received a request to change the email of your account to {newEmail}. Nothing changes until someone opens the link sent to that address.",
             advice: "If this was not you, change your password now and contact support.",
         },
+        withdrawalConfirmation: {
+            subject: "We received your withdrawal at {brand}",
+            preview: "Your withdrawal request at {brand} is on record",
+            title: "Hi, {name}",
+            bodyPurchase:
+                "We received your request to withdraw from {product}. Access to what the purchase unlocked has ended.",
+            bodySubscription:
+                "We received your request to withdraw from {product}. The subscription will end and you won't be charged again.",
+            unnamedProduct: "your subscription",
+            amount: "Amount to be returned: {amount}",
+            requestedAt: "Request recorded on {when} (UTC)",
+            refundNote:
+                "The money goes back through the same payment method. For some methods, Stripe may ask for your bank details by email.",
+            cta: "Follow the refund",
+        },
         securityAlert: {
             title: "Hi, {name}",
             occurredAt: "When: {when} (UTC)",
@@ -509,6 +539,22 @@ export const emailTranslations = {
             title: "Hola, {name}",
             body: "Recibimos una solicitud para cambiar el correo de tu cuenta a {newEmail}. Nada cambia hasta que alguien abra el enlace enviado a esa dirección.",
             advice: "Si no fuiste tú, cambia tu contraseña ahora y contacta con soporte.",
+        },
+        withdrawalConfirmation: {
+            subject: "Recibimos tu desistimiento en {brand}",
+            preview:
+                "Tu solicitud de desistimiento en {brand} quedó registrada",
+            title: "Hola, {name}",
+            bodyPurchase:
+                "Recibimos tu solicitud para desistir de {product}. El acceso a lo que habilitó la compra terminó.",
+            bodySubscription:
+                "Recibimos tu solicitud para desistir de {product}. La suscripción terminará y no habrá más cobros.",
+            unnamedProduct: "tu suscripción",
+            amount: "Importe a devolver: {amount}",
+            requestedAt: "Solicitud registrada el {when} (UTC)",
+            refundNote:
+                "El dinero vuelve por el mismo medio de pago. Para algunos medios, Stripe puede pedirte los datos bancarios por correo.",
+            cta: "Seguir el reembolso",
         },
         securityAlert: {
             title: "Hola, {name}",

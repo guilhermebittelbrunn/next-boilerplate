@@ -154,6 +154,10 @@ const BASE64URL_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
 const OWNER = { organizationId: ORGANIZATION_ID, role: "owner" };
 const MEMBER = { organizationId: ORGANIZATION_ID, role: "member" };
+const ORGANIZATION_ADMIN = {
+    organizationId: ORGANIZATION_ID,
+    role: "admin",
+};
 
 function storedInvitation(overrides: Record<string, unknown> = {}) {
     return {
@@ -466,7 +470,7 @@ describe("POST /organization/invitations", () => {
         const response = await POST(request("POST", { email: INVITEE }));
 
         expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
-        expect(await codeOf(response)).toBe("ORGANIZATION_FORBIDDEN");
+        expect(await codeOf(response)).toBe("ORGANIZATION_ADMIN_REQUIRED");
         expect(issueMock).not.toHaveBeenCalled();
     });
 
@@ -564,6 +568,25 @@ describe("with members switched off", () => {
             expect(resolveMembershipMock).not.toHaveBeenCalled();
         }
     );
+});
+
+describe("invitations for an organization admin", () => {
+    beforeEach(() => {
+        resolveMembershipMock.mockResolvedValue(ORGANIZATION_ADMIN);
+        findPendingMock.mockResolvedValue(storedInvitation());
+        listPendingMock.mockResolvedValue([storedInvitation()]);
+    });
+
+    it("lists, sends, resends and revokes, the owner's invitation included", async () => {
+        const listed = await GET(request("GET"));
+        const sent = await POST(request("POST", { email: INVITEE }));
+        const revoked = await DELETE(request("DELETE"), idContext);
+
+        expect(listed.status).toBe(HTTP_STATUS.OK);
+        expect(sent.status).toBe(STATUS_CREATED);
+        expect(revoked.status).toBe(STATUS_NO_CONTENT);
+        expect(revokeMock).toHaveBeenCalledWith("inv-1");
+    });
 });
 
 describe("invitation delivery status", () => {

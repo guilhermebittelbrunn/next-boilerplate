@@ -41,6 +41,10 @@ export const adminAuditTrailPageTranslations = {
                 "account.delete": "Conta excluída pelo titular",
                 "organization.ownership.transfer":
                     "Propriedade da equipe transferida",
+                "organization.admin.grant":
+                    "Membro tornado administrador da organização",
+                "organization.admin.revoke":
+                    "Administrador da organização tornado membro comum",
                 "organization.invitation.send": "Convite para a equipe enviado",
                 "user.invitation.send": "Convite de usuário enviado",
                 "user.invitation.accept": "Convite de usuário aceito",
@@ -118,6 +122,9 @@ export const adminAuditTrailPageTranslations = {
                 "account.data.export": "Data exported",
                 "account.delete": "Account deleted by its owner",
                 "organization.ownership.transfer": "Team ownership transferred",
+                "organization.admin.grant": "Member made organization admin",
+                "organization.admin.revoke":
+                    "Organization admin made regular member",
                 "organization.invitation.send": "Team invitation sent",
                 "user.invitation.send": "User invitation sent",
                 "user.invitation.accept": "User invitation accepted",
@@ -198,6 +205,10 @@ export const adminAuditTrailPageTranslations = {
                 "account.delete": "Cuenta eliminada por su titular",
                 "organization.ownership.transfer":
                     "Propiedad del equipo transferida",
+                "organization.admin.grant":
+                    "Miembro hecho administrador de la organización",
+                "organization.admin.revoke":
+                    "Administrador de la organización hecho miembro común",
                 "organization.invitation.send": "Invitación al equipo enviada",
                 "user.invitation.send": "Invitación de usuario enviada",
                 "user.invitation.accept": "Invitación de usuario aceptada",

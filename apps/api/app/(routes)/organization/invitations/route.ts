@@ -57,7 +57,7 @@ export const GET = whenOrganizationMembersEnabled(
                     .sort((a, b) => b.lastSentAt.localeCompare(a.lastSentAt)),
             });
         },
-        { role: "owner" }
+        { role: "admin" }
     )
 );
 
@@ -164,8 +164,8 @@ export const POST = whenOrganizationMembersEnabled(
                 requestId: requestIdFrom(req),
             });
 
-            // Sent after the write lands: the stored invitation is what the owner sees and
-            // resends, so a refused email never leaves a link pointing at nothing.
+            // Sent after the write lands: the stored invitation is what the team page lists
+            // and resends, so a refused email never leaves a link pointing at nothing.
             const { delivery, messageId } = await deliverInvitation({
                 to: email,
                 token,
@@ -208,6 +208,6 @@ export const POST = whenOrganizationMembersEnabled(
                 { status: STATUS_CREATED }
             );
         },
-        { role: "owner" }
+        { role: "admin" }
     )
 );

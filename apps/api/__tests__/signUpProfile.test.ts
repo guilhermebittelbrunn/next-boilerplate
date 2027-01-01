@@ -360,3 +360,35 @@ describe("POST /auth/sign-up — idioma dos e-mails de ciclo de vida", () => {
         expect(createMock.mock.calls[0][0]).not.toHaveProperty("preferences");
     });
 });
+
+describe("POST /auth/sign-up origin", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        createUserMock.mockResolvedValue({ uid: UID });
+        createMock.mockImplementation((data: Record<string, unknown>) =>
+            Promise.resolve({ id: "profile-1", ...data })
+        );
+    });
+
+    it("stores the origin sent with the account", async () => {
+        await POST(
+            signUpRequest({
+                email: EMAIL,
+                password: ACCEPTED_PASSWORD,
+                signupOrigin: { source: "Newsletter" },
+            })
+        );
+
+        expect(createMock.mock.calls[0]?.[0].signupOrigin).toEqual({
+            source: "newsletter",
+        });
+    });
+
+    it("leaves the key out without an origin", async () => {
+        await POST(signUpRequest());
+
+        expect(createMock.mock.calls[0]?.[0]).not.toHaveProperty(
+            "signupOrigin"
+        );
+    });
+});

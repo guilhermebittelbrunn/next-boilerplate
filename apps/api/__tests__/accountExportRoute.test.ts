@@ -100,6 +100,17 @@ vi.mock("@/(shared)/repositories/notification.repository", () => ({
     },
 }));
 
+const { listWithdrawalsMock } = vi.hoisted(() => ({
+    listWithdrawalsMock: vi.fn(),
+}));
+
+vi.mock("@/env", () => ({ env: {} }));
+vi.mock("@/(shared)/repositories/withdrawal.repository", () => ({
+    withdrawalRepository: {
+        listByUserId: (...args: unknown[]) => listWithdrawalsMock(...args),
+    },
+}));
+
 vi.mock("@/(shared)/repositories/purchase.repository", () => ({
     purchaseRepository: {
         listByUserId: (...args: unknown[]) => listPurchasesMock(...args),
@@ -223,6 +234,7 @@ async function codeOf(response: Response): Promise<string> {
 }
 
 beforeEach(() => {
+    listWithdrawalsMock.mockResolvedValue({ items: [], truncated: false });
     for (const mock of [
         resolveApiActorMock,
         findByReferenceIdMock,
@@ -263,6 +275,18 @@ beforeEach(() => {
     findAllSessionsByUidMock.mockResolvedValue({ items: [], truncated: false });
     findAllNotificationsMock.mockResolvedValue({ items: [], truncated: false });
     findAllFeedbackMock.mockResolvedValue({ items: [], truncated: false });
+});
+
+describe("GET /account/export sign-up origin", () => {
+    it("carries the origin stored on the profile", async () => {
+        mergedUserMock.mockResolvedValue(
+            mergedAccount({ signupOrigin: { source: "ads" } })
+        );
+
+        const { account } = await payloadOf(await exportData(request()));
+
+        expect(account).toMatchObject({ signupOrigin: { source: "ads" } });
+    });
 });
 
 describe("GET /account/export", () => {

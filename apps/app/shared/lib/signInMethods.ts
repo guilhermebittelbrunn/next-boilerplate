@@ -1,5 +1,6 @@
 import {
     GOOGLE_PROVIDER_ID,
+    isSocialProviderId,
     SOCIAL_PROVIDER_IDS,
     type SocialProviderId,
 } from "@repo/auth/providers";
@@ -61,6 +62,19 @@ export function socialProviderLabel(
         return labels.microsoft;
     }
     return labels.google;
+}
+
+/** A provider the fork does not know is shown by its raw id. */
+export function signInMethodLabel(
+    providerId: string,
+    labels: SocialProviderLabels & { password: string }
+): string {
+    if (providerId === PASSWORD_PROVIDER_ID) {
+        return labels.password;
+    }
+    return isSocialProviderId(providerId)
+        ? socialProviderLabel(providerId, labels)
+        : providerId;
 }
 
 export const linkedSocialProviderLabel = (

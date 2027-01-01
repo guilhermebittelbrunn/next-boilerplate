@@ -218,6 +218,33 @@ describe("requireOrganizationApi", () => {
         expect(handlerMock).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+        ["owner", "owner", null],
+        ["owner", "admin", "ORGANIZATION_FORBIDDEN"],
+        ["owner", "member", "ORGANIZATION_FORBIDDEN"],
+        ["admin", "owner", null],
+        ["admin", "admin", null],
+        ["admin", "member", "ORGANIZATION_ADMIN_REQUIRED"],
+    ] as const)(
+        "a %s requirement answers %s with %s",
+        async (requirement, role, code) => {
+            resolveMembershipMock.mockResolvedValue({ ...MEMBERSHIP, role });
+            const route = requireOrganizationApi(handlerMock, {
+                role: requirement,
+            });
+
+            const response = await route(request("GET"));
+
+            expect(response.status).toBe(
+                code ? HTTP_STATUS.FORBIDDEN : HTTP_STATUS.OK
+            );
+            if (code) {
+                expect(await codeOf(response)).toBe(code);
+            }
+            expect(handlerMock).toHaveBeenCalledTimes(code ? 0 : 1);
+        }
+    );
+
     it("refuses an unauthenticated caller without resolving anything", async () => {
         resolveApiActorMock.mockResolvedValue(null);
         const route = requireOrganizationApi(handlerMock);

@@ -182,6 +182,9 @@ Contas criadas pelo seed, que só existem no emulador:
 | `admin@example.com` | admin | `demo1234` |
 | `user@example.com` | comum | `demo1234` |
 
+Há também contas por situação de cobrança e de equipe, listadas em
+[`docs/SETUP.md`](docs/SETUP.md#estado-que-o-pnpm-seed-cria).
+
 <!-- Se o produto tem seed próprio, com outros papéis ou dados, descreva aqui. -->
 
 ---

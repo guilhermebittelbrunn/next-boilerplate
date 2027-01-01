@@ -30,6 +30,6 @@ export const DELETE = whenOrganizationMembersEnabled(
 
             return new Response(null, { status: STATUS_NO_CONTENT });
         },
-        { role: "owner" }
+        { role: "admin" }
     )
 );

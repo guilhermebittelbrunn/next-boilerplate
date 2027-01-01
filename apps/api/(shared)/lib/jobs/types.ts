@@ -3,6 +3,7 @@ import { type JobErrorCode, JobType } from "@repo/sdk/src/types";
 export type JobPayloads = {
     [JobType.WELCOME_EMAIL]: { uid: string };
     [JobType.WAITLIST_CONFIRMATION]: { entryId: string };
+    [JobType.PURCHASE_WITHDRAWAL]: { withdrawalId: string };
 };
 
 export type JobStatus = "pending" | "running" | "done" | "failed";

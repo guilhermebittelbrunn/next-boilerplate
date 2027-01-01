@@ -352,6 +352,51 @@ describe("decideSubscriptionWrite", () => {
         expect(decision).toEqual({ kind: "apply" });
     });
 
+    it.each([
+        [
+            "mais antigo: ignora",
+            "active",
+            -1,
+            { kind: "skip", reason: "stale" },
+        ],
+        ["do mesmo segundo: aplica", "active", 0, { kind: "apply" }],
+        ["mais novo: aplica", "active", 1, { kind: "apply" }],
+        [
+            "mais antigo, gravada encerrada: aplica",
+            "canceled",
+            -1,
+            { kind: "apply" },
+        ],
+    ] as const)(
+        "outra assinatura viva, evento %s",
+        (_case, storedStatus, offset, expected) => {
+            const decision = decideSubscriptionWrite(
+                stored({ subscriptionId: "sub_b", status: storedStatus }),
+                state({
+                    subscriptionId: "sub_a",
+                    status: "active",
+                    lastEventAt: new Date((EVENT_SECONDS + offset) * MS),
+                }),
+                UPDATED
+            );
+
+            expect(decision).toEqual(expected);
+        }
+    );
+
+    it("aplica outra assinatura quando o instante gravado não é legível", () => {
+        const decision = decideSubscriptionWrite(
+            { ...stored({ subscriptionId: "sub_b" }), lastEventAt: "?" },
+            state({
+                subscriptionId: "sub_a",
+                lastEventAt: new Date((EVENT_SECONDS - 1) * MS),
+            }),
+            UPDATED
+        );
+
+        expect(decision).toEqual({ kind: "apply" });
+    });
+
     it("não ressuscita uma assinatura cancelada", () => {
         const decision = decideSubscriptionWrite(
             stored({ status: "canceled" }),

@@ -2,7 +2,7 @@ import { getStripe } from "@repo/payments";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
-import { isBillingEnabled, listOneTimeProducts } from "@/(shared)/lib/billing";
+import { isSellingEnabled, listOneTimeProducts } from "@/(shared)/lib/billing";
 import {
     countryFromRequest,
     isRegionalCurrencyEnabled,
@@ -16,7 +16,7 @@ import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
 export const GET = requireCommonPanelApi(async (req) => {
     const stripe = getStripe();
 
-    if (!(stripe && isBillingEnabled())) {
+    if (!(stripe && isSellingEnabled())) {
         return Response.json({ data: { enabled: false, products: [] } });
     }
 

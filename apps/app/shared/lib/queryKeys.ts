@@ -56,6 +56,9 @@ export const queryKeys = {
                 filters?.to ?? "",
                 filters?.level ?? "all",
             ] as const,
+        // Its own key: `list` caches the pages of an infinite query, a different shape.
+        recentByUser: (userId: string) =>
+            [...queryKeys.auditEvents.all, "recentByUser", userId] as const,
     },
     entities: {
         all: ["entities"] as const,
@@ -118,6 +121,10 @@ export const queryKeys = {
         activitySummary: () =>
             [...queryKeys.users.all, "activitySummary"] as const,
         detail: (id: string) => [...queryKeys.users.all, "detail", id] as const,
+        overview: (id: string) =>
+            [...queryKeys.users.all, "overview", id] as const,
+        signupOrigins: (days: number) =>
+            [...queryKeys.users.all, "signupOrigins", days] as const,
     },
     payments: {
         all: ["payments"] as const,
@@ -127,6 +134,7 @@ export const queryKeys = {
         products: (locale: string) =>
             [...queryKeys.payments.all, "products", locale] as const,
         purchases: () => [...queryKeys.payments.all, "purchases"] as const,
+        withdrawals: () => [...queryKeys.payments.all, "withdrawals"] as const,
         credits: () => [...queryKeys.payments.all, "credits"] as const,
         creditEntries: () =>
             [...queryKeys.payments.all, "credits", "entries"] as const,

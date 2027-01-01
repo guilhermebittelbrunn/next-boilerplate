@@ -784,10 +784,22 @@ curl -s -L -H 'Cookie: bp:cookie-consent=v1:analytics=granted' http://localhost:
 Numerado depois dos recomendados para não mudar a numeração que outros documentos citam. É bloqueador
 para quem vende assinatura; quem não vende pula inteiro.
 
+- [ ] `CRON_SECRET` (`openssl rand -hex 32`) na `apps/api` da Vercel. Sem ele, `GET /cron/payment-events`
+      responde 503 todo dia e nenhum evento perdido é recuperado.
+- [ ] Depois do deploy, `pnpm --filter api recover-payment-events --api-url=https://<api>` responde sem erro
+      ([`PAYMENTS.md`](PAYMENTS.md), "Eventos perdidos"). Chave restrita precisa ler eventos, assinaturas e
+      faturas.
+- [ ] 🔒 Medir na sandbox: desativar o endpoint, cancelar uma assinatura de teste, reativar e rodar o comando
+      sem `--apply`; o evento tem de aparecer. Anotar se `delivery_success=false` o devolve, a `api_version`
+      dele e o tempo de uma página de 100 eventos.
 - [ ] `pnpm --filter api stripe-setup --apply` rodado na conta de teste e na real (ou o cadastro à mão do passo a
       passo abaixo), com o segredo do webhook em `STRIPE_WEBHOOK_SECRET` na Vercel
 - [ ] Produtos e preços **recorrentes** na conta Stripe
-- [ ] Customer Portal configurado (cancelamento, troca de plano, cartão; reembolso conforme a lei)
+- [ ] Customer Portal configurado (cancelamento, troca de plano, cartão)
+- [ ] Eventos `refund.created`, `refund.updated` e `refund.failed` no endpoint (o `stripe-setup` só relata a falta em endpoint existente)
+- [ ] Chave restrita: escrita em reembolsos, assinaturas e itens de fatura; leitura em faturas
+- [ ] Desistência da compra: decidir `BILLING_WITHDRAWAL_DAYS` (7; União Europeia pede 14), preencher `NEXT_PUBLIC_APP_SUPPORT_EMAIL` na `apps/app` (novo build), `CRON_SECRET` com o agendamento de `/cron/jobs`, e revisão jurídica do prazo, da regra de créditos e dos termos
+- [ ] 🔒 Sandbox da desistência: cartão, Pix e boleto nos três tipos de compra; `refund.failed`; trocar de plano, desistir e conferir o ciclo seguinte sem fatura
 - [ ] Pergunta de motivo do cancelamento ligada no portal, em sandbox e em live (passo 2)
 - [ ] 🔒 Medir na sandbox o roteiro de cancelamento (passo 2)
 - [ ] E-mails de cobrança da Stripe ligados em Settings → Billing → Customer emails (pagamento falho, fim de
@@ -817,7 +829,7 @@ para quem vende assinatura; quem não vende pula inteiro.
       produto e `BILLING_AUTOMATIC_TAX_ENABLED="true"` na `apps/api` (passo 9)
 - [ ] 🔒 Medir na sandbox o roteiro de pagamento assíncrono (passo 10) antes de anunciar Boleto ou Pix
 - [ ] Opcional, compra avulsa: preço **One-off** e Features ligadas ao produto, `charge.refunded` no endpoint
-      e preços avulsos que não são para venda arquivados (passo 11); 🔒 roteiro de sandbox do passo 11
+      os `refund.*` e preços avulsos que não são para venda arquivados (passo 11); 🔒 roteiro de sandbox do passo 11
 - [ ] 🔒 Medir na sandbox o roteiro F1–F3 da confirmação na volta do checkout
       ([`checkout-return-sync/test/criterios-aceite.md`](features/checkout-return-sync/test/criterios-aceite.md)):
       plano ativo na volta sem `stripe listen`, uma só `subscription.activate` na trilha com o webhook ligado e
@@ -891,8 +903,8 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
    descrição e *marketing features* do produto aparecem no card, no idioma em que foram escritos. Preço
    avulso (**One-off**) ativo aparece na seção "Compras avulsas", abaixo dos planos (passo 11).
 2. **Customer Portal.** Dashboard → Settings → Billing → Customer portal. Habilite cancelamento, atualização
-   de forma de pagamento e troca de plano (adicione os produtos à lista). Se o produto está sujeito ao CDC,
-   configure o reembolso da janela de arrependimento. Habilite também a edição do e-mail em *Customer
+   de forma de pagamento e troca de plano (adicione os produtos à lista). O portal não reembolsa: a
+   desistência no prazo legal é feita na aba de cobrança do produto. Habilite também a edição do e-mail em *Customer
    information*: a troca de e-mail na conta não atualiza o `customer` da Stripe, e o portal é o caminho
    do titular para mudar o endereço de cobrança.
 
@@ -917,13 +929,21 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
 
    Copie o *Signing secret* (`whsec_…`).
 4. **Variáveis**, no painel da Vercel de cada app:
-   - `apps/api` → `STRIPE_SECRET_KEY` (`sk_live_…`, `rk_live_…` ou as de teste) e `STRIPE_WEBHOOK_SECRET` (passo 3)
+   - `apps/api` → `STRIPE_SECRET_KEY` e `STRIPE_WEBHOOK_SECRET` (passo 3). Em Production, `sk_live_…` ou
+     `rk_live_…`: com chave de teste a API sobe e não vende, a menos que
+     `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"` (só para demonstração). Em Preview, só chave de teste:
+     com chave real a API não sobe
    - `apps/api` e `apps/web` → `NEXT_PUBLIC_APP_URL` com o host real da `apps/app`
    - `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor em `apps/api`, `apps/app` e `apps/web` (ausente vale
      `subscription`)
    - Opcional: `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` com o mesmo `lookup_key` em `apps/api` e `apps/app`,
      para a criação de `entity` exigir aquele recurso. Na `apps/app` o valor entra no build: mudar pede
      novo deploy.
+
+   - [ ] Variáveis de sistema da Vercel habilitadas no projeto da `apps/api`. Sem `VERCEL_ENV`, o ambiente não
+     é conferido.
+   - [ ] `FIREBASE_PRODUCTION_PROJECT_ID` declarada no ambiente Preview da `apps/api`, com o id do projeto de
+     produção.
 
    Uma chave com o prefixo errado (`pk_` no lugar de `sk_` ou `rk_`) derruba o `next build` da API com
    `Invalid environment variables`. `apps/app` e `apps/web` não leem as chaves da Stripe.
@@ -970,7 +990,7 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
     Em *Features* do produto, ligue as features que a compra libera, com as mesmas lookup keys que o fork
     pede no `requirePlanApi` ou em `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE`. Sem feature ligada, a compra é
     registrada mas não libera nada. A lista vai nos metadados da sessão e não passa de 500 caracteres; acima
-    disso o checkout responde 503. Acrescente `charge.refunded` ao endpoint (passo 3). Arquive todo preço
+    disso o checkout responde 503. Acrescente `charge.refunded` e os três `refund.*` ao endpoint (passo 3). Arquive todo preço
     avulso ativo que não seja para venda (taxa antiga, teste): ele passa a aparecer na aba. Não há variável
     de ambiente.
     - **Risco aceito:** um Boleto de compra que compense depois do expurgo da conta não acha o perfil
@@ -1017,6 +1037,10 @@ curl -s https://<api>/payments/catalog
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<api>/webhooks/payments -d '{}'   # 400
 ```
 
+Daqui em diante a API publicada precisa da chave de teste, do segredo de webhook de teste e de
+`BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"`. Sem essa variável, o evento de teste volta com
+`{"ok":true,"ignored":true}` e o checkout responde 503. Ao terminar, volte aos valores reais e esvazie a variável.
+
 Com a Stripe CLI logada na conta de teste, `stripe trigger customer.subscription.created` cria um cliente e
 uma assinatura de teste; em Developers → Webhooks → endpoint, a entrega aparece com resposta 200 (nenhum
 perfil tem aquele cliente, então a API registra `webhook-profile-not-found`). A resposta de sucesso é só
@@ -1039,8 +1063,8 @@ Numerado depois dos demais pelo mesmo motivo do item 12. Só é bloqueador para 
       `apps/api`. Projeto criado depois de 28/04/2025 não traz `localhost` na lista.
 - [ ] Itens 3 (Resend com domínio verificado), 4 (`NEXT_PUBLIC_APP_URL` na `apps/api`) e 8 (`ARCJET_KEY`)
       resolvidos. Sem o 3 ou o 4, a opção não aparece na tela de login e `POST /auth/sign-in/email-link/request`
-      responde `EMAIL_NOT_CONFIGURED` (503). Sem o 8, o pedido de link não tem limite por IP e envia e-mail sem
-      teto, como a recuperação de senha.
+      responde `EMAIL_NOT_CONFIGURED` (503). Sem o 8, o pedido de link não tem limite por IP, e o teto por
+      conta continua valendo.
 - [ ] `EMAIL_LINK_SIGN_IN_ENABLED="true"` na `apps/api` do ambiente que quer o recurso. Só `"true"` liga
       (maiúsculas e espaços não importam); qualquer outro valor deixa desligado.
 
@@ -1075,13 +1099,13 @@ A organização implícita de cada conta existe nos dois casos (§1.10).
       traduzido de `ORGANIZATION_MEMBERS_DISABLED`; ligada só na `api`, as rotas respondem e nenhuma tela as chama.
 - [ ] Itens 3 (Resend com domínio verificado) e 4 (`NEXT_PUBLIC_APP_URL` na `apps/api`) resolvidos. Sem eles,
       convidar responde `503 EMAIL_NOT_CONFIGURED` e nada é gravado. Com a Resend recusando o envio, o convite é
-      gravado, a resposta é `201` com `delivery: "failed"`, a tela avisa e o dono pode reenviar; o log registra
+      gravado, a resposta é `201` com `delivery: "failed"`, a tela avisa e quem convidou pode reenviar; o log registra
       `[organization] invitation-delivery-failed` com o `requestId`, sem endereço.
 - [ ] Item 8 (`ARCJET_KEY`). Sem ele, `/organization/invitations`, `/invitations/preview` e `/invitations/accept`
       ficam sem limite por IP. O teto de 20 convites pendentes por organização e o intervalo de 60 s entre reenvios
       para o mesmo endereço continuam valendo.
 
-O convite vencido é apagado pela política da §1.15: ele sai da lista do dono, e o link passa a responder
+O convite vencido é apagado pela política da §1.15: ele sai da lista de convites pendentes, e o link passa a responder
 `ORGANIZATION_INVITATION_INVALID` no lugar de `ORGANIZATION_INVITATION_EXPIRED`. Sem ela nada quebra: o convite
 continua inútil, porque a validade é conferida no código, e fica no banco até ser revogado, reenviado (o documento é
 reaproveitado) ou apagado na exclusão da conta do dono. Há no máximo um documento por organização e endereço.
@@ -1097,8 +1121,10 @@ Para separar as pessoas, remova os membros antes de desligar.
 
 **Para conferir depois de ligar**, num ambiente com Resend: entre como dono, abra "Equipe", convide um endereço
 seu, abra o link recebido deslogado, crie a conta com esse endereço e aceite. A equipe passa a listar duas
-pessoas, e um registro criado por uma aparece para a outra. Depois, no menu da linha do membro, escolha "Tornar
-dono" e confirme: a linha dele passa a "Dono", a sua a "Membro", e o botão "Sair da equipe" aparece para você.
+pessoas, e um registro criado por uma aparece para a outra. No menu da linha do membro, escolha "Tornar
+administrador da organização" e confira que ele passa a ver o formulário de convite e os convites
+pendentes; desfaça com "Tornar membro comum". Depois, no mesmo menu, escolha "Tornar dono" e confirme: a linha
+dele passa a "Dono", a sua a "Membro", e o botão "Sair da equipe" aparece para você.
 ⛔ Esse ciclo com e-mail real ainda não rodou em nenhum ambiente: a validação feita até aqui usou o emulador, sem
 caixa de entrada.
 
@@ -1197,8 +1223,8 @@ dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
 ### 23. E-mail de retorno a inativos — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
-uma vez por dia em todo fork que faz deploy da `api` na Vercel (os outros dois, `GET /cron/jobs` e
-`GET /cron/weekly-digest`, estão nos itens 27 e 30).
+uma vez por dia em todo fork que faz deploy da `api` na Vercel (os outros três são `GET /cron/jobs` e
+`GET /cron/weekly-digest`, nos itens 27 e 30, e `GET /cron/payment-events`, no item 12).
 Enquanto `CRON_SECRET` não existe, a rota responde
 `503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
 não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
@@ -1225,8 +1251,9 @@ cobrança fica como antes e `GET /payments/credits` responde saldo 0. Com `ENTIT
 não debita nada. Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Créditos por uso".
 
 - [ ] Item 12 (Stripe) pronto, com os eventos da compra avulsa assinados no webhook (`checkout.session.completed`,
-      `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`).
-      Nenhum evento novo.
+      `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`,
+      `refund.created`, `refund.updated`, `refund.failed`).
+- [ ] Opcional: `CREDITS_LOW_BALANCE` na `apps/api`, para avisar a pessoa quando o saldo cair abaixo desse número.
 - [ ] Produto com preço One-off e Metadata `credits` = inteiro de 1 a 1 000 000 no Dashboard. Valor que não é
       inteiro tira o produto do catálogo em vez de vendê-lo como compra comum.
 - [ ] Índice composto `creditEntry (userId ASC, createdAt DESC)` publicado
@@ -1370,9 +1397,12 @@ Não impedem o deploy. Cada um é uma conta que chega depois.
 
 - [ ] Definida em produção, com o prefixo `ajkey_`
 
-Sem ela o `@repo/security` degrada para **no-op** e a API avisa uma vez, no boot. Isso inclui o pedido de
-redefinição de senha e o reenvio de verificação: sem limite, os dois viram **gerador gratuito de e-mail em
-nome do fork** — e a fatura do provedor é do fork.
+Sem ela o `@repo/security` degrada para **no-op** e a API avisa uma vez, no boot. O pedido de redefinição de
+senha, o link de acesso e o reenvio de verificação continuam com o teto por conta (60 segundos entre envios,
+5 por hora e 20 em 24 horas por tipo, [`SECURITY.md`](SECURITY.md), "Links de acesso por e-mail"), mas ficam
+sem limite por IP. Um script que conheça muitos endereços ainda manda, a cada conta, até 20 e-mails de
+redefinição por janela de 24 horas, e outros 20 de link de acesso se o fork ligou essa opção. O reenvio de
+verificação exige sessão. A fatura do provedor é do fork.
 
 O formulário de contato (`POST /contact`) entra na mesma conta. A rota é pública e cada envio aceito vai para
 a caixa de suporte do fork; sem a chave, qualquer script enche essa caixa e gasta a cota da Resend.
@@ -1393,6 +1423,10 @@ vira no-op e o boot registra um `console.error`, sem imprimir o valor. Em `app` 
 Sem a chave, o no-op cobre também o orçamento padrão: todo `POST`, `PUT`, `PATCH` e `DELETE` da API fica sem
 limite, não só as rotas de autenticação, e o aviso do boot diz isso.
 
+- [ ] Medir num projeto Firebase real por quanto tempo valem o link de redefinição e o de acesso, e se um pedido
+      novo invalida os anteriores. No emulador o link não expira e os antigos continuam valendo, então nada
+      disso foi confirmado. Importa para quem teve o teto diário esgotado por um terceiro: só resta usar um link
+      já recebido.
 - [ ] Conferir o plano do Arcjet contra o volume novo
 
 Com a chave, o orçamento padrão consulta o Arcjet em toda requisição mutável da API, além das 23 rotas da
@@ -1753,7 +1787,7 @@ some inteira.
 estado de cada um (contados no `STEPS_AFTER_BILLING` do arquivo, mais o `billing`, em 2026-10-22). Oito
 apagam de verdade no boilerplate como ele vem: os registros de `entity` da organização de casa do titular e
 os dele ainda sem carimbo de organização (`entities`), o vínculo dele, os vínculos, os convites e o documento da
-organização de casa e os convites enviados ao e-mail dele (`organization`), os rótulos pessoais na trilha de auditoria (`auditTrail`), os registros de
+organização de casa e os convites enviados ao e-mail dele, e apagam o e-mail dele dos convites que enviou por outra organização (`organization`), os rótulos pessoais na trilha de auditoria (`auditTrail`), os registros de
 sessão (`sessions`), as notificações do sino (`notifications`), os envios de feedback (`feedback`), o documento de perfil e os links de descadastro de e-mail
 (`profile`) e a conta no
 Firebase Auth (`authAccount`), que é o que libera o e-mail para um novo cadastro. Os outros dois dependem de
@@ -1761,7 +1795,7 @@ infra do fork:
 
 | Passo | Estado no boilerplate | O que destrava |
 |---|---|---|
-| `billing` | Roda **primeiro**. `skipped: no-subscription` para quem não tem assinatura viva nem `incomplete`; com assinatura viva ou `incomplete` (um boleto compensado depois a ativaria), cancela na Stripe (imediato, sem reembolso proporcional) e reporta `done`. | Configurar a Stripe (item 12). Se o cancelamento falhar, ou se a Stripe estiver desligada e o perfil tiver assinatura viva gravada, o expurgo **para antes de apagar qualquer coisa**: os outros passos saem como `skipped: billing-failed` e a rota responde 503 `ACCOUNT_DELETION_BILLING_FAILED`. Apagar o perfil com a assinatura ativa deixaria a pessoa sendo cobrada sem vínculo para descobrir de quem é a assinatura. O cliente Stripe (e-mail e histórico de faturas) **continua** na Stripe: apagá-lo é decisão fiscal e jurídica de cada fork. As coleções `paidInvoice` e `subscriptionActivation` também ficam: guardam só ids da Stripe, valor, moeda e datas, sem perfil, nome ou e-mail. Depois do expurgo, a contratação aparece na home do admin como "Usuário removido" e o valor pago continua na receita. |
+| `billing` | Roda **primeiro**. Antes de tudo completa as desistências com reembolso em aberto; se não conseguir, para como uma falha de cancelamento. `skipped: no-subscription` para quem não tem assinatura viva nem `incomplete`; com assinatura viva ou `incomplete` (um boleto compensado depois a ativaria), cancela na Stripe (imediato, sem reembolso proporcional) e reporta `done`. | Configurar a Stripe (item 12). Se o cancelamento falhar, ou se a Stripe estiver desligada e o perfil tiver assinatura viva gravada, o expurgo **para antes de apagar qualquer coisa**: os outros passos saem como `skipped: billing-failed` e a rota responde 503 `ACCOUNT_DELETION_BILLING_FAILED`. Apagar o perfil com a assinatura ativa deixaria a pessoa sendo cobrada sem vínculo para descobrir de quem é a assinatura. O cliente Stripe (e-mail e histórico de faturas) **continua** na Stripe: apagá-lo é decisão fiscal e jurídica de cada fork. As coleções `paidInvoice` e `subscriptionActivation` também ficam: guardam só ids da Stripe, valor, moeda e datas, sem perfil, nome ou e-mail. Depois do expurgo, a contratação aparece na home do admin como "Usuário removido" e o valor pago continua na receita. |
 | `storage` | `skipped: storage-not-configured` | Ativar o Cloud Storage (item 6). Sem bucket não existe objeto para apagar. Com bucket, varre o prefixo pessoal (`uploads/<profileId>/`) e o da organização de casa (`uploads/org-<organizationId>/`), anexos e pendentes incluídos. |
 
 **O que fica com a organização.** Os registros que o titular criou como membro da organização de outra pessoa

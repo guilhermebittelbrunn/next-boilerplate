@@ -113,6 +113,14 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "Você já comprou este produto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "Não há assinatura para gerenciar nesta conta.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "Não encontramos esta compra na sua conta.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "O prazo para desistir desta compra terminou.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "Os créditos deste pacote já foram usados. Fale com o suporte para pedir uma análise.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "Esta compra não aceita desistência automática. Fale com o suporte.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "O serviço de pagamento não respondeu. Tente de novo em instantes.",
             EMAIL_WEBHOOK_HANDLER_FAILED:
@@ -211,6 +219,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível confirmar o e-mail. Peça um novo link.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirme seu e-mail com o código enviado para continuar.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "Ainda não dá para pedir outro link de confirmação. Tente de novo mais tarde.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Código incorreto. Confira os 6 dígitos e tente de novo.",
             EMAIL_VERIFICATION_CODE_EXPIRED:
@@ -272,7 +282,15 @@ export const sharedUtilsTranslations = {
             ORGANIZATION_OWNERSHIP_TARGET_ARCHIVED:
                 "Esta conta foi desativada e não pode receber a propriedade da equipe.",
             ORGANIZATION_OWNER_CANNOT_LEAVE:
-                "O dono não pode sair nem ser removido da equipe. Para sair, transfira antes a propriedade a outro membro.",
+                "O dono não pode sair nem ser removido da equipe. Antes, ele precisa transferir a propriedade a outro membro.",
+            ORGANIZATION_ADMIN_REQUIRED:
+                "Só o dono da equipe ou um administrador da organização pode fazer isso.",
+            ORGANIZATION_ADMIN_REMOVAL_FORBIDDEN:
+                "Só o dono da equipe pode remover um administrador da organização.",
+            ORGANIZATION_ROLE_TARGET_OWNER:
+                "O papel do dono só muda quando ele transfere a propriedade da equipe.",
+            ORGANIZATION_ROLE_TARGET_ARCHIVED:
+                "Esta conta foi desativada e não pode ser administradora da organização.",
             ORGANIZATION_INVITATION_NOT_FOUND: "Convite não encontrado.",
             ORGANIZATION_INVITATION_ALREADY_MEMBER:
                 "Esta pessoa já faz parte da equipe.",
@@ -405,6 +423,14 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "You already bought this product.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "There is no subscription to manage on this account.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "We couldn't find this purchase in your account.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "The period to withdraw from this purchase has ended.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "The credits in this pack have been used. Contact support to have it reviewed.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "This purchase can't be withdrawn automatically. Contact support.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "The payment service did not respond. Try again in a moment.",
             EMAIL_WEBHOOK_HANDLER_FAILED:
@@ -499,6 +525,8 @@ export const sharedUtilsTranslations = {
                 "Could not confirm the email. Request a new link.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirm your email with the code we sent to continue.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "You can't request another confirmation link yet. Try again later.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Wrong code. Check the 6 digits and try again.",
             EMAIL_VERIFICATION_CODE_EXPIRED:
@@ -563,7 +591,15 @@ export const sharedUtilsTranslations = {
             ORGANIZATION_OWNERSHIP_TARGET_ARCHIVED:
                 "This account was deactivated and cannot receive team ownership.",
             ORGANIZATION_OWNER_CANNOT_LEAVE:
-                "The owner cannot leave or be removed from the team. To leave, hand ownership to another member first.",
+                "The owner cannot leave or be removed from the team. They must hand ownership to another member first.",
+            ORGANIZATION_ADMIN_REQUIRED:
+                "Only the team owner or an organization admin can do this.",
+            ORGANIZATION_ADMIN_REMOVAL_FORBIDDEN:
+                "Only the team owner can remove an organization admin.",
+            ORGANIZATION_ROLE_TARGET_OWNER:
+                "The owner's role only changes when they transfer team ownership.",
+            ORGANIZATION_ROLE_TARGET_ARCHIVED:
+                "This account was deactivated and cannot be an organization admin.",
             ORGANIZATION_INVITATION_NOT_FOUND: "Invitation not found.",
             ORGANIZATION_INVITATION_ALREADY_MEMBER:
                 "This person is already part of the team.",
@@ -700,6 +736,14 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "Ya compraste este producto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "No hay ninguna suscripción que gestionar en esta cuenta.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "No encontramos esta compra en tu cuenta.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "El plazo para desistir de esta compra terminó.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "Los créditos de este paquete ya se usaron. Contacta con soporte para que lo revisen.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "Esta compra no admite el desistimiento automático. Contacta con soporte.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "El servicio de pago no respondió. Inténtalo de nuevo en unos instantes.",
             EMAIL_WEBHOOK_HANDLER_FAILED:
@@ -802,6 +846,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo confirmar el correo. Solicita un enlace nuevo.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirma tu correo con el código que enviamos para continuar.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "Todavía no puedes pedir otro enlace de confirmación. Inténtalo de nuevo más tarde.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Código incorrecto. Revisa los 6 dígitos e inténtalo de nuevo.",
             EMAIL_VERIFICATION_CODE_EXPIRED:
@@ -864,7 +910,15 @@ export const sharedUtilsTranslations = {
             ORGANIZATION_OWNERSHIP_TARGET_ARCHIVED:
                 "Esta cuenta fue desactivada y no puede recibir la propiedad del equipo.",
             ORGANIZATION_OWNER_CANNOT_LEAVE:
-                "El dueño no puede salir ni ser quitado del equipo. Para salir, transfiere antes la propiedad a otro miembro.",
+                "El dueño no puede salir ni ser quitado del equipo. Antes debe transferir la propiedad a otro miembro.",
+            ORGANIZATION_ADMIN_REQUIRED:
+                "Solo el dueño del equipo o un administrador de la organización puede hacer esto.",
+            ORGANIZATION_ADMIN_REMOVAL_FORBIDDEN:
+                "Solo el dueño del equipo puede quitar a un administrador de la organización.",
+            ORGANIZATION_ROLE_TARGET_OWNER:
+                "El rol del dueño solo cambia cuando transfiere la propiedad del equipo.",
+            ORGANIZATION_ROLE_TARGET_ARCHIVED:
+                "Esta cuenta fue desactivada y no puede ser administradora de la organización.",
             ORGANIZATION_INVITATION_NOT_FOUND: "Invitación no encontrada.",
             ORGANIZATION_INVITATION_ALREADY_MEMBER:
                 "Esta persona ya forma parte del equipo.",
