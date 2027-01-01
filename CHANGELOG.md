@@ -86,6 +86,7 @@ tag é sempre manual.
 - Recusa de senha comum ou vazada no cadastro, na redefinição, na troca e na criação pelo admin ([`compromised-password-check`](docs/features/compromised-password-check/spec.md))
 - Saber quando o e-mail não chegou ([`email-delivery-status`](docs/features/email-delivery-status/spec.md))
 - Dependência sem uso ou não declarada reprova o CI (`pnpm unused`) ([`unused-code-gate`](docs/features/unused-code-gate/spec.md))
+- Migrações de dados versionadas para o Firestore ([`firestore-data-migrations`](docs/features/firestore-data-migrations/spec.md))
 
 ### Alterado
 

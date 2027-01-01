@@ -1,6 +1,6 @@
 # Migrações de dados versionadas para o Firestore: análise e blueprint
 
-Spec: [`specs/features/firestore-data-migrations.md`](../../../../specs/features/firestore-data-migrations.md). Nota:
+Spec: [`specs/features/firestore-data-migrations.md`](../spec.md). Nota:
 [`fork-upgrades-and-data-operations.md`](../../../../specs/reference/research/fork-upgrades-and-data-operations.md).
 
 O blueprint da seção 10 foi escrito, executado contra o emulador e apagado. O que foi medido está na seção 9.
