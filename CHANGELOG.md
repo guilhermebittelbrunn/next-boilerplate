@@ -95,6 +95,7 @@ tag é sempre manual.
 ### Corrigido
 
 - Revisão de UI/UX e performance do front-end do core ([`ui-ux-design-review`](docs/features/ui-ux-design-review/spec.md))
+- A ficha do usuário mostra a situação do reembolso de quem desistiu da compra, e um convite pendente não esconde mais as ações da lista de usuários
 
 ### O que o fork precisa fazer
 

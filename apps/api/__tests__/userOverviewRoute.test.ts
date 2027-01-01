@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
     planFind: vi.fn(),
     getBalance: vi.fn(),
     listByUserId: vi.fn(),
+    listWithdrawals: vi.fn(),
     findMembership: vi.fn(),
     findOrganization: vi.fn(),
     billingEnabled: vi.fn(),
@@ -51,6 +52,9 @@ vi.mock("@/(shared)/repositories/credit.repository", () => ({
 }));
 vi.mock("@/(shared)/repositories/purchase.repository", () => ({
     purchaseRepository: { listByUserId: mocks.listByUserId },
+}));
+vi.mock("@/(shared)/repositories/withdrawal.repository", () => ({
+    withdrawalRepository: { listByUserId: mocks.listWithdrawals },
 }));
 vi.mock("@/(shared)/repositories/organization-member.repository", () => ({
     organizationMemberRepository: { findByUserId: mocks.findMembership },
@@ -180,6 +184,7 @@ beforeEach(() => {
     mocks.planFind.mockResolvedValue({ name: "Pro" });
     mocks.getBalance.mockResolvedValue(-5);
     mocks.listByUserId.mockResolvedValue({ items: [], truncated: false });
+    mocks.listWithdrawals.mockResolvedValue({ items: [], truncated: false });
     mocks.findMembership.mockResolvedValue({
         organizationId: "org-1",
         role: "owner",
@@ -225,6 +230,7 @@ describe("GET /users/:id/overview", () => {
             "interval",
             "intervalCount",
             "planName",
+            "refundStatus",
             "status",
             "trialEnd",
             "unitAmount",
@@ -337,6 +343,37 @@ describe("GET /users/:id/overview", () => {
             purchasesTruncated: false,
             stripeCustomerUrl: null,
         });
+    });
+
+    it("tells how the refund of each withdrawal is going", async () => {
+        mocks.listByUserId.mockResolvedValue({
+            items: [
+                { id: "cs_failed", status: "refunded" },
+                { id: "cs_kept", status: "paid" },
+            ],
+            truncated: false,
+        });
+        mocks.listWithdrawals.mockResolvedValue({
+            items: [
+                {
+                    id: "pi_1",
+                    targetId: "cs_failed",
+                    refundStatus: "failed",
+                    failureReason: "expired_or_canceled_card",
+                },
+                { id: "pi_2", targetId: "sub_1", refundStatus: "pending" },
+            ],
+            truncated: false,
+        });
+
+        const { body } = await read("p1");
+
+        expect(body.data.billing.purchases).toEqual([
+            { id: "cs_failed", status: "refunded", refundStatus: "failed" },
+            { id: "cs_kept", status: "paid", refundStatus: null },
+        ]);
+        expect(body.data.billing.subscription.refundStatus).toBe("pending");
+        expect(mocks.listWithdrawals).toHaveBeenCalledWith("p1", 100);
     });
 
     it("says when the purchase list is incomplete", async () => {

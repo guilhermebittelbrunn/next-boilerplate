@@ -17,7 +17,10 @@ import {
 } from "@repo/shared/utils/helpers/formatPlanPrice";
 import { useSearchParams } from "next/navigation";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
-import { PURCHASE_STATUS_BADGE } from "@/shared/lib/billingStatus";
+import {
+    PURCHASE_STATUS_BADGE,
+    WITHDRAWAL_BADGE,
+} from "@/shared/lib/billingStatus";
 import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
 import { useListOneTimeProducts } from "../(hooks)/useListOneTimeProducts";
 import { useListPurchases } from "../(hooks)/useListPurchases";
@@ -26,7 +29,6 @@ import { usePurchaseConfirmation } from "../(hooks)/usePurchaseConfirmation";
 import { useShouldConfirmCheckoutReturn } from "../(hooks)/useShouldConfirmCheckoutReturn";
 import { BillingProductCard } from "./BillingProductCard";
 import { type SelectWithdrawal, WithdrawalButton } from "./WithdrawalButton";
-import { WITHDRAWAL_BADGE } from "./withdrawalStatus";
 
 type PurchaseRow = PurchaseDTO & Record<string, unknown>;
 

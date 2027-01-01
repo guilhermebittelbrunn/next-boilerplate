@@ -10,8 +10,9 @@ import {
     formatPlanPrice,
 } from "@repo/shared/utils/helpers/formatPlanPrice";
 import type { Ref } from "react";
+import { WITHDRAWAL_BADGE } from "@/shared/lib/billingStatus";
 import { WithdrawalSupportLink } from "./WithdrawalSupportLink";
-import { needsSupport, WITHDRAWAL_BADGE } from "./withdrawalStatus";
+import { needsSupport } from "./withdrawalStatus";
 
 type AccountWithdrawalsSectionProps = {
     withdrawals: WithdrawalDTO[];
