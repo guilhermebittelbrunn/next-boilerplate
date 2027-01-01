@@ -4,6 +4,7 @@ import type { UserDTO } from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { aiUsageRepository } from "../repositories/ai-usage.repository";
 import { auditEventRepository } from "../repositories/audit-event.repository";
+import { authEmailSendRepository } from "../repositories/auth-email-send.repository";
 import { creditRepository } from "../repositories/credit.repository";
 import { emailDeliveryIssueRepository } from "../repositories/email-delivery-issue.repository";
 import { emailUnsubscribeTokenRepository } from "../repositories/email-unsubscribe-token.repository";
@@ -22,6 +23,7 @@ import { purchaseRepository } from "../repositories/purchase.repository";
 import { sessionRepository } from "../repositories/session.repository";
 import { userRepository } from "../repositories/user.repository";
 import { userSecondFactorRepository } from "../repositories/user-second-factor.repository";
+import { withdrawalRepository } from "../repositories/withdrawal.repository";
 import { cancelSubscriptionForErasure } from "./billing";
 import { isCancellableSubscription } from "./billing-state";
 import {
@@ -34,6 +36,8 @@ import {
     organizationOwnerSegment,
     ownerPrefix,
 } from "./storage";
+import type { StoredWithdrawal } from "./withdrawal-state";
+import { completeWithdrawal } from "./withdrawals";
 
 export type ErasureStepName =
     | "storage"
@@ -206,12 +210,51 @@ async function eraseOrganization(
     return removed;
 }
 
+/** `null` when any of them is still owed, which stops the erasure. */
+async function completeOpenWithdrawals(
+    profileId: string,
+    requestId: string | null
+): Promise<StoredWithdrawal[] | null> {
+    try {
+        const open = await withdrawalRepository.listOpenByUserId(profileId);
+        for (const withdrawal of open) {
+            await completeWithdrawal(withdrawal.id, requestId);
+        }
+        const left = open.length
+            ? await withdrawalRepository.listOpenByUserId(profileId)
+            : [];
+        return left.length ? null : open;
+    } catch {
+        return null;
+    }
+}
+
 /**
  * A live subscription with Stripe switched off is a failure, not a skip: erasing the
  * profile would drop the only link to a customer who keeps being charged.
  */
-function cancelBilling(profile: UserDTO): Promise<ErasureStepResult> {
+async function cancelBilling(
+    profile: UserDTO,
+    requestId: string | null
+): Promise<ErasureStepResult> {
+    // A refund still owed is completed while the records that name it exist.
+    const completed = await completeOpenWithdrawals(profile.id, requestId);
+    if (completed === null) {
+        return {
+            step: "billing",
+            status: "failed",
+            reason: "withdrawal-pending",
+        };
+    }
+
     const subscription = profile.subscription;
+    // The profile is an older snapshot and may still call that subscription live.
+    if (
+        subscription &&
+        completed.some((item) => item.targetId === subscription.subscriptionId)
+    ) {
+        return { step: "billing", status: "done" };
+    }
 
     if (!(subscription && isCancellableSubscription(subscription))) {
         return Promise.resolve({
@@ -275,8 +318,11 @@ async function eraseData(
         await runStep("feedback", () =>
             feedbackRepository.purgeAllByUserId(profileId)
         ),
-        await runStep("purchases", () =>
-            purchaseRepository.purgeAllByUserId(profileId)
+        await runStep(
+            "purchases",
+            async () =>
+                (await purchaseRepository.purgeAllByUserId(profileId)) +
+                (await withdrawalRepository.purgeAllByUserId(profileId))
         ),
         await runStep("credits", () =>
             creditRepository.purgeAllByUserId(profileId)
@@ -293,6 +339,7 @@ async function eraseData(
         await runStep("authAccount", async () => {
             await emailVerificationCodeRepository.purgeByUid(input.uid);
             await userSecondFactorRepository.purgeByUid(input.uid);
+            await authEmailSendRepository.purgeByUid(input.uid);
             await revokeUserSessions(input.uid);
             await getAuthInstance().deleteUser(input.uid);
         }),
@@ -313,7 +360,7 @@ async function eraseData(
 export async function runAccountErasure(
     input: AccountErasureInput
 ): Promise<ErasureStepResult[]> {
-    const billing = await cancelBilling(input.profile);
+    const billing = await cancelBilling(input.profile, input.requestId);
 
     const report: ErasureStepResult[] =
         billing.status === "failed"

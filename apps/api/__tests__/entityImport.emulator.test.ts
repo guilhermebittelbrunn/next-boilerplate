@@ -93,11 +93,13 @@ describe("entity import against the Firestore emulator", () => {
             ok: true,
             created: ROWS,
             existing: 0,
+            total: null,
         });
         await expect(importRows(scope)).resolves.toEqual({
             ok: true,
             created: 0,
             existing: ROWS,
+            total: null,
         });
 
         expect(await activeCount(scope)).toBe(ROWS);
@@ -105,6 +107,14 @@ describe("entity import against the Firestore emulator", () => {
         expect(await creditRepository.getBalance(scope.userId)).toBe(
             BALANCE - ROWS * COST
         );
+    });
+
+    it("answers the count after the batch when there is a limit", async () => {
+        const scope = await newScope("total");
+
+        await expect(importRows(scope, ROWS * 2)).resolves.toMatchObject({
+            total: ROWS,
+        });
     });
 
     it(
@@ -172,6 +182,7 @@ describe("entity import against the Firestore emulator", () => {
             ok: true,
             created: 0,
             existing: ROWS,
+            total: null,
         });
         expect(await activeCount(scope)).toBe(ROWS - 1);
     });
@@ -216,7 +227,9 @@ describe("entity import against the Firestore emulator", () => {
             { limit: ROWS * 2, cursorId: null }
         );
 
-        expect(before.items.map((item) => item.id)).toContain(member?.id);
+        expect(before.items.map((item) => item.id)).toContain(
+            member?.record.id
+        );
         expect(after.items).toHaveLength(ROWS);
     });
 });

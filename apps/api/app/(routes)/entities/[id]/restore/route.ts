@@ -1,10 +1,12 @@
 import { PLAN_LIMIT_REACHED } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
+import { notifyPlanLimitQuietly } from "@/(shared)/lib/plan-limit-notice";
 import { resolvePlanLimit } from "@/(shared)/lib/plan-limits";
 import {
     type RouteIdParamsContext,
     resolveIdFromContext,
 } from "@/(shared)/lib/resolve-route-id";
+import type { RestoreOutcome } from "@/(shared)/repositories/base.repository";
 import { entityRepository } from "@/(shared)/repositories/entity.repository";
 import { requireOrganizationApi } from "@/app/(guards)/organization";
 
@@ -20,10 +22,10 @@ const limitReached = () =>
         { status: HTTP_STATUS.FORBIDDEN }
     );
 
-async function restoreWithoutLimit(
-    id: string
-): Promise<"restored" | "not-found"> {
-    return (await entityRepository.restore(id)) ? "restored" : "not-found";
+async function restoreWithoutLimit(id: string): Promise<RestoreOutcome> {
+    return (await entityRepository.restore(id))
+        ? { status: "restored", total: null }
+        : { status: "not-found" };
 }
 
 export const POST = requireOrganizationApi<RouteIdParamsContext>(
@@ -53,12 +55,20 @@ export const POST = requireOrganizationApi<RouteIdParamsContext>(
                       limit
                   );
 
-        if (outcome === "not-found") {
+        if (outcome.status === "not-found") {
             return notFound();
         }
-        if (outcome === "limit-reached") {
+        if (outcome.status === "limit-reached") {
             return limitReached();
         }
+        await notifyPlanLimitQuietly({
+            userId: ctx.subjectProfile.id,
+            organizationId: ctx.organization.organizationId,
+            resource: "entity",
+            limit,
+            total: outcome.total,
+            added: 1,
+        });
 
         return Response.json({ data: { id } });
     }

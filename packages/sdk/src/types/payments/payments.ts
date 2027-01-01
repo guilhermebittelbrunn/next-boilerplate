@@ -197,7 +197,8 @@ export type BillingCancellationReason =
 export type BillingCancellationOtherCause =
     | "payment_failed"
     | "payment_disputed"
-    | "account_closed";
+    | "account_closed"
+    | "withdrawal";
 
 /** Counted by the day the cancellation was requested, over the last `windowDays` days. */
 export type BillingCancellationsDTO = {

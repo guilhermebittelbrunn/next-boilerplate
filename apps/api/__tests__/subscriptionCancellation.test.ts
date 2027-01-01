@@ -8,6 +8,7 @@ import {
     type StoredCancellation,
     summarizeCancellations,
     toCancellationRecord,
+    WITHDRAWAL_CANCELLATION_COMMENT,
 } from "@/(shared)/lib/subscription-cancellation";
 
 const MS = 1000;
@@ -122,6 +123,7 @@ describe("toCancellationRecord", () => {
             { comment: PRODUCT_CANCELLATION_COMMENT, feedback: "unused" },
             "requested",
         ],
+        [{ comment: WITHDRAWAL_CANCELLATION_COMMENT }, "withdrawal"],
         [{ reason: "something_new" }, "requested"],
         [{}, "requested"],
     ])("causa de %o é %s", (overrides, cause) => {

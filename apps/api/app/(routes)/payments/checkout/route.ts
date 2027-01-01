@@ -7,7 +7,7 @@ import {
     createCheckoutSession,
     ensureStripeCustomer,
     findRecurringPrice,
-    isBillingEnabled,
+    isSellingEnabled,
     isTrialEligible,
 } from "@/(shared)/lib/billing";
 import {
@@ -27,7 +27,7 @@ const refuse = (code: string, status: number): Response =>
 
 export const POST = requireCommonPanelApi(async (req, ctx) => {
     const stripe = getStripe();
-    if (!(stripe && isBillingEnabled())) {
+    if (!(stripe && isSellingEnabled())) {
         return refuse(
             "PAYMENTS_NOT_CONFIGURED",
             HTTP_STATUS.SERVICE_UNAVAILABLE

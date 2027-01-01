@@ -122,7 +122,8 @@ Todas opcionais. Vazias ou ausentes, valem os padrões neutros, e valor malforma
 
 Opcionais: vazias ou ausentes, a API sobe com a cobrança desligada (a aba billing mostra o placeholder e as
 rotas de pagamento respondem `PAYMENTS_NOT_CONFIGURED`). Preencha as duas ou nenhuma; com só uma, a API avisa
-no boot. Uma chave com prefixo errado (`pk_` como secret, por exemplo) falha a validação. Passo a passo em
+no boot. Com as duas, a recuperação diária de eventos perdidos também usa `CRON_SECRET`
+([`docs/PAYMENTS.md`](PAYMENTS.md), "Eventos perdidos"). Uma chave com prefixo errado (`pk_` como secret, por exemplo) falha a validação. Passo a passo em
 [`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 12.
 
 ### Resend — e-mail · pacote `@repo/email` (`packages/email/keys.ts`)
@@ -447,6 +448,9 @@ vão vazias, e o bloco do emulador (`FIRESTORE_EMULATOR_HOST`, `FIREBASE_AUTH_EM
 confere o resultado com a mesma regra do seed (`apps/api/scripts/emulatorTarget.mjs`) e recusa se ele puder
 alcançar um projeto real.
 
+A suíte liga equipe e cobrança por conta própria, com chaves fictícias. Nenhum teste pode depender de uma
+resposta da Stripe: os que abrem a aba de cobrança respondem o catálogo no navegador.
+
 ### Evidência no CI
 
 O job `e2e` publica o artefato `e2e-evidence` quando falha: `playwright-report/` (relatório HTML) e
@@ -618,11 +622,22 @@ pnpm dev         # terminal 2
 
 Todas as contas usam a senha **`demo1234`**.
 
-| e-mail | papel | dados |
-|--------|-------|-------|
-| `admin@example.com` | admin | acesso à área `/admin` |
-| `user@example.com` | comum | 4 `entity` (um de cada tipo + um desabilitado) |
-| `user2@example.com` | comum | 2 `entity` — existem para testar posse: abrir um registro deles logado como `user@example.com` tem de dar 404 |
+| e-mail | papel | o que mostra |
+|--------|-------|--------------|
+| `admin@example.com` | admin | área `/admin`, com o resumo de cobrança preenchido |
+| `user@example.com` | comum | 4 `entity` (um de cada tipo + um desabilitado) e 25 notificações |
+| `user2@example.com` | comum | 2 `entity` de outro dono, sem notificações. Servem para testar posse: abrir um registro deles logado como `user@example.com` tem de dar 404 |
+| `billing-active@example.com` | comum | assinatura ativa do plano Pro |
+| `billing-past-due@example.com` | comum | plano Starter com o aviso de pagamento pendente |
+| `billing-trial@example.com` | comum | plano Pro em teste grátis por mais 10 dias |
+| `billing-canceled@example.com` | comum | assinatura encerrada, de volta à lista de planos |
+| `credits@example.com` | comum | 85 créditos, o extrato, um pacote pago e outro estornado |
+| `team-owner@example.com` | comum | dono de uma equipe com um membro e um convite pendente |
+| `team-member@example.com` | comum | membro dessa equipe |
+
+O convite pendente é para `invited@example.com`, que não tem conta. Ele aparece para o dono e pode ser
+cancelado, mas não pode ser aceito, porque o seed descarta o token. As contas de cobrança e de equipe só
+mostram o que a tabela diz depois do passo abaixo.
 
 **`pnpm seed` apaga e repovoa**: reset e seed são o mesmo comando, então rodá-lo duas vezes devolve
 exatamente o mesmo estado, sem duplicata. O estado vive **só** nos emuladores e morre com o processo —
@@ -630,6 +645,41 @@ não há `--import`/`--export-on-exit` de propósito, para que o ponto de partid
 
 Essas credenciais são seguras porque não existem fora daqui: o seed **recusa rodar** se os hosts do
 emulador não estiverem preenchidos, ou se o project id não começar com `demo-`.
+
+### Ligar cobrança e equipe com as contas do seed
+
+Cobrança e equipe vêm desligadas. Para ver as contas nesses estados sem conta na Stripe, preencha:
+
+```bash
+# apps/api/.env
+STRIPE_SECRET_KEY="sk_test_emulator_only"
+STRIPE_WEBHOOK_SECRET="whsec_emulator_only"
+NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED="true"
+
+# apps/app/.env
+NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED="true"
+```
+
+Reinicie o `pnpm dev`. Com `NEXT_PUBLIC_PRODUCT_MODE="simple"` a cobrança continua escondida.
+
+⛔ Use esses dois valores só com o emulador, nunca no `.env.example`, num preview ou em produção. A Stripe recusa
+a `sk_test_emulator_only`, mas a `whsec_emulator_only` funciona: a API aceita qualquer evento de webhook assinado
+com ela. Como o valor é público, num ambiente publicado qualquer pessoa poderia se dar assinatura e créditos. O
+`pnpm run env:doctor --connection` acusa a primeira; nenhum comando confere a segunda.
+
+O que depende da Stripe continua vazio ou falha:
+
+| Onde | O que acontece |
+|------|----------------|
+| Planos e pacotes à venda na aba de cobrança | não carregam |
+| Nome do plano no cartão da assinatura | aparece "Plano contratado" |
+| Checkout e portal de cobrança | falham |
+| Webhook | a Stripe não envia nenhum evento |
+| `/pricing` da landing | sem catálogo |
+| Excluir uma conta com assinatura vigente | a API tenta cancelar na Stripe e a exclusão não se completa |
+
+Com chaves de teste de verdade, compre com `user@example.com` ou `user2@example.com`. As contas de cobrança e a
+`credits@example.com` apontam para clientes que não existem na Stripe, então checkout e portal falham nelas.
 
 ### Por que `demo-next-boilerplate`
 

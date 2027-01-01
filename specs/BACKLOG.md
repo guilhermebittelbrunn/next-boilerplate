@@ -159,6 +159,7 @@ voltam a esta página até você mexer.
 
 | id | entregue em | spec arquivada |
 |----|-------------|----------------|
+| `purchase-withdrawal` | 2026-12-29 (aguardando merge) | [spec](../docs/features/purchase-withdrawal/spec.md) |
 | `firestore-admin-access` | 2026-08-31 | [spec](../docs/features/firestore-admin-access/spec.md) |
 | `ci-pipeline` | 2026-09-01 | [spec](../docs/features/ci-pipeline/spec.md) |
 | `api-hardening` | 2026-09-09 | [spec](../docs/features/api-hardening/spec.md) |
@@ -247,6 +248,7 @@ voltam a esta página até você mexer.
 | `launch-locales` | 2026-12-24 (aguardando merge) | [spec](../docs/features/launch-locales/spec.md) |
 | `cancellation-reasons-insight` | 2026-12-25 (aguardando merge) | [spec](../docs/features/cancellation-reasons-insight/spec.md) |
 | `admin-weekly-digest` | 2026-12-25 (aguardando merge) | [spec](../docs/features/admin-weekly-digest/spec.md) |
+| `emulator-seed-scenarios` | 2026-12-29 (aguardando merge) | [spec](../docs/features/emulator-seed-scenarios/spec.md) |
 | `admin-user-overview` | 2026-12-29 (aguardando merge) | [spec](../docs/features/admin-user-overview/spec.md) |
 
 O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e passos manuais por fork) está em
@@ -255,6 +257,11 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 | `admin-announcements` | 2026-12-23 (aguardando merge) | [spec](../docs/features/admin-announcements/spec.md) |
 | `server-side-list-search` | 2026-12-23 | [spec](../docs/features/server-side-list-search/spec.md) (aguardando merge) |
 | `in-app-feedback` | 2026-12-23 (aguardando merge) | [spec](../docs/features/in-app-feedback/spec.md) |
+| `payment-event-recovery` | 2026-12-29 | [spec](../docs/features/payment-event-recovery/spec.md) (aguardando merge) |
+| `environment-mismatch-guard` | 2026-12-30 (aguardando merge) | [spec](../docs/features/environment-mismatch-guard/spec.md) |
+| `usage-limit-warnings` | 2026-12-29 (aguardando merge) | [spec](../docs/features/usage-limit-warnings/spec.md) |
+| `signup-attribution` | 2026-12-29 (aguardando merge) | [spec](../docs/features/signup-attribution/spec.md) |
+| `auth-email-send-cap` | 2026-12-29 (aguardando merge) | [spec](../docs/features/auth-email-send-cap/spec.md) |
 | `compromised-password-check` | 2026-12-30 (aguardando merge) | [spec](../docs/features/compromised-password-check/spec.md) |
 
 </details>

@@ -24,6 +24,9 @@ const {
     },
 }));
 
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: vi.fn(),
+}));
 vi.mock("@/(shared)/lib/billing", () => ({
     isBillingEnabled: () => isBillingEnabledMock(),
 }));

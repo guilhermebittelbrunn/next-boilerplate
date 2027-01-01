@@ -113,6 +113,14 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "Você já comprou este produto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "Não há assinatura para gerenciar nesta conta.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "Não encontramos esta compra na sua conta.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "O prazo para desistir desta compra terminou.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "Os créditos deste pacote já foram usados. Fale com o suporte para pedir uma análise.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "Esta compra não aceita desistência automática. Fale com o suporte.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "O serviço de pagamento não respondeu. Tente de novo em instantes.",
             EMAIL_WEBHOOK_HANDLER_FAILED:
@@ -202,6 +210,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível confirmar o e-mail. Peça um novo link.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirme seu e-mail com o código enviado para continuar.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "Ainda não dá para pedir outro link de confirmação. Tente de novo mais tarde.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Código incorreto. Confira os 6 dígitos e tente de novo.",
             EMAIL_VERIFICATION_CODE_EXPIRED:
@@ -396,6 +406,14 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "You already bought this product.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "There is no subscription to manage on this account.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "We couldn't find this purchase in your account.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "The period to withdraw from this purchase has ended.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "The credits in this pack have been used. Contact support to have it reviewed.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "This purchase can't be withdrawn automatically. Contact support.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "The payment service did not respond. Try again in a moment.",
             EMAIL_WEBHOOK_HANDLER_FAILED:
@@ -481,6 +499,8 @@ export const sharedUtilsTranslations = {
                 "Could not confirm the email. Request a new link.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirm your email with the code we sent to continue.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "You can't request another confirmation link yet. Try again later.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Wrong code. Check the 6 digits and try again.",
             EMAIL_VERIFICATION_CODE_EXPIRED:
@@ -682,6 +702,14 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "Ya compraste este producto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "No hay ninguna suscripción que gestionar en esta cuenta.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "No encontramos esta compra en tu cuenta.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "El plazo para desistir de esta compra terminó.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "Los créditos de este paquete ya se usaron. Contacta con soporte para que lo revisen.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "Esta compra no admite el desistimiento automático. Contacta con soporte.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "El servicio de pago no respondió. Inténtalo de nuevo en unos instantes.",
             EMAIL_WEBHOOK_HANDLER_FAILED:
@@ -775,6 +803,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo confirmar el correo. Solicita un enlace nuevo.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirma tu correo con el código que enviamos para continuar.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "Todavía no puedes pedir otro enlace de confirmación. Inténtalo de nuevo más tarde.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Código incorrecto. Revisa los 6 dígitos e inténtalo de nuevo.",
             EMAIL_VERIFICATION_CODE_EXPIRED:

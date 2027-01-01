@@ -1,6 +1,11 @@
 import { getAuthInstance } from "@repo/auth/server";
 import type { Locale } from "@repo/internationalization/utils";
-import { AuditAction, type UserDTO, UserType } from "@repo/sdk/src/types";
+import {
+    AuditAction,
+    type SignupOrigin,
+    type UserDTO,
+    UserType,
+} from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import type { UserRecord } from "firebase-admin/auth";
 import { mergeAuthAndFirestore } from "../mappers/user.mapper";
@@ -10,13 +15,21 @@ import { recordAccountLifecycleEvent } from "./audit-recorder";
 import { emitNotificationQuietly } from "./notifications";
 import { initialOnboardingState } from "./onboarding";
 import { ensureOrganizationMembershipQuietly } from "./organization-membership";
+import { RECENT_SIGN_IN_MAX_AGE_SECONDS } from "./recent-social-sign-in";
 import { adminAuthErrorReason } from "./toolkit-error-codes";
 
 export const USER_COLLECTION = "user";
 
+const MS_PER_SECOND = 1000;
+
+type ProfileCreationOptions = {
+    locale?: Locale;
+    signupOrigin?: SignupOrigin;
+};
+
 export async function getMergedUserByUid(
     uid: string,
-    options: { locale?: Locale } = {}
+    options: ProfileCreationOptions = {}
 ): Promise<Record<string, unknown> | null> {
     const authInstance = getAuthInstance();
     let userRecord: UserRecord;
@@ -25,12 +38,38 @@ export async function getMergedUserByUid(
     } catch {
         return null;
     }
-    const profile = await findOrCreateProfile(uid, options.locale);
+    const profile = await findOrCreateProfile(uid, options);
     if (!profile) {
         return null;
     }
 
     return mergeAuthAndFirestore(userRecord, profile);
+}
+
+/**
+ * Another request may create the profile between the provider popup and the call that
+ * carries the origin, so a profile just created still takes it. Never fails the sign-in.
+ */
+async function fillMissingSignupOrigin(
+    profile: UserDTO,
+    signupOrigin: SignupOrigin | undefined
+): Promise<void> {
+    if (!signupOrigin || profile.signupOrigin) {
+        return;
+    }
+    const createdSince = new Date(
+        Date.now() - RECENT_SIGN_IN_MAX_AGE_SECONDS * MS_PER_SECOND
+    );
+    if (!(profile.createdAt && profile.createdAt >= createdSince)) {
+        return;
+    }
+    await userRepository
+        .fillSignupOrigin(profile.id, signupOrigin, createdSince)
+        .catch((error: unknown) =>
+            logEvent("auth", "signup-origin-fill-failed", {
+                reason: error instanceof Error ? error.name : "unknown",
+            })
+        );
 }
 
 /**
@@ -40,10 +79,11 @@ export async function getMergedUserByUid(
  */
 async function findOrCreateProfile(
     uid: string,
-    locale: Locale | undefined
+    { locale, signupOrigin }: ProfileCreationOptions
 ): Promise<UserDTO | null> {
     const profile = await userRepository.findByReferenceId(uid);
     if (profile) {
+        await fillMissingSignupOrigin(profile, signupOrigin);
         return profile;
     }
 
@@ -56,7 +96,11 @@ async function findOrCreateProfile(
         return null;
     }
 
-    return createDefaultUserProfile(uid, undefined, { locale });
+    return createDefaultUserProfile(
+        uid,
+        signupOrigin ? { signupOrigin } : undefined,
+        { locale }
+    );
 }
 
 /**

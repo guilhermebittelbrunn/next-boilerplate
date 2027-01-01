@@ -2,6 +2,7 @@ import type BaseClient from "../../client/base";
 import type { Response } from "../../client/type";
 import type {
     OnboardingStateDTO,
+    SignupOrigin,
     UserPreferences,
     UserType,
 } from "../../types";
@@ -22,6 +23,7 @@ export type SignUpRequest = {
     password: string;
     /** Language of the verification code email. */
     locale?: string;
+    signupOrigin?: SignupOrigin;
 };
 
 /**
@@ -38,6 +40,8 @@ export type SocialSignInRequest = {
     idToken: string;
     /** Language of the lifecycle emails when this sign-in creates the account. */
     locale?: string;
+    /** Ignored unless this sign-in is what creates the account. */
+    signupOrigin?: SignupOrigin;
 };
 
 /** The session stays the client's own Firebase session; the API only resolves the profile. */
