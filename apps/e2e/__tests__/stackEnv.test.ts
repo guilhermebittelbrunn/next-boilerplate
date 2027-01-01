@@ -128,6 +128,30 @@ describe("buildStackEnv", () => {
         ).toBe("");
     });
 
+    it("turns billing on in the api only, and never with the local keys", () => {
+        for (const app of ["api", "app", "web"]) {
+            writeEnv(app, ".env.example", [
+                'STRIPE_SECRET_KEY=""',
+                'STRIPE_WEBHOOK_SECRET=""',
+            ]);
+            writeEnv(app, ".env", [
+                'STRIPE_SECRET_KEY="sk_live_local"',
+                'STRIPE_WEBHOOK_SECRET="whsec_local"',
+            ]);
+        }
+
+        expect(buildStackEnv("api", { appsRoot, urls })).toMatchObject({
+            STRIPE_SECRET_KEY: "sk_test_emulator_only",
+            STRIPE_WEBHOOK_SECRET: "whsec_emulator_only",
+        });
+        for (const app of ["app", "web"] as const) {
+            expect(buildStackEnv(app, { appsRoot, urls })).toMatchObject({
+                STRIPE_SECRET_KEY: "",
+                STRIPE_WEBHOOK_SECRET: "",
+            });
+        }
+    });
+
     it("works without any local env file", () => {
         writeEnv("web", ".env.example", ['NEXT_PUBLIC_WEB_URL=""']);
 

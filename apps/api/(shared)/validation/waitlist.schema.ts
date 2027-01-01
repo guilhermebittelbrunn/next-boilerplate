@@ -1,6 +1,7 @@
 import { locales } from "@repo/internationalization/utils";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { z } from "zod";
+import { signupOriginSchema } from "./signup-origin.schema";
 
 const EMAIL_MAX = 320;
 const HONEYPOT_MAX = 200;
@@ -14,6 +15,7 @@ export const joinWaitlistSchema = z.object({
     source: z.enum(WAITLIST_SOURCES),
     locale: z.enum(locales).optional(),
     website: z.string().max(HONEYPOT_MAX).optional(),
+    signupOrigin: signupOriginSchema,
 });
 
 export const leaveWaitlistSchema = z.object({

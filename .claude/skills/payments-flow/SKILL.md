@@ -23,7 +23,7 @@ Compõe [`/new-api-route`](../new-api-route/SKILL.md) (rotas) e [`/i18n-sync`](.
 | Chaves e cliente | `packages/payments/keys.ts`, `index.ts` (`getStripe`, `getWebhookSecret`, `isPaymentsConfigured`), `client.ts` (versão da API) |
 | Cadastro na Stripe | `packages/payments/account-setup.ts` (eventos do webhook), `apps/api/scripts/stripe-setup.mjs` |
 | Contrato | `packages/sdk/src/types/payments/payments.ts`, `actions/payments/action.ts` |
-| Lógica Stripe | `apps/api/(shared)/lib/billing.ts` (catálogo, cliente, sessões, `isBillingEnabled`) |
+| Lógica Stripe | `apps/api/(shared)/lib/billing.ts` (catálogo, cliente, sessões, `isBillingEnabled`, `isSellingEnabled`) |
 | Lógica pura | `apps/api/(shared)/lib/billing-state.ts` (`toSubscriptionState`, `toPlanDTO`, `decideSubscriptionWrite`) |
 | Persistência | `userRepository.findByStripeCustomerId` / `linkStripeCustomer` / `applySubscriptionState`; `paymentEventRepository` |
 | Rotas | `apps/api/app/(routes)/payments/{plans,checkout,portal}`, `webhooks/payments` |
@@ -39,6 +39,8 @@ Compõe [`/new-api-route`](../new-api-route/SKILL.md) (rotas) e [`/i18n-sync`](.
 - **Cobrança ligada = modo `subscription` + as duas chaves + `NEXT_PUBLIC_APP_URL`** (`isBillingEnabled()`).
   Rota de escrita desligada responde 503 `PAYMENTS_NOT_CONFIGURED`; a leitura do catálogo responde 200
   `{ enabled: false }` para a aba cair no placeholder.
+- **Vender é outra pergunta** (`isSellingEnabled()`): cobrança ligada e sem chave de teste em produção. Rota que
+  vende usa essa; o que exige plano, limite ou crédito continua em `isBillingEnabled()`.
 - **Falha da Stripe vira código, nunca 500**: envolva a chamada e responda 503
   `PAYMENTS_PROVIDER_UNAVAILABLE` (ou um código novo, traduzido nos 3 idiomas em `apiErrors`).
 - **O perfil é sempre `ctx.subjectProfile`**. Nenhum id de perfil ou de cliente vem do corpo.
@@ -57,7 +59,7 @@ Compõe [`/new-api-route`](../new-api-route/SKILL.md) (rotas) e [`/i18n-sync`](.
 ### Tratar um evento novo
 
 1. Acrescente o evento em `STRIPE_WEBHOOK_EVENTS` (`packages/payments/account-setup.ts`) e o `case` em
-   `dispatch` (`webhooks/payments/route.ts`); o `typecheck` falha se faltar um dos dois. Um endpoint já criado
+   `dispatch` (`(shared)/lib/payment-events.ts`); o `typecheck` falha se faltar um dos dois. Um endpoint já criado
    precisa receber o evento no Dashboard.
 2. Se o evento muda a assinatura, converta com `toSubscriptionState` e grave com `applySubscriptionState`.
    Se só liga dados, use um método pequeno no `userRepository`.
@@ -98,7 +100,7 @@ cancelamento e troca de plano sem código.
 ## Checklist
 
 - [ ] Secret key só no servidor; checkout, portal e reembolso em rotas com guard.
-- [ ] Rota nova trata `getStripe()` nulo e `isBillingEnabled()` falso com `error.code`.
+- [ ] Rota que vende trata `getStripe()` nulo e `isSellingEnabled()` falso com `error.code`.
 - [ ] Webhook verifica assinatura, deduplica e reconcilia pela regra de ordem.
 - [ ] Textos e `error.code` nos 3 idiomas (`pnpm --filter @repo/internationalization test`).
 - [ ] `pnpm turbo run lint typecheck test test:emulator` passa.

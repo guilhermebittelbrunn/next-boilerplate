@@ -53,6 +53,14 @@ export const notificationsTranslations = {
                 title: "Um membro saiu da organização",
                 body: "{name} saiu da organização.",
             },
+            planLimitNear: {
+                title: "Pouco espaço no seu plano",
+                body: "Você já usa 80% ou mais do que o seu plano permite. Veja os planos na aba de cobrança.",
+            },
+            creditBalanceLow: {
+                title: "Saldo de créditos baixo",
+                body: "Os seus créditos estão acabando. Você pode comprar mais na aba de cobrança.",
+            },
         },
         fallback: {
             title: "Nova notificação",
@@ -113,6 +121,14 @@ export const notificationsTranslations = {
                 title: "A member left the organization",
                 body: "{name} left the organization.",
             },
+            planLimitNear: {
+                title: "Your plan is filling up",
+                body: "You are using 80% or more of what your plan allows. See the plans in the billing tab.",
+            },
+            creditBalanceLow: {
+                title: "Low credit balance",
+                body: "You are running low on credits. You can buy more in the billing tab.",
+            },
         },
         fallback: {
             title: "New notification",
@@ -172,6 +188,14 @@ export const notificationsTranslations = {
             organizationMemberLeft: {
                 title: "Un miembro salió de la organización",
                 body: "{name} salió de la organización.",
+            },
+            planLimitNear: {
+                title: "Poco espacio en tu plan",
+                body: "Ya usas el 80% o más de lo que permite tu plan. Mira los planes en la pestaña de facturación.",
+            },
+            creditBalanceLow: {
+                title: "Saldo de créditos bajo",
+                body: "Te quedan pocos créditos. Puedes comprar más en la pestaña de facturación.",
             },
         },
         fallback: {

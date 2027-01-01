@@ -117,6 +117,20 @@ describe("POST /waitlist", () => {
         expect(joinMock).not.toHaveBeenCalled();
     });
 
+    it("stores the sign-up origin beside the form source", async () => {
+        await join(
+            post("/waitlist", {
+                ...VALID_BODY,
+                signupOrigin: { source: "Ads" },
+            })
+        );
+
+        expect(joinMock.mock.calls[0]?.[0]).toMatchObject({
+            source: "home",
+            signupOrigin: { source: "ads" },
+        });
+    });
+
     it("refuses a body that is not JSON", async () => {
         const response = await join(post("/waitlist", "{"));
 

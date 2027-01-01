@@ -17,6 +17,7 @@ const GOOGLE_APIS_ORIGIN = "https://apis.google.com";
 const CSP_HEADER = "content-security-policy";
 const CSP_REPORT_ONLY_HEADER = "content-security-policy-report-only";
 const PERMISSIONS_POLICY_HEADER = "permissions-policy";
+const REFERRER_POLICY_HEADER = "referrer-policy";
 const ROBOTS_HEADER = "x-robots-tag";
 const REPORTING_ENDPOINTS_HEADER = "reporting-endpoints";
 /** Never "default": browsers also send deprecation and crash reports to that name. */
@@ -177,6 +178,11 @@ export function applySecurityHeaders<T extends Response>(
     }: ApplySecurityHeadersFlags = {}
 ): T {
     const headers = nosecone(options);
+    // A browser applies a redirect's referrer policy to the request that follows, so ours
+    // would erase the site the visitor came from. Without it, that site's own policy holds.
+    if (response.headers.has("location")) {
+        headers.delete(REFERRER_POLICY_HEADER);
+    }
 
     for (const [name, value] of headers.entries()) {
         if (name === CSP_HEADER) {

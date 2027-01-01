@@ -8,7 +8,7 @@ import {
     toPurchaseAccess,
 } from "../lib/purchase-state";
 import { BaseRepository } from "./base.repository";
-import { balanceOf, creditRepository } from "./credit.repository";
+import { creditRepository } from "./credit.repository";
 
 const USER_TABLE = "user";
 const REFUND_MARKER_TABLE = "purchaseRefund";
@@ -168,7 +168,7 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
             if (creditDelta) {
                 creditRepository.stageEntry(transaction, {
                     userId: record.userId,
-                    currentBalance: balanceOf(balanceSnap),
+                    balanceSnap,
                     entryId: `${creditDelta.kind}_${record.id}`,
                     kind: creditDelta.kind,
                     amount: creditDelta.amount,

@@ -32,6 +32,13 @@ export const appSharedTranslations = {
                     "Você chegou ao máximo que o seu plano permite. Mude de plano para criar mais.",
             },
             viewPlans: "Ver planos",
+            nearLimit: {
+                title: "Perto do limite do plano",
+                remaining: {
+                    one: "Falta 1 item para chegar ao máximo do seu plano.",
+                    other: "Faltam {count} itens para chegar ao máximo do seu plano.",
+                },
+            },
         },
         feedback: feedbackTranslations["pt-br"],
         notifications: notificationsTranslations["pt-br"],
@@ -66,6 +73,13 @@ export const appSharedTranslations = {
                     "You've reached the most your plan allows. Change plans to create more.",
             },
             viewPlans: "View plans",
+            nearLimit: {
+                title: "Close to your plan limit",
+                remaining: {
+                    one: "1 item left before you reach your plan's maximum.",
+                    other: "{count} items left before you reach your plan's maximum.",
+                },
+            },
         },
         feedback: feedbackTranslations.en,
         notifications: notificationsTranslations.en,
@@ -100,6 +114,13 @@ export const appSharedTranslations = {
                     "Llegaste al máximo que permite tu plan. Cambia de plan para crear más.",
             },
             viewPlans: "Ver planes",
+            nearLimit: {
+                title: "Cerca del límite de tu plan",
+                remaining: {
+                    one: "Falta 1 elemento para llegar al máximo de tu plan.",
+                    other: "Faltan {count} elementos para llegar al máximo de tu plan.",
+                },
+            },
         },
         feedback: feedbackTranslations.es,
         notifications: notificationsTranslations.es,

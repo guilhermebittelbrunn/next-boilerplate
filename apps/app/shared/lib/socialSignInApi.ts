@@ -12,6 +12,7 @@ import type { AuthMePayload } from "@repo/sdk/src/actions/auth/action";
 import { signOut, type UserCredential } from "firebase/auth";
 import { apiClient } from "@/shared/lib/client";
 import { isSecondFactorRequiredCode } from "@/shared/lib/secondFactorNavigation";
+import { readPanelSignupOrigin } from "@/shared/lib/signupOrigin";
 
 export type SocialApiSignInResult = {
     idToken: string;
@@ -91,6 +92,7 @@ async function exchangeForApiSession(
     const { user } = await apiClient.authApi.signInWithProvider({
         idToken,
         locale: getDictionary().locale,
+        signupOrigin: readPanelSignupOrigin(),
     });
 
     const origin = typeof window !== "undefined" ? window.location.origin : "";
