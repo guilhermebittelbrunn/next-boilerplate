@@ -70,10 +70,17 @@ export type AttachmentUpdate = {
     add: AttachmentDTO[];
     removeIds: string[];
     maxFiles: number;
+    expectedUpdatedAt?: string;
 };
 
 export type AttachmentUpdateResult =
-    | { status: "updated"; removed: AttachmentDTO[] }
+    | {
+          status: "updated";
+          removed: AttachmentDTO[];
+          previousPhoto: string | null;
+      }
+    /** `linkedIds` are the files the record holds, which the caller must keep. */
+    | { status: "changed"; linkedIds: string[] }
     | { status: "limit-reached" }
     | { status: "not-found" };
 
@@ -127,6 +134,7 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         add,
         removeIds,
         maxFiles,
+        expectedUpdatedAt,
     }: AttachmentUpdate): Promise<AttachmentUpdateResult> {
         const ref = this.db.collection(this.table).doc(id);
 
@@ -140,10 +148,18 @@ class EntityRepository extends BaseRepository<EntityDTO> {
                 return { status: "not-found" };
             }
 
-            const current = this.toDTO(
-                snap.id,
-                snap.data() as Record<string, unknown>
-            ).attachments;
+            const raw = snap.data() as DocumentData;
+            const previous = this.toDTO(snap.id, raw);
+            const current = previous.attachments;
+            if (
+                expectedUpdatedAt !== undefined &&
+                !this.isSameVersion(raw, expectedUpdatedAt)
+            ) {
+                return {
+                    status: "changed",
+                    linkedIds: current.map((item) => item.id),
+                };
+            }
             const kept = current.filter((item) => !removeIds.includes(item.id));
             const next = [
                 ...kept,
@@ -156,13 +172,13 @@ class EntityRepository extends BaseRepository<EntityDTO> {
                 return { status: "limit-reached" };
             }
 
-            tx.update(ref, {
-                ...fields,
-                attachments: next,
-                updatedAt: new Date(),
-            });
+            tx.update(
+                ref,
+                this.editOver(raw, { ...fields, attachments: next })
+            );
             return {
                 status: "updated",
+                previousPhoto: previous.photo ?? null,
                 removed: current.filter((item) => removeIds.includes(item.id)),
             };
         });

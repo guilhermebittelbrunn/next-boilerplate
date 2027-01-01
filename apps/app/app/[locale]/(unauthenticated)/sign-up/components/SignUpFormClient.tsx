@@ -15,6 +15,10 @@ import { getDictionary } from "@repo/internationalization/client";
 import type { SignUpRequest } from "@repo/sdk/src/actions/auth/action";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import {
+    isPasswordCompromised,
+    showPasswordCompromised,
+} from "@repo/shared/utils/helpers/passwordRefusal";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -101,8 +105,13 @@ export default function SignUpFormClient({
                 locale,
                 signupOrigin: readPanelSignupOrigin(),
             }),
-        onError: (error) =>
-            errorAlert(handleClientError(new FormattedError(error, locale))),
+        onError: (error) => {
+            if (isPasswordCompromised(error)) {
+                showPasswordCompromised(form, error, locale);
+                return;
+            }
+            errorAlert(handleClientError(new FormattedError(error, locale)));
+        },
         onSuccess: (_created, credentials) => {
             trackEvent(ANALYTICS_EVENT.signUp, { method: "email" });
             signIn.mutate({

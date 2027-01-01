@@ -1,9 +1,15 @@
 import type { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { secureMock, cookieSetMock } = vi.hoisted(() => ({
+const { secureMock, cookieSetMock, envMock } = vi.hoisted(() => ({
     secureMock: vi.fn(),
     cookieSetMock: vi.fn(),
+    envMock: {
+        ARCJET_KEY: undefined,
+        NEXT_PUBLIC_API_URL: "http://localhost:3002",
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "demo-project.firebaseapp.com",
+        CSP_ENFORCEMENT_ENABLED: undefined as string | undefined,
+    },
 }));
 
 vi.mock("@repo/security", () => ({
@@ -17,13 +23,7 @@ vi.mock("next/headers", () => ({
 const AUTH_DOMAIN = "demo-project.firebaseapp.com";
 const API_URL = "http://localhost:3002";
 
-vi.mock("@/env", () => ({
-    env: {
-        ARCJET_KEY: undefined,
-        NEXT_PUBLIC_API_URL: API_URL,
-        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: AUTH_DOMAIN,
-    },
-}));
+vi.mock("@/env", () => ({ env: envMock }));
 
 const proxy = (await import("@/proxy")).default;
 
@@ -146,6 +146,54 @@ describe("web security headers on the session routes", () => {
         expect(cookieSetMock).not.toHaveBeenCalled();
         expect(secureMock).not.toHaveBeenCalled();
     });
+});
+
+describe("web policy enforcement switch", () => {
+    const PATHS = ["/pt-br", "/favicon.ico", "/api/auth/session"];
+
+    async function headersWith(value: string | undefined, path: string) {
+        envMock.CSP_ENFORCEMENT_ENABLED = value;
+        vi.resetModules();
+        const freshProxy = (await import("@/proxy")).default;
+        return (await freshProxy(makeRequest(path))).headers;
+    }
+
+    afterEach(() => {
+        envMock.CSP_ENFORCEMENT_ENABLED = undefined;
+    });
+
+    it.each([undefined, "", "false", "1"])(
+        "only reports for the value %j, and says where",
+        async (value) => {
+            for (const path of PATHS) {
+                const headers = await headersWith(value, path);
+
+                expect(headers.get("content-security-policy")).toBeNull();
+                expect(
+                    headers.get("content-security-policy-report-only")
+                ).toContain(`report-uri ${API_URL}/csp-reports;`);
+                expect(headers.get("reporting-endpoints")).toBe(
+                    `csp-endpoint="${API_URL}/csp-reports"`
+                );
+            }
+        }
+    );
+
+    it.each(["true", " TRUE "])(
+        "blocks for the value %j and keeps reporting",
+        async (value) => {
+            for (const path of PATHS) {
+                const headers = await headersWith(value, path);
+
+                expect(
+                    headers.get("content-security-policy-report-only")
+                ).toBeNull();
+                expect(headers.get("content-security-policy")).toContain(
+                    "report-to csp-endpoint;"
+                );
+            }
+        }
+    );
 });
 
 describe("web responses stay indexable", () => {

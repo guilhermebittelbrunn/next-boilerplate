@@ -196,7 +196,7 @@ Uma rota = um arquivo `app/(routes)/<recurso>/route.ts` (e `[id]/route.ts`). Han
       falta o parâmetro e o `useQuery` tem `enabled: Boolean(id)` coerente.
 - [ ] Mutations em `useXCrud`: `create`/`update`/`delete` → `invalidateQueries`;
       **toggle de `enabled` → otimista com `setQueryData` (lista + detalhe) e rollback no `onError`,
-      sem `invalidateQueries`**.
+      sem `invalidateQueries`**; no sucesso, `removeQueries` do detalhe inativo.
 - [ ] Erro sempre via `handleClientError(new FormattedError(error, locale))` + `errorAlert`.
 - [ ] Zero `fetch`/axios cru e zero URL de API hardcoded — só `apiClient`.
 

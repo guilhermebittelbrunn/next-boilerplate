@@ -41,14 +41,27 @@ const notFound = () =>
         { status: HTTP_STATUS.NOT_FOUND }
     );
 
-/** `null` once the record and its attachment list are written. */
+const recordChanged = () =>
+    Response.json(
+        { error: { code: "RECORD_CHANGED" } },
+        { status: HTTP_STATUS.CONFLICT }
+    );
+
+type SaveOutcome =
+    | { ok: true; previousPhoto: string | null | undefined }
+    | { ok: false; response: Response };
+
+const refused = (response: Response): SaveOutcome => ({ ok: false, response });
+
+/** `previousPhoto` is the one the write replaced, read by the write itself when it can. */
 async function saveWithAttachments(
     existing: EntityDTO,
     fields: AttachmentUpdate["fields"],
-    changes: NonNullable<UpdateEntityInput["attachments"]>
-): Promise<Response | null> {
+    changes: NonNullable<UpdateEntityInput["attachments"]>,
+    expectedUpdatedAt: string | undefined
+): Promise<SaveOutcome> {
     if (!isStorageConfigured()) {
-        return storageNotConfigured();
+        return refused(storageNotConfigured());
     }
 
     const { id, organizationId } = existing;
@@ -70,12 +83,12 @@ async function saveWithAttachments(
         total > attachmentPolicy.maxFiles &&
         total > existing.attachments.length
     ) {
-        return attachmentLimitReached();
+        return refused(attachmentLimitReached());
     }
 
     const promoted = await promoteAttachments(organizationId, addIds);
     if (!promoted.ok) {
-        return promoted.response;
+        return refused(promoted.response);
     }
     const { attachments, createdIds } = promoted.value;
 
@@ -88,17 +101,28 @@ async function saveWithAttachments(
             add: attachments,
             removeIds,
             maxFiles: attachmentPolicy.maxFiles,
+            expectedUpdatedAt,
         })
         .catch((error: unknown) => {
             logEvent("storage", "attachment-link-unknown", { id });
             throw error;
         });
 
+    if (result.status === "changed") {
+        // A double submit can promote a file the first request has since linked.
+        await discardAttachments(
+            organizationId,
+            createdIds.filter((fileId) => !result.linkedIds.includes(fileId))
+        );
+        return refused(recordChanged());
+    }
     if (result.status !== "updated") {
         await discardAttachments(organizationId, createdIds);
-        return result.status === "not-found"
-            ? notFound()
-            : attachmentLimitReached();
+        return refused(
+            result.status === "not-found"
+                ? notFound()
+                : attachmentLimitReached()
+        );
     }
 
     await discardCheckedAttachments(organizationId, requestedIds);
@@ -106,7 +130,31 @@ async function saveWithAttachments(
         organizationId,
         result.removed.map((item) => item.id)
     );
-    return null;
+    return { ok: true, previousPhoto: result.previousPhoto };
+}
+
+async function saveRecord(
+    existing: EntityDTO,
+    fields: AttachmentUpdate["fields"],
+    expectedUpdatedAt: string | undefined
+): Promise<SaveOutcome> {
+    const { id, organizationId } = existing;
+    if (expectedUpdatedAt === undefined) {
+        await entityRepository.update({ id, ...fields });
+        return { ok: true, previousPhoto: existing.photo };
+    }
+
+    const result = await entityRepository.updateIfUnchanged(
+        { id, ...fields },
+        expectedUpdatedAt,
+        (current) => current.organizationId === organizationId
+    );
+    if (result.status !== "updated") {
+        return refused(
+            result.status === "not-found" ? notFound() : recordChanged()
+        );
+    }
+    return { ok: true, previousPhoto: result.previous.photo };
 }
 
 export const GET = requireOrganizationApi<RouteIdParamsContext>(
@@ -147,16 +195,19 @@ export const PUT = requireOrganizationApi<RouteIdParamsContext>(
             return parsed.response;
         }
 
-        const { attachments: changes, ...patch } = omitUndefined(parsed.value);
+        const {
+            attachments: changes,
+            expectedUpdatedAt,
+            ...patch
+        } = omitUndefined(parsed.value);
 
         if (patch.photo !== undefined) {
             patch.photo = normalizePhotoReference(patch.photo);
 
-            // The edit form sends the current photo back on every save, so the value
-            // already on the record is accepted as it is: a member editing someone
-            // else's record must not be refused over a photo they never touched. Any
-            // other value has to be an object of the organization, or an image on an
-            // allowed host.
+            // A client may send the current photo back without having touched it, so
+            // the value already on the record is accepted as it is: a member editing
+            // someone else's record must not be refused over it. Any other value has
+            // to be an object of the organization, or an image on an allowed host.
             if (
                 patch.photo &&
                 patch.photo !== existing.photo &&
@@ -169,16 +220,20 @@ export const PUT = requireOrganizationApi<RouteIdParamsContext>(
             }
         }
 
-        if (changes?.add?.length || changes?.remove?.length) {
-            const refusal = await saveWithAttachments(existing, patch, changes);
-            if (refusal) {
-                return refusal;
-            }
-        } else {
-            await entityRepository.update({ id, ...patch });
+        const saved =
+            changes?.add?.length || changes?.remove?.length
+                ? await saveWithAttachments(
+                      existing,
+                      patch,
+                      changes,
+                      expectedUpdatedAt
+                  )
+                : await saveRecord(existing, patch, expectedUpdatedAt);
+        if (!saved.ok) {
+            return saved.response;
         }
 
-        const previousPhoto = existing.photo;
+        const { previousPhoto } = saved;
         if (
             patch.photo !== undefined &&
             previousPhoto &&
