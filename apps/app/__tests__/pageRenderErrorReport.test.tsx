@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import AdminErrorBoundary from "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/error";
@@ -17,7 +17,6 @@ vi.mock("@/shared/components/ui/Container", () => ({
 }));
 
 afterEach(() => {
-    cleanup();
     vi.unstubAllEnvs();
 });
 
