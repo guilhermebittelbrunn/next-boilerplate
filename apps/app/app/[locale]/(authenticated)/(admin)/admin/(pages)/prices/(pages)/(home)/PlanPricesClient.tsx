@@ -70,6 +70,12 @@ export function PlanPricesClient() {
         ? handleClientError(new FormattedError(listError, locale))
         : null;
 
+    // A refusal can leave the change half done: the reloaded row is what says so, and it
+    // turns the open dialog into the one that finishes it.
+    const shownPlan =
+        data?.plans.find((plan) => plan.priceId === selected?.priceId) ??
+        selected;
+
     const openDialog = (plan: PlanPriceDTO) => {
         focusPriceId.current = plan.priceId;
         setSelected(plan);
@@ -243,9 +249,9 @@ export function PlanPricesClient() {
                     {renderContent()}
                 </div>
             </Container>
-            {selected ? (
+            {shownPlan ? (
                 <PlanPriceDialog
-                    key={selected.priceId}
+                    key={shownPlan.priceId}
                     onClose={() => setDialogOpen(false)}
                     onCloseAutoFocus={restoreFocus}
                     onUpdated={({ plan, portal }) => {
@@ -255,7 +261,7 @@ export function PlanPricesClient() {
                         }
                     }}
                     open={dialogOpen}
-                    plan={selected}
+                    plan={shownPlan}
                 />
             ) : null}
         </>

@@ -212,6 +212,35 @@ describe("PlanPricesClient", () => {
         expect(await screen.findByText(pages.list.portalManual)).toBeTruthy();
     });
 
+    it("offers to finish when a refusal left the change half done", async () => {
+        show([{}]);
+        await openDialog();
+        mocks.list.mockResolvedValue({
+            enabled: true,
+            plans: [{ ...PLAN, pendingUnitAmount: 5990 }],
+        });
+        mocks.update.mockRejectedValue({
+            isAxiosError: true,
+            response: {
+                status: 503,
+                data: {
+                    error: { code: "PAYMENTS_PROVIDER_PERMISSION_DENIED" },
+                },
+                headers: {},
+            },
+        });
+
+        typeAmount("59,90");
+        submit();
+
+        expect(
+            await screen.findByRole("button", {
+                name: pages.dialog.finishConfirm,
+            })
+        ).toBeTruthy();
+        expect(screen.queryByRole("textbox")).toBeNull();
+    });
+
     it("closes and reloads the list when the price had already changed", async () => {
         mocks.update.mockRejectedValue({
             isAxiosError: true,
