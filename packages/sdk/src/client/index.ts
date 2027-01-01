@@ -8,6 +8,7 @@ import ApplicationActions from "../actions/application/application";
 import AttachmentActions from "../actions/attachment/action";
 import AuditActions from "../actions/audit/action";
 import AuthActions from "../actions/auth/action";
+import ClientErrorActions from "../actions/client-error/action";
 import ContactActions from "../actions/contact/action";
 import EntityActions from "../actions/entity/action";
 import FeatureFlagActions from "../actions/feature-flag/action";
@@ -36,6 +37,7 @@ export class Client extends BaseClient {
     announcement!: AnnouncementActions;
     audit!: AuditActions;
     payments!: PaymentsActions;
+    clientError!: ClientErrorActions;
     contact!: ContactActions;
     notification!: NotificationActions;
     organization!: OrganizationActions;
@@ -57,6 +59,7 @@ export class Client extends BaseClient {
         this.feedback = new FeedbackActions(this);
         this.audit = new AuditActions(this);
         this.payments = new PaymentsActions(this);
+        this.clientError = new ClientErrorActions(this);
         this.contact = new ContactActions(this);
         this.notification = new NotificationActions(this);
         this.organization = new OrganizationActions(this);
