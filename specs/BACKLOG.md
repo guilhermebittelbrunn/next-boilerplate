@@ -255,6 +255,7 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 | `admin-announcements` | 2026-12-23 (aguardando merge) | [spec](../docs/features/admin-announcements/spec.md) |
 | `server-side-list-search` | 2026-12-23 | [spec](../docs/features/server-side-list-search/spec.md) (aguardando merge) |
 | `in-app-feedback` | 2026-12-23 (aguardando merge) | [spec](../docs/features/in-app-feedback/spec.md) |
+| `payment-event-recovery` | 2026-12-29 | [spec](../docs/features/payment-event-recovery/spec.md) (aguardando merge) |
 | `compromised-password-check` | 2026-12-30 (aguardando merge) | [spec](../docs/features/compromised-password-check/spec.md) |
 
 </details>

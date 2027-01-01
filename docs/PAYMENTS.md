@@ -27,7 +27,9 @@ tudo lido de coleções que o webhook alimenta.
 | Lógica | `apps/api/(shared)/lib/billing.ts`, `billing-state.ts`, `plan-label.ts` | Fala com a Stripe; converte assinatura, fatura e preço em snapshot/DTO/registro; decide se um evento pode sobrescrever o estado gravado; mantém o cache de nomes de plano. |
 | Pagamento assíncrono | `apps/api/(shared)/lib/checkout-payment-state.ts` | Estado da sessão paga com Boleto/Pix, regra de ordem e recusa de checkout enquanto está pendente. Ver "Pagamento assíncrono". |
 | Moeda e imposto | `apps/api/(shared)/lib/billing-currency.ts`, `isAutomaticTaxEnabled` em `billing.ts` | Opt-in por env. Ver "Moeda por região" e "Impostos (Stripe Tax)". |
-| Webhook | `apps/api/app/(routes)/webhooks/payments/route.ts` | Verifica a assinatura, deduplica por `event.id`, reconcilia o perfil (assinatura e recursos do plano) e registra faturas pagas. |
+| Webhook | `apps/api/app/(routes)/webhooks/payments/route.ts` | Verifica a assinatura do evento, chama `processPaymentEvent` e responde à Stripe. |
+| Processamento do evento | `apps/api/(shared)/lib/payment-events.ts` | `processPaymentEvent` deduplica por `event.id`, reconcilia o perfil (assinatura e recursos do plano) e registra faturas pagas. Usado pelo webhook e pela recuperação. |
+| Recuperação | `apps/api/app/(routes)/cron/payment-events`, `(shared)/lib/payment-event-recovery.ts`, `apps/api/scripts/recover-payment-events.mjs` | Tarefa diária e comando que processam os eventos que o webhook não registrou. Ver "Eventos perdidos". |
 | Acesso por plano | `apps/api/app/(guards)/plan.ts`, `(shared)/lib/plan-access.ts`, `(shared)/lib/plan-limits.ts`, `apps/app/shared/components/ui/PlanGate.tsx` | `requirePlanApi` recusa na API quem não tem assinatura viva ou o recurso pedido; `PlanGate` antecipa a mesma decisão na tela. `plan-limits.ts` declara quantos registros cada plano mantém. Ver "Acesso por plano" e "Limites por plano". |
 | UI | `apps/app/.../account/(components)/AccountBillingPanel.tsx` | Planos, plano atual, badge de status, avisos de retorno do checkout, card de pagamento pendente e alerta de pagamento que falhou. |
 | UI admin | `apps/app/.../admin/(pages)/(components)/BillingInsightsSection.tsx` | Seção de cobrança da home do admin: recebido no mês, planos mais vendidos, contratações recentes e cancelamentos por motivo. |
@@ -50,7 +52,8 @@ Sem `BILLING_CURRENCY_BY_*` e sem `BILLING_AUTOMATIC_TAX_ENABLED`, a sessão de 
 são os mesmos de antes dessas opções: nenhum `currency`, nenhum campo de imposto, nenhum `currencyOptions`.
 
 O webhook depende só das duas chaves, porque um evento que chega precisa ser reconciliado em qualquer modo.
-Sem elas responde 503 `PAYMENTS_NOT_CONFIGURED`, e a Stripe reentrega por até 3 dias. Com só uma das duas
+Sem elas responde 503 `PAYMENTS_NOT_CONFIGURED`, e a Stripe reentrega por até 3 dias. Depois disso, quem
+busca o evento é a tarefa diária de [Eventos perdidos](#eventos-perdidos). Com só uma das duas
 chaves, a API avisa no boot: `[payments] billing is DISABLED (no STRIPE_WEBHOOK_SECRET)`.
 
 ## Fluxo
@@ -179,7 +182,8 @@ evento. A resposta não repete a mensagem da Stripe, que pode citar o segredo. P
 como um `5xx`: ela reentrega por até três dias e assina cada tentativa de novo
 ([documentação de webhooks](https://docs.stripe.com/webhooks), lida em 2026-10-14). Um
 `STRIPE_WEBHOOK_SECRET` errado aparece no painel de entregas como `4xx`, e corrigir o segredo dentro desse
-prazo recupera os eventos. Alarme que só olha `5xx` não pega esse caso; o sinal é a linha `webhook-failed`
+prazo recupera os eventos pela reentrega. Passado o prazo, a tarefa de [Eventos perdidos](#eventos-perdidos)
+busca os dos últimos 30 dias. Alarme que só olha `5xx` não pega esse caso; o sinal é a linha `webhook-failed`
 no log.
 
 | Evento | Ação |
@@ -204,7 +208,8 @@ responde `500 { "error": { "code": "PAYMENTS_WEBHOOK_HANDLER_FAILED" } }`, regis
 e a Stripe reentrega. A escrita do snapshot segue `decideSubscriptionWrite`:
 
 1. Nada gravado, ou outra assinatura gravada: aplica, a menos que a gravada esteja viva e a nova não (um
-   `deleted` atrasado de uma assinatura antiga não derruba a atual).
+   `deleted` atrasado de uma assinatura antiga não derruba a atual), ou que a gravada esteja viva e o evento
+   seja anterior a `lastEventAt` (um `updated` atrasado da antiga não a traz de volta).
 2. Mesma assinatura já `canceled` ou `incomplete_expired`: ignora. A Stripe não tira uma assinatura desses
    estados.
 3. Mesma assinatura e evento `created`: ignora (é o estado mais antigo e empata no segundo com o primeiro
@@ -264,9 +269,51 @@ aba mostra então o plano atual com a linha "O último pagamento ainda está sen
 isso basta fica com o fork.
 
 **Versão de API do endpoint.** O fim do período é lido de `items.data[0].current_period_end`, que é onde a
-versão `2025-09-30.clover` (fixada em `getStripe()`) o entrega. Um endpoint registrado numa versão anterior a
+versão `2025-09-30.clover` (fixada em `getStripe()`) o entrega. O evento lido pela lista de eventos usa a
+versão padrão da conta, não a do endpoint; ver [Eventos perdidos](#eventos-perdidos). Um endpoint registrado numa versão anterior a
 2025-03-31 manda o campo em outro lugar, e o snapshot grava `currentPeriodEnd: null`; a UI então omite a
 data.
+
+## Eventos perdidos
+
+A Stripe reentrega um evento por até três dias. Para quedas mais longas, `GET /cron/payment-events` roda todo
+dia às 10h UTC (`apps/api/vercel.json`), lista os eventos dos 11 tipos tratados criados nos últimos 30 dias e
+processa os que não têm marca em `paymentEvent`, do mais antigo ao mais novo, pelo mesmo código do webhook
+(`(shared)/lib/payment-events.ts`). Eventos com menos de 15 minutos ficam de fora, porque ainda podem estar em
+entrega normal. A tarefa liga junto com as duas chaves Stripe e usa o `CRON_SECRET`.
+
+| Condição | Resposta |
+|----------|----------|
+| `CRON_SECRET` definido e cabeçalho ausente ou errado | 401 `CRON_UNAUTHORIZED` |
+| Falta uma das duas chaves | 200 `{ "data": { "enabled": false } }`, mesmo sem segredo |
+| Chaves presentes e sem `CRON_SECRET` | 503 `CRON_NOT_CONFIGURED` |
+| A Stripe não respondeu à lista | 503 `PAYMENTS_PROVIDER_UNAVAILABLE` |
+| Execução concluída | 200 com `listed`, `recovered`, `failed`, `remaining`, `truncated` e `mayPredateWindow` |
+
+Quando o evento da lista é de outra família de versão da API (o nome depois do ponto, hoje `clover`), a
+assinatura ou a fatura é buscada de novo com a versão fixada antes de gravar.
+
+**À mão.** O comando chama a rota publicada e, sem `--apply`, só mostra:
+
+```bash
+pnpm --filter api recover-payment-events --api-url=https://api.exemplo.com
+pnpm --filter api recover-payment-events --api-url=https://api.exemplo.com --apply
+```
+
+`CRON_SECRET` vem do terminal ou de `apps/api/.env`.
+
+**Alertas** (log e coletor, no máximo um de cada por execução, sem id nem dado pessoal):
+`payment-events-recovered`, `payment-event-recovery-failed` e `payment-event-recovery-unavailable`. O coletor
+agrupa pelo nome, então resolva a issue depois de tratar para a próxima queda avisar de novo. Um tipo que
+aparece recuperado todo dia provavelmente falta no endpoint. Um evento que falha sempre alerta todo dia até
+alguém corrigir ou ele sair da janela.
+
+**Limites.** A rota tem 60 s: a lista para aos 20 s (40 s na simulação) e o processamento aos 40 s. Com
+`remaining` maior que zero, a execução seguinte continua de onde parou. Com `truncated: true`, só os eventos
+mais novos foram conferidos, e repetir não alcança os antigos; aumente `LISTING_BUDGET_MS` em
+`(shared)/lib/payment-event-recovery.ts`. Com `mayPredateWindow: true`, o evento mais antigo da lista também
+estava sem marca, e a queda pode ter começado antes dos 30 dias. Um aviso no sino pode sair dias depois do
+fato.
 
 ## Cadastro na Stripe pelo kickoff
 

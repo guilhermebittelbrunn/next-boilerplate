@@ -122,7 +122,8 @@ Todas opcionais. Vazias ou ausentes, valem os padrões neutros, e valor malforma
 
 Opcionais: vazias ou ausentes, a API sobe com a cobrança desligada (a aba billing mostra o placeholder e as
 rotas de pagamento respondem `PAYMENTS_NOT_CONFIGURED`). Preencha as duas ou nenhuma; com só uma, a API avisa
-no boot. Uma chave com prefixo errado (`pk_` como secret, por exemplo) falha a validação. Passo a passo em
+no boot. Com as duas, a recuperação diária de eventos perdidos também usa `CRON_SECRET`
+([`docs/PAYMENTS.md`](PAYMENTS.md), "Eventos perdidos"). Uma chave com prefixo errado (`pk_` como secret, por exemplo) falha a validação. Passo a passo em
 [`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 12.
 
 ### Resend — e-mail · pacote `@repo/email` (`packages/email/keys.ts`)
