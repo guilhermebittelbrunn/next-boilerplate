@@ -26,10 +26,6 @@ O core derivou do next-forge 5.2.3. O histórico daquele projeto está em
 O `/spec --close` acrescenta a linha de cada spec entregue em `## [Não lançado]`. Cortar a versão e criar a
 tag é sempre manual.
 
-### O que o fork precisa fazer
-
-- `purchase-withdrawal`: inscrever os eventos `refund.*` no webhook, ajustar a chave restrita, decidir `BILLING_WITHDRAWAL_DAYS`, definir `NEXT_PUBLIC_APP_SUPPORT_EMAIL` e agendar `/cron/jobs` (`docs/PRE-PRODUCTION.md`)
-
 ## [Não lançado]
 
 ### Adicionado
@@ -102,6 +98,7 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `purchase-withdrawal`: inscrever os eventos `refund.*` no webhook, ajustar a chave restrita, decidir `BILLING_WITHDRAWAL_DAYS`, definir `NEXT_PUBLIC_APP_SUPPORT_EMAIL` e agendar `/cron/jobs` (`docs/PRE-PRODUCTION.md`)
 - `environment-mismatch-guard`: ⚠️ **muda o comportamento de quem publica na Vercel.** Produção com chave de teste da
   Stripe para de vender: checkout, compra avulsa e portal respondem `PAYMENTS_NOT_CONFIGURED`, e o que é pago continua
   fechado. Para demonstrar com chave de teste, defina `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"` na `apps/api`.
