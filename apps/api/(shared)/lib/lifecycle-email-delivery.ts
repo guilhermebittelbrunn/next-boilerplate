@@ -8,6 +8,7 @@ import { logEvent } from "@repo/shared/utils/helpers/log";
 import { env } from "@/env";
 import { emailUnsubscribeTokenRepository } from "../repositories/email-unsubscribe-token.repository";
 import { userRepository } from "../repositories/user.repository";
+import { readEmailDeliveryIssues } from "./email-delivery-issues";
 import {
     isReengagementDue,
     lifecycleEmailLocale,
@@ -129,15 +130,19 @@ async function remindPage(
     );
     summary.skipped += page.length - due.length;
     const accounts = await resolveAccounts(due);
+    const issues = await readEmailDeliveryIssues(
+        due.map((profile) => accounts.get(profile.reference_id)?.email)
+    );
 
     for (const profile of due) {
         if (attempts(summary) >= REENGAGEMENT_MAX_SENDS_PER_RUN) {
             return;
         }
         const account = accounts.get(profile.reference_id);
-        const outcome = canReceive(account)
-            ? await remind(profile, account, now)
-            : "skipped";
+        const outcome =
+            canReceive(account) && !issues.issueOf(account.email)
+                ? await remind(profile, account, now)
+                : "skipped";
         summary[outcome] += 1;
     }
 }

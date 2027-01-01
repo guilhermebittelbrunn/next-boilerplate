@@ -3,11 +3,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
-import { EntityType } from "@repo/sdk/src/types";
+import { type EntityDTO, EntityType } from "@repo/sdk/src/types";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Container } from "@/shared/components/ui/Container";
+import { EditConflictDialog } from "@/shared/components/ui/EditConflictDialog";
 import { Footer } from "@/shared/components/ui/Footer";
 import { FormContainer } from "@/shared/components/ui/FormContainer";
 import { FormSurface } from "@/shared/components/ui/FormSurface";
@@ -17,6 +18,7 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { useAttachments } from "@/shared/hooks/useAttachments";
 import { useFileUpload } from "@/shared/hooks/useFileUpload";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
+import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { COMMON_ROUTES } from "../../../../../paths";
 import { EntityFormFields } from "../../../(components)/EntityFormFields";
@@ -46,7 +48,7 @@ export function EditEntityClient() {
         isFetching,
         refetch,
     } = useFindEntityById(id);
-    const { updateEntityMutation } = useEntityCrud();
+    const { updateEntityMutation, reloadEntityMutation } = useEntityCrud();
     const { uploadFile, isUploading } = useFileUpload({
         scope: "organization",
     });
@@ -79,37 +81,78 @@ export function EditEntityClient() {
         isDirty || isAttaching
     );
 
+    const formRef = useRef<HTMLFormElement>(null);
+    // The version of what filled the form, which the cache may have moved past.
+    const loadedVersion = useRef<string | undefined>(undefined);
+    const [isConflictOpen, setIsConflictOpen] = useState(false);
+    const [fieldsRevision, setFieldsRevision] = useState(0);
+
+    const fillForm = useCallback(
+        (record: EntityDTO) => {
+            form.reset({
+                name: record.name,
+                description: record.description,
+                type: record.type,
+                photo: record.photo ?? "",
+                attachments: record.attachments,
+                genre: resolveEntityGenreFormValue(record.genre),
+                birthdate: record.birthdate ?? "",
+                enabled: record.enabled,
+            });
+            loadedVersion.current = record.updatedAt;
+        },
+        [form]
+    );
+
     useEffect(() => {
         // A refetch must not throw away unsaved changes, uploaded files included.
         if (entity && !isDirty) {
-            form.reset({
-                name: entity.name,
-                description: entity.description,
-                type: entity.type,
-                photo: entity.photo ?? "",
-                attachments: entity.attachments,
-                genre: resolveEntityGenreFormValue(entity.genre),
-                birthdate: entity.birthdate ?? "",
-                enabled: entity.enabled,
-            });
+            fillForm(entity);
         }
-    }, [entity, form, isDirty]);
+    }, [entity, fillForm, isDirty]);
+
+    const toUpdateInput = (entityId: string, values: EntityFormValues) => ({
+        ...values,
+        id: entityId,
+        initialAttachments: (form.formState.defaultValues?.attachments ??
+            []) as EntityFormValues["attachments"],
+        initialPhoto: form.formState.defaultValues?.photo ?? "",
+    });
+
+    const goToList = () => router.push(routes.entities.list.url);
 
     const onSubmit = (values: EntityFormValues) => {
         if (entity && !isAttaching) {
             updateEntityMutation.mutate(
                 {
-                    ...values,
-                    id: entity.id,
-                    initialAttachments: (form.formState.defaultValues
-                        ?.attachments ?? []) as EntityFormValues["attachments"],
+                    ...toUpdateInput(entity.id, values),
+                    expectedUpdatedAt: loadedVersion.current,
                 },
                 {
-                    onSuccess: () => router.push(routes.entities.list.url),
+                    onSuccess: goToList,
+                    onError: (error) => {
+                        if (apiErrorCodeOf(error) === "RECORD_CHANGED") {
+                            setIsConflictOpen(true);
+                        }
+                    },
                 }
             );
         }
     };
+
+    const reloadCurrent = async (entityId: string) => {
+        fillForm(await reloadEntityMutation.mutateAsync(entityId));
+        // Fields keep local state of their own, such as the preview of an unsaved photo.
+        setFieldsRevision((revision) => revision + 1);
+    };
+
+    const overwrite = (entityId: string) =>
+        form.handleSubmit(async (values) => {
+            await updateEntityMutation.mutateAsync(
+                toUpdateInput(entityId, values)
+            );
+            goToList();
+        })();
 
     const pageTitle = id
         ? routes.entities.update(id).label
@@ -141,6 +184,7 @@ export function EditEntityClient() {
                         <form
                             className="flex w-full flex-col gap-4"
                             onSubmit={form.handleSubmit(onSubmit)}
+                            ref={formRef}
                         >
                             <ImpersonationReadOnlyNotice />
                             <FormSurface>
@@ -164,7 +208,11 @@ export function EditEntityClient() {
                                         }}
                                         createdAtLabel={entitiesForm.createdAt}
                                         createdAtValue={entity.createdAt}
+                                        key={fieldsRevision}
                                         mode="update"
+                                        photoDisabled={
+                                            updateEntityMutation.isPending
+                                        }
                                         photoPreviewUrl={entity.photoUrl}
                                         uploadPhoto={uploadFile}
                                     />
@@ -175,6 +223,9 @@ export function EditEntityClient() {
                                 confirmLabel={entitiesForm.save}
                                 disabled={
                                     updateEntityMutation.isPending ||
+                                    // A second save before the screen leaves would
+                                    // conflict with the person's own.
+                                    updateEntityMutation.isSuccess ||
                                     !entity ||
                                     isImpersonating ||
                                     isUploading ||
@@ -186,6 +237,13 @@ export function EditEntityClient() {
                                 }
                             />
                         </form>
+                        <EditConflictDialog
+                            formRef={formRef}
+                            onClose={() => setIsConflictOpen(false)}
+                            onOverwrite={() => overwrite(entity.id)}
+                            onReload={() => reloadCurrent(entity.id)}
+                            open={isConflictOpen}
+                        />
                     </Form>
                 ) : null}
             </Container>
