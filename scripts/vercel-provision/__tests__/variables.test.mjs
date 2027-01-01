@@ -92,6 +92,7 @@ describe("variable map", () => {
             "FIREBASE_ADMIN_PRIVATE_KEY",
             "FIREBASE_WEB_API_KEY",
             "RESEND_TOKEN",
+            "RESEND_WEBHOOK_SECRET",
             "SENTRY_DSN",
             "STRIPE_SECRET_KEY",
             "STRIPE_WEBHOOK_SECRET",

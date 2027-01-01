@@ -41,14 +41,10 @@ vi.mock("@repo/auth/client", () => ({
     },
 }));
 
-vi.mock("@repo/design-system/hooks/useAlert", () => ({
-    default: () => ({
-        errorAlert: errorAlertMock,
-        infoAlert: vi.fn(),
-        successAlert: successAlertMock,
-        warningAlert: vi.fn(),
-    }),
-}));
+const alerts = {
+    errorAlert: errorAlertMock,
+    successAlert: successAlertMock,
+};
 
 // `packages/auth` has its own `next` entry. Depending on how pnpm resolves it, the provider's
 // `next/navigation` is either a separate copy or the very module the locale provider loads,
@@ -104,7 +100,7 @@ function stableAuthTree(onContext?: (value: AuthContextValue) => void) {
     }
     return (
         <QueryClientProvider client={queryClient}>
-            <AuthProvider>
+            <AuthProvider alerts={alerts}>
                 <ContextProbe />
             </AuthProvider>
         </QueryClientProvider>

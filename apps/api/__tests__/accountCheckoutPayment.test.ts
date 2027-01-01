@@ -17,6 +17,9 @@ const { resolveApiActorMock, findByReferenceIdMock, getMergedUserMock } =
         getMergedUserMock: vi.fn(),
     }));
 
+vi.mock("@/(shared)/repositories/email-delivery-issue.repository", () => ({
+    emailDeliveryIssueRepository: {},
+}));
 vi.mock("@/(shared)/lib/billing", () => ({
     isBillingEnabled: () => true,
 }));

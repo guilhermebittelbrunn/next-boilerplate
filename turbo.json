@@ -5,8 +5,20 @@
   "envMode": "loose",
   "tasks": {
     "//#lint": {
+      "dependsOn": ["//#unused"],
       "outputs": [],
       "env": []
+    },
+    "//#unused": {
+      "outputs": [],
+      "env": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!.claude/**",
+        "!docs/**",
+        "!specs/**",
+        "!**/*.md"
+      ]
     },
     "transit": {
       "dependsOn": ["^transit"]
@@ -59,6 +71,15 @@
         "$TURBO_ROOT$/packages/next-config/*.ts",
         "$TURBO_ROOT$/packages/internationalization/utils.ts",
         "$TURBO_ROOT$/packages/internationalization/translations/apps/web/pages/legal/index.ts"
+      ]
+    },
+    "e2e#test": {
+      "dependsOn": ["^test"],
+      "env": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.github/workflows/ci.yml",
+        "$TURBO_ROOT$/apps/app/app/**/playground/page.tsx"
       ]
     },
     "//#test:scripts": {
