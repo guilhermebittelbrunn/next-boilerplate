@@ -12,7 +12,8 @@ período gravados no próprio perfil. Quem já assina abre o Customer Portal pel
 home do painel, o valor recebido no mês, os planos com mais assinaturas vigentes e as últimas contratações,
 tudo lido de coleções que o webhook alimenta. A ficha de uma pessoa (`/admin/users/[id]`) mostra ao admin o
 plano, o saldo de créditos e as compras dela, com um atalho para o cliente na Stripe no modo (teste ou
-produção) da chave secreta configurada.
+produção) da chave secreta configurada. Quando a pessoa desistiu da compra ou da assinatura, a ficha mostra a
+situação do reembolso, igual à que ela vê.
 
 **Peças, por camada:**
 
