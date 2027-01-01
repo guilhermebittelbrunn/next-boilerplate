@@ -18,6 +18,10 @@ import { Button } from "@repo/design-system/components/ui/button";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
 import type { AccountDTO } from "@repo/sdk/src/types";
+import {
+    isPasswordCompromised,
+    showPasswordCompromised,
+} from "@repo/shared/utils/helpers/passwordRefusal";
 import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { Footer } from "@/shared/components/ui/Footer";
@@ -45,7 +49,7 @@ export function AccountSecurityForm({
     account,
     passwordOnly = false,
 }: AccountSecurityFormProps) {
-    const { dictionary } = getDictionary();
+    const { dictionary, locale } = getDictionary();
     const { isImpersonating } = useAuthRequestPanel();
     const { signOut } = useAuthActions();
     const accountSecurity = dictionary.apps.app.pages.common.account.security;
@@ -74,7 +78,14 @@ export function AccountSecurityForm({
                 currentPassword: values.currentPassword,
                 password: values.password,
             },
-            { onSuccess: () => signOut.mutate() }
+            {
+                onSuccess: () => signOut.mutate(),
+                onError: (error) => {
+                    if (isPasswordCompromised(error)) {
+                        showPasswordCompromised(form, error, locale);
+                    }
+                },
+            }
         );
     };
 

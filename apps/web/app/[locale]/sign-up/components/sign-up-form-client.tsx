@@ -14,6 +14,10 @@ import { getDictionary } from "@repo/internationalization/client";
 import type { SignUpRequest } from "@repo/sdk/src/actions/auth/action";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import {
+    isPasswordCompromised,
+    showPasswordCompromised,
+} from "@repo/shared/utils/helpers/passwordRefusal";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -63,6 +67,10 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
         mutationFn: (credentials: SignUpRequest) =>
             apiClient.authApi.signUp({ ...credentials, locale }),
         onError: (error) => {
+            if (isPasswordCompromised(error)) {
+                showPasswordCompromised(form, error, locale);
+                return;
+            }
             const message = handleClientError(
                 new FormattedError(error, locale)
             );

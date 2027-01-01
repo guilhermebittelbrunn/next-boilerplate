@@ -1,6 +1,7 @@
 import { UserRoleLevel } from "@repo/auth/types";
 import { EntityType, UserType } from "@repo/sdk/src/types";
 import { AUTH_REQUEST_HEADER } from "@repo/shared/utils/helpers/auth-request-headers";
+import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import type { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -480,6 +481,41 @@ describe("PUT /entities/[id] with attachments", () => {
         expect(await answer(response)).toEqual([http, code]);
         expect(mocks.discard).toHaveBeenCalledWith(ORG, [ID_B]);
         expect(mocks.discardChecked).not.toHaveBeenCalled();
+    });
+
+    it("refuses an older version and keeps the files the record holds", async () => {
+        const unlinkedId = ids(MAX_FILES).at(-1) as string;
+        mocks.updateWithAttachments.mockResolvedValue({
+            status: "changed",
+            linkedIds: [ID_B],
+        });
+
+        const response = await put({
+            expectedUpdatedAt: "v1",
+            attachments: { add: [ID_B, unlinkedId] },
+        });
+
+        expect(await answer(response)).toEqual([
+            HTTP_STATUS.CONFLICT,
+            "RECORD_CHANGED",
+        ]);
+        expect(mocks.discard).toHaveBeenCalledWith(ORG, [unlinkedId]);
+        expect(mocks.discardChecked).not.toHaveBeenCalled();
+    });
+
+    it("hands the version to the transaction, outside the written fields", async () => {
+        await put({
+            name: "new",
+            expectedUpdatedAt: "v1",
+            attachments: { add: [ID_B] },
+        });
+
+        expect(mocks.updateWithAttachments).toHaveBeenCalledWith(
+            expect.objectContaining({
+                fields: { name: "new" },
+                expectedUpdatedAt: "v1",
+            })
+        );
     });
 
     it("answers STATUS_UNAVAILABLE without a bucket", async () => {

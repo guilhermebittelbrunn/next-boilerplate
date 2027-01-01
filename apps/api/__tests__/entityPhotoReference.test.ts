@@ -16,6 +16,7 @@ const {
     findInOrganizationMock,
     createMock,
     updateMock,
+    updateIfUnchangedMock,
     isStorageConfiguredMock,
     signReadUrlMock,
     deleteObjectQuietlyMock,
@@ -28,6 +29,7 @@ const {
     resolveMembershipMock: vi.fn(),
     createMock: vi.fn(),
     updateMock: vi.fn(),
+    updateIfUnchangedMock: vi.fn(),
     isStorageConfiguredMock: vi.fn(),
     signReadUrlMock: vi.fn(),
     deleteObjectQuietlyMock: vi.fn(),
@@ -78,6 +80,8 @@ vi.mock("@/(shared)/repositories/entity.repository", () => ({
             findInOrganizationMock(...args),
         create: (...args: unknown[]) => createMock(...args),
         update: (...args: unknown[]) => updateMock(...args),
+        updateIfUnchanged: (...args: unknown[]) =>
+            updateIfUnchangedMock(...args),
         delete: vi.fn(),
     },
 }));
@@ -191,6 +195,7 @@ beforeEach(() => {
         resolveMembershipMock,
         createMock,
         updateMock,
+        updateIfUnchangedMock,
         isStorageConfiguredMock,
         signReadUrlMock,
         deleteObjectQuietlyMock,
@@ -586,4 +591,64 @@ describe("replacing the image", () => {
 
         expect(deleteObjectQuietlyMock).not.toHaveBeenCalled();
     });
+});
+
+describe("an edit that names the version it was read at", () => {
+    const NEW_OBJECT = OWN_OBJECT.replace("9f1c8e30", "1f1c8e30");
+    const put = (body: Record<string, unknown>) =>
+        PUT(request("PUT", { ...body, expectedUpdatedAt: "v1" }), idContext);
+
+    beforeEach(() => {
+        findInOrganizationMock.mockResolvedValue({
+            ...baseEntity,
+            photo: OWN_OBJECT,
+        });
+    });
+
+    it("writes through the guarded update, keeping the version out of the fields", async () => {
+        updateIfUnchangedMock.mockResolvedValue({
+            status: "updated",
+            previous: { ...baseEntity, photo: OWN_OBJECT },
+        });
+
+        const response = await put({ name: "New" });
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(updateMock).not.toHaveBeenCalled();
+        expect(updateIfUnchangedMock).toHaveBeenCalledWith(
+            { id: ENTITY_ID, name: "New" },
+            "v1",
+            expect.any(Function)
+        );
+        const isReachable = updateIfUnchangedMock.mock.calls[0]?.[2];
+        expect(isReachable({ organizationId: ORGANIZATION_ID })).toBe(true);
+        expect(isReachable({ organizationId: "other" })).toBe(false);
+    });
+
+    it("deletes the photo the write replaced, not the one read before it", async () => {
+        updateIfUnchangedMock.mockResolvedValue({
+            status: "updated",
+            previous: { ...baseEntity, photo: NEW_OBJECT },
+        });
+
+        await put({ photo: null });
+
+        expect(deleteObjectQuietlyMock).toHaveBeenCalledWith(NEW_OBJECT);
+    });
+
+    it.each([
+        ["changed", HTTP_STATUS.CONFLICT, "RECORD_CHANGED"],
+        ["not-found", HTTP_STATUS.NOT_FOUND, "ENTITY_NOT_FOUND"],
+    ])(
+        "deletes no photo when the write answers %s",
+        async (status, http, code) => {
+            updateIfUnchangedMock.mockResolvedValue({ status });
+
+            const response = await put({ photo: null });
+
+            expect(response.status).toBe(http);
+            expect(await errorCode(response)).toBe(code);
+            expect(deleteObjectQuietlyMock).not.toHaveBeenCalled();
+        }
+    );
 });

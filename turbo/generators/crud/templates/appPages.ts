@@ -210,10 +210,12 @@ export const editClient = ({
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Form } from "@repo/design-system/components/ui/form";
 import { getDictionary } from "@repo/internationalization/client";
+import type { ${pascal}DTO } from "@repo/sdk/src/types";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Container } from "@/shared/components/ui/Container";
+import { EditConflictDialog } from "@/shared/components/ui/EditConflictDialog";
 import { Footer } from "@/shared/components/ui/Footer";
 import { FormContainer } from "@/shared/components/ui/FormContainer";
 import { FormSurface } from "@/shared/components/ui/FormSurface";
@@ -221,6 +223,7 @@ import { Header } from "@/shared/components/ui/Header";
 import { ImpersonationReadOnlyNotice } from "@/shared/components/ui/ImpersonationReadOnlyNotice";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
+import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
 import { COMMON_ROUTES } from "../../../../../paths";
 import { ${pascal}FormFields } from "../../../(components)/${pascal}FormFields";
@@ -243,29 +246,63 @@ const routes = COMMON_ROUTES(dictionary, locale);
 const copy = dictionary.apps.app.pages.common.${camelPlural};
 
 const { data: record, isLoading, isError, isFetching, refetch } = useFind${pascal}ById(id);
-const { update${pascal}Mutation } = use${pascal}Crud();
+const { update${pascal}Mutation, reload${pascal}Mutation } = use${pascal}Crud();
 
 const schema = useMemo(() => build${pascal}FormSchema(dictionary), [dictionary]);
 const form = useForm<${pascal}FormValues>({
 resolver: zodResolver(schema),
 defaultValues: ${camel}FormDefaults,
 });
-const { confirmNavigation } = useUnsavedChangesGuard(form.formState.isDirty);
+const { isDirty } = form.formState;
+const { confirmNavigation } = useUnsavedChangesGuard(isDirty);
+
+const formRef = useRef<HTMLFormElement>(null);
+// The version of what filled the form, which the cache may have moved past.
+const loadedVersion = useRef<string | undefined>(undefined);
+const [isConflictOpen, setIsConflictOpen] = useState(false);
+
+const fillForm = useCallback(
+(current: ${pascal}DTO) => {
+form.reset(to${pascal}FormValues(current));
+loadedVersion.current = current.updatedAt;
+},
+[form]
+);
 
 useEffect(() => {
-if (record) {
-form.reset(to${pascal}FormValues(record));
+// A refetch must not throw away unsaved changes.
+if (record && !isDirty) {
+fillForm(record);
 }
-}, [record, form]);
+}, [record, fillForm, isDirty]);
+
+const goToList = () => router.push(routes.${camelPlural}.list.url);
 
 const onSubmit = (values: ${pascal}FormValues) => {
 if (record) {
 update${pascal}Mutation.mutate(
-{ ...values, id: record.id },
-{ onSuccess: () => router.push(routes.${camelPlural}.list.url) }
+{ ...values, id: record.id, expectedUpdatedAt: loadedVersion.current },
+{
+onSuccess: goToList,
+onError: (error) => {
+if (apiErrorCodeOf(error) === "RECORD_CHANGED") {
+setIsConflictOpen(true);
+}
+},
+}
 );
 }
 };
+
+const reloadCurrent = async (recordId: string) => {
+fillForm(await reload${pascal}Mutation.mutateAsync(recordId));
+};
+
+const overwrite = (recordId: string) =>
+form.handleSubmit(async (values) => {
+await update${pascal}Mutation.mutateAsync({ ...values, id: recordId });
+goToList();
+})();
 
 const pageTitle = id ? routes.${camelPlural}.update(id).label : routes.${camelPlural}.list.label;
 
@@ -289,7 +326,7 @@ width="narrow"
 >
 {record ? (
 <Form {...form}>
-<form className="flex w-full flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)}>
+<form className="flex w-full flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)} ref={formRef}>
 <ImpersonationReadOnlyNotice />
 <FormSurface>
 <FormContainer>
@@ -299,11 +336,19 @@ width="narrow"
 <Footer
 className="mt-2"
 confirmLabel={copy.form.save}
-disabled={update${pascal}Mutation.isPending || isImpersonating}
+// A second save before the screen leaves would conflict with the person's own.
+disabled={update${pascal}Mutation.isPending || update${pascal}Mutation.isSuccess || isImpersonating}
 isLoading={update${pascal}Mutation.isPending}
 onBack={() => confirmNavigation(routes.${camelPlural}.list.url)}
 />
 </form>
+<EditConflictDialog
+formRef={formRef}
+onClose={() => setIsConflictOpen(false)}
+onOverwrite={() => overwrite(record.id)}
+onReload={() => reloadCurrent(record.id)}
+open={isConflictOpen}
+/>
 </Form>
 ) : null}
 </Container>

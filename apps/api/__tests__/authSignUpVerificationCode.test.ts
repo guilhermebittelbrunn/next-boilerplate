@@ -8,6 +8,10 @@ const { createUserMock, createMock, deliverMock } = vi.hoisted(() => ({
     deliverMock: vi.fn(),
 }));
 
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: () => Promise.resolve(false),
+}));
+
 vi.mock("@/(shared)/lib/organization-membership", () => ({
     ensureOrganizationMembershipQuietly: vi.fn(),
 }));
@@ -42,7 +46,7 @@ const { POST } = await import("@/app/(routes)/auth/sign-up/route");
 
 const UID = "new-uid-code";
 const EMAIL = "qa-signup-code@example.com";
-const PASSWORD = "a".repeat(PASSWORD_MIN_LENGTH);
+const PASSWORD = "zq".repeat(PASSWORD_MIN_LENGTH / 2);
 
 function signUpRequest(body: Record<string, unknown>) {
     return new Request("http://localhost:3002/auth/sign-up", {

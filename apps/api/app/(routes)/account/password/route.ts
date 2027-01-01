@@ -3,6 +3,7 @@ import { AuditAction, AuditTargetType } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
+import { refuseCompromisedPassword } from "@/(shared)/lib/compromised-password";
 import {
     IdentityToolkitError,
     identitySignInWithPassword,
@@ -38,6 +39,11 @@ export const POST = requireOwnAccountApi(async (req, ctx) => {
             { error: { code: "ACCOUNT_PASSWORD_UNSUPPORTED" } },
             { status: HTTP_STATUS.BAD_REQUEST }
         );
+    }
+
+    const refusal = await refuseCompromisedPassword(parsed.value.password, req);
+    if (refusal) {
+        return refusal;
     }
 
     try {

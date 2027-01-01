@@ -381,3 +381,98 @@ describe("useEntityCrud · toggle while a search is cached", () => {
         expect(rowInCache("1")?.enabled).toBe(true);
     });
 });
+
+describe("useEntityCrud · update against a version", () => {
+    const INPUT = {
+        id: "1",
+        name: "Name",
+        description: "",
+        type: "customer",
+        photo: "uploads/org/a.png",
+        initialPhoto: "uploads/org/a.png",
+        genre: "__none__",
+        birthdate: "",
+        enabled: true,
+        attachments: [],
+        initialAttachments: [],
+        expectedUpdatedAt: "2026-01-01T00:00:00.000Z",
+    };
+
+    const update = async (input: Partial<typeof INPUT> = {}) => {
+        const { result } = renderHook(() => useEntityCrud(), { wrapper });
+        result.current.updateEntityMutation.mutate({
+            ...INPUT,
+            ...input,
+        } as never);
+        await waitFor(() =>
+            expect(result.current.updateEntityMutation.isIdle).toBe(false)
+        );
+        await waitFor(() =>
+            expect(result.current.updateEntityMutation.isPending).toBe(false)
+        );
+    };
+    const sentBody = () => updateMock.mock.calls[0]?.[1];
+
+    it("sends the version and leaves an untouched photo out", async () => {
+        updateMock.mockResolvedValue({ id: "1" });
+
+        await update();
+
+        expect(sentBody().expectedUpdatedAt).toBe(INPUT.expectedUpdatedAt);
+        expect(sentBody().photo).toBeUndefined();
+    });
+
+    it.each([
+        ["uploads/org/b.png", "uploads/org/b.png"],
+        ["", null],
+    ])("sends a photo changed to %o", async (photo, sent) => {
+        updateMock.mockResolvedValue({ id: "1" });
+
+        await update({ photo });
+
+        expect(sentBody().photo).toBe(sent);
+    });
+
+    it("leaves a conflict for the screen to explain", async () => {
+        updateMock.mockRejectedValue({
+            response: { data: { error: { code: "RECORD_CHANGED" } } },
+        });
+
+        await update();
+
+        expect(errorAlertMock).not.toHaveBeenCalled();
+    });
+
+    it("reports any other failure", async () => {
+        updateMock.mockRejectedValue(new Error("boom"));
+
+        await update();
+
+        expect(errorAlertMock).toHaveBeenCalledWith("error");
+    });
+
+    it("drops the cached record after a status change", async () => {
+        updateMock.mockResolvedValue({ id: "1" });
+        queryClient.setQueryData(queryKeys.entities.detail("1"), {
+            id: "1",
+            enabled: true,
+        });
+        const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+        const { result } = renderHook(() => useEntityCrud(), { wrapper });
+
+        result.current.toggleEntityStatusMutation.mutate({
+            id: "1",
+            enabled: false,
+        });
+
+        await waitFor(() =>
+            expect(result.current.toggleEntityStatusMutation.isSuccess).toBe(
+                true
+            )
+        );
+        expect(
+            queryClient.getQueryData(queryKeys.entities.detail("1"))
+        ).toBeUndefined();
+        expect(invalidateSpy).not.toHaveBeenCalled();
+    });
+});
