@@ -35,6 +35,9 @@ export const env = createEnv({
         // 32 random bytes in base64 turn on the optional second factor and seal the stored
         // authenticator secrets. Empty, absent or malformed keeps it off.
         AUTH_SECOND_FACTOR_KEY: z.string().optional(),
+        // "false" turns off the lookup of new passwords in Pwned Passwords. Anything else,
+        // empty included, keeps it on. The local list of common passwords ignores it.
+        PWNED_PASSWORDS_ENABLED: z.string().optional(),
         // Comma-separated "<COUNTRY>:<currency>" and "<locale>:<currency>" pairs. Empty or
         // without one valid pair keeps every price in its default currency.
         BILLING_CURRENCY_BY_COUNTRY: z.string().optional(),
@@ -115,6 +118,8 @@ export const env = createEnv({
         MICROSOFT_SIGN_IN_ENABLED:
             process.env.MICROSOFT_SIGN_IN_ENABLED || undefined,
         AUTH_SECOND_FACTOR_KEY: process.env.AUTH_SECOND_FACTOR_KEY || undefined,
+        PWNED_PASSWORDS_ENABLED:
+            process.env.PWNED_PASSWORDS_ENABLED || undefined,
         BILLING_CURRENCY_BY_COUNTRY:
             process.env.BILLING_CURRENCY_BY_COUNTRY || undefined,
         BILLING_CURRENCY_BY_LOCALE:

@@ -13,6 +13,7 @@ import type {
 import type { PurchaseAccessStateDTO, PurchaseDTO } from "../payments/purchase";
 import type { WithdrawalDTO } from "../payments/withdrawal";
 import type {
+    EmailDeliveryIssueDTO,
     ResolvedUserPreferences,
     UserPreferences,
     UserWithAuthDTO,
@@ -158,8 +159,13 @@ export type AccountDataExportDTO = {
     subject: { profileId: string; uid: string };
     account: Omit<
         AccountDTO,
-        "avatarUrl" | "planAccess" | "reengagementEmailsAvailable"
+        | "avatarUrl"
+        | "planAccess"
+        | "reengagementEmailsAvailable"
+        | "emailDeliveryIssue"
     >;
+    /** Present only when the account's address has a known delivery problem. */
+    emailDeliveryIssue?: EmailDeliveryIssueDTO;
     records: { entities: EntityDTO[]; truncated: boolean };
     auditEvents: { items: AccountDataExportRecord[]; truncated: boolean };
     storageObjects: { path: string }[];

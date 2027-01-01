@@ -111,6 +111,13 @@ export type UserSummaryDTO = {
     byType: Record<UserType, number>;
 };
 
+export type EmailDeliveryIssueReason = "bounced" | "complained" | "suppressed";
+
+export type EmailDeliveryIssueDTO = {
+    reason: EmailDeliveryIssueReason;
+    reportedAt: string;
+};
+
 export type UserWithAuthDTO = UserDTO & {
     uid: string;
     email: string | null;
@@ -133,6 +140,11 @@ export type UserWithAuthDTO = UserDTO & {
     }>;
     customClaims: Record<string, unknown> | null;
     tokensValidAfterTime?: string;
+    /**
+     * Answered by `GET`/`PUT /account` and by the admin user list only. Absent there when the
+     * address has no known problem or this deployment does not track delivery.
+     */
+    emailDeliveryIssue?: EmailDeliveryIssueDTO;
 };
 
 export type UserActivityBucket =

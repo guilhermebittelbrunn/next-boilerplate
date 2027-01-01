@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { readFeatures } from "../features.mjs";
 import { exampleEnvs } from "./examples.mjs";
 
-const FEATURE_COUNT = 22;
+const FEATURE_COUNT = 23;
 const SECOND_FACTOR_KEY_BYTES = 32;
 
 const read = (envs, label) =>
@@ -38,6 +38,23 @@ describe("readFeatures", () => {
         assert.equal(
             billing({ ...stripe, NEXT_PUBLIC_PRODUCT_MODE: "simple" }).state,
             "incompleto"
+        );
+    });
+
+    it("tracks email delivery only with the secret and the ability to send", () => {
+        const delivery = (api) =>
+            read({ api }, "Situação de entrega do e-mail");
+        const secret = { RESEND_WEBHOOK_SECRET: "whsec_fake" };
+
+        assert.equal(delivery({}).state, "desligado");
+        assert.equal(delivery(secret).state, "incompleto");
+        assert.equal(
+            delivery({
+                ...secret,
+                RESEND_TOKEN: "re_fake",
+                RESEND_FROM: "doctor@example.com",
+            }).state,
+            "ligado"
         );
     });
 

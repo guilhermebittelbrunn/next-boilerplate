@@ -9,7 +9,6 @@ import {
     signInWithGoogle,
     subscribeToIdTokenState,
 } from "@repo/auth/client";
-import useAlert from "@repo/design-system/hooks/useAlert";
 import { useDictionary } from "@repo/internationalization/client";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
@@ -193,8 +192,11 @@ async function postSessionCookie(idToken: string): Promise<void> {
 
 export type AuthProviderProps = {
     children: ReactNode;
-    /** Called on sign in/up/sign out errors. If not provided, errors are logged to console. */
-    onError?: (error: unknown) => void;
+    /** How the front-end shows the outcome to the person. Injected so this package needs no UI. */
+    alerts: {
+        errorAlert: (message: string) => void;
+        successAlert: (message: string) => void;
+    };
     /** Return the path to redirect to after sign in/up (e.g. `/${locale}`). Defaults to "/". */
     getRedirectPath?: () => string;
     /**
@@ -227,13 +229,14 @@ export type AuthProviderProps = {
 
 export function AuthProvider({
     children,
+    alerts,
     getRedirectPath,
     resolveDefaultPostLoginPath,
     postLoginNavigation = "client",
     postLoginOrigin,
     secondFactorPath,
 }: AuthProviderProps): ReactElement {
-    const { errorAlert, successAlert } = useAlert();
+    const { errorAlert, successAlert } = alerts;
     const router = useRouter();
     const queryClient = useQueryClient();
     const [user, setUser] = useState<UserDTO | null>(null);
@@ -386,7 +389,7 @@ export function AuthProvider({
     );
 
     /**
-     * `useDictionary()` and `useAlert()` return fresh references on every render, so
+     * `useDictionary()` returns a fresh reference on every render, and `alerts` may too, so
      * `handleSessionEnded` changes identity on every render too. Reading it through a
      * ref keeps it out of the ID-token subscription's dependencies — otherwise the
      * subscription would be torn down and re-created on each render, re-running the

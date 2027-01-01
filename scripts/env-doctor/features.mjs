@@ -136,6 +136,10 @@ export const readFeatures = (given) => {
             RESEND.some((name) => api[name]),
             lacking(api, "api", RESEND)
         ),
+        "Situação de entrega do e-mail": wanted(
+            api.RESEND_WEBHOOK_SECRET,
+            lacking(api, "api", RESEND)
+        ),
         "Cobrança (Stripe)": billing(api),
         "Moeda regional": filledAndAccepted(
             api,

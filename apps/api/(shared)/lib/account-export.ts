@@ -19,6 +19,7 @@ import { purchaseRepository } from "../repositories/purchase.repository";
 import { sessionRepository } from "../repositories/session.repository";
 import { withdrawalRepository } from "../repositories/withdrawal.repository";
 import { resolvePreferences } from "./account-avatar";
+import { readEmailDeliveryIssues } from "./email-delivery-issues";
 import {
     type RegisteredRecords,
     registeredRecordSources,
@@ -204,11 +205,16 @@ export async function buildAccountDataExport(
         withdrawalRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
     ]);
 
+    const account = toExportAccount(merged);
+    const issues = await readEmailDeliveryIssues([account.email]);
+    const emailDeliveryIssue = issues.issueOf(account.email);
+
     return {
         generatedAt: new Date().toISOString(),
         format: EXPORT_FORMAT,
         subject: { profileId: profile.id, uid: profile.reference_id },
-        account: toExportAccount(merged),
+        account,
+        ...(emailDeliveryIssue ? { emailDeliveryIssue } : {}),
         records: {
             entities: entities.items,
             ...registered.records,

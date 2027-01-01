@@ -42,3 +42,14 @@ describe("feedback rate limit budget", () => {
         expect(options?.budget ?? null).toBe(expected);
     });
 });
+
+describe("provider webhooks", () => {
+    it.each(["/webhooks/payments", "/webhooks/email"])(
+        "%s spends no budget",
+        async (path) => {
+            await proxy(request("POST", path));
+
+            expect(checkRateLimitMock).not.toHaveBeenCalled();
+        }
+    );
+});

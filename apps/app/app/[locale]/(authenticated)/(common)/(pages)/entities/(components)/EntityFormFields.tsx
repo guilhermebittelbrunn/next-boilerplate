@@ -55,6 +55,7 @@ type EntityFormFieldsProps = {
     /** Displayable URL of the stored reference; the field itself keeps the reference. */
     photoPreviewUrl?: string | null;
     uploadPhoto?: UploadPhotoHandler;
+    photoDisabled?: boolean;
     attachments?: EntityAttachmentsField;
 };
 
@@ -83,6 +84,7 @@ export function EntityFormFields({
     createdAtValue,
     photoPreviewUrl,
     uploadPhoto,
+    photoDisabled,
     attachments,
 }: EntityFormFieldsProps) {
     const { dictionary, locale } = getDictionary();
@@ -190,6 +192,7 @@ export function EntityFormFields({
             <div className="col-span-1 md:col-span-2">
                 {canUploadPhoto && uploadPhoto ? (
                     <HookFormImageUpload
+                        disabled={photoDisabled}
                         label={entitiesForm.photoUpload.label}
                         name="photo"
                         previewSrc={photoPreviewUrl}
