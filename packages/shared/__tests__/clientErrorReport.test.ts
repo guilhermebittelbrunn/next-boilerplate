@@ -82,6 +82,12 @@ describe("claimClientErrorReport", () => {
         }
     );
 
+    it("sends no frames, without throwing, when the stack is not text", () => {
+        const error = Object.assign(new TypeError("boom"), { stack: 42 });
+
+        expect(claim(error)?.frames).toEqual([]);
+    });
+
     it("skips an error the server already reported", () => {
         const error = Object.assign(chromeError(), { digest: "123" });
 
