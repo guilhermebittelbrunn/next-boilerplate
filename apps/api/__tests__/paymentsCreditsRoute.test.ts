@@ -12,7 +12,9 @@ const {
     getBalanceMock,
     listPageByUserIdMock,
     recordImpersonationSessionMock,
+    envMock,
 } = vi.hoisted(() => ({
+    envMock: { CREDITS_LOW_BALANCE: undefined as string | undefined },
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     getBalanceMock: vi.fn(),
@@ -22,6 +24,11 @@ const {
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+vi.mock("@/env", () => ({ env: envMock }));
+vi.mock("@/(shared)/lib/billing", () => ({ isBillingEnabled: () => true }));
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: vi.fn(),
+}));
 
 vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
     resolveApiActor: (...args: unknown[]) => resolveApiActorMock(...args),
@@ -82,6 +89,7 @@ const ADMIN_PROFILE = {
     type: UserType.ADMIN,
 };
 const NEGATIVE_BALANCE = -5;
+const MINIMUM = 10;
 const DEFAULT_LIMIT = 20;
 const ENTRY: CreditEntryDTO = {
     id: "purchase_cs_1",
@@ -140,6 +148,7 @@ beforeEach(() => {
     findByReferenceIdMock.mockImplementation((uid: string) =>
         Promise.resolve(uid === ADMIN_UID ? ADMIN_PROFILE : OWNER_PROFILE)
     );
+    envMock.CREDITS_LOW_BALANCE = undefined;
     getBalanceMock.mockResolvedValue(0);
     listPageByUserIdMock.mockResolvedValue({ items: [], nextCursorId: null });
     recordImpersonationSessionMock.mockResolvedValue(undefined);
@@ -150,8 +159,23 @@ describe("GET /payments/credits", () => {
         const response = await getBalance(request("/payments/credits"));
 
         expect(response.status).toBe(HTTP_STATUS.OK);
-        expect(await response.json()).toEqual({ data: { balance: 0 } });
+        expect(await response.json()).toEqual({
+            data: { balance: 0, low: false },
+        });
         expect(getBalanceMock).toHaveBeenCalledWith(OWNER_PROFILE.id);
+    });
+
+    it.each([
+        [NEGATIVE_BALANCE, true],
+        [MINIMUM - 1, true],
+        [MINIMUM, false],
+    ])("com mínimo 10, saldo %s responde low=%s", async (balance, low) => {
+        envMock.CREDITS_LOW_BALANCE = String(MINIMUM);
+        getBalanceMock.mockResolvedValue(balance);
+
+        const response = await getBalance(request("/payments/credits"));
+
+        expect(await response.json()).toEqual({ data: { balance, low } });
     });
 
     it("personificando, lê o saldo do sujeito e nunca o do operador", async () => {
@@ -168,7 +192,7 @@ describe("GET /payments/credits", () => {
 
         expect(response.status).toBe(HTTP_STATUS.OK);
         expect(await response.json()).toEqual({
-            data: { balance: NEGATIVE_BALANCE },
+            data: { balance: NEGATIVE_BALANCE, low: false },
         });
         expect(getBalanceMock).toHaveBeenCalledWith(OWNER_PROFILE.id);
         expect(getBalanceMock).not.toHaveBeenCalledWith(ADMIN_PROFILE.id);

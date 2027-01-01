@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+    notifyPlanLimitMock,
     resolveApiActorMock,
     findByReferenceIdMock,
     deleteBulkMock,
@@ -15,6 +16,7 @@ const {
     isBillingEnabledMock,
     envMock,
 } = vi.hoisted(() => ({
+    notifyPlanLimitMock: vi.fn(),
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     deleteBulkMock: vi.fn(),
@@ -25,6 +27,10 @@ const {
     envMock: { ENTITY_FREE_LIMIT: undefined as string | undefined },
 }));
 
+vi.mock("@/(shared)/lib/plan-limit-notice", () => ({
+    notifyPlanLimitQuietly: (...args: unknown[]) =>
+        notifyPlanLimitMock(...args),
+}));
 vi.mock("@/(shared)/lib/billing", () => ({
     isBillingEnabled: () => isBillingEnabledMock(),
 }));
@@ -108,6 +114,7 @@ const ROUTES = [
 
 beforeEach(() => {
     for (const mock of [
+        notifyPlanLimitMock,
         resolveApiActorMock,
         findByReferenceIdMock,
         deleteBulkMock,
@@ -128,7 +135,7 @@ beforeEach(() => {
         role: "member",
     });
     deleteBulkMock.mockResolvedValue(RESULT);
-    restoreBulkMock.mockResolvedValue(RESULT);
+    restoreBulkMock.mockResolvedValue({ result: RESULT, total: 4 });
     statusBulkMock.mockResolvedValue(RESULT);
 });
 
@@ -162,6 +169,21 @@ describe.each(ROUTES)("POST /entities/bulk/%s", (_, route, write) => {
         expect(write.mock.calls[0]?.[1]).toBe(ORGANIZATION_ID);
     });
 
+    it("notifies usage only when restoring, with what came back", async () => {
+        await route(body(["a"]));
+
+        if (write === restoreBulkMock) {
+            expect(notifyPlanLimitMock).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    total: 4,
+                    added: RESULT.changedIds.length,
+                })
+            );
+        } else {
+            expect(notifyPlanLimitMock).not.toHaveBeenCalled();
+        }
+    });
+
     it("hands each id over once", async () => {
         await route(body(["a", "b", "a"]));
 
@@ -191,7 +213,12 @@ describe.each(ROUTES)("POST /entities/bulk/%s", (_, route, write) => {
     });
 
     it("answers 200 when nothing applied", async () => {
-        write.mockResolvedValue({ applied: 0, changedIds: [] });
+        const nothing = { applied: 0, changedIds: [] };
+        write.mockResolvedValue(
+            write === restoreBulkMock
+                ? { result: nothing, total: null }
+                : nothing
+        );
 
         const response = await route(body(["someone-else"]));
 

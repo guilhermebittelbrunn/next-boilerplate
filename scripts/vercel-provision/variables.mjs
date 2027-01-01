@@ -8,6 +8,8 @@ const SET_ELSEWHERE = new Set([
     "DEV_ADMIN_EMAIL",
     "DEV_ADMIN_PASSWORD",
     "DEV_ADMIN_ALLOW_REAL_PROJECT",
+    // Read by preview deployments only, and this tool writes to production.
+    "FIREBASE_PRODUCTION_PROJECT_ID",
 ]);
 
 // The shared page metadata reads these three in the panel too.
@@ -38,8 +40,10 @@ const READABLE = new Set([
     "BILLING_CURRENCY_BY_LOCALE",
     "BILLING_AUTOMATIC_TAX_ENABLED",
     "BILLING_PROMOTION_CODES_ENABLED",
+    "BILLING_TEST_KEY_IN_PRODUCTION_ENABLED",
     "ENTITY_FREE_LIMIT",
     "ENTITY_CREDIT_COST",
+    "CREDITS_LOW_BALANCE",
     "REENGAGEMENT_EMAILS_ENABLED",
     "REENGAGEMENT_INACTIVE_DAYS",
     "AI_MODEL",

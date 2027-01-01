@@ -203,3 +203,15 @@ describe("notificationLevel", () => {
         );
     });
 });
+
+describe("avisos de uso", () => {
+    it.each(["planLimitNear", "creditBalanceLow"])(
+        "%s é um aviso de atenção que abre a cobrança",
+        (type) => {
+            expect(notificationLevel(type)).toBe("warning");
+            expect(notificationHref("en", { type, params: {} })).toBe(
+                "/en/account?tab=billing"
+            );
+        }
+    );
+});

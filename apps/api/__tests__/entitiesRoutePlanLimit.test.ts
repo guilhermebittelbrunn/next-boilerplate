@@ -6,6 +6,7 @@ import type { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+    notifyPlanLimitMock,
     resolveApiActorMock,
     findByReferenceIdMock,
     createMock,
@@ -14,6 +15,7 @@ const {
     resolveMembershipMock,
     envMock,
 } = vi.hoisted(() => ({
+    notifyPlanLimitMock: vi.fn(),
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     createWithinLimitMock: vi.fn(),
@@ -26,6 +28,13 @@ const {
     },
 }));
 
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: vi.fn(),
+}));
+vi.mock("@/(shared)/lib/plan-limit-notice", () => ({
+    notifyPlanLimitQuietly: (...args: unknown[]) =>
+        notifyPlanLimitMock(...args),
+}));
 vi.mock("@/env", () => ({ env: envMock }));
 
 vi.mock("@/(shared)/lib/billing", () => ({
@@ -118,6 +127,7 @@ const echoCreated = (input: Record<string, unknown>) =>
 
 beforeEach(() => {
     for (const mock of [
+        notifyPlanLimitMock,
         resolveApiActorMock,
         findByReferenceIdMock,
         createMock,
@@ -137,7 +147,10 @@ beforeEach(() => {
         role: "member",
     });
     createMock.mockImplementation(echoCreated);
-    createWithinLimitMock.mockImplementation(echoCreated);
+    createWithinLimitMock.mockImplementation(async (input) => ({
+        record: await echoCreated(input),
+        total: 1,
+    }));
 });
 
 describe("POST /entities — plan limit", () => {
@@ -175,6 +188,21 @@ describe("POST /entities — plan limit", () => {
         );
     });
 
+    it("hands the count after the write to the usage notice", async () => {
+        envMock.ENTITY_FREE_LIMIT = String(FREE_LIMIT);
+
+        await POST(createRequest());
+
+        expect(notifyPlanLimitMock).toHaveBeenCalledWith({
+            userId: "profile-1",
+            organizationId: "org-1",
+            resource: "entity",
+            limit: FREE_LIMIT,
+            total: 1,
+            added: 1,
+        });
+    });
+
     it("refuses with PLAN_LIMIT_REACHED when the repository finds no free slot", async () => {
         envMock.ENTITY_FREE_LIMIT = String(FREE_LIMIT);
         createWithinLimitMock.mockResolvedValue(null);
@@ -183,6 +211,7 @@ describe("POST /entities — plan limit", () => {
 
         expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
         expect(await codeOf(response)).toBe("PLAN_LIMIT_REACHED");
+        expect(notifyPlanLimitMock).not.toHaveBeenCalled();
     });
 
     it("lifts the limit for a live subscription", async () => {

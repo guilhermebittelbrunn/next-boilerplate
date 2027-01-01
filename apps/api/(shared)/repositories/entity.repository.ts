@@ -18,10 +18,12 @@ import { isUsableDocumentId } from "../lib/pagination";
 import { entityMapper } from "../mappers/entity.mapper";
 import {
     BaseRepository,
+    type CreatedWithinLimit,
     type CreateManyOutcome,
     type CreateRequest,
     type PageRequest,
     type RepositoryPage,
+    type RestoreOutcome,
     type UpdateRequest,
 } from "./base.repository";
 import { creditRepository } from "./credit.repository";
@@ -51,6 +53,12 @@ type BulkWrite = {
     judge: (docSnap: DocumentSnapshot) => BulkVerdict;
     patch: DocumentData;
     limit?: number | null;
+};
+
+type BulkWriteOutcome = {
+    result: BulkEntityResultDTO;
+    /** `null` when there is no limit or nothing was counted. */
+    total: number | null;
 };
 
 /**
@@ -199,7 +207,7 @@ class EntityRepository extends BaseRepository<EntityDTO> {
     createInOrganizationWithinLimit(
         data: CreateRequest<EntityDTO>,
         limit: number
-    ): Promise<EntityDTO | null> {
+    ): Promise<CreatedWithinLimit<EntityDTO> | null> {
         return this.createWithinLimit(
             this.activeInOrganization(data.organizationId),
             limit,
@@ -256,7 +264,7 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         id: string,
         organizationId: string,
         limit: number
-    ): Promise<"restored" | "limit-reached" | "not-found"> {
+    ): Promise<RestoreOutcome> {
         return this.restoreWithinLimit(
             id,
             this.activeInOrganization(organizationId),
@@ -264,16 +272,17 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         );
     }
 
-    deleteBulkInOrganization(
+    async deleteBulkInOrganization(
         ids: string[],
         organizationId: string
     ): Promise<BulkEntityResultDTO> {
         const now = new Date();
-        return this.writeBulk(ids, organizationId, {
+        const { result } = await this.writeBulk(ids, organizationId, {
             judge: (docSnap) =>
                 docSnap.get("deletedAt") == null ? "change" : "settled",
             patch: { deletedAt: now, updatedAt: now },
         });
+        return result;
     }
 
     /** A record that does not fit in `limit` is left deleted and out of both counts. */
@@ -281,7 +290,7 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         ids: string[],
         organizationId: string,
         limit: number | null
-    ): Promise<BulkEntityResultDTO> {
+    ): Promise<BulkWriteOutcome> {
         return this.writeBulk(ids, organizationId, {
             judge: (docSnap) =>
                 docSnap.get("deletedAt") == null ? "settled" : "change",
@@ -290,12 +299,12 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         });
     }
 
-    setEnabledBulkInOrganization(
+    async setEnabledBulkInOrganization(
         ids: string[],
         organizationId: string,
         enabled: boolean
     ): Promise<BulkEntityResultDTO> {
-        return this.writeBulk(ids, organizationId, {
+        const { result } = await this.writeBulk(ids, organizationId, {
             judge: (docSnap) => {
                 if (docSnap.get("deletedAt") != null) {
                     return "unreachable";
@@ -307,6 +316,7 @@ class EntityRepository extends BaseRepository<EntityDTO> {
             },
             patch: { enabled, updatedAt: new Date() },
         });
+        return result;
     }
 
     /**
@@ -318,12 +328,12 @@ class EntityRepository extends BaseRepository<EntityDTO> {
         ids: string[],
         organizationId: string,
         { judge, patch, limit = null }: BulkWrite
-    ): Promise<BulkEntityResultDTO> {
+    ): Promise<BulkWriteOutcome> {
         const refs = [...new Set(ids)]
             .filter(isUsableDocumentId)
             .map((id) => this.db.collection(this.table).doc(id));
         if (!organizationId || refs.length === 0) {
-            return { applied: 0, changedIds: [] };
+            return { result: { applied: 0, changedIds: [] }, total: null };
         }
 
         return await this.db.runTransaction(async (tx) => {
@@ -342,6 +352,7 @@ class EntityRepository extends BaseRepository<EntityDTO> {
                 (docSnap) => judge(docSnap) === "change"
             );
 
+            let total: number | null = null;
             if (limit !== null && changing.length > 0) {
                 const counted = await tx.get(
                     this.activeInOrganization(organizationId).count()
@@ -350,14 +361,18 @@ class EntityRepository extends BaseRepository<EntityDTO> {
                     0,
                     Math.max(0, limit - counted.data().count)
                 );
+                total = counted.data().count + changing.length;
             }
 
             for (const docSnap of changing) {
                 tx.update(docSnap.ref, patch);
             }
             return {
-                applied: settled.length + changing.length,
-                changedIds: changing.map((docSnap) => docSnap.id),
+                result: {
+                    applied: settled.length + changing.length,
+                    changedIds: changing.map((docSnap) => docSnap.id),
+                },
+                total,
             };
         });
     }

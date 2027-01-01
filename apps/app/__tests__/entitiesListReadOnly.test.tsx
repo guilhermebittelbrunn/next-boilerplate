@@ -320,6 +320,24 @@ const USAGE_TEXT = /entidades no seu plano/;
 
 describe("EntitiesListClient against the plan limit", () => {
     const limitTitle = "Limite do plano atingido";
+    const nearTitle = "Perto do limite do plano";
+
+    it.each([
+        [{ limit: 10, used: 7 }, false, false],
+        [{ limit: 10, used: 8 }, true, false],
+        [{ limit: 10, used: 9 }, true, false],
+        [{ limit: 10, used: 10 }, false, true],
+        [{ limit: 3, used: 2 }, false, false],
+    ])("warns before the limit and never twice (%o)", (usage, near, full) => {
+        givenPanel({ isImpersonating: false });
+        entityUsageMock.mockReturnValue(usage);
+
+        render(<EntitiesListClient />);
+
+        expect(Boolean(screen.queryByText(nearTitle))).toBe(near);
+        expect(Boolean(screen.queryByText(limitTitle))).toBe(full);
+        expect(isDisabled(screen.getByTestId("add-entity"))).toBe(full);
+    });
 
     it("shows nothing new when no limit applies", () => {
         givenPanel({ isImpersonating: false });

@@ -674,6 +674,17 @@ Continua manual:
   existia vale conferir as variáveis de Preview depois do envio;
 - apagar uma variável. Esvaziar o valor no arquivo não a remove da Vercel.
 
+Em qualquer dos dois caminhos, Preview e Production têm valores separados. No projeto da `api`:
+
+- habilite as variáveis de sistema da Vercel (Settings > Environment Variables): sem `VERCEL_ENV` a API não
+  confere o ambiente, e não avisa;
+- use chave de teste da Stripe na Preview. Com chave real a API não sobe ali;
+- marque `FIREBASE_PRODUCTION_PROJECT_ID`, com o id do projeto Firebase de produção, na Preview (e em
+  Development, se usar). Um preview que aponte para esse projeto não sobe. O `vercel:provision` não envia essa
+  variável.
+
+O build do preview errado passa: a API cai na primeira chamada, com a causa no log.
+
 Valor novo só vale num deploy novo. O `.env.vercel` reúne todos os segredos do produto: apague-o depois ou
 guarde num cofre.
 
@@ -803,6 +814,7 @@ webhook `https://api.example.com/webhooks/payments` na versão de API `2025-09-3
 Depois, nos dois caminhos:
 
 1. `STRIPE_SECRET_KEY` (`sk_…` ou `rk_…`) e `STRIPE_WEBHOOK_SECRET` (`whsec_…`) **só na `api`**, o único app que as lê.
+   Em Production, chave de teste não vende: ver [`PAYMENTS.md`](PAYMENTS.md), "Chave de teste em produção".
 2. `NEXT_PUBLIC_PRODUCT_MODE` com o mesmo valor nos três apps, e diferente de `simple`.
 3. Ligue os e-mails de cobrança da própria Stripe em Settings → Billing → Customer emails: pagamento falho,
    aviso de fim de teste grátis (7 dias antes), aviso de renovação e cartão vencendo. Aponte o link desses
@@ -885,6 +897,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | Var | Apps | Prod | O que muda | Vazia |
 |-----|------|------|------------|-------|
 | `FIREBASE_ADMIN_PROJECT_ID` · `FIREBASE_ADMIN_CLIENT_EMAIL` · `FIREBASE_ADMIN_PRIVATE_KEY` | api, app, web | obrigatória | Credencial do servidor. Na `api` é o acesso ao Firestore; em `app` e `web` cria e verifica o cookie de sessão | A `api` não sobe nem faz build. `app` e `web` ficam sem sessão |
+| `FIREBASE_PRODUCTION_PROJECT_ID` | api (declarar em Preview e Development) | recomendada | Um preview cujo projeto Firebase é este não sobe | O projeto não é conferido |
 | `FIREBASE_WEB_API_KEY` | api | obrigatória | Login, cadastro, confirmação de redefinição de senha e de verificação de e-mail pela API | Cai para `NEXT_PUBLIC_FIREBASE_API_KEY` |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `_AUTH_DOMAIN`, `_PROJECT_ID`, `_APP_ID` | app, web (`_PROJECT_ID` também na api) | obrigatória | Config do Firebase no browser. `_AUTH_DOMAIN` também entra na CSP | Em desenvolvimento o client cai num app de mentira; login real não funciona |
 | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`, `_MEASUREMENT_ID` | app, web | opcional | Completam a config do Firebase no browser. Mesmo valor nas duas | O login funciona sem elas |
@@ -928,6 +941,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE` | api, app | opcional | Demonstração do bloqueio por plano: criar `entity` exige assinatura com essa feature da Stripe. Mesmo valor nas duas | CRUD sem bloqueio |
 | `ENTITY_FREE_LIMIT` | api | opcional | Demonstração de limite por plano: quantas `entity` uma organização mantém sem assinatura | Sem limite |
 | `ENTITY_CREDIT_COST` | api | opcional | Demonstração de créditos: quanto cada `entity` criada debita | Não debita |
+| `CREDITS_LOW_BALANCE` | api | opcional | Aviso de saldo de créditos baixo: abaixo deste número a pessoa é notificada | Não avisa |
 | `NEXT_PUBLIC_COMPANY_LEGAL_NAME`, `NEXT_PUBLIC_COMPANY_DOCUMENT_TYPE`, `NEXT_PUBLIC_COMPANY_DOCUMENT_NUMBER`, `NEXT_PUBLIC_COMPANY_ADDRESS` | web | recomendada | "Quem somos" nas páginas legais ([seção 3.3](#dados-da-empresa-nas-páginas-legais)) | Sem o bloco |
 | `NEXT_PUBLIC_DPO_NAME`, `NEXT_PUBLIC_DPO_CONTACT` | web | opcional | Encarregado de dados na política | Só o canal de privacidade |
 | `NEXT_PUBLIC_PRIVACY_UPDATED_AT`, `NEXT_PUBLIC_TERMS_UPDATED_AT` | web | recomendada | Data da última atualização de cada documento | Sem a linha de data |
@@ -948,11 +962,12 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 |-----|------|------|------------|-------|
 | `RESEND_TOKEN` · `RESEND_FROM` | api | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente; o formulário de contato entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
 | `RESEND_WEBHOOK_SECRET` | api | opcional | Segredo do webhook do Resend em `<api>/webhooks/email`: avisa no painel, nos convites e no admin quando um e-mail não chega, e faz o lembrete a inativos pular o endereço | Rota responde `503 EMAIL_NOT_CONFIGURED`; nada é rastreado |
-| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement`, `GET /cron/jobs` e `GET /cron/weekly-digest` | As rotas respondem `503 CRON_NOT_CONFIGURED` (o resumo semanal, sem destinatários, responde 200), e a tarefa em segundo plano que falha na primeira tentativa fica pendente, fora da tela do admin |
+| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement`, `GET /cron/jobs`, `GET /cron/weekly-digest` e `GET /cron/payment-events` | As rotas respondem `503 CRON_NOT_CONFIGURED` (o resumo semanal sem destinatários e a recuperação de eventos sem as chaves Stripe respondem 200), e a tarefa em segundo plano que falha na primeira tentativa fica pendente, fora da tela do admin |
 | `REENGAGEMENT_EMAILS_ENABLED` | api | opcional | `"true"` liga o e-mail de retorno a inativos e mostra o switch na aba de preferências. Ver "Ligar o e-mail de retorno a inativos" | Job responde `503 REENGAGEMENT_UNAVAILABLE`; switch oculto |
 | `REENGAGEMENT_INACTIVE_DAYS` | api | opcional | Dias sem entrar até o lembrete (inteiro, 1 ou mais) | 30 dias |
 | `WEEKLY_DIGEST_RECIPIENTS` | api | opcional | Endereços separados por vírgula, até 5, que recebem o resumo semanal do produto. Ver "Ligar o resumo semanal" | Nada é enviado; `GET /cron/weekly-digest` responde 200 com `enabled: false` |
 | `STRIPE_SECRET_KEY` · `STRIPE_WEBHOOK_SECRET` | api | opcional | Liga a cobrança. Preencha as duas ou nenhuma; prefixo errado derruba o build | Cobrança desligada |
+| `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED` | api | opcional | `"true"` deixa Production vender com chave de teste, para demonstração | Production com chave de teste não vende |
 | `ARCJET_KEY` | api, app, web | recomendada | Limite de requisições nas rotas públicas e bloqueio de bot no proxy de app e web; prefixo errado derruba o build de app e web e desliga o limite na api (erro no boot) | Sem limite nem bloqueio de bot; a API avisa no boot |
 | `NEXT_PUBLIC_GA_MEASUREMENT_ID` | app, web | opcional | Google Analytics com banner de consentimento | Sem analytics nem tag do Google |
 | `CSP_ENFORCEMENT_ENABLED` | web | opcional | `"true"` faz a CSP da landing bloquear. Antes, leia [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 10 | A landing só relata as violações |
@@ -1192,9 +1207,9 @@ O envio grava o caminho da página, com os ids. Se o produto puser token ou dado
 
 ### Avisar o usuário: um tipo de notificação novo
 
-O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz dez tipos:
-boas-vindas, cinco de cobrança e quatro da organização (convite aceito, membro removido, propriedade
-transferida e membro que saiu). Um tipo do produto entra em cinco passos:
+O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz doze tipos:
+boas-vindas, cinco de cobrança, quatro da organização (convite aceito, membro removido, propriedade
+transferida e membro que saiu) e dois de uso (limite do plano perto e saldo de créditos baixo). Um tipo do produto entra em cinco passos:
 
 1. Acrescente o nome em `NOTIFICATION_TYPES` e os parâmetros dele em `NotificationParamsByType`
    (`packages/sdk/src/types/notification/notification.ts`). O TypeScript passa a recusar a emissão com
@@ -1247,7 +1262,8 @@ Com os três apps no ar:
 - [ ] Dados da empresa, encarregado e datas preenchidos e conferidos nas páginas legais
       ([seção 3.3](#dados-da-empresa-nas-páginas-legais)).
 - [ ] Se cobra: um checkout em modo de teste chega ao painel como assinatura ativa, e o evento aparece
-      entregue no Dashboard da Stripe.
+      entregue no Dashboard da Stripe. Em Production isso pede a chave e o segredo de webhook de teste mais
+      `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"`. Depois, volte aos valores reais e esvazie a variável.
 - [ ] O primeiro admin entra em `/admin`.
 - [ ] Proteção da `main` ligada no GitHub.
 

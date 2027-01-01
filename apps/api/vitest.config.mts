@@ -19,6 +19,11 @@ export default defineConfig({
             APP_ZONE_URL: "",
             NEXT_PUBLIC_DEFAULT_LOCALE: "",
             NEXT_PUBLIC_LAUNCH_LOCALES: "",
+            // With a deployment's values the payment routes would refuse to sell and fail
+            // the very build that runs these tests.
+            VERCEL_ENV: "",
+            FIREBASE_PRODUCTION_PROJECT_ID: "",
+            BILLING_TEST_KEY_IN_PRODUCTION_ENABLED: "",
         },
     },
     resolve: {

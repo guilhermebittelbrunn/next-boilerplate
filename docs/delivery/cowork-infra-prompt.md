@@ -75,6 +75,9 @@ Para cada projeto:
   `RESEND_*` só no projeto da API). Exceção: as `NEXT_PUBLIC_*`, como `NEXT_PUBLIC_FIREBASE_API_KEY`,
   vão para o JavaScript público e não precisam da marca. Conferir que `ARCJET_KEY` existe em Production nos três. **Não abra o
   valor** das variáveis; olhe só nome, ambientes e a marca de Sensitive.
+- No projeto da API, mesma tela: conferir que as variáveis de sistema da Vercel estão habilitadas, que
+  `FIREBASE_PRODUCTION_PROJECT_ID` existe em Preview e que `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED` não existe
+  em Production. Se existir, registre e pergunte à pessoa se o valor está vazio.
 - Settings › Deployment Protection: ligar Vercel Authentication para Preview.
 - Settings › Domains: o domínio de produção está atribuído, com HTTPS ativo, e a variante sem `www` (ou com)
   redireciona para a principal.
@@ -116,7 +119,7 @@ Para cada projeto:
 
 - Developers › API keys: registrar se a API usa chave restrita (`rk_`) ou secreta completa (`sk_`). Se for
   `sk_`, propor uma restrita com só as permissões usadas (Checkout Sessions, Customers, Billing Portal e
-  Subscriptions em escrita; Prices, Products e Entitlements em leitura) e pedir confirmação antes de criar.
+  Subscriptions em escrita; Prices, Products, Entitlements, Events e Invoices em leitura) e pedir confirmação antes de criar.
 - A chave do `pnpm --filter api stripe-setup` é outra, com `product_write`, `plan_write`, `webhook_write` e
   `customer_portal_write`, e não vai para a Vercel.
 - Developers › Webhooks: o endpoint de produção aponta para `{{domínio da API}}/webhooks/payments` e está

@@ -3,7 +3,7 @@ import { getStripe } from "@repo/payments";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
-import { createPortalSession, isBillingEnabled } from "@/(shared)/lib/billing";
+import { createPortalSession, isSellingEnabled } from "@/(shared)/lib/billing";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { parseOpenPortal } from "@/(shared)/validation/payments.schema";
 import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
@@ -13,7 +13,7 @@ const refuse = (code: string, status: number): Response =>
 
 export const POST = requireCommonPanelApi(async (req, ctx) => {
     const stripe = getStripe();
-    if (!(stripe && isBillingEnabled())) {
+    if (!(stripe && isSellingEnabled())) {
         return refuse(
             "PAYMENTS_NOT_CONFIGURED",
             HTTP_STATUS.SERVICE_UNAVAILABLE
