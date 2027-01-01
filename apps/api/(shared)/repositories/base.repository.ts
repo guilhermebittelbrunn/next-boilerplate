@@ -45,8 +45,18 @@ export type GuardedUpdateResult<DTO> =
 /** Persisted document merged with id (mapper input shape). */
 export type FirestoreDocumentRow = Record<string, unknown> & { id: string };
 
+/** `total` is the scope's count after the write. */
+export type CreatedWithinLimit<DTO> = { record: DTO; total: number };
+
+export type RestoreOutcome =
+    /** `total` is `null` when the record was already active and nothing was counted. */
+    | { status: "restored"; total: number | null }
+    | { status: "limit-reached" }
+    | { status: "not-found" };
+
 export type CreateManyOutcome =
-    | { ok: true; created: number; existing: number }
+    /** `total` is `null` when there is no limit or nothing was written. */
+    | { ok: true; created: number; existing: number; total: number | null }
     | { ok: false; reason: "limit-reached" | "charge-refused" };
 
 export type PageRequest = { limit: number; cursorId: string | null };
@@ -336,20 +346,22 @@ export class BaseRepository<DTO> {
         scope: Query,
         limit: number,
         data: CreateRequest<DTO>
-    ): Promise<DTO | null> {
+    ): Promise<CreatedWithinLimit<DTO> | null> {
         const ref = this.db.collection(this.table).doc();
         const stamped = this.stampNew(data);
 
-        const created = await this.db.runTransaction(async (tx) => {
+        const total = await this.db.runTransaction(async (tx) => {
             const counted = await tx.get(scope.count());
             if (counted.data().count >= limit) {
-                return false;
+                return null;
             }
             tx.create(ref, stamped);
-            return true;
+            return counted.data().count + 1;
         });
 
-        return created ? this.toCreatedDTO(ref.id, stamped) : null;
+        return total === null
+            ? null
+            : { record: this.toCreatedDTO(ref.id, stamped), total };
     }
 
     /**
@@ -360,27 +372,29 @@ export class BaseRepository<DTO> {
         id: string,
         scope: Query,
         limit: number
-    ): Promise<"restored" | "limit-reached" | "not-found"> {
+    ): Promise<RestoreOutcome> {
         if (!isUsableDocumentId(id)) {
-            return "not-found";
+            return { status: "not-found" };
         }
         const ref = this.db.collection(this.table).doc(id);
 
-        return await this.db.runTransaction(async (tx) => {
-            const snap = await tx.get(ref);
-            if (!snap.exists) {
-                return "not-found";
+        return await this.db.runTransaction(
+            async (tx): Promise<RestoreOutcome> => {
+                const snap = await tx.get(ref);
+                if (!snap.exists) {
+                    return { status: "not-found" };
+                }
+                if (snap.get("deletedAt") == null) {
+                    return { status: "restored", total: null };
+                }
+                const counted = await tx.get(scope.count());
+                if (counted.data().count >= limit) {
+                    return { status: "limit-reached" };
+                }
+                tx.update(ref, { deletedAt: null, updatedAt: new Date() });
+                return { status: "restored", total: counted.data().count + 1 };
             }
-            if (snap.get("deletedAt") == null) {
-                return "restored";
-            }
-            const counted = await tx.get(scope.count());
-            if (counted.data().count >= limit) {
-                return "limit-reached";
-            }
-            tx.update(ref, { deletedAt: null, updatedAt: new Date() });
-            return "restored";
-        });
+        );
     }
 
     /**
@@ -410,11 +424,13 @@ export class BaseRepository<DTO> {
                 );
                 const existing = items.length - missing.length;
                 if (missing.length === 0) {
-                    return { ok: true, created: 0, existing };
+                    return { ok: true, created: 0, existing, total: null };
                 }
+                let total: number | null = null;
                 if (limit !== null) {
                     const counted = await tx.get(scope.count());
-                    if (counted.data().count + missing.length > limit) {
+                    total = counted.data().count + missing.length;
+                    if (total > limit) {
                         return { ok: false, reason: "limit-reached" };
                     }
                 }
@@ -426,7 +442,12 @@ export class BaseRepository<DTO> {
                 for (const { id, data } of missing) {
                     tx.create(collection.doc(id), this.stampNew(data));
                 }
-                return { ok: true, created: missing.length, existing };
+                return {
+                    ok: true,
+                    created: missing.length,
+                    existing,
+                    total,
+                };
             }
         );
     }

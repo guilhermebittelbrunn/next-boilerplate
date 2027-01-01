@@ -1247,6 +1247,7 @@ não debita nada. Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Créditos por uso".
 - [ ] Item 12 (Stripe) pronto, com os eventos da compra avulsa assinados no webhook (`checkout.session.completed`,
       `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`).
       Nenhum evento novo.
+- [ ] Opcional: `CREDITS_LOW_BALANCE` na `apps/api`, para avisar a pessoa quando o saldo cair abaixo desse número.
 - [ ] Produto com preço One-off e Metadata `credits` = inteiro de 1 a 1 000 000 no Dashboard. Valor que não é
       inteiro tira o produto do catálogo em vez de vendê-lo como compra comum.
 - [ ] Índice composto `creditEntry (userId ASC, createdAt DESC)` publicado

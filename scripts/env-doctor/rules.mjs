@@ -256,6 +256,7 @@ export const VARIABLES = {
             "FIREBASE_PRODUCTION_PROJECT_ID",
             "ENTITY_FREE_LIMIT",
             "ENTITY_CREDIT_COST",
+            "CREDITS_LOW_BALANCE",
             "CRON_SECRET",
             "REENGAGEMENT_EMAILS_ENABLED",
             "REENGAGEMENT_INACTIVE_DAYS",

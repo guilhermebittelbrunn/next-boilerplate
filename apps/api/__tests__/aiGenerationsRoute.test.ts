@@ -30,6 +30,9 @@ const {
     envMock: {} as Record<string, string | undefined>,
 }));
 
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: vi.fn(),
+}));
 vi.mock("next/server", () => ({ after: afterMock }));
 vi.mock("@/env", () => ({ env: envMock }));
 vi.mock("@/(shared)/lib/billing", () => ({

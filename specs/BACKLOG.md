@@ -257,6 +257,7 @@ O detalhe de cada entrega (itens do corte, PRs, resultado do `/test`, derivas e 
 | `in-app-feedback` | 2026-12-23 (aguardando merge) | [spec](../docs/features/in-app-feedback/spec.md) |
 | `payment-event-recovery` | 2026-12-29 | [spec](../docs/features/payment-event-recovery/spec.md) (aguardando merge) |
 | `environment-mismatch-guard` | 2026-12-30 (aguardando merge) | [spec](../docs/features/environment-mismatch-guard/spec.md) |
+| `usage-limit-warnings` | 2026-12-29 (aguardando merge) | [spec](../docs/features/usage-limit-warnings/spec.md) |
 | `compromised-password-check` | 2026-12-30 (aguardando merge) | [spec](../docs/features/compromised-password-check/spec.md) |
 
 </details>

@@ -99,6 +99,7 @@ function given(input: {
     balanceError?: boolean;
     entriesError?: boolean;
     loading?: boolean;
+    low?: boolean;
 }) {
     listProductsMock.mockReturnValue({
         data: { enabled: true, products: input.products ?? [] },
@@ -106,7 +107,9 @@ function given(input: {
         isError: false,
     });
     balanceMock.mockReturnValue({
-        data: input.balanceError ? undefined : { balance: input.balance ?? 0 },
+        data: input.balanceError
+            ? undefined
+            : { balance: input.balance ?? 0, low: input.low ?? false },
         isLoading: Boolean(input.loading),
         isFetching: false,
         isError: Boolean(input.balanceError),
@@ -229,5 +232,21 @@ describe("AccountCreditsSection — extrato", () => {
         render(<AccountCreditsSection disabled={false} />);
 
         expect(screen.getByText(creditsCopy.balanceLoadError)).toBeTruthy();
+    });
+});
+
+describe("AccountCreditsSection — saldo baixo", () => {
+    it.each([
+        ["saldo abaixo do mínimo", { balance: 4, low: true }, true],
+        ["saldo zerado por uso", { entries: [DEBIT], low: true }, true],
+        ["quem nunca teve créditos", { low: true }, false],
+        ["produto sem mínimo", { balance: 4 }, false],
+        ["saldo negativo", { balance: -5, low: true }, false],
+    ])("%s", (_label, input, shown) => {
+        given({ products: [PACK], ...input });
+
+        render(<AccountCreditsSection disabled={false} />);
+
+        expect(Boolean(screen.queryByText(creditsCopy.lowHint))).toBe(shown);
     });
 });

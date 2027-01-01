@@ -60,6 +60,9 @@ export const env = createEnv({
         // A whole number from 1 up is what creating an entity debits from the person's
         // credit balance while billing is on. Empty or malformed charges nothing.
         ENTITY_CREDIT_COST: z.string().optional(),
+        // A whole number from 1 up warns the person once their credit balance drops under it,
+        // while billing is on. Empty or malformed warns nobody.
+        CREDITS_LOW_BALANCE: z.string().optional(),
         // Key and model of a Chat Completions provider. Both filled in turn AI generation
         // on; either one empty keeps it off.
         AI_API_KEY: z.string().optional(),
@@ -138,6 +141,7 @@ export const env = createEnv({
             process.env.FIREBASE_PRODUCTION_PROJECT_ID || undefined,
         ENTITY_FREE_LIMIT: process.env.ENTITY_FREE_LIMIT || undefined,
         ENTITY_CREDIT_COST: process.env.ENTITY_CREDIT_COST || undefined,
+        CREDITS_LOW_BALANCE: process.env.CREDITS_LOW_BALANCE || undefined,
         AI_API_KEY: process.env.AI_API_KEY || undefined,
         AI_MODEL: process.env.AI_MODEL || undefined,
         AI_BASE_URL: process.env.AI_BASE_URL || undefined,

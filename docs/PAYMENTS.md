@@ -684,6 +684,16 @@ documento-contador, que precisa acompanhar criar, excluir, restaurar e o expurgo
 se os registros que faltam não cabem no teto, o pedaço inteiro volta 403 `PLAN_LIMIT_REACHED` e nada dele é
 gravado. Pedaços anteriores ficam.
 
+**Aviso antes do teto.** Com limite a partir de 5, o uso em 80% ou mais é "perto do limite"
+(`isNearPlanLimit`, no SDK). A listagem mostra um aviso com quantos itens faltam e o link "Ver planos", sem travar
+nada; no teto, o convite toma o lugar dele. Quem criou, restaurou ou importou recebe também `planLimitNear`, no
+máximo uma a cada 30 dias por pessoa, organização e recurso. Ela só se repete depois que o uso cai abaixo de 80%
+e volta a subir, ou quando o limite muda. O estado fica em `organizationMember/{profileId}.planLimitNotices`.
+Quem já estava em 80% ou mais sem nunca ter sido avisado recebe o aviso no próximo item que criar. A queda só é
+registrada quando a própria pessoa cria ou restaura: se outro membro repuser a contagem, ela passa despercebida.
+Um recurso limitado novo chama `notifyPlanLimitQuietly` depois de gravar, com a contagem que a transação devolve
+(`total`).
+
 **Na tela.** `GET /entities/usage` devolve `{ limit, used, creditCost }`, com `limit` e `used` nulos (e sem
 contar nada) quando não há teto, e `creditCost` nulo quando nada é cobrado. A lista de entidades mostra "2 de 3" no cabeçalho e, no teto, desabilita "Adicionar"
 e mostra o convite do `PlanGate` (`PlanGateInvite` com `PLAN_LIMIT_REACHED`). Quem abre `/entities/create`
@@ -742,7 +752,16 @@ cobrado) com a cobrança desligada ou sem custo. O motivo (`reportExport`) é um
 as conhecidas em `billing.credits.reasons` e mostra "Uso" para as outras. Saldo negativo recusa qualquer
 débito até um pacote novo cobrir a diferença.
 
-**Leitura.** `GET /payments/credits` devolve `{ balance }` e `GET /payments/credits/entries` o extrato
+**Saldo baixo.** `CREDITS_LOW_BALANCE`, só na `apps/api`, é um inteiro a partir de 1. Quando um débito que
+valeu deixa o saldo abaixo dele, a pessoa recebe a notificação `creditBalanceLow`, e não recebe outra enquanto o
+saldo não voltar ao mínimo ou passar dele (marca em `creditBalance.lowBalanceNoticeBelow`). Débito devolvido e
+estorno não avisam. A conferência lê o saldo do momento, que já desconta uma ação ainda em andamento: se ela falhar
+depois, o aviso de outra ação que valeu já saiu. Baixar o mínimo não libera um aviso novo para quem já foi avisado: o
+saldo precisa antes alcançar o mínimo antigo. Use um número igual ou maior que o custo da ação mais cara, senão a
+recusa chega antes do aviso. Vazia ou malformada, nada muda. Quem cobra com `stageDebit`, dentro de uma transação
+própria, chama `notifyLowCreditsQuietly(userId)` depois do commit; `chargeCredits` já faz isso.
+
+**Leitura.** `GET /payments/credits` devolve `{ balance, low }` e `GET /payments/credits/entries` o extrato
 paginado (`limit`, `cursor`), do mais novo para o mais antigo. As duas usam `requireCommonPanelApi`, leem só
 o Firestore e respondem com a cobrança desligada também. Personificando, o admin lê o saldo e o extrato do
 sujeito e não compra. O extrato precisa do índice composto `creditEntry (userId ASC, createdAt DESC)` de
@@ -750,7 +769,8 @@ sujeito e não compra. O extrato precisa do índice composto `creditEntry (userI
 com "Tentar de novo".
 
 **Na tela.** A aba de cobrança ganha a seção "Créditos" acima das compras únicas: saldo, pacotes à venda e
-extrato. A seção não é montada sem pacote à venda, com saldo 0 e extrato vazio, e os pacotes não aparecem na
+extrato. Com `low` verdadeiro, uma linha abaixo do saldo avisa que ele está baixo, para quem tem saldo diferente de
+zero ou algum lançamento. A seção não é montada sem pacote à venda, com saldo 0 e extrato vazio, e os pacotes não aparecem na
 grade de compras únicas. O histórico de compras continua listando cada pacote comprado, como recibo.
 
 **Demonstração.** `ENTITY_CREDIT_COST`, só na `apps/api`: um inteiro a partir de 1 é debitado a cada

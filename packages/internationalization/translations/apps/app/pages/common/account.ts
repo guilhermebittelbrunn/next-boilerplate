@@ -414,6 +414,8 @@ export const commonAccountPageTranslations = {
                 balanceLabel: "Saldo de créditos",
                 negativeHint:
                     "Seu saldo ficou negativo por causa de um estorno. Compre um pacote para voltar a usar.",
+                lowHint:
+                    "Seu saldo está baixo. Compre um pacote para não ficar sem créditos.",
                 packCreditsOne: "1 crédito",
                 packCredits: "{count} créditos",
                 buyPack: "Comprar créditos",
@@ -904,6 +906,8 @@ export const commonAccountPageTranslations = {
                 balanceLabel: "Credit balance",
                 negativeHint:
                     "Your balance went negative because of a refund. Buy a pack to keep going.",
+                lowHint:
+                    "Your balance is low. Buy a pack so you don't run out of credits.",
                 packCreditsOne: "1 credit",
                 packCredits: "{count} credits",
                 buyPack: "Buy credits",
@@ -1399,6 +1403,8 @@ export const commonAccountPageTranslations = {
                 balanceLabel: "Saldo de créditos",
                 negativeHint:
                     "Tu saldo quedó negativo por un reembolso. Compra un paquete para volver a usarlo.",
+                lowHint:
+                    "Tu saldo está bajo. Compra un paquete para no quedarte sin créditos.",
                 packCreditsOne: "1 crédito",
                 packCredits: "{count} créditos",
                 buyPack: "Comprar créditos",

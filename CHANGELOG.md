@@ -73,6 +73,7 @@ tag é sempre manual.
 - Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
 - Recuperar eventos de pagamento perdidos ([`payment-event-recovery`](docs/features/payment-event-recovery/spec.md))
 - A API recusa credencial de produção em preview e para de vender com chave de teste em produção ([`environment-mismatch-guard`](docs/features/environment-mismatch-guard/spec.md))
+- Aviso antes de bater no limite do plano ([`usage-limit-warnings`](docs/features/usage-limit-warnings/spec.md))
 - Índice que falta no Firestore reprova o teste antes da publicação ([`firestore-index-coverage`](docs/features/firestore-index-coverage/spec.md))
 - Relatos de violação da CSP no log da API, e bloqueio da política da landing por variável ([`csp-violation-reports`](docs/features/csp-violation-reports/spec.md))
 - Aviso quando outra pessoa já alterou o registro ([`concurrent-edit-protection`](docs/features/concurrent-edit-protection/spec.md))
@@ -181,6 +182,11 @@ tag é sempre manual.
   Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
   `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
 - `payment-event-recovery`: com a cobrança ligada, definir `CRON_SECRET` na `apps/api` e fazer o deploy para registrar o cron (`docs/PRE-PRODUCTION.md`, item 12)
+- `usage-limit-warnings`: variável nova e opcional `CREDITS_LOW_BALANCE` na `apps/api`. Vazia, só o aviso de 80% do limite
+  funciona; um número liga o aviso de saldo baixo. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `usage-limit-warnings` (quebra no SDK e nos repositórios): `CreditBalanceDTO` ganhou o campo obrigatório `low`, e
+  `createWithinLimit` e `restoreWithinLimit` mudaram de retorno. Mock ou repositório próprio do fork reprova no
+  `typecheck` até ser ajustado.
 - `email-delivery-status`: opcional. Para ligar, cadastre o endpoint de webhook no Resend, grave
   `RESEND_WEBHOOK_SECRET` na `apps/api` e publique os índices do Firestore; ver
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3, "Situação de entrega do e-mail".

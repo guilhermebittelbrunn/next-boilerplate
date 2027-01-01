@@ -27,6 +27,7 @@ import {
 import { toEntityRecord } from "@/(shared)/lib/entity-record";
 import { encodeCursor, isMissingIndexError } from "@/(shared)/lib/pagination";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
+import { notifyPlanLimitQuietly } from "@/(shared)/lib/plan-limit-notice";
 import { resolvePlanLimit } from "@/(shared)/lib/plan-limits";
 import { isStorageConfigured } from "@/(shared)/lib/storage";
 import { PaginationCursorError } from "@/(shared)/repositories/base.repository";
@@ -146,9 +147,12 @@ export const POST = requireOrganizationApi(
             chargeCredits(
                 ctx.subjectProfile.id,
                 creditChargeOf(entityCreditCost(), "entityCreate"),
-                () =>
+                async () =>
                     limit === null
-                        ? entityRepository.create(record)
+                        ? {
+                              record: await entityRepository.create(record),
+                              total: null,
+                          }
                         : entityRepository.createInOrganizationWithinLimit(
                               record,
                               limit
@@ -177,9 +181,17 @@ export const POST = requireOrganizationApi(
             );
         }
         await discardCheckedAttachments(organizationId, addIds);
+        await notifyPlanLimitQuietly({
+            userId: ctx.subjectProfile.id,
+            organizationId,
+            resource: "entity",
+            limit,
+            total: created.total,
+            added: 1,
+        });
 
         return Response.json(
-            { data: await withPhotoUrl(created) },
+            { data: await withPhotoUrl(created.record) },
             { status: STATUS_CREATED }
         );
     },
