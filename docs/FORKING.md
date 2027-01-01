@@ -274,7 +274,8 @@ com uma diferença: no fork, o `/spec --close` não escreve no `CHANGELOG.md`, q
 O workflow `.github/workflows/ci.yml` roda no fork sem ajuste: `verify` (lint, typecheck, test), `secrets`
 (Gitleaks nos commits novos), `audit` (`pnpm audit` das dependências de produção), `changes`, `e2e`,
 `coverage`, `generator` (confere o `pnpm crud`) e, em PR que mexe na aparência, `visual` e `visual changed, see the report`,
-que só avisam. Ele não precisa de segredo. O `verify` também reprova dependência sem uso ou usada sem declarar
+que só avisam. Ele não precisa de segredo para rodar. O job opcional `firebase-deploy` publica regras e índices na
+`main` quando você configura uma identidade ([seção 4](#publicar-regras-e-índices-pelo-ci)). O `verify` também reprova dependência sem uso ou usada sem declarar
 (`pnpm unused`, ver [`SETUP.md`](SETUP.md), seção "CI"). Isso vale para as dependências que o fork acrescentar, inclusive as
 que já existiam quando ele atualizar a partir do core. Ligue a proteção da `main` e da `production` exigindo `verify`, `e2e`, `secrets` e
 `audit`: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 9, e [`SETUP.md`](SETUP.md), seção "Runbook — branch
@@ -511,7 +512,9 @@ import photo from "./photo.png";
    e seria recusada por uma restrição de referenciador. Sem restrição, qualquer pessoa usa a chave pública
    contra qualquer API ligada no projeto. Como conferir: [etapa de entrega](delivery/02-infra-hardening.md),
    item 2.3, e [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 17.
-9. **Publique rules e índices** no projeto do fork, sem tocar no `.firebaserc` versionado. Os índices levam junto a
+9. **Publique rules e índices** no projeto do fork, sem tocar no `.firebaserc` versionado. Os comandos abaixo são o
+   caminho manual; para o CI publicar a cada merge, veja
+   [Publicar regras e índices pelo CI](#publicar-regras-e-índices-pelo-ci). Os índices levam junto a
    retenção: em base que já tem dados, a primeira publicação apaga o que já venceu, sem volta. Leia antes
    [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15.
 
@@ -521,6 +524,7 @@ import photo from "./photo.png";
    npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:rules
    npx -y firebase-tools@latest deploy --project <id-do-projeto> --only firestore:indexes   # com faturamento
    pnpm firestore:indexes:free-plan --project <id-do-projeto>                              # sem faturamento
+   npx -y firebase-tools@latest deploy --project <id-do-projeto> --only storage            # só com Storage
    ```
 
    Rode a linha de índices que corresponde ao seu plano, sempre depois das rules.
@@ -538,6 +542,80 @@ import photo from "./photo.png";
 variáveis de host e use o id real no `NEXT_PUBLIC_FIREBASE_PROJECT_ID`. Metade emulada e metade real deixa o
 login funcionando e o perfil sem ser encontrado. Para trabalhar localmente contra o projeto real, siga
 [`SETUP.md`](SETUP.md), seção "Voltar para um projeto Firebase real".
+
+### Publicar regras e índices pelo CI
+
+O job `firebase-deploy` do `ci.yml` publica as regras do Firestore, os índices (com a retenção) e as regras do
+Storage a cada push na `main`, depois que `verify`, `e2e`, `secrets` e `audit` passam. Ele é opt-in: sem as
+variáveis abaixo aparece como pulado, a execução fica verde e o job `changes` mostra um aviso com o que falta. Em PR
+ele nunca roda. O destino é o projeto da conta de serviço, e o `.firebaserc` não é consultado.
+
+⛔ Antes de criar as variáveis, a API precisa estar no ar com o Admin SDK, o banco Firestore precisa existir e você
+precisa ter lido a [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15. O primeiro merge liga a retenção e, em base com
+dados, apaga o que já venceu.
+
+A identidade usa Workload Identity Federation, sem chave guardada no GitHub. Com `gcloud` e `gh` autenticados:
+
+```bash
+PROJECT=<id-do-projeto>
+REPO=<dono>/<repositorio>
+NUMBER=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+REPO_ID=$(gh api "repos/$REPO" --jq .id)
+ACCOUNT="github-firebase-deploy@$PROJECT.iam.gserviceaccount.com"
+
+gcloud services enable iam.googleapis.com cloudresourcemanager.googleapis.com \
+  iamcredentials.googleapis.com sts.googleapis.com serviceusage.googleapis.com \
+  firestore.googleapis.com firebaserules.googleapis.com firebasestorage.googleapis.com --project "$PROJECT"
+
+gcloud iam service-accounts create github-firebase-deploy --project "$PROJECT"
+for role in firebaserules.admin datastore.indexAdmin serviceusage.serviceUsageConsumer firebasestorage.viewer; do
+  gcloud projects add-iam-policy-binding "$PROJECT" \
+    --member="serviceAccount:$ACCOUNT" --role="roles/$role" --condition=None
+done
+
+gcloud iam workload-identity-pools create github --location=global --project "$PROJECT"
+gcloud iam workload-identity-pools providers create-oidc github-main \
+  --location=global --workload-identity-pool=github --project "$PROJECT" \
+  --issuer-uri="https://token.actions.githubusercontent.com" \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref" \
+  --attribute-condition="assertion.repository_id == '$REPO_ID' && assertion.ref == 'refs/heads/main'"
+
+gcloud iam service-accounts add-iam-policy-binding "$ACCOUNT" --project "$PROJECT" \
+  --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/$NUMBER/locations/global/workloadIdentityPools/github/attribute.repository_id/$REPO_ID"
+
+gh variable set FIREBASE_DEPLOY_WORKLOAD_IDENTITY_PROVIDER --repo "$REPO" \
+  --body "projects/$NUMBER/locations/global/workloadIdentityPools/github/providers/github-main"
+gh variable set FIREBASE_DEPLOY_SERVICE_ACCOUNT --repo "$REPO" --body "$ACCOUNT"
+```
+
+A condição do provedor só aceita token deste repositório na `main`. Ela usa o id numérico do repositório, que o
+GitHub não reaproveita como faz com o nome.
+
+| papel | para quê |
+|-------|----------|
+| `roles/firebaserules.admin` | testar, criar e ativar as regras do Firestore e do Storage |
+| `roles/datastore.indexAdmin` | ler o banco e criar índices e políticas de TTL |
+| `roles/serviceusage.serviceUsageConsumer` | a CLI confere se as APIs estão ligadas e cobra o uso no projeto |
+| `roles/firebasestorage.viewer` | descobrir o bucket padrão. Só para quem usa Storage |
+
+Não use Editor, Owner nem Firebase Admin: eles publicam, mas também abrem os dados, o Auth e o faturamento.
+
+**Sem Storage**, rode `gh variable set FIREBASE_DEPLOY_STORAGE --repo "$REPO" --body false` e tire
+`firebasestorage.viewer` da lista. Sem essa variável, o job falha no passo do Storage, com as regras do Firestore já
+ativas.
+
+**Sem faturamento**, rode `gh variable set FIREBASE_DEPLOY_TTL --repo "$REPO" --body false`, que publica os índices
+sem as políticas de TTL. Como o Storage exige o plano Blaze, defina as duas variáveis.
+
+**Chave JSON, a alternativa menos segura.** Gere uma chave da mesma conta, grave o conteúdo no segredo
+`FIREBASE_DEPLOY_CREDENTIALS_JSON`, não crie as duas variáveis da federação e apague o arquivo local. A chave não
+vence, e quem tem escrita no repositório consegue lê-la com um workflow em qualquer branch.
+
+**Para conferir**, o job precisa aparecer verde e `npx -y firebase-tools@latest firestore:indexes --pretty --project
+<id-do-projeto>` precisa listar os índices. A propagação do IAM pode levar alguns minutos: se a primeira execução
+falhar na autenticação, reexecute. Índice que sai do arquivo continua no projeto, porque o job não usa `--force`.
+Apague pelo console.
 
 ## 5. Domínios e topologia
 
@@ -1028,7 +1106,8 @@ admin".
 - **Consulta nova** em repositório: rode `pnpm --filter api test`. Se faltar índice,
   `firestoreIndexes.test.ts` diz qual consulta o pede e imprime o bloco para colar em `firestore.indexes.json`.
   Consulta que ele não conseguiu alcançar só gera aviso no log, com arquivo e linha: acrescente o caso em
-  `explicitCases`. Publicar continua manual, com um novo `deploy --only firestore:indexes`.
+  `explicitCases`. O job do CI publica no merge, se
+  configurado; sem ele, rode um novo `deploy --only firestore:indexes`.
 - **Listagem com busca no servidor** declara os campos pesquisáveis em
   `apps/api/(shared)/lib/searchable-fields.mjs`.
 - **Coleção que vence** grava `expiresAt` no repositório e ganha entrada em `fieldOverrides`, no mesmo arquivo. O

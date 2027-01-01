@@ -265,7 +265,7 @@ configuráveis pelo `firebase.json` e entram na conta de "porta ocupada derruba 
 
 ## CI — GitHub Actions
 
-O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São nove jobs:
+O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). São dez jobs:
 
 | Job | Quando roda | Executa | Teto |
 |-----|-------------|---------|------|
@@ -278,14 +278,15 @@ O pipeline vive em [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). S�
 | `visual` | PR que mexe na aparência (ver [Comparação visual](#comparação-visual-do-design-system)) | `pnpm visual` e o resumo seção por variação | 25 min |
 | `visual changed, see the report` | quando `visual` achou diferença | um aviso com as seções que mudaram | 5 min |
 | `generator` | quando `changes` diz que sim | `pnpm crud:check`: gera recursos numa cópia e roda lint, typecheck e test | 25 min |
+| `firebase-deploy` | push em `main`, com identidade configurada e `verify`, `e2e`, `secrets` e `audit` verdes | publica regras e índices do Firebase ([`FORKING.md`](FORKING.md#publicar-regras-e-índices-pelo-ci)) | 10 min |
 
 | Item | Valor |
 |------|-------|
 | Dispara em | toda `pull_request` (qualquer branch alvo) e todo `push` em `main` |
 | Node / pnpm | lidos do repositório: `.nvmrc` (`22.12.0`) e `packageManager` (`pnpm@10.19.0`) |
 | Cache | store do pnpm, via `actions/setup-node` com chave no `pnpm-lock.yaml`; no `verify` e no `e2e`, os JARs do emulador (chave no `pnpm-lock.yaml` e no `firebase.json`); no `e2e`, também o Chromium do Playwright |
-| Secrets | **nenhum** |
-| Concorrência | execuções concorrentes na mesma ref são canceladas |
+| Secrets | nenhum obrigatório; `firebase-deploy` usa a identidade do fork, se houver |
+| Concorrência | em PR, a execução anterior é cancelada; na `main`, a nova espera |
 | Actions | pinadas pelo SHA do commit, com a versão em comentário (`@<sha> # v7.0.1`). O Dependabot (`.github/dependabot.yml`) atualiza SHA e comentário juntos, uma vez por semana |
 
 O `changes` pula `e2e`, `coverage` e `generator` numa PR que só mexe em `docs/`, `specs/`, `.claude/` ou
@@ -582,11 +583,13 @@ scripts `dev` **e** nas URLs cruzadas de cada `.env` — hoje não é suportado.
 
 - O modelo de dados (coleções `user`, `entity`, …) é acessado **só** pela API, que se autentica com a service account via Admin SDK e por isso **ignora** as security rules. O arquivo de rules ([`firestore.rules`](../firestore.rules)) está escrito em `deny-all`. Contexto em [`docs/SECURITY.md`](SECURITY.md).
 - ⛔ **Escrito no arquivo ≠ publicado.** Enquanto o `deploy` abaixo não rodar, qualquer pessoa com a chave pública do projeto lê e grava a base direto, ignorando os guards da API. Publicar é obrigatório em todo ambiente, inclusive dev.
-- Provisione o Firestore no Firebase Console (modo de produção) e publique rules **e** índices. ⛔ Os índices levam junto a retenção: em base que já tem dados, a primeira publicação apaga o que já venceu, sem volta. Leia antes [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15:
+- Provisione o Firestore no Firebase Console (modo de produção) e publique rules **e** índices. ⛔ Os índices levam junto a retenção: em base que já tem dados, a primeira publicação apaga o que já venceu, sem volta. Leia antes [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.15. O CI faz isso a cada merge na `main` quando há
+  identidade configurada ([`FORKING.md`](FORKING.md#publicar-regras-e-índices-pelo-ci)). À mão:
 
 ```bash
 npx -y firebase-tools@latest deploy --only firestore:rules
 npx -y firebase-tools@latest deploy --only firestore:indexes   # projeto com faturamento
+npx -y firebase-tools@latest deploy --only storage             # só com Storage ativado
 ```
 
 As regras vão primeiro e sozinhas: no mesmo comando, um erro nos índices impede a ativação das regras novas. Sem
