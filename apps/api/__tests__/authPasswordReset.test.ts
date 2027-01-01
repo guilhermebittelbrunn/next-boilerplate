@@ -27,6 +27,11 @@ const {
     clearSecondFactorFailuresMock: vi.fn(),
 }));
 
+const isPwnedMock = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: isPwnedMock,
+}));
+
 vi.mock("@/(shared)/lib/second-factor-failures", () => ({
     clearSecondFactorFailures: (...args: unknown[]) =>
         clearSecondFactorFailuresMock(...args),
@@ -490,7 +495,7 @@ describe("POST /auth/password/reset", () => {
 
     it("accepts the shortest and the longest password the provider allows", async () => {
         for (const password of [
-            "a".repeat(SHORTEST_ACCEPTED_PASSWORD),
+            "zq".repeat(SHORTEST_ACCEPTED_PASSWORD / 2),
             "a".repeat(LONGEST_ACCEPTED_PASSWORD),
         ]) {
             const response = await postResetConfirm({
@@ -522,5 +527,47 @@ describe("POST /auth/password/reset", () => {
 
         expect(getUserByEmailMock).toHaveBeenCalledWith("owner@example.com");
         expect(revokeUserSessionsMock).toHaveBeenCalledWith("uid-owner");
+    });
+
+    it.each([
+        ["a common password", "12345678", false],
+        ["a leaked password", "brand-new-secret", true],
+    ])(
+        "refuses %s before anything happens",
+        async (_case, password, leaked) => {
+            if (leaked) {
+                isPwnedMock.mockResolvedValueOnce(true);
+            }
+
+            const response = await postResetConfirm({
+                oobCode: "code",
+                password,
+            });
+
+            expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+            expect(await response.json()).toEqual({
+                error: { code: "AUTH_PASSWORD_COMPROMISED" },
+            });
+            expect(identityResetPasswordMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it("leaves the link usable after refusing a password", async () => {
+        const refused = await postResetConfirm({
+            oobCode: "code",
+            password: "12345678",
+        });
+        const accepted = await postResetConfirm({
+            oobCode: "code",
+            password: "brand-new-secret",
+        });
+
+        expect(refused.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(accepted.status).toBe(HTTP_STATUS.OK);
+        expect(identityResetPasswordMock).toHaveBeenCalledTimes(1);
+        expect(identityResetPasswordMock).toHaveBeenCalledWith(
+            "code",
+            "brand-new-secret"
+        );
     });
 });

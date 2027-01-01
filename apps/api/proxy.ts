@@ -3,6 +3,7 @@ import {
     type RateLimitBlockReason,
     type RateLimitBudget,
 } from "@repo/security";
+import { CSP_REPORTS_PATH } from "@repo/security/csp-report";
 import {
     applySecurityHeaders,
     buildApiOptions,
@@ -24,6 +25,7 @@ import {
     isOriginAllowed,
     resolveAllowedOrigins,
 } from "@/(shared)/lib/cors";
+import { createLogBudget } from "@/(shared)/lib/log-budget";
 import { rateLimitSubject } from "@/(shared)/lib/rate-limit-subject";
 import { env } from "@/env";
 
@@ -35,6 +37,15 @@ const allowedOrigins = resolveAllowedOrigins(
 );
 
 const securityOptions = buildApiOptions();
+
+/** Its own bucket, so a noisy page does not spend the anonymous writes of the same address. */
+const CSP_REPORT_SUBJECT = "csp-report";
+const CSP_REFUSAL_REASONS_LIMIT = 5;
+const CSP_REFUSAL_WINDOW_MS = 600_000;
+const claimCspRefusalLine = createLogBudget({
+    maxLines: CSP_REFUSAL_REASONS_LIMIT,
+    windowMs: CSP_REFUSAL_WINDOW_MS,
+});
 
 /**
  * Two budgets. Every POST/PUT/PATCH/DELETE counts in the standard one (60 a minute per
@@ -157,12 +168,43 @@ function rateLimitBudgetFor(request: NextRequest): RateLimitBudget | null {
 
 type OriginRefusalReason = "origin" | "missing-origin";
 
+const isCspReport = (request: NextRequest): boolean =>
+    request.nextUrl.pathname === CSP_REPORTS_PATH;
+
+const isCspReportDelivery = (request: NextRequest): boolean =>
+    request.method === "POST" && isCspReport(request);
+
+/**
+ * Our pages send `Referrer-Policy: no-referrer`, so a report outside CORS mode arrives with
+ * the literal "null". The route reads no session, so there it counts as an absent origin.
+ */
+function readOrigin(request: NextRequest): string | null {
+    const origin = request.headers.get("origin");
+    return origin === "null" && isCspReportDelivery(request) ? null : origin;
+}
+
+async function subjectFor(
+    request: NextRequest,
+    budget: RateLimitBudget
+): Promise<string | undefined> {
+    if (budget !== "standard") {
+        return;
+    }
+    return isCspReport(request)
+        ? CSP_REPORT_SUBJECT
+        : await rateLimitSubject(request);
+}
+
 /** Single line, stable prefix, no address, header or body: blocking is not a reason to start retaining personal data. */
 function logBlocked(
     reason: RateLimitBlockReason | OriginRefusalReason,
     request: NextRequest,
     requestId: string
 ): void {
+    // Anyone can post a report: a line per refusal would trade one flood of lines for another.
+    if (isCspReport(request) && claimCspRefusalLine(reason) !== "write") {
+        return;
+    }
     logEvent("security", "blocked", {
         reason,
         path: request.nextUrl.pathname,
@@ -223,7 +265,7 @@ export async function proxy(request: NextRequest) {
     // Always generated here, never read from the caller: honouring an inbound value
     // would let a client forge log lines under an identifier of its choosing.
     const requestId = generateRequestId();
-    const origin = request.headers.get("origin");
+    const origin = readOrigin(request);
 
     if (!isOriginAllowed(origin, allowedOrigins)) {
         return withRequestId(
@@ -234,7 +276,7 @@ export async function proxy(request: NextRequest) {
         );
     }
 
-    if (isUnprovenCookieWrite(request)) {
+    if (!isCspReportDelivery(request) && isUnprovenCookieWrite(request)) {
         return withRequestId(
             withSecurityHeaders(
                 withCors(
@@ -259,10 +301,7 @@ export async function proxy(request: NextRequest) {
     if (budget) {
         const decision = await checkRateLimit(request, {
             budget,
-            subject:
-                budget === "standard"
-                    ? await rateLimitSubject(request)
-                    : undefined,
+            subject: await subjectFor(request, budget),
         });
 
         if (!decision.allowed) {

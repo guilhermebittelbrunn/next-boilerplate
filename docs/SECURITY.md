@@ -6,6 +6,7 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 - **Provider**: Firebase. No cliente (`@repo/auth/client`), o usuário faz sign-in (e-mail/senha, Google ou link de acesso por e-mail) e obtém um **ID token**, sincronizado num cookie de sessão. O cadastro por e-mail e senha não sai do navegador direto para o Firebase: as duas front-ends chamam `POST /auth/sign-up` na `apps/api`, que valida o corpo com Zod, cria a conta pelo Admin SDK (`createUser`) e grava o perfil. Em seguida o front entra com `signIn`, como no login.
 - **Política de senha**: mínimo de 8 e máximo de 1024 caracteres para toda senha **definida** (cadastro, redefinição por link, troca na área de conta, definição da primeira senha na área de conta, criação pelo admin), sem regra de composição e sem aparar espaços. Quem confere uma senha que já existe (login, senha atual na troca e na exclusão de conta) segue aceitando 6, porque contas antigas podem ter senha de 6 ou 7. As três constantes vivem em `packages/shared/utils/helpers/passwordPolicy.ts`; a API responde `400 AUTH_PASSWORD_TOO_SHORT` para senha nova curta. Contornar o produto e chamar `identitytoolkit.googleapis.com/v1/accounts:signUp` com a chave web pública ainda cria conta com 6 ou 7 caracteres; fechar esse caminho exige Identity Platform (ver `docs/PRE-PRODUCTION.md`, "Declaração — o que a política de senha não alcança").
+- **Senhas recusadas**: toda senha definida pela API passa por duas checagens depois da validação e antes de qualquer gravação (`refuseCompromisedPassword`, `apps/api/(shared)/lib/compromised-password.ts`). A primeira é uma lista local de 3.921 senhas comuns com 8 ou mais caracteres, comparada sem diferenciar maiúsculas e sem rede. A segunda é a consulta ao [Pwned Passwords](https://haveibeenpwned.com/API/v3): sai só o prefixo de 5 caracteres do SHA-1, com `Add-Padding`, sem cache e com limite de 2 s. Se o serviço demorar, falhar ou responder fora de 2xx, a senha passa e a API registra `[auth] pwned-password-lookup-failed`, sem senha nem hash. `PWNED_PASSWORDS_ENABLED="false"` desliga a consulta (a lista continua valendo), e o emulador de Auth a pula. A recusa responde `400 AUTH_PASSWORD_COMPROMISED`, que as telas mostram no campo de senha, e não consome o link de redefinição. O login e a confirmação da senha atual não conferem nada, então contas antigas com senha comum continuam entrando.
 - **No servidor** (`@repo/auth/server`), o Firebase **Admin SDK** verifica o token (`verifyIdToken`) a partir do cookie `access-token` ou do header `Authorization: Bearer`. Falhas benignas (token expirado/ inválido) viram "sem sessão", não erro 500.
 - **Identity Toolkit REST** (`FIREBASE_WEB_API_KEY`) é usado no servidor para o login (inclusive a conferência da senha atual na troca de senha, na troca de e-mail e na exclusão de conta), a redefinição de senha por link, a confirmação de e-mail, a confirmação da troca de e-mail e a criação de usuário pelo admin (`POST /users`).
 - **`POST /auth/sign-in`** (login pela API, sem consumidor nas front-ends do repo) valida o corpo com Zod e responde `400 VALIDATION_FAILED` para corpo ausente, JSON inválido, e-mail inválido ou senha com menos de 6 caracteres, sem chamar o Identity Toolkit. Toda recusa do provedor (senha errada, conta inexistente, conta desativada) vira o mesmo `400 AUTH_INVALID_CREDENTIALS`, que não diz se o e-mail existe nem ecoa a mensagem do provedor; o limite do provedor vira `429 USERS_AUTH_RATE_LIMITED`. `404 USERS_NOT_FOUND` só aparece depois de uma senha aceita, quando a conta sumiu do Auth entre o login e a leitura do perfil.
@@ -18,14 +19,15 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 ## Autorização (guards da API)
 
-São **101** arquivos de rota em `apps/api/app/(routes)/`. **Setenta e quatro** exportam o handler embrulhado num
-guard, que roda **antes** da lógica; **vinte e sete** exportam handler nu, e a tabela abaixo diz o motivo de cada um
-(medido em 2026-12-25 com `find "apps/api/app/(routes)" -name route.ts` e
+São **102** arquivos de rota em `apps/api/app/(routes)/`. **Setenta e quatro** exportam o handler embrulhado num
+guard, que roda **antes** da lógica; **vinte e oito** exportam handler nu, e a tabela abaixo diz o motivo de cada um
+(medido em 2026-12-30 com `find "apps/api/app/(routes)" -name route.ts` e
 `grep -LE "require(CommonPanel|OwnAccount|Admin|Plan|Organization|AccountDataRights)Api"`):
 
 | grupo | quantas | por que não tem guard |
 |-------|---------|------------------------|
 | `/auth/*` — `me`, `session`, `sign-in`, `sign-in/provider`, `sign-in/email-link`, `sign-in/email-link/request`, `sign-up`, `password/reset`, `password/reset-request`, `email-verification/send`, `email-verification/confirm`, `email-verification/code`, `email-verification/code/confirm`, `email-change/confirm`, `second-factor/verify` | 15 | é a superfície **anterior à sessão**: um guard que exige sessão recusaria justamente quem vem criar uma. `/auth/me`, `/auth/session` e as duas rotas do código de confirmação são a exceção dentro da exceção: resolvem a credencial por dentro (`resolveApiActor`, `auth/me/route.ts:13`; `resolveApiCredential`, `auth/session/route.ts:13`; `resolveVerificationCodeActor`, `apps/api/(shared)/lib/email-verification-code-actor.ts`). `/auth/second-factor/verify` também resolve por dentro (`resolveApiCredential`), porque quem chama é justamente a sessão pendente que todo guard recusa; ela só libera a sessão que a credencial nomeia. As do código não podem passar pelo guard do painel comum, que recusa justamente a conta que ainda precisa confirmar. Sem credencial ativa, ou com conta que não existe mais no Auth, `/auth/me` responde `401 AUTH_INVALID_TOKEN`, o mesmo código dos guards |
+| `/csp-reports` | 1 | o navegador envia o relato de violação da CSP sem credencial. A rota não lê nem grava dado do produto, só escreve no log, com teto de linhas. Ver [Relatos de violação](#relatos-de-violação) |
 | `/health`, `/health/ready` | 2 | sondas de plataforma, precisam responder sem credencial |
 | `/webhooks/payments` | 1 | autentica pela assinatura da Stripe (`constructEvent`), não por sessão. Header `stripe-signature` ausente ou assinatura que não confere responde `400 VALIDATION_FAILED` |
 | `/payments/catalog` | 1 | a landing mostra os planos a visitantes que ainda não têm conta. Só lê o catálogo da Stripe; sem cobrança configurada responde `{ enabled: false, plans: [] }` |
@@ -187,7 +189,7 @@ Os três controles vivem no `proxy.ts` de cada app e na política genérica de `
 |-----|----------|------------|
 | `apps/app` | `Content-Security-Policy` **bloqueante** | Maior superfície: analytics, avatar do Google, popup de login |
 | `apps/api` | `Content-Security-Policy` **bloqueante**, `default-src 'none'` | Responde JSON; o único HTML é a página de erro do Next |
-| `apps/web` | `Content-Security-Policy-Report-Only` | Só relata no console — rede de segurança para o que a landing venha a carregar |
+| `apps/web` | `Content-Security-Policy-Report-Only`; bloqueante com `CSP_ENFORCEMENT_ENABLED="true"` | Observa até o fork conhecer as origens da landing. Quando virar a chave: [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 10 |
 
 Os três apps mandam também `Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(),
 magnetometer=(), microphone=(), payment=(), usb=()`, que desliga no navegador APIs que nenhum deles usa. O
@@ -221,6 +223,29 @@ Três defaults do nosecone são **deliberadamente afrouxados** nos front-ends, p
 
 > **Ao introduzir um terceiro, acrescente-o à CSP do app** — é o custo herdado. Ex.: levar o checkout da Stripe ao browser exige `script-src https://js.stripe.com`, `frame-src https://js.stripe.com https://hooks.stripe.com` e `connect-src https://api.stripe.com`.
 
+### Relatos de violação
+
+Com `NEXT_PUBLIC_API_URL` preenchida, `apps/app` e `apps/web` anunciam `<API>/csp-reports` como destino, pelos dois
+mecanismos: `report-uri`, o antigo, e `report-to` com o cabeçalho `Reporting-Endpoints`. Sem a variável, os cabeçalhos
+não levam destino. A API não anuncia destino na política dela. Os dois proxies buscam as origens da analítica no mesmo
+lugar, `packages/analytics/policy-sources.ts`.
+
+A rota aceita `{ "csp-report": … }` e o formato da Reporting API, um objeto ou um lote de até 100 itens, e responde 204
+sem corpo. Num lote, o item que não é relato de CSP é ignorado. Fora de lote, JSON que não é relato recebe 400. Corpo
+acima de 100 KiB recebe 413.
+
+Vão ao log a diretiva, a origem barrada, a página e a disposição. Ficam de fora IP, `referrer`, trecho de código, user
+agent, query e fragmento. Na página, todo segmento de caminho que não é palavra minúscula nem número curto vira `*`, o
+que cobre ids, tokens e e-mails. Um slug com nome de pessoa passa por essa máscara, e o IP continua no log de requisição
+da plataforma, como em qualquer rota.
+
+São descartados os relatos de extensão de navegador, os de diretiva que não existe e os de página fora de `CORS_ORIGIN`.
+Cada combinação de disposição, diretiva, origem barrada e app gera uma linha a cada 10 minutos, até 50 linhas por janela
+em cada instância. As recusas do proxy nesta rota (origem e limite) também são limitadas a uma linha por motivo a cada 10
+minutos. Esses tetos são contadores em memória que limitam o volume de log e não limitam requisições.
+
+⚠️ O relato é falsificável. Ele serve de pista, e uma origem só entra na política depois de conferida.
+
 ### CORS (allowlist, sem coringa)
 
 `CORS_ORIGIN` é uma **lista separada por vírgula** e é **obrigatória em produção** — a exigência é aplicada no boot (`apps/api/instrumentation.ts`), não no env tipado, para que o build não passe a exigir valor de produção em qualquer ambiente. Em produção, sem a lista (ausente, vazia ou só com vírgulas), o processo imprime `[boot] CORS_ORIGIN is required in production…` e sai com código 1 (`apps/api/instrumentation-node.ts`). A credencial do Firestore ausente segue o mesmo caminho. Fora de produção o erro só é lançado. Decisão por requisição:
@@ -231,6 +256,7 @@ Três defaults do nosecone são **deliberadamente afrouxados** nos front-ends, p
 | `POST`/`PUT`/`PATCH`/`DELETE` sem `Origin`, com o cookie `access-token`, sem `Authorization` e sem `Sec-Fetch-Site: same-origin` | `403 { "error": { "code": "AUTH_FORBIDDEN_ORIGIN" } }` + `Vary: Origin`, antes do limite de requisições e do guard; o log registra `reason=missing-origin` (`isUnprovenCookieWrite`, `apps/api/(shared)/lib/cookie-write-origin.ts:12`) |
 | `Origin` na allowlist | Ecoa aquela origem + `Vary: Origin` |
 | `Origin` fora da allowlist | `403 { "error": { "code": "AUTH_FORBIDDEN_ORIGIN" } }`; preflight recebe `204` **sem** `Access-Control-Allow-Origin` |
+| Só em `/csp-reports`: `POST` com `Origin: null`, ou sem `Origin` e com o cookie de sessão | Passa, **sem** cabeçalho de CORS. Os front-ends mandam `Referrer-Policy: no-referrer`, com o qual o navegador pode enviar `null`, e a rota ignora a sessão |
 
 A segunda linha fecha o CSRF pelo cookie: o navegador anexa o cookie de sessão sozinho, mas não consegue pôr `Authorization` numa requisição montada por outro site. O SDK e o servidor dos front-ends mandam bearer, então nenhum chamador do core cai nessa recusa. Cliente que não é navegador e usa o cookie de sessão precisa mandar bearer ou `Origin`.
 
@@ -255,6 +281,9 @@ A **lista estrita** tem **33 caminhos**, casados por igualdade exata (`STRICT_RA
 
 O **orçamento padrão** casa por método, não por caminho: uma rota mutável nova nasce limitada sem ninguém mexer no proxy, e o vizinho de um caminho estrito (`/auth/sign-in/apple`, `/contact/x`) cai nele. A chave soma o IP e o **sujeito**, um hash SHA-256 truncado do `sub` do JWT que chega em `Authorization: Bearer` (`apps/api/(shared)/lib/rate-limit-subject.ts`). Sem bearer, ou com um bearer que não é JWT, o sujeito é `"anonymous"` e a chave fica só o IP. O token é decodificado **sem verificação**: um `sub` forjado só compra um balde novo para uma requisição que o guard recusa em seguida, e por isso o valor nunca serve para autorizar. O hash existe porque o valor vai para o Arcjet, e um identificador estável de conta não tem por que sair daqui. Somar o sujeito ao IP evita que um escritório atrás de um NAT divida um orçamento só. Personificando, o sujeito é o admin, porque o bearer é dele.
 
+Em `/csp-reports` o sujeito é sempre `csp-report`, para uma página com muitas violações não gastar o balde `anonymous`
+das outras escritas do mesmo IP.
+
 Estouro, nos dois orçamentos, devolve `429 AUTH_RATE_LIMITED` + `Retry-After`. Ficam fora dos dois `/auth/me` (autenticada, hot path, e `GET`), `/webhooks/payments` (a Stripe faz retry agressivo de poucos endereços; um 429 nosso viraria evento perdido), `/health`, `/health/ready` e `/payments/catalog`. Esta última é pública, mas quem a chama é o servidor da landing em nome de cada visitante, de um endereço só: um orçamento por IP pararia a página de preços na 21ª visita do minuto. O cache de uma hora da rota já mantém a Stripe fora do caminho da requisição, e o pior caso de abuso é custo de invocação da função, como no `/health`.
 
 Para mudar o comportamento, o fork edita as listas em `apps/api/proxy.ts`: endpoint que confere segredo, manda e-mail ou custa dinheiro entra na lista estrita; endpoint chamado por um provedor que faz retry entra em `RATE_LIMIT_EXEMPT_PATHS`. O número do orçamento padrão é `STANDARD_RATE_LIMIT_MAX` em `packages/security/index.ts:22`. Uma importação em lote pelo painel bateria nos 60 por minuto; o core não tem nenhuma. As ações em lote de `entity` (`POST /entities/bulk/*`) contam como uma requisição e gravam até 100 documentos (`ENTITY_BULK_MAX_IDS`), então uma pessoa consegue 6.000 escritas por minuto dentro da própria organização.
@@ -263,7 +292,7 @@ Para mudar o comportamento, o fork edita as listas em `apps/api/proxy.ts`: endpo
 
 ⚠️ **O limite só alcança a `apps/api`.** `POST /api/auth/session/refresh` (`packages/auth/session-routes.ts:125`), reexportado pela `apps/app` e pela `apps/web`, regrava o cookie de sessão e vive nos front-ends, fora deste proxy, sem limite de requisições. A barreira dele é `isSameOriginRequest` (`packages/auth/session.ts:79-90`), que exige `Origin` do próprio host ou, sem `Origin`, `Sec-Fetch-Site: same-origin`; o resto recebe `403 AUTH_FORBIDDEN_ORIGIN`. A mesma checagem vale para `POST /api/auth/session`, `POST /api/auth/custom-token` e `DELETE /api/auth/session`. Antes de renovar, a rota exige um ID token de até 4096 caracteres, confere a sessão atual no Firebase Admin e pergunta à API se ela não foi encerrada noutro aparelho.
 
-- **Sem `ARCJET_KEY` o limite é um no-op explícito**, nos dois orçamentos: nada é contado, nenhuma chamada de rede é feita, e a API avisa **uma vez, no boot** que as rotas mutáveis aceitam requisições sem limite. Nunca há contador em memória — em serverless ele não limita nada.
+- **Sem `ARCJET_KEY` o limite é um no-op explícito**, nos dois orçamentos: nada é contado, nenhuma chamada de rede é feita, e a API avisa **uma vez, no boot** que as rotas mutáveis aceitam requisições sem limite. Nenhum limite de requisições usa contador em memória, porque em serverless ele não limita nada. O contador que existe, o de `/csp-reports`, limita só linhas de log.
 - **Chave sem o prefixo `ajkey_` conta como ausente na API.** O pacote lê a chave a cada chamada com `readArcjetKey()` (`packages/security/keys.ts:23-26`), que não lança: o limite vira no-op e as requisições seguem. O boot registra `console.error` dizendo que a chave não começa com `ajkey_`, sem imprimir o valor (`apps/api/instrumentation.ts:31-46`). Em `apps/app` e `apps/web` a mesma chave faz o build falhar, porque o `env.ts` das duas estende o schema estrito de `keys()` (`packages/security/keys.ts:35-41`); na Vercel, o deploy anterior continua no ar.
 - **Shield do Arcjet em observação.** Os dois orçamentos levam também a regra `shield` em `DRY_RUN`
   (`API_SHIELD_MODE`, `packages/security/index.ts:28`): o Arcjet registra no painel as requisições com
@@ -278,7 +307,7 @@ Para mudar o comportamento, o fork edita as listas em `apps/api/proxy.ts`: endpo
 
 ### Tamanho do corpo
 
-O `parseRequestJson` (`apps/api/(shared)/lib/parse-request-json.ts`) lê o corpo de todas as rotas que recebem JSON (38 handlers, contados em 2026-12-23) e recusa acima de **100 KiB** (teto padrão) com `413 VALIDATION_FAILED`, antes do `JSON.parse` e do Zod. Um `content-length` declarado acima do teto é recusado sem ler o corpo. Sem o header, ou com um valor menor que o real, o helper soma os bytes enquanto lê e para de ler ao passar do teto, soltando o stream sem cancelá-lo: no corpo que o Next monta sobre o `Readable` do Node, o cancelamento deixa um `unhandledRejection` (`AbortError`) no log a cada recusa. O maior corpo legítimo sob o teto padrão é o da criação de entidade: cerca de 74 KB no pior caso, com todo caractere escapado como `\uXXXX`.
+O `parseRequestJson` (`apps/api/(shared)/lib/parse-request-json.ts`) lê o corpo de todas as rotas que recebem JSON (50 handlers, contados em 2026-12-30) e recusa acima de **100 KiB** (teto padrão) com `413 VALIDATION_FAILED`, antes do `JSON.parse` e do Zod. Um `content-length` declarado acima do teto é recusado sem ler o corpo. Sem o header, ou com um valor menor que o real, o helper soma os bytes enquanto lê e para de ler ao passar do teto, soltando o stream sem cancelá-lo: no corpo que o Next monta sobre o `Readable` do Node, o cancelamento deixa um `unhandledRejection` (`AbortError`) no log a cada recusa. O maior corpo legítimo sob o teto padrão é o da criação de entidade: cerca de 74 KB no pior caso, com todo caractere escapado como `\uXXXX`.
 
 A resposta 413 sai com `connection: close`. O helper não lê o resto do corpo, e sem esse header o Node mantém o socket aberto esperando por ele até o `requestTimeout` (300 s por padrão). Medido em `next start` no dia 2026-10-20, com 50 envios simultâneos de 5 MiB para `/auth/sign-in`: sem o header, 40 das 50 conexões com corpo em `chunked` continuavam ESTABLISHED 2 s e 60 s depois; com ele, nenhuma ficou aberta aos 60 s, em três rajadas. Com `content-length` declarado, com ou sem `Expect: 100-continue`, o `curl` encerra a conexão por conta própria ao receber o 413, e nenhuma ficou aberta antes nem depois da mudança.
 

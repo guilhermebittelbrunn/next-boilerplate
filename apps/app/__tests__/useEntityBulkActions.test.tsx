@@ -188,6 +188,17 @@ describe("useEntityBulkActions status", () => {
         );
     });
 
+    it("drops the cached records it changed", async () => {
+        statusBulkMock.mockResolvedValue({ applied: 2, changedIds: ["2"] });
+        queryClient.setQueryData(queryKeys.entities.detail("1"), { id: "1" });
+
+        await run();
+
+        expect(
+            queryClient.getQueryData(queryKeys.entities.detail("1"))
+        ).toBeUndefined();
+    });
+
     it("refetches and warns when part of the batch is gone", async () => {
         statusBulkMock.mockResolvedValue({ applied: 1, changedIds: ["1"] });
 
