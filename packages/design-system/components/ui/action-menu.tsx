@@ -45,12 +45,14 @@ type RowPosition = { tableRoot: Element; rowIndex: number };
 
 function findRowPosition(
     trigger: HTMLElement | null,
-    confirmContent: HTMLElement | null
+    confirmContent: HTMLElement | null,
+    isFocusReturnPending: boolean
 ): RowPosition | null {
     const focused = document.activeElement;
-    const focusWasHere =
-        focused !== null &&
-        (focused === trigger || Boolean(confirmContent?.contains(focused)));
+    const isFocusNowhere = focused === null || focused === document.body;
+    const focusWasHere = isFocusNowhere
+        ? isFocusReturnPending
+        : focused === trigger || Boolean(confirmContent?.contains(focused));
     const row = trigger?.closest(TABLE_ROW);
     const tableRoot = row?.closest(TABLE_ROOT);
     if (!(focusWasHere && row && tableRoot)) {
@@ -118,6 +120,10 @@ export function ActionsMenu({
     // it, the confirmation is opening in the same tick and must keep focus on its cancel button.
     const confirmRequested = useRef(false);
     const confirmContentRef = useRef<HTMLDivElement>(null);
+    // The browser parks focus on <body> when the busy confirm button becomes disabled and again
+    // between the dialog closing and the trigger being focused. Losing the row then is still
+    // losing focus from here.
+    const focusReturnPending = useRef(false);
     const rowPositionOnUnmount = useRef<RowPosition | null>(null);
 
     // Deleting the row drops focus on <body>. Layout cleanup still sees the row, so its position
@@ -128,7 +134,8 @@ export function ActionsMenu({
         return () => {
             rowPositionOnUnmount.current = findRowPosition(
                 trigger,
-                confirmContentRef.current
+                confirmContentRef.current,
+                focusReturnPending.current
             );
         };
     }, []);
@@ -212,6 +219,7 @@ export function ActionsMenu({
                             <DropdownMenuItem
                                 onSelect={() => {
                                     confirmRequested.current = true;
+                                    focusReturnPending.current = true;
                                     setConfirmOpen(true);
                                 }}
                                 variant="destructive"
@@ -237,6 +245,7 @@ export function ActionsMenu({
                         onCloseAutoFocus={(event) => {
                             event.preventDefault();
                             triggerRef.current?.focus();
+                            focusReturnPending.current = false;
                         }}
                         ref={confirmContentRef}
                         size="sm"
