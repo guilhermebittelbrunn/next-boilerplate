@@ -1,6 +1,6 @@
 # Plano: publicar regras e índices do Firebase pelo CI, opt-in
 
-Spec de origem: [`specs/features/firebase-rules-deploy-ci.md`](../../../../specs/features/firebase-rules-deploy-ci.md).
+Spec de origem: [`spec.md`](../spec.md).
 Problema, evidência e corte de MVP vêm dela.
 
 Medido em 2027-01-01 com `firebase-tools@15.30.1` (a versão fixada no `package.json:57`), Node 22.13.0 e pnpm 10.19.0.

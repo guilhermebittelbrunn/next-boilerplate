@@ -1,7 +1,7 @@
 ---
 id: firebase-rules-deploy-ci
 title: Publicar regras e índices do Firebase pelo CI, opt-in
-status: in-progress
+status: done
 value: médio
 effort: P
 audience: dx
@@ -20,8 +20,8 @@ updated: 2027-01-01
 >   fork, quando o fork configurou a identidade do CI.
 > - **Por quê:** hoje a publicação é manual, e o projeto real pode ficar dias com regra ou índice diferente do que está
 >   no repositório sem ninguém perceber.
-> - **Status:** `in-progress` · valor médio · esforço P · dx
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço P · dx
+> - **Próximo passo:** ligar o job no fork (ver Entrega)
 
 ## Problema
 
@@ -45,7 +45,7 @@ o repositório diz ter e o projeto não tem.
 
 ## Evidência de mercado
 
-- Nota: [`reference/research/fork-upgrades-and-data-operations.md`](../reference/research/fork-upgrades-and-data-operations.md)
+- Nota: [`reference/research/fork-upgrades-and-data-operations.md`](../../../specs/reference/research/fork-upgrades-and-data-operations.md)
 - Requisito de provedor: a CLI do Firebase marcou `login:ci` e `FIREBASE_TOKEN` como obsoletos e manda usar conta de
   serviço; a action oficial do Google recomenda Workload Identity Federation em vez de chave JSON.
 - Prevalência entre starters: não medida. O Makerkit publica migrações do Supabase com `supabase db push`, por comando,
@@ -102,3 +102,22 @@ o repositório diz ter e o projeto não tem.
 - Nenhuma. O papel mínimo, que estava em aberto, são quatro papéis predefinidos: `firebaserules.admin`,
   `datastore.indexAdmin`, `serviceusage.serviceUsageConsumer` e, para quem usa Storage, `firebasestorage.viewer`. A
   documentação do Google e o código da CLI confirmam a lista; falta ver um deploy com eles num projeto real.
+
+## Entrega
+
+Os quatro itens do corte estão no código da branch `feat/firebase-rules-deploy-ci`. PR: pendente de merge.
+
+| item do corte | evidência |
+|---------------|-----------|
+| job publica regras do Firestore, regras do Storage e índices depois do merge com CI verde | `.github/workflows/ci.yml:348-402` |
+| sem identidade, o job pula com mensagem e a execução não fica vermelha | `.github/workflows/ci.yml:157` (decisão e motivo) e `:351` (condição) |
+| roteiro do fork com o menor papel e sem chave de longa duração | `docs/FORKING.md:546` em diante |
+| documentos citam o job e mantêm o comando manual, com o Storage | `docs/PRE-PRODUCTION.md:51`, `docs/SECURITY.md:95-103`, `docs/SETUP.md:281` e `:592`, `docs/delivery/02-infra-hardening.md:115-124`, `docs/FORKING.md:527` |
+
+**`/test`:** nenhum critério reprovado. Não verificados: o job pulado no GitHub, a identidade real com os quatro papéis e
+o caminho da chave JSON. Relatório em [`test/report.md`](test/report.md).
+
+**Deriva:** o job aceita desligar os índices com retenção (`FIREBASE_DEPLOY_TTL`) e o Storage
+(`FIREBASE_DEPLOY_STORAGE`), o que o corte não previa e serve a projeto sem faturamento ou sem Storage.
+
+**Pendências de infra:** [`docs/PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md) §1.17.
