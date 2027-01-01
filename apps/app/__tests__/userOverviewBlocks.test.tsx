@@ -64,6 +64,7 @@ const subscription: UserOverviewSubscriptionDTO = {
     currentPeriodEnd: "2027-01-29T12:00:00.000Z",
     trialEnd: null,
     cancelAtPeriodEnd: false,
+    refundStatus: null,
 };
 
 function overview(
@@ -178,6 +179,7 @@ describe("billing block", () => {
                             createdAt: "2026-04-01T10:00:00.000Z",
                             paidAt: null,
                             refundedAt: null,
+                            refundStatus: null,
                         },
                     ],
                     stripeCustomerUrl:
@@ -196,6 +198,9 @@ describe("billing block", () => {
             )
         ).toBeTruthy();
         expect(screen.getByText("—")).toBeTruthy();
+        expect(
+            screen.getByText(billingCopy.purchases.status.refunded)
+        ).toBeTruthy();
         const link = screen.getByRole("link", {
             name: new RegExp(copy.billing.openStripe),
         });
@@ -203,6 +208,56 @@ describe("billing block", () => {
             "https://dashboard.stripe.com/test/customers/cus_1"
         );
         expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    });
+});
+
+describe("refund of a withdrawal", () => {
+    const refundCopy = billingCopy.withdrawals.status;
+
+    it("shows a failed refund instead of calling the purchase refunded", async () => {
+        await renderOverview(
+            overview({
+                billing: billing({
+                    purchases: [
+                        {
+                            id: "cs_1",
+                            priceId: "price_1",
+                            productId: "prod_1",
+                            productName: "Pacote",
+                            amountTotal: 3400,
+                            currency: "brl",
+                            status: "refunded",
+                            createdAt: "2026-04-01T10:00:00.000Z",
+                            paidAt: null,
+                            refundedAt: null,
+                            refundStatus: "failed",
+                        },
+                    ],
+                }),
+            })
+        );
+
+        expect(screen.getByText(refundCopy.failed)).toBeTruthy();
+        expect(
+            screen.queryByText(billingCopy.purchases.status.refunded)
+        ).toBeNull();
+    });
+
+    it("shows the refund next to the status of the subscription", async () => {
+        await renderOverview(
+            overview({
+                billing: billing({
+                    subscription: {
+                        ...subscription,
+                        status: "canceled",
+                        refundStatus: "failed",
+                    },
+                }),
+            })
+        );
+
+        expect(screen.getByText(billingCopy.status.canceled)).toBeTruthy();
+        expect(screen.getByText(refundCopy.failed)).toBeTruthy();
     });
 });
 

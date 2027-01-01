@@ -9,8 +9,8 @@ import {
 import { getDictionary } from "@repo/internationalization/client";
 import {
     LIVE_SUBSCRIPTION_STATUSES,
-    type PurchaseDTO,
     type UserOverviewBillingDTO,
+    type UserOverviewPurchaseDTO,
     type UserOverviewSubscriptionDTO,
 } from "@repo/sdk/src/types";
 import {
@@ -22,11 +22,12 @@ import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import {
     PURCHASE_STATUS_BADGE,
     subscriptionBadgeVariant,
+    WITHDRAWAL_BADGE,
 } from "@/shared/lib/billingStatus";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
 import { UserOverviewField } from "./UserOverviewField";
 
-type PurchaseRow = PurchaseDTO & Record<string, unknown>;
+type PurchaseRow = UserOverviewPurchaseDTO & Record<string, unknown>;
 
 /** A subscription that is over has no next date: "renews on" would be false. */
 function periodOf(subscription: UserOverviewSubscriptionDTO) {
@@ -71,6 +72,17 @@ function SubscriptionSummary({
                 <Badge variant={subscriptionBadgeVariant(subscription.status)}>
                     {billingCopy.status[subscription.status]}
                 </Badge>
+                {subscription.refundStatus ? (
+                    <Badge
+                        variant={WITHDRAWAL_BADGE[subscription.refundStatus]}
+                    >
+                        {
+                            billingCopy.withdrawals.status[
+                                subscription.refundStatus
+                            ]
+                        }
+                    </Badge>
+                ) : null}
             </span>
             {price ? <span className="tabular-nums">{price}</span> : null}
             {period ? (
@@ -127,11 +139,16 @@ export function UserBillingSection({
         {
             title: purchasesCopy.columns.status,
             dataIndex: "status",
-            render: (_value, purchase) => (
-                <Badge variant={PURCHASE_STATUS_BADGE[purchase.status]}>
-                    {purchasesCopy.status[purchase.status]}
-                </Badge>
-            ),
+            render: (_value, purchase) =>
+                purchase.refundStatus ? (
+                    <Badge variant={WITHDRAWAL_BADGE[purchase.refundStatus]}>
+                        {accountCopy.withdrawals.status[purchase.refundStatus]}
+                    </Badge>
+                ) : (
+                    <Badge variant={PURCHASE_STATUS_BADGE[purchase.status]}>
+                        {purchasesCopy.status[purchase.status]}
+                    </Badge>
+                ),
         },
     ];
 
