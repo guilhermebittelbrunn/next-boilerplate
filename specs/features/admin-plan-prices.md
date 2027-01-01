@@ -1,7 +1,7 @@
 ---
 id: admin-plan-prices
 title: Editar o preço dos planos pelo admin
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: produto
@@ -9,8 +9,8 @@ area: [packages/sdk, apps/api, apps/app, packages/internationalization]
 mode: subscription
 depends_on: []
 contends_on: [packages/sdk/src/client/index.ts, "apps/app/app/[locale]/(authenticated)/(admin)/admin/routes.tsx"]
-feature: "-"
-updated: 2026-12-17
+feature: admin-plan-prices
+updated: 2027-01-01
 ---
 
 # Editar o preço dos planos pelo admin
@@ -20,9 +20,9 @@ updated: 2026-12-17
 >   baixo, a API cria um preço novo no mesmo produto, arquiva o antigo e registra o ato na auditoria.
 > - **Por quê:** hoje mudar preço exige entrar no Dashboard da Stripe. Quem opera vários produtos pequenos quer
 >   ajustar o preço onde já acompanha usuários e acessos.
-> - **Status:** `proposed` · valor alto · esforço M · produto
-> - **Próximo passo:** aguardando triagem; depois `/analyze admin-plan-prices`, numa branch a partir de `main`: não
->   depende de `app-layout-single-domain` e não precisa engordar a PR dela.
+> - **Status:** `in-progress` · valor alto · esforço M · produto
+> - **Próximo passo:** `/develop`, com o plano em
+>   [`docs/features/admin-plan-prices/analyze/plan.md`](../../docs/features/admin-plan-prices/analyze/plan.md).
 
 ## Problema
 
