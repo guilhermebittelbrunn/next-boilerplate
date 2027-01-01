@@ -200,19 +200,19 @@ interface.
 | Processo, finalidade e hipótese legal | Processo: agrupar os dados de negócio por organização. Finalidade: permitir que mais de uma pessoa trabalhe nos mesmos registros. Hipótese sugerida: execução de contrato (art. 7º, V). `[FORK]` confirmar. |
 | Observações | Onde está no código: `apps/api/(shared)/lib/organization-membership.ts`, `apps/api/(shared)/repositories/organization.repository.ts`, `apps/api/(shared)/repositories/organization-member.repository.ts`, `apps/api/app/(guards)/organization.ts`. Atendimento ao titular: a exportação de `/account/export` traz o vínculo atual (`membership`) e os registros de `entity` que o titular criou, em qualquer organização; registros de outros autores não entram, porque são dados da organização. |
 
-### 12. Coletor de erro de servidor (opcional)
+### 12. Coletor de erro (opcional)
 
 Existe só com `SENTRY_DSN` definida e válida. Sem ela, o erro fica só no log da plataforma (registro 2).
 
 | Bloco | Conteúdo |
 |---|---|
-| Categorias de titulares | Titulares em geral (quem fez a requisição que falhou). |
-| Dados pessoais | Outros: método e caminho da requisição sem query string, que pode levar o id do registro pedido, inclusive de um perfil; `x-request-id`; tipo do erro e frames do stack; nome do app. Na falha do webhook de pagamento, o tipo do evento da Stripe; na do webhook de e-mail, só o `x-request-id`. Na recuperação de eventos, a quantidade e os tipos recuperados ou com falha, ou o tipo do erro da lista. A mensagem do erro, cabeçalhos, corpo, cookie e a identidade de quem fez a requisição não saem. |
+| Categorias de titulares | Titulares em geral (quem fez a requisição que falhou ou estava na tela que quebrou). |
+| Dados pessoais | Outros: método e caminho da requisição sem query string, que pode levar o id do registro pedido, inclusive de um perfil; `x-request-id`; tipo do erro e frames do stack; nome do app. Na falha do webhook de pagamento, o tipo do evento da Stripe; na do webhook de e-mail, só o `x-request-id`. Na recuperação de eventos, a quantidade e os tipos recuperados ou com falha, ou o tipo do erro da lista. Na tela que quebra no navegador: nome do app (`app` ou `web`), caminho da página sem query e com os identificadores mascarados, tipo do erro e frames do stack. A mensagem do erro, cabeçalhos, corpo, cookie e a identidade de quem fez a requisição não saem. |
 | Compartilhamento | O coletor escolhido pelo fork (Sentry ou compatível, como o GlitchTip). |
-| Medidas de segurança | Envio por HTTP com tempo limite de 2 segundos, sem SDK do provedor. Um DSN inválido desliga o envio e a API avisa no boot sem repetir o valor. |
+| Medidas de segurança | Envio por HTTP com tempo limite de 2 segundos, sem SDK do provedor. Um DSN inválido desliga o envio e a API avisa no boot sem repetir o valor. O navegador não conhece o DSN: manda o relato à API, que limpa os campos e limita os envios por instância. |
 | Período de armazenamento | O da conta no coletor. `[FORK]` conferir no painel do provedor. |
-| Processo, finalidade e hipótese legal | Processo: monitoramento de erro. Finalidade: avisar quem opera o produto de falha no servidor. Hipótese sugerida: legítimo interesse (art. 7º, IX). `[FORK]` confirmar. |
-| Observações | Onde está no código: `packages/shared/utils/helpers/errorCollector.ts`, `packages/shared/utils/helpers/requestErrorReporter.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`, `apps/api/app/(routes)/webhooks/email/route.ts`, `apps/api/app/(routes)/cron/payment-events/route.ts`, `apps/api/(shared)/lib/payment-event-recovery.ts`. Transferência: depende da região do projeto no coletor ([`SUBPROCESSORS.md`](SUBPROCESSORS.md), linha 10). |
+| Processo, finalidade e hipótese legal | Processo: monitoramento de erro. Finalidade: avisar quem opera o produto de falha no servidor ou na tela. Hipótese sugerida: legítimo interesse (art. 7º, IX). `[FORK]` confirmar. |
+| Observações | Onde está no código: `packages/shared/utils/helpers/errorCollector.ts`, `packages/shared/utils/helpers/requestErrorReporter.ts`, `packages/shared/utils/helpers/clientErrorReport.ts`, `apps/api/app/(routes)/client-errors/route.ts`, `apps/api/(shared)/lib/client-error.ts`, `apps/api/app/(routes)/webhooks/payments/route.ts`, `apps/api/app/(routes)/webhooks/email/route.ts`, `apps/api/app/(routes)/cron/payment-events/route.ts`, `apps/api/(shared)/lib/payment-event-recovery.ts`. Transferência: depende da região do projeto no coletor ([`SUBPROCESSORS.md`](SUBPROCESSORS.md), linha 10). |
 
 ### 13. Lista de espera da landing (opcional)
 
