@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -358,5 +359,82 @@ describe("running the migrations", () => {
             expect(code).toBe(1);
         }
         expect(commits).toEqual([]);
+    });
+
+    it("stays pending when the registry write fails after the documents were converted", async () => {
+        const { db, store } = fakeFirestore({ item: rows(2) });
+        const unregistrable = {
+            ...db,
+            collection: (name: string) =>
+                name === REGISTRY
+                    ? {
+                          ...db.collection(name),
+                          doc: () => ({
+                              set: () => Promise.reject(new Error("offline")),
+                          }),
+                      }
+                    : db.collection(name),
+        };
+
+        const failed = await run(unregistrable, [mark("m1", "a")], {
+            apply: true,
+        });
+
+        expect(failed.code).toBe(1);
+        expect(failed.output).toContain("Stopped at m1: offline");
+        expect(registered(store)).toEqual([]);
+
+        await run(db, [mark("m1", "a")], { apply: true });
+
+        expect(store[REGISTRY][0].data).toMatchObject({
+            scanned: 2,
+            changed: 0,
+        });
+    });
+
+    it("keeps the previous registry entry when a --rerun fails", async () => {
+        const { db, store } = fakeFirestore({ item: rows(2) });
+        const migration = mark("m1", "a");
+        await run(db, [migration], { apply: true });
+        const before = store[REGISTRY][0].data;
+        const broken = {
+            ...migration,
+            patch: () => {
+                throw new Error("boom");
+            },
+        };
+
+        const { code } = await run(db, [broken], { apply: true, rerun: "m1" });
+
+        expect(code).toBe(1);
+        expect(store[REGISTRY][0].data).toBe(before);
+    });
+});
+
+describe("the command line", () => {
+    const script = path.join(MIGRATIONS_DIR, "../scripts/migrate.mjs");
+    const command = (env: Record<string, string>, ...args: string[]) =>
+        spawnSync(process.execPath, [script, ...args], {
+            // Nothing inherited: a credential exported in the shell must not get in.
+            env: env as NodeJS.ProcessEnv,
+            encoding: "utf8",
+        });
+
+    it("exits 1 instead of writing to a real project that was not named", () => {
+        const { status, stdout } = command(REAL_ENV, "--apply");
+
+        expect(status).toBe(1);
+        expect(stdout).toContain('"shop" is a REAL project');
+    });
+
+    it("exits 1 when only the Auth emulator host is set", () => {
+        const { status, stdout } = command(
+            { ...REAL_ENV, FIREBASE_AUTH_EMULATOR_HOST: HOST },
+            "--apply",
+            "--project=shop"
+        );
+
+        expect(status).toBe(1);
+        expect(stdout).toContain("FIRESTORE_EMULATOR_HOST is not");
     });
 });
