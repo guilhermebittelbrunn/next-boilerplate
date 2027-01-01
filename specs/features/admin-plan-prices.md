@@ -9,7 +9,7 @@ area: [packages/sdk, apps/api, apps/app, packages/internationalization]
 mode: subscription
 depends_on: []
 contends_on: [packages/sdk/src/client/index.ts, "apps/app/app/[locale]/(authenticated)/(admin)/admin/routes.tsx"]
-feature: -
+feature: "-"
 updated: 2026-12-17
 ---
 

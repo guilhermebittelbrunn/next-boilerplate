@@ -68,6 +68,7 @@ limits:
   maxReworkLoops: 2
   maxStageRetries: 2
   maxTurnsPerStage: 200
+  stageTimeoutMinutes: 90
   maxPrCommentRunsPerHour: 3
 environment:
   install: pnpm install --frozen-lockfile
