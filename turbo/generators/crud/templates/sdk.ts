@@ -53,6 +53,8 @@ ${members((field) => !field.required)}
 
 export type Update${pascal}Request = {
 ${members(() => true)}
+/** \`updatedAt\` as it was read. When it no longer matches, the API answers \`RECORD_CHANGED\`. */
+expectedUpdatedAt?: string;
 };
 `,
         },

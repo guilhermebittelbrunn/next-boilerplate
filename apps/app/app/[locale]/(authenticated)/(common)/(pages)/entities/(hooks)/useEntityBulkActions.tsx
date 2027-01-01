@@ -111,11 +111,12 @@ export const useEntityBulkActions = () => {
                     })),
                 }
         );
+        // A cached copy still carries the version from before this write.
         for (const id of writtenIds) {
-            queryClient.setQueryData<EntityDTO>(
-                queryKeys.entities.detail(id),
-                (old) => old && { ...old, enabled }
-            );
+            queryClient.removeQueries({
+                queryKey: queryKeys.entities.detail(id),
+                type: "inactive",
+            });
         }
         queryClient.setQueryData<EntitySummaryDTO>(
             queryKeys.entities.summary(),

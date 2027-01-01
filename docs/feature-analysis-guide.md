@@ -92,7 +92,8 @@ Mudança de forma de documento é retrocompatível por natureza — o risco est�
       composto. Ordenação ou busca diferente disso é **decisão de arquitetura a registrar**, não algo a
       improvisar no handler.
 - [ ] Consulta nova precisa de **índice composto** no Firestore? (`where` + `orderBy` em campos
-      diferentes exige.) Registre o índice a criar.
+      diferentes exige.) Registre o índice a criar. `apps/api/__tests__/firestoreIndexes.test.ts` reprova a que
+      ficar sem declaração.
 - [ ] Regras de segurança do Firestore precisam mudar? Ver [`SECURITY.md`](SECURITY.md).
 
 ### 2.3 Dados existentes
@@ -195,7 +196,7 @@ Uma rota = um arquivo `app/(routes)/<recurso>/route.ts` (e `[id]/route.ts`). Han
       falta o parâmetro e o `useQuery` tem `enabled: Boolean(id)` coerente.
 - [ ] Mutations em `useXCrud`: `create`/`update`/`delete` → `invalidateQueries`;
       **toggle de `enabled` → otimista com `setQueryData` (lista + detalhe) e rollback no `onError`,
-      sem `invalidateQueries`**.
+      sem `invalidateQueries`**; no sucesso, `removeQueries` do detalhe inativo.
 - [ ] Erro sempre via `handleClientError(new FormattedError(error, locale))` + `errorAlert`.
 - [ ] Zero `fetch`/axios cru e zero URL de API hardcoded — só `apiClient`.
 
