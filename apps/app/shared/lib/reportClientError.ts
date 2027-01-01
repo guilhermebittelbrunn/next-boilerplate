@@ -8,7 +8,6 @@ export function reportClientError(error: unknown): void {
     if (!report) {
         return;
     }
-    // Loaded on demand so the SDK stays out of the pages that never break.
     import("@/shared/lib/client")
         .then(({ apiClient }) => apiClient.clientError.report(report))
         .catch(() => {
