@@ -130,7 +130,7 @@ tag é sempre manual.
 - `crud-code-generator`: cada recurso criado com `pnpm crud` acrescenta um índice a `firestore.indexes.json`.
   Publique-o antes de usar a listagem; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
 - `server-side-list-search`: busca da listagem de `entity` no servidor. Publique os índices do Firestore, suba a API antes do app e
-  rode `pnpm --filter api migrate`, nesta ordem
+  aplique as migrações de dados (`pnpm --filter api migrate`, e de novo com `--apply --project=<id>`), nesta ordem
   ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13). A busca de `entity` passa a olhar só o nome,
   pelo começo de cada palavra: deixa de achar pela descrição e pelo meio da palavra.
 - `declared-data-retention`: ⚠️ a próxima publicação de índices, feita por qualquer motivo, liga a TTL e apaga em

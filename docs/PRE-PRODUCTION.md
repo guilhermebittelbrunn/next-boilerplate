@@ -165,9 +165,10 @@ projeto que você quer atingir: se o `.env` aponta para outro, o comando recusa 
 **Ordem.** Índices, API, app e só então as migrações. Antes disso, a API antiga continuaria gravando a forma
 antiga depois de a migração já estar registrada.
 
-**Banco já em uso ou novo.** Quem já rodou os antigos `backfill-*` vê as três como pendentes: elas mudam 0
-documentos e ficam registradas. Num banco vazio acontece o mesmo, com 0 lidos; vale rodar uma vez no
-lançamento. No emulador não é preciso, porque o estado morre a cada reinício.
+**Banco já em uso ou novo.** Quem já rodou os antigos `backfill-*` vê as três como pendentes. Elas mudam 0
+documentos, salvo em `user`, que o roteiro antigo de instantes não cobria, e ficam registradas. Num banco
+vazio acontece o mesmo, com 0 lidos; vale rodar uma vez no lançamento. No emulador não é preciso, porque o
+estado morre a cada reinício.
 
 **Coleção própria do fork.** A migração de instantes cobre só `entity` e `user`. Um fork que criou um CRUD
 antes da versão 1.0.0 do core acrescenta um arquivo de duas linhas, com a data de hoje no nome:
@@ -177,9 +178,9 @@ export { patch } from "./202609162335-normalize-instants.mjs";
 export const collections = ["client"];
 ```
 
-**Cota.** Simular e aplicar leem cada coleção inteira, uma vez cada. A cota gratuita do Firestore é de 50.000
-leituras e 20.000 escritas por dia. A simulação termina com o total de leituras e de escritas. Se a base passa
-da cota de leitura, ligue o faturamento antes: cada tentativa recomeça do início.
+**Cota.** Cada migração lê inteiras as coleções dela, na simulação e de novo ao aplicar. A cota gratuita do
+Firestore é de 50.000 leituras e 20.000 escritas por dia. A simulação termina com o total de leituras e de
+escritas. Se a base passa da cota de leitura, ligue o faturamento antes: cada tentativa recomeça do início.
 
 **Falha no meio.** O comando para, não começa as seguintes e sai com 1, dizendo a coleção e o último documento
 da última página concluída. Corrija a causa e repita: o que já foi convertido é lido e não é regravado. Um
