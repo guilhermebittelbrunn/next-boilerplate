@@ -6,7 +6,9 @@ import type {
     AuditAction,
     AuditEventDTO,
     AuditLevel,
+    AuditPriceChange,
 } from "@repo/sdk/src/types";
+import { describePlanPrice } from "@repo/shared/utils/helpers/formatPlanPrice";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { useState } from "react";
@@ -67,6 +69,10 @@ export function AuditListClient({ initialUserId }: { initialUserId?: string }) {
         </span>
     );
 
+    const billingCopy = dictionary.apps.app.pages.common.account.billing;
+    const describeAmount = (change: AuditPriceChange, unitAmount: number) =>
+        describePlanPrice(billingCopy, { ...change, unitAmount }, locale);
+
     const columns = [
         {
             title: auditTrailList.columns.createdAt,
@@ -118,8 +124,18 @@ export function AuditListClient({ initialUserId }: { initialUserId?: string }) {
         {
             title: auditTrailList.columns.changedFields,
             dataIndex: "changedFields",
-            render: (value: string[]) =>
-                value.length > 0 ? (
+            render: (value: string[], event: AuditEventDTO) => {
+                const { priceChange } = event;
+                if (priceChange) {
+                    return (
+                        <span className="block min-w-40 max-w-sm tabular-nums">
+                            {describeAmount(priceChange, priceChange.from)}
+                            {" → "}
+                            {describeAmount(priceChange, priceChange.to)}
+                        </span>
+                    );
+                }
+                return value.length > 0 ? (
                     <span
                         className="block min-w-40 max-w-sm font-mono text-muted-foreground text-xs [overflow-wrap:anywhere]"
                         translate="no"
@@ -128,7 +144,8 @@ export function AuditListClient({ initialUserId }: { initialUserId?: string }) {
                     </span>
                 ) : (
                     emptyCell
-                ),
+                );
+            },
         },
     ];
 
