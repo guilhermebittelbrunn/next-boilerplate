@@ -9,8 +9,10 @@ import {
 } from "vitest";
 import {
     alertEvent,
+    buildClientErrorEnvelope,
     buildExceptionEnvelope,
     buildMessageEnvelope,
+    captureClientError,
     captureRequestError,
     collectorDsnState,
     parseCollectorDsn,
@@ -466,5 +468,46 @@ describe("alertEvent", () => {
             "[payments] webhook-handler-failed requestId=r"
         );
         expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("browser errors", () => {
+    const input = {
+        app: "web" as const,
+        page: "/pt-br/contact",
+        type: "TypeError",
+        frames: [
+            {
+                function: "Page",
+                filename: "/_next/static/chunks/a.js",
+                lineno: 1,
+                colno: 2,
+                in_app: true,
+            },
+        ],
+    };
+
+    it("builds an event with no message, release or request data", () => {
+        vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "api-commit");
+
+        const { event } = parseEnvelope(buildClientErrorEnvelope(input));
+
+        expect(event.platform).toBe("javascript");
+        expect(event.transaction).toBe("/pt-br/contact");
+        expect(event.tags).toEqual({ app: "web", runtime: "browser" });
+        expect(event.release).toBeUndefined();
+        expect(event.exception.values).toEqual([
+            { type: "TypeError", stacktrace: { frames: input.frames } },
+        ]);
+    });
+
+    it("stays off the network without a collector", async () => {
+        const fetchMock = vi.fn();
+        vi.stubGlobal("fetch", fetchMock);
+        vi.stubEnv("SENTRY_DSN", "");
+
+        await captureClientError(input);
+
+        expect(fetchMock).not.toHaveBeenCalled();
     });
 });
