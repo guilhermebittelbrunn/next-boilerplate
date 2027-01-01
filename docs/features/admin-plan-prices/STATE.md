@@ -5,7 +5,7 @@ task: -
 spec: admin-plan-prices
 branch: feat/admin-plan-prices
 epic: -
-updated: 2027-01-01 15:50
+updated: 2027-01-01 15:52
 ---
 
 # Pipeline: editar o preço dos planos pelo admin
@@ -16,7 +16,7 @@ updated: 2027-01-01 15:50
 | develop | done    | 2027-01-01 15:21 | develop/handoff.md | Rotas, tela `/admin/prices`, auditoria, i18n e docs no working tree; testes e typecheck passam, nada visto em browser nem contra a Stripe |
 | review  | done    | 2027-01-01 15:28 | review/review.md | Sem bloqueante; corrigidos o diálogo que escondia a troca incompleta e o 409 indevido quando o mesmo valor já tinha vencido; nove itens para medir no `/test` |
 | test    | done    | 2027-01-01 15:50 | test/report.md | Troca de preço conferida nos emuladores com Stripe falsa; sem bloqueante, três defeitos pequenos de interface; Stripe real não verificada |
-| observe | pending | -                | -               | - (opcional) |
+| observe | done    | 2027-01-01 15:52 | observacao.md | Troca de preço pela tela Preços do admin, com valores antigo e novo na auditoria; chave da Stripe com três permissões e medição em conta de teste pendentes |
 
 ## Notas
 - Rodada autônoma, sem perguntas: as 16 decisões estão na seção 13 do plano.
