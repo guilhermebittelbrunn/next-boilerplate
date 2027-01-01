@@ -1,7 +1,7 @@
 ---
 id: admin-plan-prices
 title: Editar o preço dos planos pelo admin
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: produto
@@ -20,9 +20,8 @@ updated: 2027-01-01
 >   baixo, a API cria um preço novo no mesmo produto, arquiva o antigo e registra o ato na auditoria.
 > - **Por quê:** hoje mudar preço exige entrar no Dashboard da Stripe. Quem opera vários produtos pequenos quer
 >   ajustar o preço onde já acompanha usuários e acessos.
-> - **Status:** `in-progress` · valor alto · esforço M · produto
-> - **Próximo passo:** `/develop`, com o plano em
->   [`docs/features/admin-plan-prices/analyze/plan.md`](../../docs/features/admin-plan-prices/analyze/plan.md).
+> - **Status:** `done` · valor alto · esforço M · produto
+> - **Próximo passo:** nenhum no código; falta medir a troca numa conta Stripe de teste.
 
 ## Problema
 
@@ -51,7 +50,7 @@ na mão. Quem esquece de desativar fica com dois preços ativos e com uma págin
   serem canceladas. Fonte: https://docs.stripe.com/products-prices/manage-prices
 - Não há pesquisa de prevalência entre starters. A justificativa é o portfólio de apps pequenos, em que o preço muda
   com frequência durante a validação
-  ([`portfolio-validation-and-monetization.md`](../reference/research/portfolio-validation-and-monetization.md)).
+  ([`portfolio-validation-and-monetization.md`](../../../specs/reference/research/portfolio-validation-and-monetization.md)).
 
 ## Proposta — corte de MVP
 
@@ -106,3 +105,28 @@ na mão. Quem esquece de desativar fica com dois preços ativos e com uma págin
 
 - O admin pode editar enquanto o catálogo regional está ligado? — **recomendação:** não no MVP; a tela mostra os
   planos em somente leitura com uma explicação.
+
+## Entrega
+
+Conferida em 2027-01-01, na branch `feat/admin-plan-prices`. PR: pendente de merge.
+
+| Item do corte | Onde está |
+|---------------|-----------|
+| Item "Preços" e lista de planos | `apps/app/app/[locale]/(authenticated)/(admin)/admin/routes.tsx:30` e `:99`, `apps/api/(shared)/lib/plan-price.ts:148` |
+| Diálogo de confirmação | `apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/prices/(components)/PlanPriceDialog.tsx` |
+| Preço novo, `lookup_key`, arquivamento do antigo e cache | `apps/api/(shared)/lib/plan-price.ts:234`, `:369`, `:414` e `:434` |
+| Auditoria com plano e os dois valores | `apps/api/app/(routes)/payments/plan-prices/[id]/route.ts:49` |
+| Cobrança desligada | `apps/api/app/(routes)/payments/plan-prices/route.ts:9`, `[id]/route.ts:21`, `admin/routes.tsx:30` |
+| Impersonação somente leitura | guard `requireAdminApi` em `[id]/route.ts:19`; o `/test` mediu o 403 sem escrita |
+| Erro traduzido, sem a mensagem do provedor | `plan-prices/[id]/route.ts:67`, `packages/internationalization/translations/packages/shared/utils.ts` |
+| Três idiomas | `packages/internationalization/translations/apps/app/pages/admin/planPrices.ts` |
+
+**Placar do QA:** os critérios passam, os de escrita na Stripe contra um servidor falso; o comportamento na Stripe
+real não foi verificado ([relatório](test/report.md)). Ficaram três defeitos pequenos de interface.
+
+**Deriva:** além do corte, a tela conclui uma troca interrompida, a aba de cobrança mostra o plano de quem está num
+preço arquivado, o checkout recarrega a lista velha e COP, ISK e UGX passam a usar as casas decimais certas.
+
+**Pendência de infra:** medir a troca na sandbox da Stripe e, com chave restrita, dar escrita em preços, produtos e
+portal ([`PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md)).
+
