@@ -264,15 +264,19 @@ Erro com `digest` não é enviado, porque o servidor já o registrou.
 
 Vão o app, o caminho da página, o tipo do erro e os frames do stack. A mensagem do erro não sai do navegador. A API corta
 query e fragmento, troca por `*` todo segmento do caminho que não parece palavra, guarda de cada frame só o trecho a
-partir de `/_next/static/` e omite nome de função ou tipo fora do formato esperado. Um segmento só com até 24 letras
+partir de `/_next/static/`, omite nome de função fora do formato esperado e troca tipo fora dele por `Error`. Um segmento só com até 24 letras
 minúsculas passa pela máscara. Usuário, sessão, IP, user agent e cabeçalhos não vão para o coletor; o SDK anexa o bearer
 quando há sessão, e a rota não o lê.
 
 A rota responde `204` com ou sem coletor. O corpo tem teto de 32 KiB e 50 frames. Cada instância envia uma vez a mesma
 falha a cada 10 minutos e no máximo 20 falhas distintas na janela; passando disso, grava `client-failed-limit` e descarta.
+A falha é a mesma quando app, página, tipo e frame mais interno coincidem, então um componente compartilhado que quebra em
+20 páginas ocupa a janela inteira.
 Esse teto vale sem `ARCJET_KEY` e limita eventos e linhas de log, não chamadas à função.
 
 ⚠️ O relato é falsificável: quem chama escolhe o app (`app` ou `web`), a página e o tipo. Ele serve de pista.
+Vinte relatos inventados também ocupam a janela e escondem falhas reais daquela instância por até 10 minutos. A linha
+`client-failed-limit` é o sinal dos dois casos.
 
 ### CORS (allowlist, sem coringa)
 
@@ -292,7 +296,7 @@ Refletir a origem **após** conferir a allowlist é a implementação canônica 
 
 ### Limite de requisições
 
-`checkRateLimit()` (Arcjet, `slidingWindow` de 60 s) roda no proxy da API com dois orçamentos, e uma requisição gasta no máximo um deles (`rateLimitBudgetFor`, `apps/api/proxy.ts:106`, medido em 2026-11-24):
+`checkRateLimit()` (Arcjet, `slidingWindow` de 60 s) roda no proxy da API com dois orçamentos, e uma requisição gasta no máximo um deles (`rateLimitBudgetFor`, em `apps/api/proxy.ts`):
 
 | Requisição | Orçamento | Chave | Limite |
 |------------|-----------|-------|--------|
@@ -333,7 +337,7 @@ Para mudar o comportamento, o fork edita as listas em `apps/api/proxy.ts`: endpo
   (escritas e a lista estrita), não os `GET` comuns.
 - ⚠️ **Isto não protege o formulário de login.** O login por e-mail/senha das duas front-ends vai do browser direto para `identitytoolkit.googleapis.com` e **nunca toca a `apps/api`**; quem limita esse caminho é a proteção nativa do Firebase (`USERS_AUTH_RATE_LIMITED`). O limite aqui cobre a **superfície da API**.
 - ⚠️ **O cadastro depende deste limite.** O formulário de cadastro chama `/auth/sign-up`, e a rota cria a conta pelo Admin SDK, que não passa pelo limite do Firebase para criação de conta pelo cliente (100 contas por hora por IP, `firebase.google.com/docs/auth/limits`). Sem `ARCJET_KEY`, nada limita a criação de contas em massa por essa rota.
-- Bloqueio é registrado pelo helper de log compartilhado, numa linha só (`logEvent("security", "blocked", …)` em `apps/api/proxy.ts:128`, saindo como `[security] blocked reason=… path=… method=… requestId=…`), **sem IP, e-mail, body ou token** — IP é dado pessoal sob LGPD. A assinatura do helper não aceita objeto (`packages/shared/utils/helpers/log.ts:23`), então não há como passar o erro inteiro por descuido.
+- Bloqueio é registrado pelo helper de log compartilhado, numa linha só (`logBlocked`, em `apps/api/proxy.ts`, saindo como `[security] blocked reason=… path=… method=… requestId=…`), **sem IP, e-mail, body ou token** — IP é dado pessoal sob LGPD. A assinatura do helper não aceita objeto (`packages/shared/utils/helpers/log.ts:23`), então não há como passar o erro inteiro por descuido.
 
 ### Tamanho do corpo
 
