@@ -375,7 +375,7 @@ type HarnessRow = Record<string, unknown> & {
     withActions?: boolean;
 };
 
-type DeleteMode = "remove" | "keep" | "defer";
+type DeleteMode = "remove" | "keep" | "defer" | "pending";
 
 const deferredRemovals: (() => void)[] = [];
 
@@ -406,6 +406,13 @@ function TableWithRowActions(props: {
                                         deferredRemovals.push(() =>
                                             removeRow(record.id)
                                         );
+                                    }
+                                    if (deleteMode === "pending") {
+                                        return new Promise<void>(() => {
+                                            deferredRemovals.push(() =>
+                                                removeRow(record.id)
+                                            );
+                                        });
                                     }
                                 }}
                             />
@@ -442,6 +449,24 @@ async function confirmDeleteFromKeyboard(name: string) {
     confirmButton.focus();
     await act(async () => {
         fireEvent.click(confirmButton);
+        await Promise.resolve();
+    });
+}
+
+/** A browser drops focus from a button that becomes disabled; jsdom keeps it, and ignores `blur()` on it. */
+function dropFocusLikeABrowser(button: HTMLElement) {
+    act(() => {
+        button.removeAttribute("disabled");
+        button.blur();
+        button.setAttribute("disabled", "");
+    });
+}
+
+async function runDeferredRemovals() {
+    await act(async () => {
+        for (const removeRow of deferredRemovals) {
+            removeRow();
+        }
         await Promise.resolve();
     });
 }
@@ -570,16 +595,69 @@ describe("ActionsMenu focus after its table row is deleted", () => {
             expect(document.activeElement).toBe(rowTrigger("Bravo"))
         );
 
-        await act(async () => {
-            for (const removeRow of deferredRemovals) {
-                removeRow();
-            }
-            await Promise.resolve();
-        });
+        await runDeferredRemovals();
         await flushDialogFocusReturn();
 
         expect(screen.queryByText("Bravo")).toBeNull();
         expect(document.activeElement).toBe(rowTrigger("Charlie"));
+    });
+
+    it("moves focus to the next row when the row leaves between the dialog closing and focus reaching its trigger", async () => {
+        render(
+            <TableWithRowActions
+                deleteMode="defer"
+                initialRows={buildHarnessRows(["Alfa", "Bravo", "Charlie"])}
+            />
+        );
+
+        await confirmDeleteFromKeyboard("Bravo");
+        expect(screen.queryByRole("alertdialog")).toBeNull();
+        expect(document.activeElement).toBe(document.body);
+
+        await runDeferredRemovals();
+        await flushDialogFocusReturn();
+
+        expect(screen.queryByText("Bravo")).toBeNull();
+        expect(document.activeElement).toBe(rowTrigger("Charlie"));
+    });
+
+    it("moves focus to the next row when the busy confirm button lost focus before the row left", async () => {
+        render(
+            <TableWithRowActions
+                deleteMode="pending"
+                initialRows={buildHarnessRows(["Alfa", "Bravo", "Charlie"])}
+            />
+        );
+
+        await confirmDeleteFromKeyboard("Bravo");
+        dropFocusLikeABrowser(getDialogButton(actionMenuCopy.deleteConfirmOk));
+        expect(document.activeElement).toBe(document.body);
+
+        await runDeferredRemovals();
+        await flushDialogFocusReturn();
+
+        expect(screen.queryByText("Bravo")).toBeNull();
+        expect(document.activeElement).toBe(rowTrigger("Charlie"));
+    });
+
+    it("leaves focus where the person moved it when the row leaves later", async () => {
+        render(
+            <TableWithRowActions
+                deleteMode="defer"
+                initialRows={buildHarnessRows(["Alfa", "Bravo", "Charlie"])}
+            />
+        );
+
+        await confirmDeleteFromKeyboard("Bravo");
+        await flushDialogFocusReturn();
+        act(() => rowTrigger("Bravo").blur());
+        expect(document.activeElement).toBe(document.body);
+
+        await runDeferredRemovals();
+        await flushDialogFocusReturn();
+
+        expect(screen.queryByText("Bravo")).toBeNull();
+        expect(document.activeElement).toBe(document.body);
     });
 
     it("keeps focus on the trigger when the row survives the delete", async () => {
