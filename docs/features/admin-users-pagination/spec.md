@@ -1,7 +1,7 @@
 ---
 id: admin-users-pagination
 title: Lista de usuários do admin que aguenta crescer
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: produto
@@ -18,9 +18,8 @@ updated: 2027-01-01
 > **Resumo**
 > - **O quê:** a lista de usuários e o seletor de personificação carregam uma página por vez.
 > - **Por quê:** o custo do painel do admin cresce com o total de usuários, em leituras do banco e em tempo de espera.
-> - **Status:** `in-progress` · valor alto · esforço M · produto
-> - **Próximo passo:** `/develop`, pelo plano em
->   [`docs/features/admin-users-pagination/`](../../docs/features/admin-users-pagination/analyze/plan.md)
+> - **Status:** `done` · valor alto · esforço M · produto
+> - **Próximo passo:** nenhum; ver [Entrega](#entrega)
 
 ## Problema
 
@@ -52,7 +51,7 @@ carregamentos sem cache gastam a cota.
 - `firestore.indexes.json:38-61`: três índices de `user`, nenhum com `createdAt`.
 - **Lacuna:** paginação no servidor para usuários.
 
-O [registro de auditoria](../reference/AUDIT.md) tinha "Migrar a listagem de usuários para o cursor" como lacuna, à espera
+O [registro de auditoria](../../../specs/reference/AUDIT.md) tinha "Migrar a listagem de usuários para o cursor" como lacuna, à espera
 de resolver antes a consulta por pessoa. Esta spec junta as duas partes, porque a página limita o tamanho do lote.
 
 ## Evidência de mercado
@@ -64,22 +63,22 @@ de resolver antes a consulta por pessoa. Esta spec junta as duas partes, porque 
 
 ## Proposta: corte de MVP
 
-- [ ] A lista de usuários carrega por página, da conta mais nova para a mais antiga, com "carregar mais", como a de
+- [x] A lista de usuários carrega por página, da conta mais nova para a mais antiga, com "carregar mais", como a de
       entidades.
-- [ ] Cada página resolve os dados do Firebase Auth numa chamada só.
-- [ ] O filtro por tipo (admin ou comum) acontece na consulta ao banco, e não depois de ler todos os perfis.
-- [ ] O admin encontra qualquer pessoa pelo e-mail completo, mesmo fora das páginas carregadas. No painel comum, a busca
+- [x] Cada página resolve os dados do Firebase Auth numa chamada só.
+- [x] O filtro por tipo (admin ou comum) acontece na consulta ao banco, e não depois de ler todos os perfis.
+- [x] O admin encontra qualquer pessoa pelo e-mail completo, mesmo fora das páginas carregadas. No painel comum, a busca
       também só devolve usuário comum.
-- [ ] O seletor do topo e o filtro da auditoria só buscam usuários quando abertos, por página, com a mesma busca por
+- [x] O seletor do topo e o filtro da auditoria só buscam usuários quando abertos, por página, com a mesma busca por
       e-mail.
-- [ ] A personificação salva continua valendo quando a pessoa escolhida não está na primeira página, e a troca para o
+- [x] A personificação salva continua valendo quando a pessoa escolhida não está na primeira página, e a troca para o
       painel comum continua funcionando sem escolha salva.
-- [ ] Perfil cuja conta sumiu do Firebase Auth continua fora da lista, sem quebrar a paginação.
+- [x] Perfil cuja conta sumiu do Firebase Auth continua fora da lista, sem quebrar a paginação.
 
 ### Fora do corte
 
 - Busca por parte do nome ou do e-mail no servidor: assunto de `server-side-list-search`, que tem card próprio.
-- Ordenar por coluna: [`list-column-sorting`](list-column-sorting.md), adiada.
+- Ordenar por coluna: [`list-column-sorting`](../../../specs/features/list-column-sorting.md), adiada.
 - Ficha detalhada da pessoa: `admin-user-overview`, que tem card próprio.
 - Contar o total de resultados.
 
@@ -122,3 +121,25 @@ Nenhuma bloqueia o corte.
 
 - Guardar nome e e-mail também no Firestore para permitir busca parcial? **Recomendação:** não aqui; duplicar dado pessoal
   pede sincronização e amplia o que a exclusão de conta precisa alcançar. Decidir em `server-side-list-search`.
+
+## Entrega
+
+Branch `feat/admin-users-pagination`. PR: pendente de merge.
+
+| item do corte | evidência |
+|---------------|-----------|
+| Lista por página, da mais nova para a mais antiga, com "carregar mais" | `apps/api/(shared)/repositories/user.repository.ts:386-396`, `apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(pages)/(home)/UsersListClient.tsx:371-379` |
+| Uma chamada ao Firebase Auth por página | `apps/api/(shared)/repositories/user.repository.ts:618` |
+| Filtro por tipo na consulta | `apps/api/(shared)/repositories/user.repository.ts:394` |
+| Busca por e-mail completo, restrita a usuário comum no painel comum | `apps/api/(shared)/repositories/user.repository.ts:401-407`, `apps/api/app/(routes)/users/route.ts:56-76` |
+| Seletor e filtro da auditoria só buscam quando abertos | `apps/app/shared/components/ui/UserPicker.tsx:220` |
+| Personificação salva fora da primeira página e troca sem escolha salva | `apps/app/shared/components/ui/PanelNavbarControls.tsx:125-164` |
+| Perfil sem conta fica fora sem quebrar a paginação | `apps/api/(shared)/repositories/user.repository.ts:618-640`, item 6 do [`test/report.md`](test/report.md) |
+
+O `/test` aprovou 21 critérios e nenhum falhou. Dois ficaram sem medição: o erro de índice ausente na tela e o anúncio
+por leitor de tela real. Restaram três defeitos de acabamento no seletor, descritos no relatório.
+
+Deriva: nenhuma que mude o corte.
+
+Pendência de infraestrutura: publicar os dois índices de `user` antes do merge e subir API e app juntos
+([`docs/PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md) §1.18).

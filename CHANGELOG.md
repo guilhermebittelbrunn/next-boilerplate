@@ -90,6 +90,7 @@ tag é sempre manual.
 
 ### Alterado
 
+- Lista de usuários do admin e seletor de personificação por página, com busca por e-mail completo ([`admin-users-pagination`](docs/features/admin-users-pagination/spec.md))
 - O `vercel.json` de cada app só libera deploy da branch `production`; PR e merge na `main` não gastam mais a cota
 - O `pnpm vercel:provision` define `production` como branch de produção dos projetos que cria
 
@@ -100,6 +101,7 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `admin-users-pagination`: publique os dois índices de `user` antes do deploy e suba API e app juntos ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.18). Quebra no SDK: `apiClient.user.list` e `GET /users` passam a responder `{ items, nextCursor }`
 - `firebase-rules-deploy-ci`: opcional. Para o CI publicar regras e índices, crie a identidade e as variáveis do
   [`docs/FORKING.md`](docs/FORKING.md#publicar-regras-e-índices-pelo-ci) e proteja a `main`; leia antes
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.15 e §1.17.
