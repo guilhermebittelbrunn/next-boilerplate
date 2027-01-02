@@ -2,13 +2,19 @@ import useAlert from "@repo/design-system/hooks/useAlert";
 import { getDictionary } from "@repo/internationalization/client";
 import type {
     AdminUpdateUserRequest,
+    PageDTO,
     UserOverviewDTO,
     UserWithAuthDTO,
 } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { isPasswordCompromised } from "@repo/shared/utils/helpers/passwordRefusal";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+    type InfiniteData,
+    type QueryKey,
+    useMutation,
+    useQueryClient,
+} from "@tanstack/react-query";
 import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { apiClient } from "@/shared/lib/client";
 import { queryKeys } from "@/shared/lib/queryKeys";
@@ -23,8 +29,10 @@ type ToggleUserStatusInput = { id: string; disabled: boolean };
 
 const SESSIONS_NOT_REVOKED = "USERS_SESSIONS_NOT_REVOKED";
 
+type UserListPages = InfiniteData<PageDTO<UserWithAuthDTO>>;
+
 type ToggleUserStatusContext = {
-    previousList?: UserWithAuthDTO[];
+    previousLists: [QueryKey, UserListPages | undefined][];
     previousDetail?: UserWithAuthDTO;
     previousOverview?: UserOverviewDTO;
 };
@@ -100,7 +108,7 @@ export const useUserCrud = () => {
             input: ToggleUserStatusInput
         ): Promise<ToggleUserStatusContext> => {
             await queryClient.cancelQueries({
-                queryKey: queryKeys.users.list(),
+                queryKey: queryKeys.users.lists(),
             });
             await queryClient.cancelQueries({
                 queryKey: queryKeys.users.detail(input.id),
@@ -109,9 +117,9 @@ export const useUserCrud = () => {
                 queryKey: queryKeys.users.overview(input.id),
             });
 
-            const previousList = queryClient.getQueryData<UserWithAuthDTO[]>(
-                queryKeys.users.list()
-            );
+            const previousLists = queryClient.getQueriesData<UserListPages>({
+                queryKey: queryKeys.users.lists(),
+            });
             const previousDetail = queryClient.getQueryData<UserWithAuthDTO>(
                 queryKeys.users.detail(input.id)
             );
@@ -120,14 +128,20 @@ export const useUserCrud = () => {
                 queryKeys.users.overview(input.id)
             );
 
-            queryClient.setQueryData<UserWithAuthDTO[]>(
-                queryKeys.users.list(),
+            queryClient.setQueriesData<UserListPages>(
+                { queryKey: queryKeys.users.lists() },
                 (old) =>
-                    old?.map((row) =>
-                        row.id === input.id
-                            ? { ...row, disabled: input.disabled }
-                            : row
-                    )
+                    old && {
+                        ...old,
+                        pages: old.pages.map((page) => ({
+                            ...page,
+                            items: page.items.map((row) =>
+                                row.id === input.id
+                                    ? { ...row, disabled: input.disabled }
+                                    : row
+                            ),
+                        })),
+                    }
             );
             queryClient.setQueryData<UserWithAuthDTO>(
                 queryKeys.users.detail(input.id),
@@ -145,7 +159,7 @@ export const useUserCrud = () => {
                         : old
             );
 
-            return { previousList, previousDetail, previousOverview };
+            return { previousLists, previousDetail, previousOverview };
         },
         onError: (error, input, context) => {
             // The account is already disabled on the server; only ending its sessions failed.
@@ -153,11 +167,8 @@ export const useUserCrud = () => {
                 errorAlert(formatClientError(error));
                 return;
             }
-            if (context?.previousList) {
-                queryClient.setQueryData(
-                    queryKeys.users.list(),
-                    context.previousList
-                );
+            for (const [queryKey, pages] of context?.previousLists ?? []) {
+                queryClient.setQueryData(queryKey, pages);
             }
             if (context?.previousDetail) {
                 queryClient.setQueryData(

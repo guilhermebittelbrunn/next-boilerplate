@@ -6,6 +6,7 @@ import {
 import { getServerApiClient } from "@/lib/server/apiServerClient";
 import { panelPageMetadata } from "@/lib/server/panelMetadata";
 import { isImpersonating } from "@/lib/server/panelSnapshot";
+import { USERS_PAGE_SIZE } from "@/shared/lib/pagination";
 import { queryKeys } from "@/shared/lib/queryKeys";
 import { UsersListClient } from "./UsersListClient";
 
@@ -22,9 +23,10 @@ export default async function UsersPage() {
         const client = await getServerApiClient("admin");
         if (client) {
             await Promise.all([
-                queryClient.prefetchQuery({
+                queryClient.prefetchInfiniteQuery({
                     queryKey: queryKeys.users.list(),
-                    queryFn: () => client.user.list(),
+                    queryFn: () => client.user.list({ limit: USERS_PAGE_SIZE }),
+                    initialPageParam: null as string | null,
                 }),
                 queryClient.prefetchQuery({
                     queryKey: queryKeys.users.invitations(),
