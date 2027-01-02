@@ -199,6 +199,17 @@ campo: cada merge do core atualiza o número sozinho. Se o produto precisa de ve
 4. Feche a PR com **merge commit**, sem squash nem rebase. É o merge commit que registra no histórico qual
    versão do core entrou; sem ele, a próxima atualização conflita de novo no que você já resolveu.
 
+5. Depois de publicar a API e o app, rode as migrações de dados pendentes. Simule, confira o projeto e as
+   contagens, e só então aplique:
+
+   ```bash
+   pnpm --filter api migrate
+   pnpm --filter api migrate --apply --project=<id-do-projeto>
+   ```
+
+   O fork põe as próprias migrações na mesma pasta, `apps/api/migrations`. Alvo, cota e o que fazer quando
+   uma falha estão em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.4.
+
 Atualize com frequência: cada versão pulada acumula conflito nos arquivos que o fork personalizou.
 
 #### Fork anterior à 1.0.0
@@ -1110,7 +1121,9 @@ admin".
   `explicitCases`. O job do CI publica no merge, se
   configurado; sem ele, rode um novo `deploy --only firestore:indexes`.
 - **Listagem com busca no servidor** declara os campos pesquisáveis em
-  `apps/api/(shared)/lib/searchable-fields.mjs`.
+  `apps/api/(shared)/lib/searchable-fields.mjs`. Se a coleção já tem registros, grave os termos deles com
+  `pnpm --filter api migrate --rerun=202612251339-fill-search-terms` e repita com `--apply` (num projeto real,
+  também `--project=<id>`).
 - **Coleção que vence** grava `expiresAt` no repositório e ganha entrada em `fieldOverrides`, no mesmo arquivo. O
   teste `firestoreRetention.test.ts` cobra a política ou uma exceção justificada. O prazo entra na tabela "Prazos de
   retenção declarados" da [`ROPA.md`](ROPA.md).

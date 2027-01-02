@@ -1,7 +1,7 @@
 ---
 id: firestore-data-migrations
 title: Migrações de dados versionadas para o Firestore
-status: proposed
+status: done
 value: médio
 effort: M
 audience: dx
@@ -9,8 +9,8 @@ area: [apps/api, docs]
 mode: ambos
 depends_on: []
 contends_on: [apps/api/package.json, docs/FORKING.md]
-feature: "-"
-updated: 2026-12-17
+feature: firestore-data-migrations
+updated: 2027-01-01
 ---
 
 # Migrações de dados versionadas para o Firestore
@@ -20,8 +20,8 @@ updated: 2026-12-17
 >   do que já rodou em cada projeto.
 > - **Por quê:** cada entrega que muda a forma de um documento hoje traz um script avulso, e o fork não sabe quais já
 >   rodou no próprio banco.
-> - **Status:** `proposed` · valor médio · esforço M · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `done` · valor médio · esforço M · dx
+> - **Próximo passo:** entregue, aguardando merge
 
 ## Problema
 
@@ -43,7 +43,7 @@ entrega que mude a forma de um documento vai repetir o problema em forks com usu
 
 ## Evidência de mercado
 
-- Nota: [`reference/research/fork-upgrades-and-data-operations.md`](../reference/research/fork-upgrades-and-data-operations.md)
+- Nota: [`reference/research/fork-upgrades-and-data-operations.md`](../../../specs/reference/research/fork-upgrades-and-data-operations.md)
 - Prevalência: starters com SQL resolvem pela ferramenta do banco (Makerkit gera e publica migrações do Supabase e pede
   para aceitar as do upstream ao atualizar). Para Firestore, a referência conhecida, o fireway, guardava o que rodou numa
   coleção com checksum e tinha `--dryrun`, mas foi arquivado em 2024-09-13. Não há ferramenta mantida.
@@ -83,7 +83,7 @@ entrega que mude a forma de um documento vai repetir o problema em forks com usu
 - Migração de coleção grande pode estourar cota de escrita do plano gratuito; o comando precisa paginar e dizer o
   volume antes.
 - Mais uma convenção para aprender. O ganho só aparece quando o fork atualiza o core, então
-  [`core-versioning-fork-updates`](../../docs/features/core-versioning-fork-updates/spec.md) é o par natural.
+  [`core-versioning-fork-updates`](../core-versioning-fork-updates/spec.md) é o par natural.
 
 ## Sinais de pronto
 
@@ -95,3 +95,20 @@ entrega que mude a forma de um documento vai repetir o problema em forks com usu
 
 - Adotar o fireway arquivado (ou um fork dele) ou escrever o mínimo no repo? — **recomendação:** escrever o mínimo;
   depender de projeto arquivado é pior que cem linhas próprias.
+
+## Entrega
+
+PR: pendente de merge. Branch `feat/firestore-data-migrations`.
+
+| Item do corte | Evidência |
+|---|---|
+| Arquivo com número de ordem e descrição; o comando lista as pendentes | `apps/api/scripts/migrate.mjs:28-50` e `:191-205` |
+| Simula por padrão; só aplica com confirmação explícita | `apps/api/scripts/migrate.mjs:86-112` e `:126-128` |
+| Cada migração aplicada fica registrada no banco e não roda de novo | `apps/api/scripts/migrate.mjs:178-183` e `:192-194` |
+| Falha no meio para a fila, diz onde parou e a repetição não duplica | `apps/api/scripts/migrate.mjs:154-158`, `:221-231` e `:121-122` |
+| Backfills viram as primeiras migrações e o roteiro do fork manda rodar as pendentes | `apps/api/migrations/` (três arquivos) e `docs/FORKING.md:200-212` |
+
+- **`/test`:** 14 critérios aprovados, nenhum reprovado, 1 não verificado (aplicar num projeto Firebase real). Detalhe
+  em [`test/report.md`](test/report.md).
+- **Diferença para a spec:** o código tinha três backfills, não dois, e os três viraram migrações.
+- **Pendência de infra:** rodar as migrações depois do deploy em cada projeto (`docs/PRE-PRODUCTION.md` §1.4).

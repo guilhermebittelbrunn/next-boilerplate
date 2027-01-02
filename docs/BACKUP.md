@@ -140,7 +140,15 @@ precisam voltar ao `(default)` por um dos dois caminhos do passo 3.
    para reaplicar uma exclusão de conta sobre um perfil cuja conta no Authentication já não existe.
    `[FORK]` como reaplicar, e quem confere. Para `user.delete`, o admin pode arquivar de novo pela própria
    tela de usuários.
-5. **Apague o banco temporário** quando terminar: `gcloud firestore databases delete --database='<id-do-banco-novo>'`.
+5. **Rode as migrações de dados** ([`PRE-PRODUCTION.md`](PRE-PRODUCTION.md) §1.4). O caminho do passo 3 muda o
+   que fazer:
+   - Restauração no lugar: o registro (`dataMigration`) volta junto com os dados, e `pnpm --filter api migrate`
+     mostra o que ficou pendente.
+   - Export e import: o registro de uma migração aplicada depois do backup continua no `(default)`, mas os
+     documentos voltam à forma antiga. O comando não a mostra como pendente. Além das pendentes, rode com
+     `--rerun=<migração>` cada uma que tiver `appliedAt` posterior ao backup, em ordem de nome. O mesmo vale para
+     quem importou só parte das coleções.
+6. **Apague o banco temporário** quando terminar: `gcloud firestore databases delete --database='<id-do-banco-novo>'`.
    Os backups continuam.
 
 ## Testar a restauração (rotina)
