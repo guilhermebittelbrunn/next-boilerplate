@@ -36,7 +36,7 @@ export const adminHomePageTranslations = {
         waitlist: {
             title: "Lista de espera",
             description:
-                "Quem pediu o aviso de lançamento na landing. Exporte a lista para enviar o aviso.",
+                "Quem pediu o aviso de lançamento na landing. Envie o aviso por aqui ou exporte a lista.",
             closedNotice:
                 "A lista está fechada para novas inscrições. Quem já entrou continua aqui até sair ou até a lista ser apagada.",
             metrics: {
@@ -56,6 +56,79 @@ export const adminHomePageTranslations = {
                     locale: "Idioma",
                     source: "Origem",
                     createdAt: "Data de inscrição",
+                    launchNotice: "Aviso",
+                },
+            },
+            launchNotice: {
+                send: "Enviar aviso",
+                missing: {
+                    email: "Configure a Resend na API para enviar o aviso.",
+                    webUrl: "Defina NEXT_PUBLIC_WEB_URL na API: o link para sair da lista depende dela.",
+                    appUrl: "Defina NEXT_PUBLIC_APP_URL na API: o link para criar conta depende dela.",
+                    scheduler:
+                        "Defina CRON_SECRET na API: sem ele o envio não continua no dia seguinte.",
+                },
+                metrics: {
+                    sent: {
+                        label: "Enviados",
+                        hint: "Aceitos pelo provedor de e-mail.",
+                    },
+                    remaining: {
+                        label: "Faltam",
+                        hint: "Recebem nos próximos envios. Inclui quem entrou depois.",
+                    },
+                    failed: {
+                        label: "Falharam",
+                        hint: "Endereço recusado ou envio sem confirmação. Não repetimos.",
+                    },
+                },
+                situation: {
+                    running: "Enviando agora.",
+                    waiting: "O envio continua na próxima execução diária.",
+                    quota: "O provedor de e-mail atingiu o limite de envios. O envio continua na próxima execução diária.",
+                    provider:
+                        "O provedor de e-mail recusou o envio. Confira a chave e o domínio na Resend; a próxima execução tenta de novo.",
+                    done: "Envio concluído. Apague a lista, que já cumpriu a finalidade.",
+                    doneWithFailures:
+                        "Envio concluído com falhas. A coluna Aviso do CSV mostra quem não recebeu. Depois de conferir, apague a lista.",
+                    deleting:
+                        "A remoção parou no meio. Registros restantes: {count}. Apague de novo para concluir.",
+                    deleted: "Lista apagada em {date}.",
+                },
+                lastRun: "Último envio: {date}",
+                estimate: {
+                    one: "Cerca de {days} dia para terminar",
+                    other: "Cerca de {days} dias para terminar",
+                },
+                dialog: {
+                    title: "Enviar o aviso de lançamento",
+                    description:
+                        "Cada inscrito recebe uma vez, no idioma em que se inscreveu. Confira o e-mail antes de confirmar.",
+                    language: "Idioma da pré-visualização",
+                    subject: "Assunto",
+                    frameTitle: "Pré-visualização do e-mail",
+                    test: "Enviar teste para mim",
+                    testSent: "Teste enviado para o e-mail da sua conta.",
+                    lateSignups: "Quem entrar na lista depois também recebe.",
+                    confirm: "Enviar aviso ({count})",
+                    cancel: "Cancelar",
+                    started: "Envio iniciado.",
+                },
+            },
+            delete: {
+                button: "Apagar lista",
+                success: "Lista de espera apagada.",
+                dialog: {
+                    title: "Apagar a lista de espera?",
+                    description:
+                        "Registros a apagar: {count}. Não dá para desfazer.",
+                    notSent: "Ninguém recebeu o aviso de lançamento.",
+                    stillOpen:
+                        "A landing continua aceitando inscrições. Desligue NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED antes de apagar.",
+                    metricsNote:
+                        "A lista também deixa de contar em Origem dos cadastros e no resumo semanal.",
+                    confirm: "Apagar lista",
+                    cancel: "Cancelar",
                 },
             },
         },
@@ -216,7 +289,7 @@ export const adminHomePageTranslations = {
         waitlist: {
             title: "Waitlist",
             description:
-                "People who asked for the launch notice on the landing. Export the list to send the notice.",
+                "Who asked for the launch notice on the landing page. Send the notice from here or export the list.",
             closedNotice:
                 "The list is closed to new sign-ups. Whoever joined stays here until they leave or the list is deleted.",
             metrics: {
@@ -236,6 +309,79 @@ export const adminHomePageTranslations = {
                     locale: "Language",
                     source: "Source",
                     createdAt: "Signed up at",
+                    launchNotice: "Notice",
+                },
+            },
+            launchNotice: {
+                send: "Send notice",
+                missing: {
+                    email: "Set up Resend on the API to send the notice.",
+                    webUrl: "Set NEXT_PUBLIC_WEB_URL on the API: the link to leave the list depends on it.",
+                    appUrl: "Set NEXT_PUBLIC_APP_URL on the API: the link to create an account depends on it.",
+                    scheduler:
+                        "Set CRON_SECRET on the API: without it the sending does not continue the next day.",
+                },
+                metrics: {
+                    sent: {
+                        label: "Sent",
+                        hint: "Accepted by the email provider.",
+                    },
+                    remaining: {
+                        label: "Remaining",
+                        hint: "They get it in the next runs. Includes people who joined later.",
+                    },
+                    failed: {
+                        label: "Failed",
+                        hint: "Address refused or send not confirmed. We do not retry.",
+                    },
+                },
+                situation: {
+                    running: "Sending now.",
+                    waiting: "The sending continues on the next daily run.",
+                    quota: "The email provider reached its sending limit. The sending continues on the next daily run.",
+                    provider:
+                        "The email provider refused the send. Check the key and the domain in Resend; the next run tries again.",
+                    done: "Sending finished. Delete the list, which has served its purpose.",
+                    doneWithFailures:
+                        "Sending finished with failures. The Notice column in the CSV shows who did not get it. After checking, delete the list.",
+                    deleting:
+                        "The removal stopped halfway. Records left: {count}. Delete again to finish.",
+                    deleted: "List deleted on {date}.",
+                },
+                lastRun: "Last send: {date}",
+                estimate: {
+                    one: "About {days} day to finish",
+                    other: "About {days} days to finish",
+                },
+                dialog: {
+                    title: "Send the launch notice",
+                    description:
+                        "Each subscriber gets it once, in the language they signed up with. Check the email before confirming.",
+                    language: "Preview language",
+                    subject: "Subject",
+                    frameTitle: "Email preview",
+                    test: "Send me a test",
+                    testSent: "Test sent to your account email.",
+                    lateSignups: "People who join the list later get it too.",
+                    confirm: "Send notice ({count})",
+                    cancel: "Cancel",
+                    started: "Sending started.",
+                },
+            },
+            delete: {
+                button: "Delete list",
+                success: "Waitlist deleted.",
+                dialog: {
+                    title: "Delete the waitlist?",
+                    description:
+                        "Records to delete: {count}. This cannot be undone.",
+                    notSent: "Nobody has received the launch notice.",
+                    stillOpen:
+                        "The landing page is still taking sign-ups. Turn off NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED before deleting.",
+                    metricsNote:
+                        "The list also stops counting in Sign-up sources and in the weekly digest.",
+                    confirm: "Delete list",
+                    cancel: "Cancel",
                 },
             },
         },
@@ -396,7 +542,7 @@ export const adminHomePageTranslations = {
         waitlist: {
             title: "Lista de espera",
             description:
-                "Quienes pidieron el aviso de lanzamiento en la landing. Exporta la lista para enviar el aviso.",
+                "Quién pidió el aviso de lanzamiento en la landing. Envía el aviso desde aquí o exporta la lista.",
             closedNotice:
                 "La lista está cerrada a nuevas inscripciones. Quien ya se unió sigue aquí hasta que salga o se borre la lista.",
             metrics: {
@@ -416,6 +562,81 @@ export const adminHomePageTranslations = {
                     locale: "Idioma",
                     source: "Origen",
                     createdAt: "Fecha de inscripción",
+                    launchNotice: "Aviso",
+                },
+            },
+            launchNotice: {
+                send: "Enviar aviso",
+                missing: {
+                    email: "Configura Resend en la API para enviar el aviso.",
+                    webUrl: "Define NEXT_PUBLIC_WEB_URL en la API: el enlace para salir de la lista depende de ella.",
+                    appUrl: "Define NEXT_PUBLIC_APP_URL en la API: el enlace para crear la cuenta depende de ella.",
+                    scheduler:
+                        "Define CRON_SECRET en la API: sin él el envío no continúa al día siguiente.",
+                },
+                metrics: {
+                    sent: {
+                        label: "Enviados",
+                        hint: "Aceptados por el proveedor de correo.",
+                    },
+                    remaining: {
+                        label: "Faltan",
+                        hint: "Lo reciben en los próximos envíos. Incluye a quien entró después.",
+                    },
+                    failed: {
+                        label: "Fallaron",
+                        hint: "Dirección rechazada o envío sin confirmación. No lo repetimos.",
+                    },
+                },
+                situation: {
+                    running: "Enviando ahora.",
+                    waiting:
+                        "El envío continúa en la próxima ejecución diaria.",
+                    quota: "El proveedor de correo alcanzó su límite de envíos. El envío continúa en la próxima ejecución diaria.",
+                    provider:
+                        "El proveedor de correo rechazó el envío. Revisa la clave y el dominio en Resend; la próxima ejecución lo intenta de nuevo.",
+                    done: "Envío terminado. Borra la lista, que ya cumplió su finalidad.",
+                    doneWithFailures:
+                        "Envío terminado con fallos. La columna Aviso del CSV muestra quién no lo recibió. Después de revisar, borra la lista.",
+                    deleting:
+                        "El borrado se detuvo a la mitad. Registros restantes: {count}. Borra de nuevo para terminar.",
+                    deleted: "Lista borrada el {date}.",
+                },
+                lastRun: "Último envío: {date}",
+                estimate: {
+                    one: "Cerca de {days} día para terminar",
+                    other: "Cerca de {days} días para terminar",
+                },
+                dialog: {
+                    title: "Enviar el aviso de lanzamiento",
+                    description:
+                        "Cada inscrito lo recibe una vez, en el idioma en que se inscribió. Revisa el correo antes de confirmar.",
+                    language: "Idioma de la vista previa",
+                    subject: "Asunto",
+                    frameTitle: "Vista previa del correo",
+                    test: "Enviarme una prueba",
+                    testSent: "Prueba enviada al correo de tu cuenta.",
+                    lateSignups:
+                        "Quien entre en la lista después también lo recibe.",
+                    confirm: "Enviar aviso ({count})",
+                    cancel: "Cancelar",
+                    started: "Envío iniciado.",
+                },
+            },
+            delete: {
+                button: "Borrar lista",
+                success: "Lista de espera borrada.",
+                dialog: {
+                    title: "¿Borrar la lista de espera?",
+                    description:
+                        "Registros a borrar: {count}. No se puede deshacer.",
+                    notSent: "Nadie recibió el aviso de lanzamiento.",
+                    stillOpen:
+                        "La landing sigue aceptando inscripciones. Desactiva NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED antes de borrar.",
+                    metricsNote:
+                        "La lista también deja de contar en Origen de los registros y en el resumen semanal.",
+                    confirm: "Borrar lista",
+                    cancel: "Cancelar",
                 },
             },
         },

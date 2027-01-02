@@ -197,6 +197,14 @@ export const sharedUtilsTranslations = {
                 "Não foi possível enviar o e-mail agora. Tente de novo em instantes.",
             CONTACT_UNAVAILABLE:
                 "O canal de contato não está disponível no momento.",
+            WAITLIST_EMPTY: "Não há ninguém na lista de espera.",
+            WAITLIST_LAUNCH_NOTICE_STARTED: "O envio do aviso já começou.",
+            WAITLIST_LAUNCH_NOTICE_UNAVAILABLE:
+                "O envio do aviso não está configurado neste ambiente.",
+            WAITLIST_LAUNCH_NOTICE_IN_PROGRESS:
+                "O aviso ainda está sendo enviado. Espere terminar para apagar a lista.",
+            WAITLIST_DELETE_INCOMPLETE:
+                "Parte da lista não foi apagada. Tente de novo.",
             WAITLIST_UNAVAILABLE:
                 "A lista de espera não está aberta no momento.",
             CRON_NOT_CONFIGURED:
@@ -504,6 +512,15 @@ export const sharedUtilsTranslations = {
                 "The email could not be sent right now. Try again shortly.",
             CONTACT_UNAVAILABLE:
                 "The contact channel is not available right now.",
+            WAITLIST_EMPTY: "There is no one on the waitlist.",
+            WAITLIST_LAUNCH_NOTICE_STARTED:
+                "The launch notice is already being sent.",
+            WAITLIST_LAUNCH_NOTICE_UNAVAILABLE:
+                "The launch notice is not configured in this environment.",
+            WAITLIST_LAUNCH_NOTICE_IN_PROGRESS:
+                "The notice is still being sent. Wait until it finishes to delete the list.",
+            WAITLIST_DELETE_INCOMPLETE:
+                "Part of the list was not deleted. Try again.",
             WAITLIST_UNAVAILABLE: "The waitlist is not open right now.",
             CRON_NOT_CONFIGURED:
                 "The scheduled job is not configured in this environment.",
@@ -820,6 +837,14 @@ export const sharedUtilsTranslations = {
                 "No se pudo enviar el correo ahora. Inténtalo de nuevo en unos momentos.",
             CONTACT_UNAVAILABLE:
                 "El canal de contacto no está disponible en este momento.",
+            WAITLIST_EMPTY: "No hay nadie en la lista de espera.",
+            WAITLIST_LAUNCH_NOTICE_STARTED: "El envío del aviso ya comenzó.",
+            WAITLIST_LAUNCH_NOTICE_UNAVAILABLE:
+                "El envío del aviso no está configurado en este entorno.",
+            WAITLIST_LAUNCH_NOTICE_IN_PROGRESS:
+                "El aviso todavía se está enviando. Espera a que termine para borrar la lista.",
+            WAITLIST_DELETE_INCOMPLETE:
+                "Parte de la lista no se borró. Inténtalo de nuevo.",
             WAITLIST_UNAVAILABLE:
                 "La lista de espera no está abierta en este momento.",
             CRON_NOT_CONFIGURED:

@@ -226,6 +226,9 @@ export const commonAccountPageTranslations = {
                     "announcement.create": "Você publicou um aviso",
                     "announcement.update": "Você alterou um aviso",
                     "announcement.end": "Você encerrou um aviso",
+                    "waitlist.launchNotice.start":
+                        "Você iniciou o envio do aviso de lançamento",
+                    "waitlist.delete": "Você apagou a lista de espera",
                 },
                 byOthers: {
                     "impersonation.session":
@@ -789,6 +792,9 @@ export const commonAccountPageTranslations = {
                     "announcement.create": "You published an announcement",
                     "announcement.update": "You changed an announcement",
                     "announcement.end": "You ended an announcement",
+                    "waitlist.launchNotice.start":
+                        "You started sending the launch notice",
+                    "waitlist.delete": "You deleted the waitlist",
                 },
                 byOthers: {
                     "impersonation.session":
@@ -1355,6 +1361,9 @@ export const commonAccountPageTranslations = {
                     "announcement.create": "Publicaste un aviso",
                     "announcement.update": "Modificaste un aviso",
                     "announcement.end": "Finalizaste un aviso",
+                    "waitlist.launchNotice.start":
+                        "Iniciaste el envío del aviso de lanzamiento",
+                    "waitlist.delete": "Borraste la lista de espera",
                 },
                 byOthers: {
                     "impersonation.session":
