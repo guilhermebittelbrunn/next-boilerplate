@@ -13,11 +13,25 @@ export const NOTIFICATION_TYPES = [
     "organizationAdminRevoked",
     "planLimitNear",
     "creditBalanceLow",
+    "paymentDisputeOpened",
+    "paymentInquiryOpened",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 export type NotificationParamValue = string | number | boolean | null;
+
+/** What an admin needs to answer a dispute. Names no customer. */
+type PaymentDisputeParams = {
+    /** In the smallest unit of `currency`. */
+    amount: number;
+    currency: string;
+    /** ISO instant; `null` when the provider accepts no answer. */
+    respondBy: string | null;
+    /** The provider's payment id, or the charge id when there is no payment intent. */
+    paymentId: string;
+    livemode: boolean;
+};
 
 /**
  * The values each type's copy interpolates. A notification carries a type and these
@@ -38,6 +52,8 @@ export type NotificationParamsByType = {
     organizationAdminRevoked: { actorUserId: string };
     planLimitNear: Record<string, never>;
     creditBalanceLow: Record<string, never>;
+    paymentDisputeOpened: PaymentDisputeParams;
+    paymentInquiryOpened: PaymentDisputeParams;
 };
 
 /** The API counts unread notifications up to this number; the badge reads `99+` from here on. */

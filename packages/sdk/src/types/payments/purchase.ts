@@ -4,11 +4,15 @@ import type { PlanCurrencyOptionDTO } from "./payments";
 export const PURCHASE_STATUSES = [
     "pending",
     "paid",
+    "disputed",
     "failed",
     "refunded",
 ] as const;
 
-/** A purchase only moves forward: `failed` and `refunded` are final. */
+/**
+ * `failed` and `refunded` are final. `disputed` keeps the access: it goes back to `paid` when
+ * the dispute is won and to `refunded` when it is lost.
+ */
 export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
 
 /** A one-off price on sale. Same price fields as `PlanDTO`, without the interval. */
@@ -50,13 +54,13 @@ export type PurchaseDTO = {
 };
 
 /**
- * What the paid purchases of a profile grant, kept on the profile so the plan gate stays a
+ * What the paid or disputed purchases of a profile grant, kept on the profile so the plan gate stays a
  * synchronous read. Written only by the payments webhook. Absent means nothing was bought.
  */
 export type PurchaseAccessState = {
     /** Provider lookup keys granted for life, sorted and unique. */
     features: string[];
-    /** Products with a paid purchase; buying one of them again is refused. */
+    /** Products with a paid or disputed purchase; buying one of them again is refused. */
     productIds: string[];
     updatedAt: Date;
 };
