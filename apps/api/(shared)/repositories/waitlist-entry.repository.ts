@@ -3,7 +3,11 @@ import type {
     WaitlistEntryDTO,
     WaitlistSource,
 } from "@repo/sdk/src/types";
-import { FieldValue } from "firebase-admin/firestore";
+import {
+    FieldPath,
+    FieldValue,
+    type Timestamp,
+} from "firebase-admin/firestore";
 import db from "../infra/database";
 import {
     isAlreadyExistsError,
@@ -27,6 +31,25 @@ export type JoinWaitlistEntryInput = {
 };
 
 export type WaitlistJoinOutcome = "joined" | "already-joined";
+
+type LaunchNoticeFailure = "refused" | "undeliverable" | "unconfirmed";
+
+export type LaunchNoticeResult =
+    | { status: "sent" }
+    | { status: "failed"; reason: LaunchNoticeFailure };
+
+export type LaunchNoticeEntry = {
+    id: string;
+    email: string;
+    locale: string;
+    status: "sending" | "sent" | "failed" | null;
+    createdAt: Date;
+};
+
+/** Position after the last entry of a page. Keeps the stored instant at full precision. */
+export type LaunchNoticePosition = { createdAt: Timestamp; id: string };
+
+type LaunchNoticeClaim = "claimed" | "handled" | "gone";
 
 /**
  * Leaving and erasing remove the document for good: keeping the address of someone who
@@ -154,6 +177,110 @@ class WaitlistEntryRepository extends BaseRepository<WaitlistEntryDTO> {
             .get();
 
         return snapshot.docs.map((docSnap) => docSnap.data().signupOrigin);
+    }
+
+    /** Oldest first, so whoever joins while the notice goes out lands at the end. */
+    async listForLaunchNotice({
+        from,
+        after,
+        limit,
+    }: {
+        from: Date | null;
+        after: LaunchNoticePosition | null;
+        limit: number;
+    }): Promise<{
+        entries: LaunchNoticeEntry[];
+        next: LaunchNoticePosition | null;
+    }> {
+        const collection = this.db.collection(this.table);
+        let query = (
+            from ? collection.where("createdAt", ">=", from) : collection
+        )
+            .orderBy("createdAt")
+            .orderBy(FieldPath.documentId())
+            .limit(limit);
+        if (after) {
+            query = query.startAfter(after.createdAt, after.id);
+        }
+        const { docs } = await query.get();
+        const last = docs.at(-1);
+
+        return {
+            entries: docs.map((docSnap) => {
+                const data = docSnap.data();
+                return {
+                    id: docSnap.id,
+                    email: String(data.email ?? ""),
+                    locale: String(data.locale ?? ""),
+                    status: data.launchNotice?.status ?? null,
+                    createdAt: data.createdAt.toDate(),
+                };
+            }),
+            next:
+                last && docs.length === limit
+                    ? { createdAt: last.get("createdAt"), id: last.id }
+                    : null,
+        };
+    }
+
+    /**
+     * Marks the entry before the email goes out, together with the hash of the link it
+     * will carry. An entry already marked is refused, so nobody is sent to twice.
+     */
+    claimLaunchNotice(
+        id: string,
+        tokenHash: string,
+        now: Date
+    ): Promise<LaunchNoticeClaim> {
+        const ref = this.db.collection(this.table).doc(id);
+
+        return this.db.runTransaction(
+            async (tx): Promise<LaunchNoticeClaim> => {
+                const snapshot = await tx.get(ref);
+                if (!snapshot.exists) {
+                    return "gone";
+                }
+                if (snapshot.get("launchNotice")) {
+                    return "handled";
+                }
+                tx.update(ref, {
+                    launchNotice: { status: "sending", reason: null, at: now },
+                    tokenHashes: FieldValue.arrayUnion(tokenHash),
+                    updatedAt: now,
+                });
+                return "claimed";
+            }
+        );
+    }
+
+    /** Only for an email the provider did not take: the entry is due again. */
+    async releaseLaunchNotice(id: string, tokenHash: string): Promise<void> {
+        try {
+            await this.db
+                .collection(this.table)
+                .doc(id)
+                .update({
+                    launchNotice: FieldValue.delete(),
+                    tokenHashes: FieldValue.arrayRemove(tokenHash),
+                    updatedAt: new Date(),
+                });
+        } catch (error) {
+            if (!isNotFoundError(error)) {
+                throw error;
+            }
+        }
+    }
+
+    countLaunchNoticeHandled(): Promise<number> {
+        return this.countQuery(
+            this.db
+                .collection(this.table)
+                .where("launchNotice.status", "in", ["sent", "failed"])
+        );
+    }
+
+    purgeEntries(): Promise<number> {
+        return this.purgeAll(this.db.collection(this.table));
     }
 
     async listForExport(): Promise<WaitlistEntryDTO[]> {

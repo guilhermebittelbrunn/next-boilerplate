@@ -38,7 +38,8 @@ export const runWaitlistConfirmation: JobHandler<
     JobType.WAITLIST_CONFIRMATION
 > = async ({ entryId }) => {
     const entry = await waitlistEntryRepository.findById(entryId);
-    if (!entry) {
+    // A retry running after the launch notice would promise a notice already sent.
+    if (!entry || entry.launchNotice) {
         return { kind: "obsolete" };
     }
     const base = env.NEXT_PUBLIC_WEB_URL;
