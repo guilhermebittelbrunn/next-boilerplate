@@ -290,6 +290,7 @@ export function UserPicker({
                         ) : null}
                         {users.map((user) => (
                             <CommandItem
+                                aria-checked={isSelected?.(user) || undefined}
                                 className={ITEM_CLASS}
                                 key={user.id}
                                 onSelect={() => choose(() => onSelect(user))}
