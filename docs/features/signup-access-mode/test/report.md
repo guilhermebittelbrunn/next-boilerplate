@@ -1,73 +1,82 @@
 # Relatório de teste: decidir quem pode criar conta
 
-Branch `feat/signup-access-mode`. Resultado: **reprovado em um critério**, com dois defeitos no caminho da recusa social.
-Os três modos fazem o que a spec pede: ninguém sem direito ganhou perfil em nenhum cenário medido.
+Branch `feat/signup-access-mode`. Segunda rodada, depois do retrabalho. Resultado: **aprovado**. Os dois defeitos da
+primeira rodada não se reproduzem. Três critérios continuam sem verificação porque dependem de Resend ou Stripe. A primeira
+rodada está registrada no fim.
 
-## Defeitos
+## Os dois defeitos anteriores
 
-### D1. Na web, recusa lenta aparece como sucesso
+| Defeito | Antes | Agora |
+|---------|-------|-------|
+| D1: recusa lenta na web aparecia como sucesso | 3 de 3 | Com 4 s de atraso, em `closed` e `invite`, no `/sign-in` e no `/sign-up`: um toast de recusa aos 4,2 a 4,3 s, URL igual, nenhum `sign_up`, conta fora do Auth, botões desabilitados durante a espera |
+| D2: documento em `session` depois da recusa | 4 em 19 | 0 em 40 recusas (30 em `closed`, 10 em `invite`, metade app e metade web) e 0 em 30 com atrasos forçados |
 
-- Onde: `packages/auth/provider.tsx:573` (corrida com `NEW_ACCOUNT_TIMEOUT_MS`, 3 s) e `:587`. No cadastro,
-  `apps/web/app/[locale]/sign-up/components/sign-up-form-client.tsx:134-139`.
-- Repro: modo `closed` ou `invite`, atrasar `POST /auth/sign-in/provider` em 4 s, "Continuar com Google" com conta nova na
-  web.
-- Observado, 3 de 3 (duas no `/sign-in`, uma no `/sign-up`): toast "Login realizado com sucesso!", navegação para
-  `/pt-br`, nenhum aviso de recusa. A API respondeu 403 depois e apagou a conta. A app, com o mesmo atraso, mostrou o toast
-  de recusa.
-- Pela leitura, o `/sign-up` também conta o cadastro na medição (`trackEvent` roda quando o `mutateAsync` resolve). A
-  medição estava desligada, então o evento não foi observado.
-- Sem atraso artificial, a recusa levou de 40 a 600 ms no emulador. Em produção o tempo depende de partida a frio e das
-  idas ao Firebase, que não foram medidas.
-
-### D2. Recusa pode deixar documento em `session`
-
-- Onde: `apps/api/(shared)/lib/refused-signup.ts:76` (`purgeAllByUid`) concorre com a gravação de
-  `apps/api/(shared)/lib/session-tracker.ts:83` (`createSeen`), disparada por um `GET /auth/session` paralelo do
-  observador do navegador.
-- Repro: modo `closed`, login social novo repetido várias vezes; contar em `session` os documentos cujo `uid` não existe
-  mais no Auth.
-- Observado: 2 em 7 recusas na primeira série e 2 em 12 na segunda, na app e na web. Em outras séries (10 recusas, entre
-  elas as de `invite`) não sobrou nenhum.
-- O documento guarda `uid`, navegador, sistema, tipo de aparelho e horários, e a coleção não tem TTL. O critério do plano
-  pede que não sobre documento.
+Para forçar a corrida do D2, atrasei em 3 s a gravação de `session` dentro do processo da API, com um `--require` fora do
+repositório. Em 16 das 20 recusas a gravação aconteceu depois do expurgo, e nas 16 um segundo expurgo veio em seguida. As
+outras 10 atrasaram `GET /auth/session` no navegador. Nenhuma deixou documento.
 
 ## Lista "Verificar no `/test`"
 
 | # | Item | Veredito | Medição |
 |---|------|----------|---------|
-| 1 | Recusa lenta na web | confirmado, é o D1 | 3 de 3 |
-| 2 | Conta some do Auth, sem documento em `session` | conta: confirmado; `session`: derrubado (D2) | 0 contas e 0 perfis em todas as recusas |
-| 3 | Um toast só na recusa social | confirmado | um por recusa, sem "sessão expirada" |
-| 4 | Conta antiga sem perfil sem laço | confirmado | 5 navegações e para no login; observado por 14 s |
-| 5 | Web utilizável depois da recusa | confirmado | URL igual, 0 controles desabilitados, segunda tentativa recusada do mesmo jeito |
-| 6 | Convite do admin para conta sem perfil | confirmado | 409 com Resend (token inválido de propósito, nada enviado) e 400 sem Resend |
-| 7 | Convite de organização libera a conta | confirmado | mesma conta entrou e foi para `/pt-br/onboarding` |
-| 8 | API fora do ar | confirmado | lenta (10 s): 3,04 s nos dois fronts; parada: 0,07 s, formulário |
-| 9 | Modo no primeiro HTML e build sem congelar | confirmado | `curl` nos modos; build com a API em `open`, runtime em `closed`, página fechada (`ƒ /[locale]/sign-up`) |
-| 10 | Telas | confirmado | tabela abaixo |
-| 11 | Convidado de organização em `invite` | confirmado | "Você entrou na equipe.", `acceptedAt` gravado |
+| 1 | D1, recusa lenta | confirmado que sumiu | tabela acima |
+| 2 | D1, sem resposta | confirmado | com 18 s de atraso e com o pedido nunca entregue, toast "Não foi possível iniciar sua sessão" aos 15,1 a 15,5 s, sem navegação, sem `sign_up`, botões desabilitados até lá. Em `open`, a segunda tentativa entra nos dois casos |
+| 3 | D2 | confirmado que sumiu | 40 recusas, 0 órfãos, 0 contas e 0 perfis |
+| 4 | D2 com a corrida forçada | confirmado que sumiu | 30 recusas, 0 órfãos |
+| 5 | Cookie depois da recusa | confirmado na web | `POST /api/auth/session` com resposta 200 entregue 3,5 s depois: um segundo `DELETE` sai, o cookie não existe, o recarregamento mostra o formulário (3 de 3). Com a gravação travada, o toast aparece em 1,7 s, com o atraso de 1,5 s da recusa |
+| 6 | Falha que não é recusa | confirmado que libera o login | 429, 503 e conexão cortada, em `closed` e `invite`: "Login realizado com sucesso!", navegação para a home, cookie, conta no Auth sem perfil, sessão viva. No `/sign-up`, o `sign_up` foi contado com 503 e conexão cortada (o de 429 não foi lido). É a decisão 1 da revisão |
+| 7 | Modo aberto sem regressão | confirmado | conta nova e existente, app e web: entra, perfil comum, origem `utm_source` e `utm_medium` gravada, um documento em `session`. Logout na app deixa o documento como `signed-out` |
+| 8 | Testes | confirmado | seção "Testes automatizados" |
 
-Na app em `open` e `invite`, o primeiro HTML traz a casca de carregamento e o formulário é montado no navegador, como já
-era. Nenhum estado errado aparece antes. Em `closed` o cartão vem no HTML.
+No caso em que o pedido nunca chega à API, a conta fica no Auth sem perfil, com o documento de `session` marcado como
+encerrado. A API não recebeu a tentativa, então não tem como apagar. Em `closed` essa conta não entra.
+
+### Itens "A verificar" do handoff
+
+| Item | Veredito |
+|------|----------|
+| Recusa aos 4 s com um toast só e sem navegação | confirmado |
+| Acima de 15 s, sessão não iniciada e segunda tentativa entrando em `open` | confirmado |
+| 20 recusas sem documento órfão | confirmado |
+
+## Achado desta rodada
+
+Não reprova critério.
+
+**Na app, o cookie da conta apagada fica no navegador quando a recusa demora.** `apps/app/shared/lib/socialSignInApi.ts:73-79`
+desfaz o login no Firebase e não apaga o cookie, enquanto o observador do provider (`packages/auth/provider.tsx`,
+`applySignedInUser`) já o gravou.
+
+- Repro: `closed`, atrasar `POST /auth/sign-in/provider` em 200 ms ou mais, "Continuar com Google" na app com conta nova.
+- Medido: o `access-token` ficou em 13 de 13 recusas com atraso (200, 500, 1000 e 4000 ms) e não ficou nas recusas sem
+  atraso.
+- Efeito observado: nenhum acesso. `/pt-br` e `/pt-br/entities` param no login em duas navegações, sem laço, o `/sign-up`
+  mostra o cartão fechado e o login seguinte com outra conta funciona.
+- O plano (seção 4, "Sessão") aceita esse cookie. O retrabalho passou a apagá-lo na web e a app ficou diferente.
 
 ## Telas
 
-`/sign-up` em `closed` e `invite`, app e web, claro e escuro, 1440 e 390 px, pt-br, en e es (48 combinações):
+`/sign-up` com `closed` e `invite` (lista desligada e ligada) e `open` (lista ligada), app e web, claro e escuro, 1440 e
+390 px, pt-br, en e es: 120 combinações no `agent-browser`.
 
-- rolagem lateral: 0 px em todas; nenhum texto cortado, inclusive o rótulo em espanhol a 390 px;
-- um `h1` por página;
-- contraste do texto do cartão: 5,76 a 17,76 no claro e 7,29 a 16,31 no escuro;
-- botões do cartão fechado: 44 px de altura. Os links de rodapé do modo `invite` têm 16 px de altura, dentro da exceção de
-  link em frase, como o "Entrar" que já existia;
-- foco por Tab nos botões do cartão fechado: anel de 3 px;
-- nenhuma animação nova.
+- Rolagem lateral: 0 px em todas. Nenhum texto do cartão cortado, inclusive o espanhol a 390 px.
+- Um `h1` por tela, no idioma da rota.
+- Contraste do texto do cartão: 4,97 no menor caso (escuro, modo convite) e 17,76 no maior.
+- Cartão fechado: botões de 44 px. Anel de foco de 3 px no Tab. As transições listam propriedades, sem `transition-all`, e
+  nenhuma animação é nova.
+- O link da lista abre `/pt-br#waitlist` com a âncora visível.
+- O `redirect` da app chega ao botão "Entrar na minha conta".
+- Toast de recusa conferido em pt-br, en e es, e o de sessão não iniciada em en e es.
+
+HTML do servidor: a web traz o estado certo no primeiro HTML nos três modos. Na app, o cartão fechado vem no HTML, e o
+formulário de `open` e `invite` é montado no navegador, como já era. Com a variável ausente o modo é `open`.
 
 Elemento que vence: no `closed`, o botão "Entrar na minha conta"; no `invite`, o botão de cadastrar.
 
 ### Impeccable
 
-`detect` rodou só por regex em 10 arquivos e não apontou nada. As notas abaixo são da auditoria feita com as medições
-acima, sem os sub-agentes da `critique`.
+`audit` só de leitura. `detect` rodou por regex em 10 arquivos e não apontou nada. `critique` não rodou, porque nenhuma
+marcação mudou desde a primeira rodada. As notas saem das medições acima.
 
 | Dimensão | app | web |
 |----------|-----|-----|
@@ -75,78 +84,98 @@ acima, sem os sub-agentes da `critique`.
 | Performance | 4 | 3 |
 | Tema | 4 | 4 |
 | Responsivo | 4 | 3 |
-| Anti-padrões | 4 | 4 |
+| Integridade da implementação | 4 | 4 |
 
-P0 e P1: nenhum. Crítica do cartão fechado: título, uma frase e a ação principal em destaque; a lista de espera fica em
-segundo plano. Não vi o que mudar.
+P0 e P1: nenhum.
 
-Sugestões de design (P3): os botões do formulário da web têm 36 px de altura, contra 44 px na app e no cartão fechado (já
-era assim); a `/sign-up` da web passou a consultar a API a cada visita.
+Sugestões de design (P3), que já existiam: os botões do formulário da web têm 36 px de altura, contra 44 px na app, e os de
+mostrar senha têm 28 px. Com `closed`, o cabeçalho da web continua oferecendo "Cadastrar" e as telas de login mantêm o
+link de cadastro e o botão do Google.
 
 `sloplint`: `sign-up-closed.tsx` limpo; `SignUpClosed.tsx` com o `FAIL 26a` já conhecido, falso positivo porque o anel de
-foco foi medido. O modo renderizado não rodou (sem `puppeteer-core`).
+foco foi medido. O modo renderizado não rodou. `seo-audit` não rodou: o `/sign-up` da web é `noindex`.
 
 ## Testes automatizados
 
 ```bash
 export JAVA_HOME=$(/usr/libexec/java_home -v 21)
-pnpm test:changed
-pnpm --filter api typecheck && pnpm --filter app typecheck && pnpm --filter web typecheck && pnpm --filter @repo/sdk typecheck
+pnpm test:changed --consumers
+pnpm --filter api typecheck && pnpm --filter app typecheck && pnpm --filter web typecheck && pnpm --filter @repo/auth typecheck
 pnpm check
 ```
 
-Tudo passou. Números do `test:changed`: api 2635 testes em 172 arquivos; app 113 em 15; web 61 em 12; sdk 29 em 5;
-internationalization 39 em 7; emulador 94 em 14; `scripts/` 48, 72 e 50. `typecheck` sem erro e Biome com 2228 arquivos
-sem correção.
+Usei `--consumers` porque o retrabalho mudou o comportamento de `packages/auth`. Saída 0, tudo passando:
 
-Ficou para o CI: consumidores dos pacotes alterados (`@repo/analytics`, `@repo/design-system`, `@repo/email` e os demais
-que o comando lista), a suíte completa, o `e2e` e o `visual`. Não usei `--consumers` porque o comportamento novo do
-`packages/auth` só existe com a prop `onNewAccount`, e os testes de app e web que a alcançam já entraram.
+| Alvo | Arquivos | Testes |
+|------|----------|--------|
+| `api` | 175 | 2682 |
+| `app` | 214 | 1927 |
+| `web` | 52 | 449 |
+| `@repo/email` | 10 | 360 |
+| `@repo/design-system` | 4 | 48 |
+| `@repo/internationalization` | 7 | 39 |
+| `@repo/sdk` | 5 | 29 |
+| `@repo/shared` | 1 | 3 |
+| emulador | 14 | 94 |
+| `scripts/` (`vercel-provision`, `production-smoke`, `env-doctor`) | | 48, 72 e 50 |
 
-### Testes criados
+Depois dessa rodada ajustei só a anotação de tipo de um teste novo, que o `typecheck` da app recusava. Rodei de novo o
+`typecheck` de `api` e `app`, os dois arquivos alterados (13 e 9 testes) e o `pnpm check` (2237 arquivos, sem correção).
 
-Todos na faixa barata, com mock. Nenhum teste novo de emulador.
+A suíte completa, o `coverage`, o `e2e` e o `visual` ficam para o CI.
+
+### Testes criados nesta rodada
+
+Os dois são unitários, com mock.
 
 | Arquivo | Prova |
 |---------|-------|
-| `apps/api/__tests__/signUpAccessRoute.test.ts` | convidado em `invite` chega a 201 com perfil |
-| `apps/api/__tests__/signupInvitationLookup.test.ts` | `listOpenByEmail` devolve só convites abertos |
-| `apps/api/__tests__/refusedSignup.test.ts` | falha ao purgar sessões não muda a resposta |
-| `packages/sdk/__tests__/authSignUpAccess.test.ts` | caminho, método e timeout de 3 s de `signUpAccess()` |
+| `apps/app/__tests__/authProviderLastSignInMethod.test.tsx` | o erro aparece sem esperar a gravação pendente do cookie, e um segundo `DELETE` sai quando ela termina. Sem essa limpeza no provider, o teste falha |
+| `apps/api/__tests__/authSessionRoute.test.ts` | o logout de conta antiga não consulta o Firebase |
 
-Não escrevi teste para D1 e D2: ele fixaria o comportamento errado. O teste entra junto com a correção.
+Nenhum teste de emulador novo: a corrida do D2 é coberta com mock em `resolveApiActorSession.test.ts`.
 
-### Lacunas herdadas
+### Lacunas
 
 | Lacuna | Veredito |
 |--------|----------|
-| `listOpenByEmail` só por mock | fechada: teste novo e aceite real no emulador |
-| Consulta por `email` sem emulador | fechada pela passada no emulador |
+| Recusa depois dos 3 s | fechada |
+| Gravação do cookie que termina depois da recusa | fechada: teste novo e medição |
+| `DELETE /auth/session` de conta antiga sem `getUser` | fechada: teste novo |
+| `listOpenByEmail` e consulta por `email` | fechadas: convite aceito no emulador |
+| Conta social antiga recusada e mantida | fechada: conta importada no emulador com data antiga |
+| Falha do `purgeAllByUid` | fechada na primeira rodada |
 | E2E dos modos restritos | fora de escopo (decisão 19 do plano) |
-| `POST /auth/sign-up` em `invite` até 201 | fechada |
-| `signUpAccess()` do SDK | fechada |
-| Recusa depois dos 3 s | aberta: é o D1 |
-| Falha do `purgeAllByUid` | fechada |
+| Link de e-mail e `/invite/account` em modo restrito | aberta: exige Resend |
+| Botão de plano até a cobrança | aberta: exige Stripe |
+| App em `split` sem `NEXT_PUBLIC_WEB_URL` | aberta: só teste unitário |
+| Tempo da recusa e consistência do `getUser` depois do `deleteUser` em produção | aberta: exige projeto Firebase real |
+| Janela entre gravação e expurgo na exclusão pelo titular | fora de escopo |
 
 ## Ambiente
 
-- Nenhum `.env` local existe. A pilha foi montada a partir dos `.env.example`, só com emuladores e o projeto de
-  demonstração. Nenhum e-mail foi enviado.
-- Subi: emuladores, `api` (3002), `app` (3000), `web` (3001, em `dev` e uma vez em build de produção) e um proxy em 3012
-  para atrasar e registrar as chamadas à API. Não reutilizei nada.
-- No meio da passada, o `test:emulator` de outro worktree reaproveitou meus emuladores em 8080, 9099 e 9199, e os de Auth e
-  Storage caíram. Esperei os clientes dele desconectarem, encerrei o Firestore que sobrou, que era meu, e subi os meus em
-  portas próprias (9299, 8280, 9399). A execução do outro card nessa hora pode ter falhado por isso.
-- Ao final derrubei só o que subi. Portas 3000 a 3003, 3012, 8280, 9299 e 9399 conferidas livres.
-- O popup do Google não concluiu pelo `agent-browser`. Os fluxos sociais e os de formulário com várias etapas rodaram com o
-  Playwright que já é dependência de `apps/e2e`; a matriz de telas rodou no `agent-browser`.
-- Contas e convites de teste (`qa-sam-*@example.com`) morreram com os emuladores.
-- Doze prints enviados ao board: `/sign-up` fechado e por convite, e a recusa no `/sign-in`, app e web, claro e escuro.
+- Não há `.env` local. A pilha saiu dos `.env.example`, só com emuladores e o projeto de demonstração. Nenhum e-mail foi
+  enviado.
+- Subi, em portas próprias: emuladores de Auth (9299), Firestore (8280) e Storage (9399), `api` (3112), `app` (3110) e
+  `web` (3111). Não reutilizei nada.
+- O `test:changed` usou os emuladores dele nas portas padrão. Ao fim dele havia processos de outro worktree em 8080 e 9199,
+  que deixei como estavam.
+- Derrubei só o que subi. As portas 3110 a 3112, 9299, 8280, 9399, 4480, 4580 e 9250 ficaram livres.
+- Os fluxos do Google, os atrasos e as falhas simuladas rodaram com o Playwright que já é dependência de `apps/e2e`, que
+  abre o popup do emulador e intercepta os pedidos. A matriz de telas e o foco rodaram no `agent-browser`.
+- Contas e convites de teste (`qa-*@example.com`) morreram com os emuladores.
+- Doze prints enviados ao board: `/sign-up` fechado e por convite e a recusa no `/sign-in`, app e web, claro e escuro. As
+  cópias locais estão em `test/e2e/`, que o `.gitignore` descarta.
 
-## O que falta
+## Primeira rodada (registro)
 
-- Link de e-mail e `/invite/account` em modo restrito: exigem Resend.
-- Botão de plano até a cobrança: exige Stripe.
-- App em `split` sem `NEXT_PUBLIC_WEB_URL`: coberto só por teste unitário.
-- Conta social antiga (mais de 5 minutos) recusada e mantida: coberta só por teste unitário.
-- Tempo real da recusa em produção, que define a frequência do D1.
+Reprovou em um critério, com os dois defeitos acima:
+
+- **D1.** Na web, com `POST /auth/sign-in/provider` atrasado em 4 s, aparecia "Login realizado com sucesso!" e a navegação
+  ia para a home, 3 de 3. O provider desistia de esperar aos 3 s.
+- **D2.** Sobrava documento em `session` em 2 de 7 recusas numa série e 2 de 12 em outra, por uma gravação paralela que
+  terminava depois do expurgo.
+
+Confirmou os três modos, o convite do admin e o de organização, a API lenta (3,04 s) e parada, o build sem congelar o modo
+e o convite de conta sem perfil (409 com Resend e 400 sem). Criou testes em `signUpAccessRoute.test.ts`,
+`signupInvitationLookup.test.ts`, `refusedSignup.test.ts` e `packages/sdk/__tests__/authSignUpAccess.test.ts`.
