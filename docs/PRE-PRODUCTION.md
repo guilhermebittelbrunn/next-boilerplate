@@ -1581,7 +1581,7 @@ API, que grava uma linha de log.
 ### 11. Fechar o circuito de observabilidade
 
 A API passou a carimbar `x-request-id` em toda resposta, a emitir log estruturado de uma linha e a expor
-`/health/ready`, e envia erro de servidor a um coletor quando `SENTRY_DSN` existe. Isso cria a trilha; não
+`/health/ready`, e envia erro de servidor e de tela a um coletor quando `SENTRY_DSN` existe. Isso cria a trilha; não
 cria quem a vigia. Os três passos abertos abaixo são de console de provedor e nenhum deles é código — o
 quarto, já resolvido, era.
 
@@ -1590,24 +1590,29 @@ quarto, já resolvido, era.
       uma instância de rotação precisa consultar `/health/ready`, que responde `503` quando o banco não
       atende em 2 segundos.
 - [ ] **Definir `SENTRY_DSN` nos três projetos (`api`, `app`, `web`).** O envio já está no código: com a
-      variável, todo erro que chega ao `onRequestError` e toda falha de processamento do webhook de pagamento
-      viram evento num coletor compatível com o Sentry. Sem ela, nada sai do processo e o erro fica só no
+      variável, todo erro que chega ao `onRequestError`, toda tela que quebra no navegador e toda falha de
+      processamento do webhook de pagamento viram evento num coletor compatível com o Sentry. Sem ela, nada sai do processo e o erro fica só no
       stdout. Passos:
       1. Criar conta num coletor compatível (Sentry com plano gratuito, ou GlitchTip hospedado ou próprio)
          e um projeto. Um DSN serve aos três apps, porque o evento leva a tag `app`; um projeto por app
          também funciona.
       2. Definir `SENTRY_DSN` como variável de servidor (sem `NEXT_PUBLIC_`) nos três projetos da
          plataforma e fazer redeploy. Um valor preenchido que não é DSN desliga o envio, e a API avisa no
-         boot.
+         boot. `app` e `web` leem a variável no build: ela precisa estar disponível ali, e trocar o valor
+         pede deploy novo. O erro de navegador só chega ao coletor com a variável no front e na `api`. Só
+         no front, a API grava `[request] client-failed` e nada sai; só na `api`, o navegador não envia.
       3. Criar a regra de alerta no coletor (e-mail ou Slack em issue nova). Sem ela o evento fica
          registrado e ninguém é avisado.
       4. Registrar região e DPA do coletor em [`SUBPROCESSORS.md`](SUBPROCESSORS.md), linha 10.
       5. Opcional: enviar os source maps no build (exige `sentry-cli`) para os frames apontarem para o
          código-fonte em vez do chunk compilado.
 
-      O evento leva tipo do erro, frames, método, caminho sem query, `x-request-id`, `digest` e nome do
-      app. A mensagem do erro não vai, porque pode carregar dado pessoal: ela fica no log da plataforma, e
-      o `x-request-id` liga um ao outro.
+      O evento de servidor leva tipo do erro, frames, método, caminho sem query, `x-request-id`, `digest` e
+      nome do app. A mensagem do erro não vai, porque pode carregar dado pessoal: ela fica no log da
+      plataforma, e o `x-request-id` liga um ao outro. O evento de navegador leva app, página com ids
+      mascarados, tipo e frames. Cada instância da API envia a mesma falha de navegador uma vez a cada 10
+      minutos, então a contagem de eventos não é número de pessoas afetadas. Se o coletor tiver limite
+      por chave, configure: a rota é pública e o relato é falsificável.
 - [ ] **Conferir a retenção de log da plataforma de deploy.** No free tier a janela costuma ser curta o
       bastante para servir a um incidente em andamento e não a um post-mortem do dia seguinte. O número
       exato precisa ser lido no painel do provedor.

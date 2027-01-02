@@ -30,7 +30,7 @@
     },
     "build": {
       "dependsOn": ["^build", "test"],
-      "env": ["APP_ZONE_URL"],
+      "env": ["APP_ZONE_URL", "SENTRY_DSN"],
       "outputs": [
         ".next/**",
         "!.next/cache/**",

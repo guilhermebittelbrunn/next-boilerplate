@@ -11,6 +11,11 @@ vi.mock("@repo/design-system/providers/theme", () => ({
     ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
 
+const { reportMock } = vi.hoisted(() => ({ reportMock: vi.fn() }));
+vi.mock("@/shared/lib/reportClientError", () => ({
+    reportClientError: reportMock,
+}));
+
 const fetchMock = vi.fn();
 const spanish = pickClientDictionary("web", "es");
 const title = spanish.dictionary.apps.web.pages.error.title;
@@ -62,5 +67,18 @@ describe("global error without registered texts", () => {
         await renderGlobalError();
 
         expect(screen.getByRole("link").getAttribute("translate")).toBe("no");
+    });
+});
+
+describe("global error report", () => {
+    it("hands the error it received to the reporter", async () => {
+        fetchMock.mockResolvedValue(Response.json(spanish));
+        reportMock.mockReset();
+
+        await renderGlobalError();
+
+        expect(reportMock).toHaveBeenCalledWith(
+            expect.objectContaining({ message: "boom" })
+        );
     });
 });

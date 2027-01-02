@@ -85,3 +85,18 @@ describe("launch locales at build time", () => {
         );
     });
 });
+
+describe("browser error reporting at build time", () => {
+    it.each([
+        ["https://public-key@collector.example.com/1", "true"],
+        ["", "false"],
+        ["nope", "false"],
+    ])("publishes only whether %j is a collector", async (dsn, expected) => {
+        vi.stubEnv("SENTRY_DSN", dsn);
+        vi.resetModules();
+
+        const { env } = (await import("@/next.config")).default;
+
+        expect(env).toEqual({ CLIENT_ERROR_REPORTING_ENABLED: expected });
+    });
+});
