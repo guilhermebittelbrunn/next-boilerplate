@@ -27,6 +27,10 @@ vi.mock("@/(shared)/lib/user-merge", () => ({
     getMergedUserByUid: (...args: unknown[]) => getMergedUserByUidMock(...args),
 }));
 
+const { SignupRefusedError } = await import(
+    "@/(shared)/lib/signup-refused-error"
+);
+
 const { POST } = await import("@/app/(routes)/auth/sign-in/route");
 
 const EMAIL = "qa-api-error-codes@example.com";
@@ -221,6 +225,23 @@ describe("POST /auth/sign-in — usuário", () => {
                 expiresIn: SESSION.expiresIn,
             },
             user: SESSION_USER,
+        });
+    });
+});
+
+describe("POST /auth/sign-in with sign-up restricted", () => {
+    it("answers 403 for an account that may not be given a profile", async () => {
+        getMergedUserByUidMock.mockRejectedValue(
+            new SignupRefusedError("AUTH_SIGN_UP_CLOSED")
+        );
+
+        const response = await POST(
+            jsonRequest({ email: EMAIL, password: PASSWORD })
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+        await expect(response.json()).resolves.toEqual({
+            error: { code: "AUTH_SIGN_UP_CLOSED" },
         });
     });
 });

@@ -24,6 +24,7 @@ import {
     revokeSessionsOrReport,
     sessionsNotRevokedResponse,
 } from "@/(shared)/lib/session-revocation";
+import { SignupRefusedError } from "@/(shared)/lib/signup-refused-error";
 import { adminAuthErrorReason } from "@/(shared)/lib/toolkit-error-codes";
 import {
     getMergedUserByFirestoreDocId,
@@ -104,7 +105,13 @@ export const GET = requireAdminApi<RouteIdParamsContext>(async (_req, ctx) => {
 
     let merged = await getMergedUserByFirestoreDocId(id);
     if (!merged) {
-        merged = await getMergedUserByUid(id);
+        // A uid with no profile may not be given one here while sign-up is restricted.
+        merged = await getMergedUserByUid(id).catch((error: unknown) => {
+            if (error instanceof SignupRefusedError) {
+                return null;
+            }
+            throw error;
+        });
     }
 
     if (!merged) {

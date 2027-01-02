@@ -59,6 +59,14 @@ vi.mock("@repo/shared/utils/helpers/log", () => ({
     logEvent: (...args: unknown[]) => logEventMock(...args),
 }));
 
+const { signupRefusalForMock } = vi.hoisted(() => ({
+    signupRefusalForMock: vi.fn(),
+}));
+
+vi.mock("@/(shared)/lib/signup-access", () => ({
+    signupRefusalFor: (...args: unknown[]) => signupRefusalForMock(...args),
+}));
+
 const { getMergedUserByUid } = await import("@/(shared)/lib/user-merge");
 
 const UID = "archived-uid";
@@ -99,6 +107,7 @@ beforeEach(() => {
         createMock,
         logEventMock,
         recordLifecycleMock,
+        signupRefusalForMock,
     ]) {
         mock.mockReset();
     }
@@ -204,5 +213,36 @@ describe("getMergedUserByUid never recreates an archived profile", () => {
         expect(merged).toBeNull();
         expect(findByReferenceIdMock).not.toHaveBeenCalled();
         expect(hasArchivedProfileMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("getMergedUserByUid with sign-up restricted", () => {
+    beforeEach(() => {
+        signupRefusalForMock.mockResolvedValue("AUTH_SIGN_UP_CLOSED");
+    });
+
+    it("refuses an account with no profile and creates nothing", async () => {
+        await expect(getMergedUserByUid(UID)).rejects.toMatchObject({
+            name: "SignupRefusedError",
+            code: "AUTH_SIGN_UP_CLOSED",
+        });
+        expect(signupRefusalForMock).toHaveBeenCalledWith("person@example.com");
+        expect(createMock).not.toHaveBeenCalled();
+    });
+
+    it("answers an archived account as before, without asking", async () => {
+        hasArchivedProfileMock.mockResolvedValue(true);
+
+        await expect(getMergedUserByUid(UID)).resolves.toBeNull();
+        expect(signupRefusalForMock).not.toHaveBeenCalled();
+    });
+
+    it("lets an existing profile in without asking", async () => {
+        findByReferenceIdMock.mockResolvedValue(liveProfile());
+
+        await expect(getMergedUserByUid(UID)).resolves.toMatchObject({
+            id: "profile-1",
+        });
+        expect(signupRefusalForMock).not.toHaveBeenCalled();
     });
 });

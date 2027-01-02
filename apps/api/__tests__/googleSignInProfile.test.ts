@@ -74,6 +74,15 @@ vi.mock("@repo/auth/server", () => ({
     revokeUserSessionsOrThrow: vi.fn(),
 }));
 
+vi.mock("@/(shared)/lib/signup-access", () => ({
+    signupRefusalFor: () => Promise.resolve(null),
+}));
+
+vi.mock("@/(shared)/lib/refused-signup", () => ({
+    discardRefusedSignup: vi.fn(),
+    endRefusedSession: vi.fn(),
+}));
+
 const UID = "google-uid-1";
 const MILLISECONDS_IN_A_SECOND = 1000;
 

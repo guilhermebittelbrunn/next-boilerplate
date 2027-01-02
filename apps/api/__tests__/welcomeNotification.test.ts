@@ -38,6 +38,11 @@ vi.mock("@repo/shared/utils/helpers/log", () => ({
     logEvent: (...args: unknown[]) => logEventMock(...args),
 }));
 
+vi.mock("@/(shared)/lib/signup-access", () => ({
+    signupAccessMode: () => "open",
+    signupRefusalFor: () => Promise.resolve(null),
+}));
+
 const { createDefaultUserProfile } = await import("@/(shared)/lib/user-merge");
 
 beforeEach(() => {

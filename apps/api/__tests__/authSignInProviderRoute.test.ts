@@ -38,6 +38,19 @@ vi.mock("@/(shared)/lib/user-merge", () => ({
     getMergedUserByUid: (...args: unknown[]) => getMergedUserByUidMock(...args),
 }));
 
+const { discardRefusedSignupMock } = vi.hoisted(() => ({
+    discardRefusedSignupMock: vi.fn(),
+}));
+
+vi.mock("@/(shared)/lib/refused-signup", () => ({
+    discardRefusedSignup: (...args: unknown[]) =>
+        discardRefusedSignupMock(...args),
+}));
+
+const { SignupRefusedError } = await import(
+    "@/(shared)/lib/signup-refused-error"
+);
+
 const { GET, POST } = await import(
     "@/app/(routes)/auth/sign-in/provider/route"
 );
@@ -427,5 +440,28 @@ describe("POST /auth/sign-in/provider — idioma do cadastro", () => {
 
         expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
         expect(getMergedUserByUidMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("POST /auth/sign-in/provider with sign-up restricted", () => {
+    it("answers 403 with the reason and hands the session to the clean-up", async () => {
+        const session = tokenSession("google.com");
+        getIdTokenSessionMock.mockResolvedValue(session);
+        getMergedUserByUidMock.mockRejectedValue(
+            new SignupRefusedError("AUTH_SIGN_UP_INVITE_REQUIRED")
+        );
+
+        const response = await POST(
+            new Request("http://localhost:3002/auth/sign-in/provider", {
+                method: "POST",
+                body: JSON.stringify({ idToken: ID_TOKEN }),
+            })
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+        await expect(response.json()).resolves.toEqual({
+            error: { code: "AUTH_SIGN_UP_INVITE_REQUIRED" },
+        });
+        expect(discardRefusedSignupMock).toHaveBeenCalledWith(session);
     });
 });

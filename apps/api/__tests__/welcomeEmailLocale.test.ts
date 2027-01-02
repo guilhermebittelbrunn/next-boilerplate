@@ -168,6 +168,16 @@ vi.mock("@/(shared)/lib/notifications", () => ({
     emitNotificationQuietly: () => Promise.resolve(),
 }));
 
+vi.mock("@/(shared)/lib/signup-access", () => ({
+    signupAccessMode: () => "open",
+    signupRefusalFor: () => Promise.resolve(null),
+}));
+
+vi.mock("@/(shared)/lib/refused-signup", () => ({
+    discardRefusedSignup: vi.fn(),
+    endRefusedSession: vi.fn(),
+}));
+
 const { POST: signUp } = await import("@/app/(routes)/auth/sign-up/route");
 const { POST: confirmByCode } = await import(
     "@/app/(routes)/auth/email-verification/code/confirm/route"

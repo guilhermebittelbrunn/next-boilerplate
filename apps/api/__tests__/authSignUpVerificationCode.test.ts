@@ -42,6 +42,13 @@ vi.mock("@repo/auth/server", () => ({
     }),
 }));
 
+vi.mock("@/env", () => ({ env: {} }));
+
+vi.mock("@/(shared)/lib/signup-access", () => ({
+    signupAccessMode: () => "open",
+    signupRefusalFor: () => Promise.resolve(null),
+}));
+
 const { POST } = await import("@/app/(routes)/auth/sign-up/route");
 
 const UID = "new-uid-code";

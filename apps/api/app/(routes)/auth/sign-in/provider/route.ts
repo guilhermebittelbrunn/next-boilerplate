@@ -4,7 +4,9 @@ import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { isRecentAuthTime } from "@/(shared)/lib/recent-social-sign-in";
+import { discardRefusedSignup } from "@/(shared)/lib/refused-signup";
 import { scheduleWelcomeEmail } from "@/(shared)/lib/schedule-welcome-email";
+import { SignupRefusedError } from "@/(shared)/lib/signup-refused-error";
 import {
     enabledSocialProviderIds,
     isSocialProviderEnabled,
@@ -64,10 +66,19 @@ export async function POST(req: Request) {
         return errorResponse("AUTH_INVALID_TOKEN", HTTP_STATUS.BAD_REQUEST);
     }
 
-    const user = await getMergedUserByUid(session.user.uid, {
-        locale: parsed.value.locale,
-        signupOrigin: parsed.value.signupOrigin,
-    });
+    let user: Awaited<ReturnType<typeof getMergedUserByUid>>;
+    try {
+        user = await getMergedUserByUid(session.user.uid, {
+            locale: parsed.value.locale,
+            signupOrigin: parsed.value.signupOrigin,
+        });
+    } catch (error) {
+        if (!(error instanceof SignupRefusedError)) {
+            throw error;
+        }
+        await discardRefusedSignup(session);
+        return errorResponse(error.code, HTTP_STATUS.FORBIDDEN);
+    }
     if (!user) {
         return errorResponse("USERS_NOT_FOUND", HTTP_STATUS.NOT_FOUND);
     }

@@ -42,6 +42,11 @@ vi.mock("@repo/shared/utils/helpers/log", () => ({
     logEvent: (...args: unknown[]) => logEventMock(...args),
 }));
 
+vi.mock("@/(shared)/lib/signup-access", () => ({
+    signupAccessMode: () => "open",
+    signupRefusalFor: () => Promise.resolve(null),
+}));
+
 const { getMergedUserByUid } = await import("@/(shared)/lib/user-merge");
 const { parseSignUp, parseSocialSignIn } = await import(
     "@/(shared)/validation/auth.schema"
