@@ -263,7 +263,7 @@ paridade falha se faltar. Use `/i18n-sync`.
 
 `GET /users?limit=&cursor=&type=&email=` responde uma página (`{ items, nextCursor }`), da conta mais nova
 para a mais antiga. `email` é o endereço completo e responde essa pessoa ou ninguém; sem conta, arquivada ou
-fora do escopo respondem igual. Nenhuma tela busca a lista antes de o seletor ser aberto.
+fora do escopo respondem igual. Fora de `/admin/users`, nenhuma tela busca a lista antes de o seletor ser aberto.
 
 A rota é `requireAdminApi`, e o escopo vem do **contexto da request**, não de confiança no client:
 
