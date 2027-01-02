@@ -21,6 +21,10 @@ const { userInvitationRepository } = await import(
     "@/(shared)/repositories/user-invitation.repository"
 );
 
+const { organizationInvitationRepository } = await import(
+    "@/(shared)/repositories/organization-invitation.repository"
+);
+
 const NOW = new Date("2027-01-01T12:00:00.000Z");
 const FUTURE = Timestamp.fromDate(new Date("2027-01-05T12:00:00.000Z"));
 const PAST = Timestamp.fromDate(new Date("2026-12-01T12:00:00.000Z"));
@@ -53,5 +57,29 @@ describe("userInvitationRepository.hasOpenByEmail", () => {
         await expect(
             userInvitationRepository.hasOpenByEmail(EMAIL, NOW)
         ).resolves.toBe(false);
+    });
+});
+
+describe("organizationInvitationRepository.listOpenByEmail", () => {
+    it("returns only the invitations of the address that are still open", async () => {
+        getMock.mockResolvedValue({
+            docs: [
+                { organizationId: "org-open", expiresAt: FUTURE },
+                { organizationId: "org-expired", expiresAt: PAST },
+                {
+                    organizationId: "org-accepted",
+                    expiresAt: FUTURE,
+                    acceptedAt: PAST,
+                },
+            ].map((data) => ({ id: data.organizationId, data: () => data })),
+        });
+
+        const invitations =
+            await organizationInvitationRepository.listOpenByEmail(EMAIL, NOW);
+
+        expect(invitations.map(({ organizationId }) => organizationId)).toEqual(
+            ["org-open"]
+        );
+        expect(whereMock).toHaveBeenCalledWith("email", "==", EMAIL);
     });
 });

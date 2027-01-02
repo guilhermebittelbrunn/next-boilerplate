@@ -125,6 +125,17 @@ describe("discardRefusedSignup", () => {
         expect(revokeMock).not.toHaveBeenCalled();
     });
 
+    it("still resolves when the session documents cannot be purged", async () => {
+        purgeAllByUidMock.mockRejectedValue(new Error("down"));
+
+        await expect(discardRefusedSignup(session())).resolves.toBeUndefined();
+        expect(logEventMock).toHaveBeenCalledWith(
+            "auth",
+            "refused-signup-session-failed",
+            { reason: "Error" }
+        );
+    });
+
     it("ends the session when the deletion fails, logging neither address nor uid", async () => {
         deleteUserMock.mockRejectedValue({ code: "auth/internal-error" });
 
