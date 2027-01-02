@@ -592,10 +592,18 @@ export function AuthProvider({
         if (answered && !isSignUpRefused(failure)) {
             return;
         }
+        const cookieWrite = sessionWriteRef.current?.written;
         setAccessToken(null);
         await logout().catch(() => null);
-        // The ID-token observer may already have written the cookie for this account.
         await syncSessionCookie(null).catch(() => null);
+        // The ID-token observer may still be writing the cookie for this account, and that
+        // write would bring it back. Not awaited: it waits on the same API that may be stuck.
+        // A newer sign-in owns the cookie by then, so its write is left alone.
+        cookieWrite
+            ?.then(() =>
+                sessionWriteRef.current ? undefined : syncSessionCookie(null)
+            )
+            .catch(() => null);
         throw answered
             ? failure
             : new Error(
