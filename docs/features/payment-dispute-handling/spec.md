@@ -1,7 +1,7 @@
 ---
 id: payment-dispute-handling
 title: Reagir quando o cliente contesta a cobrança no cartão
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: produto
@@ -10,7 +10,7 @@ mode: subscription
 depends_on: []
 contends_on: ["apps/api/(shared)/lib/payment-events.ts", "apps/api/(shared)/repositories/purchase.repository.ts"]
 feature: payment-dispute-handling
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Reagir quando o cliente contesta a cobrança no cartão
@@ -19,8 +19,8 @@ updated: 2027-01-01
 > - **O quê:** o produto percebe a contestação (chargeback), avisa o admin com o prazo e retira o que foi comprado se a
 >   disputa for perdida.
 > - **Por quê:** hoje o dinheiro volta para o cliente e o acesso vitalício ou os créditos continuam com ele.
-> - **Status:** `in-progress` · valor médio · esforço M · produto
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor médio · esforço M · produto
+> - **Próximo passo:** configurar os eventos de disputa na Stripe de cada ambiente
 
 ## Problema
 
@@ -62,14 +62,14 @@ disputa perdida.
 
 ## Proposta — corte de MVP
 
-- [ ] Disputa aberta: cada admin recebe uma notificação com valor, prazo para responder e link para a disputa na Stripe,
+- [x] Disputa aberta: cada admin recebe uma notificação com valor, prazo para responder e link para a disputa na Stripe,
       e consegue lê-la no painel admin.
-- [ ] A compra contestada aparece como "em contestação" no histórico de compras, para a pessoa e para o admin que a
+- [x] A compra contestada aparece como "em contestação" no histórico de compras, para a pessoa e para o admin que a
       personifica; o acesso continua.
-- [ ] Disputa perdida: a compra avulsa perde o acesso e os créditos do pacote saem do saldo, como no estorno total.
-- [ ] Disputa ganha: a compra volta a "paga", sem mudança de acesso nem crédito novo.
-- [ ] Em fatura de assinatura, o admin é avisado e nada é cancelado sozinho.
-- [ ] Evento repetido ou fora de ordem não muda um estado mais novo.
+- [x] Disputa perdida: a compra avulsa perde o acesso e os créditos do pacote saem do saldo, como no estorno total.
+- [x] Disputa ganha: a compra volta a "paga", sem mudança de acesso nem crédito novo.
+- [x] Em fatura de assinatura, o admin é avisado e nada é cancelado sozinho.
+- [x] Evento repetido ou fora de ordem não muda um estado mais novo.
 
 ### Fora do corte
 
@@ -113,3 +113,26 @@ disputa perdida.
 Nenhuma. A única pergunta da proposta era se o acesso deveria ser suspenso já na abertura. O corte segue a recomendação
 aceita com ela: não suspender. A pessoa pode ter razão ou desistir, e a disputa pode ser ganha, então o acesso só sai na
 derrota.
+
+## Entrega
+
+Branch `feat/payment-dispute-handling` · PR: pendente de merge · conferido em 2027-01-02.
+
+| Item do corte | Onde está |
+|---------------|-----------|
+| Aviso a cada admin com valor, prazo e link, lido no painel admin | `apps/api/(shared)/lib/disputes.ts:52-76`, `apps/api/(shared)/repositories/user.repository.ts:426`, `apps/app/shared/lib/stripeDashboard.ts:5`, `apps/app/app/[locale]/(authenticated)/(admin)/admin/layout.tsx:58`, `apps/api/app/(guards)/common-panel.ts:211` |
+| "Em contestação" no histórico, com o acesso mantido | `apps/api/(shared)/lib/purchase-state.ts:9`, `apps/app/shared/lib/billingStatus.ts:12` |
+| Disputa perdida retira acesso e créditos | `apps/api/(shared)/lib/dispute-state.ts:64-74`, `apps/api/(shared)/lib/purchase-state.ts:210` |
+| Disputa ganha volta a "paga" sem crédito novo | `apps/api/(shared)/lib/dispute-state.ts:73`, `apps/api/(shared)/lib/purchase-state.ts:198-213` |
+| Fatura de assinatura: só o aviso | `apps/api/(shared)/lib/disputes.ts:79-118` (o webhook grava a disputa e avisa; não há chamada de cancelamento) |
+| Evento repetido ou fora de ordem | `apps/api/(shared)/lib/dispute-state.ts:46-61`, `apps/api/(shared)/lib/disputes.ts:68` |
+
+Os eventos entram em `apps/api/(shared)/lib/payment-events.ts:212-217` e em `packages/payments/account-setup.ts:13-15`.
+
+**`/test`:** 23 critérios aprovados, nenhum reprovado, 1 não verificado (depende da Stripe real).
+
+**Deriva:** nenhuma no corte.
+
+**Pendências de infra** ([`docs/PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md)): acrescentar os três eventos
+`charge.dispute.*` ao endpoint de webhook, publicar a `apps/app` antes da `apps/api` ou as duas juntas, listar os eventos
+que o primeiro cron vai recuperar e rodar o roteiro de sandbox.

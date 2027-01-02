@@ -1,6 +1,6 @@
 # Plano: reagir quando o cliente contesta a cobrança no cartão
 
-- **Spec:** `specs/features/payment-dispute-handling.md` · **Branch:** `feat/payment-dispute-handling` · **Base:** `main`
+- **Spec:** [`spec.md`](../spec.md) · **Branch:** `feat/payment-dispute-handling` · **Base:** `main`
 - Linhas citadas foram medidas nesta branch em 2027-01-01. A documentação da Stripe foi lida no mesmo dia.
 - Nenhum teste nem app foi executado nesta etapa. O que vem da Stripe está dividido entre "confirmado na documentação"
   (com URL) e "não confirmado" (§9).
