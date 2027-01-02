@@ -5,7 +5,7 @@ task: -
 spec: waitlist-launch-announcement
 branch: feat/waitlist-launch-announcement
 epic: -
-updated: 2027-01-01 22:58
+updated: 2027-01-01 23:01
 ---
 
 # Pipeline — Avisar a lista de espera que o produto abriu
@@ -16,7 +16,7 @@ updated: 2027-01-01 22:58
 | develop | done    | 2027-01-01 22:04 | develop/handoff.md | Contrato, API, template, painel, i18n e docs implementados; gates verdes; tela ainda não vista na aplicação |
 | review  | done    | 2027-01-01 22:20 | review/review.md | Sem bloqueante; corrigida a repetição de transação que deixava inscrito preso em `sending`; 15 itens para medir no `/test` |
 | test    | done    | 2027-01-01 22:58 | test/report.md | Aprovado sem P0/P1; 14 dos 15 itens confirmados e o audit feito (18/20); um P2 de foco depois de enviar e de apagar |
-| observe | pending | -                | -               | - (opcional)     |
+| observe | done    | 2027-01-01 23:01 | observacao.md | Observação para o card: envio em lotes de 50 por dia, teste e confirmação no painel, remoção da lista com confirmação; pendências de configuração na Vercel e foco do teclado |
 
 ## Notas
 
