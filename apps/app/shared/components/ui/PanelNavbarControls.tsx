@@ -232,9 +232,9 @@ export default function PanelNavbarControls({
                 </Popover>
             </div>
 
-            {/* Fixed widths, never content-driven: the trigger defaults to `w-fit`, so a long
-                display name used to stretch the navbar until the layout broke on narrow
-                viewports with the sidebar open. */}
+            {/* The trigger defaults to `w-fit`, so a long display name would stretch the navbar.
+                Alone, the environment trigger shrinks to fit; next to the user picker it would
+                be squeezed to a sliver. */}
             {compact ? null : (
                 <div className="hidden min-w-0 items-center gap-2 pl-2 md:flex">
                     <Select
