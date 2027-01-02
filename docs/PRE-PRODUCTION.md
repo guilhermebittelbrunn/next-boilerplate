@@ -1426,6 +1426,11 @@ disparo pela Vercel não rodaram em nenhum ambiente.
 cria a conta no Firebase Authentication, mas ela não ganha perfil e não acessa nada. No primeiro acesso a API
 recusa e encerra a sessão.
 
+Essa conta sem perfil ainda ocupa o e-mail. O convite do admin e a criação com senha respondem que o endereço já
+está em uso (`USERS_AUTH_EMAIL_ALREADY_IN_USE`), e no modo fechado a pessoa também não entra sozinha. Para
+convidá-la, apague antes a conta no console do Firebase (Authentication, Users), depois de conferir que o uid não
+aparece em `reference_id` na coleção `user`. No modo com convite, o convite de organização funciona sem isso.
+
 No modo fechado, dá para desligar também o cadastro pelo cliente, o que exige o upgrade para Identity Platform
 (ver "Declaração — o que a política de senha não alcança"). **Hipótese a testar antes:** se essa opção também
 bloqueia o primeiro login social de um convidado e o cadastro que o admin faz sem e-mail configurado
