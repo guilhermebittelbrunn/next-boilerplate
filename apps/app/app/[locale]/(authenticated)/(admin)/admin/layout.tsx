@@ -9,6 +9,7 @@ import { env } from "@/env";
 import { resolvePanelSnapshot } from "@/lib/server/panelSnapshot";
 import { requireAdmin } from "@/lib/server/requireAdmin";
 import { resolveSidebarDefaultOpen } from "@/lib/server/sidebarState";
+import NotificationsBell from "@/shared/components/notifications/NotificationsBell";
 import Navbar from "@/shared/components/ui/Navbar";
 import { commonHomePath } from "@/shared/lib/localePath";
 import { isImpersonatingSnapshot } from "@/shared/lib/panelState";
@@ -52,7 +53,10 @@ const AppLayout = async ({ children, params }: AppLayoutProperties) => {
         <SidebarProvider defaultOpen={await resolveSidebarDefaultOpen()}>
             <UnsavedChangesProvider>
                 <SidebarAdmin>
-                    <Navbar accountPath="/admin/account" />
+                    <Navbar
+                        accountPath="/admin/account"
+                        notifications={<NotificationsBell />}
+                    />
                     {children}
                 </SidebarAdmin>
             </UnsavedChangesProvider>
