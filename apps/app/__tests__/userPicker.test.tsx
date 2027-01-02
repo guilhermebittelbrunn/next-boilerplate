@@ -55,8 +55,9 @@ const pageOf = (items: unknown[], nextCursor: string | null = null) => ({
 });
 
 const onSelect = vi.fn();
+const ANA_OPTION = /Ana/;
 
-function renderPicker(excludedIds?: string[]) {
+function renderPicker(excludedIds?: string[], selectedId?: string) {
     const store = createPanelStore({
         profileKind: "admin",
         panelRequestRole: UserRoleLevel.ADMIN,
@@ -71,6 +72,7 @@ function renderPicker(excludedIds?: string[]) {
             <PanelStoreContext.Provider value={store}>
                 <UserPicker
                     excludedIds={excludedIds}
+                    isSelected={(user) => user.id === selectedId}
                     label="Pessoa"
                     onSelect={onSelect}
                     placeholder="Escolha"
@@ -110,6 +112,22 @@ describe("UserPicker", () => {
             type: UserType.COMMON,
         });
         expect(screen.queryByText(copy.hint)).toBeNull();
+    });
+
+    it("tells assistive technology who is chosen", async () => {
+        renderPicker(undefined, "p2");
+
+        open();
+
+        const chosen = await screen.findByRole("option", {
+            name: "bruno@example.com",
+        });
+        expect(chosen.getAttribute("aria-checked")).toBe("true");
+        expect(
+            screen
+                .getByRole("option", { name: ANA_OPTION })
+                .getAttribute("aria-checked")
+        ).toBeNull();
     });
 
     it("announces the first load", () => {
