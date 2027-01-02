@@ -6,6 +6,7 @@ const {
     hasArchivedProfileMock,
     revokeMock,
     purgeAllByUidMock,
+    getUserMock,
     logEventMock,
 } = vi.hoisted(() => ({
     deleteUserMock: vi.fn(),
@@ -13,13 +14,17 @@ const {
     hasArchivedProfileMock: vi.fn(),
     revokeMock: vi.fn(),
     purgeAllByUidMock: vi.fn(),
+    getUserMock: vi.fn(),
     logEventMock: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 
 vi.mock("@repo/auth/server", () => ({
-    getAuthInstance: () => ({ deleteUser: deleteUserMock }),
+    getAuthInstance: () => ({
+        deleteUser: deleteUserMock,
+        getUser: getUserMock,
+    }),
     decodeSessionCookie: vi.fn(),
     verifyIdTokenClaims: vi.fn(),
 }));
@@ -72,6 +77,7 @@ beforeEach(() => {
     deleteUserMock.mockResolvedValue(undefined);
     revokeMock.mockResolvedValue(undefined);
     purgeAllByUidMock.mockResolvedValue(1);
+    getUserMock.mockResolvedValue({ uid: UID });
 });
 
 describe("discardRefusedSignup", () => {
@@ -166,6 +172,21 @@ describe("endRefusedSession", () => {
         revokeMock.mockRejectedValue(new Error("down"));
 
         await expect(endRefusedSession(UID, "1")).resolves.toBeUndefined();
+    });
+
+    it("purges what it wrote when another request already deleted the account", async () => {
+        getUserMock.mockRejectedValue({ code: "auth/user-not-found" });
+
+        await endRefusedSession(UID, "1");
+
+        expect(purgeAllByUidMock).toHaveBeenCalledWith(UID);
+    });
+
+    it("keeps the revocation when the account cannot be looked up", async () => {
+        getUserMock.mockRejectedValue(new Error("down"));
+
+        await expect(endRefusedSession(UID, "1")).resolves.toBeUndefined();
+        expect(purgeAllByUidMock).not.toHaveBeenCalled();
     });
 
     it("writes nothing without a session key", async () => {
