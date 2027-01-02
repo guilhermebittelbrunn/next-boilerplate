@@ -1,16 +1,16 @@
 ---
 id: waitlist-launch-announcement
 title: Avisar a lista de espera que o produto abriu
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: produto
 area: [apps/api, apps/app, packages/sdk, packages/email, packages/internationalization]
 mode: ambos
 depends_on: []
-contends_on: [packages/email/index.ts, apps/api/vercel.json, apps/api/(shared)/repositories/waitlist-entry.repository.ts]
-feature: "-"
-updated: 2026-12-24
+contends_on: [packages/email/index.ts, packages/sdk/src/types/audit/audit.ts, apps/api/vercel.json, apps/api/proxy.ts, apps/api/(shared)/lib/audit-level.ts, apps/api/(shared)/repositories/waitlist-entry.repository.ts]
+feature: waitlist-launch-announcement
+updated: 2027-01-01
 ---
 
 # Avisar a lista de espera que o produto abriu
@@ -18,8 +18,8 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** o admin envia o aviso de lançamento a toda a lista de espera pelo painel e apaga a lista quando terminar.
 > - **Por quê:** a lista existe para esse e-mail, e é justamente ele que o core deixa para o fork resolver por fora.
-> - **Status:** `proposed` · valor médio · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · produto
+> - **Próximo passo:** `/develop`, com o [plano](../../docs/features/waitlist-launch-announcement/analyze/plan.md)
 
 ## Problema
 
