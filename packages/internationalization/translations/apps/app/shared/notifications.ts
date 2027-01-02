@@ -12,6 +12,8 @@ export const notificationsTranslations = {
         emptyDescription: "Avisos sobre a sua conta aparecem aqui.",
         readOnlyHint: "Somente leitura enquanto você atua como este usuário.",
         unknownActor: "Um membro",
+        unknownAmount: "valor não informado",
+        noDeadline: "não há",
         types: {
             welcome: {
                 title: "Boas-vindas",
@@ -69,6 +71,14 @@ export const notificationsTranslations = {
                 title: "Saldo de créditos baixo",
                 body: "Os seus créditos estão acabando. Você pode comprar mais na aba de cobrança.",
             },
+            paymentDisputeOpened: {
+                title: "Cobrança contestada",
+                body: "Valor: {amount}. Prazo para responder na Stripe: {deadline}. Um cliente contestou a cobrança no banco.",
+            },
+            paymentInquiryOpened: {
+                title: "Banco pediu informações sobre uma cobrança",
+                body: "Valor: {amount}. Prazo para responder na Stripe: {deadline}. Ainda não é uma contestação, mas pode virar uma.",
+            },
         },
         fallback: {
             title: "Nova notificação",
@@ -88,6 +98,8 @@ export const notificationsTranslations = {
         emptyDescription: "Updates about your account show up here.",
         readOnlyHint: "Read-only while you act as this user.",
         unknownActor: "A member",
+        unknownAmount: "an unknown amount",
+        noDeadline: "none",
         types: {
             welcome: {
                 title: "Welcome",
@@ -145,6 +157,14 @@ export const notificationsTranslations = {
                 title: "Low credit balance",
                 body: "You are running low on credits. You can buy more in the billing tab.",
             },
+            paymentDisputeOpened: {
+                title: "Charge disputed",
+                body: "Amount: {amount}. Deadline to respond in Stripe: {deadline}. A customer disputed the charge with their bank.",
+            },
+            paymentInquiryOpened: {
+                title: "A bank asked about a charge",
+                body: "Amount: {amount}. Deadline to respond in Stripe: {deadline}. It is not a dispute yet, but it can become one.",
+            },
         },
         fallback: {
             title: "New notification",
@@ -164,6 +184,8 @@ export const notificationsTranslations = {
         emptyDescription: "Los avisos sobre tu cuenta aparecen aquí.",
         readOnlyHint: "Solo lectura mientras actúas como este usuario.",
         unknownActor: "Un miembro",
+        unknownAmount: "importe no informado",
+        noDeadline: "no hay",
         types: {
             welcome: {
                 title: "Bienvenida",
@@ -220,6 +242,14 @@ export const notificationsTranslations = {
             creditBalanceLow: {
                 title: "Saldo de créditos bajo",
                 body: "Te quedan pocos créditos. Puedes comprar más en la pestaña de facturación.",
+            },
+            paymentDisputeOpened: {
+                title: "Cargo en disputa",
+                body: "Importe: {amount}. Plazo para responder en Stripe: {deadline}. Un cliente disputó el cargo en su banco.",
+            },
+            paymentInquiryOpened: {
+                title: "Un banco pidió información sobre un cargo",
+                body: "Importe: {amount}. Plazo para responder en Stripe: {deadline}. Todavía no es una disputa, pero puede convertirse en una.",
             },
         },
         fallback: {

@@ -469,6 +469,7 @@ export const commonAccountPageTranslations = {
                 status: {
                     pending: "Aguardando",
                     paid: "Paga",
+                    disputed: "Em contestação",
                     failed: "Não concluída",
                     refunded: "Estornada",
                 },
@@ -1029,6 +1030,7 @@ export const commonAccountPageTranslations = {
                 status: {
                     pending: "Pending",
                     paid: "Paid",
+                    disputed: "Disputed",
                     failed: "Not completed",
                     refunded: "Refunded",
                 },
@@ -1595,6 +1597,7 @@ export const commonAccountPageTranslations = {
                 status: {
                     pending: "Pendiente",
                     paid: "Pagada",
+                    disputed: "En disputa",
                     failed: "No completada",
                     refunded: "Reembolsada",
                 },
