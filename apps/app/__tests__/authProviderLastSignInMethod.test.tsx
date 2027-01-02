@@ -9,6 +9,7 @@ import type { User } from "firebase/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
+    idTokenListener,
     errorAlertMock,
     getIdTokenMock,
     isNewAccountMock,
@@ -22,6 +23,9 @@ const {
     successAlertMock,
     windowReplaceMock,
 } = vi.hoisted(() => ({
+    idTokenListener: {
+        current: undefined as ((user: User | null) => void) | undefined,
+    },
     errorAlertMock: vi.fn(),
     getIdTokenMock: vi.fn(),
     isNewAccountMock: vi.fn(),
@@ -46,6 +50,7 @@ vi.mock("@repo/auth/client", () => ({
     signInWithEmailLinkCode: (...args: unknown[]) =>
         signInWithEmailLinkCodeMock(...args),
     subscribeToIdTokenState: (listener: (user: User | null) => void) => {
+        idTokenListener.current = listener;
         queueMicrotask(() => listener(null));
         return vi.fn();
     },
@@ -108,6 +113,8 @@ const secondFactorRefusal = () =>
 function firebaseUser() {
     return { getIdToken: () => Promise.resolve("id-token") } as unknown as User;
 }
+
+const emitUser = (user: User) => idTokenListener.current?.(user);
 
 function renderProvider(
     providerProps: Omit<AuthProviderProps, "alerts" | "children">
@@ -394,5 +401,59 @@ describe("AuthProvider onNewAccount", () => {
             globalTranslations.en.packages.auth.provider.session.notEstablished
         );
         expect(whatTheVisitorGot()).toEqual(TURNED_AWAY);
+    });
+
+    const cookieCalls = (method: string) =>
+        fetchMock.mock.calls.filter(
+            ([url, init]) =>
+                String(url).endsWith("/api/auth/session") &&
+                init?.method === method
+        ).length;
+
+    it("clears the cookie again when a write in flight finishes after the refusal", async () => {
+        isNewAccountMock.mockReturnValue(true);
+        let finishWrite: (() => void) | undefined;
+        fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+            if (url.endsWith("/session/refresh")) {
+                return Promise.resolve(
+                    jsonResponse(STATUS_UNAUTHORIZED, {
+                        error: { code: "AUTH_NO_SESSION" },
+                    })
+                );
+            }
+            if (init?.method !== "POST") {
+                return Promise.resolve(jsonResponse(STATUS_OK));
+            }
+            return new Promise((resolve) => {
+                finishWrite = () => resolve(jsonResponse(STATUS_OK));
+            });
+        });
+        const refusal = {
+            isAxiosError: true,
+            response: { data: { error: { code: "AUTH_SIGN_UP_CLOSED" } } },
+        };
+        signInWithGoogleMock.mockResolvedValue({ user: firebaseUser() });
+        const getAuth = renderProvider({
+            ...withChallenge,
+            // The ID-token observer starts the write while the API is still answering.
+            onNewAccount: async () => {
+                emitUser(firebaseUser());
+                await vi.waitFor(() => expect(cookieCalls("POST")).toBe(1));
+                throw refusal;
+            },
+        });
+
+        await act(async () => {
+            await expect(
+                getAuth()?.signInWithGoogle.mutateAsync()
+            ).rejects.toBe(refusal);
+        });
+
+        expect(errorAlertMock).toHaveBeenCalled();
+        expect(cookieCalls("DELETE")).toBe(1);
+
+        await act(async () => finishWrite?.());
+
+        expect(cookieCalls("DELETE")).toBe(2);
     });
 });
