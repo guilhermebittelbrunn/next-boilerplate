@@ -90,6 +90,7 @@ tag é sempre manual.
 - Saber quando o e-mail não chegou ([`email-delivery-status`](docs/features/email-delivery-status/spec.md))
 - Dependência sem uso ou não declarada reprova o CI (`pnpm unused`) ([`unused-code-gate`](docs/features/unused-code-gate/spec.md))
 - Migrações de dados versionadas para o Firestore ([`firestore-data-migrations`](docs/features/firestore-data-migrations/spec.md))
+- Cadastro aberto, só com convite ou fechado, por variável na API ([`signup-access-mode`](docs/features/signup-access-mode/spec.md))
 
 ### Alterado
 
@@ -216,6 +217,7 @@ tag é sempre manual.
   `RESEND_WEBHOOK_SECRET` na `apps/api` e publique os índices do Firestore; ver
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3, "Situação de entrega do e-mail".
 - `unused-code-gate`: depois de atualizar, rode `pnpm unused` e declare ou remova o que ele apontar nas dependências do fork. Código do fork que monta o `AuthProvider` do `@repo/auth` direto precisa passar os alertas, ou usar o `AuthProviderWithAlerts` do design system
+- `signup-access-mode`: nada muda sem a variável; para restringir o cadastro, siga o item 32 do [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md)
 
 ### Alterado
 

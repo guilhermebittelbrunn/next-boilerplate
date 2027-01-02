@@ -1,6 +1,6 @@
 # Decidir quem pode criar conta
 
-- Spec: [`specs/features/signup-access-mode.md`](../../../../specs/features/signup-access-mode.md) (lida inteira; o corte não muda aqui)
+- Spec: [`spec.md`](../spec.md) (lida inteira; o corte não muda aqui)
 - Branch: `feat/signup-access-mode`, com a `main` já incorporada em `c61520f7`
 - Projetos: `sdk`, `shared`, `api`, `auth`, `app`, `web`, `internationalization`, mais `scripts/` e `docs/`
 - Nada foi executado nesta etapa. O que se diz do código vem de leitura; o que depende de execução está na §7.3.

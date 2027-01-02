@@ -1,7 +1,7 @@
 ---
 id: signup-access-mode
 title: Decidir quem pode criar conta
-status: in-progress
+status: done
 value: alto
 effort: M
 audience: produto
@@ -10,7 +10,7 @@ mode: ambos
 depends_on: []
 contends_on: [apps/api/env.ts, "apps/api/(shared)/lib/user-merge.ts", "apps/api/app/(routes)/auth/sign-up/route.ts"]
 feature: signup-access-mode
-updated: 2027-01-01
+updated: 2027-01-02
 ---
 
 # Decidir quem pode criar conta
@@ -19,8 +19,8 @@ updated: 2027-01-01
 > - **O quê:** o fork escolhe se o cadastro é aberto, só com convite ou fechado, e a API faz valer a escolha.
 > - **Por quê:** beta fechado, ferramenta interna e pré-lançamento precisam controlar quem entra; hoje qualquer pessoa
 >   com o link cria conta.
-> - **Status:** `in-progress` · valor alto · esforço M · produto
-> - **Próximo passo:** `/develop`
+> - **Status:** `done` · valor alto · esforço M · produto
+> - **Próximo passo:** nenhum; ver "Entrega"
 
 ## Problema
 
@@ -65,13 +65,13 @@ do produto, sem CAPTCHA nem detecção de robô.
 
 ## Proposta: corte de MVP
 
-- [ ] Um modo por fork: aberto (padrão, como hoje), só com convite ou fechado.
-- [ ] No modo com convite, cria conta quem tem um convite de organização válido para aquele e-mail.
-- [ ] A regra vale para e-mail e senha e para os provedores sociais.
-- [ ] Recusa no login social não deixa conta órfã no Firebase nem perfil no banco.
-- [ ] A página de cadastro explica que o acesso é por convite ou está fechado e, se a lista de espera estiver ligada,
+- [x] Um modo por fork: aberto (padrão, como hoje), só com convite ou fechado.
+- [x] No modo com convite, cria conta quem tem um convite de organização válido para aquele e-mail.
+- [x] A regra vale para e-mail e senha e para os provedores sociais.
+- [x] Recusa no login social não deixa conta órfã no Firebase nem perfil no banco.
+- [x] A página de cadastro explica que o acesso é por convite ou está fechado e, se a lista de espera estiver ligada,
       oferece entrar nela.
-- [ ] Quem já tem conta entra normalmente em qualquer modo. O admin continua criando usuário pelo painel.
+- [x] Quem já tem conta entra normalmente em qualquer modo. O admin continua criando usuário pelo painel.
 
 ### Fora do corte
 
@@ -121,3 +121,23 @@ do produto, sem CAPTCHA nem detecção de robô.
 
 Nenhuma. Ligar a lista de espera não fecha o cadastro por conta própria, conforme a recomendação da proposta aceita: as
 duas opções ficam independentes, e o roteiro do fork recomenda usá-las juntas.
+
+## Entrega
+
+Conferida no código em 2027-01-02, na branch `feat/signup-access-mode`. PR: pendente de merge.
+
+| Item do corte | Onde está |
+|---|---|
+| Um modo por fork | `apps/api/(shared)/lib/signup-access-mode.ts:3-17`, `apps/api/env.ts:41` |
+| Convite válido para o e-mail | `apps/api/(shared)/lib/signup-access.ts:14-38` (vale o convite de organização e o convite do admin) |
+| E-mail e senha e provedores sociais | `apps/api/app/(routes)/auth/sign-up/route.ts:83`, `apps/api/(shared)/lib/user-merge.ts:101-103` |
+| Recusa social sem conta órfã nem perfil | `apps/api/(shared)/lib/refused-signup.ts:32-63` |
+| Página de cadastro explica e oferece a lista | `apps/app/app/[locale]/(unauthenticated)/sign-up/page.tsx:28-50`, `apps/web/app/[locale]/sign-up/page.tsx:33-53` |
+| Quem já tem conta entra; o admin cria usuário | `apps/api/(shared)/lib/user-merge.ts:84-103`, `apps/api/app/(routes)/users/route.ts:151` |
+
+Teste: 13 critérios aprovados, 0 reprovados e 3 sem verificação (dois dependem da Resend e um da Stripe). O registro
+está em [`test/report.md`](test/report.md).
+
+Um valor desconhecido em `SIGNUP_ACCESS_MODE` fecha o cadastro. Quando a recusa demora, a app deixa no navegador o
+cookie `access-token` da conta apagada, que não dá acesso a nada. A configuração de produção está no item 32 de
+[`docs/PRE-PRODUCTION.md`](../../PRE-PRODUCTION.md).
