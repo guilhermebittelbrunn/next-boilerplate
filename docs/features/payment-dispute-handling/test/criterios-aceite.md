@@ -1,75 +1,84 @@
 # Critérios de Aceite (Checklist)
 
-Status: ✅ passou, ❌ falhou, 🔒 não verificável sem infra externa. O meio que produziu cada veredito aparece no fim do
-parágrafo. "Webhook local" quer dizer evento assinado com o segredo de teste do emulador e enviado à API de pé.
+Status: ✅ passou, ❌ falhou, 🔒 não verificável sem infra externa. Os vereditos são da 2ª rodada. O meio aparece no fim de
+cada parágrafo. "Webhook local" quer dizer evento assinado com o segredo de teste do emulador e enviado à API de pé.
+"Teste" quer dizer a suíte que rodou nesta rodada pelo `pnpm test:changed`.
+
+Resultado: 22 ✅, 1 ❌, 1 🔒.
 
 - [x] **✅ Disputa aberta marca a compra e mantém o acesso**
   Um evento com `needs_response` leva a compra `paid` daquele pagamento a `disputed`. Acesso, saldo, extrato e `paidAt`
-  ficam iguais. Meio: webhook local e leitura no Firestore.
+  ficam iguais. Meio: webhook local, leitura no Firestore e tela (saldo 85 durante a disputa).
 
 - [x] **✅ A pessoa e o admin veem "Em contestação"**
   O selo aparece em `/account?tab=billing` (a própria pessoa e o admin personificando) e em `/admin/users/[id]`, como
-  "Em contestação", "Disputed" e "En disputa". Contraste medido de 5,39:1 no claro e 7,22:1 no escuro. Meio: navegador.
+  "Em contestação", "Disputed" e "En disputa", em 360 e 1280 px, claro e escuro. Contraste de 5,39:1 no claro e 7,17:1 no
+  escuro. Meio: navegador.
 
 - [x] **✅ Disputa perdida retira acesso e créditos**
-  `lost` leva a compra a `refunded` e cria um único lançamento `refund_<sessionId>`, mesmo com reentrega do mesmo evento
-  ou de outro id. Com parte dos créditos gasta, o saldo vai a -15. A saída do `productId` do perfil numa compra que não é
-  pacote foi medida pelo teste de repositório. Meio: webhook local e `purchaseRepository.test.ts`.
+  `lost` leva a compra a `refunded` e cria um único lançamento `refund_<sessionId>`, mesmo com o evento reenviado duas
+  vezes. Com parte dos créditos gasta, o saldo vai de 85 a -15. A saída do `productId` do perfil numa compra que não é
+  pacote é coberta pelo teste de repositório. Meio: webhook local, tela e teste.
 
 - [x] **✅ Disputa ganha devolve a compra a "Paga"**
-  `won` leva de `disputed` a `paid` sem lançamento novo e sem mudar saldo nem `paidAt`. Meio: webhook local e teste de
-  repositório.
+  `won` leva de `disputed` a `paid` sem lançamento novo e sem mudar saldo nem `paidAt`. Meio: teste de repositório.
 
 - [x] **✅ Evento atrasado não desfaz estado mais novo**
-  Um `created` com relógio anterior, depois de `lost`, responde 200, não muda a compra e não avisa. O caso do
-  `checkout.session.completed` atrasado sobre compra `disputed` foi coberto só por teste de unidade. Meio: webhook local e
-  `purchaseState.test.ts`.
+  Um evento com relógio anterior ao gravado é ignorado, e um `checkout.session.completed` atrasado não tira a compra de
+  `disputed` nem de `refunded`. Meio: teste (`disputeState.test.ts` e `purchaseState.test.ts`).
 
 - [x] **✅ Disputa que chega antes da compra**
-  Sem compra, a API guarda a situação e responde 200. O `paid` posterior entra como `disputed` ou `refunded`. O
-  `checkout.session.completed` real pede a Stripe, então a segunda metade foi medida no repositório. Meio: webhook local,
-  `purchaseRepository.test.ts` e emulador.
+  Sem compra, a API guarda a situação e responde 200. O `paid` posterior entra como `disputed` ou `refunded`, inclusive
+  quando os dois chegam juntos. Meio: teste de repositório e de emulador.
 
 - [x] **✅ Várias disputas no mesmo pagamento**
   Ganhar uma de duas mantém `disputed`. Perder qualquer uma leva a `refunded`. Meio: teste de repositório.
 
 - [x] **✅ Cada admin ativo recebe um aviso por disputa**
-  Com dois admins ativos e um apagado, saem dois avisos; o apagado e as contas comuns não recebem. `updated` seguinte e
-  reentrega não geram aviso novo. Meio: webhook local e `userActiveAdmins.emulator.test.ts`.
+  Admin apagado e conta comum não recebem. Um `updated` seguinte ou uma reentrega não geram aviso novo. Meio: webhook
+  local (um aviso por disputa para o admin do seed) e teste com dois admins (`userActiveAdmins.emulator.test.ts`).
 
 - [x] **✅ Consulta do banco só avisa**
-  `warning_needs_response` cria o aviso de consulta e não muda a compra. A mesma disputa em `needs_response` gera o
-  segundo aviso, de contestação. `warning_closed` não gera nada. Meio: webhook local e teste de repositório.
+  `warning_needs_response` cria o aviso "Banco pediu informações sobre uma cobrança" e não muda a compra. A mesma disputa
+  em `needs_response` gera o segundo aviso, de contestação. `warning_closed` não gera nada. Meio: webhook local e teste.
 
 - [x] **✅ Pagamento sem compra avulsa só avisa**
   Um pagamento desconhecido (o caso da fatura de assinatura) responde 200, avisa os admins e não escreve em compra nem
-  perfil. Uma fatura real de assinatura fica para o sandbox. Meio: webhook local.
+  perfil. Uma fatura real de assinatura fica para o sandbox. Meio: webhook local e teste.
 
 - [x] **✅ Aviso sem prazo ou sem valor continua legível**
   Disputa que nasce perdida mostra "não há". Parâmetros ausentes ou moeda inválida mostram "não informado", "not
-  available" e "no informado". Nenhum `{marcador}` apareceu. Iene não é dividido por 100 (`JP¥ 5.000`). Meio: navegador.
+  available" e "no informado", sem `{marcador}` na tela. O valor segue a moeda: `R$ 299,00` para 29900 e `JP¥ 5.000` para
+  5000. Meio: navegador (valores) e `notificationCopy.test.ts`.
 
 - [x] **✅ O título leva ao pagamento na Stripe em aba nova**
   `href` com `/test/payments/<id>` em evento de teste e sem `/test` em produção, `target="_blank"`,
-  `rel="noopener noreferrer"` e texto de aba nova para leitor de tela. `paymentId` fora do formato vira texto. Clicar marca
-  como lido e fecha o popover (contagem de 14 para 13). Meio: navegador.
+  `rel="noopener noreferrer"` e texto de aba nova para leitor de tela. `paymentId` fora do formato vira texto. Foco por
+  teclado no título mostra anel de 3 px. Meio: navegador e teste.
 
 - [x] **✅ Admin lê os próprios avisos no painel admin**
-  Sino em `/admin` e `/admin/users/[id]`, "Carregar mais" (10 para 15 itens), marcar uma, marcar todas (0 não lidas em 18),
-  vazio e erro com "Tentar de novo". Aviso de outro dono responde 404 `NOTIFICATION_NOT_FOUND`. Meio: navegador e API.
+  Sino em `/admin` e `/admin/users/[id]`, "Carregar mais", marcar uma (a contagem cai em 1), marcar todas (o selo some) e
+  Escape devolvendo o foco ao sino. Aviso de outro dono responde 404 `NOTIFICATION_NOT_FOUND`. O estado de erro com
+  "Tentar de novo" não foi provocado nesta rodada, e a branch não altera a lista. Meio: navegador e teste.
 
-- [ ] **❌ O sino não cobre o seletor de ambiente no celular**
-  Em 360 px o sino fica sobre o seletor "Administração" em 52 px (375 px: 37 px; 390 px: 22 px), nos três idiomas e nos
-  dois temas. Sem o sino a sobreposição era de 8 px em 360 px e zero a partir de 375 px. Meio: medição no navegador.
+- [x] **✅ O sino não cobre o seletor de ambiente no celular**
+  De 320 a 414 px há 8 px de folga entre o seletor e o sino, o chevron fica dentro do botão e não há rolagem horizontal,
+  em pt-br, en e es, claro e escuro, no painel admin e personificando. Em 320 px o rótulo some e ficam os ícones. Era o
+  critério reprovado na 1ª rodada. Meio: medição no navegador.
+
+- [ ] **❌ O sino não cobre o seletor de ambiente no tablet**
+  Em 768 px, com a barra lateral aberta, o sino fica 15 px sobre o seletor "Administração" e cobre o chevron, em pt-br, en
+  e es, claro e escuro. Em 780 px são 3 px, e a folga só volta a 8 px perto de 791 px. Sem o sino sobravam 33 px, então a
+  sobreposição no painel admin vem desta branch. Meio: medição no navegador.
 
 - [x] **✅ Valor e prazo aparecem antes do corte de três linhas**
-  Em 360 px, nos três idiomas e nos dois temas, o fim do prazo fica a no máximo 60 px do topo de um corpo de 63 px visíveis,
-  nos dez primeiros itens. A frase explicativa final é cortada na maioria. Meio: medição no navegador.
+  Em 360 px, nos três idiomas e nos dois temas, o fim do prazo fica a no máximo 60 px do topo de um corpo de 63 px
+  visíveis, nos dez primeiros itens. A frase explicativa final é cortada em parte deles. Meio: medição no navegador.
 
 - [x] **✅ Personificação não mistura avisos**
-  Personificando, o sino mostra os avisos da pessoa, com os botões de marcar desabilitados e a faixa de somente leitura. Ao
-  voltar, a lista é a do admin, sem item da pessoa. O 403 `AUTH_REQUEST_IMPERSONATION_READ_ONLY` vem do teste de rota já
-  existente. Meio: navegador e `notificationsRouteImpersonation.test.ts`.
+  Personificando, o sino mostra só os avisos da pessoa (lista vazia ou os dela), com os botões de marcar desabilitados e a
+  frase de somente leitura. Ao voltar, a lista é a do admin. O 403 `AUTH_REQUEST_IMPERSONATION_READ_ONLY` vem do teste de
+  rota. Meio: navegador e teste.
 
 - [x] **✅ Falha ao avisar não perde a disputa**
   Se um aviso não grava, a compra já está certa, os demais admins receberam, a API responde 500 e a reentrega avisa quem
@@ -77,23 +86,24 @@ parágrafo. "Webhook local" quer dizer evento assinado com o segredo de teste do
 
 - [x] **✅ Desistência respeita a disputa**
   Com a compra `disputed`, `GET /payments/withdrawals` não traz opção e o `POST` responde 409
-  `PAYMENTS_WITHDRAWAL_UNAVAILABLE`. Depois de `won`, a tela volta a oferecer "Desistir da compra". Meio: API e navegador.
+  `PAYMENTS_WITHDRAWAL_UNAVAILABLE`. Meio: API de pé e `withdrawalState.test.ts`.
 
 - [x] **✅ Estorno e disputa juntos debitam uma vez**
-  Disputa aberta, `charge.refunded` total e `lost`: um lançamento `refund`, saldo -15. Disputa de compra já estornada avisa o
-  admin e não debita. Meio: webhook local e teste de repositório.
+  Disputa aberta, `charge.refunded` total e `lost` geram um lançamento `refund`. Disputa de compra já estornada avisa o
+  admin e não debita. Meio: teste de repositório.
 
-- [ ] **🔒 Recomprar o produto em disputa responde 409**
-  O perfil mantém o `productId` durante a disputa (medido), e a recusa `PAYMENTS_PURCHASE_ALREADY_OWNED` lê esse campo. A
-  rota consulta o preço na Stripe antes, e com a chave falsa do emulador respondeu 503 `PAYMENTS_PROVIDER_UNAVAILABLE`.
+- [x] **✅ Recomprar o produto em disputa responde 409**
+  Durante a disputa o perfil mantém o `productId`, e `POST /payments/purchases` recusa produto já possuído com
+  `PAYMENTS_PURCHASE_ALREADY_OWNED`. Na pilha de pé a rota consulta o preço na Stripe antes, então a prova é a soma de dois
+  testes. Meio: `purchaseRepository.test.ts` e `paymentsPurchasesRoute.test.ts`.
 
 - [x] **✅ Sem Stripe configurada, nada muda**
-  O webhook responde 503 `PAYMENTS_NOT_CONFIGURED` sem cliente ou sem segredo, e o sino do admin mostra o estado vazio.
+  O webhook responde 503 `PAYMENTS_NOT_CONFIGURED` sem cliente ou sem segredo, e o sino sem avisos mostra o estado vazio.
   Meio: `paymentsWebhookRoute.test.ts` e navegador. O build não foi rodado aqui.
 
 - [x] **✅ Log e assinatura do webhook**
-  Os logs da API não trazem id do pagamento, id da disputa nem valor. Assinatura inválida responde 400. Meio: leitura do log
-  da pilha local e `disputes.test.ts`.
+  Os logs da API não trazem id do pagamento nem da disputa. Assinatura inválida responde 400. Meio: leitura do log da pilha
+  local e `disputes.test.ts`.
 
 - [ ] **🔒 Comportamento da Stripe real**
   Formato do link do Dashboard, evento e id na escalada de consulta para disputa, e se `prevented` vem com
@@ -101,11 +111,10 @@ parágrafo. "Webhook local" quer dizer evento assinado com o segredo de teste do
 
 ## Roteiro de teste manual
 
-1. Suba emuladores, `api` e `app` como em `docs/SETUP.md`, com as duas variáveis de cobrança do
-   emulador (seção "Ligar cobrança e equipe com as contas do seed"). Rode `pnpm seed`.
-2. Envie para `POST /webhooks/payments` um `charge.dispute.created` assinado, com `payment_intent`
-   `pi_seed_pack_100`, `status` `needs_response`, `amount` 3400, `currency` `brl` e `evidence_details.due_by` no futuro.
-   Esperado: 200.
+1. Suba emuladores, `api` e `app` como em `docs/SETUP.md`, com as duas variáveis de cobrança do emulador (seção "Ligar
+   cobrança e equipe com as contas do seed"). Rode `pnpm seed`.
+2. Envie para `POST /webhooks/payments` um `charge.dispute.created` assinado, com `payment_intent` `pi_seed_pack_100`,
+   `status` `needs_response`, `amount` 3400, `currency` `brl` e `evidence_details.due_by` no futuro. Esperado: 200.
 3. Entre como `credits@example.com` e abra `/pt-br/account?tab=billing`. Esperado: "100 credits" em "Em contestação",
    saldo 85.
 4. Entre como `admin@example.com`. Esperado: sino com "Cobrança contestada", `R$ 34,00`, o prazo e link em aba nova.
@@ -117,4 +126,5 @@ parágrafo. "Webhook local" quer dizer evento assinado com o segredo de teste do
    sobre uma cobrança".
 9. No painel admin, marque um aviso, depois todos. Troque o ambiente para o painel do usuário e volte. Esperado: em
    personificação os botões ficam desabilitados, e na volta aparecem só os avisos do admin.
-10. Repita o passo 4 em 360 px, claro e escuro, em `en` e `es`. Confira a barra do topo (hoje falha).
+10. Em `/pt-br/admin`, confira a barra do topo em 320, 360, 390, 768 e 1280 px, claro e escuro, em `en` e `es`. Esperado: o
+    sino não encosta no seletor de ambiente (hoje falha em 768 px com a barra lateral aberta).

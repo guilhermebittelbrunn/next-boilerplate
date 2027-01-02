@@ -1,85 +1,88 @@
 # QA: reagir quando o cliente contesta a cobrança no cartão
 
-Branch `feat/payment-dispute-handling`, com `origin/main` já mesclada. Resultado: **bloqueado por um defeito de layout** no
-painel admin em telas estreitas. O restante passou. Critérios: 20 ✅, 1 ❌, 2 🔒
-([`criterios-aceite.md`](criterios-aceite.md)).
+## 2ª rodada (2027-01-02)
+
+Branch `feat/payment-dispute-handling`, em dia com `origin/main`. Resultado: **bloqueado**. A sobreposição no celular, que
+reprovou a 1ª rodada, está corrigida. A mesma sobreposição aparece em 768 px, largura que a 1ª rodada não mediu.
+Critérios: 22 ✅, 1 ❌, 1 🔒 ([`criterios-aceite.md`](criterios-aceite.md)).
 
 ## Defeito
 
-**O sino cobre o seletor de ambiente na barra do admin no celular.**
+**O sino cobre o seletor de ambiente na barra do admin em tablet.**
 
-- Repro: entrar como admin, abrir `/pt-br/admin` em 360 px.
-- Medido: o seletor vai até x=232 e o sino começa em x=180 (52 px de sobreposição). Em 375 px são 37 px, em 390 px 22 px,
-  em 414 px zero (1 px em `es`). Em 320 px são 92 px. Vale para pt-br, en e es.
-- Antes da branch (sino escondido no DOM), a sobreposição era de 8 px em 360 px e zero a partir de 375 px.
-- Causa: `apps/app/shared/components/ui/PanelNavbarControls.tsx:207-217`. O `Button` do gatilho não encolhe
-  (`max-w-[55vw]` sem `min-w-0 shrink`). O sino que a branch acrescenta em
-  `apps/app/app/[locale]/(authenticated)/(admin)/admin/layout.tsx:56-59` tira o espaço que sobrava.
-- Correção sugerida: `min-w-0 shrink` nesse `Button`. Testei aplicando o estilo no DOM, sem mudar código: folga de 8 px em
-  320, 360 e 390 px. Em 320 px o rótulo some e fica só o ícone.
-- O painel comum, com o admin personificando, já tinha o mesmo problema antes da branch (82 px em 360 px). A mesma correção
-  resolve os dois.
+- Repro: entrar como admin, abrir `/pt-br/admin` em 768 px (iPad em retrato), com a barra lateral aberta, que é o padrão.
+- Medido: o seletor vai de x=333 a x=509 e o sino começa em x=494. São 15 px de sobreposição, o chevron fica embaixo do
+  sino e `elementFromPoint` sobre ele devolve o sino. Igual em pt-br, en e es, claro e escuro.
+- Faixa: 768 a cerca de 783 px sobrepõe (780 px: 3 px); em 790 px há 7 px de folga e em 800 px, 17 px.
+- Sem o sino (escondido no DOM) sobravam 33 px. No painel admin, a sobreposição vem desta branch.
+- Causa: a partir de `md` aparecem os `Select` de largura fixa, e o de ambiente tem `w-[11rem] shrink-0`
+  (`apps/app/shared/components/ui/PanelNavbarControls.tsx:282`). A correção anterior só alcançou o gatilho abaixo de
+  768 px.
+- Correção sugerida: trocar para `w-[11rem] min-w-0 shrink`. Testei o estilo no DOM, sem mudar código: o seletor passa a ir
+  até x=486 e a folga fica em 8 px.
+
+No painel comum, com o admin personificando, os dois `Select` já estouravam a barra em 768 px antes da branch: sem o sino,
+o segundo passava entre 26 e 67 px do botão de idioma, conforme o usuário escolhido. O sino aumenta o estouro. Com
+`shrink` nos dois, a folga volta a 8 px, mas o de ambiente fica com 37 px de largura. Esse painel pede outra solução, como
+trocar os `Select` pelo popover até `lg`.
 
 ## Verificar no `/test`
 
 | # | Item | Veredito | O que foi medido |
 |---|------|----------|------------------|
-| 1 | Derrota de pacote | confirmado | `disputed`, depois `refunded`; um `refund_cs_seed_pack_100` mesmo com reentrega; saldo de 85 para -15 |
-| 2 | Vitória | confirmado | `paid`, saldo 85, extrato e `paidAt` iguais |
-| 3 | Fora de ordem | confirmado | `created` antigo depois de `lost`: compra `refunded`, nenhum aviso novo |
-| 4 | Estorno durante a disputa | confirmado | um débito só, saldo -15 |
-| 5 | Disputa sem compra local | confirmado | 200, aviso aos dois admins |
-| 6 | Sino no admin | confirmado, menos em 360 px | contagem, lista, "Carregar mais", marcar uma e todas funcionam. **Derrubado** o layout estreito (defeito acima). O painel admin não tem seletor de personificação, só o de ambiente |
-| 7 | Corte de três linhas | confirmado | valor e prazo a no máximo 60 px de 63 px visíveis; título com ícone quebra em duas linhas (39 px) sem estourar |
-| 8 | Personificação | confirmado | botões de marcar desabilitados; ao sair, só os avisos do admin |
-| 9 | Desistência e recompra | desistência confirmada; recompra 🔒 | 409 `PAYMENTS_WITHDRAWAL_UNAVAILABLE`. A recompra para em 503 porque a rota consulta a Stripe antes |
+| 1 | Seletor e sino no admin, 320 a 414 px | confirmado | folga de 8 px em 320, 360, 375, 390 e 414 px, três idiomas, dois temas; chevron dentro do botão; sem rolagem horizontal; rótulo visível de 0, 36, 51, 66 e 90 px |
+| 2 | O mesmo personificando, nome longo | confirmado | mesmas larguras, idiomas e temas, folga de 8 px com nome de 51 caracteres |
+| 3 | Seletor em 320 px | confirmado por teclado | anel de foco de 3 px, Enter abre o popover, Escape devolve o foco, nome acessível "Administração". Toque não foi sintetizado |
+| 4 | Layout `top` (`NEXT_PUBLIC_APP_LAYOUT=single`) | confirmado | 320, 360 e 1280 px: folga de 8, 8 e 12 px até o sino, nenhum par de controles sobreposto |
+| 5 | 768 e 1280 px com barra lateral | **derrubado em 768 px** | os `Select` têm o tamanho de antes, e o sino cobre o de ambiente (defeito acima). Em 1280 px está certo |
+| 6 | Regressão curta depois do merge | confirmado | `disputed`, depois `refunded`; um `refund_cs_seed_pack_100` com o `lost` reenviado duas vezes; um aviso; saldo de 85 para -15 |
+| 7 | Valor do aviso | confirmado | `R$ 299,00` para 29900 `brl`; `JP¥ 5.000` para 5000 `jpy` |
 
-Do "a verificar" do handoff: o selo nas três telas, o corte, o título em popover estreito, a desistência e o cache ao sair
-da personificação estão confirmados. A recompra fica 🔒. O `/impeccable audit` foi feito.
+Do handoff do retrabalho, o WebKit (Safari no iOS) continua sem medição: o navegador não está instalado aqui.
+
+Dos itens que a revisão deu como já confirmados, medi de novo: sino no admin, selo nas três telas, corte de três linhas,
+personificação e desistência. A recompra em disputa passou a ✅ pela soma do teste de repositório (o `productId` fica no
+perfil) com o teste da rota `POST /payments/purchases` (409 para produto já possuído).
 
 ## Testes
 
 | Comando | Resultado |
 |---------|-----------|
-| `pnpm test:changed` (JDK 21, portas padrão livres no momento) | tudo passou: `api` 147 arquivos e 2491 testes; `app` 15 e 236; `internationalization` 7 e 39; `sdk` 1 e 2; `payments` e pacotes de `scripts/` passaram; emulador relacionado 16 e 75 |
-| `pnpm --filter api typecheck` | sem erro |
+| `pnpm test:changed` (JDK 21) | tudo passou: `api` 147 arquivos e 2491 testes; `app` 19 e 287; `internationalization` 7 e 39; `sdk` 1 e 2; `payments` e pacotes de `scripts/` passaram; emulador relacionado 16 e 75 |
 | `pnpm --filter app typecheck` | sem erro |
-| `pnpm check` | 2216 arquivos, sem erro |
+| `pnpm --filter api typecheck` | sem erro |
+| `pnpm check` | 2215 arquivos, sem erro |
 
-Resumo do comando sobre o que ficou para o CI: "consumidores do que mudou em pacotes (@repo/analytics, @repo/auth,
-@repo/design-system, @repo/email, @repo/sdk, @repo/shared, api, app, e2e, web)". A suíte completa, o `build`, o `pnpm e2e`
-e o `pnpm visual` não foram rodados.
+O comando deixou para o CI: "consumidores do que mudou em pacotes (@repo/analytics, @repo/auth, @repo/design-system,
+@repo/email, @repo/sdk, @repo/shared, api, app, e2e, web)". Também ficaram para o CI a suíte completa, o `build`, o
+`pnpm e2e` e o `pnpm visual`. A branch não muda lockfile, manifesto nem configuração de build ou de teste.
 
-### Testes criados e lacunas herdadas
+Nenhum teste novo nesta rodada. A lógica alterada já tem cobertura da branch e da 1ª rodada, e o defeito é de layout, que
+o jsdom não calcula.
 
-| Lacuna | Situação | Teste |
-|--------|----------|-------|
-| Desistência com compra `disputed` | fechada | linha nova na tabela de `withdrawalState.test.ts` |
-| Pacote em disputa ganha não gera lançamento | fechada | `purchaseRepository.test.ts` |
-| Estorno sobre `disputed` com créditos, depois `lost` | fechada | `purchaseRepository.test.ts` |
-| Disputa sobre compra já `refunded` com créditos | fechada | `purchaseRepository.test.ts` |
-| `warning_needs_response` sobre compra `paid` | fechada | `purchaseRepository.test.ts` |
-| `listActiveAdminIds` exclui comum e apagado | fechada | `userActiveAdmins.emulator.test.ts` (novo) |
-
-O único teste caro novo é o do emulador: ele prova a consulta real com dois `where` e `select()`, que um repositório falso
-devolveria como o mock mandasse. Rotas, guard e componentes já tinham cobertura da própria branch.
+| Lacuna herdada | Situação |
+|----------------|----------|
+| As seis da 1ª revisão (desistência, vitória de pacote, estorno durante a disputa, disputa de compra estornada, consulta sobre compra paga, `listActiveAdminIds`) | fechadas, rodaram de novo |
+| Folga entre o seletor e o sino | continua aberta; só um teste em navegador seguraria, e o defeito de 768 px mostra que faz falta |
+| Recompra 409 | fechada no nível de teste; na pilha de pé continua aberta (precisa de preço na Stripe) |
+| Link do Dashboard, escalada de consulta, `prevented` e disputa em fatura de assinatura | continuam abertas (sandbox) |
 
 ## Validação no navegador
 
-`agent-browser`, sessões `qa-dispute` (admin) e `qa-dispute-user`, em 1280 px e 360 px, claro e escuro, pt-br, en e es.
+`agent-browser`, sessões `qa2-admin` e `qa2-user`, de 320 a 1280 px, claro e escuro, pt-br, en e es.
 
-- Sino do admin: rótulos "Notificações", "Cobrança contestada", "Banco pediu informações sobre uma cobrança";
-  `Valor: R$ 299,00. Prazo para responder na Stripe: 9 de jan. de 2027, 21:00.` (`due_by` de 2027-01-10T00:00Z no fuso
-  local).
-- Foco por teclado no título: anel de 3 px em `--ring`. Escape devolve o foco ao sino.
-- Contraste em 360 px: ícone de erro 5,95 (claro) e 5,73 (escuro); ícone de atenção 5,88 e 8,70; corpo 5,62 e 6,68.
-- Erro com a API parada: "Um erro inesperado aconteceu" e "Tentar de novo". Vazio: "Nenhuma notificação".
-- Histórico de compras: selos certos nos três idiomas, sem overflow na página em 360 px. A tabela rola na horizontal, como já
-  fazia.
-- Sem animação nova no diff.
+- Sino do admin: "Cobrança contestada" e "Banco pediu informações sobre uma cobrança", com valor e prazo. Links para
+  `https://dashboard.stripe.com/test/payments/<id>` com `target="_blank"` e `rel="noopener noreferrer"`. "Carregar mais",
+  marcar uma e marcar todas funcionam.
+- Contraste em 360 px: título 16,57 (claro) e 14,87 (escuro); corpo 5,62 e 6,67; ícone de erro 5,95 e 5,72.
+- Popover em 360 px: de x=12 a x=348, sem rolagem horizontal. Botão de marcar como lida com 32 px.
+- Barra do usuário comum, sem seletor de ambiente, em 320, 360 e 768 px: nada se sobrepõe nem rola.
+- Pior caso: nome de 51 caracteres no seletor, que trunca com reticências.
+- Na tela do admin, o que vence é o título "Olá"; no popover, o título de cada aviso; na ficha, o card "Cobrança".
+- O diff não tem animação nova.
 
-Os prints ficaram em `test/e2e/`, que o `.gitignore` descarta. Oito foram enviados ao board: sino do admin (claro e escuro),
-ficha do usuário (claro e escuro), histórico de compras (claro e escuro), barra do admin em 360 px e sino em 360 px.
+Os prints ficaram em `test/e2e/`, que o `.gitignore` descarta. Doze foram enviados ao board, em claro e escuro: barra do
+admin em 768 px (o defeito) e em 360 px, sino no desktop e em 360 px, ficha do usuário e histórico de compras.
 
 ## Impeccable (`audit`, só leitura)
 
@@ -88,49 +91,47 @@ arquivo no projeto.
 
 | Dimensão | Nota | Base |
 |----------|------|------|
-| Acessibilidade | 3 | foco visível, rótulos e contraste medidos; alvo de marcar como lida com 32 px |
+| Acessibilidade | 3 | foco, rótulos e contraste medidos; alvo de marcar como lida com 32 px |
 | Performance | 4 | nenhuma dependência nem animação nova |
 | Tema | 4 | só tokens; claro e escuro medidos |
-| Responsivo | 2 | sobreposição na barra em até 390 px |
+| Responsivo | 2 | sobreposição na barra em 768 px |
 | Integridade | 4 | repete os moldes do repo |
 | Total | 17/20 | |
 
-- P1, confirmado por medição: a sobreposição na barra.
-- O `impeccable detect` nos dois arquivos rodou só por regex e não listou achado. O `sloplint` acusou `FAIL` 26a (sem
-  `focus-visible`), derrubado pela medição do anel.
+- P1, confirmado por medição: a sobreposição em 768 px.
+- O `impeccable detect` rodou só por regex e não listou achado.
+- O `sloplint` acusou `FAIL` 26a (sem `focus-visible`) em `NotificationItem.tsx` e `PanelNavbarControls.tsx`, derrubado
+  pela medição do anel de 3 px nos dois. A camada renderizada não rodou: falta o `puppeteer-core`.
 - `critique` não se aplica: não há tela nova.
 
 ### Sugestões de design
 
-- P2: o corpo do aviso corta a frase final em 360 px ("Ainda não é uma contestação, mas pode virar uma") e não há como ler
-  o resto. O título ainda distingue consulta de disputa.
-- P3: o botão de marcar como lida tem 32 px e os botões da barra 36 px, abaixo dos 44 px recomendados e acima dos 24 px do
-  WCAG AA.
+- P2: o corpo do aviso corta a frase final em 360 px e não há como ler o resto. O título ainda distingue consulta de
+  disputa.
+- P3: o botão de marcar como lida tem 32 px e os da barra 36 px, abaixo dos 44 px recomendados e acima dos 24 px do WCAG AA.
 
 ## Ambiente
 
-- Subi uma pilha própria: emuladores Auth 9599, Firestore 8580 e Storage 9699 (configuração temporária fora do repositório),
-  `api` em 3112 e `app` em 3110. Nenhuma porta de outro processo foi reutilizada.
-- O `test:changed` usou o emulador nas portas padrão, que estavam livres; ele mesmo subiu e derrubou.
+- Subi uma pilha própria: emuladores Auth 9599, Firestore 8580 e Storage 9699 (hub 4900, logging 4950, websocket 9152,
+  configuração fora do repositório), `api` em 3112 e `app` em 3110. O `app` foi reiniciado duas vezes para medir o layout
+  `top` e voltar.
+- 3000, 3001, 3002, 8080 e 9199 estavam ocupadas por outras execuções e não foram usadas pela pilha. Quando o
+  `test:changed` rodou, 8080 e 9199 já estavam livres; ele subiu e derrubou o próprio emulador nelas.
 - Derrubei tudo o que subi. 3110, 3112, 9599, 8580, 9699, 4900, 4950 e 9152 saíram vazias no `lsof`.
-- Instrumento dos dados: eventos assinados com o segredo de teste do emulador. Gravei direto no Firestore do emulador: um
-  segundo admin e um admin apagado, a compra avulsa `cs_qa_life` e três avisos com parâmetros ruins. Depois apaguei os
-  avisos do admin para ver o estado vazio.
-- Contas: as do seed (`admin@example.com`, `credits@example.com`, `user@example.com`). Tudo morreu com o emulador. Nenhuma
+- Dados: eventos assinados com o segredo de teste do emulador. Gravei direto no Firestore do emulador a compra
+  `cs_qa_live` e troquei o nome da conta `credits@example.com` por um nome longo fictício.
+- Contas do seed (`admin@example.com`, `credits@example.com`, `user@example.com`). Tudo morreu com o emulador. Nenhuma
   conta em projeto real.
-
-## O que falta testar
-
-| Lacuna | Situação |
-|--------|----------|
-| Link do Dashboard, escalada de consulta e `prevented` na Stripe real | continua aberta (sandbox) |
-| Disputa em fatura real de assinatura | continua aberta (sandbox) |
-| Recompra respondendo 409 na rota real | continua aberta (precisa de preço na Stripe) |
-| `checkout.session.completed` chegando depois da disputa, pela pilha | coberta por unidade e emulador; pela pilha precisa de Stripe |
-| Testes dos consumidores dos pacotes e suíte completa | com o CI |
 
 ## Pendências de infra
 
 - Marcar `charge.dispute.created`, `.updated` e `.closed` no endpoint de webhook.
 - Publicar a `apps/app` antes da `apps/api`, ou as duas juntas.
+- Antes da primeira execução de `/cron/payment-events` depois do deploy, listar os eventos que ele vai recuperar.
 - Rodar o roteiro de sandbox do item 12 do `docs/PRE-PRODUCTION.md`.
+
+## 1ª rodada (2027-01-01)
+
+Reprovou pelo sino sobre o seletor de ambiente em telas de até 390 px (52 px de sobreposição em 360 px). Testes, typecheck
+e `check` passaram; 20 critérios ✅, 2 🔒 e 1 ❌. Os testes criados nela estão em `9ab364c7`: linhas novas em
+`withdrawalState.test.ts` e `purchaseRepository.test.ts`, e `userActiveAdmins.emulator.test.ts`.
