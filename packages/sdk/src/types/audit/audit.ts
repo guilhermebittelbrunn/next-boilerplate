@@ -39,6 +39,8 @@ export enum AuditAction {
     ANNOUNCEMENT_CREATE = "announcement.create",
     ANNOUNCEMENT_UPDATE = "announcement.update",
     ANNOUNCEMENT_END = "announcement.end",
+    WAITLIST_LAUNCH_NOTICE_START = "waitlist.launchNotice.start",
+    WAITLIST_DELETE = "waitlist.delete",
 }
 
 /** `sensitive` changes access or data; `info` records an account lifecycle fact. */
@@ -55,6 +57,7 @@ export enum AuditTargetType {
     JOB = "job",
     FEATURE_FLAG = "featureFlag",
     ANNOUNCEMENT = "announcement",
+    WAITLIST = "waitlist",
 }
 
 export type AuditEventDTO = {
