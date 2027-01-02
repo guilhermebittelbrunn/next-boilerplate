@@ -55,9 +55,13 @@ class WaitlistLaunchNoticeRepository extends BaseRepository<LaunchNoticeRecord> 
         const leaseId = randomUUID();
 
         return this.db.runTransaction(async (tx) => {
-            const phase = (await tx.get(ref)).get("phase");
+            const current = await tx.get(ref);
+            const phase = current.get("phase");
             if (phase === "sending" || phase === "deleting") {
-                return null;
+                // Our own lease means this is a repeat of a commit whose answer was lost.
+                return current.get("leaseId") === leaseId
+                    ? { leaseId, cursor: null, windowSent: 0 }
+                    : null;
             }
             tx.set(ref, {
                 phase: "sending",

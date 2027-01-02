@@ -225,7 +225,9 @@ class WaitlistEntryRepository extends BaseRepository<WaitlistEntryDTO> {
 
     /**
      * Marks the entry before the email goes out, together with the hash of the link it
-     * will carry. An entry already marked is refused, so nobody is sent to twice.
+     * will carry. An entry already marked is refused, so nobody is sent to twice. Firestore
+     * repeats the transaction when the answer to its commit is lost: the hash, unique to
+     * this call, tells its own mark from someone else's.
      */
     claimLaunchNotice(
         id: string,
@@ -241,7 +243,8 @@ class WaitlistEntryRepository extends BaseRepository<WaitlistEntryDTO> {
                     return "gone";
                 }
                 if (snapshot.get("launchNotice")) {
-                    return "handled";
+                    const hashes: string[] = snapshot.get("tokenHashes") ?? [];
+                    return hashes.includes(tokenHash) ? "claimed" : "handled";
                 }
                 tx.update(ref, {
                     launchNotice: { status: "sending", reason: null, at: now },
