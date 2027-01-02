@@ -133,6 +133,16 @@ class UserInvitationRepository extends BaseRepository<UserInvitationRecord> {
         });
     }
 
+    async hasOpenByEmail(email: string, now: Date): Promise<boolean> {
+        const found = await this.db
+            .collection(this.table)
+            .where("email", "==", email)
+            .get();
+        return found.docs.some((docSnap) =>
+            isInvitationOpen(docSnap.data(), now)
+        );
+    }
+
     purgeByEmail(email: string): Promise<number> {
         return this.purgeAll(
             this.db.collection(this.table).where("email", "==", email)
