@@ -1182,8 +1182,9 @@ Para um produto que ainda não abriu, a landing pode juntar e-mails em vez de ca
 
 A exportação em CSV continua disponível, com a coluna "Aviso", para quem prefere outra ferramenta; nesse caso,
 apague a lista pelo painel sem enviar. Se o envio não conseguir terminar (a Resend desligada no meio, por
-exemplo), o painel não apaga: use o console do Firebase ou
-`firebase firestore:delete waitlistEntry --recursive`.
+exemplo), o painel não apaga: use o console do Firebase ou `firebase firestore:delete <coleção> --recursive` para
+apagar `waitlistEntry` e `waitlistLaunchNotice`. Se a segunda ficar, o envio continua aberto, e quem se inscrever
+depois recebe o aviso no cron seguinte sem ninguém confirmar.
 
 Para pré-venda, crie um Payment Link no painel da Stripe e troque o `href` do botão do CTA final da home
 (`apps/web/app/[locale]/(home)/components/cta.tsx`) por ele. Não há código de cobrança para isso no core: o
