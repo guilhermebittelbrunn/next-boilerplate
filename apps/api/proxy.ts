@@ -38,13 +38,16 @@ const allowedOrigins = resolveAllowedOrigins(
 
 const securityOptions = buildApiOptions();
 
-/** Its own bucket, so a noisy page does not spend the anonymous writes of the same address. */
-const CSP_REPORT_SUBJECT = "csp-report";
-const CSP_REFUSAL_REASONS_LIMIT = 5;
-const CSP_REFUSAL_WINDOW_MS = 600_000;
-const claimCspRefusalLine = createLogBudget({
-    maxLines: CSP_REFUSAL_REASONS_LIMIT,
-    windowMs: CSP_REFUSAL_WINDOW_MS,
+/** Anyone can post to these. Their own buckets keep a noisy page off the anonymous writes. */
+const PUBLIC_REPORT_SUBJECTS = new Map([
+    [CSP_REPORTS_PATH, "csp-report"],
+    ["/client-errors", "client-error"],
+]);
+const REPORT_REFUSAL_LINES_LIMIT = 10;
+const REPORT_REFUSAL_WINDOW_MS = 600_000;
+const claimReportRefusalLine = createLogBudget({
+    maxLines: REPORT_REFUSAL_LINES_LIMIT,
+    windowMs: REPORT_REFUSAL_WINDOW_MS,
 });
 
 /**
@@ -178,11 +181,11 @@ function rateLimitBudgetFor(request: NextRequest): RateLimitBudget | null {
 
 type OriginRefusalReason = "origin" | "missing-origin";
 
-const isCspReport = (request: NextRequest): boolean =>
-    request.nextUrl.pathname === CSP_REPORTS_PATH;
+const publicReportSubject = (request: NextRequest): string | undefined =>
+    PUBLIC_REPORT_SUBJECTS.get(request.nextUrl.pathname);
 
 const isCspReportDelivery = (request: NextRequest): boolean =>
-    request.method === "POST" && isCspReport(request);
+    request.method === "POST" && request.nextUrl.pathname === CSP_REPORTS_PATH;
 
 /**
  * Our pages send `Referrer-Policy: no-referrer`, so a report outside CORS mode arrives with
@@ -200,9 +203,7 @@ async function subjectFor(
     if (budget !== "standard") {
         return;
     }
-    return isCspReport(request)
-        ? CSP_REPORT_SUBJECT
-        : await rateLimitSubject(request);
+    return publicReportSubject(request) ?? (await rateLimitSubject(request));
 }
 
 /** Single line, stable prefix, no address, header or body: blocking is not a reason to start retaining personal data. */
@@ -212,7 +213,8 @@ function logBlocked(
     requestId: string
 ): void {
     // Anyone can post a report: a line per refusal would trade one flood of lines for another.
-    if (isCspReport(request) && claimCspRefusalLine(reason) !== "write") {
+    const subject = publicReportSubject(request);
+    if (subject && claimReportRefusalLine(`${subject} ${reason}`) !== "write") {
         return;
     }
     logEvent("security", "blocked", {

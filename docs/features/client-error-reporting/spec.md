@@ -1,16 +1,16 @@
 ---
 id: client-error-reporting
 title: Erros do navegador no mesmo coletor dos erros do servidor
-status: proposed
+status: done
 value: médio
 effort: P
 audience: dx
 area: [apps/app, apps/web, apps/api, packages/shared]
 mode: ambos
 depends_on: []
-contends_on: [apps/app/app/global-error.tsx, apps/web/app/global-error.tsx, packages/shared/utils/helpers/errorCollector.ts]
-feature: "-"
-updated: 2026-12-17
+contends_on: [apps/app/app/global-error.tsx, apps/web/app/global-error.tsx, apps/app/shared/components/ui/PageRenderError.tsx, packages/shared/utils/helpers/errorCollector.ts, packages/sdk/src/client/index.ts, apps/api/proxy.ts, apps/app/next.config.ts, apps/web/next.config.ts, turbo.json]
+feature: client-error-reporting
+updated: 2027-01-01
 ---
 
 # Erros do navegador no mesmo coletor dos erros do servidor
@@ -19,8 +19,8 @@ updated: 2026-12-17
 > - **O quê:** quando uma tela quebra no navegador, o erro chega ao coletor que já recebe os erros do servidor, com o
 >   app e a página de origem.
 > - **Por quê:** hoje só falha de servidor é registrada; a tela branca que a pessoa vê no navegador não deixa rastro.
-> - **Status:** `proposed` · valor médio · esforço P · dx
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `done` · valor médio · esforço P · dx
+> - **Próximo passo:** nenhum; entregue, aguardando merge
 
 ## Problema
 
@@ -49,7 +49,7 @@ do core imita, faz isso no `global-error`.
 
 ## Evidência de mercado
 
-- Nota: [`reference/research/client-errors-and-billing-sync.md`](../reference/research/client-errors-and-billing-sync.md)
+- Nota: [`reference/research/client-errors-and-billing-sync.md`](../../../specs/reference/research/client-errors-and-billing-sync.md)
 - Fonte primária: Next.js manda registrar o erro no `error.tsx` dentro de `useEffect`; o Sentry chama
   `captureException` no `global-error.tsx`. Tracing e replay seguem fora, como em `observability-logging`.
 - Fontes: <https://nextjs.org/docs/app/getting-started/error-handling> ·
@@ -100,3 +100,22 @@ do core imita, faz isso no `global-error`.
 - Os dois boundaries por segmento da app entram no corte? — **recomendação:** sim. Eles pegam o caso mais comum, o de
   uma tela do painel que quebra, e dividem o `PageRenderError`, então o envio fica num lugar só. Se entrarem, o
   `contends_on` ganha `apps/app/shared/components/ui/PageRenderError.tsx`.
+
+## Entrega
+
+Conferida em 2027-01-01 na branch `feat/client-error-reporting`. PR: pendente de merge.
+
+| Item do corte | Veredito | Evidência |
+|---------------|----------|-----------|
+| Erro de renderização da app ou da landing chega ao coletor, com app e página, sem query string | implementado | `apps/app/app/global-error.tsx:30`, `apps/web/app/global-error.tsx:29`, `apps/app/shared/components/ui/PageRenderError.tsx:21`, `apps/api/app/(routes)/client-errors/route.ts:35-43` |
+| Sem coletor, nada é enviado e a tela se comporta como hoje | implementado | `apps/app/next.config.ts:27-28`, `apps/web/next.config.ts:17-18`, `apps/{app,web}/shared/lib/reportClientError.ts` |
+| DSN fora do bundle, com limite de taxa e de tamanho | implementado | o build expõe só o indicador; `apps/api/app/(routes)/client-errors/route.ts:11-18`, `apps/api/proxy.ts:44`. O limite por IP depende de `ARCJET_KEY` |
+| Erros iguais em sequência não geram um envio por renderização | implementado | `packages/shared/utils/helpers/clientErrorReport.ts:45`, `apps/api/app/(routes)/client-errors/route.ts:37-39` |
+
+Os dois boundaries por segmento da app entraram no corte, como a recomendação da pergunta em aberto.
+
+O `/test` não reprovou nenhum critério: 13 aprovados e 2 não verificados (o 429 com `ARCJET_KEY` e os frames de
+Firefox e Safari). O relatório está em [`test/report.md`](test/report.md).
+
+Pendências de infraestrutura: `SENTRY_DSN` nos três projetos, visível no build de `app` e `web`; `NEXT_PUBLIC_API_URL`
+nos dois fronts e as origens em `CORS_ORIGIN`; `ARCJET_KEY` na API.
