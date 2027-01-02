@@ -8,13 +8,18 @@ import {
     PopoverTrigger,
 } from "@repo/design-system/components/ui/popover";
 import { Select } from "@repo/design-system/components/ui/select";
+import useAlert from "@repo/design-system/hooks/useAlert";
 import { cn } from "@repo/design-system/lib/utils";
 import { getDictionaryForLocale } from "@repo/internationalization/client";
 import { UserType, type UserWithAuthDTO } from "@repo/sdk/src/types";
+import FormattedError from "@repo/shared/utils/helpers/formattedError";
+import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { ChevronDownIcon, ShieldCheckIcon, UserIcon } from "lucide-react";
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useMemo } from "react";
-import { useListUsers } from "@/shared/hooks/useListUsers";
+import { useMemo, useState } from "react";
+import { UserPicker } from "@/shared/components/ui/UserPicker";
+import { findFirstCommonUser } from "@/shared/hooks/useListUsers";
+import { useMyAccount } from "@/shared/hooks/useMyAccount";
 import { commonAreaLabel } from "@/shared/lib/commonAreaLabel";
 import { impersonationTargetOf } from "@/shared/lib/impersonationTarget";
 import {
@@ -22,6 +27,7 @@ import {
     shouldRenderPanelControls,
 } from "@/shared/lib/panelState";
 import { useAuthRequestPanel } from "@/shared/providers/AuthRequestPanelContext";
+import { usePanelState } from "@/shared/stores/panelStore";
 
 type PanelNavbarControlsProps = {
     /** Only the popover trigger, at every width: for bars that also carry navigation links. */
@@ -33,7 +39,8 @@ export default function PanelNavbarControls({
 }: PanelNavbarControlsProps) {
     const params = useParams();
     const locale = typeof params.locale === "string" ? params.locale : "pt-br";
-    const { dictionary } = getDictionaryForLocale(locale);
+    const { dictionary, locale: dictionaryLocale } =
+        getDictionaryForLocale(locale);
     const navbarCopy = dictionary.apps.app.pages.navbar;
 
     const {
@@ -69,119 +76,76 @@ export default function PanelNavbarControls({
         [navbarCopy]
     );
 
-    const { data: commonUsers, isLoading: loadingCommonUsers } = useListUsers({
-        enabled: canSwitchEnvironment,
-        type: UserType.COMMON,
-    });
+    // While impersonating, the account answers for the person being impersonated.
+    const { data: account } = useMyAccount();
+    const sdkAuthorized = usePanelState((state) => state.sdkAuthorized);
+    const { errorAlert } = useAlert();
+    const [isEnteringCommon, setIsEnteringCommon] = useState(false);
 
-    const impersonationOptions = useMemo(() => {
-        if (!commonUsers) {
-            return [];
-        }
-
-        const uniqueUsersByReferenceId = new Map<string, UserWithAuthDTO>();
-
-        for (const user of commonUsers) {
-            if (!uniqueUsersByReferenceId.has(user.reference_id)) {
-                uniqueUsersByReferenceId.set(user.reference_id, user);
+    const enterCommonPanel = async () => {
+        setIsEnteringCommon(true);
+        try {
+            const user = await findFirstCommonUser();
+            if (user) {
+                setPanelEnvironment(
+                    UserRoleLevel.COMMON,
+                    impersonationTargetOf(user)
+                );
+            } else {
+                errorAlert(navbarCopy.noCommonUsers);
             }
-        }
-
-        return Array.from(uniqueUsersByReferenceId.values()).map((user) => {
-            const target = impersonationTargetOf(user);
-            return { value: target.uid, label: target.label };
-        });
-    }, [commonUsers]);
-
-    // Show the persisted choice (id + label) immediately, before the user list
-    // finishes loading; merge with the loaded options once available.
-    const selectOptions = useMemo(() => {
-        if (
-            impersonatedFirebaseUid &&
-            impersonatedLabel &&
-            !impersonationOptions.some(
-                (option) => option.value === impersonatedFirebaseUid
-            )
-        ) {
-            return [
-                { value: impersonatedFirebaseUid, label: impersonatedLabel },
-                ...impersonationOptions,
-            ];
-        }
-        return impersonationOptions;
-    }, [impersonatedFirebaseUid, impersonatedLabel, impersonationOptions]);
-
-    const labelForUid = useCallback(
-        (uid: string | null) =>
-            selectOptions.find((option) => option.value === uid)?.label ?? null,
-        [selectOptions]
-    );
-
-    /**
-     * The saved choice when it is still a valid option, otherwise the first common user.
-     * Business rule: the impersonation picker is never empty.
-     */
-    const resolveImpersonationTarget = useCallback(() => {
-        const savedOption = impersonationOptions.find(
-            (option) => option.value === impersonatedFirebaseUid
-        );
-        const target = savedOption ?? impersonationOptions[0];
-        return target ? { uid: target.value, label: target.label } : null;
-    }, [impersonatedFirebaseUid, impersonationOptions]);
-
-    const handleImpersonatedUserChange = useCallback(
-        (value: string) => {
-            // `setImpersonatedUser` updates the cookies and calls `router.refresh()`, so
-            // the Server Components re-run with the new subject without a full reload.
-            setImpersonatedUser(value, labelForUid(value));
-        },
-        [setImpersonatedUser, labelForUid]
-    );
-
-    const handleEnvironmentChange = useCallback(
-        (value: string) => {
-            const nextRole = value as UserRoleLevel;
-            setPanelEnvironment(
-                nextRole,
-                nextRole === UserRoleLevel.COMMON
-                    ? (resolveImpersonationTarget() ?? undefined)
-                    : undefined
+        } catch (error) {
+            errorAlert(
+                handleClientError(new FormattedError(error, dictionaryLocale))
             );
-        },
-        [resolveImpersonationTarget, setPanelEnvironment]
-    );
+        } finally {
+            setIsEnteringCommon(false);
+        }
+    };
 
-    // The picker must never be empty in the common panel: as soon as the list is known,
-    // fall back to the first user. `setImpersonatedUser` refreshes the Server Components
-    // so the server resolves the same subject the client just picked.
-    useEffect(() => {
-        if (!showImpersonationSelect || impersonationOptions.length === 0) {
+    const handleEnvironmentChange = (value: string) => {
+        if (value === UserRoleLevel.COMMON) {
+            enterCommonPanel();
             return;
         }
-        const hasValidSelection = impersonationOptions.some(
-            (option) => option.value === impersonatedFirebaseUid
-        );
-        if (!hasValidSelection) {
-            const first = impersonationOptions[0];
-            setImpersonatedUser(first.value, first.label);
+        setPanelEnvironment(value as UserRoleLevel);
+    };
+
+    const handleImpersonatedUserChange = (user: UserWithAuthDTO) => {
+        if (user.reference_id === impersonatedFirebaseUid) {
+            return;
         }
-    }, [
-        showImpersonationSelect,
-        impersonationOptions,
-        impersonatedFirebaseUid,
-        setImpersonatedUser,
-    ]);
+        const target = impersonationTargetOf(user);
+        // `setImpersonatedUser` updates the cookies and calls `router.refresh()`, so
+        // the Server Components re-run with the new subject without a full reload.
+        setImpersonatedUser(target.uid, target.label);
+    };
+
+    /** The saved name, else the account's, else the start of the uid. Never someone else. */
+    const impersonatedName = () => {
+        if (!impersonatedFirebaseUid) {
+            return null;
+        }
+        if (impersonatedLabel) {
+            return impersonatedLabel;
+        }
+        return impersonationTargetOf(
+            account?.reference_id === impersonatedFirebaseUid
+                ? account
+                : {
+                      reference_id: impersonatedFirebaseUid,
+                      displayName: null,
+                      email: "",
+                  }
+        ).label;
+    };
 
     if (!canSwitchEnvironment) {
         return null;
     }
 
-    // Entering the common panel requires a target, so block the switch while the list is
-    // in flight or empty — otherwise the click is a silent no-op.
-    const environmentDisabled =
-        loadingCommonUsers ||
-        (panelRequestRole === UserRoleLevel.ADMIN &&
-            impersonationOptions.length === 0);
+    // Entering the common panel asks the API who to act as.
+    const environmentDisabled = isEnteringCommon || !sdkAuthorized;
 
     const currentEnvironmentOption =
         environmentOptions.find(
@@ -189,9 +153,19 @@ export default function PanelNavbarControls({
         ) ?? environmentOptions[0];
 
     const impersonatedTriggerLabel =
-        panelRequestRole === UserRoleLevel.COMMON
-            ? labelForUid(impersonatedFirebaseUid)
-            : null;
+        panelRequestRole === UserRoleLevel.COMMON ? impersonatedName() : null;
+
+    const userPicker = (triggerClassName: string) => (
+        <UserPicker
+            isSelected={(user) => user.reference_id === impersonatedFirebaseUid}
+            label={navbarCopy.actingAsUserLabel}
+            onSelect={handleImpersonatedUserChange}
+            placeholder={navbarCopy.selectUserPlaceholder}
+            selectedLabel={impersonatedName()}
+            triggerClassName={triggerClassName}
+            type={UserType.COMMON}
+        />
+    );
 
     // Both layouts are rendered and swapped by CSS breakpoint, so the server HTML already
     // matches the viewport and nothing flips after hydration.
@@ -251,17 +225,7 @@ export default function PanelNavbarControls({
                                 <p className="font-medium text-sm">
                                     {navbarCopy.actingAsUserLabel}
                                 </p>
-                                <Select
-                                    aria-label={navbarCopy.actingAsUserLabel}
-                                    disabled={loadingCommonUsers}
-                                    onValueChange={handleImpersonatedUserChange}
-                                    options={selectOptions}
-                                    placeholder={
-                                        navbarCopy.selectUserPlaceholder
-                                    }
-                                    triggerClassName="w-full"
-                                    value={impersonatedFirebaseUid ?? undefined}
-                                />
+                                {userPicker("w-full")}
                             </div>
                         ) : null}
                     </PopoverContent>
@@ -283,17 +247,9 @@ export default function PanelNavbarControls({
                         value={panelRequestRole}
                     />
 
-                    {showImpersonationSelect ? (
-                        <Select
-                            aria-label={navbarCopy.actingAsUserLabel}
-                            disabled={loadingCommonUsers}
-                            onValueChange={handleImpersonatedUserChange}
-                            options={selectOptions}
-                            placeholder={navbarCopy.selectUserPlaceholder}
-                            triggerClassName="w-[15rem] max-w-[45vw]"
-                            value={impersonatedFirebaseUid ?? undefined}
-                        />
-                    ) : null}
+                    {showImpersonationSelect
+                        ? userPicker("w-[15rem] max-w-[45vw]")
+                        : null}
                 </div>
             )}
         </>
