@@ -100,7 +100,7 @@ function useStableMutation<TData, TError, TVariables, TOnMutateResult>(
 }
 
 const UNAUTHORIZED_STATUS = 401;
-const NEW_ACCOUNT_TIMEOUT_MS = 3000;
+const NEW_ACCOUNT_TIMEOUT_MS = 15_000;
 const SESSION_EXPIRED_CODE = "AUTH_SESSION_EXPIRED";
 const SESSION_REVOKED_CODE = "AUTH_SESSION_REVOKED";
 const NO_SESSION_CODE = "AUTH_NO_SESSION";
@@ -230,8 +230,9 @@ export type AuthProviderProps = {
     secondFactorPath?: (locale: string) => string;
     /**
      * Runs when a sign-in creates the Firebase account, before anyone is navigated.
-     * The sign-in waits a few seconds at most. A refused sign-up signs the visitor out
-     * and fails the sign-in; any other failure is ignored.
+     * The sign-in waits for the answer: a refused sign-up signs the visitor out and fails
+     * the sign-in, and so does no answer in time, since it may still be a refusal. Any
+     * other failure is ignored.
      */
     onNewAccount?: (args: {
         idToken: string;
@@ -569,26 +570,37 @@ export function AuthProvider({
             return;
         }
         let timer: ReturnType<typeof setTimeout> | undefined;
-        const timeout = new Promise<void>((resolve) => {
-            timer = setTimeout(resolve, NEW_ACCOUNT_TIMEOUT_MS);
+        const timeout = new Promise<false>((resolve) => {
+            timer = setTimeout(resolve, NEW_ACCOUNT_TIMEOUT_MS, false);
         });
         let failure: unknown;
         const report = async () => {
             const idToken = await credential.user.getIdToken();
             await onNewAccount({ idToken, locale });
         };
-        await Promise.race([
-            report().catch((error: unknown) => {
-                failure = error;
-            }),
+        const answered = await Promise.race([
+            report().then(
+                () => true,
+                (error: unknown) => {
+                    failure = error;
+                    return true;
+                }
+            ),
             timeout,
         ]);
         clearTimeout(timer);
-        if (isSignUpRefused(failure)) {
-            setAccessToken(null);
-            await logout().catch(() => null);
-            throw failure;
+        if (answered && !isSignUpRefused(failure)) {
+            return;
         }
+        setAccessToken(null);
+        await logout().catch(() => null);
+        // The ID-token observer may already have written the cookie for this account.
+        await syncSessionCookie(null).catch(() => null);
+        throw answered
+            ? failure
+            : new Error(
+                  dictionary.packages.auth.provider.session.notEstablished
+              );
     };
 
     // Recorded once the first factor is accepted: a second-factor challenge the person

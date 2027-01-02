@@ -84,7 +84,8 @@ const CREDENTIALS = {
     password: "irrelevant",
 };
 const DESTINATION = "/en/entities";
-const NEW_ACCOUNT_WAIT_MS = 3000;
+const NEW_ACCOUNT_WAIT_MS = 15_000;
+const SLOW_ANSWER_MS = 4000;
 
 const fetchMock = vi.fn();
 const originalLocation = window.location;
@@ -324,22 +325,74 @@ describe("AuthProvider onNewAccount", () => {
         expect(windowReplaceMock).toHaveBeenCalledWith(DESTINATION);
     });
 
-    it("gives up waiting after the timeout", async () => {
+    async function signInAgainstSlowApi(
+        onNewAccount: () => Promise<unknown>,
+        waitMs: number
+    ) {
         vi.useFakeTimers();
         isNewAccountMock.mockReturnValue(true);
         fetchMock.mockResolvedValue(jsonResponse(STATUS_OK));
-        const getAuth = renderProvider({
-            ...withChallenge,
-            onNewAccount: () => new Promise(() => null),
-        });
+        const getAuth = renderProvider({ ...withChallenge, onNewAccount });
+        let outcome: unknown;
 
         await act(async () => {
-            const signing = getAuth()?.signInWithGoogle.mutateAsync();
-            await vi.advanceTimersByTimeAsync(NEW_ACCOUNT_WAIT_MS);
-            await signing;
+            const signing = getAuth()
+                ?.signInWithGoogle.mutateAsync()
+                .then(
+                    () => "signed-in",
+                    (error: unknown) => error
+                );
+            await vi.advanceTimersByTimeAsync(waitMs);
+            outcome = await signing;
         });
         vi.useRealTimers();
+        return outcome;
+    }
 
-        expect(windowReplaceMock).toHaveBeenCalledWith(DESTINATION);
+    const whatTheVisitorGot = () => ({
+        successAlerts: successAlertMock.mock.calls.length,
+        navigations: windowReplaceMock.mock.calls.length,
+        signedOut: logoutMock.mock.calls.length > 0,
+        cookieCleared: fetchMock.mock.calls.some(
+            ([, init]) => init?.method === "DELETE"
+        ),
+    });
+
+    const TURNED_AWAY = {
+        successAlerts: 0,
+        navigations: 0,
+        signedOut: true,
+        cookieCleared: true,
+    };
+
+    it("claims no success while a slow API is still to refuse", async () => {
+        const refusal = {
+            isAxiosError: true,
+            response: { data: { error: { code: "AUTH_SIGN_UP_CLOSED" } } },
+        };
+
+        const outcome = await signInAgainstSlowApi(
+            () =>
+                new Promise((_resolve, reject) => {
+                    setTimeout(reject, SLOW_ANSWER_MS, refusal);
+                }),
+            SLOW_ANSWER_MS
+        );
+
+        expect(outcome).toBe(refusal);
+        expect(whatTheVisitorGot()).toEqual(TURNED_AWAY);
+    });
+
+    it("fails the sign-in when no answer arrives in time", async () => {
+        const outcome = await signInAgainstSlowApi(
+            () => new Promise(() => null),
+            NEW_ACCOUNT_WAIT_MS
+        );
+
+        expect(outcome).toBeInstanceOf(Error);
+        expect(errorAlertMock).toHaveBeenCalledWith(
+            globalTranslations.en.packages.auth.provider.session.notEstablished
+        );
+        expect(whatTheVisitorGot()).toEqual(TURNED_AWAY);
     });
 });
