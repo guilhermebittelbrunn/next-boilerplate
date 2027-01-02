@@ -4,6 +4,7 @@ import type {
     CheckoutPaymentState,
     EntitlementsState,
     PlanInterval,
+    SignupOrigin,
     SubscriptionState,
     UserActivitySummaryDTO,
     UserDTO,
@@ -170,6 +171,30 @@ class UserRepository extends BaseRepository<UserDTO> {
         });
     }
 
+    /** Writes only on a profile with no origin yet and created since `createdSince`. */
+    fillSignupOrigin(
+        id: string,
+        signupOrigin: SignupOrigin,
+        createdSince: Date
+    ): Promise<"filled" | "skipped"> {
+        const ref = this.db.collection(this.table).doc(id);
+
+        return this.db.runTransaction(async (transaction) => {
+            const data = (await transaction.get(ref)).data();
+            const createdAt = data?.createdAt?.toDate?.() ?? data?.createdAt;
+            if (
+                !data ||
+                data.signupOrigin ||
+                !(createdAt instanceof Date && createdAt >= createdSince)
+            ) {
+                return "skipped";
+            }
+
+            transaction.update(ref, { signupOrigin, updatedAt: new Date() });
+            return "filled";
+        });
+    }
+
     /** Same transaction shape as `applySubscriptionState`, for the same race. */
     applyEntitlementsState(
         id: string,
@@ -240,28 +265,14 @@ class UserRepository extends BaseRepository<UserDTO> {
     }
 
     /**
-     * Moves the welcome email from "pending" to "sent" inside a transaction, so two
-     * confirmations racing on the same account send it once. Written with a dotted path
-     * and without `updatedAt`: recording a delivery is not an edit of the profile.
+     * Written with a dotted path and without `updatedAt`: recording a delivery is not an
+     * edit of the profile.
      */
-    claimWelcomeEmail(id: string): Promise<boolean> {
-        const ref = this.db.collection(this.table).doc(id);
-
-        return this.db.runTransaction(async (transaction) => {
-            const snapshot = await transaction.get(ref);
-            if (snapshot.data()?.lifecycleEmails?.welcome !== "pending") {
-                return false;
-            }
-            transaction.update(ref, { "lifecycleEmails.welcome": "sent" });
-            return true;
-        });
-    }
-
-    async releaseWelcomeEmail(id: string): Promise<void> {
+    async markWelcomeSent(id: string): Promise<void> {
         await this.db
             .collection(this.table)
             .doc(id)
-            .update({ "lifecycleEmails.welcome": "pending" });
+            .update({ "lifecycleEmails.welcome": "sent" });
     }
 
     /**
@@ -402,6 +413,22 @@ class UserRepository extends BaseRepository<UserDTO> {
                 .where("createdAt", ">=", start)
                 .where("createdAt", "<", end)
         );
+    }
+
+    /** Raw stored values, newest first. Soft-deleted profiles count, as in the funnel. */
+    async listSignupOriginsSince(
+        start: Date,
+        limit: number
+    ): Promise<unknown[]> {
+        const snapshot = await this.db
+            .collection(this.table)
+            .where("createdAt", ">=", start)
+            .orderBy("createdAt", "desc")
+            .limit(limit)
+            .select("signupOrigin")
+            .get();
+
+        return snapshot.docs.map((docSnap) => docSnap.data().signupOrigin);
     }
 
     /**

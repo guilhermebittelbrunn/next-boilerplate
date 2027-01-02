@@ -2,7 +2,7 @@ export const commonOrganizationPageTranslations = {
     "pt-br": {
         title: "Equipe",
         description:
-            "As pessoas da equipe veem e editam os mesmos registros. Só o dono convida e remove membros, e pode passar a propriedade a outro membro.",
+            "As pessoas da equipe veem e editam os mesmos registros. O dono e os administradores da organização convidam pessoas e removem membros. Só o dono escolhe os administradores e transfere a propriedade.",
         members: {
             title: "Membros",
             columns: {
@@ -13,6 +13,7 @@ export const commonOrganizationPageTranslations = {
             },
             roles: {
                 owner: "Dono",
+                admin: "Administrador da organização",
                 member: "Membro",
             },
             unnamed: "Sem nome",
@@ -25,11 +26,17 @@ export const commonOrganizationPageTranslations = {
                 "A pessoa perde o acesso aos registros da equipe e volta para a própria conta. Os registros que ela criou ficam com a equipe.",
             removed: "Membro removido da equipe.",
         },
+        roleChange: {
+            promote: "Tornar administrador da organização",
+            demote: "Tornar membro comum",
+            promoted: "{name} agora é administrador da organização.",
+            demoted: "{name} agora é membro comum da equipe.",
+        },
         transfer: {
             action: "Tornar dono",
             confirmTitle: "Transferir a propriedade da equipe?",
             confirmDescription:
-                "{name} passa a ser dono da equipe, e você continua nela como membro. Só o dono convida e remove pessoas, e {name} pode devolver a propriedade a você. Os registros continuam com a equipe, mesmo que você saia depois.",
+                "{name} passa a ser dono da equipe, e você continua nela como membro. Só o dono escolhe os administradores da organização, e {name} pode devolver a propriedade a você. Os registros continuam com a equipe, mesmo que você saia depois.",
             confirm: "Transferir",
             cancel: "Cancelar",
             done: "{name} agora é dono da equipe.",
@@ -57,6 +64,7 @@ export const commonOrganizationPageTranslations = {
                 expiresAt: "Expira em",
                 actions: "Ações",
             },
+            notDelivered: "Não entregue",
             expired: "Expirado",
             resend: "Reenviar",
             resent: "Convite reenviado.",
@@ -75,7 +83,7 @@ export const commonOrganizationPageTranslations = {
             action: "Sair da equipe",
             confirmTitle: "Sair da equipe?",
             confirmDescription:
-                "Para voltar, você vai precisar de um convite novo do dono.",
+                "Para voltar, você vai precisar de um convite novo do dono ou de um administrador da organização.",
             confirm: "Sair",
             cancel: "Cancelar",
             done: "Você saiu da equipe.",
@@ -84,7 +92,7 @@ export const commonOrganizationPageTranslations = {
     en: {
         title: "Team",
         description:
-            "Team members see and edit the same records. Only the owner invites and removes members, and can hand ownership to another member.",
+            "Team members see and edit the same records. The owner and the organization admins invite people and remove members. Only the owner picks the admins and transfers ownership.",
         members: {
             title: "Members",
             columns: {
@@ -95,6 +103,7 @@ export const commonOrganizationPageTranslations = {
             },
             roles: {
                 owner: "Owner",
+                admin: "Organization admin",
                 member: "Member",
             },
             unnamed: "No name",
@@ -107,11 +116,17 @@ export const commonOrganizationPageTranslations = {
                 "They lose access to the team's records and go back to their own account. The records they created stay with the team.",
             removed: "Member removed from the team.",
         },
+        roleChange: {
+            promote: "Make organization admin",
+            demote: "Make regular member",
+            promoted: "{name} is now an organization admin.",
+            demoted: "{name} is now a regular team member.",
+        },
         transfer: {
             action: "Make owner",
             confirmTitle: "Transfer team ownership?",
             confirmDescription:
-                "{name} becomes the team owner and you stay on as a member. Only the owner invites and removes people, and {name} can hand ownership back to you. Records stay with the team, even if you leave later.",
+                "{name} becomes the team owner and you stay on as a member. Only the owner picks the organization admins, and {name} can hand ownership back to you. Records stay with the team, even if you leave later.",
             confirm: "Transfer",
             cancel: "Cancel",
             done: "{name} is now the team owner.",
@@ -139,6 +154,7 @@ export const commonOrganizationPageTranslations = {
                 expiresAt: "Expires",
                 actions: "Actions",
             },
+            notDelivered: "Not delivered",
             expired: "Expired",
             resend: "Resend",
             resent: "Invitation sent again.",
@@ -157,7 +173,7 @@ export const commonOrganizationPageTranslations = {
             action: "Leave the team",
             confirmTitle: "Leave the team?",
             confirmDescription:
-                "To come back, you will need a new invitation from the owner.",
+                "To come back, you will need a new invitation from the owner or an organization admin.",
             confirm: "Leave",
             cancel: "Cancel",
             done: "You left the team.",
@@ -166,7 +182,7 @@ export const commonOrganizationPageTranslations = {
     es: {
         title: "Equipo",
         description:
-            "Las personas del equipo ven y editan los mismos registros. Solo el dueño invita y quita miembros, y puede pasar la propiedad a otro miembro.",
+            "Las personas del equipo ven y editan los mismos registros. El dueño y los administradores de la organización invitan a personas y quitan miembros. Solo el dueño elige a los administradores y transfiere la propiedad.",
         members: {
             title: "Miembros",
             columns: {
@@ -177,6 +193,7 @@ export const commonOrganizationPageTranslations = {
             },
             roles: {
                 owner: "Dueño",
+                admin: "Administrador de la organización",
                 member: "Miembro",
             },
             unnamed: "Sin nombre",
@@ -189,11 +206,17 @@ export const commonOrganizationPageTranslations = {
                 "La persona pierde el acceso a los registros del equipo y vuelve a su propia cuenta. Los registros que creó se quedan con el equipo.",
             removed: "Miembro quitado del equipo.",
         },
+        roleChange: {
+            promote: "Hacer administrador de la organización",
+            demote: "Hacer miembro común",
+            promoted: "{name} ahora es administrador de la organización.",
+            demoted: "{name} ahora es miembro común del equipo.",
+        },
         transfer: {
             action: "Hacer dueño",
             confirmTitle: "¿Transferir la propiedad del equipo?",
             confirmDescription:
-                "{name} pasa a ser dueño del equipo y tú sigues en él como miembro. Solo el dueño invita y quita personas, y {name} puede devolverte la propiedad. Los registros siguen con el equipo, aunque salgas después.",
+                "{name} pasa a ser dueño del equipo y tú sigues en él como miembro. Solo el dueño elige a los administradores de la organización, y {name} puede devolverte la propiedad. Los registros siguen con el equipo, aunque salgas después.",
             confirm: "Transferir",
             cancel: "Cancelar",
             done: "{name} ahora es dueño del equipo.",
@@ -221,6 +244,7 @@ export const commonOrganizationPageTranslations = {
                 expiresAt: "Vence",
                 actions: "Acciones",
             },
+            notDelivered: "No entregado",
             expired: "Vencida",
             resend: "Reenviar",
             resent: "Invitación reenviada.",
@@ -239,7 +263,7 @@ export const commonOrganizationPageTranslations = {
             action: "Salir del equipo",
             confirmTitle: "¿Salir del equipo?",
             confirmDescription:
-                "Para volver, necesitarás una nueva invitación del dueño.",
+                "Para volver, necesitarás una nueva invitación del dueño o de un administrador de la organización.",
             confirm: "Salir",
             cancel: "Cancelar",
             done: "Saliste del equipo.",

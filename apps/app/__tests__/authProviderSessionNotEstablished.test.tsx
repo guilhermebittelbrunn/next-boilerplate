@@ -38,14 +38,10 @@ vi.mock("@repo/auth/client", () => ({
     subscribeToIdTokenState: () => vi.fn(),
 }));
 
-vi.mock("@repo/design-system/hooks/useAlert", () => ({
-    default: () => ({
-        errorAlert: errorAlertMock,
-        infoAlert: vi.fn(),
-        successAlert: successAlertMock,
-        warningAlert: vi.fn(),
-    }),
-}));
+const alerts = {
+    errorAlert: errorAlertMock,
+    successAlert: successAlertMock,
+};
 
 // `packages/auth` has its own `next` entry. Depending on how pnpm resolves it, the provider's
 // `next/navigation` is either a separate copy or the very module the locale provider loads,
@@ -109,7 +105,7 @@ function firebaseCredential() {
 
 function authTree(
     onContext: (value: AuthContextValue) => void,
-    providerProps: Omit<AuthProviderProps, "children"> = {}
+    providerProps: Omit<AuthProviderProps, "alerts" | "children"> = {}
 ) {
     const queryClient = new QueryClient({
         defaultOptions: {
@@ -123,7 +119,7 @@ function authTree(
     }
     return (
         <QueryClientProvider client={queryClient}>
-            <AuthProvider {...providerProps}>
+            <AuthProvider alerts={alerts} {...providerProps}>
                 <ContextProbe />
             </AuthProvider>
         </QueryClientProvider>

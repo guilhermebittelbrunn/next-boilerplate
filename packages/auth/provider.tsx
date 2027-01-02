@@ -2,6 +2,7 @@
 
 import {
     getIdToken,
+    isNewAccount,
     loginWithCustomToken,
     logout,
     signIn,
@@ -9,7 +10,6 @@ import {
     signInWithGoogle,
     subscribeToIdTokenState,
 } from "@repo/auth/client";
-import useAlert from "@repo/design-system/hooks/useAlert";
 import { useDictionary } from "@repo/internationalization/client";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
@@ -99,6 +99,7 @@ function useStableMutation<TData, TError, TVariables, TOnMutateResult>(
 }
 
 const UNAUTHORIZED_STATUS = 401;
+const NEW_ACCOUNT_TIMEOUT_MS = 3000;
 const SESSION_EXPIRED_CODE = "AUTH_SESSION_EXPIRED";
 const SESSION_REVOKED_CODE = "AUTH_SESSION_REVOKED";
 const NO_SESSION_CODE = "AUTH_NO_SESSION";
@@ -193,8 +194,11 @@ async function postSessionCookie(idToken: string): Promise<void> {
 
 export type AuthProviderProps = {
     children: ReactNode;
-    /** Called on sign in/up/sign out errors. If not provided, errors are logged to console. */
-    onError?: (error: unknown) => void;
+    /** How the front-end shows the outcome to the person. Injected so this package needs no UI. */
+    alerts: {
+        errorAlert: (message: string) => void;
+        successAlert: (message: string) => void;
+    };
     /** Return the path to redirect to after sign in/up (e.g. `/${locale}`). Defaults to "/". */
     getRedirectPath?: () => string;
     /**
@@ -223,17 +227,27 @@ export type AuthProviderProps = {
      * is told to use the front-end that has the challenge.
      */
     secondFactorPath?: (locale: string) => string;
+    /**
+     * Runs when a sign-in creates the Firebase account, before anyone is navigated.
+     * The sign-in waits a few seconds at most and ignores a failure.
+     */
+    onNewAccount?: (args: {
+        idToken: string;
+        locale: string;
+    }) => Promise<unknown>;
 };
 
 export function AuthProvider({
     children,
+    alerts,
     getRedirectPath,
     resolveDefaultPostLoginPath,
     postLoginNavigation = "client",
     postLoginOrigin,
     secondFactorPath,
+    onNewAccount,
 }: AuthProviderProps): ReactElement {
-    const { errorAlert, successAlert } = useAlert();
+    const { errorAlert, successAlert } = alerts;
     const router = useRouter();
     const queryClient = useQueryClient();
     const [user, setUser] = useState<UserDTO | null>(null);
@@ -386,7 +400,7 @@ export function AuthProvider({
     );
 
     /**
-     * `useDictionary()` and `useAlert()` return fresh references on every render, so
+     * `useDictionary()` returns a fresh reference on every render, and `alerts` may too, so
      * `handleSessionEnded` changes identity on every render too. Reading it through a
      * ref keeps it out of the ID-token subscription's dependencies — otherwise the
      * subscription would be torn down and re-created on each render, re-running the
@@ -547,11 +561,29 @@ export function AuthProvider({
         );
     };
 
+    const reportNewAccount = async (credential: UserCredential) => {
+        // The prop goes first: without it nothing about the credential is inspected.
+        if (!(onNewAccount && isNewAccount(credential))) {
+            return;
+        }
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, NEW_ACCOUNT_TIMEOUT_MS);
+        });
+        const report = async () => {
+            const idToken = await credential.user.getIdToken();
+            await onNewAccount({ idToken, locale });
+        };
+        await Promise.race([report().catch(() => null), timeout]);
+        clearTimeout(timer);
+    };
+
     // Recorded once the first factor is accepted: a second-factor challenge the person
     // abandons, or a session the API refuses, still proves which button knows them.
     const onSignedInWith =
-        (method: SignInMethod) => (credential: UserCredential) => {
+        (method: SignInMethod) => async (credential: UserCredential) => {
             rememberLastSignInMethod(method);
+            await reportNewAccount(credential);
             return onAuthSuccess(credential);
         };
 

@@ -35,6 +35,9 @@ export const env = createEnv({
         // 32 random bytes in base64 turn on the optional second factor and seal the stored
         // authenticator secrets. Empty, absent or malformed keeps it off.
         AUTH_SECOND_FACTOR_KEY: z.string().optional(),
+        // "false" turns off the lookup of new passwords in Pwned Passwords. Anything else,
+        // empty included, keeps it on. The local list of common passwords ignores it.
+        PWNED_PASSWORDS_ENABLED: z.string().optional(),
         // Comma-separated "<COUNTRY>:<currency>" and "<locale>:<currency>" pairs. Empty or
         // without one valid pair keeps every price in its default currency.
         BILLING_CURRENCY_BY_COUNTRY: z.string().optional(),
@@ -44,6 +47,12 @@ export const env = createEnv({
         // "true" shows the promotion code field in subscription checkout. Anything else,
         // empty included, keeps it off.
         BILLING_PROMOTION_CODES_ENABLED: z.string().optional(),
+        // "true" lets production sell with a Stripe test key, for demos. Anything else, empty
+        // included, halts sales while paid features stay locked.
+        BILLING_TEST_KEY_IN_PRODUCTION_ENABLED: z.string().optional(),
+        // Project id of the production database. A Vercel preview or development deployment
+        // pointing at it refuses to start. Empty skips the comparison.
+        FIREBASE_PRODUCTION_PROJECT_ID: z.string().optional(),
         // A whole number from 0 up caps how many entities an organization keeps on the free
         // tier while billing is on; a live subscription lifts the cap. Empty or malformed
         // leaves it off.
@@ -51,8 +60,23 @@ export const env = createEnv({
         // A whole number from 1 up is what creating an entity debits from the person's
         // credit balance while billing is on. Empty or malformed charges nothing.
         ENTITY_CREDIT_COST: z.string().optional(),
+        // A whole number from 1 up warns the person once their credit balance drops under it,
+        // while billing is on. Empty or malformed warns nobody.
+        CREDITS_LOW_BALANCE: z.string().optional(),
+        // Key and model of a Chat Completions provider. Both filled in turn AI generation
+        // on; either one empty keeps it off.
+        AI_API_KEY: z.string().optional(),
+        AI_MODEL: z.string().optional(),
+        // Root of the provider's API. Empty means the Vercel AI Gateway.
+        AI_BASE_URL: z.string().optional(),
+        // A whole number from 1 up is what each generation debits while billing is on.
+        AI_CREDIT_COST: z.string().optional(),
+        // Generations per person per UTC day. Empty or malformed means 50.
+        AI_DAILY_LIMIT: z.string().optional(),
         // Shared secret the scheduler sends as "Authorization: Bearer <secret>". Empty keeps
-        // every scheduled route answering 503 CRON_NOT_CONFIGURED.
+        // every scheduled job from running: the routes answer 503 CRON_NOT_CONFIGURED, except
+        // the weekly digest without recipients and the payment event recovery without the
+        // Stripe keys, which answer 200.
         CRON_SECRET: z.string().optional(),
         // "true" lets the daily job email people past the inactivity limit. Anything else,
         // empty included, keeps it off.
@@ -60,6 +84,12 @@ export const env = createEnv({
         // Whole number of days without signing in before the reminder. Empty or malformed
         // means 30.
         REENGAGEMENT_INACTIVE_DAYS: z.string().optional(),
+        // Whole days, 0 to 90, a person has to give a purchase back. 0 turns it off. Empty or
+        // malformed means 7.
+        BILLING_WITHDRAWAL_DAYS: z.string().optional(),
+        // Comma-separated addresses that receive the weekly product digest, five at most.
+        // Empty keeps it off. Checked by the route, so a typo never stops the API from booting.
+        WEEKLY_DIGEST_RECIPIENTS: z.string().optional(),
     },
     // Base of the links the account action emails carry. Redeclared here even though
     // `core()` already provides it: `skipValidation` makes createEnv answer with this
@@ -98,6 +128,8 @@ export const env = createEnv({
         MICROSOFT_SIGN_IN_ENABLED:
             process.env.MICROSOFT_SIGN_IN_ENABLED || undefined,
         AUTH_SECOND_FACTOR_KEY: process.env.AUTH_SECOND_FACTOR_KEY || undefined,
+        PWNED_PASSWORDS_ENABLED:
+            process.env.PWNED_PASSWORDS_ENABLED || undefined,
         BILLING_CURRENCY_BY_COUNTRY:
             process.env.BILLING_CURRENCY_BY_COUNTRY || undefined,
         BILLING_CURRENCY_BY_LOCALE:
@@ -106,13 +138,27 @@ export const env = createEnv({
             process.env.BILLING_AUTOMATIC_TAX_ENABLED || undefined,
         BILLING_PROMOTION_CODES_ENABLED:
             process.env.BILLING_PROMOTION_CODES_ENABLED || undefined,
+        BILLING_TEST_KEY_IN_PRODUCTION_ENABLED:
+            process.env.BILLING_TEST_KEY_IN_PRODUCTION_ENABLED || undefined,
+        FIREBASE_PRODUCTION_PROJECT_ID:
+            process.env.FIREBASE_PRODUCTION_PROJECT_ID || undefined,
         ENTITY_FREE_LIMIT: process.env.ENTITY_FREE_LIMIT || undefined,
         ENTITY_CREDIT_COST: process.env.ENTITY_CREDIT_COST || undefined,
+        CREDITS_LOW_BALANCE: process.env.CREDITS_LOW_BALANCE || undefined,
+        AI_API_KEY: process.env.AI_API_KEY || undefined,
+        AI_MODEL: process.env.AI_MODEL || undefined,
+        AI_BASE_URL: process.env.AI_BASE_URL || undefined,
+        AI_CREDIT_COST: process.env.AI_CREDIT_COST || undefined,
+        AI_DAILY_LIMIT: process.env.AI_DAILY_LIMIT || undefined,
         CRON_SECRET: process.env.CRON_SECRET || undefined,
         REENGAGEMENT_EMAILS_ENABLED:
             process.env.REENGAGEMENT_EMAILS_ENABLED || undefined,
         REENGAGEMENT_INACTIVE_DAYS:
             process.env.REENGAGEMENT_INACTIVE_DAYS || undefined,
+        BILLING_WITHDRAWAL_DAYS:
+            process.env.BILLING_WITHDRAWAL_DAYS || undefined,
+        WEEKLY_DIGEST_RECIPIENTS:
+            process.env.WEEKLY_DIGEST_RECIPIENTS || undefined,
         NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
         NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE:
             process.env.NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE || undefined,

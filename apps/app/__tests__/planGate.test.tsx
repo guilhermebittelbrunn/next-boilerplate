@@ -11,7 +11,9 @@ vi.mock("@/shared/hooks/useMyAccount", () => ({
     useMyAccount: (...args: unknown[]) => useMyAccountMock(...args),
 }));
 
-const { PlanGate } = await import("@/shared/components/ui/PlanGate");
+const { PlanGate, PlanNearLimitNotice } = await import(
+    "@/shared/components/ui/PlanGate"
+);
 
 const planGateCopy = globalTranslations["pt-br"].apps.app.shared.planGate;
 const FEATURE = "advanced-reports";
@@ -154,5 +156,19 @@ describe("PlanGate", () => {
         renderGate();
 
         expect(screen.getByText("conteúdo protegido")).toBeTruthy();
+    });
+});
+
+describe("PlanNearLimitNotice", () => {
+    it.each([
+        [1, planGateCopy.nearLimit.remaining.one],
+        [2, planGateCopy.nearLimit.remaining.other.replace("{count}", "2")],
+    ])("says how many items are left (%s)", (remaining, message) => {
+        render(<PlanNearLimitNotice remaining={remaining} />);
+
+        expect(screen.getByRole("status").textContent).toContain(message);
+        expect(inviteLink().getAttribute("href")).toContain(
+            "/account?tab=billing"
+        );
     });
 });

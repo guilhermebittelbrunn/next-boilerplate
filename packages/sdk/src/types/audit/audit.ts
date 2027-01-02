@@ -18,11 +18,15 @@ export enum AuditAction {
     ACCOUNT_SECOND_FACTOR_RECOVERY_REGENERATE = "account.secondFactor.recoveryRegenerate",
     ACCOUNT_SECOND_FACTOR_RECOVERY_USED = "account.secondFactor.recoveryUsed",
     ORGANIZATION_OWNERSHIP_TRANSFER = "organization.ownership.transfer",
+    ORGANIZATION_ADMIN_GRANT = "organization.admin.grant",
+    ORGANIZATION_ADMIN_REVOKE = "organization.admin.revoke",
     ORGANIZATION_INVITATION_SEND = "organization.invitation.send",
     ORGANIZATION_INVITATION_ACCEPT = "organization.invitation.accept",
     ORGANIZATION_MEMBER_REMOVE = "organization.member.remove",
     ORGANIZATION_MEMBER_LEAVE = "organization.member.leave",
     USER_CREATE = "user.create",
+    USER_INVITATION_SEND = "user.invitation.send",
+    USER_INVITATION_ACCEPT = "user.invitation.accept",
     ACCOUNT_SIGN_UP = "account.signUp",
     ACCOUNT_EMAIL_VERIFY = "account.email.verify",
     ACCOUNT_ONBOARDING_COMPLETE = "account.onboarding.complete",
@@ -30,6 +34,11 @@ export enum AuditAction {
     SUBSCRIPTION_PLAN_CHANGE = "subscription.plan.change",
     SUBSCRIPTION_CANCELLATION_SCHEDULE = "subscription.cancellation.schedule",
     SUBSCRIPTION_END = "subscription.end",
+    JOB_RETRY = "job.retry",
+    FEATURE_FLAG_UPDATE = "featureFlag.update",
+    ANNOUNCEMENT_CREATE = "announcement.create",
+    ANNOUNCEMENT_UPDATE = "announcement.update",
+    ANNOUNCEMENT_END = "announcement.end",
 }
 
 /** `sensitive` changes access or data; `info` records an account lifecycle fact. */
@@ -43,6 +52,9 @@ export enum AuditTargetType {
     ACCOUNT = "account",
     SESSION = "session",
     ORGANIZATION = "organization",
+    JOB = "job",
+    FEATURE_FLAG = "featureFlag",
+    ANNOUNCEMENT = "announcement",
 }
 
 export type AuditEventDTO = {

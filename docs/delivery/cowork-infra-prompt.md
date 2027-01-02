@@ -56,7 +56,7 @@ Trabalhe serviço por serviço, na ordem abaixo, e devolva no fim um relatório 
 
 ## 1. GitHub ({{OWNER}}/{{REPO}})
 
-- Settings › Rules › Rulesets: um ruleset ativo para `main` com pull request obrigatório, status checks
+- Settings › Rules › Rulesets: um ruleset ativo para `main` e `production` com pull request obrigatório, status checks
   obrigatórios `verify` e `e2e`, bloqueio de force push e bloqueio de exclusão da branch.
 - Settings › Code security: ligar Dependabot alerts, Dependabot security updates, Secret scanning e Push
   protection. Ligar CodeQL em "Default setup" se disponível no plano.
@@ -72,8 +72,12 @@ Para cada projeto:
 
 - Settings › Environment Variables: conferir que toda variável com `SECRET`, `TOKEN`, `KEY` ou
   `PRIVATE` no nome está marcada como **Sensitive** e existe só no projeto que a usa (`STRIPE_*` e
-  `RESEND_*` só no projeto da API). Conferir que `ARCJET_KEY` existe em Production nos três. **Não abra o
+  `RESEND_*` só no projeto da API). Exceção: as `NEXT_PUBLIC_*`, como `NEXT_PUBLIC_FIREBASE_API_KEY`,
+  vão para o JavaScript público e não precisam da marca. Conferir que `ARCJET_KEY` existe em Production nos três. **Não abra o
   valor** das variáveis; olhe só nome, ambientes e a marca de Sensitive.
+- No projeto da API, mesma tela: conferir que as variáveis de sistema da Vercel estão habilitadas, que
+  `FIREBASE_PRODUCTION_PROJECT_ID` existe em Preview e que `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED` não existe
+  em Production. Se existir, registre e pergunte à pessoa se o valor está vazio.
 - Settings › Deployment Protection: ligar Vercel Authentication para Preview.
 - Settings › Domains: o domínio de produção está atribuído, com HTTPS ativo, e a variante sem `www` (ou com)
   redireciona para a principal.
@@ -114,8 +118,10 @@ Para cada projeto:
 ## 5. Stripe (só se o produto cobra)
 
 - Developers › API keys: registrar se a API usa chave restrita (`rk_`) ou secreta completa (`sk_`). Se for
-  `sk_`, propor uma restrita com só as permissões usadas (Checkout Sessions, Customers, Billing Portal,
-  Subscriptions, Prices e Products em leitura) e pedir confirmação antes de criar.
+  `sk_`, propor uma restrita com só as permissões usadas (Checkout Sessions, Customers, Billing Portal e
+  Subscriptions em escrita; Prices, Products, Entitlements, Events e Invoices em leitura) e pedir confirmação antes de criar.
+- A chave do `pnpm --filter api stripe-setup` é outra, com `product_write`, `plan_write`, `webhook_write` e
+  `customer_portal_write`, e não vai para a Vercel.
 - Developers › Webhooks: o endpoint de produção aponta para `{{domínio da API}}/webhooks/payments` e está
   sem falhas recentes.
 - Settings › Team: todos com 2FA.
@@ -125,6 +131,9 @@ Para cada projeto:
 - Domains: o domínio de envio está verificado com SPF e DKIM; registrar se há registro DMARC.
 - API Keys: a chave de produção tem permissão "Sending access" restrita ao domínio. Se for "Full access",
   propor a troca e pedir confirmação.
+- Webhooks (só se a API tem `RESEND_WEBHOOK_SECRET`): o endpoint aponta para
+  `{{domínio da API}}/webhooks/email`, com `email.bounced`, `email.complained`, `email.suppressed` e
+  `email.delivered`, e está sem falhas recentes.
 
 ## Relatório final
 

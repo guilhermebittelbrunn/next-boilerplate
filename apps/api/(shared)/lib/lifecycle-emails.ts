@@ -1,8 +1,8 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { isEmailEnabled } from "@repo/email/enabled";
 import {
+    isSupportedLocale,
     type Locale,
-    locales,
     resolveLocale,
 } from "@repo/internationalization/utils";
 import type { UserDTO } from "@repo/sdk/src/types";
@@ -65,9 +65,6 @@ const asTime = (value: unknown): number | null => {
     return null;
 };
 
-const isLocale = (value: unknown): value is Locale =>
-    typeof value === "string" && (locales as readonly string[]).includes(value);
-
 /**
  * The language picked in preferences wins; before that, the language of the screen the
  * account was created on. Neither stored falls back to the default locale.
@@ -76,11 +73,10 @@ export function lifecycleEmailLocale(
     profile: Pick<UserDTO, "preferences" | "lifecycleEmails">
 ): Locale {
     const chosen = profile.preferences?.locale;
-    if (isLocale(chosen)) {
-        return chosen;
+    if (isSupportedLocale(chosen)) {
+        return resolveLocale(chosen);
     }
-    const signUp = profile.lifecycleEmails?.locale;
-    return isLocale(signUp) ? signUp : resolveLocale(undefined);
+    return resolveLocale(profile.lifecycleEmails?.locale);
 }
 
 /** One reminder per stretch of inactivity: a new one only after the person came back since. */

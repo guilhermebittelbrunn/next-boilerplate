@@ -1,8 +1,8 @@
 import "server-only";
-import Stripe from "stripe";
+import type Stripe from "stripe";
+import { createStripeClient } from "./client";
+import { stripeCustomerUrl } from "./dashboard";
 import { keys } from "./keys";
-
-const API_VERSION = "2025-09-30.clover";
 
 let client: Stripe | null = null;
 
@@ -18,7 +18,7 @@ export const getStripe = (): Stripe | null => {
         return null;
     }
 
-    client ??= new Stripe(secretKey, { apiVersion: API_VERSION });
+    client ??= createStripeClient(secretKey);
 
     return client;
 };
@@ -34,5 +34,9 @@ export const isPaymentsConfigured = (): boolean => {
     const { STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET } = keys();
     return Boolean(STRIPE_SECRET_KEY && STRIPE_WEBHOOK_SECRET);
 };
+
+export const getStripeCustomerUrl = (
+    customerId: string | null | undefined
+): string | null => stripeCustomerUrl(keys().STRIPE_SECRET_KEY, customerId);
 
 export type { Stripe } from "stripe";

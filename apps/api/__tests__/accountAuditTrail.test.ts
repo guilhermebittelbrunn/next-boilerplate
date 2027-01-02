@@ -28,6 +28,10 @@ class FakeIdentityToolkitError extends Error {
     }
 }
 
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: () => Promise.resolve(false),
+}));
+
 vi.mock("@/(shared)/lib/audit-recorder", () => ({
     recordAuditEvent: (...args: unknown[]) => recordAuditEventMock(...args),
     recordImpersonationSession: vi.fn(),
@@ -61,6 +65,13 @@ vi.mock("@repo/auth/server", () => ({
     revokeUserSessions: (...args: unknown[]) => revokeUserSessionsMock(...args),
     revokeUserSessionsOrThrow: (...args: unknown[]) =>
         revokeUserSessionsMock(...args),
+}));
+
+vi.mock("@/(shared)/lib/security-alerts", () => ({
+    scheduleSecurityAlert: vi.fn(),
+}));
+vi.mock("@/(shared)/lib/sign-in-method-link-alert", () => ({
+    scheduleSignInMethodLinkedAlert: vi.fn(),
 }));
 
 const { POST: changePassword } = await import(

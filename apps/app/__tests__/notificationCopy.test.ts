@@ -97,6 +97,8 @@ describe("describeNotification com quem agiu", () => {
         "organizationMemberJoined",
         "organizationOwnershipReceived",
         "organizationMemberLeft",
+        "organizationAdminGranted",
+        "organizationAdminRevoked",
     ] as const;
 
     it.each(locales)("abre o corpo com o nome resolvido em %s", (locale) => {
@@ -167,6 +169,8 @@ describe("notificationHref", () => {
             "organizationMemberRemoved",
             "organizationOwnershipReceived",
             "organizationMemberLeft",
+            "organizationAdminGranted",
+            "organizationAdminRevoked",
         ]) {
             expect(notificationHref("pt-br", { type, params: {} })).toBe(
                 "/pt-br/organization"
@@ -194,6 +198,8 @@ describe("notificationLevel", () => {
         expect(notificationLevel("organizationMemberJoined")).toBe("info");
         expect(notificationLevel("organizationOwnershipReceived")).toBe("info");
         expect(notificationLevel("organizationMemberLeft")).toBe("info");
+        expect(notificationLevel("organizationAdminGranted")).toBe("info");
+        expect(notificationLevel("organizationAdminRevoked")).toBe("warning");
         expect(notificationLevel("legacyTypeRemoved")).toBe("info");
     });
 
@@ -202,4 +208,16 @@ describe("notificationLevel", () => {
             [...NOTIFICATION_TYPES].sort()
         );
     });
+});
+
+describe("avisos de uso", () => {
+    it.each(["planLimitNear", "creditBalanceLow"])(
+        "%s é um aviso de atenção que abre a cobrança",
+        (type) => {
+            expect(notificationLevel(type)).toBe("warning");
+            expect(notificationHref("en", { type, params: {} })).toBe(
+                "/en/account?tab=billing"
+            );
+        }
+    );
 });

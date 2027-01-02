@@ -23,6 +23,7 @@ import {
 
 type AuditFiltersProps = {
     onApply: (filters: AuditEventFilters) => void;
+    initialUserId?: string;
 };
 
 function toQueryFilters(values: AuditFiltersFormValues): AuditEventFilters {
@@ -36,7 +37,7 @@ function toQueryFilters(values: AuditFiltersFormValues): AuditEventFilters {
     };
 }
 
-export function AuditFilters({ onApply }: AuditFiltersProps) {
+export function AuditFilters({ onApply, initialUserId }: AuditFiltersProps) {
     const { dictionary } = getDictionary();
     const auditTrail = dictionary.apps.app.pages.admin.auditTrail;
     const auditFilters = auditTrail.filters;
@@ -49,11 +50,14 @@ export function AuditFilters({ onApply }: AuditFiltersProps) {
 
     const form = useForm<AuditFiltersFormValues>({
         resolver: zodResolver(schema),
-        defaultValues: auditFiltersDefaults,
+        defaultValues: {
+            ...auditFiltersDefaults,
+            userId: initialUserId ?? auditUserAll,
+        },
     });
 
-    const userOptions = useMemo<SelectOption[]>(
-        () => [
+    const userOptions = useMemo<SelectOption[]>(() => {
+        const options = [
             { value: auditUserAll, label: auditFilters.userAll },
             ...(users ?? []).map((user) => ({
                 value: user.id,
@@ -62,9 +66,17 @@ export function AuditFilters({ onApply }: AuditFiltersProps) {
                     user.displayName ??
                     (user.type === UserType.ADMIN ? user.uid : user.id),
             })),
-        ],
-        [users, auditFilters.userAll]
-    );
+        ];
+        // A value with no option shows the placeholder, which reads "all users": the list
+        // still loading, or an archived person, must not look unfiltered.
+        if (
+            initialUserId &&
+            !options.some((option) => option.value === initialUserId)
+        ) {
+            options.push({ value: initialUserId, label: initialUserId });
+        }
+        return options;
+    }, [users, auditFilters.userAll, initialUserId]);
 
     const levelOptions = useMemo<SelectOption[]>(
         () => [

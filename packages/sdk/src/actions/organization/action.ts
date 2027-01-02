@@ -2,6 +2,8 @@ import type { Client } from "../../client/index";
 import type { Response } from "../../client/type";
 import type {
     AcceptOrganizationInvitationResponse,
+    ChangeOrganizationMemberRoleRequest,
+    ChangeOrganizationMemberRoleResponse,
     CreateOrganizationInvitationRequest,
     CreateOrganizationInvitationResponse,
     OrganizationDTO,
@@ -42,6 +44,21 @@ export default class OrganizationActions {
             url: `/organization/members/${encodeURIComponent(userId)}`,
             method: "DELETE",
         });
+    }
+
+    async changeMemberRole(
+        userId: string,
+        body: ChangeOrganizationMemberRoleRequest
+    ): Promise<ChangeOrganizationMemberRoleResponse> {
+        const { data } = await this.client.request<
+            Response<ChangeOrganizationMemberRoleResponse>
+        >({
+            url: `/organization/members/${encodeURIComponent(userId)}/role`,
+            method: "PUT",
+            data: body,
+        });
+
+        return data.data;
     }
 
     async transferOwnership(

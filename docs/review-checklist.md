@@ -19,10 +19,15 @@ reexecutados à mão numa revisão**, e um "está verde" só vale como resposta 
 | Coberto pelo CI | O que isso garante |
 |---|---|
 | `pnpm check` (Biome) | formatação, ordenação de imports/atributos, `console.log`, regras de lint |
+| `pnpm unused` (Knip, roda antes do `lint` do turbo) | dependência sem uso, pacote usado sem declarar e import que não resolve. Arquivo e export sem uso só avisam, e `@repo/*` sem declaração só num teste passa |
 | `typecheck` nos workspaces que declaram o script | erro de tipo em qualquer app ou pacote |
 | `pnpm test` | as suítes Vitest, **inclusive a paridade pt-br/en/es** do `@repo/internationalization` |
 | `test:emulator` (`apps/api`) | `firestore.rules` e `storage.rules` negando cliente anônimo e autenticado; upload, leitura pela URL devolvida, troca de avatar e expurgo contra o Storage emulado |
 | `pnpm e2e` (job `e2e`, pulado em PR só de documentação) | cadastro, login, CRUD de `entity`, troca de painel e landing no navegador, contra o emulador, e axe sem violação `critical`/`serious` fora da allowlist nas telas percorridas |
+| `pnpm crud:check` (job `generator`, pulado em PR só de documentação) | o código que o `pnpm crud` gera passa em lint, typecheck e test, e repetir o nome não altera arquivo |
+
+A comparação visual (job `visual`, só em PR que mexe na aparência) avisa e não reprova. Referência regravada no
+diff se confere olhando a imagem.
 
 A consequência prática é onde a revisão humana precisa se concentrar — e é o resto deste arquivo:
 convenção de camada, autorização, ownership, escolha de `queryKey`, string de UI que existe nos 3 idiomas
@@ -58,6 +63,7 @@ responsabilidade da revisão e do deploy da Vercel.
 
 ## 1. `apps/api`
 
+- [ ] Recurso novo da organização está em `(shared)/lib/organization-records.ts` (exclusão e exportação de conta).
 - [ ] Handler é `export const GET = guard(async (req, ctx) => …)` — **nunca** `export async function GET`.
 - [ ] Protegido por guard: `requireOrganizationApi` (comum, dado da organização; expõe também
       `ctx.organization`), `requireCommonPanelApi` (comum, expõe `ctx.subjectProfile`),
@@ -75,7 +81,9 @@ responsabilidade da revisão e do deploy da Vercel.
       recebem id (404, não 403 — não vaze existência). Nenhum id do body é confiado sem checar o vínculo.
 - [ ] Input validado na borda com Zod: `parseCreateX`/`parseUpdateX` retornando
       `{ ok: true; value } | { ok: false; response }`; body via `parseRequestJson`; patch via
-      `omitUndefined`; `updateXSchema` tem `.refine` que rejeita objeto vazio.
+      `omitUndefined`; `updateXSchema` tem `.refine` que rejeita objeto vazio (o corpo só com `expectedUpdatedAt` conta como vazio).
+- [ ] Edição feita por formulário aceita `expectedUpdatedAt` e grava por `updateIfUnchanged`; a versão nunca
+      vai para o documento.
 - [ ] Magic numbers do schema extraídos em consts (regra do Biome).
 - [ ] Erro é sempre `{ error: { code: "SCREAMING_SNAKE" } }` + status (prefira `HTTP_STATUS`).
       Nunca stack trace nem mensagem interna como copy.
@@ -106,7 +114,10 @@ responsabilidade da revisão e do deploy da Vercel.
 - [ ] Hooks: `useListX` + `fetchXList` no mesmo arquivo; `useFindXById` + `findXById` no mesmo arquivo,
       a função retorna `undefined` sem parâmetro e o `useQuery` tem `enabled` coerente.
 - [ ] Toggle de `enabled`: atualização **otimista via `setQueryData`** (lista + detalhe) com rollback no
-      `onError` — **sem** `invalidateQueries`. Create/update/delete usam `invalidateQueries`.
+      `onError` — **sem** `invalidateQueries`; no sucesso, `removeQueries` do detalhe inativo. Create/update/delete
+      usam `invalidateQueries`.
+- [ ] Formulário de edição que envia todos os campos manda a versão que o preencheu (não a do cache) e trata
+      `RECORD_CHANGED` sem perder o digitado.
 - [ ] Erro tratado com `handleClientError(new FormattedError(error, locale))` + `errorAlert`. Sem
       `try/catch` vazio; mutations tratam `onSuccess`/`onError`.
 - [ ] Formulário: schema factory `buildXFormSchema(dictionary)` + `zodResolver`; campos via
@@ -114,7 +125,8 @@ responsabilidade da revisão e do deploy da Vercel.
       `@repo/design-system/components/form/hookform`); prop de erro é **`error`**, nunca `errorMessage`.
 - [ ] Layout do formulário: `FormContainer` + `Footer` **dentro** do `<form>` + `Container`
       (`contentOnly`, `loadError`) — os três vêm de `apps/app/shared/components/ui/`.
-- [ ] Lista: `Table` do design system com `searchFields`, `onRefresh`, `refreshLoading`, `rowKey`,
+- [ ] Lista: `Table` do design system com `searchFields` (lista inteira em memória) ou `search` (listagem
+      paginada pelo servidor), `onRefresh`, `refreshLoading`, `rowKey`,
       `locale.emptyText`; coluna `enabled` é `Switch` controlado (não texto Sim/Não); miniatura via
       `ResponsiveImage`; ações via `ActionsMenu`.
 - [ ] Estados cobertos: loading (skeleton), submit com `isPending` (bloqueia duplo clique), vazio, erro.
@@ -203,7 +215,7 @@ achados para cá.
       `Timestamp` ↔ ISO contra o documento real, emissão/revogação de sessão do Firebase Auth. Se existe
       um, o motivo está escrito — qual comportamento ele prova que o unitário não provaria.
 - [ ] Sem teste redundante: rota/módulo que já tinha cobertura e cujo **contrato de infra não mudou** não
-      ganha cenário novo só por precaução. Teste caro é custo em todo `pnpm test` e em toda PR.
+      ganha cenário novo só por precaução. Teste caro é custo em toda PR.
 - [ ] ⚠️ `turbo build` depende de `test` — teste quebrado bloqueia build. E o CI roda `test` em toda PR,
       então teste quebrado também bloqueia o merge.
 
@@ -217,8 +229,8 @@ screenshot.
 |-------|---------|------------------------|
 | `/develop` | smoke local, só para se desbloquear | nenhuma |
 | `/review` | `pnpm check` · `typecheck` · paridade de i18n | nenhuma |
-| `/test` | suíte Vitest **e** fluxo ponta a ponta com `agent-browser` | o **texto** do `test/report.md` |
-| CI | lint · typecheck · test · E2E (Playwright) · cobertura | log e artefatos do job |
+| `/test` | `pnpm test:changed` (só o que a branch mudou) **e** fluxo ponta a ponta com `agent-browser` | o **texto** do `test/report.md` |
+| CI | lint · typecheck · suíte completa · E2E (Playwright) · cobertura | log e artefatos do job |
 
 A suíte Playwright do CI e a passada com `agent-browser` do `/test` não se substituem. A suíte é rede de
 regressão: prova que o fluxo ainda funciona do navegador ao banco, e não julga tema, responsivo, idioma nem

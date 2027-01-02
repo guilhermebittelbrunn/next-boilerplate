@@ -39,6 +39,13 @@ export const notificationPresentation: Record<
         href: () => ORGANIZATION_PATH,
     },
     organizationMemberLeft: { level: "info", href: () => ORGANIZATION_PATH },
+    organizationAdminGranted: { level: "info", href: () => ORGANIZATION_PATH },
+    organizationAdminRevoked: {
+        level: "warning",
+        href: () => ORGANIZATION_PATH,
+    },
+    planLimitNear: { level: "warning", href: () => BILLING_TAB_PATH },
+    creditBalanceLow: { level: "warning", href: () => BILLING_TAB_PATH },
 };
 
 function presentationOf(type: string): NotificationPresentation | null {

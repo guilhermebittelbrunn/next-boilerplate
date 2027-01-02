@@ -48,6 +48,10 @@ vi.mock("@/(shared)/repositories/email-verification-code.repository", () => ({
     emailVerificationCodeRepository: { purgeByUid: () => Promise.resolve() },
 }));
 
+vi.mock("@/(shared)/repositories/auth-email-send.repository", () => ({
+    authEmailSendRepository: { purgeByUid: () => Promise.resolve() },
+}));
+
 vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
     userSecondFactorRepository: { purgeByUid: () => Promise.resolve() },
 }));
@@ -177,7 +181,9 @@ describe("DELETE /users/[id] cancels the live subscription first", () => {
         const response = await archive();
 
         expect(response.status).toBe(STATUS_NO_CONTENT);
-        expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID);
+        expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID, {
+            cancellation_details: { comment: "account_closed_by_product" },
+        });
         expect(calls).toEqual(["cancel", "delete"]);
         expect(recordAuditEventMock.mock.calls[0]?.[0]).toMatchObject({
             action: AuditAction.USER_DELETE,
@@ -193,7 +199,9 @@ describe("DELETE /users/[id] cancels the live subscription first", () => {
             const response = await archive();
 
             expect(response.status).toBe(STATUS_NO_CONTENT);
-            expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID);
+            expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID, {
+                cancellation_details: { comment: "account_closed_by_product" },
+            });
         }
     );
 

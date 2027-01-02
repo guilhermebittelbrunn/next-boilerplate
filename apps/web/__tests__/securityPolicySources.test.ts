@@ -6,6 +6,7 @@ const { envMock } = vi.hoisted(() => ({
         ARCJET_KEY: undefined as string | undefined,
         NEXT_PUBLIC_API_URL: undefined as string | undefined,
         NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: undefined as string | undefined,
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: undefined as string | undefined,
     },
 }));
 
@@ -43,6 +44,7 @@ async function policyWith(
         ARCJET_KEY: undefined,
         NEXT_PUBLIC_API_URL: API_URL,
         NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: AUTH_DOMAIN,
+        NEXT_PUBLIC_GA_MEASUREMENT_ID: undefined,
         ...overrides,
     });
 
@@ -88,11 +90,7 @@ describe("landing policy sources", () => {
         expect(connectSrc).not.toContain("");
     });
 
-    /**
-     * The landing mounts no analytics provider, so listing measurement hosts here
-     * would widen the policy for scripts that never load.
-     */
-    it("carries no analytics origin at all", async () => {
+    it("carries no analytics origin without a measurement id", async () => {
         const policy = await policyWith({});
 
         expect(policy.get("script-src")).not.toContain(
@@ -101,6 +99,32 @@ describe("landing policy sources", () => {
         expect(policy.get("img-src")).not.toContain(
             "https://www.googletagmanager.com"
         );
+    });
+
+    it("names the analytics origins once a measurement id is configured", async () => {
+        const policy = await policyWith({
+            NEXT_PUBLIC_GA_MEASUREMENT_ID: "G-ABC123",
+        });
+
+        expect(policy.get("script-src")).toContain(
+            "https://www.googletagmanager.com"
+        );
+        expect(policy.get("img-src")).toContain(
+            "https://www.googletagmanager.com"
+        );
+        expect(policy.get("connect-src")).toEqual(
+            expect.arrayContaining([
+                "https://www.google-analytics.com",
+                "https://region1.google-analytics.com",
+            ])
+        );
+    });
+
+    it("announces no report destination without an API url", async () => {
+        const policy = await policyWith({ NEXT_PUBLIC_API_URL: undefined });
+
+        expect(policy.has("report-uri")).toBe(false);
+        expect(policy.has("report-to")).toBe(false);
     });
 
     it("lets the signed-in header show the account avatar", async () => {

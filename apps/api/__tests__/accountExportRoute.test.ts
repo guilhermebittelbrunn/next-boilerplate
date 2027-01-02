@@ -17,6 +17,7 @@ const {
     recordAuditEventMock,
     findAllSessionsByUidMock,
     findAllNotificationsMock,
+    findAllFeedbackMock,
     findMembershipMock,
     listPurchasesMock,
     getCreditBalanceMock,
@@ -36,6 +37,18 @@ const {
     recordAuditEventMock: vi.fn(),
     findAllSessionsByUidMock: vi.fn(),
     findAllNotificationsMock: vi.fn(),
+    findAllFeedbackMock: vi.fn(),
+}));
+
+const { issueOfMock } = vi.hoisted(() => ({ issueOfMock: vi.fn() }));
+
+vi.mock("@/(shared)/lib/email-delivery-issues", () => ({
+    readEmailDeliveryIssues: () =>
+        Promise.resolve({ issueOf: () => issueOfMock() }),
+}));
+
+vi.mock("@/(shared)/lib/organization-records", () => ({
+    registeredRecordSources: () => [],
 }));
 
 vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
@@ -74,10 +87,27 @@ vi.mock("@/(shared)/repositories/session.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/feedback.repository", () => ({
+    feedbackRepository: {
+        findAllByUserId: (...args: unknown[]) => findAllFeedbackMock(...args),
+    },
+}));
+
 vi.mock("@/(shared)/repositories/notification.repository", () => ({
     notificationRepository: {
         findAllByUserId: (...args: unknown[]) =>
             findAllNotificationsMock(...args),
+    },
+}));
+
+const { listWithdrawalsMock } = vi.hoisted(() => ({
+    listWithdrawalsMock: vi.fn(),
+}));
+
+vi.mock("@/env", () => ({ env: {} }));
+vi.mock("@/(shared)/repositories/withdrawal.repository", () => ({
+    withdrawalRepository: {
+        listByUserId: (...args: unknown[]) => listWithdrawalsMock(...args),
     },
 }));
 
@@ -204,6 +234,7 @@ async function codeOf(response: Response): Promise<string> {
 }
 
 beforeEach(() => {
+    listWithdrawalsMock.mockResolvedValue({ items: [], truncated: false });
     for (const mock of [
         resolveApiActorMock,
         findByReferenceIdMock,
@@ -243,6 +274,19 @@ beforeEach(() => {
     recordAuditEventMock.mockResolvedValue(undefined);
     findAllSessionsByUidMock.mockResolvedValue({ items: [], truncated: false });
     findAllNotificationsMock.mockResolvedValue({ items: [], truncated: false });
+    findAllFeedbackMock.mockResolvedValue({ items: [], truncated: false });
+});
+
+describe("GET /account/export sign-up origin", () => {
+    it("carries the origin stored on the profile", async () => {
+        mergedUserMock.mockResolvedValue(
+            mergedAccount({ signupOrigin: { source: "ads" } })
+        );
+
+        const { account } = await payloadOf(await exportData(request()));
+
+        expect(account).toMatchObject({ signupOrigin: { source: "ads" } });
+    });
 });
 
 describe("GET /account/export", () => {
@@ -261,6 +305,17 @@ describe("GET /account/export", () => {
             name: "account-data-export",
             version: 1,
         });
+    });
+
+    it("leva a situação de entrega só quando há marca", async () => {
+        const issue = { reason: "bounced", reportedAt: "2026-12-28" };
+        issueOfMock.mockReturnValue(issue);
+        const marked = await payloadOf(await exportData(request()));
+        issueOfMock.mockReturnValue(undefined);
+        const clean = await payloadOf(await exportData(request()));
+
+        expect(marked.emailDeliveryIssue).toEqual(issue);
+        expect(clean).not.toHaveProperty("emailDeliveryIssue");
     });
 
     it("leva o estado da assinatura e o cliente Stripe do titular", async () => {
@@ -573,6 +628,28 @@ describe("GET /account/export", () => {
         });
     });
 
+    it("leva o feedback enviado pelo titular, com o aviso de corte", async () => {
+        const sent = {
+            id: "f1",
+            userId: "profile-1",
+            type: "problem",
+            message: "broken",
+            page: "/entities",
+        };
+        findAllFeedbackMock.mockResolvedValue({
+            items: [sent],
+            truncated: true,
+        });
+
+        const payload = await payloadOf(await exportData(request()));
+
+        expect(findAllFeedbackMock).toHaveBeenCalledWith(
+            "profile-1",
+            EXPORT_MAX_RECORDS
+        );
+        expect(payload.feedback).toEqual({ items: [sent], truncated: true });
+    });
+
     it("registra a exportação na trilha", async () => {
         await exportData(request());
 
@@ -648,6 +725,7 @@ describe("GET /account/export — compras avulsas", () => {
             [
                 "account",
                 "auditEvents",
+                "feedback",
                 "format",
                 "generatedAt",
                 "membership",

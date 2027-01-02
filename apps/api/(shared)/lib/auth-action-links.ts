@@ -4,6 +4,7 @@ import type { Locale } from "@repo/internationalization/utils";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import type { Auth, UserRecord } from "firebase-admin/auth";
 import { hasPasswordProvider } from "@/(shared)/lib/auth-providers";
+import type { AuthEmailKind } from "@/(shared)/repositories/auth-email-send.repository";
 import { env } from "@/env";
 
 export type AuthActionKind =
@@ -70,27 +71,19 @@ function generateFirebaseLink(
 }
 
 /**
- * The Admin SDK hands back a URL pointing at Firebase's own hosted handler, which
- * neither translates nor carries the brand. Only the single-use code inside it is
- * kept, and the link is rebuilt against this project's own page — so a fork gets a
- * working flow without configuring an action URL in the Firebase console.
- *
- * Answers `null` for an address with no account: the caller must not be able to
- * tell that case apart from a delivered email.
+ * The account an anonymous request may mail a link to, or `null`. The caller must not be
+ * able to tell `null` apart from a delivered email.
  */
-export async function buildAuthActionLink(
-    kind: AuthActionKind,
-    email: string,
-    locale: Locale
-): Promise<string | null> {
-    const auth = getAuthInstance();
-
+export async function findAuthActionAccount(
+    kind: AuthEmailKind,
+    email: string
+): Promise<UserRecord | null> {
     // Resolved up front because the link generators below report an unknown address
     // as an internal assertion rather than as a missing account, while this lookup
     // answers with the documented `auth/user-not-found`.
     let user: UserRecord;
     try {
-        user = await auth.getUserByEmail(email);
+        user = await getAuthInstance().getUserByEmail(email);
     } catch (error) {
         const code = firebaseErrorCode(error);
         if (code === "auth/user-not-found" || code === "auth/invalid-email") {
@@ -104,9 +97,28 @@ export async function buildAuthActionLink(
         return null;
     }
 
+    return user;
+}
+
+/**
+ * The Admin SDK hands back a URL pointing at Firebase's own hosted handler, which
+ * neither translates nor carries the brand. Only the single-use code inside it is
+ * kept, and the link is rebuilt against this project's own page — so a fork gets a
+ * working flow without configuring an action URL in the Firebase console.
+ */
+export async function mintAuthActionLink(
+    kind: AuthEmailKind,
+    email: string,
+    locale: Locale
+): Promise<string | null> {
     let firebaseLink: string;
     try {
-        firebaseLink = await generateFirebaseLink(auth, kind, email, locale);
+        firebaseLink = await generateFirebaseLink(
+            getAuthInstance(),
+            kind,
+            email,
+            locale
+        );
     } catch (error) {
         const code = firebaseErrorCode(error);
         // Anything the generator refuses is answered as "no link", never as a fault:

@@ -7,8 +7,10 @@ import {
     hasPasswordProvider,
     socialProviderIdsOf,
 } from "@/(shared)/lib/auth-providers";
+import { refuseCompromisedPassword } from "@/(shared)/lib/compromised-password";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { isRecentSocialSignIn } from "@/(shared)/lib/recent-social-sign-in";
+import { scheduleSecurityAlert } from "@/(shared)/lib/security-alerts";
 import {
     revokeSessionsOrReport,
     sessionsNotRevokedResponse,
@@ -57,6 +59,11 @@ export const POST = requireOwnAccountApi(async (req, ctx) => {
         );
     }
 
+    const refusal = await refuseCompromisedPassword(parsed.value.password, req);
+    if (refusal) {
+        return refusal;
+    }
+
     // 400 and not 401: the SDK ends the session on every 401, and a refused proof is no
     // reason to sign the caller out.
     if (
@@ -80,6 +87,15 @@ export const POST = requireOwnAccountApi(async (req, ctx) => {
             HTTP_STATUS.INTERNAL_SERVER_ERROR
         );
     }
+
+    scheduleSecurityAlert({
+        uid: ctx.user.uid,
+        to: email,
+        name: ctx.user.displayName,
+        profile: ctx.subjectProfile,
+        event: { kind: "passwordSet" },
+        requestId: requestIdFrom(req),
+    });
 
     // A new credential ends every session, the caller's included, as a password change does.
     const sessionsRevoked = await revokeSessionsOrReport(ctx.user.uid, req);

@@ -12,7 +12,7 @@ const {
     findProfileByIdMock,
     resolveMembershipMock,
     listMembersMock,
-    findInOrganizationMock,
+    removeAsManagerMock,
     removeMock,
     findOrganizationMock,
     getUsersMock,
@@ -30,7 +30,7 @@ const {
     findProfileByIdMock: vi.fn(),
     resolveMembershipMock: vi.fn(),
     listMembersMock: vi.fn(),
-    findInOrganizationMock: vi.fn(),
+    removeAsManagerMock: vi.fn(),
     removeMock: vi.fn(),
     findOrganizationMock: vi.fn(),
     getUsersMock: vi.fn(),
@@ -86,8 +86,7 @@ vi.mock("@/(shared)/repositories/organization.repository", () => ({
 vi.mock("@/(shared)/repositories/organization-member.repository", () => ({
     organizationMemberRepository: {
         listByOrganization: (...args: unknown[]) => listMembersMock(...args),
-        findInOrganization: (...args: unknown[]) =>
-            findInOrganizationMock(...args),
+        removeAsManager: (...args: unknown[]) => removeAsManagerMock(...args),
         remove: (...args: unknown[]) => removeMock(...args),
     },
 }));
@@ -151,7 +150,7 @@ async function codeOf(response: Response): Promise<string> {
     return body.error.code;
 }
 
-function asRole(role: "owner" | "member") {
+function asRole(role: "owner" | "admin" | "member") {
     resolveMembershipMock.mockResolvedValue({
         organizationId: ORGANIZATION_ID,
         role,
@@ -165,7 +164,7 @@ beforeEach(() => {
         findProfileByIdMock,
         resolveMembershipMock,
         listMembersMock,
-        findInOrganizationMock,
+        removeAsManagerMock,
         removeMock,
         findOrganizationMock,
         getUsersMock,
@@ -180,6 +179,7 @@ beforeEach(() => {
     findByReferenceIdMock.mockResolvedValue(CALLER_PROFILE);
     asRole("member");
     removeMock.mockResolvedValue("removed");
+    removeAsManagerMock.mockResolvedValue("removed");
     findOrganizationMock.mockResolvedValue({
         id: ORGANIZATION_ID,
         ownerUserId: "owner-profile",
@@ -270,47 +270,43 @@ describe("GET /organization/members", () => {
 });
 
 describe("DELETE /organization/members/:id", () => {
-    it("lets the owner remove a member, for good", async () => {
-        asRole("owner");
-        findInOrganizationMock.mockResolvedValue(
-            membership("member-b", "member", "2026-10-03T00:00:00.000Z")
-        );
+    it.each(["owner", "admin"] as const)(
+        "lets the %s remove a member, for good",
+        async (role) => {
+            asRole(role);
 
-        const response = await REMOVE_MEMBER(
-            request("DELETE"),
-            contextFor("member-b")
-        );
+            const response = await REMOVE_MEMBER(
+                request("DELETE"),
+                contextFor("member-b")
+            );
 
-        expect(response.status).toBe(STATUS_NO_CONTENT);
-        expect(findInOrganizationMock).toHaveBeenCalledWith(
-            "member-b",
-            ORGANIZATION_ID
-        );
-        expect(removeMock).toHaveBeenCalledWith("member-b", ORGANIZATION_ID);
-        expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
-        expect(recordAuditEventMock).toHaveBeenCalledWith({
-            action: "organization.member.remove",
-            actorUserId: CALLER_PROFILE.id,
-            actorUid: CALLER_UID,
-            actorLabel: null,
-            targetType: "user",
-            targetUserId: "member-b",
-            targetLabel: "member-b-uid@example.com",
-            requestId: null,
-        });
-        expect(emitNotificationMock).toHaveBeenCalledTimes(1);
-        expect(emitNotificationMock).toHaveBeenCalledWith({
-            userId: "member-b",
-            type: "organizationMemberRemoved",
-            params: {},
-        });
-    });
+            expect(response.status).toBe(STATUS_NO_CONTENT);
+            expect(removeAsManagerMock).toHaveBeenCalledWith({
+                organizationId: ORGANIZATION_ID,
+                actorUserId: CALLER_PROFILE.id,
+                targetUserId: "member-b",
+            });
+            expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
+            expect(recordAuditEventMock).toHaveBeenCalledWith({
+                action: "organization.member.remove",
+                actorUserId: CALLER_PROFILE.id,
+                actorUid: CALLER_UID,
+                actorLabel: null,
+                targetType: "user",
+                targetUserId: "member-b",
+                targetLabel: "member-b-uid@example.com",
+                requestId: null,
+            });
+            expect(emitNotificationMock).toHaveBeenCalledWith({
+                userId: "member-b",
+                type: "organizationMemberRemoved",
+                params: {},
+            });
+        }
+    );
 
     it("records the removal of an archived member without a label", async () => {
         asRole("owner");
-        findInOrganizationMock.mockResolvedValue(
-            membership("archived", "member", "2026-10-03T00:00:00.000Z")
-        );
         findProfileByIdMock.mockResolvedValue(null);
 
         const response = await REMOVE_MEMBER(
@@ -322,88 +318,60 @@ describe("DELETE /organization/members/:id", () => {
         expect(getUserMock).not.toHaveBeenCalled();
         expect(recordAuditEventMock).toHaveBeenCalledWith(
             expect.objectContaining({
-                action: "organization.member.remove",
                 targetUserId: "archived",
                 targetLabel: null,
             })
         );
     });
 
-    it("answers 409 when the member became the owner before the removal ran", async () => {
-        asRole("owner");
-        findInOrganizationMock.mockResolvedValue(
-            membership("member-b", "member", "2026-10-03T00:00:00.000Z")
-        );
-        removeMock.mockResolvedValue("owner");
+    it.each([
+        ["forbidden", HTTP_STATUS.FORBIDDEN, "ORGANIZATION_ADMIN_REQUIRED"],
+        ["not-member", HTTP_STATUS.NOT_FOUND, "ORGANIZATION_MEMBER_NOT_FOUND"],
+        ["owner", HTTP_STATUS.CONFLICT, "ORGANIZATION_OWNER_CANNOT_LEAVE"],
+        [
+            "admin-target",
+            HTTP_STATUS.FORBIDDEN,
+            "ORGANIZATION_ADMIN_REMOVAL_FORBIDDEN",
+        ],
+    ])(
+        "maps %s to its refusal and records nothing",
+        async (outcome, status, code) => {
+            asRole("admin");
+            removeAsManagerMock.mockResolvedValue(outcome);
 
-        const response = await REMOVE_MEMBER(
-            request("DELETE"),
-            contextFor("member-b")
-        );
+            const response = await REMOVE_MEMBER(
+                request("DELETE"),
+                contextFor("member-b")
+            );
 
-        expect(response.status).toBe(HTTP_STATUS.CONFLICT);
-        expect(await codeOf(response)).toBe("ORGANIZATION_OWNER_CANNOT_LEAVE");
-        expect(recordAuditEventMock).not.toHaveBeenCalled();
-        expect(emitNotificationMock).not.toHaveBeenCalled();
-    });
+            expect(response.status).toBe(status);
+            expect(await codeOf(response)).toBe(code);
+            expect(recordAuditEventMock).not.toHaveBeenCalled();
+            expect(emitNotificationMock).not.toHaveBeenCalled();
+        }
+    );
 
-    it("refuses a member with 403", async () => {
+    it("refuses a member before the transaction", async () => {
         const response = await REMOVE_MEMBER(
             request("DELETE"),
             contextFor("member-b")
         );
 
         expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
-        expect(await codeOf(response)).toBe("ORGANIZATION_FORBIDDEN");
-        expect(removeMock).not.toHaveBeenCalled();
+        expect(await codeOf(response)).toBe("ORGANIZATION_ADMIN_REQUIRED");
+        expect(removeAsManagerMock).not.toHaveBeenCalled();
     });
 
-    it("never removes the owner, the owner's own id included", async () => {
+    it("answers 404 to an id Firestore would not accept", async () => {
         asRole("owner");
-        findInOrganizationMock.mockResolvedValue(
-            membership("owner-profile", "owner", "2026-10-01T00:00:00.000Z")
-        );
 
         const response = await REMOVE_MEMBER(
             request("DELETE"),
-            contextFor("owner-profile")
-        );
-
-        expect(response.status).toBe(HTTP_STATUS.CONFLICT);
-        expect(await codeOf(response)).toBe("ORGANIZATION_OWNER_CANNOT_LEAVE");
-        expect(removeMock).not.toHaveBeenCalled();
-    });
-
-    it("answers 404 to someone outside the organization", async () => {
-        asRole("owner");
-        findInOrganizationMock.mockResolvedValue(null);
-
-        const response = await REMOVE_MEMBER(
-            request("DELETE"),
-            contextFor("stranger")
+            contextFor("a/b")
         );
 
         expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
-        expect(await codeOf(response)).toBe("ORGANIZATION_MEMBER_NOT_FOUND");
-    });
-
-    it("answers 404 when the member moved to another organization before the removal ran", async () => {
-        asRole("owner");
-        findInOrganizationMock.mockResolvedValue(
-            membership("member-b", "member", "2026-10-03T00:00:00.000Z")
-        );
-        removeMock.mockResolvedValue("not-member");
-
-        const response = await REMOVE_MEMBER(
-            request("DELETE"),
-            contextFor("member-b")
-        );
-
-        expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
-        expect(await codeOf(response)).toBe("ORGANIZATION_MEMBER_NOT_FOUND");
-        expect(removeMock).toHaveBeenCalledWith("member-b", ORGANIZATION_ID);
-        expect(recordAuditEventMock).not.toHaveBeenCalled();
-        expect(emitNotificationMock).not.toHaveBeenCalled();
+        expect(removeAsManagerMock).not.toHaveBeenCalled();
     });
 });
 

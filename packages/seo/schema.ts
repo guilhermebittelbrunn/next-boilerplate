@@ -1,4 +1,10 @@
-import type { FAQPage, Organization, WebSite, WithContext } from "schema-dts";
+import type {
+    BlogPosting,
+    FAQPage,
+    Organization,
+    WebSite,
+    WithContext,
+} from "schema-dts";
 
 const CONTEXT = "https://schema.org" as const;
 
@@ -49,5 +55,35 @@ export function faqPageSchema(
                 text: item.answer,
             },
         })),
+    };
+}
+
+/** BlogPosting schema. The publishing organization stands in as the author. */
+export function blogPostingSchema(input: {
+    headline: string;
+    description: string;
+    url: string;
+    image: string;
+    datePublished: string;
+    inLanguage: string;
+    organization: { name: string; url: string };
+}): WithContext<BlogPosting> {
+    const organization = {
+        "@type": "Organization",
+        ...input.organization,
+    } as const;
+
+    return {
+        "@context": CONTEXT,
+        "@type": "BlogPosting",
+        headline: input.headline,
+        description: input.description,
+        url: input.url,
+        mainEntityOfPage: input.url,
+        image: input.image,
+        datePublished: input.datePublished,
+        inLanguage: input.inLanguage,
+        author: organization,
+        publisher: organization,
     };
 }

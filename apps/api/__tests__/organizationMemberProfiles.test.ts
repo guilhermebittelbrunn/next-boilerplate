@@ -95,6 +95,22 @@ describe("describeOrganizationMembers", () => {
         });
     });
 
+    it("lists the owner, then the admins, then the members, each group by arrival", async () => {
+        const roles = ["member", "admin", "member", "owner", "admin"] as const;
+
+        const members = await describeOrganizationMembers(
+            roles.map((role, index) => ({ ...membership(index), role }))
+        );
+
+        expect(members.map((member) => member.userId)).toEqual([
+            "member-003",
+            "member-001",
+            "member-004",
+            "member-000",
+            "member-002",
+        ]);
+    });
+
     it("does not call Auth when no member has an account to look up", async () => {
         findProfileByIdMock.mockResolvedValue(null);
 
