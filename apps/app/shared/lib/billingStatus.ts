@@ -6,9 +6,10 @@ import type {
 
 export const PURCHASE_STATUS_BADGE: Record<
     PurchaseStatus,
-    "success" | "secondary" | "destructive"
+    "success" | "secondary" | "warning" | "destructive"
 > = {
     paid: "success",
+    disputed: "warning",
     pending: "secondary",
     failed: "destructive",
     refunded: "destructive",

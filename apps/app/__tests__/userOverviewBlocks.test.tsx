@@ -211,6 +211,36 @@ describe("billing block", () => {
     });
 });
 
+describe("disputed purchase", () => {
+    it("labels it as disputed for the admin", async () => {
+        await renderOverview(
+            overview({
+                billing: billing({
+                    purchases: [
+                        {
+                            id: "cs_1",
+                            priceId: "price_1",
+                            productId: "prod_1",
+                            productName: "Pacote",
+                            amountTotal: 3400,
+                            currency: "brl",
+                            status: "disputed",
+                            createdAt: "2026-04-01T10:00:00.000Z",
+                            paidAt: "2026-04-01T10:00:00.000Z",
+                            refundedAt: null,
+                            refundStatus: null,
+                        },
+                    ],
+                }),
+            })
+        );
+
+        expect(
+            screen.getByText(billingCopy.purchases.status.disputed)
+        ).toBeTruthy();
+    });
+});
+
 describe("refund of a withdrawal", () => {
     const refundCopy = billingCopy.withdrawals.status;
 

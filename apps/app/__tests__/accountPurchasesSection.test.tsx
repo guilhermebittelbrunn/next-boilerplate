@@ -337,6 +337,7 @@ describe("AccountPurchasesSection — histórico", () => {
                 purchase({ id: "b", status: "paid" }),
                 purchase({ id: "c", status: "failed" }),
                 purchase({ id: "d", status: "refunded" }),
+                purchase({ id: "e", status: "disputed" }),
             ]
         );
 
@@ -356,6 +357,7 @@ describe("AccountPurchasesSection — histórico", () => {
             "paid",
             "failed",
             "refunded",
+            "disputed",
         ] as const) {
             expect(screen.getByText(purchasesCopy.status[status])).toBeTruthy();
         }
