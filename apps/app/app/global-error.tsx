@@ -17,14 +17,18 @@ import { ThemeProvider } from "@repo/design-system/providers/theme";
 import { useStandaloneDictionary } from "@repo/internationalization/client";
 import { getBrand } from "@repo/next-config/brand";
 import type NextError from "next/error";
+import { useEffect } from "react";
 import { commonHomePath } from "@/shared/lib/localePath";
+import { reportClientError } from "@/shared/lib/reportClientError";
 
 type GlobalErrorProperties = {
     readonly error: NextError & { digest?: string };
     readonly reset: () => void;
 };
 
-const GlobalError = ({ reset }: GlobalErrorProperties) => {
+const GlobalError = ({ error, reset }: GlobalErrorProperties) => {
+    useEffect(() => reportClientError(error), [error]);
+
     // This screen replaces the root layout, so it brings its own stylesheet and theme, and no
     // LocaleProvider is mounted: the locale comes from the last one rendered or from the cookie
     // the proxy writes on each page request. If the layout itself failed, no text was sent yet.

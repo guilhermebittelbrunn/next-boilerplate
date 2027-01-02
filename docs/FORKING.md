@@ -1068,7 +1068,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `BILLING_PROMOTION_CODES_ENABLED` | api | opcional | `"true"` mostra o campo de código promocional no checkout | Campo oculto |
 | `BILLING_WITHDRAWAL_DAYS` | api | opcional | Dias (0 a 90) para desistir de uma compra com reembolso; `0` desliga. **A União Europeia pede 14.** | 7 dias |
 | `AUTH_SECOND_FACTOR_KEY` | api | opcional | 32 bytes em base64 que ligam a verificação em duas etapas. Guarde num cofre: trocar ou perder tranca quem a ativou | Recurso desligado |
-| `SENTRY_DSN` | api, app, web | opcional | Envia erros de servidor a um Sentry ou compatível | Erros só no log |
+| `SENTRY_DSN` | api, app, web | opcional | Envia erros de servidor e de tela a um Sentry ou compatível; `app` e `web` leem no build | Erros só no log |
 
 ### Só de desenvolvimento
 
