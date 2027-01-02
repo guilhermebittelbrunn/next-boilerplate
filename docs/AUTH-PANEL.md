@@ -136,8 +136,10 @@ de UI sobrevivem.
 
 1. O admin **precisa** de um alvo para entrar no painel comum. Sem nenhum usuário comum na base, o modo é
    inalcançável.
-2. **Sem alvo salvo, usa o primeiro da lista.** O seletor nunca fica vazio
-   (`PanelNavbarControls` → `resolveImpersonationTarget`).
+2. **Sem alvo salvo, a conta comum mais nova é buscada no clique** que leva ao painel comum
+   (`PanelNavbarControls` → `findFirstCommonUser`). Uma escolha salva nunca é trocada sozinha, esteja ela
+   ou não nas páginas carregadas. Se a pessoa foi arquivada, a API responde
+   `403 AUTH_REQUEST_IMPERSONATION_TARGET_INVALID` e a saída é voltar para Administração.
 3. Escolher um alvo **é** a intenção de entrar no painel comum — as duas coisas mudam juntas, senão a
    normalização descartaria o alvo. O item "Ver conta", na lista de usuários do admin e na ficha
    (`/admin/users/[id]`), é uma segunda entrada para a mesma troca: chama
@@ -148,9 +150,9 @@ de UI sobrevivem.
 6. Enquanto impersonando, o **prefetch RSC é desligado** (`isImpersonating()`): o cliente do servidor só
    carrega o Bearer token, então a API resolveria o admin como ele mesmo e a tela piscaria o usuário
    errado. O cliente refaz a busca com os headers corretos.
-7. Trocar para o painel comum **sem alvo disponível** é impossível, então o seletor de ambiente fica
-   **desabilitado** enquanto a lista carrega ou quando não há nenhum usuário comum — em vez de o clique
-   virar um no-op silencioso.
+7. Trocar para o painel comum **sem alvo disponível** é impossível. O seletor de ambiente só fica
+   **desabilitado** enquanto a busca do alvo está em curso (ou o SDK ainda não tem o token). Sem nenhum
+   usuário comum, ou com falha de rede, o admin continua onde está e vê uma mensagem.
 8. **Trocar de sujeito descarta o cache de queries** (`queryClient.clear()` + `router.refresh()`). Todo
    dado em cache pertence ao sujeito que estava ativo quando foi buscado; sem isso as linhas do usuário
    anterior permanecem na tela até um refresh manual da tabela. Vale para trocar o usuário de contexto
@@ -259,17 +261,21 @@ paridade falha se faltar. Use `/i18n-sync`.
 
 ## 8. Listagem de usuários (o que alimenta o seletor)
 
-`GET /users` é `requireAdminApi`, e o escopo vem do **contexto da request**, não de confiança no client:
+`GET /users?limit=&cursor=&type=&email=` responde uma página (`{ items, nextCursor }`), da conta mais nova
+para a mais antiga. `email` é o endereço completo e responde essa pessoa ou ninguém; sem conta, arquivada ou
+fora do escopo respondem igual. Nenhuma tela busca a lista antes de o seletor ser aberto.
+
+A rota é `requireAdminApi`, e o escopo vem do **contexto da request**, não de confiança no client:
 
 - `requestRole === admin` → todos os usuários; `?type=` refina;
 - `requestRole === common` (admin impersonando) → **somente comuns**, ignorando o `?type=`.
 
 Perfil admin nunca vaza para um acesso em contexto comum. No cliente, `type` faz parte da `queryKey`
-(`queryKeys.users.list(type)`) porque os dois escopos são dados diferentes; mutações invalidam o prefixo
+(`queryKeys.users.list({ type, email })`) porque os dois escopos são dados diferentes; mutações invalidam o prefixo
 `queryKeys.users.all`.
 
 Um perfil cujo usuário do Firebase Auth foi apagado por fora é **omitido** da listagem, em vez de derrubar
-a resposta inteira.
+a resposta inteira. A página pode então vir curta, ou vazia, e ainda ter `nextCursor`.
 
 ## 9. Onde mexer
 

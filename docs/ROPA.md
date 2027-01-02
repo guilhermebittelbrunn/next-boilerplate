@@ -297,7 +297,7 @@ alcance da exclusão de conta. `[FORK]` considerar os dois ao preencher a tabela
 
 A busca por nome de `entity` grava no registro os começos de cada palavra do nome (`searchTerms`), que são
 excluídos junto com ele. O termo digitado vai na URL da requisição, então o log de acesso da plataforma pode
-guardá-lo.
+guardá-lo. O mesmo vale para o e-mail completo que o admin digita para achar um usuário.
 
 ## Prazos de retenção declarados
 
