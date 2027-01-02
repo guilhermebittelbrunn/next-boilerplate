@@ -12,6 +12,7 @@ const {
     resolveApiActorMock,
     findByReferenceIdMock,
     listMock,
+    findByEmailMock,
     getAuthMock,
     identitySignUpMock,
     createMock,
@@ -25,6 +26,7 @@ const {
     resolveApiActorMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     listMock: vi.fn(),
+    findByEmailMock: vi.fn(),
     getAuthMock: vi.fn(),
     identitySignUpMock: vi.fn(),
     FakeIdentityToolkitError: class extends Error {},
@@ -56,7 +58,8 @@ vi.mock("@/(shared)/repositories/user.repository", () => ({
         findByReferenceId: (...args: unknown[]) =>
             findByReferenceIdMock(...args),
         touchLastAccess: vi.fn(),
-        list: (...args: unknown[]) => listMock(...args),
+        listPage: (...args: unknown[]) => listMock(...args),
+        findByEmail: (...args: unknown[]) => findByEmailMock(...args),
         create: (...args: unknown[]) => createMock(...args),
     },
 }));
@@ -90,9 +93,13 @@ vi.mock("@/(shared)/lib/auth-action-links", () => ({
 }));
 
 const { GET, POST } = await import("@/app/(routes)/users/route");
+const { encodeCursor } = await import("@/(shared)/lib/pagination");
 
 const ACTOR_UID = "admin-1";
 const TARGET_UID = "common-9";
+
+const EMAIL_CEILING = 320;
+const FIRST_PAGE = { limit: 20, cursorId: null };
 
 const ADMIN_PROFILE = {
     id: "p1",
@@ -150,7 +157,9 @@ beforeEach(() => {
     findByReferenceIdMock.mockImplementation((uid: string) =>
         Promise.resolve(uid === ACTOR_UID ? ADMIN_PROFILE : TARGET_PROFILE)
     );
-    listMock.mockResolvedValue([COMMON_USER]);
+    listMock.mockResolvedValue({ items: [COMMON_USER], nextCursorId: null });
+    findByEmailMock.mockReset();
+    findByEmailMock.mockResolvedValue(COMMON_USER);
     createMock.mockReset();
     recordAuditEventMock.mockReset();
     getMergedUserMock.mockReset();
@@ -164,26 +173,34 @@ describe("GET /users scope", () => {
         const response = await GET(request(UserRoleLevel.ADMIN));
 
         expect(response.status).toBe(HTTP_STATUS.OK);
-        expect(await response.json()).toEqual({ data: [COMMON_USER] });
-        expect(listMock).toHaveBeenCalledWith(undefined);
+        expect(await response.json()).toEqual({
+            data: { items: [COMMON_USER], nextCursor: null },
+        });
+        expect(listMock).toHaveBeenCalledWith({}, FIRST_PAGE);
     });
 
     it("narrows by type when the admin panel asks for one", async () => {
         await GET(request(UserRoleLevel.ADMIN, "?type=admin"));
 
-        expect(listMock).toHaveBeenCalledWith({ type: UserType.ADMIN });
+        expect(listMock).toHaveBeenCalledWith(
+            { type: UserType.ADMIN },
+            FIRST_PAGE
+        );
     });
 
     it("ignores a type it does not recognise", async () => {
         await GET(request(UserRoleLevel.ADMIN, "?type=superuser"));
 
-        expect(listMock).toHaveBeenCalledWith(undefined);
+        expect(listMock).toHaveBeenCalledWith({}, FIRST_PAGE);
     });
 
     it("forces the common scope when the caller acts as a common user", async () => {
         await GET(request(UserRoleLevel.COMMON));
 
-        expect(listMock).toHaveBeenCalledWith({ type: UserType.COMMON });
+        expect(listMock).toHaveBeenCalledWith(
+            { type: UserType.COMMON },
+            FIRST_PAGE
+        );
     });
 
     it("keeps the common scope even when the query string asks for admins", async () => {
@@ -192,7 +209,10 @@ describe("GET /users scope", () => {
         );
 
         expect(response.status).toBe(HTTP_STATUS.OK);
-        expect(listMock).toHaveBeenCalledWith({ type: UserType.COMMON });
+        expect(listMock).toHaveBeenCalledWith(
+            { type: UserType.COMMON },
+            FIRST_PAGE
+        );
     });
 
     it("refuses a caller whose profile is not an admin", async () => {
@@ -214,6 +234,95 @@ describe("GET /users scope", () => {
 
         expect(response.status).toBe(HTTP_STATUS.UNAUTHORIZED);
         expect(listMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("GET /users pages and address search", () => {
+    const cursorOf = (id: string) => encodeCursor(id);
+
+    it("hands the cursor back and reads the next page from it", async () => {
+        listMock.mockResolvedValue({
+            items: [COMMON_USER],
+            nextCursorId: "p2",
+        });
+
+        const response = await GET(
+            request(UserRoleLevel.ADMIN, `?limit=5&cursor=${cursorOf("p1")}`)
+        );
+
+        expect((await response.json()).data.nextCursor).toBe(cursorOf("p2"));
+        expect(listMock).toHaveBeenCalledWith({}, { limit: 5, cursorId: "p1" });
+    });
+
+    it("looks the trimmed, lowercased address up with the type", async () => {
+        const response = await GET(
+            request(
+                UserRoleLevel.ADMIN,
+                "?type=common&email=%20Ana%40Example.COM%20"
+            )
+        );
+
+        expect(await response.json()).toEqual({
+            data: { items: [COMMON_USER], nextCursor: null },
+        });
+        expect(findByEmailMock).toHaveBeenCalledWith(
+            "ana@example.com",
+            UserType.COMMON
+        );
+        expect(listMock).not.toHaveBeenCalled();
+    });
+
+    it("keeps the common scope on the search and says nothing about a miss", async () => {
+        findByEmailMock.mockResolvedValue(null);
+
+        const response = await GET(
+            request(UserRoleLevel.COMMON, "?type=admin&email=boss@example.com")
+        );
+
+        expect(await response.json()).toEqual({
+            data: { items: [], nextCursor: null },
+        });
+        expect(findByEmailMock).toHaveBeenCalledWith(
+            "boss@example.com",
+            UserType.COMMON
+        );
+    });
+
+    it("lists normally when the address is empty", async () => {
+        await GET(request(UserRoleLevel.ADMIN, "?email="));
+
+        expect(listMock).toHaveBeenCalled();
+        expect(findByEmailMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["a malformed address", "?email=ana", "VALIDATION_FAILED"],
+        [
+            "an address past the ceiling",
+            `?email=${"a".repeat(EMAIL_CEILING)}@example.com`,
+            "VALIDATION_FAILED",
+        ],
+        ["an unreadable cursor", "?cursor=%25%25", "PAGINATION_CURSOR_INVALID"],
+    ])("refuses %s", async (_case, search, code) => {
+        const response = await GET(request(UserRoleLevel.ADMIN, search));
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(await response.json()).toEqual({ error: { code } });
+        expect(listMock).not.toHaveBeenCalled();
+        expect(findByEmailMock).not.toHaveBeenCalled();
+    });
+
+    it("answers 503 when the index is not published", async () => {
+        listMock.mockRejectedValue(
+            Object.assign(new Error("The query requires an index"), { code: 9 })
+        );
+
+        const response = await GET(request(UserRoleLevel.ADMIN));
+
+        expect(response.status).toBe(HTTP_STATUS.SERVICE_UNAVAILABLE);
+        expect(await response.json()).toEqual({
+            error: { code: "PAGINATION_INDEX_MISSING" },
+        });
     });
 });
 
@@ -428,12 +537,15 @@ describe("POST /users com e-mail configurado", () => {
 });
 
 describe("GET /users delivery issues", () => {
-    it("reads the whole list at once and marks only the affected account", async () => {
+    it("reads the whole page at once and marks only the affected account", async () => {
         const issue = { reason: "suppressed", reportedAt: "2026-12-28" };
-        listMock.mockResolvedValue([
-            { ...COMMON_USER, email: "marked@example.com" },
-            { ...COMMON_USER, id: "p3", email: "fine@example.com" },
-        ]);
+        listMock.mockResolvedValue({
+            items: [
+                { ...COMMON_USER, email: "marked@example.com" },
+                { ...COMMON_USER, id: "p3", email: "fine@example.com" },
+            ],
+            nextCursorId: null,
+        });
         readIssuesMock.mockResolvedValue({
             issueOf: (email: string) =>
                 email === "marked@example.com" ? issue : undefined,
@@ -447,7 +559,7 @@ describe("GET /users delivery issues", () => {
             "marked@example.com",
             "fine@example.com",
         ]);
-        expect(data[0].emailDeliveryIssue).toEqual(issue);
-        expect(data[1]).not.toHaveProperty("emailDeliveryIssue");
+        expect(data.items[0].emailDeliveryIssue).toEqual(issue);
+        expect(data.items[1]).not.toHaveProperty("emailDeliveryIssue");
     });
 });
