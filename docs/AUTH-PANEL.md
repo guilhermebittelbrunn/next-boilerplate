@@ -59,15 +59,15 @@ proxy.ts                  default-deny: tudo exige sessão, exceto /sign-in e /s
   `GET /users`. Fechar a leitura tranca o admin no primeiro usuário que ele acessou, sem volta — e a
   listagem já vem restrita a usuários comuns pelo contexto da request, então nada de admin vaza.
 - **Conta da própria pessoa: `requireOwnAccountApi`.** `GET`/`PUT /account`, `POST /account/password`,
-  `POST /account/password/set` e o upload pessoal (`POST /files` sem `scope` ou com `scope=personal`)
+  `POST /account/password/set`, as quatro rotas de `notifications/*` e o upload pessoal (`POST /files` sem `scope` ou com `scope=personal`)
   aceitam sujeito comum, como o painel comum, **ou** o próprio admin sem personificação (sujeito admin
   com `reference_id` igual ao uid do ator). Outro admin como sujeito nunca passa: o contexto da request
   já recusa antes (`AUTH_REQUEST_ADMIN_TARGET_INVALID` ou `AUTH_REQUEST_IMPERSONATION_TARGET_INVALID`), e
   o guard responde `COMMON_PANEL_FORBIDDEN` se chegar até ele. Escrita sob personificação continua
   recusada com `AUTH_REQUEST_IMPERSONATION_READ_ONLY`, então o admin não troca senha nem perfil do
   personificado. O `requireCommonPanelApi` continua recusando o admin sem personificação em todas as
-  outras rotas (sessões, métodos de login, troca de e-mail, onboarding, organização, entidades,
-  notificações e o upload com `scope=organization`). Exportar e excluir a conta usam o guard do item
+  outras rotas (sessões, métodos de login, troca de e-mail, onboarding, organização, entidades e o upload
+  com `scope=organization`). Exportar e excluir a conta usam o guard do item
   seguinte, que recusa o admin sem personificação da mesma forma. A tela do admin fica em
   `/{locale}/admin/account` e mostra só Perfil, Segurança (senha) e Preferências.
 - **Exportar e excluir a conta: `requireAccountDataRightsApi`.** É o `requireCommonPanelApi` sem a recusa

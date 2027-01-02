@@ -153,19 +153,21 @@ Coleção `user`, dois campos opcionais:
   débito em conta), escrita pelo webhook e, só como `pending`, pela confirmação da volta. Guarda `sessionId`, `mode` (`subscription` ou `payment`,
   este da compra avulsa), `status` (`pending`, `paid` ou `failed`), `subscriptionId`, `expiresAt` e
   `lastEventAt`. Ver "Pagamento assíncrono".
-- `purchaseAccess`: o que as compras avulsas pagas liberam, recalculado na mesma transação que grava a
+- `purchaseAccess`: o que as compras avulsas pagas ou em contestação liberam, recalculado na mesma transação que grava a
   compra (pelo webhook ou pela confirmação da volta). Guarda `features` (lookup keys, ordenadas e sem repetição), `productIds` (produtos com
-  compra `paid`, base da recusa de recompra) e `updatedAt`. Ver "Compra avulsa".
+  compra `paid` ou `disputed`, base da recusa de recompra) e `updatedAt`. Ver "Compra avulsa".
 
 Perfil sem os campos lê como "sem assinatura" e "nenhum recurso". Não há backfill: quem já assinava antes do
 evento de recursos estar cadastrado no endpoint passa a ter a lista no próximo evento daquele cliente.
 
 Coleção `purchase`: uma compra avulsa por documento, com id igual ao da sessão de Checkout (`cs_…`), escrita
 pelo webhook e pela confirmação da volta. Guarda `userId`, `paymentIntentId`, `priceId`, `productId`, `productName`, `features`,
-`amountTotal`, `currency`, `status` (`pending`, `paid`, `failed`, `refunded`), `createdAt`, `paidAt`,
+`amountTotal`, `currency`, `status` (`pending`, `paid`, `disputed`, `failed`, `refunded`), `createdAt`, `paidAt`,
 `refundedAt` e `lastEventAt`. As consultas são por `userId` e por `paymentIntentId`, campo único, sem índice
 composto. A coleção `purchaseRefund` guarda só `refundedAt`, com id igual ao `payment_intent`, quando um
-estorno total chega antes de a compra existir (ver "Compra avulsa"). As duas caem na negação padrão do
+estorno total chega antes de a compra existir (ver "Compra avulsa"). A coleção `purchaseDispute`, com id
+igual ao `payment_intent` (ou ao id da cobrança, sem ele), guarda `disputes`, um mapa por id de disputa com
+`status`, `eventAt` e `noticedAs`, e `updatedAt` (ver "Contestação"). As três caem na negação padrão do
 `firestore.rules`.
 
 Coleção `paymentEvent`: um documento por evento processado, com id igual ao `event.id`, `type`,
@@ -223,6 +225,7 @@ no log.
 | `checkout.session.async_payment_failed` | Grava `checkoutPayment` como `failed` e, se a transição foi aplicada, avisa no sino (`checkoutPaymentFailed`). Com `mode: "payment"`, a compra vira `failed` |
 | `charge.refunded` | Estorno total (`refunded: true`) marca a compra do `payment_intent` como `refunded` e recalcula `purchaseAccess`. Estorno parcial só registra `webhook-charge-partially-refunded`; cobrança sem compra (fatura de assinatura) registra `webhook-charge-refunded-unmatched` |
 | `refund.created` / `updated` / `failed` | Atualiza a situação da desistência do `payment_intent`; sem desistência, registra `webhook-refund-unmatched` |
+| `charge.dispute.created` / `updated` / `closed` | Grava a situação da disputa em `purchaseDispute`, move a compra avulsa do `payment_intent` e avisa cada admin (ver "Contestação") |
 | `invoice.payment_failed` | Só registra `webhook-invoice-payment-failed` com o `billingReason`. A mudança de estado chega por `customer.subscription.updated` (`past_due`), que já avisa |
 | `mandate.updated` | Só registra `webhook-mandate-updated` com o `status`. O mandato não traz o cliente, e achar o dono pediria reler a Stripe dentro do webhook |
 | `customer.subscription.created` / `updated` / `deleted` | Acha o perfil pelo `customer` (fallback `metadata.profileId`) e grava o snapshot numa transação; registra ou atualiza o cancelamento em `subscriptionCancellation`, com ou sem perfil; garante o nome do plano no cache |
@@ -308,7 +311,7 @@ data.
 ## Eventos perdidos
 
 A Stripe reentrega um evento por até três dias. Para quedas mais longas, `GET /cron/payment-events` roda todo
-dia às 10h UTC (`apps/api/vercel.json`), lista os eventos dos 14 tipos tratados criados nos últimos 30 dias e
+dia às 10h UTC (`apps/api/vercel.json`), lista os eventos dos 17 tipos tratados criados nos últimos 30 dias e
 processa os que não têm marca em `paymentEvent`, do mais antigo ao mais novo, pelo mesmo código do webhook
 (`(shared)/lib/payment-events.ts`). Eventos com menos de 15 minutos ficam de fora, porque ainda podem estar em
 entrega normal. A tarefa liga junto com as duas chaves Stripe e usa o `CRON_SECRET`.
@@ -580,12 +583,32 @@ Fork sem preço avulso e conta sem compra veem a aba exatamente como antes: a se
   `?purchase=success&session_id=…` ou `?purchase=canceled`, nunca `checkout=`, para não travar os planos.
 - **Webhook:** o acesso só nasce aqui, dos metadados assinados. Sessão sem os metadados da compra (Payment
   Link, sessão criada à mão) é ignorada com `webhook-purchase-unrecognized`. A compra só avança: sem
-  registro, qualquer estado entra; `pending` vai para `paid`, `failed` ou `refunded`; `paid` só vai para
-  `refunded`; `failed` e `refunded` são terminais. Reentrega e `completed` atrasado são ignorados. A
+  registro, qualquer estado entra; `pending` vai para `paid`, `disputed`, `failed` ou `refunded`; `paid` e
+  `disputed` trocam entre si e vão para `refunded`; `failed` e `refunded` são terminais. `paidAt` é gravado
+  uma vez. Reentrega e `completed` atrasado são ignorados. A
   transação lê a compra, o perfil e as outras compras do dono antes de escrever, e regrava
   `purchaseAccess` a partir delas, então duas compras simultâneas não se apagam.
 - **Estorno:** só o total retira o acesso. Se o `charge.refunded` chegar antes de qualquer evento da sessão,
   fica um marcador em `purchaseRefund/<payment_intent>` e o `paid` que chegar depois entra como `refunded`.
+- **Contestação:** os três `charge.dispute.*` são decididos pelo `status` da disputa e pelo relógio do
+  evento (`created`), não pelo nome dele, e a Stripe não é consultada. Na mesma disputa, um evento mais
+  antigo que o gravado é ignorado, e no mesmo segundo um status final não volta atrás.
+
+  | `status` da disputa | Efeito na compra | Aviso ao admin |
+  |---------------------|------------------|----------------|
+  | `warning_needs_response`, `warning_under_review` (consulta do banco) | nenhum | `paymentInquiryOpened` |
+  | `needs_response`, `under_review`, `appeal_*` e qualquer valor desconhecido | `disputed`, com o mesmo acesso | `paymentDisputeOpened` |
+  | `lost` | `refunded`, pelo caminho do estorno | `paymentDisputeOpened`, se ainda não tinha sido avisada |
+  | `won`, `warning_closed`, `prevented` | volta a `paid` se nenhuma outra disputa pesar | nenhum |
+
+  Com várias disputas no pagamento, uma perdida basta para `refunded`; senão, uma aberta mantém `disputed`.
+  Disputa que chega antes da compra fica em `purchaseDispute` e é aplicada quando o `paid` chega. Vitória
+  depois de uma derrota não devolve o acesso: a compra já é terminal. Disputa parcial perdida retira o acesso
+  inteiro. Em cobrança de assinatura só sai o aviso; nada é cancelado. O aviso vai a cada perfil admin não
+  apagado, com valor, prazo e link para o pagamento na Stripe, uma vez por fase. Se a gravação de algum
+  falhar, o webhook responde 500 e a reentrega completa o que faltou. O comprador vê "Em contestação" no
+  histórico e não é avisado. A evidência é enviada pelo painel da Stripe. Fork que não acrescentar os eventos
+  ao endpoint não reage à disputa, salvo pela tarefa de [Eventos perdidos](#eventos-perdidos).
 - **Lista:** `GET /payments/purchases` devolve as compras do dono, da mais nova para a mais antiga, sem tocar
   a Stripe (responde com a cobrança desligada também). Personificando, o admin lê a lista e não compra.
 - **Acesso:** ver a tabela abaixo. Compra não conta como assinatura.
@@ -727,8 +750,8 @@ extrato, um lançamento por movimento, sempre gravado na mesma transação que m
 
 | Movimento | `kind` | Id | Quando |
 |-----------|--------|----|--------|
-| Compra paga | `purchase` (+) | `purchase_<sessionId>` | compra sai de ausente ou `pending` para `paid` |
-| Estorno total | `refund` (−) | `refund_<sessionId>` | compra sai de `paid` para `refunded`; o saldo pode ficar negativo |
+| Compra paga | `purchase` (+) | `purchase_<sessionId>` | compra sai de ausente ou `pending` para `paid` ou `disputed` |
+| Estorno total ou disputa perdida | `refund` (−) | `refund_<sessionId>` | compra sai de `paid` ou `disputed` para `refunded`; o saldo pode ficar negativo |
 | Uso | `debit` (−) | automático | `chargeCredits` com saldo suficiente |
 | Devolução de uso | `reversal` (+) | `reversal_<debitId>` | a ação que debitou não aconteceu |
 
@@ -937,7 +960,7 @@ comparação de limites na `/pricing`; assento por membro; tela de administraç�
 recursos por plano; cobrança por organização; nome e descrição de plano traduzidos (vêm da
 Stripe num idioma só). Na compra avulsa: quantidade escolhida no checkout, carrinho com vários itens, compra sem conta, cupom,
 receita avulsa na home do admin (a contagem de compras pagas aparece no cartão de
-conversão; o valor não), estorno parcial e disputa (só registram), Payment Links
+conversão; o valor não), estorno parcial (só registra), envio de evidência de disputa pela aplicação, Payment Links
 criados no Dashboard e produto avulso na landing.
 
 ## Desistência da compra
@@ -950,7 +973,9 @@ pagamento, sem o dia do próprio pagamento: a API aceita enquanto `agora < paidA
 
 **Elegível.** Compra avulsa ou pacote pago com valor, e a primeira cobrança com valor da assinatura viva
 (a fatura do teste grátis não conta). Um pacote é devolvido enquanto o saldo cobre os créditos dele; o
-gasto conta primeiro contra os outros créditos. O fork que criar crédito de outra origem (bônus, plano)
+gasto conta primeiro contra os outros créditos. Compra em contestação não é elegível (409
+`PAYMENTS_WITHDRAWAL_UNAVAILABLE`) e volta a ser se a disputa for ganha dentro do prazo; durante uma consulta
+do banco a desistência continua disponível. O fork que criar crédito de outra origem (bônus, plano)
 precisa rever essa regra. Assinatura já encerrada vai para o suporte.
 
 **Ordem.** O pedido aceito grava `purchaseWithdrawal/<payment_intent>` (na compra avulsa, na mesma
