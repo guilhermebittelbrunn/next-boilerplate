@@ -64,6 +64,8 @@ vi.mock(
     "@/app/[locale]/(authenticated)/(common)/(pages)/organization/(hooks)/useOrganizationActions",
     () => ({
         useOrganizationActions: () => ({
+            changeMemberRoleMutation: { mutate: vi.fn() },
+            refreshTeam: vi.fn(),
             removeMemberMutation: { mutate: vi.fn() },
             transferOwnershipMutation: {
                 mutate: transferMutateMock,
@@ -187,7 +189,7 @@ afterEach(cleanup);
 
 describe("ownership transfer from the keyboard", () => {
     it("keeps the dialog open with focus on cancel after Enter on the menu item", async () => {
-        render(<OrganizationMembersTable isOwner />);
+        render(<OrganizationMembersTable viewerRole="owner" />);
 
         const item = await focusTransferItem();
         await act(async () => {
@@ -206,7 +208,7 @@ describe("ownership transfer from the keyboard", () => {
     });
 
     it("transfers once when Enter then confirms from the keyboard", async () => {
-        render(<OrganizationMembersTable isOwner />);
+        render(<OrganizationMembersTable viewerRole="owner" />);
 
         const item = await focusTransferItem();
         await act(async () => {

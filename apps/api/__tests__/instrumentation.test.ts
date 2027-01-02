@@ -21,6 +21,8 @@ const { onRequestError, register } = await import("@/instrumentation");
 const MISSING_CREDENTIALS_MESSAGE =
     /Firebase Admin credentials are not configured/;
 
+const REFUSAL = /STRIPE_SECRET_KEY is a live key/;
+
 const originalRuntime = process.env.NEXT_RUNTIME;
 
 beforeEach(() => {
@@ -275,6 +277,91 @@ describe("instrumentation register", () => {
         });
     });
 
+    describe("deployment environment", () => {
+        const LIVE_KEY = "sk_live_offline_qa";
+        const TEST_KEY = "sk_test_offline_qa";
+        let warn: MockInstance<typeof console.warn>;
+        let error: MockInstance<typeof console.error>;
+
+        beforeEach(() => {
+            process.env.NEXT_RUNTIME = "nodejs";
+            vi.stubEnv("ARCJET_KEY", "ajkey_qa");
+            warn = vi.spyOn(console, "warn").mockImplementation(() => {
+                // asserted below, kept out of the test output
+            });
+            error = vi.spyOn(console, "error").mockImplementation(() => {
+                // asserted below, kept out of the test output
+            });
+        });
+
+        afterEach(() => {
+            vi.unstubAllEnvs();
+            vi.restoreAllMocks();
+        });
+
+        const boot = (environment: string, key: string) => {
+            vi.stubEnv("VERCEL_ENV", environment);
+            vi.stubEnv("STRIPE_SECRET_KEY", key);
+            vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_offline_qa");
+            return register();
+        };
+
+        const paymentsLines = (spy: typeof warn) =>
+            spy.mock.calls.filter(([line]) =>
+                String(line).startsWith("[payments]")
+            );
+
+        it("ends a preview build holding a live key before reaching Firebase", async () => {
+            vi.stubEnv("NODE_ENV", "production");
+            vi.stubEnv("CORS_ORIGIN", "");
+            const exit = vi.spyOn(process, "exit").mockImplementation((() => {
+                // keep the test runner alive
+            }) as never);
+
+            await boot("preview", LIVE_KEY);
+
+            expect(exit).toHaveBeenCalledWith(1);
+            expect(error).toHaveBeenCalledWith(expect.stringMatching(REFUSAL));
+            expect(String(error.mock.calls)).not.toContain(LIVE_KEY);
+            expect(getFirestoreAdminMock).not.toHaveBeenCalled();
+        });
+
+        it("only rethrows the refusal outside a production build", async () => {
+            const exit = vi.spyOn(process, "exit");
+
+            await expect(boot("development", LIVE_KEY)).rejects.toThrow(
+                REFUSAL
+            );
+            expect(exit).not.toHaveBeenCalled();
+        });
+
+        it("boots production with a test key and says selling is off", async () => {
+            await boot("production", TEST_KEY);
+
+            expect(paymentsLines(error)).toHaveLength(1);
+            expect(paymentsLines(warn)).toEqual([]);
+            expect(String(error.mock.calls)).not.toContain(TEST_KEY);
+            expect(getFirestoreAdminMock).toHaveBeenCalled();
+        });
+
+        it("warns instead when the exception is on", async () => {
+            vi.stubEnv("BILLING_TEST_KEY_IN_PRODUCTION_ENABLED", "true");
+
+            await boot("production", TEST_KEY);
+
+            expect(paymentsLines(warn)).toHaveLength(1);
+            expect(paymentsLines(error)).toEqual([]);
+        });
+
+        it("says nothing without VERCEL_ENV", async () => {
+            await boot("", LIVE_KEY);
+
+            expect(paymentsLines(warn)).toEqual([]);
+            expect(paymentsLines(error)).toEqual([]);
+            expect(getFirestoreAdminMock).toHaveBeenCalled();
+        });
+    });
+
     it("stays out of the way on the edge runtime", async () => {
         process.env.NEXT_RUNTIME = "edge";
 
@@ -390,5 +477,59 @@ describe("instrumentation onRequestError", () => {
         expect(warn).toHaveBeenCalledWith(
             "[request] failed app=api method=POST path=/users routeType=route"
         );
+    });
+});
+
+describe("instrumentation AI configuration notice", () => {
+    async function bootLines(env: Record<string, string>): Promise<string[]> {
+        process.env.NEXT_RUNTIME = "nodejs";
+        for (const name of ["AI_API_KEY", "AI_MODEL", "AI_BASE_URL"]) {
+            vi.stubEnv(name, env[name] ?? "");
+        }
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {
+            // collected below
+        });
+        const error = vi.spyOn(console, "error").mockImplementation(() => {
+            // collected below
+        });
+
+        await register();
+
+        const lines = [...warn.mock.calls, ...error.mock.calls]
+            .map(([line]) => String(line))
+            .filter((line) => line.startsWith("[ai]"));
+        vi.restoreAllMocks();
+        vi.unstubAllEnvs();
+        return lines;
+    }
+
+    it.each([
+        ["only the key", { AI_API_KEY: "sk-value" }, "no AI_MODEL"],
+        ["only the model", { AI_MODEL: "sk-value" }, "no AI_API_KEY"],
+        [
+            "a base URL that is refused",
+            {
+                AI_API_KEY: "sk-value",
+                AI_MODEL: "model",
+                AI_BASE_URL: "http://sk-value.example",
+            },
+            "AI_BASE_URL",
+        ],
+    ])(
+        "says so once with %s, without the value",
+        async (_label, env, expected) => {
+            const lines = await bootLines(env);
+
+            expect(lines).toHaveLength(1);
+            expect(lines[0]).toContain(expected);
+            expect(lines[0]).not.toContain("sk-value");
+        }
+    );
+
+    it.each([
+        ["nothing set", {}],
+        ["both set", { AI_API_KEY: "sk-value", AI_MODEL: "model" }],
+    ])("stays quiet with %s", async (_label, env) => {
+        expect(await bootLines(env)).toEqual([]);
     });
 });

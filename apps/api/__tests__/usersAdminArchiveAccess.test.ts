@@ -19,6 +19,7 @@ const {
     ownsOrganizationWithMembersMock,
     purgeCodeMock,
     purgeSecondFactorMock,
+    purgeEmailSendMock,
     calls,
 } = vi.hoisted(() => ({
     resolveApiActorMock: vi.fn(),
@@ -34,6 +35,7 @@ const {
     ownsOrganizationWithMembersMock: vi.fn(),
     purgeCodeMock: vi.fn(),
     purgeSecondFactorMock: vi.fn(),
+    purgeEmailSendMock: vi.fn(),
     calls: [] as string[],
 }));
 
@@ -51,6 +53,15 @@ vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
         purgeByUid: (...args: unknown[]) => {
             calls.push("purge-second-factor");
             return purgeSecondFactorMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/auth-email-send.repository", () => ({
+    authEmailSendRepository: {
+        purgeByUid: (...args: unknown[]) => {
+            calls.push("purge-email-send");
+            return purgeEmailSendMock(...args);
         },
     },
 }));
@@ -208,6 +219,7 @@ beforeEach(() => {
     ownsOrganizationWithMembersMock.mockResolvedValue(false);
     purgeCodeMock.mockResolvedValue(undefined);
     purgeSecondFactorMock.mockResolvedValue(undefined);
+    purgeEmailSendMock.mockResolvedValue(undefined);
 });
 
 describe("DELETE /users/[id] takes the account's access away", () => {
@@ -225,6 +237,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
             "delete",
             "purge-code",
             "purge-second-factor",
+            "purge-email-send",
         ]);
         expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
         expect(recordAuditEventMock.mock.calls[0]?.[0]).toMatchObject({
@@ -246,6 +259,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
             "delete",
             "purge-code",
             "purge-second-factor",
+            "purge-email-send",
         ]);
     });
 
@@ -319,6 +333,7 @@ describe("DELETE /users/[id] takes the account's access away", () => {
             "delete",
             "purge-code",
             "purge-second-factor",
+            "purge-email-send",
         ]);
         expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
     });
@@ -470,6 +485,23 @@ describe("DELETE /users/[id] purges the second factor", () => {
     });
 });
 
+describe("DELETE /users/[id] purges the access email counters", () => {
+    it("purges them, and still answers 204 when the purge fails", async () => {
+        purgeEmailSendMock.mockRejectedValue(new Error("counter-detail"));
+
+        const response = await archive();
+
+        expect(response.status).toBe(STATUS_NO_CONTENT);
+        expect(purgeEmailSendMock).toHaveBeenCalledWith(TARGET_UID);
+        expect(logEventMock.mock.calls.map(([, event]) => event)).toContain(
+            "admin-user-delete-email-send-purge-failed"
+        );
+        expect(JSON.stringify(logEventMock.mock.calls)).not.toContain(
+            "counter-detail"
+        );
+    });
+});
+
 describe("DELETE /users/[id] keeps an organization with members managed", () => {
     it("refuses to archive the owner of an organization with members and touches nothing", async () => {
         findByIdMock.mockResolvedValue(targetWith("active"));
@@ -511,6 +543,7 @@ describe("DELETE /users/[id] keeps an organization with members managed", () => 
             "delete",
             "purge-code",
             "purge-second-factor",
+            "purge-email-send",
         ]);
         expect(recordAuditEventMock).toHaveBeenCalledTimes(1);
     });

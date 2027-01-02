@@ -15,6 +15,10 @@ import { getDictionary } from "@repo/internationalization/client";
 import type { SignUpRequest } from "@repo/sdk/src/actions/auth/action";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import {
+    isPasswordCompromised,
+    showPasswordCompromised,
+} from "@repo/shared/utils/helpers/passwordRefusal";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -27,6 +31,7 @@ import { commonHomePath } from "@/shared/lib/localePath";
 import { resolveAppPostLoginPath } from "@/shared/lib/postLoginNavigation";
 import { goToSecondFactor } from "@/shared/lib/secondFactorNavigation";
 import { analyticsMethodOf } from "@/shared/lib/signInMethods";
+import { readPanelSignupOrigin } from "@/shared/lib/signupOrigin";
 import {
     SecondFactorRequiredError,
     signInWithProviderViaApi,
@@ -95,9 +100,18 @@ export default function SignUpFormClient({
 
     const createAccount = useMutation({
         mutationFn: (credentials: SignUpRequest) =>
-            apiClient.authApi.signUp({ ...credentials, locale }),
-        onError: (error) =>
-            errorAlert(handleClientError(new FormattedError(error, locale))),
+            apiClient.authApi.signUp({
+                ...credentials,
+                locale,
+                signupOrigin: readPanelSignupOrigin(),
+            }),
+        onError: (error) => {
+            if (isPasswordCompromised(error)) {
+                showPasswordCompromised(form, error, locale);
+                return;
+            }
+            errorAlert(handleClientError(new FormattedError(error, locale)));
+        },
         onSuccess: (_created, credentials) => {
             trackEvent(ANALYTICS_EVENT.signUp, { method: "email" });
             signIn.mutate({

@@ -7,7 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
     canSendAuthActionLinkMock,
-    buildAuthActionLinkMock,
+    findAuthActionAccountMock,
+    mintAuthActionLinkMock,
+    reserveMock,
     sendEmailMock,
     identityResetPasswordMock,
     getUserByEmailMock,
@@ -15,12 +17,19 @@ const {
     clearSecondFactorFailuresMock,
 } = vi.hoisted(() => ({
     canSendAuthActionLinkMock: vi.fn(),
-    buildAuthActionLinkMock: vi.fn(),
+    findAuthActionAccountMock: vi.fn(),
+    mintAuthActionLinkMock: vi.fn(),
+    reserveMock: vi.fn(),
     sendEmailMock: vi.fn(),
     identityResetPasswordMock: vi.fn(),
     getUserByEmailMock: vi.fn(),
     revokeUserSessionsMock: vi.fn(),
     clearSecondFactorFailuresMock: vi.fn(),
+}));
+
+const isPwnedMock = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: isPwnedMock,
 }));
 
 vi.mock("@/(shared)/lib/second-factor-failures", () => ({
@@ -32,8 +41,16 @@ class FakeToolkitError extends Error {}
 
 vi.mock("@/(shared)/lib/auth-action-links", () => ({
     canSendAuthActionLink: () => canSendAuthActionLinkMock(),
-    buildAuthActionLink: (...args: unknown[]) =>
-        buildAuthActionLinkMock(...args),
+    findAuthActionAccount: (...args: unknown[]) =>
+        findAuthActionAccountMock(...args),
+    mintAuthActionLink: (...args: unknown[]) => mintAuthActionLinkMock(...args),
+}));
+
+vi.mock("@/(shared)/repositories/auth-email-send.repository", () => ({
+    authEmailSendRepository: {
+        reserve: (...args: unknown[]) => reserveMock(...args),
+        releaseInterval: () => Promise.resolve(),
+    },
 }));
 
 vi.mock("@repo/email", () => ({
@@ -69,6 +86,11 @@ vi.mock("next/server", () => ({
     after: (callback: () => Promise<void> | void) => {
         deferredWork.push(callback);
     },
+}));
+
+const scheduleAlertMock = vi.hoisted(() => vi.fn());
+vi.mock("@/(shared)/lib/security-alerts", () => ({
+    scheduleSecurityAlert: scheduleAlertMock,
 }));
 
 async function flushDeferredWork() {
@@ -112,9 +134,11 @@ beforeEach(() => {
     deferredWork.length = 0;
     canSendAuthActionLinkMock.mockReturnValue(true);
     sendEmailMock.mockResolvedValue({ sent: true, id: "mail-1" });
-    buildAuthActionLinkMock.mockImplementation((_kind, email: string) =>
-        Promise.resolve(email === KNOWN_EMAIL ? ACTION_URL : null)
+    findAuthActionAccountMock.mockImplementation((_kind, email: string) =>
+        Promise.resolve(email === KNOWN_EMAIL ? { uid: "uid-1" } : null)
     );
+    mintAuthActionLinkMock.mockResolvedValue(ACTION_URL);
+    reserveMock.mockResolvedValue({ status: "reserved" });
     identityResetPasswordMock.mockResolvedValue({
         email: KNOWN_EMAIL,
         requestType: "PASSWORD_RESET",
@@ -133,7 +157,7 @@ describe("POST /auth/password/reset-request", () => {
         expect(await response.json()).toEqual({
             error: { code: "EMAIL_NOT_CONFIGURED" },
         });
-        expect(buildAuthActionLinkMock).not.toHaveBeenCalled();
+        expect(mintAuthActionLinkMock).not.toHaveBeenCalled();
         expect(sendEmailMock).not.toHaveBeenCalled();
     });
 
@@ -157,22 +181,47 @@ describe("POST /auth/password/reset-request", () => {
     it("resolves nothing about the account before answering", async () => {
         await postResetRequest({ email: KNOWN_EMAIL });
 
-        expect(buildAuthActionLinkMock).not.toHaveBeenCalled();
+        expect(findAuthActionAccountMock).not.toHaveBeenCalled();
+        expect(reserveMock).not.toHaveBeenCalled();
         expect(sendEmailMock).not.toHaveBeenCalled();
 
         await flushDeferredWork();
-        expect(buildAuthActionLinkMock).toHaveBeenCalledTimes(1);
+        expect(reserveMock).toHaveBeenCalledWith(
+            expect.objectContaining({ uid: "uid-1", kind: "reset-password" })
+        );
+        expect(mintAuthActionLinkMock).toHaveBeenCalledTimes(1);
         expect(sendEmailMock).toHaveBeenCalledTimes(1);
     });
 
     it("defers the same amount of work for an address with no account", async () => {
         await postResetRequest({ email: UNKNOWN_EMAIL });
 
-        expect(buildAuthActionLinkMock).not.toHaveBeenCalled();
+        expect(findAuthActionAccountMock).not.toHaveBeenCalled();
 
         await flushDeferredWork();
-        expect(buildAuthActionLinkMock).toHaveBeenCalledTimes(1);
+        expect(findAuthActionAccountMock).toHaveBeenCalledTimes(1);
+        expect(reserveMock).not.toHaveBeenCalled();
         expect(sendEmailMock).not.toHaveBeenCalled();
+    });
+
+    it("answers the same, and mails nothing, past the account ceiling", async () => {
+        const sent = await postResetRequest({ email: KNOWN_EMAIL });
+        await flushDeferredWork();
+        reserveMock.mockResolvedValue({
+            status: "limit-reached",
+            retryAfterSeconds: 60,
+        });
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {
+            // silence the expected report
+        });
+
+        const capped = await postResetRequest({ email: KNOWN_EMAIL });
+        await flushDeferredWork();
+
+        expect(capped.status).toBe(sent.status);
+        expect(await capped.text()).toBe(await sent.text());
+        expect(sendEmailMock).toHaveBeenCalledTimes(1);
+        warnSpy.mockRestore();
     });
 
     it("answers success even when delivery fails", async () => {
@@ -189,7 +238,7 @@ describe("POST /auth/password/reset-request", () => {
     });
 
     it("keeps the answer and swallows a failure raised after it", async () => {
-        buildAuthActionLinkMock.mockRejectedValue(new Error("lookup down"));
+        findAuthActionAccountMock.mockRejectedValue(new Error("lookup down"));
         const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {
             // silence the expected report
         });
@@ -208,7 +257,7 @@ describe("POST /auth/password/reset-request", () => {
         await postResetRequest({ email: KNOWN_EMAIL, locale: "es" });
         await flushDeferredWork();
 
-        expect(buildAuthActionLinkMock).toHaveBeenCalledWith(
+        expect(mintAuthActionLinkMock).toHaveBeenCalledWith(
             "reset-password",
             KNOWN_EMAIL,
             "es"
@@ -229,7 +278,7 @@ describe("POST /auth/password/reset-request", () => {
         await postResetRequest({ email: KNOWN_EMAIL });
         await flushDeferredWork();
 
-        expect(buildAuthActionLinkMock).toHaveBeenCalledWith(
+        expect(mintAuthActionLinkMock).toHaveBeenCalledWith(
             "reset-password",
             KNOWN_EMAIL,
             "pt-br"
@@ -268,6 +317,13 @@ describe("POST /auth/password/reset", () => {
         });
 
         expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: null,
+                to: KNOWN_EMAIL,
+                event: { kind: "passwordReset" },
+            })
+        );
         expect(await response.json()).toEqual({ data: { confirmed: true } });
         expect(getUserByEmailMock).toHaveBeenCalledWith(KNOWN_EMAIL);
         expect(revokeUserSessionsMock).toHaveBeenCalledWith("uid-1");
@@ -309,6 +365,7 @@ describe("POST /auth/password/reset", () => {
             error: { code: "AUTH_SESSIONS_NOT_REVOKED" },
         });
         expect(identityResetPasswordMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
     });
 
     it.each([
@@ -342,6 +399,7 @@ describe("POST /auth/password/reset", () => {
         expect(response.status).toBe(status);
         expect(await response.json()).toEqual({ error: { code } });
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 
     it("rejects a password below the minimum without calling the provider", async () => {
@@ -437,7 +495,7 @@ describe("POST /auth/password/reset", () => {
 
     it("accepts the shortest and the longest password the provider allows", async () => {
         for (const password of [
-            "a".repeat(SHORTEST_ACCEPTED_PASSWORD),
+            "zq".repeat(SHORTEST_ACCEPTED_PASSWORD / 2),
             "a".repeat(LONGEST_ACCEPTED_PASSWORD),
         ]) {
             const response = await postResetConfirm({
@@ -469,5 +527,47 @@ describe("POST /auth/password/reset", () => {
 
         expect(getUserByEmailMock).toHaveBeenCalledWith("owner@example.com");
         expect(revokeUserSessionsMock).toHaveBeenCalledWith("uid-owner");
+    });
+
+    it.each([
+        ["a common password", "12345678", false],
+        ["a leaked password", "brand-new-secret", true],
+    ])(
+        "refuses %s before anything happens",
+        async (_case, password, leaked) => {
+            if (leaked) {
+                isPwnedMock.mockResolvedValueOnce(true);
+            }
+
+            const response = await postResetConfirm({
+                oobCode: "code",
+                password,
+            });
+
+            expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+            expect(await response.json()).toEqual({
+                error: { code: "AUTH_PASSWORD_COMPROMISED" },
+            });
+            expect(identityResetPasswordMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it("leaves the link usable after refusing a password", async () => {
+        const refused = await postResetConfirm({
+            oobCode: "code",
+            password: "12345678",
+        });
+        const accepted = await postResetConfirm({
+            oobCode: "code",
+            password: "brand-new-secret",
+        });
+
+        expect(refused.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(accepted.status).toBe(HTTP_STATUS.OK);
+        expect(identityResetPasswordMock).toHaveBeenCalledTimes(1);
+        expect(identityResetPasswordMock).toHaveBeenCalledWith(
+            "code",
+            "brand-new-secret"
+        );
     });
 });

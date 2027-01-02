@@ -24,9 +24,8 @@ export function OrganizationInvitationsTable() {
         isLoading,
         isFetching,
         error,
-        refetch,
     } = useListOrganizationInvitations(true);
-    const { inviteMutation, revokeInvitationMutation } =
+    const { inviteMutation, revokeInvitationMutation, refreshTeam } =
         useOrganizationActions();
     const invitationsCopy =
         dictionary.apps.app.pages.common.organization.invitations;
@@ -39,8 +38,15 @@ export function OrganizationInvitationsTable() {
         {
             title: invitationsCopy.columns.email,
             dataIndex: "email",
-            render: (value: string) => (
-                <span className="break-all font-medium">{value}</span>
+            render: (value: string, record: OrganizationInvitationDTO) => (
+                <div className="flex flex-col items-start gap-1">
+                    <span className="break-all font-medium">{value}</span>
+                    {record.deliveryFailed ? (
+                        <Badge variant="warning">
+                            {invitationsCopy.notDelivered}
+                        </Badge>
+                    ) : null}
+                </div>
             ),
         },
         {
@@ -108,7 +114,7 @@ export function OrganizationInvitationsTable() {
             {loadError ? (
                 <LoadErrorState
                     message={loadError}
-                    onRetry={() => refetch()}
+                    onRetry={refreshTeam}
                     retrying={isFetching}
                 />
             ) : (
@@ -117,7 +123,7 @@ export function OrganizationInvitationsTable() {
                     dataSource={invitations}
                     loading={isLoading}
                     locale={{ emptyText: invitationsCopy.emptyText }}
-                    onRefresh={() => refetch()}
+                    onRefresh={refreshTeam}
                     pagination={false}
                     refreshLoading={isFetching}
                     rowKey={(row) => row.id}

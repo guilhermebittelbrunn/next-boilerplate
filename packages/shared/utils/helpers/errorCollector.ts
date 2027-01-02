@@ -1,3 +1,4 @@
+import { errorType, type StackFrame, stackFrames } from "./errorFrames";
 import { type LogFields, type LogScope, logEvent } from "./log";
 
 export type CollectorDsnState = "absent" | "malformed" | "valid";
@@ -20,20 +21,17 @@ export type RequestErrorInput = Readonly<{
     requestId?: string;
 }>;
 
+export type ClientErrorInput = Readonly<{
+    app: Exclude<ErrorApp, "api">;
+    page: string;
+    type: string;
+    frames: StackFrame[];
+}>;
+
 const COLLECTOR_TIMEOUT_MS = 2000;
 const MS_PER_SECOND = 1000;
-const MAX_FRAMES = 50;
 const MAX_TAG_LENGTH = 199;
 const COLLECTOR_CLIENT = "repo-shared/1.0";
-const STACK_FRAME = /^\s*at (?:(.+?) \()?(.+?):(\d+):(\d+)\)?$/;
-
-type StackFrame = {
-    function?: string;
-    filename: string;
-    lineno: number;
-    colno: number;
-    in_app: boolean;
-};
 
 type DsnParse =
     | { state: "absent" }
@@ -105,47 +103,6 @@ function newEventId(): string {
     return crypto.randomUUID().replaceAll("-", "");
 }
 
-/**
- * Only the `at …` lines are kept. The lines before them repeat the error message,
- * which can carry personal data (a document path with a uid, an address echoed by a
- * provider) and stays in the platform log instead.
- */
-function stackFrames(error: unknown): StackFrame[] {
-    const stack = error instanceof Error ? error.stack : undefined;
-    if (typeof stack !== "string") {
-        return [];
-    }
-
-    const frames: StackFrame[] = [];
-    for (const line of stack.split("\n")) {
-        const match = STACK_FRAME.exec(line);
-        if (!match) {
-            continue;
-        }
-        const [, fn, filename, lineno, colno] = match;
-        frames.push({
-            ...(fn ? { function: fn } : {}),
-            filename,
-            lineno: Number(lineno),
-            colno: Number(colno),
-            in_app: !filename.includes("node_modules"),
-        });
-        if (frames.length === MAX_FRAMES) {
-            break;
-        }
-    }
-
-    // The collector expects the oldest call first; a V8 stack lists the newest first.
-    return frames.reverse();
-}
-
-function errorType(error: unknown): string {
-    if (error instanceof Error) {
-        return error.name || "Error";
-    }
-    return "NonError";
-}
-
 function definedTags(
     tags: Record<string, string | undefined>
 ): Record<string, string> {
@@ -168,11 +125,15 @@ function definedExtra(fields: LogFields | undefined): LogFields {
     return result;
 }
 
-function runtimeAttributes(): Record<string, string> {
+function environmentAttribute(): Record<string, string> {
     const environment = process.env.VERCEL_ENV || process.env.NODE_ENV;
+    return environment ? { environment } : {};
+}
+
+function runtimeAttributes(): Record<string, string> {
     const release = process.env.VERCEL_GIT_COMMIT_SHA;
     return {
-        ...(environment ? { environment } : {}),
+        ...environmentAttribute(),
         ...(release ? { release } : {}),
     };
 }
@@ -217,6 +178,34 @@ export function buildExceptionEnvelope(input: RequestErrorInput): string {
                 {
                     type: errorType(input.error),
                     ...(frames.length > 0 ? { stacktrace: { frames } } : {}),
+                },
+            ],
+        },
+    });
+}
+
+/**
+ * No `release`: the API builds this event, and its commit may not be the one the
+ * front-end that broke was published from.
+ */
+export function buildClientErrorEnvelope(input: ClientErrorInput): string {
+    const eventId = newEventId();
+
+    return serializeEnvelope(eventId, {
+        event_id: eventId,
+        timestamp: Date.now() / MS_PER_SECOND,
+        platform: "javascript",
+        level: "error",
+        ...environmentAttribute(),
+        transaction: input.page,
+        tags: definedTags({ app: input.app, runtime: "browser" }),
+        exception: {
+            values: [
+                {
+                    type: input.type,
+                    ...(input.frames.length > 0
+                        ? { stacktrace: { frames: input.frames } }
+                        : {}),
                 },
             ],
         },
@@ -282,26 +271,32 @@ async function sendEnvelope(
     }
 }
 
-/**
- * Awaited by the caller on purpose: a serverless function can be frozen as soon as
- * the response is sent, taking a detached promise with it. The timeout bounds what
- * that wait can cost, and nothing here throws back into the request.
- */
-export async function captureRequestError(
-    input: RequestErrorInput
-): Promise<void> {
+async function sendEvent(buildBody: () => string): Promise<void> {
     const target = parseCollectorDsn(process.env.SENTRY_DSN);
     if (!target) {
         return;
     }
     let body: string;
     try {
-        body = buildExceptionEnvelope(input);
+        body = buildBody();
     } catch {
         logEvent("request", "collector-failed", { reason: "build" });
         return;
     }
     await sendEnvelope(target, body);
+}
+
+/**
+ * Awaited by the caller on purpose: a serverless function can be frozen as soon as
+ * the response is sent, taking a detached promise with it. The timeout bounds what
+ * that wait can cost, and nothing here throws back into the request.
+ */
+export function captureRequestError(input: RequestErrorInput): Promise<void> {
+    return sendEvent(() => buildExceptionEnvelope(input));
+}
+
+export function captureClientError(input: ClientErrorInput): Promise<void> {
+    return sendEvent(() => buildClientErrorEnvelope(input));
 }
 
 /**

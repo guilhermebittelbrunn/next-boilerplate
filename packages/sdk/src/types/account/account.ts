@@ -1,5 +1,6 @@
 import type { AuditAction } from "../audit/audit";
 import type { EntityDTO } from "../entity/entity";
+import type { FeedbackDTO } from "../feedback";
 import type { NotificationDTO } from "../notification/notification";
 import type { OrganizationMembershipDTO } from "../organization/organization";
 import type { CheckoutPaymentStateDTO } from "../payments/checkout-payment";
@@ -10,7 +11,9 @@ import type {
     PlanAccessDTO,
 } from "../payments/plan-access";
 import type { PurchaseAccessStateDTO, PurchaseDTO } from "../payments/purchase";
+import type { WithdrawalDTO } from "../payments/withdrawal";
 import type {
+    EmailDeliveryIssueDTO,
     ResolvedUserPreferences,
     UserPreferences,
     UserWithAuthDTO,
@@ -156,15 +159,23 @@ export type AccountDataExportDTO = {
     subject: { profileId: string; uid: string };
     account: Omit<
         AccountDTO,
-        "avatarUrl" | "planAccess" | "reengagementEmailsAvailable"
+        | "avatarUrl"
+        | "planAccess"
+        | "reengagementEmailsAvailable"
+        | "emailDeliveryIssue"
     >;
+    /** Present only when the account's address has a known delivery problem. */
+    emailDeliveryIssue?: EmailDeliveryIssueDTO;
     records: { entities: EntityDTO[]; truncated: boolean };
     auditEvents: { items: AccountDataExportRecord[]; truncated: boolean };
     storageObjects: { path: string }[];
     sessions: { items: AccountDataExportSession[]; truncated: boolean };
     notifications: { items: NotificationDTO[]; truncated: boolean };
+    feedback: { items: FeedbackDTO[]; truncated: boolean };
     /** Present only for someone who ever checked out a one-off purchase. */
     purchases?: { items: PurchaseDTO[]; truncated: boolean };
+    /** Present only for someone who ever withdrew from a purchase. */
+    purchaseWithdrawals?: { items: WithdrawalDTO[]; truncated: boolean };
     /** Present only for someone who ever held or moved credits. */
     credits?: {
         balance: number;

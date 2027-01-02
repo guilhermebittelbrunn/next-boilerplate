@@ -6,6 +6,12 @@ import { env } from "@/env";
 import { userRepository } from "../repositories/user.repository";
 import { isRegionalCurrencyEnabled } from "./billing-currency";
 import { toOneTimeProductDTO, toPlanDTO } from "./billing-state";
+import { testKeyInProduction } from "./deployment-environment";
+import {
+    findPortalConfigurationId,
+    resetPortalConfigurationCache,
+} from "./portal-configuration";
+import { PRODUCT_CANCELLATION_COMMENT } from "./subscription-cancellation";
 
 const CATALOG_PAGE_SIZE = 100;
 const ENTITLEMENTS_PAGE_SIZE = 100;
@@ -22,8 +28,9 @@ const STRIPE_LOCALE: Record<Locale, "pt-BR" | "en" | "es"> = {
 };
 
 /**
- * Selling needs the product in subscription mode, both Stripe keys (without the webhook
- * secret nothing ever reaches the profile) and the app URL the provider sends people back to.
+ * Whether the product demands a plan: subscription mode, both Stripe keys (without the
+ * webhook secret nothing ever reaches the profile) and the app URL the provider sends
+ * people back to. Whether it may sell right now is `isSellingEnabled`.
  */
 export function isBillingEnabled(): boolean {
     return (
@@ -31,6 +38,11 @@ export function isBillingEnabled(): boolean {
         isPaymentsConfigured() &&
         Boolean(env.NEXT_PUBLIC_APP_URL)
     );
+}
+
+/** Apart from `isBillingEnabled` so that a halt in sales never opens what is paid. */
+export function isSellingEnabled(): boolean {
+    return isBillingEnabled() && testKeyInProduction() !== "blocked";
 }
 
 export function isAutomaticTaxEnabled(): boolean {
@@ -382,13 +394,21 @@ export async function createPortalSession(
     customerId: string,
     locale: Locale
 ): Promise<string> {
-    const session = await stripe.billingPortal.sessions.create({
-        customer: customerId,
-        return_url: billingReturnUrl(locale),
-        locale: toStripeLocale(locale),
-    });
+    const configuration = await findPortalConfigurationId(stripe);
 
-    return session.url;
+    try {
+        const session = await stripe.billingPortal.sessions.create({
+            customer: customerId,
+            return_url: billingReturnUrl(locale),
+            locale: toStripeLocale(locale),
+            ...(configuration ? { configuration } : {}),
+        });
+
+        return session.url;
+    } catch (error) {
+        resetPortalConfigurationCache();
+        throw error;
+    }
 }
 
 /** A subscription Stripe no longer has is already what the erasure wants. */
@@ -397,7 +417,9 @@ export async function cancelSubscriptionForErasure(
     subscriptionId: string
 ): Promise<void> {
     try {
-        await stripe.subscriptions.cancel(subscriptionId);
+        await stripe.subscriptions.cancel(subscriptionId, {
+            cancellation_details: { comment: PRODUCT_CANCELLATION_COMMENT },
+        });
     } catch (error) {
         if (isStripeResourceMissing(error)) {
             return;

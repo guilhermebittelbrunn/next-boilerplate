@@ -59,7 +59,7 @@ describe("Container load error", () => {
 describe("PageRenderError", () => {
     it("refreshes the server payload and resets the boundary on retry", () => {
         const reset = vi.fn();
-        render(<PageRenderError reset={reset} />);
+        render(<PageRenderError error={new Error("boom")} reset={reset} />);
 
         expect(screen.getByRole("alert").textContent).toContain(
             dictionary.apps.app.pages.common.globalError.pageError

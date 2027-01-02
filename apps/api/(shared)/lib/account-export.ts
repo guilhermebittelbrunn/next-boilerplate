@@ -12,13 +12,21 @@ import type { SessionRecord } from "../mappers/session.mapper";
 import { auditEventRepository } from "../repositories/audit-event.repository";
 import { creditRepository } from "../repositories/credit.repository";
 import { entityRepository } from "../repositories/entity.repository";
+import { feedbackRepository } from "../repositories/feedback.repository";
 import { notificationRepository } from "../repositories/notification.repository";
 import { organizationMemberRepository } from "../repositories/organization-member.repository";
 import { purchaseRepository } from "../repositories/purchase.repository";
 import { sessionRepository } from "../repositories/session.repository";
+import { withdrawalRepository } from "../repositories/withdrawal.repository";
 import { resolvePreferences } from "./account-avatar";
+import { readEmailDeliveryIssues } from "./email-delivery-issues";
+import {
+    type RegisteredRecords,
+    registeredRecordSources,
+} from "./organization-records";
 import { isStorageConfigured, listObjectPaths, ownerPrefix } from "./storage";
 import { getMergedUserByFirestoreDocId } from "./user-merge";
+import { toWithdrawalDTO } from "./withdrawal-state";
 
 /**
  * Ceiling per block. A file is still useful when it stops at a known line; a response
@@ -140,6 +148,21 @@ async function readStorageObjects(
     }
 }
 
+async function readRegisteredRecords(profileId: string) {
+    const reads = await Promise.all(
+        registeredRecordSources().map(async ({ key, source }) => ({
+            key,
+            ...(await source.findAllByUserId(profileId, EXPORT_MAX_RECORDS)),
+        }))
+    );
+    return {
+        records: Object.fromEntries(
+            reads.map(({ key, items }) => [key, items])
+        ) as RegisteredRecords,
+        truncated: reads.some((read) => read.truncated),
+    };
+}
+
 export async function buildAccountDataExport(
     profile: UserDTO
 ): Promise<AccountDataExportDTO> {
@@ -158,6 +181,9 @@ export async function buildAccountDataExport(
         purchases,
         creditBalance,
         creditEntries,
+        feedback,
+        registered,
+        withdrawals,
     ] = await Promise.all([
         entityRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
         auditEventRepository.findAllByInvolvedUserId(
@@ -174,16 +200,25 @@ export async function buildAccountDataExport(
         purchaseRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
         creditRepository.getBalance(profile.id),
         creditRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
+        feedbackRepository.findAllByUserId(profile.id, EXPORT_MAX_RECORDS),
+        readRegisteredRecords(profile.id),
+        withdrawalRepository.listByUserId(profile.id, EXPORT_MAX_RECORDS),
     ]);
+
+    const account = toExportAccount(merged);
+    const issues = await readEmailDeliveryIssues([account.email]);
+    const emailDeliveryIssue = issues.issueOf(account.email);
 
     return {
         generatedAt: new Date().toISOString(),
         format: EXPORT_FORMAT,
         subject: { profileId: profile.id, uid: profile.reference_id },
-        account: toExportAccount(merged),
+        account,
+        ...(emailDeliveryIssue ? { emailDeliveryIssue } : {}),
         records: {
             entities: entities.items,
-            truncated: entities.truncated,
+            ...registered.records,
+            truncated: entities.truncated || registered.truncated,
         },
         auditEvents: {
             items: auditEvents.items.map((event) =>
@@ -201,7 +236,16 @@ export async function buildAccountDataExport(
             truncated: notifications.truncated,
         },
         membership: membership ? toOrganizationMembershipDTO(membership) : null,
+        feedback,
         ...(purchases.items.length > 0 ? { purchases } : {}),
+        ...(withdrawals.items.length > 0
+            ? {
+                  purchaseWithdrawals: {
+                      items: withdrawals.items.map(toWithdrawalDTO),
+                      truncated: withdrawals.truncated,
+                  },
+              }
+            : {}),
         ...(creditBalance !== 0 || creditEntries.items.length > 0
             ? { credits: { balance: creditBalance, entries: creditEntries } }
             : {}),

@@ -3,6 +3,7 @@ import type { CheckoutPaymentState } from "../payments/checkout-payment";
 import type { SubscriptionState } from "../payments/payments";
 import type { EntitlementsState } from "../payments/plan-access";
 import type { PurchaseAccessState } from "../payments/purchase";
+import type { SignupOrigin } from "./signup-origin";
 
 export enum UserType {
     ADMIN = "admin",
@@ -75,6 +76,8 @@ export type UserDTO = {
     /** Absent on profiles that predate the flow, which count as done. */
     onboarding?: OnboardingState | null;
     lifecycleEmails?: LifecycleEmailsState | null;
+    /** Written once, when the account is created. Absent means no origin was identified. */
+    signupOrigin?: SignupOrigin;
     /** Linked on the first checkout, so every later payment event can find this profile. */
     stripeCustomerId?: string | null;
     /** Written only by the payments webhook. Absent means the profile never subscribed. */
@@ -111,6 +114,13 @@ export type UserSummaryDTO = {
     byType: Record<UserType, number>;
 };
 
+export type EmailDeliveryIssueReason = "bounced" | "complained" | "suppressed";
+
+export type EmailDeliveryIssueDTO = {
+    reason: EmailDeliveryIssueReason;
+    reportedAt: string;
+};
+
 export type UserWithAuthDTO = UserDTO & {
     uid: string;
     email: string | null;
@@ -133,6 +143,11 @@ export type UserWithAuthDTO = UserDTO & {
     }>;
     customClaims: Record<string, unknown> | null;
     tokensValidAfterTime?: string;
+    /**
+     * Answered by `GET`/`PUT /account` and by the admin user list only. Absent there when the
+     * address has no known problem or this deployment does not track delivery.
+     */
+    emailDeliveryIssue?: EmailDeliveryIssueDTO;
 };
 
 export type UserActivityBucket =

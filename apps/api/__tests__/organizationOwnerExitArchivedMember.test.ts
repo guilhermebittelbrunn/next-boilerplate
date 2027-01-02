@@ -66,6 +66,10 @@ vi.mock("@/(shared)/repositories/email-verification-code.repository", () => ({
     emailVerificationCodeRepository: { purgeByUid: () => Promise.resolve() },
 }));
 
+vi.mock("@/(shared)/repositories/auth-email-send.repository", () => ({
+    authEmailSendRepository: { purgeByUid: () => Promise.resolve() },
+}));
+
 vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
     userSecondFactorRepository: { purgeByUid: () => Promise.resolve() },
 }));
@@ -346,7 +350,9 @@ describe("DELETE /users/[id] com o dono de uma organização", () => {
 
         expect(response.status).toBe(STATUS_NO_CONTENT);
         expect(findByIdMock).toHaveBeenCalledWith(ARCHIVED_MEMBER_ID);
-        expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID);
+        expect(cancelMock).toHaveBeenCalledWith(SUBSCRIPTION_ID, {
+            cancellation_details: { comment: "account_closed_by_product" },
+        });
         expect(calls).toEqual(["cancel", "revoke", "delete"]);
         expect(deleteMock).toHaveBeenCalledWith(OWNER_PROFILE_ID);
     });

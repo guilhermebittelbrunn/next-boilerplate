@@ -72,6 +72,9 @@ exemplos de `entity`).
   `packages/next-config/app-layout.ts`; o painel pede os próprios build files em `/app-static`.
 - **`proxy.ts`** — o middleware do Next (renomeado no Next 16). Em `apps/app` resolve locale e sessão; em
   `apps/api` faz o CORS (header customizado novo precisa entrar no `allowHeaders`).
+- **Aviso** (`announcement`) — mensagem com prazo que o admin publica e que aparece no topo do painel comum de
+  todas as pessoas, no idioma de cada uma. Só um aparece por vez. Não é **notificação**: a notificação é de uma
+  pessoa, fica no sino e nasce de um evento; o aviso é o mesmo para todos.
 
 ## Front-end
 
@@ -84,12 +87,15 @@ exemplos de `entity`).
 - **`queryKeys`** — fábrica central de chaves do React Query (`apps/app/shared/lib/queryKeys.ts`), usada
   tanto no prefetch quanto nos hooks.
 - **Toggle otimista** — mutation de `enabled` que atualiza o cache com `setQueryData` (lista + detalhe) e
-  faz rollback no erro, **sem** `invalidateQueries`.
+  faz rollback no erro, **sem** `invalidateQueries`. No sucesso, o detalhe inativo sai do cache.
+- **Conflito de edição** — salvar sobre um registro que mudou desde que a tela abriu. A API responde 409
+  `RECORD_CHANGED` e a tela oferece continuar editando, carregar a versão atual ou salvar por cima.
 - **`HookForm*`** — os componentes de `packages/design-system/components/form/hookform/` que ligam os
   primitivos ao React Hook Form. A prop de erro é **`error`**, nunca `errorMessage`.
 - **`Container` / `FormContainer` / `Footer`** — o casco de página/formulário. ⚠️ Ficam em
   **`apps/app/shared/components/ui/`**, não no design system.
-- **`Table`** — a tabela do design system, em HTML semântico, com `searchFields` (busca em memória),
+- **`Table`** — a tabela do design system, em HTML semântico, com `searchFields` (busca em memória,
+  para lista carregada inteira), `search` (busca controlada, para listagem paginada pelo servidor),
   `onRefresh`, `refreshLoading`, paginação no cliente, esqueleto e estado vazio próprios.
 - **Contrato de design** — [`docs/DESIGN.md`](DESIGN.md): tokens, regras de componente, estados
   obrigatórios e o **gate** de 6 perguntas (específico, evidência, estados, conteúdo, hierarquia,

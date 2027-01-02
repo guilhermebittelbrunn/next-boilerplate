@@ -103,3 +103,29 @@ describe("app as a zone of the single layout", () => {
         ]);
     });
 });
+
+describe("launch locales at build time", () => {
+    it("stops the build on a list without the default language", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "en");
+        vi.resetModules();
+
+        await expect(import("@/next.config")).rejects.toThrow(
+            "NEXT_PUBLIC_LAUNCH_LOCALES"
+        );
+    });
+});
+
+describe("browser error reporting at build time", () => {
+    it.each([
+        ["https://public-key@collector.example.com/1", "true"],
+        ["", "false"],
+        ["nope", "false"],
+    ])("publishes only whether %j is a collector", async (dsn, expected) => {
+        vi.stubEnv("SENTRY_DSN", dsn);
+        vi.resetModules();
+
+        const { env } = (await import("@/next.config")).default;
+
+        expect(env).toEqual({ CLIENT_ERROR_REPORTING_ENABLED: expected });
+    });
+});

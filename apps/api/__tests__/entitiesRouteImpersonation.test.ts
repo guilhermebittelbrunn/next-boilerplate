@@ -14,6 +14,7 @@ const {
     updateMock,
     deleteMock,
     restoreMock,
+    bulkWriteMock,
     resolveMembershipMock,
 } = vi.hoisted(() => ({
     resolveApiActorMock: vi.fn(),
@@ -25,8 +26,15 @@ const {
     updateMock: vi.fn(),
     deleteMock: vi.fn(),
     restoreMock: vi.fn(),
+    bulkWriteMock: vi.fn(),
 }));
 
+vi.mock("@/(shared)/lib/notifications", () => ({
+    emitNotificationQuietly: vi.fn(),
+}));
+vi.mock("@/(shared)/lib/plan-limit-notice", () => ({
+    notifyPlanLimitQuietly: vi.fn(),
+}));
 // Billing reaches Stripe through `server-only`; switched off, nothing is plan-gated,
 // which is how every environment without Stripe keys behaves.
 vi.mock("@/(shared)/lib/billing", () => ({ isBillingEnabled: () => false }));
@@ -70,6 +78,12 @@ vi.mock("@/(shared)/repositories/entity.repository", () => ({
         findInOrganizationIncludingDeleted: (...args: unknown[]) =>
             findInOrganizationMock(...args),
         restore: (...args: unknown[]) => restoreMock(...args),
+        deleteBulkInOrganization: (...args: unknown[]) =>
+            bulkWriteMock(...args),
+        restoreBulkInOrganization: (...args: unknown[]) =>
+            bulkWriteMock(...args),
+        setEnabledBulkInOrganization: (...args: unknown[]) =>
+            bulkWriteMock(...args),
     },
 }));
 
@@ -91,6 +105,16 @@ const {
 } = await import("@/app/(routes)/entities/[id]/route");
 const { POST: RESTORE } = await import(
     "@/app/(routes)/entities/[id]/restore/route"
+);
+
+const { POST: BULK_DELETE } = await import(
+    "@/app/(routes)/entities/bulk/delete/route"
+);
+const { POST: BULK_RESTORE } = await import(
+    "@/app/(routes)/entities/bulk/restore/route"
+);
+const { POST: BULK_STATUS } = await import(
+    "@/app/(routes)/entities/bulk/status/route"
 );
 
 const ADMIN_UID = "admin-1";
@@ -184,10 +208,17 @@ function writeCallCounts() {
         updated: updateMock.mock.calls.length,
         deleted: deleteMock.mock.calls.length,
         restored: restoreMock.mock.calls.length,
+        bulk: bulkWriteMock.mock.calls.length,
     };
 }
 
-const NO_WRITES = { created: 0, updated: 0, deleted: 0, restored: 0 };
+const NO_WRITES = {
+    created: 0,
+    updated: 0,
+    deleted: 0,
+    restored: 0,
+    bulk: 0,
+};
 
 beforeEach(() => {
     for (const mock of [
@@ -199,6 +230,7 @@ beforeEach(() => {
         updateMock,
         deleteMock,
         restoreMock,
+        bulkWriteMock,
         resolveMembershipMock,
     ]) {
         mock.mockReset();
@@ -296,6 +328,20 @@ describe("entities routes while an admin acts as another user", () => {
 
     it("refuses to restore and writes nothing", async () => {
         const response = await RESTORE(asImpersonatingAdmin("POST"), idContext);
+
+        expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
+        expect(await response.json()).toEqual(READ_ONLY_REFUSAL);
+        expect(writeCallCounts()).toEqual(NO_WRITES);
+    });
+
+    it.each([
+        ["delete", BULK_DELETE],
+        ["restore", BULK_RESTORE],
+        ["change the status of", BULK_STATUS],
+    ])("refuses to %s records in bulk and writes nothing", async (_, route) => {
+        const response = await route(
+            asImpersonatingAdmin("POST", { ids: [ENTITY_ID], enabled: false })
+        );
 
         expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
         expect(await response.json()).toEqual(READ_ONLY_REFUSAL);

@@ -1,5 +1,8 @@
 import { getAuthInstance } from "@repo/auth/server";
-import type { OrganizationMemberDTO } from "@repo/sdk/src/types";
+import {
+    ORGANIZATION_ROLES,
+    type OrganizationMemberDTO,
+} from "@repo/sdk/src/types";
 import type { OrganizationMemberRecord } from "../mappers/organization-member.mapper";
 import { userRepository } from "../repositories/user.repository";
 
@@ -32,7 +35,8 @@ export async function authUsersByUid(
 /**
  * Names and addresses come from Firebase Auth, never from the membership, so they stay
  * current. An archived profile or a deleted account still lists, with both left empty,
- * rather than failing the whole screen. The owner comes first, then by arrival.
+ * rather than failing the whole screen. The owner comes first, then the admins, then the
+ * other members, each group by arrival.
  */
 export async function describeOrganizationMembers(
     memberships: OrganizationMemberRecord[]
@@ -64,10 +68,10 @@ export async function describeOrganizationMembers(
                 archived: profiles[index] === null,
             };
         })
-        .sort((a, b) => {
-            if (a.role !== b.role) {
-                return a.role === "owner" ? -1 : 1;
-            }
-            return a.joinedAt.localeCompare(b.joinedAt);
-        });
+        .sort(
+            (a, b) =>
+                ORGANIZATION_ROLES.indexOf(a.role) -
+                    ORGANIZATION_ROLES.indexOf(b.role) ||
+                a.joinedAt.localeCompare(b.joinedAt)
+        );
 }

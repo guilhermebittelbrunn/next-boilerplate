@@ -1,10 +1,10 @@
 "use server";
 
+import { analyticsPolicySources } from "@repo/analytics/policy-sources";
 import {
     getDefaultLocale,
     LOCALE_REQUEST_HEADER,
-    locales,
-    resolveLocale,
+    toPublishedPath,
 } from "@repo/internationalization/utils";
 import {
     buildAppZoneRewrites,
@@ -13,6 +13,7 @@ import {
 } from "@repo/next-config/app-layout";
 import { getBrandLogoOrigin } from "@repo/next-config/brand";
 import { secure } from "@repo/security";
+import { cspReportUrl } from "@repo/security/csp-report";
 import {
     applySecurityHeaders,
     buildBrowserAppOptions,
@@ -44,15 +45,20 @@ const authEmulatorOrigin = env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST
     : null;
 const brandLogoOrigin = getBrandLogoOrigin();
 
+const analytics = analyticsPolicySources(env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+
 const securityOptions = buildBrowserAppOptions({
+    scriptSrc: analytics.scriptSrc,
     connectSrc: [
         env.NEXT_PUBLIC_API_URL ?? "",
         IDENTITY_TOOLKIT_ORIGIN,
         SECURE_TOKEN_ORIGIN,
         ...(authEmulatorOrigin ? [authEmulatorOrigin] : []),
+        ...analytics.connectSrc,
     ],
     imgSrc: [
         ...ACCOUNT_AVATAR_ORIGINS,
+        ...analytics.imgSrc,
         ...(brandLogoOrigin ? [brandLogoOrigin] : []),
     ],
     frameSrc: [
@@ -64,9 +70,12 @@ const securityOptions = buildBrowserAppOptions({
 /**
  * The landing carries whatever marketing scripts a fork bolts on, and the cost of a
  * wrong policy here is a blank page for anonymous visitors. Reporting first surfaces
- * the real origins in the console without taking the site down while they are found.
+ * the real origins in the API log without taking the site down while they are found.
  */
-const REPORT_ONLY = true;
+const securityFlags = {
+    reportOnly: env.CSP_ENFORCEMENT_ENABLED?.trim().toLowerCase() !== "true",
+    reportUrl: cspReportUrl(env.NEXT_PUBLIC_API_URL),
+};
 
 // Without a usable APP_ZONE_URL there is no rewrite, and the landing serves these paths
 // itself (its own sign-in, its 404), so they keep the landing's headers.
@@ -116,6 +125,7 @@ const arcjetMiddleware = async (request: NextRequest) => {
                 "CATEGORY:PREVIEW", // Allow preview links to show OG images
                 "CATEGORY:MONITOR", // Allow uptime monitoring services
                 "CATEGORY:AI", // Allow AI crawlers and assistants, as robots.txt does
+                "CATEGORY:FEEDFETCHER", // Allow RSS readers to fetch the blog feed
             ],
             request
         );
@@ -136,20 +146,24 @@ export default async function proxy(request: NextRequest) {
         return applySecurityHeaders(
             rewriteToDefaultLocale(request),
             securityOptions,
-            { reportOnly: REPORT_ONLY }
+            securityFlags
         );
     }
     // Route handlers and static metadata files need no locale and no bot check, only the
     // headers every response carries.
     if (isApiPath(pathname) || isStaticMetadataPath(pathname)) {
-        return applySecurityHeaders(NextResponse.next(), securityOptions, {
-            reportOnly: REPORT_ONLY,
-        });
+        return applySecurityHeaders(
+            NextResponse.next(),
+            securityOptions,
+            securityFlags
+        );
     }
 
-    return applySecurityHeaders(await route(request), securityOptions, {
-        reportOnly: REPORT_ONLY,
-    });
+    return applySecurityHeaders(
+        await route(request),
+        securityOptions,
+        securityFlags
+    );
 }
 
 // No locale cookie here: a browser fetching /favicon.ico on its own must not replace the
@@ -165,27 +179,20 @@ function rewriteToDefaultLocale(request: NextRequest) {
 }
 
 async function route(request: NextRequest) {
-    const { pathname } = request.nextUrl;
+    const { pathname, search } = request.nextUrl;
     const cookieStore = await cookies();
     const localeCookie = preferenceCookieOptions(request.nextUrl.protocol);
 
-    const currentLocale = pathname.split("/")[1];
-
-    if (
-        !(
-            currentLocale &&
-            locales.includes(currentLocale as "pt-br" | "en" | "es")
-        )
-    ) {
-        const targetLocale = resolveLocale(
-            request.cookies.get("x-locale")?.value
-        );
-        const newUrl = new URL(`/${targetLocale}${pathname}`, request.url);
-        cookieStore.set("x-locale", targetLocale, localeCookie);
-        return NextResponse.redirect(newUrl);
-    }
-
+    const { locale: currentLocale, pathname: publishedPath } = toPublishedPath(
+        pathname,
+        request.cookies.get("x-locale")?.value
+    );
     cookieStore.set("x-locale", currentLocale, localeCookie);
+    if (publishedPath !== pathname) {
+        return NextResponse.redirect(
+            new URL(`${publishedPath}${search}`, request.url)
+        );
+    }
 
     // TODO: Add Firebase Auth middleware here
     // Example:

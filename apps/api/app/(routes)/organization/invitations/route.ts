@@ -1,3 +1,4 @@
+import { isEmailWebhookConfigured } from "@repo/email/enabled";
 import { resolveLocale } from "@repo/internationalization/utils";
 import { AuditAction, AuditTargetType } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
@@ -5,15 +6,18 @@ import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
 import { canSendAuthActionLink } from "@/(shared)/lib/auth-action-links";
+import { readEmailDeliveryIssues } from "@/(shared)/lib/email-delivery-issues";
 import {
-    deliverInvitation,
     generateInvitationToken,
     hashInvitationToken,
     invitationDocumentId,
     invitationExpiry,
     invitationResendNotBefore,
-    isMemberOfOrganization,
     normalizeInvitationEmail,
+} from "@/(shared)/lib/invitation";
+import { deliverInvitation } from "@/(shared)/lib/invitation-delivery";
+import {
+    isMemberOfOrganization,
     ORGANIZATION_PENDING_INVITATIONS_MAX,
 } from "@/(shared)/lib/organization-invitation";
 import { whenOrganizationMembersEnabled } from "@/(shared)/lib/organization-members";
@@ -34,16 +38,26 @@ export const GET = whenOrganizationMembersEnabled(
                     ctx.organization.organizationId
                 );
             const now = new Date();
+            const issues = await readEmailDeliveryIssues(
+                invitations.map((invitation) => invitation.email)
+            );
 
             return Response.json({
                 data: invitations
                     .map((invitation) =>
-                        toOrganizationInvitationDTO(invitation, now)
+                        toOrganizationInvitationDTO(
+                            invitation,
+                            now,
+                            issues.failedMessage(
+                                invitation.email,
+                                invitation.emailMessageId
+                            )
+                        )
                     )
                     .sort((a, b) => b.lastSentAt.localeCompare(a.lastSentAt)),
             });
         },
-        { role: "owner" }
+        { role: "admin" }
     )
 );
 
@@ -150,18 +164,35 @@ export const POST = whenOrganizationMembersEnabled(
                 requestId: requestIdFrom(req),
             });
 
-            // Sent after the write lands: the stored invitation is what the owner sees and
-            // resends, so a refused email never leaves a link pointing at nothing.
-            const delivery = await deliverInvitation({
+            // Sent after the write lands: the stored invitation is what the team page lists
+            // and resends, so a refused email never leaves a link pointing at nothing.
+            const { delivery, messageId } = await deliverInvitation({
                 to: email,
                 token,
                 inviterEmail,
                 locale: resolveLocale(parsed.value.locale),
+                path: "invite",
+                action: "organizationInvitation",
             });
             if (delivery === "failed") {
                 logEvent("organization", "invitation-delivery-failed", {
                     requestId: requestIdFrom(req),
                 });
+            }
+
+            if (messageId && isEmailWebhookConfigured()) {
+                await organizationInvitationRepository
+                    .update({
+                        id: outcome.invitation.id,
+                        emailMessageId: messageId,
+                    })
+                    .catch(() =>
+                        logEvent(
+                            "organization",
+                            "invitation-message-id-failed",
+                            { requestId: requestIdFrom(req) }
+                        )
+                    );
             }
 
             return Response.json(
@@ -177,6 +208,6 @@ export const POST = whenOrganizationMembersEnabled(
                 { status: STATUS_CREATED }
             );
         },
-        { role: "owner" }
+        { role: "admin" }
     )
 );

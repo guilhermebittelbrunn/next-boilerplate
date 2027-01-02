@@ -16,6 +16,12 @@ export const queryKeys = {
         secondFactor: () => [...queryKeys.account.all, "secondFactor"] as const,
         activity: () => [...queryKeys.account.all, "activity"] as const,
     },
+    announcements: {
+        all: ["announcements"] as const,
+        list: () => [...queryKeys.announcements.all, "list"] as const,
+        detail: (id: string) =>
+            [...queryKeys.announcements.all, "detail", id] as const,
+    },
     auth: {
         all: ["auth"] as const,
         emailLinkAvailability: () =>
@@ -27,6 +33,10 @@ export const queryKeys = {
         all: ["emailVerification"] as const,
         codeStatus: () =>
             [...queryKeys.emailVerification.all, "codeStatus"] as const,
+    },
+    ai: {
+        all: ["ai"] as const,
+        availability: () => [...queryKeys.ai.all, "availability"] as const,
     },
     auditEvents: {
         all: ["auditEvents"] as const,
@@ -46,14 +56,27 @@ export const queryKeys = {
                 filters?.to ?? "",
                 filters?.level ?? "all",
             ] as const,
+        // Its own key: `list` caches the pages of an infinite query, a different shape.
+        recentByUser: (userId: string) =>
+            [...queryKeys.auditEvents.all, "recentByUser", userId] as const,
     },
     entities: {
         all: ["entities"] as const,
-        list: () => [...queryKeys.entities.all, "list"] as const,
+        // Without a term the key stays the plain list one, which the server prefetch uses
+        // and which is a prefix of every search, so invalidating it reaches them too.
+        list: (search?: string) =>
+            search
+                ? ([...queryKeys.entities.all, "list", search] as const)
+                : ([...queryKeys.entities.all, "list"] as const),
         summary: () => [...queryKeys.entities.all, "summary"] as const,
         usage: () => [...queryKeys.entities.all, "usage"] as const,
         detail: (id: string) =>
             [...queryKeys.entities.all, "detail", id] as const,
+    },
+    featureFlags: {
+        all: ["featureFlags"] as const,
+        list: () => [...queryKeys.featureFlags.all, "list"] as const,
+        decisions: () => [...queryKeys.featureFlags.all, "decisions"] as const,
     },
     notifications: {
         all: ["notifications"] as const,
@@ -61,10 +84,24 @@ export const queryKeys = {
         unreadCount: () =>
             [...queryKeys.notifications.all, "unreadCount"] as const,
     },
+    feedback: {
+        all: ["feedback"] as const,
+        list: (filters?: { status?: string }) =>
+            [
+                ...queryKeys.feedback.all,
+                "list",
+                filters?.status ?? "all",
+            ] as const,
+    },
     invitation: {
         all: ["invitation"] as const,
         preview: (token: string) =>
             [...queryKeys.invitation.all, "preview", token] as const,
+    },
+    userInvitation: {
+        all: ["userInvitation"] as const,
+        preview: (token: string) =>
+            [...queryKeys.userInvitation.all, "preview", token] as const,
     },
     organization: {
         all: ["organization"] as const,
@@ -80,9 +117,14 @@ export const queryKeys = {
         list: (type?: string) =>
             [...queryKeys.users.all, "list", type ?? "all"] as const,
         summary: () => [...queryKeys.users.all, "summary"] as const,
+        invitations: () => [...queryKeys.users.all, "invitations"] as const,
         activitySummary: () =>
             [...queryKeys.users.all, "activitySummary"] as const,
         detail: (id: string) => [...queryKeys.users.all, "detail", id] as const,
+        overview: (id: string) =>
+            [...queryKeys.users.all, "overview", id] as const,
+        signupOrigins: (days: number) =>
+            [...queryKeys.users.all, "signupOrigins", days] as const,
     },
     payments: {
         all: ["payments"] as const,
@@ -92,6 +134,7 @@ export const queryKeys = {
         products: (locale: string) =>
             [...queryKeys.payments.all, "products", locale] as const,
         purchases: () => [...queryKeys.payments.all, "purchases"] as const,
+        withdrawals: () => [...queryKeys.payments.all, "withdrawals"] as const,
         credits: () => [...queryKeys.payments.all, "credits"] as const,
         creditEntries: () =>
             [...queryKeys.payments.all, "credits", "entries"] as const,
@@ -100,6 +143,10 @@ export const queryKeys = {
     waitlist: {
         all: ["waitlist"] as const,
         summary: () => [...queryKeys.waitlist.all, "summary"] as const,
+    },
+    failedJobs: {
+        all: ["failedJobs"] as const,
+        list: () => [...queryKeys.failedJobs.all, "list"] as const,
     },
     health: () => ["health"] as const,
 } as const;

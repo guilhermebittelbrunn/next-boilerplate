@@ -30,6 +30,18 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Erros do navegador no mesmo coletor dos erros do servidor ([`client-error-reporting`](docs/features/client-error-reporting/spec.md))
+- Regras e índices do Firebase publicados pelo CI, opt-in ([`firebase-rules-deploy-ci`](docs/features/firebase-rules-deploy-ci/spec.md))
+- Contas de exemplo com assinatura, créditos e equipe ([`emulator-seed-scenarios`](docs/features/emulator-seed-scenarios/spec.md))
+- Desistir da compra dentro do prazo legal, com reembolso ([`purchase-withdrawal`](docs/features/purchase-withdrawal/spec.md))
+- Ficha do usuário no painel do admin ([`admin-user-overview`](docs/features/admin-user-overview/spec.md))
+- Papel de administrador dentro da organização ([`organization-admin-role`](docs/features/organization-admin-role/spec.md))
+- Admin convida o usuário em vez de criar a senha dele ([`admin-user-invitation`](docs/features/admin-user-invitation/spec.md))
+- Comparação de telas do playground para mudanças no design system ([`design-system-visual-regression`](docs/features/design-system-visual-regression/spec.md))
+- `pnpm test:changed` roda só os testes que alcançam o que a branch mudou ([`docs/TESTING.md`](docs/TESTING.md))
+- `pnpm delivery:specs` cria no backlog do fork as cinco specs da etapa de entrega ([`docs/delivery/README.md`](docs/delivery/README.md))
+- Seleção múltipla e ações em lote nas listagens ([`list-bulk-actions`](docs/features/list-bulk-actions/spec.md))
+- Diagnóstico do ambiente por comando ([`environment-doctor`](docs/features/environment-doctor/spec.md))
 - Indicação do último método de login usado ([`last-used-sign-in-method`](docs/features/last-used-sign-in-method/spec.md))
 - Lista de espera na landing, com consentimento registrado e contagem no admin ([`prelaunch-waitlist`](docs/features/prelaunch-waitlist/spec.md))
 - O /kickoff reconhece um dossiê de validação pronto e escreve as specs a partir dele ([`kickoff-dossier-import`](docs/features/kickoff-dossier-import/spec.md))
@@ -43,13 +55,95 @@ tag é sempre manual.
 - Mercado e monetização no kickoff.json, com o formato versionado como contrato ([`kickoff-market-fields`](docs/features/kickoff-market-fields/spec.md))
 - Kickoff decide e registra o modo de uso do fork antes das specs ([`kickoff-app-layout-decision`](docs/features/kickoff-app-layout-decision/spec.md))
 - Atalho "Ver conta" na lista de usuários do admin ([`admin-user-view-shortcut`](docs/features/admin-user-view-shortcut/spec.md))
+- Anexos de documentos com envio direto ao bucket ([`document-attachments`](docs/features/document-attachments/spec.md))
+- Blog da landing em MDX, com SEO pronto ([`landing-blog-content`](docs/features/landing-blog-content/spec.md))
+- Geração de texto por IA pela API, com streaming, teto diário e débito em créditos, opcional ([`ai-provider-toolkit`](docs/features/ai-provider-toolkit/spec.md))
+- Tarefas em segundo plano com nova tentativa ([`background-job-queue`](docs/features/background-job-queue/spec.md))
+- Importar e exportar listagens em CSV ([`list-csv-import-export`](docs/features/list-csv-import-export/spec.md))
+- Chaves de recurso ligadas pelo admin, sem deploy ([`runtime-feature-flags`](docs/features/runtime-feature-flags/spec.md))
+- Avisos de segurança da conta por e-mail ([`security-alert-emails`](docs/features/security-alert-emails/spec.md))
+- Gerador de CRUD por comando ([`crud-code-generator`](docs/features/crud-code-generator/spec.md))
+- Avisos do admin para todos no painel ([`admin-announcements`](docs/features/admin-announcements/spec.md))
+- Busca que enxerga a listagem inteira ([`server-side-list-search`](docs/features/server-side-list-search/spec.md))
+- Sugestão ou problema enviado de dentro do painel, com lista no admin ([`in-app-feedback`](docs/features/in-app-feedback/spec.md))
+- Prazos de retenção que valem de verdade ([`declared-data-retention`](docs/features/declared-data-retention/spec.md))
+- Aplicar a marca do kickoff no produto ([`brand-apply-command`](docs/features/brand-apply-command/spec.md))
+- Projetos e variáveis da Vercel por comando ([`vercel-fork-provisioning`](docs/features/vercel-fork-provisioning/spec.md))
+- Conferência do produto no ar por comando ([`production-smoke-check`](docs/features/production-smoke-check/spec.md))
+- Preparar o fork com um comando ([`fork-setup-command`](docs/features/fork-setup-command/spec.md))
+- Catálogo da Stripe criado a partir do kickoff ([`stripe-catalog-setup`](docs/features/stripe-catalog-setup/spec.md))
+- Relatório de atualização do core para o fork ([`core-update-report`](docs/features/core-update-report/spec.md))
+- Dados da empresa nas páginas legais ([`legal-company-details`](docs/features/legal-company-details/spec.md))
+- Escolher os idiomas que o produto publica ([`launch-locales`](docs/features/launch-locales/spec.md))
+- Por que as pessoas cancelam, no painel do admin ([`cancellation-reasons-insight`](docs/features/cancellation-reasons-insight/spec.md))
+- Resumo semanal do produto por e-mail ([`admin-weekly-digest`](docs/features/admin-weekly-digest/spec.md))
+- Recuperar eventos de pagamento perdidos ([`payment-event-recovery`](docs/features/payment-event-recovery/spec.md))
+- A API recusa credencial de produção em preview e para de vender com chave de teste em produção ([`environment-mismatch-guard`](docs/features/environment-mismatch-guard/spec.md))
+- Aviso antes de bater no limite do plano ([`usage-limit-warnings`](docs/features/usage-limit-warnings/spec.md))
+- De onde vieram os cadastros ([`signup-attribution`](docs/features/signup-attribution/spec.md))
+- Teto de e-mails de acesso por conta ([`auth-email-send-cap`](docs/features/auth-email-send-cap/spec.md))
+- Índice que falta no Firestore reprova o teste antes da publicação ([`firestore-index-coverage`](docs/features/firestore-index-coverage/spec.md))
+- Relatos de violação da CSP no log da API, e bloqueio da política da landing por variável ([`csp-violation-reports`](docs/features/csp-violation-reports/spec.md))
+- Aviso quando outra pessoa já alterou o registro ([`concurrent-edit-protection`](docs/features/concurrent-edit-protection/spec.md))
+- Recusa de senha comum ou vazada no cadastro, na redefinição, na troca e na criação pelo admin ([`compromised-password-check`](docs/features/compromised-password-check/spec.md))
+- Saber quando o e-mail não chegou ([`email-delivery-status`](docs/features/email-delivery-status/spec.md))
+- Dependência sem uso ou não declarada reprova o CI (`pnpm unused`) ([`unused-code-gate`](docs/features/unused-code-gate/spec.md))
+
+### Alterado
+
+- O `vercel.json` de cada app só libera deploy da branch `production`; PR e merge na `main` não gastam mais a cota
+- O `pnpm vercel:provision` define `production` como branch de produção dos projetos que cria
 
 ### Corrigido
 
 - Revisão de UI/UX e performance do front-end do core ([`ui-ux-design-review`](docs/features/ui-ux-design-review/spec.md))
+- A ficha do usuário mostra a situação do reembolso de quem desistiu da compra, e um convite pendente não esconde mais as ações da lista de usuários
 
 ### O que o fork precisa fazer
 
+- `client-error-reporting`: opcional. Com `SENTRY_DSN` nos três projetos, faça um deploy novo de `app` e `web`, que
+  leem a variável no build (`docs/PRE-PRODUCTION.md`, item 11).
+- `firebase-rules-deploy-ci`: opcional. Para o CI publicar regras e índices, crie a identidade e as variáveis do
+  [`docs/FORKING.md`](docs/FORKING.md#publicar-regras-e-índices-pelo-ci) e proteja a `main`; leia antes
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.15 e §1.17.
+- `purchase-withdrawal`: inscrever os eventos `refund.*` no webhook, ajustar a chave restrita, decidir `BILLING_WITHDRAWAL_DAYS`, definir `NEXT_PUBLIC_APP_SUPPORT_EMAIL` e agendar `/cron/jobs` (`docs/PRE-PRODUCTION.md`)
+- `environment-mismatch-guard`: ⚠️ **muda o comportamento de quem publica na Vercel.** Produção com chave de teste da
+  Stripe para de vender: checkout, compra avulsa e portal respondem `PAYMENTS_NOT_CONFIGURED`, e o que é pago continua
+  fechado. Para demonstrar com chave de teste, defina `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED="true"` na `apps/api`.
+  Preview, ambiente customizado ou `vercel dev` com chave real não sobe mais: troque a chave antes de atualizar.
+  Opcional: `FIREBASE_PRODUCTION_PROJECT_ID` no ambiente Preview da `apps/api` recusa o preview que aponta para o banco de
+  produção. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12.
+- `admin-user-invitation`: publique o índice de TTL de `userInvitation` e confira e-mail e `NEXT_PUBLIC_APP_URL` na
+  `apps/api`; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 1.15.
+- `firestore-index-coverage`: a suíte da `apps/api` passa a reprovar consulta sem índice declarado, inclusive nos
+  repositórios do fork; a falha imprime o bloco para `firestore.indexes.json`. Publique os índices e confira as duas
+  exceções num projeto real; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.16.
+- `csp-violation-reports`: preencha `NEXT_PUBLIC_API_URL` na landing e no painel e inclua as duas origens em
+  `CORS_ORIGIN`. `CSP_ENFORCEMENT_ENABLED` é nova e opcional na `web`; ligue só depois de ler os relatos
+  (item 10 do [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md)).
+- `compromised-password-check`: a consulta ao Pwned Passwords nasce ligada e não pede chave. Confirme os termos do
+  serviço e preencha o item 14 de [`docs/SUBPROCESSORS.md`](docs/SUBPROCESSORS.md), ou desligue com
+  `PWNED_PASSWORDS_ENABLED="false"` na `apps/api`.
+- Deploy só pela branch `production`. Antes de trazer esta versão, crie a branch
+  (`git push origin main:production`) e troque a branch de produção dos três projetos na Vercel (Settings →
+  Environments → Production → Branch Tracking). Sem isso nada mais vai ao ar; ver
+  [`docs/FORKING.md`](docs/FORKING.md#publicar).
+- `security-alert-emails`: nenhuma variável nova. Com a Resend configurada, os avisos passam a sair sozinhos.
+  Confira o domínio verificado, `NEXT_PUBLIC_APP_URL` na `apps/api` e o índice de `auditEvent` publicado; ver
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3 sobre o domínio de e-mail.
+- `crud-code-generator`: cada recurso criado com `pnpm crud` acrescenta um índice a `firestore.indexes.json`.
+  Publique-o antes de usar a listagem; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `server-side-list-search`: busca da listagem de `entity` no servidor. Publique os índices do Firestore, suba a API antes do app e
+  rode `pnpm --filter api backfill-search-terms`, nesta ordem
+  ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13). A busca de `entity` passa a olhar só o nome,
+  pelo começo de cada palavra: deixa de achar pela descrição e pelo meio da palavra.
+- `declared-data-retention`: ⚠️ a próxima publicação de índices, feita por qualquer motivo, liga a TTL e apaga em
+  massa o que já venceu, sem volta e com cobrança por exclusão. Vale para o passo do `usage-credits` abaixo. Antes,
+  leia [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13, conte os vencidos e faça backup do que interessa.
+  Publique as regras primeiro, num comando separado. Sem faturamento, use
+  `pnpm firestore:indexes:free-plan --project <project-id>`.
+- `production-smoke-check`: depois de publicar, rode `pnpm --silent run production:smoke` contra os endereços do
+  produto; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 26.
 - O `biome.jsonc` passou a proibir, em `apps/**`, o import pelos barrels
   `@repo/design-system/components/ui` e `@repo/design-system/components/form/hookform`: eles levavam
   bibliotecas pesadas para toda rota. Depois do merge, o `pnpm check` reprova cada import desses que o fork
@@ -94,6 +188,48 @@ tag é sempre manual.
   servidor, lida no build) com a URL do deploy da `apps/app`, e os projetos na Vercel pedem os passos de
   [`docs/FORKING.md`](docs/FORKING.md), seção "Um domínio só", e o item 25 do
   [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `document-attachments`: quem usa bucket libera o CORS para `POST`, aplica a regra de `storage.lifecycle.json` e faz as provas em bucket real ([`PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 6).
+- `ai-provider-toolkit`: variáveis novas e opcionais na `apps/api`: `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`,
+  `AI_CREDIT_COST` e `AI_DAILY_LIMIT`. Sem chave e modelo, nada muda. Para ligar, siga
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 26.
+- `background-job-queue`: defina `CRON_SECRET` na `apps/api`; sem ele o envio que falha não é repetido. Ver
+- `background-job-queue`: índice composto novo `job (status ASC, createdAt DESC)` em `firestore.indexes.json`;
+  publique antes de abrir `/admin/jobs`. Mesmo item.
+- `in-app-feedback`: índice composto novo `feedback (status ASC, createdAt DESC)` em `firestore.indexes.json`.
+  Publique com `npx -y firebase-tools@latest deploy --only firestore:indexes`; sem ele, o filtro por situação em
+  `/admin/feedback` não lista. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), §1.13.
+- `payment-event-recovery`: com a cobrança ligada, definir `CRON_SECRET` na `apps/api` e fazer o deploy para registrar o cron (`docs/PRE-PRODUCTION.md`, item 12)
+- `usage-limit-warnings`: variável nova e opcional `CREDITS_LOW_BALANCE` na `apps/api`. Vazia, só o aviso de 80% do limite
+  funciona; um número liga o aviso de saldo baixo. Ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `usage-limit-warnings` (quebra no SDK e nos repositórios): `CreditBalanceDTO` ganhou o campo obrigatório `low`, e
+  `createWithinLimit` e `restoreWithinLimit` mudaram de retorno. Mock ou repositório próprio do fork reprova no
+  `typecheck` até ser ajustado.
+- `email-delivery-status`: opcional. Para ligar, cadastre o endpoint de webhook no Resend, grave
+  `RESEND_WEBHOOK_SECRET` na `apps/api` e publique os índices do Firestore; ver
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 3, "Situação de entrega do e-mail".
+- `unused-code-gate`: depois de atualizar, rode `pnpm unused` e declare ou remova o que ele apontar nas dependências do fork. Código do fork que monta o `AuthProvider` do `@repo/auth` direto precisa passar os alertas, ou usar o `AuthProviderWithAlerts` do design system
+
+### Alterado
+
+- Enviar ao navegador só o idioma e o app em uso ([`client-dictionary-splitting`](docs/features/client-dictionary-splitting/spec.md))
+- `vercel-fork-provisioning`: nada é obrigatório. Quem for usar o `pnpm vercel:provision` segue o item 26 do
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) para prová-lo numa conta real.
+- `fork-setup-command`: os três `.env.example` passam a listar `NEXT_PUBLIC_DEFAULT_LOCALE`, opcional (vazio é pt-br); nada em `docs/PRE-PRODUCTION.md`.
+- `stripe-catalog-setup`: fork que cobra pode criar produtos, preços, webhook e portal com
+  `pnpm --filter api stripe-setup` (simulação; `--apply` escreve, chave real pede `--allow-live-mode`). O segredo do
+  webhook aparece uma vez e vai para `STRIPE_WEBHOOK_SECRET` na `apps/api`. Ver
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12.
+- `legal-company-details`: variáveis novas e opcionais na `apps/web`: `NEXT_PUBLIC_COMPANY_*`, `NEXT_PUBLIC_DPO_*`,
+  `NEXT_PUBLIC_PRIVACY_UPDATED_AT` e `NEXT_PUBLIC_TERMS_UPDATED_AT`. Vazias, as páginas legais ficam como estavam.
+  Preencha no projeto da landing e faça um deploy; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
+- `launch-locales`: só se desligar algum idioma, definir `NEXT_PUBLIC_LAUNCH_LOCALES` em `api`, `app` e `web` e publicar os três de novo (item 26 do [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md)).
+- `cancellation-reasons-insight`: ligue a pergunta de motivo do cancelamento no Customer Portal da Stripe, em sandbox e
+  em live ([`PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12, passo 2). `BillingSummaryDataDTO` ganhou o campo
+  obrigatório `cancellations`: mock ou mapper que monta o objeto à mão reprova no `typecheck` até acrescentá-lo.
+- `admin-weekly-digest`: só se o fork liga o resumo, preencher `WEEKLY_DIGEST_RECIPIENTS` e `CRON_SECRET` na
+  `apps/api` (`docs/PRE-PRODUCTION.md` §30).
+- `auth-email-send-cap`: nenhuma variável, índice ou regra nova. Num projeto Firebase real, meça a validade dos
+  links de redefinição e de acesso; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), seção 8.
 
 ## [1.0.0] - 2026-11-30
 

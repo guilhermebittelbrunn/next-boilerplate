@@ -9,6 +9,11 @@ vi.mock("@repo/shared/utils", async (importOriginal) => ({
     setCookie: setCookieMock,
 }));
 
+const searchMock = vi.hoisted(() => ({ value: "" }));
+vi.mock("next/navigation", () => ({
+    useSearchParams: () => new URLSearchParams(searchMock.value),
+}));
+
 vi.mock("@next/third-parties/google", () => ({
     GoogleAnalytics: ({ gaId }: { gaId: string }) => (
         <div data-ga-id={gaId} data-testid="google-analytics" />
@@ -212,5 +217,34 @@ describe("AnalyticsProvider — modo degradado", () => {
         expect(screen.queryByTestId("google-analytics")).toBeNull();
         expect(screen.queryByTestId("vercel-analytics")).toBeNull();
         expect(screen.getByText("conteúdo da página")).toBeTruthy();
+    });
+});
+
+describe("medição em link com credencial", () => {
+    const granted = () =>
+        bootstrap({ snapshot: { decided: true, analytics: true } });
+
+    afterEach(() => {
+        searchMock.value = "";
+        cleanup();
+    });
+
+    it.each([
+        "token=abc",
+        "mode=resetPassword&oobCode=abc",
+        `redirect=${encodeURIComponent("/pt-br/invite?token=abc")}`,
+    ])("não monta as tags com %s", (query) => {
+        searchMock.value = query;
+        renderProvider(granted());
+
+        expect(screen.queryByTestId("google-analytics")).toBeNull();
+        expect(screen.queryByTestId("vercel-analytics")).toBeNull();
+    });
+
+    it("monta as tags nas demais páginas", () => {
+        searchMock.value = "tab=billing";
+        renderProvider(granted());
+
+        expect(screen.getByTestId("vercel-analytics")).toBeDefined();
     });
 });

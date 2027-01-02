@@ -17,7 +17,8 @@ rules_version = '2';
 //   a API sem acesso. E o rollback correto é reverter o código da API primeiro:
 //   republicar regras permissivas sem reverter reexpõe a base inteira.
 //
-// Deploy: `npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes`
+// Deploy: `npx -y firebase-tools@latest deploy --only firestore:rules`
+//   (publique antes dos índices, em comando separado)
 //   (o projeto alvo vem do .firebaserc; um fork usa --project <id> para não
 //    reescrever esse arquivo versionado — ver docs/SETUP.md)
 // =============================================================================

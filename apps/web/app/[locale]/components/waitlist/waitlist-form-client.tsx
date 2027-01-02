@@ -27,6 +27,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { apiClient } from "@/shared/lib/client";
 import { WAITLIST_ANCHOR_ID } from "@/shared/lib/prelaunch";
+import { readWebSignupOrigin } from "@/shared/lib/signupOrigin";
 import {
     buildWaitlistFormSchema,
     type WaitlistFormValues,
@@ -69,6 +70,7 @@ export const WaitlistFormClient = ({
                 source,
                 locale,
                 website: website || undefined,
+                signupOrigin: readWebSignupOrigin(),
             }),
         onError: (error) => {
             const message = handleClientError(

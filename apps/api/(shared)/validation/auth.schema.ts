@@ -7,6 +7,7 @@ import {
     newPasswordSchema,
     passwordTooShortResponse,
 } from "./password.schema";
+import { signupOriginSchema } from "./signup-origin.schema";
 
 const EMAIL_MAX = 320;
 const OOB_CODE_MAX = 2048;
@@ -35,6 +36,7 @@ export const signUpSchema = z.object({
     email: z.string().trim().max(EMAIL_MAX).email(),
     password: newPasswordSchema,
     locale: localeSchema.optional(),
+    signupOrigin: signupOriginSchema,
 });
 
 export const signInSchema = z.object({
@@ -45,6 +47,7 @@ export const signInSchema = z.object({
 export const socialSignInSchema = z.object({
     idToken: z.string().min(1).max(ID_TOKEN_MAX),
     locale: localeSchema.optional(),
+    signupOrigin: signupOriginSchema,
 });
 
 export const emailVerificationSendSchema = z.object({

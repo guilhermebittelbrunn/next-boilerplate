@@ -14,7 +14,17 @@ export default defineConfig({
         // The Vercel build runs these tests with the project's variables loaded, CI runs
         // them without. The layout default (`split`) is the baseline here; a test that
         // needs `single` sets it with `vi.stubEnv`.
-        env: { NEXT_PUBLIC_APP_LAYOUT: "", APP_ZONE_URL: "" },
+        env: {
+            NEXT_PUBLIC_APP_LAYOUT: "",
+            APP_ZONE_URL: "",
+            NEXT_PUBLIC_DEFAULT_LOCALE: "",
+            NEXT_PUBLIC_LAUNCH_LOCALES: "",
+            // With a deployment's values the payment routes would refuse to sell and fail
+            // the very build that runs these tests.
+            VERCEL_ENV: "",
+            FIREBASE_PRODUCTION_PROJECT_ID: "",
+            BILLING_TEST_KEY_IN_PRODUCTION_ENABLED: "",
+        },
     },
     resolve: {
         alias: {

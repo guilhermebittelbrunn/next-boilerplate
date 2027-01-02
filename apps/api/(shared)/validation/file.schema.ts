@@ -117,7 +117,7 @@ const exceedsDeclaredLength = (req: Request): boolean => {
     return Number.isFinite(declared) && declared > DECLARED_BODY_MAX_BYTES;
 };
 
-const stripImageMetadataOrNull = (
+export const stripImageMetadataOrNull = (
     body: Buffer,
     type: UploadImageType
 ): Buffer | null => {

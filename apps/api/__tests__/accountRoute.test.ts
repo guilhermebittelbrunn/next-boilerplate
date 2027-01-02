@@ -25,6 +25,13 @@ const {
     deleteObjectQuietlyMock: vi.fn(),
 }));
 
+const { issueOfMock } = vi.hoisted(() => ({ issueOfMock: vi.fn() }));
+
+vi.mock("@/(shared)/lib/email-delivery-issues", () => ({
+    readEmailDeliveryIssues: () =>
+        Promise.resolve({ issueOf: (email: string) => issueOfMock(email) }),
+}));
+
 vi.mock("@/(shared)/lib/billing", () => ({
     isBillingEnabled: () => isBillingEnabledMock(),
 }));
@@ -134,6 +141,33 @@ describe("/account", () => {
             email: "owner@example.com",
             displayName: "Ana",
         });
+    });
+
+    it.each(["GET", "PUT"])(
+        "carries the delivery issue of the account address on %s",
+        async (method) => {
+            const issue = { reason: "bounced", reportedAt: "2026-12-28" };
+            issueOfMock.mockReturnValue(issue);
+
+            const response = await (method === "GET"
+                ? GET(request(method))
+                : PUT(request(method, { phone: null })));
+            const body = (await response.json()) as {
+                data: Record<string, unknown>;
+            };
+
+            expect(issueOfMock).toHaveBeenCalledWith("owner@example.com");
+            expect(body.data.emailDeliveryIssue).toEqual(issue);
+        }
+    );
+
+    it("leaves the field out when the address has no issue", async () => {
+        issueOfMock.mockReset();
+
+        const response = await GET(request("GET"));
+        const body = (await response.json()) as { data: object };
+
+        expect(body.data).not.toHaveProperty("emailDeliveryIssue");
     });
 
     it("reads the account of the caller, with preference defaults", async () => {

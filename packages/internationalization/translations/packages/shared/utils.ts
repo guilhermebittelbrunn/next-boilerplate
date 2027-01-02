@@ -85,6 +85,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível identificar esta sessão. Entre novamente e tente de novo.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "Não é possível exportar os dados enquanto você atua como outro usuário.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "Não é possível exportar a listagem enquanto você atua como outro usuário.",
             ACCOUNT_EXPORT_FAILED:
                 "Não foi possível gerar o arquivo com os seus dados. Tente de novo.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -111,14 +113,31 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "Você já comprou este produto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "Não há assinatura para gerenciar nesta conta.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "Não encontramos esta compra na sua conta.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "O prazo para desistir desta compra terminou.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "Os créditos deste pacote já foram usados. Fale com o suporte para pedir uma análise.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "Esta compra não aceita desistência automática. Fale com o suporte.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "O serviço de pagamento não respondeu. Tente de novo em instantes.",
+            EMAIL_WEBHOOK_HANDLER_FAILED:
+                "Não foi possível processar o evento de e-mail.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
                 "Não foi possível processar o evento de pagamento.",
             PLAN_SUBSCRIPTION_REQUIRED: "Esta ação exige uma assinatura ativa.",
             PLAN_FEATURE_REQUIRED: "O seu plano não inclui este recurso.",
             PLAN_LIMIT_REACHED:
                 "Você atingiu o limite do seu plano. Mude de plano para continuar.",
+            AI_NOT_CONFIGURED: "A geração com IA não está disponível.",
+            AI_PROVIDER_FAILED:
+                "Não foi possível gerar a resposta agora. Tente de novo em instantes.",
+            AI_DAILY_LIMIT_REACHED:
+                "Você atingiu o limite de gerações de hoje. Tente de novo amanhã.",
+            AI_RESPONSE_INTERRUPTED:
+                "A resposta foi interrompida antes do fim. O texto recebido continua na tela.",
             CREDITS_INSUFFICIENT:
                 "Você não tem créditos suficientes. Compre um pacote na aba Cobrança da sua conta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este passo não pode ser pulado.",
@@ -128,20 +147,45 @@ export const sharedUtilsTranslations = {
                 "Não foi possível salvar seu progresso. Tente de novo.",
             USERS_NOTHING_TO_UPDATE: "Nenhum dado para atualizar.",
             VALIDATION_FAILED: "Dados inválidos.",
+            RECORD_CHANGED:
+                "Este registro foi alterado depois que você o abriu. Atualize a página e tente de novo.",
+            BULK_LIMIT_EXCEEDED:
+                "Registros demais para uma ação só. Selecione menos e tente de novo.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "Este e-mail já está em uso.",
             USERS_AUTH_WEAK_PASSWORD: "Senha muito fraca.",
             AUTH_PASSWORD_TOO_SHORT:
                 "A senha deve ter pelo menos 8 caracteres.",
+            AUTH_PASSWORD_COMPROMISED:
+                "Essa senha é muito comum ou já apareceu em vazamentos de dados. Escolha outra.",
             USERS_AUTH_INVALID_EMAIL: "E-mail inválido.",
             USERS_AUTH_RATE_LIMITED:
                 "Muitas tentativas. Tente novamente em instantes.",
             USERS_AUTH_SIGN_UP_FAILED: "Não foi possível criar o usuário.",
+            USER_INVITATION_REQUIRED:
+                "Este produto envia convites por e-mail. Cadastre a pessoa pelo convite, sem senha.",
+            USER_INVITATION_RECENTLY_SENT:
+                "Este convite acabou de ser enviado. Espere um minuto para reenviar.",
+            USER_INVITATION_NOT_FOUND: "Convite não encontrado.",
+            USER_INVITATION_INVALID:
+                "Este convite não vale mais. Peça um novo a quem convidou você.",
+            USER_INVITATION_FAILED:
+                "Não foi possível concluir o convite agora. Tente novamente.",
             USERS_PROFILE_CREATE_FAILED:
                 "Não foi possível salvar o perfil do usuário.",
             COMMON_PANEL_FORBIDDEN:
                 "Esta ação não está disponível para o seu perfil.",
+            ANNOUNCEMENT_NOT_FOUND: "Aviso não encontrado.",
+            ANNOUNCEMENT_ENDED:
+                "Este aviso já foi encerrado e não pode mais ser alterado.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "O fim precisa ser depois do início e no futuro.",
             ENTITY_NOT_FOUND: "Entidade não encontrada.",
             ROUTE_NOT_FOUND: "Este endereço não existe na API.",
+            FEATURE_DISABLED:
+                "Este recurso não está disponível para a sua conta.",
+            FEATURE_FLAG_NOT_FOUND: "Esta chave de recurso não existe mais.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "Uma das contas escolhidas não existe mais. Atualize a página e tente de novo.",
             METHOD_NOT_ALLOWED: "Este endereço da API não aceita esse método.",
             ENTITY_CREATE_FAILED:
                 "Não foi possível concluir o cadastro da entidade.",
@@ -160,6 +204,8 @@ export const sharedUtilsTranslations = {
             CRON_UNAUTHORIZED: "Chamada da tarefa agendada sem autorização.",
             REENGAGEMENT_UNAVAILABLE:
                 "Os e-mails de retorno não estão ligados neste ambiente.",
+            WEEKLY_DIGEST_UNAVAILABLE:
+                "O resumo semanal não está configurado neste ambiente.",
             EMAIL_UNSUBSCRIBE_LINK_INVALID:
                 "Este link de descadastro não vale mais. Desligue os lembretes nas preferências da conta.",
             AUTH_OOB_CODE_INVALID: "Este link não é válido. Peça um novo.",
@@ -173,6 +219,8 @@ export const sharedUtilsTranslations = {
                 "Não foi possível confirmar o e-mail. Peça um novo link.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirme seu e-mail com o código enviado para continuar.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "Ainda não dá para pedir outro link de confirmação. Tente de novo mais tarde.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Código incorreto. Confira os 6 dígitos e tente de novo.",
             EMAIL_VERIFICATION_CODE_EXPIRED:
@@ -193,6 +241,15 @@ export const sharedUtilsTranslations = {
             API_NOT_CONFIGURED: "O painel não está disponível neste ambiente.",
             STORAGE_NOT_CONFIGURED:
                 "O envio de arquivos não está configurado. Fale com o suporte.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "O conteúdo do arquivo não corresponde a um formato aceito.",
+            ATTACHMENT_TOO_LARGE: "O arquivo passa do tamanho máximo.",
+            ATTACHMENT_NOT_FOUND: "Este anexo não está mais disponível.",
+            ATTACHMENT_INVALID:
+                "Um dos anexos expirou. Remova-o e envie de novo.",
+            ATTACHMENT_LIMIT_REACHED: "O registro atingiu o limite de anexos.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "Não foi possível guardar o arquivo agora. Tente de novo em instantes.",
             UPLOAD_FILE_MISSING: "Nenhum arquivo foi enviado.",
             UPLOAD_FILE_TOO_LARGE: "O arquivo excede o tamanho máximo de 4 MB.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:
@@ -202,6 +259,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Imagem inválida para esta entidade.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "O serviço está indisponível no momento.",
+            JOB_NOT_FOUND: "Esta tarefa não existe mais.",
+            JOB_NOT_RETRYABLE: "Esta tarefa já voltou para a fila.",
             PAGINATION_CURSOR_INVALID:
                 "A navegação expirou. Recarregue a lista.",
             PAGINATION_INDEX_MISSING:
@@ -209,6 +268,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "O resumo está indisponível no momento. Tente de novo em instantes.",
             NOTIFICATION_NOT_FOUND: "Notificação não encontrada.",
+            FEEDBACK_UNAVAILABLE: "O envio de feedback não está disponível.",
+            FEEDBACK_LIMIT_REACHED:
+                "Você chegou ao limite de envios de hoje. Tente de novo amanhã.",
+            FEEDBACK_NOT_FOUND: "Feedback não encontrado.",
             NOTIFICATIONS_INDEX_MISSING:
                 "As notificações estão indisponíveis no momento. Tente de novo em instantes.",
             ORGANIZATION_MEMBERS_DISABLED:
@@ -219,7 +282,15 @@ export const sharedUtilsTranslations = {
             ORGANIZATION_OWNERSHIP_TARGET_ARCHIVED:
                 "Esta conta foi desativada e não pode receber a propriedade da equipe.",
             ORGANIZATION_OWNER_CANNOT_LEAVE:
-                "O dono não pode sair nem ser removido da equipe. Para sair, transfira antes a propriedade a outro membro.",
+                "O dono não pode sair nem ser removido da equipe. Antes, ele precisa transferir a propriedade a outro membro.",
+            ORGANIZATION_ADMIN_REQUIRED:
+                "Só o dono da equipe ou um administrador da organização pode fazer isso.",
+            ORGANIZATION_ADMIN_REMOVAL_FORBIDDEN:
+                "Só o dono da equipe pode remover um administrador da organização.",
+            ORGANIZATION_ROLE_TARGET_OWNER:
+                "O papel do dono só muda quando ele transfere a propriedade da equipe.",
+            ORGANIZATION_ROLE_TARGET_ARCHIVED:
+                "Esta conta foi desativada e não pode ser administradora da organização.",
             ORGANIZATION_INVITATION_NOT_FOUND: "Convite não encontrado.",
             ORGANIZATION_INVITATION_ALREADY_MEMBER:
                 "Esta pessoa já faz parte da equipe.",
@@ -324,6 +395,8 @@ export const sharedUtilsTranslations = {
                 "This session could not be identified. Sign in again and retry.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "Data cannot be exported while you are acting as another user.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "The list cannot be exported while you are acting as another user.",
             ACCOUNT_EXPORT_FAILED:
                 "Your data file could not be generated. Try again.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -350,8 +423,18 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "You already bought this product.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "There is no subscription to manage on this account.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "We couldn't find this purchase in your account.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "The period to withdraw from this purchase has ended.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "The credits in this pack have been used. Contact support to have it reviewed.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "This purchase can't be withdrawn automatically. Contact support.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "The payment service did not respond. Try again in a moment.",
+            EMAIL_WEBHOOK_HANDLER_FAILED:
+                "The email event could not be processed.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
                 "The payment event could not be processed.",
             PLAN_SUBSCRIPTION_REQUIRED:
@@ -359,6 +442,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Your plan does not include this feature.",
             PLAN_LIMIT_REACHED:
                 "You've reached your plan's limit. Change plans to keep going.",
+            AI_NOT_CONFIGURED: "AI generation is not available.",
+            AI_PROVIDER_FAILED:
+                "We could not generate a response right now. Try again in a moment.",
+            AI_DAILY_LIMIT_REACHED:
+                "You have reached today's generation limit. Try again tomorrow.",
+            AI_RESPONSE_INTERRUPTED:
+                "The response was cut off before it finished. The text received so far is still on screen.",
             CREDITS_INSUFFICIENT:
                 "You don't have enough credits. Buy a pack in the Billing tab of your account.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "This step cannot be skipped.",
@@ -368,18 +458,42 @@ export const sharedUtilsTranslations = {
                 "Your progress could not be saved. Try again.",
             USERS_NOTHING_TO_UPDATE: "Nothing to update.",
             VALIDATION_FAILED: "Invalid data.",
+            RECORD_CHANGED:
+                "This record was changed after you opened it. Refresh the page and try again.",
+            BULK_LIMIT_EXCEEDED:
+                "Too many records for a single action. Select fewer and try again.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "This email is already in use.",
             USERS_AUTH_WEAK_PASSWORD: "Password is too weak.",
             AUTH_PASSWORD_TOO_SHORT:
                 "The password must have at least 8 characters.",
+            AUTH_PASSWORD_COMPROMISED:
+                "This password is too common or has appeared in a data breach. Choose another one.",
             USERS_AUTH_INVALID_EMAIL: "Invalid email.",
             USERS_AUTH_RATE_LIMITED: "Too many attempts. Try again shortly.",
             USERS_AUTH_SIGN_UP_FAILED: "Could not create the user.",
+            USER_INVITATION_REQUIRED:
+                "This product sends invitations by email. Add the person through an invitation, without a password.",
+            USER_INVITATION_RECENTLY_SENT:
+                "This invitation was just sent. Wait a minute before sending it again.",
+            USER_INVITATION_NOT_FOUND: "Invitation not found.",
+            USER_INVITATION_INVALID:
+                "This invitation is no longer valid. Ask whoever invited you for a new one.",
+            USER_INVITATION_FAILED:
+                "Could not complete the invitation right now. Try again.",
             USERS_PROFILE_CREATE_FAILED: "Could not save the user profile.",
             COMMON_PANEL_FORBIDDEN:
                 "This action is not available for your account.",
+            ANNOUNCEMENT_NOT_FOUND: "Announcement not found.",
+            ANNOUNCEMENT_ENDED:
+                "This announcement has already ended and can no longer be changed.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "The end must be after the start and in the future.",
             ENTITY_NOT_FOUND: "Entity not found.",
             ROUTE_NOT_FOUND: "This API route does not exist.",
+            FEATURE_DISABLED: "This feature is not available for your account.",
+            FEATURE_FLAG_NOT_FOUND: "This feature flag no longer exists.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "One of the chosen accounts no longer exists. Refresh the page and try again.",
             METHOD_NOT_ALLOWED: "This API route does not accept that method.",
             ENTITY_CREATE_FAILED: "Could not finish creating the entity.",
             AUTH_RATE_LIMITED:
@@ -396,6 +510,8 @@ export const sharedUtilsTranslations = {
             CRON_UNAUTHORIZED: "Scheduled job call without authorization.",
             REENGAGEMENT_UNAVAILABLE:
                 "Re-engagement emails are not turned on in this environment.",
+            WEEKLY_DIGEST_UNAVAILABLE:
+                "The weekly summary is not configured in this environment.",
             EMAIL_UNSUBSCRIBE_LINK_INVALID:
                 "This unsubscribe link no longer works. Turn the reminders off in your account preferences.",
             AUTH_OOB_CODE_INVALID: "This link is not valid. Request a new one.",
@@ -409,6 +525,8 @@ export const sharedUtilsTranslations = {
                 "Could not confirm the email. Request a new link.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirm your email with the code we sent to continue.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "You can't request another confirmation link yet. Try again later.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Wrong code. Check the 6 digits and try again.",
             EMAIL_VERIFICATION_CODE_EXPIRED:
@@ -431,6 +549,16 @@ export const sharedUtilsTranslations = {
                 "The dashboard is not available in this environment.",
             STORAGE_NOT_CONFIGURED:
                 "File uploads are not configured. Contact support.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "The file content does not match an accepted format.",
+            ATTACHMENT_TOO_LARGE: "The file is over the maximum size.",
+            ATTACHMENT_NOT_FOUND: "This attachment is no longer available.",
+            ATTACHMENT_INVALID:
+                "One of the attachments expired. Remove it and upload it again.",
+            ATTACHMENT_LIMIT_REACHED:
+                "The record reached its attachment limit.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "The file could not be stored right now. Try again shortly.",
             UPLOAD_FILE_MISSING: "No file was sent.",
             UPLOAD_FILE_TOO_LARGE: "The file exceeds the 4 MB limit.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:
@@ -440,6 +568,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Invalid image for this record.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "The service is unavailable right now.",
+            JOB_NOT_FOUND: "This job no longer exists.",
+            JOB_NOT_RETRYABLE: "This job is already back in the queue.",
             PAGINATION_CURSOR_INVALID:
                 "This page reference expired. Reload the list.",
             PAGINATION_INDEX_MISSING:
@@ -447,6 +577,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "The summary is unavailable right now. Try again shortly.",
             NOTIFICATION_NOT_FOUND: "Notification not found.",
+            FEEDBACK_UNAVAILABLE: "Sending feedback is not available.",
+            FEEDBACK_LIMIT_REACHED:
+                "You reached today's limit. Try again tomorrow.",
+            FEEDBACK_NOT_FOUND: "Feedback not found.",
             NOTIFICATIONS_INDEX_MISSING:
                 "Notifications are unavailable right now. Try again shortly.",
             ORGANIZATION_MEMBERS_DISABLED:
@@ -457,7 +591,15 @@ export const sharedUtilsTranslations = {
             ORGANIZATION_OWNERSHIP_TARGET_ARCHIVED:
                 "This account was deactivated and cannot receive team ownership.",
             ORGANIZATION_OWNER_CANNOT_LEAVE:
-                "The owner cannot leave or be removed from the team. To leave, hand ownership to another member first.",
+                "The owner cannot leave or be removed from the team. They must hand ownership to another member first.",
+            ORGANIZATION_ADMIN_REQUIRED:
+                "Only the team owner or an organization admin can do this.",
+            ORGANIZATION_ADMIN_REMOVAL_FORBIDDEN:
+                "Only the team owner can remove an organization admin.",
+            ORGANIZATION_ROLE_TARGET_OWNER:
+                "The owner's role only changes when they transfer team ownership.",
+            ORGANIZATION_ROLE_TARGET_ARCHIVED:
+                "This account was deactivated and cannot be an organization admin.",
             ORGANIZATION_INVITATION_NOT_FOUND: "Invitation not found.",
             ORGANIZATION_INVITATION_ALREADY_MEMBER:
                 "This person is already part of the team.",
@@ -565,6 +707,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo identificar esta sesión. Inicia sesión de nuevo e inténtalo otra vez.",
             ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN:
                 "No se pueden exportar los datos mientras actúas como otro usuario.",
+            ENTITY_EXPORT_IMPERSONATION_FORBIDDEN:
+                "No se puede exportar la lista mientras actúas como otro usuario.",
             ACCOUNT_EXPORT_FAILED:
                 "No se pudo generar el archivo con tus datos. Inténtalo de nuevo.",
             ACCOUNT_DELETION_CONFIRMATION_INVALID:
@@ -592,8 +736,18 @@ export const sharedUtilsTranslations = {
             PAYMENTS_PURCHASE_ALREADY_OWNED: "Ya compraste este producto.",
             PAYMENTS_CUSTOMER_NOT_FOUND:
                 "No hay ninguna suscripción que gestionar en esta cuenta.",
+            PAYMENTS_WITHDRAWAL_NOT_FOUND:
+                "No encontramos esta compra en tu cuenta.",
+            PAYMENTS_WITHDRAWAL_EXPIRED:
+                "El plazo para desistir de esta compra terminó.",
+            PAYMENTS_WITHDRAWAL_CREDITS_SPENT:
+                "Los créditos de este paquete ya se usaron. Contacta con soporte para que lo revisen.",
+            PAYMENTS_WITHDRAWAL_UNAVAILABLE:
+                "Esta compra no admite el desistimiento automático. Contacta con soporte.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "El servicio de pago no respondió. Inténtalo de nuevo en unos instantes.",
+            EMAIL_WEBHOOK_HANDLER_FAILED:
+                "No se pudo procesar el evento de correo.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
                 "No se pudo procesar el evento de pago.",
             PLAN_SUBSCRIPTION_REQUIRED:
@@ -601,6 +755,13 @@ export const sharedUtilsTranslations = {
             PLAN_FEATURE_REQUIRED: "Tu plan no incluye esta función.",
             PLAN_LIMIT_REACHED:
                 "Alcanzaste el límite de tu plan. Cambia de plan para continuar.",
+            AI_NOT_CONFIGURED: "La generación con IA no está disponible.",
+            AI_PROVIDER_FAILED:
+                "No pudimos generar la respuesta ahora. Inténtalo de nuevo en unos instantes.",
+            AI_DAILY_LIMIT_REACHED:
+                "Alcanzaste el límite de generaciones de hoy. Inténtalo de nuevo mañana.",
+            AI_RESPONSE_INTERRUPTED:
+                "La respuesta se interrumpió antes de terminar. El texto recibido sigue en pantalla.",
             CREDITS_INSUFFICIENT:
                 "No tienes créditos suficientes. Compra un paquete en la pestaña Facturación de tu cuenta.",
             ONBOARDING_STEP_NOT_SKIPPABLE: "Este paso no se puede omitir.",
@@ -610,20 +771,44 @@ export const sharedUtilsTranslations = {
                 "No se pudo guardar tu progreso. Inténtalo de nuevo.",
             USERS_NOTHING_TO_UPDATE: "No hay datos para actualizar.",
             VALIDATION_FAILED: "Datos no válidos.",
+            RECORD_CHANGED:
+                "Este registro se modificó después de que lo abriste. Actualiza la página e inténtalo de nuevo.",
+            BULK_LIMIT_EXCEEDED:
+                "Demasiados registros para una sola acción. Selecciona menos e inténtalo de nuevo.",
             USERS_AUTH_EMAIL_ALREADY_IN_USE: "Este correo ya está en uso.",
             USERS_AUTH_WEAK_PASSWORD: "La contraseña es demasiado débil.",
             AUTH_PASSWORD_TOO_SHORT:
                 "La contraseña debe tener al menos 8 caracteres.",
+            AUTH_PASSWORD_COMPROMISED:
+                "Esta contraseña es muy común o ya apareció en una filtración de datos. Elige otra.",
             USERS_AUTH_INVALID_EMAIL: "Correo no válido.",
             USERS_AUTH_RATE_LIMITED:
                 "Demasiados intentos. Inténtalo de nuevo en unos momentos.",
             USERS_AUTH_SIGN_UP_FAILED: "No se pudo crear el usuario.",
+            USER_INVITATION_REQUIRED:
+                "Este producto envía invitaciones por correo. Registra a la persona con una invitación, sin contraseña.",
+            USER_INVITATION_RECENTLY_SENT:
+                "Esta invitación se acaba de enviar. Espera un minuto para reenviarla.",
+            USER_INVITATION_NOT_FOUND: "Invitación no encontrada.",
+            USER_INVITATION_INVALID:
+                "Esta invitación ya no es válida. Pide una nueva a quien te invitó.",
+            USER_INVITATION_FAILED:
+                "No se pudo completar la invitación ahora. Inténtalo de nuevo.",
             USERS_PROFILE_CREATE_FAILED:
                 "No se pudo guardar el perfil del usuario.",
             COMMON_PANEL_FORBIDDEN:
                 "Esta acción no está disponible para tu cuenta.",
+            ANNOUNCEMENT_NOT_FOUND: "Aviso no encontrado.",
+            ANNOUNCEMENT_ENDED:
+                "Este aviso ya finalizó y no se puede modificar.",
+            ANNOUNCEMENT_WINDOW_INVALID:
+                "El fin debe ser posterior al inicio y estar en el futuro.",
             ENTITY_NOT_FOUND: "Entidad no encontrada.",
             ROUTE_NOT_FOUND: "Esta ruta de la API no existe.",
+            FEATURE_DISABLED: "Esta función no está disponible para tu cuenta.",
+            FEATURE_FLAG_NOT_FOUND: "Este control de función ya no existe.",
+            FEATURE_FLAG_ACCOUNT_INVALID:
+                "Una de las cuentas elegidas ya no existe. Actualiza la página e inténtalo de nuevo.",
             METHOD_NOT_ALLOWED: "Esta ruta de la API no acepta ese método.",
             ENTITY_CREATE_FAILED:
                 "No se pudo completar el registro de la entidad.",
@@ -643,6 +828,8 @@ export const sharedUtilsTranslations = {
                 "Llamada a la tarea programada sin autorización.",
             REENGAGEMENT_UNAVAILABLE:
                 "Los correos de regreso no están activados en este entorno.",
+            WEEKLY_DIGEST_UNAVAILABLE:
+                "El resumen semanal no está configurado en este entorno.",
             EMAIL_UNSUBSCRIBE_LINK_INVALID:
                 "Este enlace de baja ya no sirve. Desactiva los recordatorios en las preferencias de la cuenta.",
             AUTH_OOB_CODE_INVALID:
@@ -659,6 +846,8 @@ export const sharedUtilsTranslations = {
                 "No se pudo confirmar el correo. Solicita un enlace nuevo.",
             AUTH_EMAIL_VERIFICATION_REQUIRED:
                 "Confirma tu correo con el código que enviamos para continuar.",
+            AUTH_EMAIL_VERIFICATION_SEND_LIMIT:
+                "Todavía no puedes pedir otro enlace de confirmación. Inténtalo de nuevo más tarde.",
             EMAIL_VERIFICATION_CODE_INVALID:
                 "Código incorrecto. Revisa los 6 dígitos e inténtalo de nuevo.",
             EMAIL_VERIFICATION_CODE_EXPIRED:
@@ -679,6 +868,16 @@ export const sharedUtilsTranslations = {
             API_NOT_CONFIGURED: "El panel no está disponible en este entorno.",
             STORAGE_NOT_CONFIGURED:
                 "La subida de archivos no está configurada. Contacta al soporte.",
+            ATTACHMENT_TYPE_NOT_ALLOWED:
+                "El contenido del archivo no corresponde a un formato admitido.",
+            ATTACHMENT_TOO_LARGE: "El archivo supera el tamaño máximo.",
+            ATTACHMENT_NOT_FOUND: "Este adjunto ya no está disponible.",
+            ATTACHMENT_INVALID:
+                "Uno de los adjuntos caducó. Quítalo y envíalo de nuevo.",
+            ATTACHMENT_LIMIT_REACHED:
+                "El registro alcanzó el límite de adjuntos.",
+            ATTACHMENT_UPLOAD_FAILED:
+                "No se pudo guardar el archivo ahora. Inténtalo de nuevo en unos instantes.",
             UPLOAD_FILE_MISSING: "No se envió ningún archivo.",
             UPLOAD_FILE_TOO_LARGE: "El archivo supera el límite de 4 MB.",
             UPLOAD_FILE_TYPE_NOT_ALLOWED:
@@ -688,6 +887,8 @@ export const sharedUtilsTranslations = {
             ENTITY_PHOTO_INVALID: "Imagen no válida para este registro.",
             HEALTH_DEPENDENCY_UNAVAILABLE:
                 "El servicio no está disponible en este momento.",
+            JOB_NOT_FOUND: "Esta tarea ya no existe.",
+            JOB_NOT_RETRYABLE: "Esta tarea ya volvió a la cola.",
             PAGINATION_CURSOR_INVALID:
                 "La navegación expiró. Vuelve a cargar la lista.",
             PAGINATION_INDEX_MISSING:
@@ -695,6 +896,10 @@ export const sharedUtilsTranslations = {
             SUMMARY_INDEX_MISSING:
                 "El resumen no está disponible ahora. Inténtalo de nuevo en unos instantes.",
             NOTIFICATION_NOT_FOUND: "Notificación no encontrada.",
+            FEEDBACK_UNAVAILABLE: "El envío de comentarios no está disponible.",
+            FEEDBACK_LIMIT_REACHED:
+                "Llegaste al límite de envíos de hoy. Inténtalo de nuevo mañana.",
+            FEEDBACK_NOT_FOUND: "Comentario no encontrado.",
             NOTIFICATIONS_INDEX_MISSING:
                 "Las notificaciones no están disponibles ahora. Inténtalo de nuevo en unos instantes.",
             ORGANIZATION_MEMBERS_DISABLED:
@@ -705,7 +910,15 @@ export const sharedUtilsTranslations = {
             ORGANIZATION_OWNERSHIP_TARGET_ARCHIVED:
                 "Esta cuenta fue desactivada y no puede recibir la propiedad del equipo.",
             ORGANIZATION_OWNER_CANNOT_LEAVE:
-                "El dueño no puede salir ni ser quitado del equipo. Para salir, transfiere antes la propiedad a otro miembro.",
+                "El dueño no puede salir ni ser quitado del equipo. Antes debe transferir la propiedad a otro miembro.",
+            ORGANIZATION_ADMIN_REQUIRED:
+                "Solo el dueño del equipo o un administrador de la organización puede hacer esto.",
+            ORGANIZATION_ADMIN_REMOVAL_FORBIDDEN:
+                "Solo el dueño del equipo puede quitar a un administrador de la organización.",
+            ORGANIZATION_ROLE_TARGET_OWNER:
+                "El rol del dueño solo cambia cuando transfiere la propiedad del equipo.",
+            ORGANIZATION_ROLE_TARGET_ARCHIVED:
+                "Esta cuenta fue desactivada y no puede ser administradora de la organización.",
             ORGANIZATION_INVITATION_NOT_FOUND: "Invitación no encontrada.",
             ORGANIZATION_INVITATION_ALREADY_MEMBER:
                 "Esta persona ya forma parte del equipo.",

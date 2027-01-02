@@ -27,6 +27,10 @@ guarda em `__tests__/shadcnDivergences.test.ts`, que lê o arquivo e falha nomea
 `bump-ui`, rode `pnpm --filter @repo/design-system test` e reaplique o que a guarda apontar. Correção que cabe no
 `globals.css` (movimento reduzido, cor do anel de foco, `hit-area`) vai para lá e não entra nesta lista.
 
+As guardas só cobrem o que está na tabela. Depois do teste, rode `pnpm visual` (Docker ligado) para ver quais seções
+do playground mudaram de aparência; o `table.tsx` aparece em `ds-table`. Restaure o que não era para mudar e rode
+`pnpm visual:update` para o que for intencional.
+
 | Arquivo | O que diverge | Por quê | Guarda |
 |---|---|---|---|
 | `sidebar.tsx` | `motion-reduce:transition-none` nas quatro transições do recolher, `ease-(--ease-in-out)` no lugar de `ease-linear`, `motion-reduce:active:scale-100` no botão do menu, `TooltipProvider` com `delayDuration={400} skipDelayDuration={300}` | movimento reduzido (WCAG 2.3.3); o `TooltipProvider` do registro começa em 0 ms e anularia o atraso do provedor raiz | `shadcnDivergences.test.ts` |
@@ -36,6 +40,7 @@ guarda em `__tests__/shadcnDivergences.test.ts`, que lê o arquivo e falha nomea
 | `sheet.tsx` | fechar com `pressable` e `focus-visible:ring-[3px]` | anel e press do contrato (`docs/DESIGN.md` §4) | `shadcnDivergences.test.ts` |
 | `switch.tsx` | trilho desligado em `bg-muted-foreground/70` | o `bg-input` do registro ficava a 1,4:1 contra o cartão; 70 % passa 3:1 nos dois temas (WCAG 1.4.11) | `shadcnDivergences.test.ts`, `themeContrast.test.ts` |
 | `checkbox.tsx` | borda vazia em `border-muted-foreground/70` | mesmo motivo do switch | `shadcnDivergences.test.ts`, `themeContrast.test.ts` |
+| `checkbox.tsx` | `MinusIcon` e fundo `--primary` no estado parcial | o registro desenha o mesmo ícone de marcado no parcial, sem fundo, e a caixa de cabeçalho da tabela precisa distinguir os dois | `shadcnDivergences.test.ts` |
 | `select/components/select.tsx`, `native-select.tsx` | hover no escuro em `dark:hover:bg-input/30` no lugar do `/50` do registro | com o `--input` a 3:1, o `/50` deixa o placeholder a 4,22:1 sob o mouse; `/30` mantém 5,41:1 (WCAG 1.4.3) | `shadcnDivergences.test.ts` |
 | `button.tsx` | `pressable` e a prop `loading` com `Spinner` | press do contrato e estado de envio | `shadcnDivergences.test.ts` (`pressable` e `data-variant`), `button.test.tsx` (`loading`) |
 | `button.tsx`, `badge.tsx` | variante destrutiva com `focus-visible:ring-destructive/70` | a regra global do anel exclui `data-variant="destructive"`; os 20 a 40 % do registro ficam abaixo de 3:1 | `themeContrast.test.ts` |

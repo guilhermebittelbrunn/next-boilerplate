@@ -4,11 +4,14 @@ import { ActionsMenu } from "@repo/design-system/components/ui/action-menu";
 import { Badge } from "@repo/design-system/components/ui/badge";
 import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
-import type { OrganizationMemberDTO } from "@repo/sdk/src/types";
+import type {
+    OrganizationMemberDTO,
+    OrganizationRole,
+} from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
-import { CrownIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { CrownIcon, ShieldCheckIcon, UserIcon } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { SettingsSection } from "@/shared/components/ui/SettingsSection";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
@@ -17,12 +20,19 @@ import { useListOrganizationMembers } from "../(hooks)/useListOrganizationMember
 import { useOrganizationActions } from "../(hooks)/useOrganizationActions";
 import { TransferOwnershipDialog } from "./TransferOwnershipDialog";
 
+const ROLE_BADGE_VARIANT = {
+    owner: "default",
+    admin: "outline",
+    member: "secondary",
+} as const satisfies Record<OrganizationRole, string>;
+
 type OrganizationMembersTableProps = {
-    readonly isOwner: boolean;
+    /** `undefined` while the caller's role is loading: nothing is offered until then. */
+    readonly viewerRole: OrganizationRole | undefined;
 };
 
 export function OrganizationMembersTable({
-    isOwner,
+    viewerRole,
 }: OrganizationMembersTableProps) {
     const { dictionary, locale } = getDictionary();
     const { isImpersonating } = useAuthRequestPanel();
@@ -32,10 +42,13 @@ export function OrganizationMembersTable({
         isLoading,
         isFetching,
         error,
-        refetch,
     } = useListOrganizationMembers();
-    const { removeMemberMutation, transferOwnershipMutation } =
-        useOrganizationActions();
+    const {
+        changeMemberRoleMutation,
+        removeMemberMutation,
+        transferOwnershipMutation,
+        refreshTeam,
+    } = useOrganizationActions();
     const [transferTarget, setTransferTarget] =
         useState<OrganizationMemberDTO | null>(null);
     const [isTransferOpen, setTransferOpen] = useState(false);
@@ -46,10 +59,67 @@ export function OrganizationMembersTable({
     const loadError = error
         ? handleClientError(new FormattedError(error, locale))
         : null;
+    const isOwner = viewerRole === "owner";
+    const canManageTeam = isOwner || viewerRole === "admin";
     // The actions leave the screen while a transfer runs, so a second click cannot send
     // another one from this table.
     const canManage =
-        isOwner && !isImpersonating && !transferOwnershipMutation.isPending;
+        canManageTeam &&
+        !isImpersonating &&
+        !transferOwnershipMutation.isPending;
+    const canRemove = (record: OrganizationMemberDTO) =>
+        isOwner
+            ? record.role !== "owner"
+            : viewerRole === "admin" && record.role === "member";
+
+    const roleItemsOf = (record: OrganizationMemberDTO) => {
+        if (!isOwner) {
+            return [];
+        }
+        const items: {
+            icon: ReactNode;
+            key: string;
+            label: string;
+            onClick: () => void;
+        }[] = [];
+        if (record.role === "admin") {
+            items.push({
+                icon: <UserIcon aria-hidden className="size-4" />,
+                key: "demote",
+                label: organizationCopy.roleChange.demote,
+                onClick: () =>
+                    changeMemberRoleMutation.mutate({
+                        member: record,
+                        role: "member",
+                    }),
+            });
+        }
+        if (record.archived) {
+            return items;
+        }
+        if (record.role === "member") {
+            items.push({
+                icon: <ShieldCheckIcon aria-hidden className="size-4" />,
+                key: "promote",
+                label: organizationCopy.roleChange.promote,
+                onClick: () =>
+                    changeMemberRoleMutation.mutate({
+                        member: record,
+                        role: "admin",
+                    }),
+            });
+        }
+        items.push({
+            icon: <CrownIcon aria-hidden className="size-4" />,
+            key: "transfer",
+            label: organizationCopy.transfer.action,
+            onClick: () => {
+                setTransferTarget(record);
+                setTransferOpen(true);
+            },
+        });
+        return items;
+    };
 
     const columns = [
         {
@@ -70,7 +140,7 @@ export function OrganizationMembersTable({
             title: membersCopy.columns.role,
             dataIndex: "role",
             render: (value: OrganizationMemberDTO["role"]) => (
-                <Badge variant={value === "owner" ? "default" : "secondary"}>
+                <Badge variant={ROLE_BADGE_VARIANT[value]}>
                     {membersCopy.roles[value]}
                 </Badge>
             ),
@@ -84,14 +154,14 @@ export function OrganizationMembersTable({
                 </span>
             ),
         },
-        ...(isOwner
+        ...(canManageTeam
             ? [
                   {
                       title: membersCopy.columns.actions,
                       dataIndex: "actions",
                       align: "right" as const,
                       render: (_: unknown, record: OrganizationMemberDTO) =>
-                          record.role === "owner" || !canManage ? null : (
+                          canManage && canRemove(record) ? (
                               <ActionsMenu
                                   deleteLabels={{
                                       action: membersCopy.remove,
@@ -100,34 +170,12 @@ export function OrganizationMembersTable({
                                       confirmDescription:
                                           membersCopy.removeConfirmDescription,
                                   }}
-                                  items={
-                                      record.archived
-                                          ? []
-                                          : [
-                                                {
-                                                    icon: (
-                                                        <CrownIcon
-                                                            aria-hidden
-                                                            className="size-4"
-                                                        />
-                                                    ),
-                                                    key: "transfer",
-                                                    label: organizationCopy
-                                                        .transfer.action,
-                                                    onClick: () => {
-                                                        setTransferTarget(
-                                                            record
-                                                        );
-                                                        setTransferOpen(true);
-                                                    },
-                                                },
-                                            ]
-                                  }
+                                  items={roleItemsOf(record)}
                                   onDelete={() =>
                                       removeMemberMutation.mutate(record.userId)
                                   }
                               />
-                          ),
+                          ) : null,
                   },
               ]
             : []),
@@ -143,7 +191,7 @@ export function OrganizationMembersTable({
             {loadError ? (
                 <LoadErrorState
                     message={loadError}
-                    onRetry={() => refetch()}
+                    onRetry={refreshTeam}
                     retrying={isFetching}
                 />
             ) : (
@@ -152,7 +200,7 @@ export function OrganizationMembersTable({
                     dataSource={members}
                     loading={isLoading}
                     locale={{ emptyText: membersCopy.emptyText }}
-                    onRefresh={() => refetch()}
+                    onRefresh={refreshTeam}
                     pagination={false}
                     refreshLoading={isFetching}
                     rowKey={(row) => row.userId}
