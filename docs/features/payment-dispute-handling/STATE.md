@@ -5,7 +5,7 @@ task: -
 spec: payment-dispute-handling
 branch: feat/payment-dispute-handling
 epic: -
-updated: 2027-01-02 00:50
+updated: 2027-01-02 00:52
 ---
 
 # Pipeline — Reagir quando o cliente contesta a cobrança no cartão
@@ -13,7 +13,7 @@ updated: 2027-01-02 00:50
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2027-01-01 23:08 | analyze/plan.md | Estado `disputed` que mantém o acesso; `purchaseDispute` por pagamento, decidido por status e relógio; três eventos `charge.dispute.*`; aviso a cada admin com prazo e link; `requireOwnAccountApi` nas rotas de notificação e sino no painel admin; 19 decisões registradas |
-| develop | done    | 2027-01-02 00:11 | develop/handoff.md | Slice completo; retrabalho: gatilho do seletor de ambiente passa a encolher (`min-w-0 shrink`); typecheck, check e test:changed passaram |
+| develop | done    | 2027-01-02 00:52 | develop/handoff.md | 2º retrabalho: no painel admin o seletor de ambiente encolhe a partir de `md`; estouro do painel comum vem de antes da branch e virou sugestão; typecheck, check e teste do navbar passaram; 768 px a medir no `/test` |
 | review  | done    | 2027-01-02 00:17 | review/review.md | 2ª revisão: nenhum bloqueante; a correção do seletor se sustenta no código e falta medir; uma frase em `PRE-PRODUCTION.md`; sem migração de dados; check, typecheck e paridade de i18n passaram; 7 itens para o `/test` |
 | test    | blocked | 2027-01-02 00:50 | test/report.md | 2ª rodada: sino × seletor corrigido até 414 px; em 768 px com a barra lateral aberta o sino cobre 15 px do seletor no painel admin; 22 critérios ✅, 1 ❌, 1 🔒; testes, typecheck e check passaram |
 | observe | pending | -                | -               | - (opcional)     |

@@ -195,3 +195,53 @@ Skills de design: só o `sloplint`. A mudança são duas classes de layout, sem 
 - WebKit (Safari no iOS): não medido, porque o navegador não está instalado. Se o conteúdo do botão vazar ali, o próximo
   passo é `*:min-w-0` no mesmo `Button`.
 - Layout `top` (`NEXT_PUBLIC_APP_LAYOUT`), que usa a variante `compact`: não medido.
+
+## Segundo retrabalho: sino sobre o seletor em 768 px
+
+Uma mudança, em `apps/app/shared/components/ui/PanelNavbarControls.tsx`: no layout a partir de `md`, o seletor de
+ambiente troca `shrink-0` por `min-w-0 shrink` quando o seletor de usuário não está na barra, que é o caso do painel
+admin. No painel comum personificando, as classes continuam as de antes.
+
+O merge de `origin/main` manteve a correção anterior (o gatilho abaixo de `md` segue com `min-w-0 shrink`) e o
+`<NotificationsBell />` no layout do admin, conferido lendo os dois arquivos.
+
+A folga de 8 px em 768 px é a que o `/test` mediu no DOM antes do merge, com `w-[11rem] min-w-0 shrink`
+(`test/report.md`). Não medi de novo.
+
+### O painel comum ficou de fora
+
+O estouro ali não vem desta branch: `git show origin/main:` do layout comum já mostra o sino na `Navbar`. O merge trocou
+o segundo `Select` pelo `UserPicker`, cujo gatilho é um `Button` e herda o `shrink-0` da base (lido em `button.tsx`; o
+`triggerClassName` não o sobrescreve). São 176 px + 240 px sem encolher. Pelas posições do relatório, sobram cerca de
+150 px para os controles em 768 px, então só acrescentar `shrink` espremeria os dois seletores. É uma conta, não uma
+medição, e as medidas de 26 a 67 px do relatório são do componente anterior.
+
+**Sugestão de tarefa:** "Controles de painel estouram a barra em tablet ao personificar". Em
+`apps/app/shared/components/ui/PanelNavbarControls.tsx` (`userPicker("w-[15rem] max-w-[45vw]")`), os dois seletores
+ocupam mais que a barra a partir de 768 px com a barra lateral aberta e cobrem os botões da direita, inclusive o sino.
+Caminho provável: usar o popover até `lg` e conferir 1024 px, onde 424 px de seletores ainda podem não caber.
+
+### Atalhos deliberados
+
+A classe do seletor de ambiente depende de o seletor de usuário estar na barra. Quando a tarefa acima for feita, o
+ternário sai.
+
+### Gates
+
+| Comando | Resultado |
+|---------|-----------|
+| `pnpm --filter app typecheck` | sem erro |
+| `pnpm check` | 2224 arquivos, sem erro |
+| `pnpm --filter app exec vitest run __tests__/panelNavbarControls.test.tsx` | 22 de 22 |
+
+Não rodei `pnpm test:changed`, `sloplint` nem skills de design: a mudança é de classe de layout, sem tela, componente ou
+animação nova. Nenhum teste novo, porque o jsdom não calcula layout.
+
+### A verificar no `/test`
+
+- `/pt-br/admin` com a barra lateral aberta em 768, 780, 790 e 800 px, três idiomas, claro e escuro: folga até o sino,
+  chevron clicável e quanto do rótulo aparece.
+- 1280 px no admin: seletor com os 176 px de antes.
+- 320 a 414 px no admin e personificando: sem regressão.
+- Layout `top` (`NEXT_PUBLIC_APP_LAYOUT=single`): usa a variante `compact`, que não renderiza esse `Select`.
+- Painel comum personificando em 768 px: igual ao de `origin/main`.
