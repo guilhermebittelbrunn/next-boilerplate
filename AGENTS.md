@@ -38,6 +38,8 @@ Para **inputs compostos, `Switch`, `DateInput` e `HookForm*`**, use a secção *
 
 ## Padrões API e app (CRUD, cache, auth)
 
+- **Recurso novo da organização** começa por `pnpm crud` (perguntas no terminal ou `--args <arquivo.json>`). Feito à mão, ele também precisa entrar em `apps/api/(shared)/lib/organization-records.ts`, senão fica fora da exclusão e da exportação de conta.
+
 ### API (`apps/api`)
 
 - **JSON do body**: use `parseRequestJson` em `apps/api/(shared)/lib/parse-request-json.ts` em POST/PUT em vez de repetir `try { await req.json() }`.
@@ -46,12 +48,13 @@ Para **inputs compostos, `Switch`, `DateInput` e `HookForm*`**, use a secção *
 - **Repositórios com mapper**: estenda `BaseRepository<DTO>` e passe o mapper como 3.º argumento do `super` (`super(db, "entity", entityMapper)`). Repositórios sem mapper (ex.: `OrganizationRepository`) continuam com `super(db, "tabela")` apenas. Com mapper, `create` e `findById` devolvem o DTO já normalizado. `findById` devolve `null` para um id que o Firestore recusaria como caminho (com `/`, reservado como `__x__`, `.`/`..` ou acima de 1 500 bytes UTF-8), então a rota responde o seu 404 em vez de 500.
 - **Params `[id]`**: use `resolveIdFromContext` de `apps/api/(shared)/lib/resolve-route-id.ts` e tipagem `RouteIdParamsContext` nos handlers; passe o genérico do guard (`requireAdminApi<RouteIdParamsContext>`, `requireCommonPanelApi<RouteIdParamsContext>`).
 - **PUT**: quando o contrato for “fire-and-forget” no servidor, responda só `{ data: { id } }` para o cliente refetch se precisar do registo completo (evita segunda leitura na API).
+- **Edição sobre versão antiga**: o `PUT` aceita `expectedUpdatedAt` (o `updatedAt` recebido no `GET`). Se o registro mudou, responde 409 `RECORD_CHANGED` sem gravar; sem o campo, grava por cima. A resposta não devolve o `updatedAt` novo.
 
 ### App (`apps/app`)
 
 - **Datas na UI**: `formatDisplayDateTime` em `apps/app/shared/lib/formatDisplayDateTime.ts` — locale vem de `getDictionary()`; o instante continua no fuso do navegador.
 - **Hooks de dados**: no mesmo ficheiro, exporte uma função que chama o SDK (ex.: `findEntityById`, `fetchEntitiesList`) com validação de parâmetros (`undefined` quando faltam inputs) e o hook `useQuery` com `enabled` coerente com esses parâmetros.
-- **Mutations de toggle de estado**: em CRUDs com coluna `enabled`, exponha `toggleEntityStatusMutation` que faz `PUT` só com `enabled`, **sem** `invalidateQueries`; quando a API devolver só `{ id }`, atualize o cache com `queryClient.setQueryData` (merge de `enabled` na lista e na query por id).
+- **Mutations de toggle de estado**: em CRUDs com coluna `enabled`, exponha `toggleEntityStatusMutation` que faz `PUT` só com `enabled`, **sem** `invalidateQueries`; quando a API devolver só `{ id }`, atualize o cache com `queryClient.setQueryData` (merge de `enabled` na lista e na query por id). No sucesso, `removeQueries({ queryKey: detail(id), type: "inactive" })`: a cópia em cache ainda tem a versão anterior à escrita, e a próxima edição daria conflito falso.
 - **Contrato visual**: telas seguem [`docs/DESIGN.md`](docs/DESIGN.md). O `Container` não desenha painel de fundo; quem precisa de superfície usa `Card`, `SettingsSection` ou `bg-card shadow-card rounded-xl`.
 - **Listagens com foto**: use `ResponsiveImage` de `@repo/design-system/components/ui/responsive-image` para miniaturas em tabelas.
 - **Coluna `enabled` em listas**: renderize um `Switch` controlado que dispara a mutation de toggle (não só texto Sim/Não).

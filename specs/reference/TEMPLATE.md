@@ -9,7 +9,7 @@ area: [<apps/api>, <apps/app>, <apps/web>, <packages/...>]
 mode: <subscription | simple | ambos>
 depends_on: []      # ordem: ids de specs que precisam vir ANTES desta
 contends_on: []     # contenção: arquivos compartilhados EXISTENTES que esta spec ALTERA (0–3, raro passar disso)
-feature: -
+feature: "-"
 updated: <YYYY-MM-DD>
 ---
 

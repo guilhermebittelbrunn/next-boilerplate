@@ -10,9 +10,13 @@ import { EditUserClient } from "./EditUserClient";
 
 type EditUserPageProps = {
     params: Promise<{ id: string }>;
+    searchParams: Promise<{ from?: string | string[] }>;
 };
 
-export default async function EditUserPage({ params }: EditUserPageProps) {
+export default async function EditUserPage({
+    params,
+    searchParams,
+}: EditUserPageProps) {
     const { id } = await params;
     const queryClient = new QueryClient();
 
@@ -28,7 +32,9 @@ export default async function EditUserPage({ params }: EditUserPageProps) {
 
     return (
         <HydrationBoundary state={dehydrate(queryClient)}>
-            <EditUserClient />
+            <EditUserClient
+                returnToOverview={(await searchParams).from === "overview"}
+            />
         </HydrationBoundary>
     );
 }

@@ -43,7 +43,7 @@ export const notificationsTranslations = {
             },
             organizationMemberRemoved: {
                 title: "Acesso à organização encerrado",
-                body: "O dono da organização removeu você da equipe. Você voltou para a sua própria organização.",
+                body: "Você foi removido da equipe e voltou para a sua própria organização.",
             },
             organizationOwnershipReceived: {
                 title: "Propriedade da organização transferida para você",
@@ -52,6 +52,22 @@ export const notificationsTranslations = {
             organizationMemberLeft: {
                 title: "Um membro saiu da organização",
                 body: "{name} saiu da organização.",
+            },
+            organizationAdminGranted: {
+                title: "Você é administrador da organização",
+                body: "{name} tornou você administrador da organização. Agora você convida pessoas e remove membros.",
+            },
+            organizationAdminRevoked: {
+                title: "Você não é mais administrador da organização",
+                body: "{name} mudou o seu papel para membro comum. Você continua na equipe, com acesso aos mesmos registros.",
+            },
+            planLimitNear: {
+                title: "Pouco espaço no seu plano",
+                body: "Você já usa 80% ou mais do que o seu plano permite. Veja os planos na aba de cobrança.",
+            },
+            creditBalanceLow: {
+                title: "Saldo de créditos baixo",
+                body: "Os seus créditos estão acabando. Você pode comprar mais na aba de cobrança.",
             },
         },
         fallback: {
@@ -103,7 +119,7 @@ export const notificationsTranslations = {
             },
             organizationMemberRemoved: {
                 title: "Organization access ended",
-                body: "The organization owner removed you from the team. You are back in your own organization.",
+                body: "You were removed from the team. You are back in your own organization.",
             },
             organizationOwnershipReceived: {
                 title: "Organization ownership transferred to you",
@@ -112,6 +128,22 @@ export const notificationsTranslations = {
             organizationMemberLeft: {
                 title: "A member left the organization",
                 body: "{name} left the organization.",
+            },
+            organizationAdminGranted: {
+                title: "You are an organization admin",
+                body: "{name} made you an organization admin. You can now invite people and remove members.",
+            },
+            organizationAdminRevoked: {
+                title: "You are no longer an organization admin",
+                body: "{name} changed your role to regular member. You are still on the team, with access to the same records.",
+            },
+            planLimitNear: {
+                title: "Your plan is filling up",
+                body: "You are using 80% or more of what your plan allows. See the plans in the billing tab.",
+            },
+            creditBalanceLow: {
+                title: "Low credit balance",
+                body: "You are running low on credits. You can buy more in the billing tab.",
             },
         },
         fallback: {
@@ -163,7 +195,7 @@ export const notificationsTranslations = {
             },
             organizationMemberRemoved: {
                 title: "Acceso a la organización finalizado",
-                body: "El propietario de la organización te quitó del equipo. Volviste a tu propia organización.",
+                body: "Te quitaron del equipo. Volviste a tu propia organización.",
             },
             organizationOwnershipReceived: {
                 title: "Propiedad de la organización transferida a ti",
@@ -172,6 +204,22 @@ export const notificationsTranslations = {
             organizationMemberLeft: {
                 title: "Un miembro salió de la organización",
                 body: "{name} salió de la organización.",
+            },
+            organizationAdminGranted: {
+                title: "Eres administrador de la organización",
+                body: "{name} te hizo administrador de la organización. Ahora puedes invitar a personas y quitar miembros.",
+            },
+            organizationAdminRevoked: {
+                title: "Ya no eres administrador de la organización",
+                body: "{name} cambió tu rol a miembro común. Sigues en el equipo, con acceso a los mismos registros.",
+            },
+            planLimitNear: {
+                title: "Poco espacio en tu plan",
+                body: "Ya usas el 80% o más de lo que permite tu plan. Mira los planes en la pestaña de facturación.",
+            },
+            creditBalanceLow: {
+                title: "Saldo de créditos bajo",
+                body: "Te quedan pocos créditos. Puedes comprar más en la pestaña de facturación.",
             },
         },
         fallback: {

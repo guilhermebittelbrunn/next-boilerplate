@@ -25,15 +25,6 @@ vi.mock("@repo/auth/client", () => ({
     },
 }));
 
-vi.mock("@repo/design-system/hooks/useAlert", () => ({
-    default: () => ({
-        errorAlert: vi.fn(),
-        infoAlert: vi.fn(),
-        successAlert: vi.fn(),
-        warningAlert: vi.fn(),
-    }),
-}));
-
 // `packages/auth` has its own `next` entry. Depending on how pnpm resolves it, the provider's
 // `next/navigation` is either a separate copy or the very module the locale provider loads,
 // so both mocks carry the whole surface the two consumers read.
@@ -69,7 +60,13 @@ function renderCountingConsumer() {
     function Parent({ children }: { children: ReactNode }) {
         const [, setTick] = useState(0);
         rerenderParent = () => setTick((tick) => tick + 1);
-        return <AuthProvider>{children}</AuthProvider>;
+        return (
+            <AuthProvider
+                alerts={{ errorAlert: vi.fn(), successAlert: vi.fn() }}
+            >
+                {children}
+            </AuthProvider>
+        );
     }
 
     const queryClient = new QueryClient({

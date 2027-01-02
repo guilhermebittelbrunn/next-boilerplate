@@ -9,12 +9,12 @@ export function fetchOrganizationInvitationsList(): Promise<
     return apiClient.organization.listInvitations();
 }
 
-/** Only the owner may read invitations; a member would get a 403 cached as an error. */
-export function useListOrganizationInvitations(isOwner: boolean) {
+/** A plain member may not read invitations and would get a 403 cached as an error. */
+export function useListOrganizationInvitations(canManageTeam: boolean) {
     const { data, isLoading, isFetching, error, refetch } = useAuthorizedQuery({
         queryKey: queryKeys.organization.invitations(),
         queryFn: fetchOrganizationInvitationsList,
-        enabled: isOwner,
+        enabled: canManageTeam,
     });
 
     return { data, isLoading, isFetching, error, refetch };

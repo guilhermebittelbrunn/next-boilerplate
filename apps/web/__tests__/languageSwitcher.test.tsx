@@ -1,7 +1,7 @@
 import { globalTranslations } from "@repo/internationalization/translations/global";
 import { locales } from "@repo/internationalization/utils";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { params } = vi.hoisted(() => ({
     params: { locale: "pt-br" } as Record<string, string>,
@@ -37,5 +37,24 @@ describe("LanguageSwitcher da apps/web", () => {
         expect(screenReaderTexts(html)).toEqual([
             globalTranslations[locale].components.languageSwitcher.trigger,
         ]);
+    });
+});
+
+describe("LanguageSwitcher da apps/web com um idioma", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it("não renderiza nada", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        params.locale = "pt-br";
+
+        expect(
+            renderToString(
+                <LocaleProvider>
+                    <LanguageSwitcher />
+                </LocaleProvider>
+            )
+        ).toBe("");
     });
 });

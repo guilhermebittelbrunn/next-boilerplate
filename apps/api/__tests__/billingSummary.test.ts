@@ -10,6 +10,7 @@ const {
     countCreatedMock,
     countActivatedMock,
     countPaidMock,
+    listCancellationsMock,
 } = vi.hoisted(() => ({
     listRecentMock: vi.fn(),
     countLiveMock: vi.fn(),
@@ -20,6 +21,7 @@ const {
     countCreatedMock: vi.fn(),
     countActivatedMock: vi.fn(),
     countPaidMock: vi.fn(),
+    listCancellationsMock: vi.fn(),
 }));
 
 vi.mock("@/(shared)/repositories/subscription-activation.repository", () => ({
@@ -50,6 +52,13 @@ vi.mock("@/(shared)/repositories/paid-invoice.repository", () => ({
     paidInvoiceRepository: {
         listPaidBetween: (...args: unknown[]) => listPaidBetweenMock(...args),
         firstPaidAt: (...args: unknown[]) => firstPaidAtMock(...args),
+    },
+}));
+
+vi.mock("@/(shared)/repositories/subscription-cancellation.repository", () => ({
+    subscriptionCancellationRepository: {
+        listRequestedSince: (...args: unknown[]) =>
+            listCancellationsMock(...args),
     },
 }));
 
@@ -106,6 +115,7 @@ function planCount(priceId: string | null, count: number) {
 }
 
 beforeEach(() => {
+    listCancellationsMock.mockResolvedValue([]);
     for (const mock of [
         listRecentMock,
         countLiveMock,
@@ -382,6 +392,27 @@ describe("buildBillingSummary", () => {
                 periodEnd: "2026-09-01T00:00:00.000Z",
                 ...AUGUST_FUNNEL,
             },
+        });
+    });
+});
+
+describe("buildBillingSummary — cancelamentos", () => {
+    it("lê os últimos 90 dias a partir de agora e agrupa o resultado", async () => {
+        listCancellationsMock.mockResolvedValue([
+            { cause: "requested", feedback: "too_expensive" },
+        ]);
+
+        const summary = await buildBillingSummary(
+            new Date("2026-09-25T12:00:00.000Z")
+        );
+
+        expect(listCancellationsMock).toHaveBeenCalledWith(
+            new Date("2026-06-27T12:00:00.000Z")
+        );
+        expect(summary.cancellations).toEqual({
+            windowDays: 90,
+            requested: [{ reason: "too_expensive", count: 1 }],
+            otherCauses: [],
         });
     });
 });

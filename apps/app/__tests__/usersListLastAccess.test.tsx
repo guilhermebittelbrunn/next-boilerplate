@@ -38,6 +38,28 @@ vi.mock(
 );
 
 vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(hooks)/useListUserInvitations",
+    () => ({
+        useListUserInvitations: () => ({
+            data: undefined,
+            isError: false,
+            isFetching: false,
+            refetch: vi.fn(),
+        }),
+    })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(hooks)/useUserInvitationActions",
+    () => ({
+        useUserInvitationActions: () => ({
+            inviteUserMutation: { mutate: vi.fn(), isPending: false },
+            cancelInvitationMutation: { mutateAsync: vi.fn() },
+        }),
+    })
+);
+
+vi.mock(
     "@repo/design-system/components/ui/add-button",
     () => import("@repo/design-system/components/ui")
 );
@@ -374,5 +396,22 @@ describe("users list page header", () => {
         expect(title.parentElement?.parentElement?.contains(addButton)).toBe(
             true
         );
+    });
+});
+
+describe("email column", () => {
+    it("shows the delivery issue only on the affected account", () => {
+        givenUsers([
+            user({
+                emailDeliveryIssue: { reason: "complained", reportedAt: "x" },
+            }),
+            user({ id: "p2", email: "fine@example.com" }),
+        ]);
+
+        render(<UsersListClient />);
+
+        const [marked, clean] = screen.getAllByTestId("cell-email");
+        expect(marked.textContent).toBe("user@example.comMarcou como spam");
+        expect(clean.textContent).toBe("fine@example.com");
     });
 });

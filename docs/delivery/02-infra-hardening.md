@@ -27,10 +27,24 @@ produção), `$OWNER/$REPO` é o repositório no GitHub e `$PROJECT` é o id do 
 **Onde.** Repositório (item 1.1) e painel da Vercel.
 
 **O que fazer.** Toda chave secreta (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `RESEND_TOKEN`,
-`ARCJET_KEY`, `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_WEB_API_KEY`) fica só nas variáveis da Vercel,
-marcada como **Sensitive**, e só no projeto que a usa (a API usa quase todas; `app` e `web` não precisam
-das chaves da Stripe nem da Resend). Production e Preview têm valores separados, e a Preview nunca usa
-chave `live` da Stripe.
+`RESEND_WEBHOOK_SECRET`, `ARCJET_KEY`, `FIREBASE_ADMIN_PRIVATE_KEY`, `FIREBASE_WEB_API_KEY`) fica só nas
+variáveis da Vercel, marcada como **Sensitive**, e só no projeto que a usa (a API usa quase todas; `app` e
+`web` não precisam das chaves da Stripe nem da Resend). Production e Preview têm valores separados, e a
+Preview nunca usa chave `live` da Stripe. A `api` recusa subir na Preview com chave real e, se
+`FIREBASE_PRODUCTION_PROJECT_ID` estiver declarada ali, com o projeto Firebase de produção. No painel da
+Vercel, confira no projeto da `api`: variáveis de sistema habilitadas (sem elas a recusa não roda),
+`FIREBASE_PRODUCTION_PROJECT_ID` na Preview e `BILLING_TEST_KEY_IN_PRODUCTION_ENABLED` vazia em Production.
+
+**Como verificar.** O ambiente de produção passa no diagnóstico, com um arquivo por app chamado
+`.env.production-check` (comando em [`FORKING.md`](../FORKING.md), seção 6):
+
+```bash
+pnpm run env:doctor --production --api=apps/api/.env.production-check \
+  --app=apps/app/.env.production-check --web=apps/web/.env.production-check
+```
+
+Os três arquivos contêm segredo: não versione e apague depois. O relatório da entrega recebe só a contagem de
+erros e avisos, nunca o arquivo.
 
 **Aprovado quando** o item 1.1 passou e o painel da Vercel mostra cada segredo como Sensitive, só no
 projeto certo. Gravidade: 🔴.
@@ -98,20 +112,30 @@ as rules serem publicadas.**
 
 **O que fazer.**
 
+O job `firebase-deploy` do CI publica os três a cada merge na `main` quando há identidade configurada
+([`docs/FORKING.md`](../FORKING.md#publicar-regras-e-índices-pelo-ci)). Os comandos abaixo são o caminho manual.
+
+⛔ A última linha também publica a retenção (TTL): em base que já tem dados, a primeira ativação apaga o que já venceu,
+sem volta. Leia antes [`docs/PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) §1.15, que traz também o caminho para projeto sem
+faturamento.
+
 ```bash
-npx -y firebase-tools@latest deploy --only firestore:rules,firestore:indexes,storage --project "$PROJECT"
+npx -y firebase-tools@latest deploy --only firestore:rules --project "$PROJECT"
+npx -y firebase-tools@latest deploy --only storage --project "$PROJECT"
+npx -y firebase-tools@latest deploy --only firestore:indexes --project "$PROJECT"
 ```
+
+Depois, confira as seis políticas em `TTL(ACTIVE)` como na mesma §1.15. As rules do Firestore vão sozinhas porque, num
+projeto sem Storage criado, a CLI recusa o comando inteiro que inclui `storage`.
 
 A ordem e o rollback estão em [`docs/SECURITY.md`](../SECURITY.md), seção "Publicar rules e índices".
 
-**Como verificar.**
+**Como verificar.** Rode o [comando de conferência](README.md#conferência-do-produto-no-ar) com
+`--firebase-project` e `--firebase-key`. Um 403 sozinho não prova as regras: a restrição da chave (2.3)
+também responde 403, e o comando separa os dois casos. Continuam à mão comparar as rules do console com o
+arquivo e conferir o Storage.
 
-```bash
-curl -s -o /dev/null -w '%{http_code}\n' \
-  "https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents/user?key=<CHAVE_DO_NAVEGADOR>"
-```
-
-**Aprovado quando** a leitura direta devolve 403 e as rules publicadas no console batem com o arquivo
+**Aprovado quando** a leitura direta é negada pelas regras e as rules publicadas no console batem com o arquivo
 versionado. Gravidade: 🔴.
 
 ## 2.5 Criptografia de dados
@@ -158,7 +182,7 @@ demais casos.
 | GitHub | Branch `main` protegida (PR obrigatório, checks `verify`, `e2e`, `secrets` e `audit`, sem force-push); colaboradores com o menor papel que resolve; 2FA obrigatório na organização |
 | Vercel | Membros do time com o menor papel; previews protegidas por Vercel Authentication |
 | Firebase / GCP | IAM só com quem opera o produto; a service account da API sem papel de dono |
-| Stripe | Chave restrita (`rk_`) com só as permissões que a API usa, no lugar da chave secreta completa; 2FA no time |
+| Stripe | Chave restrita (`rk_`) com só as permissões que a API usa (inclusive leitura de eventos, assinaturas e faturas), no lugar da chave secreta completa; 2FA no time |
 | Resend | Chave de API com "Sending access" limitada ao domínio, não "Full access" |
 | Produto | Lista de admins do painel conferida; nenhuma conta de teste com papel de admin em produção |
 
@@ -259,12 +283,10 @@ Verificação de código: itens 1.2 e 1.3. Aqui só se confirma que o teto de co
 **Por quê.** Source map, cabeçalho de versão, painel indexado e arquivo esquecido na pasta pública contam
 a quem ataca como o produto é feito.
 
-**Como verificar.**
+**Como verificar.** O [comando de conferência](README.md#conferência-do-produto-no-ar) mede o
+`X-Powered-By`, o `.map` e o `noindex`. Continua à mão olhar as pastas públicas:
 
 ```bash
-curl -sI "$WEB/pt-br" | grep -i "x-powered-by"
-curl -s "$WEB/pt-br" | grep -oE '/_next/static/[^"]+\.js' | head -1 | xargs -I{} curl -s -o /dev/null -w '%{http_code}\n' "$WEB{}.map"   # esperado: 404
-curl -sI "$APP/pt-br/sign-in" | grep -i x-robots-tag
 ls apps/*/public 2>/dev/null
 ```
 
@@ -299,31 +321,20 @@ quem não precisa dele. Gravidade: 🟡.
 **Por quê.** Os cabeçalhos fecham classes inteiras de ataque no navegador: clickjacking, sniffing de tipo,
 vazamento de referência, conexão sem TLS.
 
-**Como verificar.**
-
-```bash
-for u in "$WEB/pt-br" "$APP/pt-br/sign-in" "$API/health"; do
-  echo "== $u"
-  curl -sI "$u" | grep -iE 'strict-transport|content-security|x-frame|x-content-type|referrer-policy|permissions-policy|cross-origin|x-powered-by'
-done
-```
-
-Complemente com [securityheaders.com](https://securityheaders.com/) nos três domínios.
+**Como verificar.** O [comando de conferência](README.md#conferência-do-produto-no-ar) lê os cabeçalhos
+dos três apps. Continuam à mão a passada no [securityheaders.com](https://securityheaders.com/) nos três
+domínios e a conferência das origens de terceiros na CSP.
 
 **Aprovado quando** os três respondem `Strict-Transport-Security`, `Content-Security-Policy` (na landing
-pode ser `Report-Only`, ver [`PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) item 10), `X-Content-Type-Options:
+pode ser `Report-Only` enquanto `CSP_ENFORCEMENT_ENABLED` não for `"true"`, ver [`PRE-PRODUCTION.md`](../PRE-PRODUCTION.md) item 10), `X-Content-Type-Options:
 nosniff`, `Referrer-Policy` e proteção contra frame (`frame-ancestors` ou `X-Frame-Options`), e nenhum
 responde `X-Powered-By`. Toda origem de terceiro que o fork acrescentou está na CSP do app que a carrega.
 Gravidade: 🔴 se faltar HSTS ou CSP no painel; 🟡 nos demais casos.
 
 ## 2.19 Forçar HTTPS
 
-**Como verificar.**
-
-```bash
-curl -sI "http://<dominio-da-landing>" | head -3    # esperado: 301/308 para https
-curl -sI "$WEB/pt-br" | grep -i strict-transport-security
-```
+**Como verificar.** O [comando de conferência](README.md#conferência-do-produto-no-ar) confere o
+redirecionamento de HTTP e o HSTS. Continuam à mão a busca por `http://` em env ou código e o preload.
 
 **Aprovado quando** todo domínio do produto redireciona HTTP para HTTPS, o HSTS tem `max-age` de pelo
 menos um ano, e nenhuma URL de produção em `.env` ou no código começa com `http://`. Entrar na lista de

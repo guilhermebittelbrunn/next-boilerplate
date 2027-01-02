@@ -10,6 +10,8 @@ export type CreditEntryKind = (typeof CREDIT_ENTRY_KINDS)[number];
 export type CreditBalanceDTO = {
     /** Whole credits. Negative only after a refund of credits already spent. */
     balance: number;
+    /** The balance is under the minimum this product warns about; `false` when it declares none. */
+    low: boolean;
 };
 
 export type CreditEntryDTO = {

@@ -6,6 +6,7 @@ import { describeVerificationCode } from "@/(shared)/lib/email-verification-code
 import { resolveVerificationCodeActor } from "@/(shared)/lib/email-verification-code-actor";
 import { issueAndSendVerificationCode } from "@/(shared)/lib/email-verification-code-delivery";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
+import { tooManyRequests } from "@/(shared)/lib/too-many-requests";
 import { emailVerificationCodeRepository } from "@/(shared)/repositories/email-verification-code.repository";
 import { parseEmailVerificationCodeSend } from "@/(shared)/validation/auth.schema";
 
@@ -15,16 +16,6 @@ const NOT_REQUIRED = {
     expiresAt: null,
     resendAvailableAt: null,
 } as const;
-
-function tooManyRequests(code: string, retryAfterSeconds: number): Response {
-    return Response.json(
-        { error: { code } },
-        {
-            status: HTTP_STATUS.TOO_MANY_REQUESTS,
-            headers: { "Retry-After": String(retryAfterSeconds) },
-        }
-    );
-}
 
 /** Answers 200 even without email delivery, so the confirm screen can read it on every visit. */
 export async function GET(req: NextRequest) {

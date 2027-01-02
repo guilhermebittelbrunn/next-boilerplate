@@ -30,8 +30,19 @@ const {
     FakeIdentityToolkitError: class extends Error {},
 }));
 
+const isPwnedMock = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: isPwnedMock,
+}));
+
 // The organization resolver reaches Firestore through the repositories; it is not what
 // this file is about.
+const { readIssuesMock } = vi.hoisted(() => ({ readIssuesMock: vi.fn() }));
+
+vi.mock("@/(shared)/lib/email-delivery-issues", () => ({
+    readEmailDeliveryIssues: (...args: unknown[]) => readIssuesMock(...args),
+}));
+
 vi.mock("@/(shared)/lib/organization-membership", () => ({
     ensureOrganizationMembershipQuietly: vi.fn(),
 }));
@@ -71,6 +82,11 @@ vi.mock("@repo/auth/server", () => ({
 vi.mock("@/(shared)/lib/firebase-identity-toolkit", () => ({
     identitySignUp: (...args: unknown[]) => identitySignUpMock(...args),
     IdentityToolkitError: FakeIdentityToolkitError,
+}));
+
+const canSendAuthActionLinkMock = vi.hoisted(() => vi.fn(() => false));
+vi.mock("@/(shared)/lib/auth-action-links", () => ({
+    canSendAuthActionLink: () => canSendAuthActionLinkMock(),
 }));
 
 const { GET, POST } = await import("@/app/(routes)/users/route");
@@ -138,6 +154,8 @@ beforeEach(() => {
     createMock.mockReset();
     recordAuditEventMock.mockReset();
     getMergedUserMock.mockReset();
+    readIssuesMock.mockReset();
+    readIssuesMock.mockResolvedValue({ issueOf: vi.fn() });
     getAuthMock.mockReset();
 });
 
@@ -234,7 +252,7 @@ describe("POST /users password policy", () => {
         identitySignUpMock.mockRejectedValue(
             new FakeIdentityToolkitError("EMAIL_EXISTS")
         );
-        const password = "a".repeat(PASSWORD_MIN_LENGTH);
+        const password = "zq".repeat(PASSWORD_MIN_LENGTH / 2);
 
         const response = await POST(createRequest(body(password)));
 
@@ -246,6 +264,26 @@ describe("POST /users password policy", () => {
             error: { code: "USERS_AUTH_EMAIL_ALREADY_IN_USE" },
         });
     });
+
+    it.each([
+        ["a common password", "12345678", false],
+        ["a leaked password", "brand-new-secret", true],
+    ])(
+        "refuses %s before anything happens",
+        async (_case, password, leaked) => {
+            if (leaked) {
+                isPwnedMock.mockResolvedValueOnce(true);
+            }
+
+            const response = await POST(createRequest(body(password)));
+
+            expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+            expect(await response.json()).toEqual({
+                error: { code: "AUTH_PASSWORD_COMPROMISED" },
+            });
+            expect(identitySignUpMock).not.toHaveBeenCalled();
+        }
+    );
 });
 
 describe("POST /users email ceiling", () => {
@@ -268,7 +306,7 @@ describe("POST /users email ceiling", () => {
 
     const body = (email: string) => ({
         email,
-        password: "a".repeat(PASSWORD_MIN_LENGTH),
+        password: "zq".repeat(PASSWORD_MIN_LENGTH / 2),
         type: UserType.COMMON,
     });
 
@@ -305,7 +343,7 @@ describe("POST /users leaves a trail", () => {
     const NEW_UID = "new-uid-3";
     const body = {
         email: "qa-audit-levels-created@example.com",
-        password: "a".repeat(PASSWORD_MIN_LENGTH),
+        password: "zq".repeat(PASSWORD_MIN_LENGTH / 2),
         type: UserType.COMMON,
     };
     const deleteUserMock = vi.fn();
@@ -372,5 +410,44 @@ describe("POST /users leaves a trail", () => {
         await POST(createRequest(body));
 
         expect(recordAuditEventMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("POST /users com e-mail configurado", () => {
+    it("responde 409 USER_INVITATION_REQUIRED sem criar conta", async () => {
+        canSendAuthActionLinkMock.mockReturnValueOnce(true);
+
+        const response = await POST(createRequest({}));
+
+        expect(response.status).toBe(HTTP_STATUS.CONFLICT);
+        expect((await response.json()).error.code).toBe(
+            "USER_INVITATION_REQUIRED"
+        );
+        expect(identitySignUpMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("GET /users delivery issues", () => {
+    it("reads the whole list at once and marks only the affected account", async () => {
+        const issue = { reason: "suppressed", reportedAt: "2026-12-28" };
+        listMock.mockResolvedValue([
+            { ...COMMON_USER, email: "marked@example.com" },
+            { ...COMMON_USER, id: "p3", email: "fine@example.com" },
+        ]);
+        readIssuesMock.mockResolvedValue({
+            issueOf: (email: string) =>
+                email === "marked@example.com" ? issue : undefined,
+        });
+
+        const response = await GET(request(UserRoleLevel.ADMIN));
+        const { data } = await response.json();
+
+        expect(readIssuesMock).toHaveBeenCalledTimes(1);
+        expect(readIssuesMock).toHaveBeenCalledWith([
+            "marked@example.com",
+            "fine@example.com",
+        ]);
+        expect(data[0].emailDeliveryIssue).toEqual(issue);
+        expect(data[1]).not.toHaveProperty("emailDeliveryIssue");
     });
 });

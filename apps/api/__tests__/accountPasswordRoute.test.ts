@@ -25,6 +25,11 @@ const {
     clearSecondFactorFailuresMock: vi.fn(),
 }));
 
+const isPwnedMock = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: isPwnedMock,
+}));
+
 vi.mock("@/(shared)/lib/second-factor-failures", () => ({
     clearSecondFactorFailures: (...args: unknown[]) =>
         clearSecondFactorFailuresMock(...args),
@@ -69,6 +74,11 @@ vi.mock("@repo/auth/server", () => ({
     revokeUserSessions: (...args: unknown[]) => revokeUserSessionsMock(...args),
     revokeUserSessionsOrThrow: (...args: unknown[]) =>
         revokeUserSessionsMock(...args),
+}));
+
+const scheduleAlertMock = vi.hoisted(() => vi.fn());
+vi.mock("@/(shared)/lib/security-alerts", () => ({
+    scheduleSecurityAlert: scheduleAlertMock,
 }));
 
 const { POST: changePassword } = await import(
@@ -119,6 +129,7 @@ beforeEach(() => {
         signInWithPasswordMock,
         updateUserMock,
         revokeUserSessionsMock,
+        scheduleAlertMock,
     ]) {
         mock.mockReset();
     }
@@ -136,6 +147,14 @@ describe("POST /account/password", () => {
         const response = await changePassword(request(VALID_BODY));
 
         expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: OWNER_UID,
+                to: OWNER_EMAIL,
+                event: { kind: "passwordChanged" },
+            })
+        );
         expect(signInWithPasswordMock).toHaveBeenCalledWith(
             OWNER_EMAIL,
             VALID_BODY.currentPassword
@@ -158,6 +177,13 @@ describe("POST /account/password", () => {
         expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
         expect(await codeOf(response)).toBe("AUTH_SESSIONS_NOT_REVOKED");
         expect(updateUserMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: OWNER_UID,
+                event: { kind: "passwordChanged" },
+            })
+        );
     });
 
     it("revoga as sessões apenas depois de a senha ter sido gravada", async () => {
@@ -168,6 +194,7 @@ describe("POST /account/password", () => {
         expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
         expect(await codeOf(response)).toBe("ACCOUNT_UPDATE_FAILED");
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 
     it("responde 429 quando o Identity Toolkit barra por excesso de tentativas", async () => {
@@ -193,6 +220,7 @@ describe("POST /account/password", () => {
         expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
         expect(await codeOf(response)).toBe("ACCOUNT_CURRENT_PASSWORD_INVALID");
         expect(updateUserMock).not.toHaveBeenCalled();
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
     });
 
     it("não vaza o código de cadastro num fluxo de troca de senha", async () => {
@@ -234,7 +262,7 @@ describe("POST /account/password", () => {
 
     it("aceita a senha atual curta de uma conta criada antes da política", async () => {
         const currentPassword = "b".repeat(EXISTING_PASSWORD_MIN_LENGTH);
-        const password = "a".repeat(PASSWORD_MIN_LENGTH);
+        const password = "zq".repeat(PASSWORD_MIN_LENGTH / 2);
 
         const response = await changePassword(
             request({ currentPassword, password })
@@ -294,6 +322,29 @@ describe("POST /account/password", () => {
         expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
         expect(updateUserMock).not.toHaveBeenCalled();
     });
+
+    it.each([
+        ["a common password", "12345678", false],
+        ["a leaked password", "brand-new-secret", true],
+    ])(
+        "refuses %s before anything happens",
+        async (_case, password, leaked) => {
+            if (leaked) {
+                isPwnedMock.mockResolvedValueOnce(true);
+            }
+
+            const response = await changePassword(
+                request({ ...VALID_BODY, password })
+            );
+
+            expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+            expect(await response.json()).toEqual({
+                error: { code: "AUTH_PASSWORD_COMPROMISED" },
+            });
+            expect(signInWithPasswordMock).not.toHaveBeenCalled();
+            expect(updateUserMock).not.toHaveBeenCalled();
+        }
+    );
 });
 
 describe("POST /account/sessions/revoke", () => {

@@ -41,6 +41,23 @@ const {
     recordAuditEventMock: vi.fn(),
 }));
 
+const { webhookConfiguredMock, updateInvitationMock, findIssuesMock } =
+    vi.hoisted(() => ({
+        webhookConfiguredMock: vi.fn(),
+        updateInvitationMock: vi.fn(),
+        findIssuesMock: vi.fn(),
+    }));
+
+vi.mock("@repo/email/enabled", () => ({
+    // Off, so the guard does not ask the test actor for a confirmed address.
+    isEmailEnabled: () => false,
+    isEmailWebhookConfigured: () => webhookConfiguredMock(),
+}));
+vi.mock("@/(shared)/repositories/email-delivery-issue.repository", () => ({
+    emailDeliveryIssueRepository: {
+        findByEmails: (...args: unknown[]) => findIssuesMock(...args),
+    },
+}));
 vi.mock("@/env", () => ({ env: envMock }));
 vi.mock("@/(shared)/lib/billing", () => ({ isBillingEnabled: () => false }));
 
@@ -104,6 +121,7 @@ vi.mock("@/(shared)/repositories/organization-invitation.repository", () => ({
         findPendingInOrganization: (...args: unknown[]) =>
             findPendingMock(...args),
         revoke: (...args: unknown[]) => revokeMock(...args),
+        update: (...args: unknown[]) => updateInvitationMock(...args),
     },
 }));
 
@@ -136,6 +154,10 @@ const BASE64URL_TOKEN_RE = /^[A-Za-z0-9_-]{43}$/;
 
 const OWNER = { organizationId: ORGANIZATION_ID, role: "owner" };
 const MEMBER = { organizationId: ORGANIZATION_ID, role: "member" };
+const ORGANIZATION_ADMIN = {
+    organizationId: ORGANIZATION_ID,
+    role: "admin",
+};
 
 function storedInvitation(overrides: Record<string, unknown> = {}) {
     return {
@@ -236,6 +258,9 @@ beforeEach(() => {
         })
     );
     listPendingMock.mockResolvedValue([]);
+    webhookConfiguredMock.mockReset().mockReturnValue(true);
+    updateInvitationMock.mockReset().mockResolvedValue("inv-1");
+    findIssuesMock.mockReset().mockResolvedValue(new Map());
     revokeMock.mockResolvedValue(undefined);
 });
 
@@ -445,7 +470,7 @@ describe("POST /organization/invitations", () => {
         const response = await POST(request("POST", { email: INVITEE }));
 
         expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
-        expect(await codeOf(response)).toBe("ORGANIZATION_FORBIDDEN");
+        expect(await codeOf(response)).toBe("ORGANIZATION_ADMIN_REQUIRED");
         expect(issueMock).not.toHaveBeenCalled();
     });
 
@@ -543,4 +568,75 @@ describe("with members switched off", () => {
             expect(resolveMembershipMock).not.toHaveBeenCalled();
         }
     );
+});
+
+describe("invitations for an organization admin", () => {
+    beforeEach(() => {
+        resolveMembershipMock.mockResolvedValue(ORGANIZATION_ADMIN);
+        findPendingMock.mockResolvedValue(storedInvitation());
+        listPendingMock.mockResolvedValue([storedInvitation()]);
+    });
+
+    it("lists, sends, resends and revokes, the owner's invitation included", async () => {
+        const listed = await GET(request("GET"));
+        const sent = await POST(request("POST", { email: INVITEE }));
+        const revoked = await DELETE(request("DELETE"), idContext);
+
+        expect(listed.status).toBe(HTTP_STATUS.OK);
+        expect(sent.status).toBe(STATUS_CREATED);
+        expect(revoked.status).toBe(STATUS_NO_CONTENT);
+        expect(revokeMock).toHaveBeenCalledWith("inv-1");
+    });
+});
+
+describe("invitation delivery status", () => {
+    it("stores the provider id of the message it sent", async () => {
+        await POST(request("POST", { email: INVITEE }));
+
+        expect(updateInvitationMock).toHaveBeenCalledWith({
+            id: sha256(`${ORGANIZATION_ID}:${INVITEE}`),
+            emailMessageId: "email-1",
+        });
+    });
+
+    it("stores no id while the webhook is not configured", async () => {
+        webhookConfiguredMock.mockReturnValue(false);
+
+        await POST(request("POST", { email: INVITEE }));
+
+        expect(updateInvitationMock).not.toHaveBeenCalled();
+    });
+
+    it("still answers the invitation when storing the id fails", async () => {
+        updateInvitationMock.mockRejectedValue(new Error("down"));
+
+        const response = await POST(request("POST", { email: INVITEE }));
+
+        expect(response.status).toBe(STATUS_CREATED);
+    });
+
+    it.each([
+        ["this invitation's message", "msg-1", true],
+        ["another message to the same address", "msg-2", false],
+        ["an invitation without an id", null, false],
+    ])("flags only %s", async (_label, emailMessageId, deliveryFailed) => {
+        listPendingMock.mockResolvedValue([
+            storedInvitation({ emailMessageId }),
+        ]);
+        findIssuesMock.mockResolvedValue(
+            new Map([
+                [
+                    sha256(INVITEE),
+                    { reason: "bounced", failedMessageIds: ["msg-1"] },
+                ],
+            ])
+        );
+
+        const response = await GET(request("GET"));
+        const { data } = await response.json();
+
+        expect(data[0].deliveryFailed).toBe(deliveryFailed);
+        expect(data[0]).not.toHaveProperty("emailMessageId");
+        expect(data[0]).not.toHaveProperty("reason");
+    });
 });

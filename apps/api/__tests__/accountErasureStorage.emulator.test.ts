@@ -3,6 +3,10 @@ import type { UserDTO } from "@repo/sdk/src/types";
 import { UserType } from "@repo/sdk/src/types";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
+vi.mock("@/(shared)/lib/organization-records", () => ({
+    registeredRecordSources: () => [],
+}));
+
 vi.mock("server-only", () => ({}));
 
 vi.mock("@/env", () => ({
@@ -113,6 +117,7 @@ describe("account erasure against the storage emulator", () => {
             profile: { id: SUBJECT_ID, type: UserType.COMMON } as UserDTO,
             uid: `emu-uid-${randomUUID()}`,
             email: null,
+            accountEmail: "subject@example.com",
             requestId: null,
         });
 

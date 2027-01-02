@@ -10,13 +10,17 @@ import {
     type TableColumn,
 } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
-import type { PurchaseDTO, PurchaseStatus } from "@repo/sdk/src/types";
+import type { PurchaseDTO, WithdrawalsDTO } from "@repo/sdk/src/types";
 import {
     formatPeriodEnd,
     formatPlanPrice,
 } from "@repo/shared/utils/helpers/formatPlanPrice";
 import { useSearchParams } from "next/navigation";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
+import {
+    PURCHASE_STATUS_BADGE,
+    WITHDRAWAL_BADGE,
+} from "@/shared/lib/billingStatus";
 import { useConfirmCheckoutSession } from "../(hooks)/useConfirmCheckoutSession";
 import { useListOneTimeProducts } from "../(hooks)/useListOneTimeProducts";
 import { useListPurchases } from "../(hooks)/useListPurchases";
@@ -24,22 +28,17 @@ import { usePaymentsMutations } from "../(hooks)/usePaymentsMutations";
 import { usePurchaseConfirmation } from "../(hooks)/usePurchaseConfirmation";
 import { useShouldConfirmCheckoutReturn } from "../(hooks)/useShouldConfirmCheckoutReturn";
 import { BillingProductCard } from "./BillingProductCard";
-
-const STATUS_BADGE: Record<
-    PurchaseStatus,
-    "success" | "secondary" | "destructive"
-> = {
-    paid: "success",
-    pending: "secondary",
-    failed: "destructive",
-    refunded: "destructive",
-};
+import { type SelectWithdrawal, WithdrawalButton } from "./WithdrawalButton";
 
 type PurchaseRow = PurchaseDTO & Record<string, unknown>;
 
 type PurchasesCopy = ReturnType<
     typeof getDictionary
 >["dictionary"]["apps"]["app"]["pages"]["common"]["account"]["billing"]["purchases"];
+
+type WithdrawCopy = ReturnType<
+    typeof getDictionary
+>["dictionary"]["apps"]["app"]["pages"]["common"]["account"]["billing"]["withdrawals"];
 
 function PurchaseNotice({
     outcome,
@@ -62,14 +61,50 @@ function PurchaseNotice({
     );
 }
 
+type RowWithdrawals = {
+    withdrawals: WithdrawalsDTO | undefined;
+    withdrawCopy: WithdrawCopy;
+    disabled: boolean;
+    onWithdraw: SelectWithdrawal;
+};
+
 function purchaseColumns(
     purchasesCopy: PurchasesCopy,
-    locale: string
+    locale: string,
+    { withdrawals, withdrawCopy, disabled, onWithdraw }: RowWithdrawals
 ): TableColumn<PurchaseRow>[] {
     return [
         {
             title: purchasesCopy.columns.product,
             dataIndex: "productName",
+            render: (_value, purchase) => {
+                const option = withdrawals?.options.find(
+                    (item) => item.targetId === purchase.id
+                );
+                if (!option) {
+                    return purchase.productName;
+                }
+                return (
+                    <div className="flex max-w-64 flex-col items-start gap-1 whitespace-normal">
+                        <span className="[overflow-wrap:anywhere]">
+                            {purchase.productName}
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                            {withdrawCopy.availableUntil.replace(
+                                "{date}",
+                                formatPeriodEnd(option.lastDay, locale) ?? "—"
+                            )}
+                        </span>
+                        <WithdrawalButton
+                            disabled={disabled}
+                            name={purchase.productName}
+                            onSelect={onWithdraw}
+                            option={option}
+                            variant="outline"
+                        />
+                    </div>
+                );
+            },
         },
         {
             title: purchasesCopy.columns.amount,
@@ -93,11 +128,21 @@ function purchaseColumns(
         {
             title: purchasesCopy.columns.status,
             dataIndex: "status",
-            render: (_value, purchase) => (
-                <Badge variant={STATUS_BADGE[purchase.status]}>
-                    {purchasesCopy.status[purchase.status]}
-                </Badge>
-            ),
+            render: (_value, purchase) => {
+                // A purchase given back is already `refunded` while the money may not be.
+                const withdrawal = withdrawals?.withdrawals.find(
+                    (item) => item.targetId === purchase.id
+                );
+                return withdrawal ? (
+                    <Badge variant={WITHDRAWAL_BADGE[withdrawal.refundStatus]}>
+                        {withdrawCopy.status[withdrawal.refundStatus]}
+                    </Badge>
+                ) : (
+                    <Badge variant={PURCHASE_STATUS_BADGE[purchase.status]}>
+                        {purchasesCopy.status[purchase.status]}
+                    </Badge>
+                );
+            },
         },
     ];
 }
@@ -110,6 +155,7 @@ type PurchaseHistoryProps = {
     loadError: string;
     refreshing: boolean;
     onRefresh: () => void;
+    rowWithdrawals: RowWithdrawals;
 };
 
 function PurchaseHistory({
@@ -120,6 +166,7 @@ function PurchaseHistory({
     loadError,
     refreshing,
     onRefresh,
+    rowWithdrawals,
 }: PurchaseHistoryProps) {
     return (
         <div className="flex flex-col gap-2">
@@ -134,7 +181,11 @@ function PurchaseHistory({
                 />
             ) : (
                 <Table<PurchaseRow>
-                    columns={purchaseColumns(purchasesCopy, locale)}
+                    columns={purchaseColumns(
+                        purchasesCopy,
+                        locale,
+                        rowWithdrawals
+                    )}
                     dataSource={purchases as PurchaseRow[]}
                     onRefresh={onRefresh}
                     pagination={false}
@@ -152,6 +203,10 @@ type AccountPurchasesSectionProps = {
     disabled: boolean;
     /** False while an admin impersonates: the return is not confirmed on their behalf. */
     canConfirm: boolean;
+    withdrawals: WithdrawalsDTO | undefined;
+    /** Apart from `disabled`: another payment still clearing does not hold the deadline. */
+    withdrawDisabled?: boolean;
+    onWithdraw: SelectWithdrawal;
 };
 
 /**
@@ -162,6 +217,9 @@ export function AccountPurchasesSection({
     ownedProductIds,
     disabled,
     canConfirm,
+    withdrawals,
+    withdrawDisabled = disabled,
+    onWithdraw,
 }: AccountPurchasesSectionProps) {
     const { dictionary, locale } = getDictionary();
     const billingCopy = dictionary.apps.app.pages.common.account.billing;
@@ -252,6 +310,12 @@ export function AccountPurchasesSection({
                     purchases={purchaseList}
                     purchasesCopy={purchasesCopy}
                     refreshing={purchases.isFetching}
+                    rowWithdrawals={{
+                        withdrawals,
+                        withdrawCopy: billingCopy.withdrawals,
+                        disabled: withdrawDisabled,
+                        onWithdraw,
+                    }}
                 />
             ) : null}
         </section>

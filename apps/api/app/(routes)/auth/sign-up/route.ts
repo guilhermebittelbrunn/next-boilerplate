@@ -4,6 +4,7 @@ import { resolveLocale } from "@repo/internationalization/utils";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
+import { refuseCompromisedPassword } from "@/(shared)/lib/compromised-password";
 import { issueAndSendVerificationCode } from "@/(shared)/lib/email-verification-code-delivery";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import {
@@ -63,6 +64,11 @@ export async function POST(req: Request) {
         return parsed.response;
     }
 
+    const refusal = await refuseCompromisedPassword(parsed.value.password, req);
+    if (refusal) {
+        return refusal;
+    }
+
     let uid: string;
     try {
         ({ uid } = await getAuthInstance().createUser({
@@ -88,10 +94,13 @@ export async function POST(req: Request) {
     }
 
     try {
-        await createDefaultUserProfile(uid, undefined, {
-            requestId: requestIdFrom(req),
-            locale: parsed.value.locale,
-        });
+        const { signupOrigin, locale } = parsed.value;
+        // Firestore refuses an explicit `undefined`, so the key only exists with a value.
+        await createDefaultUserProfile(
+            uid,
+            signupOrigin ? { signupOrigin } : undefined,
+            { requestId: requestIdFrom(req), locale }
+        );
     } catch {
         const requestId = requestIdFrom(req);
         logEvent("auth", "profile-create-failed", { requestId });

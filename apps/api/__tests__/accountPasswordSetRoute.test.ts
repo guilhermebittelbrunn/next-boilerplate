@@ -22,6 +22,11 @@ const {
     recordAuditEventMock: vi.fn(),
 }));
 
+const isPwnedMock = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: isPwnedMock,
+}));
+
 vi.mock("@/(shared)/lib/audit-recorder", () => ({
     recordAuditEvent: (...args: unknown[]) => recordAuditEventMock(...args),
     recordImpersonationSession: vi.fn(),
@@ -47,6 +52,11 @@ vi.mock("@repo/auth/server", () => ({
         revokeUserSessionsMock(...args),
     verifyIdTokenClaims: (...args: unknown[]) =>
         verifyIdTokenClaimsMock(...args),
+}));
+
+const scheduleAlertMock = vi.hoisted(() => vi.fn());
+vi.mock("@/(shared)/lib/security-alerts", () => ({
+    scheduleSecurityAlert: scheduleAlertMock,
 }));
 
 const { POST: setPassword } = await import(
@@ -111,6 +121,7 @@ beforeEach(() => {
         revokeUserSessionsMock,
         verifyIdTokenClaimsMock,
         recordAuditEventMock,
+        scheduleAlertMock,
     ]) {
         mock.mockReset();
     }
@@ -133,6 +144,14 @@ describe("POST /account/password/set", () => {
         expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
         expect(await codeOf(response)).toBe("AUTH_SESSIONS_NOT_REVOKED");
         expect(updateUserMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledTimes(1);
+        expect(scheduleAlertMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                uid: OWNER_UID,
+                to: OWNER_EMAIL,
+                event: { kind: "passwordSet" },
+            })
+        );
         expect(recordAuditEventMock).toHaveBeenCalledWith(
             expect.objectContaining({
                 action: AuditAction.ACCOUNT_PASSWORD_SET,
@@ -323,6 +342,7 @@ describe("POST /account/password/set", () => {
         expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
         expect(await codeOf(response)).toBe("ACCOUNT_UPDATE_FAILED");
         expect(revokeUserSessionsMock).not.toHaveBeenCalled();
+        expect(scheduleAlertMock).not.toHaveBeenCalled();
         expect(recordAuditEventMock).not.toHaveBeenCalled();
     });
 
@@ -380,6 +400,29 @@ describe("POST /account/password/set", () => {
         expect(response.status).toBe(HTTP_STATUS.UNAUTHORIZED);
         expect(nothingWritten()).toBe(true);
     });
+
+    it.each([
+        ["a common password", "12345678", false],
+        ["a leaked password", "brand-new-secret", true],
+    ])(
+        "refuses %s before anything happens",
+        async (_case, password, leaked) => {
+            if (leaked) {
+                isPwnedMock.mockResolvedValueOnce(true);
+            }
+
+            const response = await setPassword(
+                request({ ...VALID_BODY, password })
+            );
+
+            expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+            expect(await response.json()).toEqual({
+                error: { code: "AUTH_PASSWORD_COMPROMISED" },
+            });
+            expect(verifyIdTokenClaimsMock).not.toHaveBeenCalled();
+            expect(nothingWritten()).toBe(true);
+        }
+    );
 });
 
 describe("POST /account/password/set — admin na própria conta", () => {

@@ -1,13 +1,12 @@
-import { sendEmail } from "@repo/email";
-import { actionLinkEmail } from "@repo/email/templates/action-link";
 import { type Locale, resolveLocale } from "@repo/internationalization/utils";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { after } from "next/server";
+import { sendAuthActionEmail } from "@/(shared)/lib/auth-action-email";
 import {
-    buildAuthActionLink,
     canSendAuthActionLink,
+    findAuthActionAccount,
 } from "@/(shared)/lib/auth-action-links";
 import { isEmailLinkSignInEnabled } from "@/(shared)/lib/email-link-sign-in";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
@@ -15,8 +14,9 @@ import { parseEmailLinkSignInRequest } from "@/(shared)/validation/auth.schema";
 
 /**
  * Runs after the response is already out, for the same reason as the password reset
- * request: an eligible address costs a lookup, a link generation and a call to the mail
- * provider, an unknown one returns at the first step, and the clock would tell them apart.
+ * request: an eligible address costs a lookup, a send counter transaction, a link
+ * generation and a call to the mail provider, an unknown one returns at the first step,
+ * and the clock would tell them apart.
  */
 function deliverSignInLink(
     email: string,
@@ -25,16 +25,18 @@ function deliverSignInLink(
 ): void {
     after(async () => {
         try {
-            const url = await buildAuthActionLink("sign-in", email, locale);
-            if (!url) {
+            const account = await findAuthActionAccount("sign-in", email);
+            if (!account) {
                 return;
             }
 
-            await sendEmail({
-                template: actionLinkEmail,
-                to: email,
+            await sendAuthActionEmail({
+                kind: "sign-in",
+                uid: account.uid,
+                email,
+                name: email,
                 locale,
-                data: { name: email, url, action: "confirmAccess" },
+                requestId,
             });
         } catch {
             logEvent("auth", "email-link-delivery-failed", { requestId });

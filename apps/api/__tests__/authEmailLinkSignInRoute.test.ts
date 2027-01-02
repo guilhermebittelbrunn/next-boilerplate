@@ -1,18 +1,24 @@
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { envMock, isEmailEnabledMock, buildAuthActionLinkMock, sendEmailMock } =
-    vi.hoisted(() => ({
-        envMock: {
-            EMAIL_LINK_SIGN_IN_ENABLED: "true" as string | undefined,
-            NEXT_PUBLIC_APP_URL: "https://app.example.com" as
-                | string
-                | undefined,
-        },
-        isEmailEnabledMock: vi.fn(),
-        buildAuthActionLinkMock: vi.fn(),
-        sendEmailMock: vi.fn(),
-    }));
+const {
+    envMock,
+    isEmailEnabledMock,
+    findAuthActionAccountMock,
+    mintAuthActionLinkMock,
+    reserveMock,
+    sendEmailMock,
+} = vi.hoisted(() => ({
+    findAuthActionAccountMock: vi.fn(),
+    reserveMock: vi.fn(),
+    envMock: {
+        EMAIL_LINK_SIGN_IN_ENABLED: "true" as string | undefined,
+        NEXT_PUBLIC_APP_URL: "https://app.example.com" as string | undefined,
+    },
+    isEmailEnabledMock: vi.fn(),
+    mintAuthActionLinkMock: vi.fn(),
+    sendEmailMock: vi.fn(),
+}));
 
 vi.mock("@/env", () => ({ env: envMock }));
 
@@ -32,10 +38,19 @@ vi.mock("@/(shared)/lib/auth-action-links", async (importOriginal) => {
         >();
     return {
         ...original,
-        buildAuthActionLink: (...args: unknown[]) =>
-            buildAuthActionLinkMock(...args),
+        findAuthActionAccount: (...args: unknown[]) =>
+            findAuthActionAccountMock(...args),
+        mintAuthActionLink: (...args: unknown[]) =>
+            mintAuthActionLinkMock(...args),
     };
 });
+
+vi.mock("@/(shared)/repositories/auth-email-send.repository", () => ({
+    authEmailSendRepository: {
+        reserve: (...args: unknown[]) => reserveMock(...args),
+        releaseInterval: () => Promise.resolve(),
+    },
+}));
 
 vi.mock("@repo/auth/server", () => ({
     getAuthInstance: () => {
@@ -92,9 +107,11 @@ beforeEach(() => {
     envMock.NEXT_PUBLIC_APP_URL = "https://app.example.com";
     isEmailEnabledMock.mockReturnValue(true);
     sendEmailMock.mockResolvedValue({ sent: true, id: "mail-1" });
-    buildAuthActionLinkMock.mockImplementation((_kind, email: string) =>
-        Promise.resolve(email === ELIGIBLE_EMAIL ? SIGN_IN_URL : null)
+    findAuthActionAccountMock.mockImplementation((_kind, email: string) =>
+        Promise.resolve(email === ELIGIBLE_EMAIL ? { uid: "uid-1" } : null)
     );
+    mintAuthActionLinkMock.mockResolvedValue(SIGN_IN_URL);
+    reserveMock.mockResolvedValue({ status: "reserved" });
 });
 
 describe("GET /auth/sign-in/email-link", () => {
@@ -169,7 +186,7 @@ describe("POST /auth/sign-in/email-link/request", () => {
             error: { code: "AUTH_EMAIL_LINK_DISABLED" },
         });
         await flushDeferredWork();
-        expect(buildAuthActionLinkMock).not.toHaveBeenCalled();
+        expect(mintAuthActionLinkMock).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -208,22 +225,60 @@ describe("POST /auth/sign-in/email-link/request", () => {
         const response = await postJson({ email: ELIGIBLE_EMAIL });
 
         expect(await response.json()).toEqual({ data: { requested: true } });
-        expect(buildAuthActionLinkMock).not.toHaveBeenCalled();
+        expect(findAuthActionAccountMock).not.toHaveBeenCalled();
+        expect(reserveMock).not.toHaveBeenCalled();
         expect(sendEmailMock).not.toHaveBeenCalled();
 
         await flushDeferredWork();
-        expect(buildAuthActionLinkMock).toHaveBeenCalledWith(
+        expect(reserveMock).toHaveBeenCalledWith(
+            expect.objectContaining({ uid: "uid-1", kind: "sign-in" })
+        );
+        expect(mintAuthActionLinkMock).toHaveBeenCalledWith(
             "sign-in",
             ELIGIBLE_EMAIL,
             "pt-br"
         );
     });
 
+    it("answers the same, and mails nothing, past the account ceiling", async () => {
+        reserveMock.mockResolvedValue({
+            status: "limit-reached",
+            retryAfterSeconds: 3000,
+        });
+        const logSpy = vi.spyOn(console, "log").mockImplementation(() => {
+            // silence the expected report
+        });
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {
+            // silence the expected report
+        });
+
+        const response = await postJson({ email: ELIGIBLE_EMAIL });
+        await flushDeferredWork();
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(await response.json()).toEqual({ data: { requested: true } });
+        expect(mintAuthActionLinkMock).not.toHaveBeenCalled();
+        expect(sendEmailMock).not.toHaveBeenCalled();
+        logSpy.mockRestore();
+        warnSpy.mockRestore();
+    });
+
+    it("creates no counter for an address with no eligible account", async () => {
+        await postJson({ email: UNKNOWN_EMAIL });
+        await flushDeferredWork();
+
+        expect(findAuthActionAccountMock).toHaveBeenCalledWith(
+            "sign-in",
+            UNKNOWN_EMAIL
+        );
+        expect(reserveMock).not.toHaveBeenCalled();
+    });
+
     it("sends the confirmAccess action in the requested language", async () => {
         await postJson({ email: ELIGIBLE_EMAIL, locale: "es" });
         await flushDeferredWork();
 
-        expect(buildAuthActionLinkMock).toHaveBeenCalledWith(
+        expect(mintAuthActionLinkMock).toHaveBeenCalledWith(
             "sign-in",
             ELIGIBLE_EMAIL,
             "es"
@@ -254,7 +309,7 @@ describe("POST /auth/sign-in/email-link/request", () => {
     });
 
     it("swallows a failure raised after answering and logs it without the address", async () => {
-        buildAuthActionLinkMock.mockRejectedValue(new Error("lookup down"));
+        findAuthActionAccountMock.mockRejectedValue(new Error("lookup down"));
         const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {
             // silence the expected report
         });
@@ -289,7 +344,7 @@ describe("POST /auth/sign-in/email-link/request", () => {
             error: { code: "VALIDATION_FAILED" },
         });
         await flushDeferredWork();
-        expect(buildAuthActionLinkMock).not.toHaveBeenCalled();
+        expect(mintAuthActionLinkMock).not.toHaveBeenCalled();
     });
 
     it("refuses a body that is not json", async () => {
@@ -297,7 +352,7 @@ describe("POST /auth/sign-in/email-link/request", () => {
 
         expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
         await flushDeferredWork();
-        expect(buildAuthActionLinkMock).not.toHaveBeenCalled();
+        expect(mintAuthActionLinkMock).not.toHaveBeenCalled();
     });
 
     it("ignores a url smuggled in the body", async () => {
@@ -309,7 +364,7 @@ describe("POST /auth/sign-in/email-link/request", () => {
 
         expect(response.status).toBe(HTTP_STATUS.OK);
         await flushDeferredWork();
-        expect(buildAuthActionLinkMock).toHaveBeenCalledWith(
+        expect(mintAuthActionLinkMock).toHaveBeenCalledWith(
             "sign-in",
             ELIGIBLE_EMAIL,
             "pt-br"

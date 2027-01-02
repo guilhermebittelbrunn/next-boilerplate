@@ -13,6 +13,7 @@ import {
     secondFactorUnavailable,
 } from "@/(shared)/lib/second-factor-account";
 import { isSecondFactorAvailable } from "@/(shared)/lib/second-factor-key";
+import { scheduleSecurityAlert } from "@/(shared)/lib/security-alerts";
 import { resolveRequestSessionKey } from "@/(shared)/lib/session-key";
 import { sessionRepository } from "@/(shared)/repositories/session.repository";
 import { userSecondFactorRepository } from "@/(shared)/repositories/user-second-factor.repository";
@@ -91,6 +92,15 @@ export const POST = requireOwnAccountApi(async (req, ctx) => {
     if (outcome.status === "invalid") {
         return invalidSecondFactorCode();
     }
+
+    scheduleSecurityAlert({
+        uid: ctx.user.uid,
+        to: ctx.user.email,
+        name: ctx.user.displayName,
+        profile: ctx.subjectProfile,
+        event: { kind: "secondFactorEnabled" },
+        requestId: requestIdFrom(req),
+    });
 
     await releaseCurrentAndEndOthers(req, ctx.user.uid, now);
 
