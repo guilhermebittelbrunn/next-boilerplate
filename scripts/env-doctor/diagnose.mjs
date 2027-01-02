@@ -10,6 +10,7 @@ import {
     plan,
     schemas,
     security,
+    signup,
     withEnv,
 } from "./codebase.mjs";
 import { GROUPS, PAIRS, PLATFORM_VARIABLES, VARIABLES } from "./rules.mjs";
@@ -93,6 +94,11 @@ const ignoredByRepo = [
         "ENTITY_CREDIT_COST",
         () => plan.entityCreditCost() !== null,
         "use um número inteiro a partir de 1",
+    ],
+    [
+        "SIGNUP_ACCESS_MODE",
+        () => signup.readSignupAccessMode(process.env.SIGNUP_ACCESS_MODE).valid,
+        "use open, invite ou closed",
     ],
     [
         "NEXT_PUBLIC_APP_LOGO_URL",

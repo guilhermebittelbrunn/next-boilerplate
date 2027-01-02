@@ -248,6 +248,7 @@ export const VARIABLES = {
             "GITHUB_SIGN_IN_ENABLED",
             "MICROSOFT_SIGN_IN_ENABLED",
             "PWNED_PASSWORDS_ENABLED",
+            "SIGNUP_ACCESS_MODE",
             "BILLING_CURRENCY_BY_COUNTRY",
             "BILLING_CURRENCY_BY_LOCALE",
             "BILLING_AUTOMATIC_TAX_ENABLED",
