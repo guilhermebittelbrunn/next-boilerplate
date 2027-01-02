@@ -316,6 +316,20 @@ describe("WaitlistSection launch notice actions", () => {
         expect(mocks.start).toHaveBeenCalledTimes(1);
     });
 
+    it("hides the language picker when only one language is published", async () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br");
+        renderSection();
+
+        fireEvent.click(byName(noticeCopy.send) as HTMLButtonElement);
+        await screen.findByTitle(noticeCopy.dialog.frameTitle);
+
+        expect(
+            screen.queryByRole("group", { name: noticeCopy.dialog.language })
+        ).toBeNull();
+        expect(screen.queryByRole("radio")).toBeNull();
+        vi.unstubAllEnvs();
+    });
+
     it("sends the test in the previewed language", async () => {
         renderSection();
 
