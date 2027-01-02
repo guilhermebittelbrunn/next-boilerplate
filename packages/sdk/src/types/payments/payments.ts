@@ -79,6 +79,46 @@ export type PlanCurrencyOptionDTO = {
     unitAmount: number | null;
 };
 
+/** Why a price cannot be changed from the panel. */
+export type PlanPriceLock =
+    | "regional_catalog"
+    | "multi_currency"
+    | "unsupported_billing";
+
+export type PlanPriceDTO = Pick<
+    PlanDTO,
+    | "priceId"
+    | "productId"
+    | "name"
+    | "unitAmount"
+    | "currency"
+    | "interval"
+    | "intervalCount"
+> & {
+    lock: PlanPriceLock | null;
+    /** Amount of the price already replacing this one, when the change stopped before archiving it. */
+    pendingUnitAmount: number | null;
+};
+
+/** `enabled: false` means billing is switched off in this environment, not that it failed. */
+export type PlanPricesDTO = {
+    enabled: boolean;
+    plans: PlanPriceDTO[];
+};
+
+export type UpdatePlanPriceRequest = {
+    /** In the smallest unit of the price currency. */
+    unitAmount: number;
+};
+
+/** `manual`: the customer portal may still offer the old price. */
+export type PlanPricePortal = "updated" | "unchanged" | "manual";
+
+export type UpdatedPlanPriceDTO = {
+    plan: PlanPriceDTO;
+    portal: PlanPricePortal;
+};
+
 /** Both optional: the API picks the currency on its side, a missing hint keeps the default. */
 export type ListPlansQuery = {
     locale?: UserPreferences["locale"];

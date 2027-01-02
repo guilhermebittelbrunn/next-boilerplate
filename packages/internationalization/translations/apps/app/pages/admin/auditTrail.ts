@@ -67,6 +67,7 @@ export const adminAuditTrailPageTranslations = {
                 "waitlist.launchNotice.start":
                     "Aviso de lançamento enviado à lista de espera",
                 "waitlist.delete": "Lista de espera apagada",
+                "plan.price.update": "Preço de plano alterado",
             },
         },
         filters: {
@@ -149,6 +150,7 @@ export const adminAuditTrailPageTranslations = {
                 "waitlist.launchNotice.start":
                     "Launch notice sent to the waitlist",
                 "waitlist.delete": "Waitlist deleted",
+                "plan.price.update": "Plan price changed",
             },
         },
         filters: {
@@ -237,6 +239,7 @@ export const adminAuditTrailPageTranslations = {
                 "waitlist.launchNotice.start":
                     "Aviso de lanzamiento enviado a la lista de espera",
                 "waitlist.delete": "Lista de espera borrada",
+                "plan.price.update": "Precio de plan cambiado",
             },
         },
         filters: {

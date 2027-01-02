@@ -19,9 +19,9 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 ## Autorização (guards da API)
 
-São **117** arquivos de rota em `apps/api/app/(routes)/`. **Oitenta e quatro** exportam handler embrulhado num
-guard, que roda **antes** da lógica; **trinta e quatro** exportam handler nu, e a tabela abaixo diz o motivo de cada um.
-O `waitlist/route.ts` entra nas duas contas: o `POST` é público e o `DELETE` usa o `requireAdminApi`
+São **119** arquivos de rota em `apps/api/app/(routes)/`. **Oitenta e seis** exportam o handler embrulhado num
+guard, que roda **antes** da lógica; **trinta e três** exportam handler nu, e a tabela abaixo diz o motivo de cada um.
+O `waitlist/route.ts` conta entre os guardados porque o `DELETE` usa o `requireAdminApi`; o `POST` é público e fica fora de guard, com o corpo validado por Zod
 (medido em 2027-01-01 com `find "apps/api/app/(routes)" -name route.ts` e
 `grep -LE "require(CommonPanel|OwnAccount|Admin|Plan|Organization|AccountDataRights)Api"`):
 
@@ -37,14 +37,14 @@ O `waitlist/route.ts` entra nas duas contas: o `POST` é público e o `DELETE` u
 | `/contact` | 1 | o formulário de contato da landing recebe quem ainda não tem conta. O destino é fixo no servidor (a caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL`), então quem chama não escolhe para quem o e-mail vai; o corpo é validado com Zod e a rota está na lista de rate limit. Sem caixa ou sem Resend responde `503 CONTACT_UNAVAILABLE` antes de ler o corpo |
 | `/invitations/preview` | 1 | o convidado abre o link do convite antes de entrar, muitas vezes antes de ter conta. O token (32 bytes aleatórios) vai no corpo, não na URL da API, e é procurado pelo hash: o Firestore nunca guarda o token. A resposta mostra só o e-mail convidado, o e-mail de quem convidou e a validade, o que o próprio e-mail do convite já carregava. Com `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` diferente de `"true"` responde `404 ORGANIZATION_MEMBERS_DISABLED` antes de ler qualquer coisa. Está na lista de rate limit |
 | `/users/invitations/preview`, `/users/invitations/accept` | 2 | a pessoa convidada pelo admin ainda não tem conta; o token (32 bytes aleatórios, procurado pelo hash) é a única credencial. Todo link sem valor recebe a mesma resposta, e as duas rotas estão na lista estrita |
-| `/waitlist`, `/waitlist/leave` | 2 | a lista de espera recebe quem ainda não tem conta. O corpo é validado com Zod |
+| `/waitlist/leave` | 1 | a lista de espera recebe quem ainda não tem conta, e a saída é feita pelo link do e-mail, sem sessão. O corpo é validado com Zod |
 | `/email-preferences/unsubscribe` | 1 | o link de descadastro é aberto sem sessão; quem autoriza é o token do link |
 | `/cron/reengagement`, `/cron/jobs`, `/cron/waitlist-launch-notice` | 3 | chamadas pelo agendador, autenticadas por segredo (`CRON_SECRET`), não por sessão |
 | `/cron/weekly-digest` | 1 | também autenticada por `CRON_SECRET`. A exceção é o fork sem `WEEKLY_DIGEST_RECIPIENTS` e sem o segredo: responde `200 { enabled: false }` a qualquer um, sem ler o banco nem enviar nada |
 | `/cron/payment-events` | 1 | também autenticada por `CRON_SECRET`. A exceção é o fork sem as duas chaves Stripe, ou com a chave de teste bloqueada em produção, e sem o segredo: responde `200 { enabled: false }` a qualquer um, sem ler o banco nem chamar a Stripe |
 
-As **oitenta e quatro** rotas de negócio restantes (`account/*` ×19, `entities/*` ×11, `attachments/*` ×2, `files`,
-`users/*` ×8, `audit-events`, `ai/generations`, `jobs/*` ×2, `payments/*` ×10, `notifications/*` ×4, `organization/*` ×8, `invitations/accept`, `feedback` ×2, `waitlist/*` ×6,
+As **oitenta e seis** rotas de negócio restantes (`account/*` ×19, `entities/*` ×11, `attachments/*` ×2, `files`,
+`users/*` ×8, `audit-events`, `ai/generations`, `jobs/*` ×2, `payments/*` ×12, `notifications/*` ×4, `organization/*` ×8, `invitations/accept`, `feedback` ×2, `waitlist/*` ×6,
 `announcements/*` ×4 e `feature-flags/*` ×4) passam por um dos seis guards (o `files` e o `feedback` usam dois). O
 `POST /feedback` usa o `requireCommonPanelApi` e aceita 10 envios por pessoa por dia (`429
 FEEDBACK_LIMIT_REACHED`, vale sem `ARCJET_KEY`); `GET /feedback` e `PUT /feedback/:id` usam o `requireAdminApi`. As de chave de recurso são `GET /feature-flags`

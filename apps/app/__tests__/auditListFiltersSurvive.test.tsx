@@ -192,3 +192,34 @@ describe("AuditListClient level column", () => {
         }
     );
 });
+
+describe("AuditListClient price change", () => {
+    it("shows the two amounts in place of the field name", () => {
+        render(<AuditListClient />);
+        const column = tableProps.columns.find(
+            (candidate) => candidate.dataIndex === "changedFields"
+        ) as unknown as {
+            render: (value: string[], event: unknown) => React.ReactNode;
+        };
+        cleanup();
+
+        render(
+            <div>
+                {column.render(["unitAmount"], {
+                    ...AUDIT_EVENT,
+                    priceChange: {
+                        currency: "brl",
+                        from: 4990,
+                        to: 5990,
+                        interval: "month",
+                        intervalCount: 1,
+                    },
+                })}
+            </div>
+        );
+
+        expect(document.body.textContent?.replace(/\s/g, " ")).toBe(
+            "R$ 49,90 / mês → R$ 59,90 / mês"
+        );
+    });
+});

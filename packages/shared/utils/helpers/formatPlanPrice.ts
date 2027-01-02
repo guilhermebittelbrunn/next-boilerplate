@@ -1,3 +1,5 @@
+import { currencyMinorUnit } from "./currencyMinorUnit";
+
 const BCP47_BY_LOCALE: Record<string, string> = {
     "pt-br": "pt-BR",
     en: "en",
@@ -10,29 +12,33 @@ export function toBcp47Locale(locale: string): string {
 
 function currencyFormatter(
     bcp47Locale: string,
-    currency: string
+    currency: string,
+    fractionDigits?: number
 ): Intl.NumberFormat | null {
     try {
         return new Intl.NumberFormat(bcp47Locale, {
             style: "currency",
             currency: currency.toUpperCase(),
+            ...(fractionDigits === undefined
+                ? {}
+                : {
+                      minimumFractionDigits: fractionDigits,
+                      maximumFractionDigits: fractionDigits,
+                  }),
         });
     } catch {
         return null;
     }
 }
 
-const minorUnitExponent = (formatter: Intl.NumberFormat): number =>
-    formatter.resolvedOptions().maximumFractionDigits ?? 2;
-
 /**
  * Stripe sends amounts in the smallest unit of the currency, and that unit is not always
- * a hundredth: JPY has none. The exponent comes from the formatter itself, so a
- * zero-decimal currency is never divided by 100.
+ * a hundredth: JPY has none.
  */
 export function toMajorUnits(amount: number, currency: string): number | null {
-    const formatter = currencyFormatter("en", currency);
-    return formatter ? amount / 10 ** minorUnitExponent(formatter) : null;
+    return currencyFormatter("en", currency)
+        ? amount / 10 ** currencyMinorUnit(currency).decimals
+        : null;
 }
 
 export function formatPlanPrice(
@@ -44,11 +50,24 @@ export function formatPlanPrice(
         return null;
     }
 
-    const formatter = currencyFormatter(toBcp47Locale(locale), currency);
+    const bcp47Locale = toBcp47Locale(locale);
+    const formatter = currencyFormatter(bcp47Locale, currency);
     if (!formatter) {
         return null;
     }
-    return formatter.format(unitAmount / 10 ** minorUnitExponent(formatter));
+
+    const { decimals } = currencyMinorUnit(currency);
+    const divisor = 10 ** decimals;
+    // `Intl` shows fewer decimals than the provider charges for some currencies, and
+    // rounding a fraction away would display a price nobody pays.
+    const wouldRound =
+        unitAmount % divisor !== 0 &&
+        (formatter.resolvedOptions().maximumFractionDigits ?? decimals) <
+            decimals;
+    const exact = wouldRound
+        ? currencyFormatter(bcp47Locale, currency, decimals)
+        : formatter;
+    return (exact ?? formatter).format(unitAmount / divisor);
 }
 
 type PlanInterval = "day" | "week" | "month" | "year";

@@ -152,9 +152,13 @@ function CurrentPlanCard({
     const { dictionary, locale } = getDictionary();
     const billingCopy = dictionary.apps.app.pages.common.account.billing;
 
+    // A changed price leaves the catalog but its product stays. Only for the name:
+    // subscribers keep paying the amount of their own price.
     const planName =
-        plans.find((plan) => plan.priceId === subscription.priceId)?.name ??
-        billingCopy.unknownPlan;
+        (
+            plans.find((plan) => plan.priceId === subscription.priceId) ??
+            plans.find((plan) => plan.productId === subscription.productId)
+        )?.name ?? billingCopy.unknownPlan;
     const priceLabel = describePlanPrice(
         billingCopy,
         priceOfSubscription(subscription, plans),

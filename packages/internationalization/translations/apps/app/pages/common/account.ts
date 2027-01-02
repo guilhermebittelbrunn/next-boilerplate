@@ -229,6 +229,7 @@ export const commonAccountPageTranslations = {
                     "waitlist.launchNotice.start":
                         "Você iniciou o envio do aviso de lançamento",
                     "waitlist.delete": "Você apagou a lista de espera",
+                    "plan.price.update": "Você alterou o preço de um plano",
                 },
                 byOthers: {
                     "impersonation.session":
@@ -795,6 +796,7 @@ export const commonAccountPageTranslations = {
                     "waitlist.launchNotice.start":
                         "You started sending the launch notice",
                     "waitlist.delete": "You deleted the waitlist",
+                    "plan.price.update": "You changed a plan price",
                 },
                 byOthers: {
                     "impersonation.session":
@@ -1364,6 +1366,7 @@ export const commonAccountPageTranslations = {
                     "waitlist.launchNotice.start":
                         "Iniciaste el envío del aviso de lanzamiento",
                     "waitlist.delete": "Borraste la lista de espera",
+                    "plan.price.update": "Cambiaste el precio de un plan",
                 },
                 byOthers: {
                     "impersonation.session":

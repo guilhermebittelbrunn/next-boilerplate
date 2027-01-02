@@ -2,6 +2,7 @@ import {
     type AuditAction,
     type AuditEventDTO,
     AuditLevel,
+    type AuditPriceChange,
     type AuditTargetType,
 } from "@repo/sdk/src/types";
 import type { AllOptional } from "@repo/shared/utils";
@@ -18,6 +19,17 @@ function stringArray(value: unknown): string[] {
     return value.filter((item): item is string => typeof item === "string");
 }
 
+function priceChangeOf(value: unknown): AuditPriceChange | null {
+    const change = value as Partial<AuditPriceChange> | null | undefined;
+    const valid =
+        typeof change?.currency === "string" &&
+        typeof change.from === "number" &&
+        typeof change.to === "number" &&
+        typeof change.interval === "string" &&
+        typeof change.intervalCount === "number";
+    return valid ? (change as AuditPriceChange) : null;
+}
+
 class BaseAuditEventMapper extends Mapper<
     AuditEventFirestoreRow,
     AuditEventDTO
@@ -25,6 +37,7 @@ class BaseAuditEventMapper extends Mapper<
     toDTO(entity: AuditEventFirestoreRow): AuditEventDTO {
         const { id, ...raw } = entity;
         const record = raw as Record<string, unknown>;
+        const priceChange = priceChangeOf(record.priceChange);
         return {
             id,
             action: record.action as AuditAction,
@@ -41,6 +54,7 @@ class BaseAuditEventMapper extends Mapper<
             targetUserId: stringIfExists(record.targetUserId),
             targetLabel: stringIfExists(record.targetLabel),
             changedFields: stringArray(record.changedFields),
+            ...(priceChange ? { priceChange } : {}),
             involvedUserIds: stringArray(record.involvedUserIds),
             requestId: stringIfExists(record.requestId),
             windowEndsAt:
@@ -71,6 +85,7 @@ class BaseAuditEventMapper extends Mapper<
             "targetUserId",
             "targetLabel",
             "changedFields",
+            "priceChange",
             "involvedUserIds",
             "requestId",
             "windowEndsAt",
