@@ -139,6 +139,7 @@ export const queryKeys = {
         creditEntries: () =>
             [...queryKeys.payments.all, "credits", "entries"] as const,
         summary: () => [...queryKeys.payments.all, "summary"] as const,
+        planPrices: () => [...queryKeys.payments.all, "planPrices"] as const,
     },
     waitlist: {
         all: ["waitlist"] as const,

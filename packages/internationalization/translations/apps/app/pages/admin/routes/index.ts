@@ -26,6 +26,9 @@ export const adminRoutesTranslations = {
             feedback: {
                 list: "Feedback",
             },
+            prices: {
+                list: "Preços",
+            },
             account: "Minha conta",
             settings: {
                 list: "Configurações",
@@ -61,6 +64,9 @@ export const adminRoutesTranslations = {
             feedback: {
                 list: "Feedback",
             },
+            prices: {
+                list: "Prices",
+            },
             account: "My account",
             settings: {
                 list: "Settings",
@@ -95,6 +101,9 @@ export const adminRoutesTranslations = {
             },
             feedback: {
                 list: "Comentarios",
+            },
+            prices: {
+                list: "Precios",
             },
             account: "Mi cuenta",
             settings: {

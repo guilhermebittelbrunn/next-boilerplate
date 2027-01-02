@@ -19,7 +19,7 @@ Modelo de segurança do boilerplate e como mantê-lo. Leia junto com [`docs/ARCH
 
 ## Autorização (guards da API)
 
-São **113** arquivos de rota em `apps/api/app/(routes)/`. **Oitenta** exportam o handler embrulhado num
+São **115** arquivos de rota em `apps/api/app/(routes)/`. **Oitenta e duas** exportam o handler embrulhado num
 guard, que roda **antes** da lógica; **trinta e três** exportam handler nu, e a tabela abaixo diz o motivo de cada um
 (medido em 2027-01-01 com `find "apps/api/app/(routes)" -name route.ts` e
 `grep -LE "require(CommonPanel|OwnAccount|Admin|Plan|Organization|AccountDataRights)Api"`):
@@ -42,8 +42,8 @@ guard, que roda **antes** da lógica; **trinta e três** exportam handler nu, e 
 | `/cron/weekly-digest` | 1 | também autenticada por `CRON_SECRET`. A exceção é o fork sem `WEEKLY_DIGEST_RECIPIENTS` e sem o segredo: responde `200 { enabled: false }` a qualquer um, sem ler o banco nem enviar nada |
 | `/cron/payment-events` | 1 | também autenticada por `CRON_SECRET`. A exceção é o fork sem as duas chaves Stripe, ou com a chave de teste bloqueada em produção, e sem o segredo: responde `200 { enabled: false }` a qualquer um, sem ler o banco nem chamar a Stripe |
 
-As **oitenta** rotas de negócio restantes (`account/*` ×19, `entities/*` ×11, `attachments/*` ×2, `files`,
-`users/*` ×8, `audit-events`, `ai/generations`, `jobs/*` ×2, `payments/*` ×10, `notifications/*` ×4, `organization/*` ×8, `invitations/accept`, `feedback` ×2, `waitlist/*` ×2,
+As **oitenta e duas** rotas de negócio restantes (`account/*` ×19, `entities/*` ×11, `attachments/*` ×2, `files`,
+`users/*` ×8, `audit-events`, `ai/generations`, `jobs/*` ×2, `payments/*` ×12, `notifications/*` ×4, `organization/*` ×8, `invitations/accept`, `feedback` ×2, `waitlist/*` ×2,
 `announcements/*` ×4 e `feature-flags/*` ×4) passam por um dos seis guards (o `files` e o `feedback` usam dois). O
 `POST /feedback` usa o `requireCommonPanelApi` e aceita 10 envios por pessoa por dia (`429
 FEEDBACK_LIMIT_REACHED`, vale sem `ARCJET_KEY`); `GET /feedback` e `PUT /feedback/:id` usam o `requireAdminApi`. As de chave de recurso são `GET /feature-flags`

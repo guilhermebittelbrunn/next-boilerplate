@@ -39,6 +39,18 @@ describe("formatPlanPrice", () => {
         expect(plain(formatPlanPrice(JPY_500, "jpy", "en"))).toBe("¥500");
     });
 
+    it("divide COP e ISK por 100, como o provedor cobra", () => {
+        expect(plain(formatPlanPrice(BRL_29, "cop", "en"))).toContain("29");
+        expect(plain(formatPlanPrice(BRL_29, "isk", "en"))).toBe("ISK 29");
+        expect(toMajorUnits(BRL_29, "isk")).toBe(BRL_29 / CENTS);
+    });
+
+    it("não arredonda a fração que o Intl esconderia", () => {
+        expect(plain(formatPlanPrice(USD_19_99, "isk", "en"))).toBe(
+            "ISK 19.99"
+        );
+    });
+
     it("devolve null sem valor, para a UI omitir o preço", () => {
         expect(formatPlanPrice(null, "brl", "pt-br")).toBeNull();
     });

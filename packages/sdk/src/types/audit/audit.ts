@@ -1,4 +1,6 @@
 /** biome-ignore-all lint/style/noEnum: stable string union for API */
+import type { PlanInterval } from "../payments/payments";
+
 export enum AuditAction {
     IMPERSONATION_SESSION = "impersonation.session",
     USER_UPDATE = "user.update",
@@ -39,6 +41,7 @@ export enum AuditAction {
     ANNOUNCEMENT_CREATE = "announcement.create",
     ANNOUNCEMENT_UPDATE = "announcement.update",
     ANNOUNCEMENT_END = "announcement.end",
+    PLAN_PRICE_UPDATE = "plan.price.update",
 }
 
 /** `sensitive` changes access or data; `info` records an account lifecycle fact. */
@@ -55,7 +58,17 @@ export enum AuditTargetType {
     JOB = "job",
     FEATURE_FLAG = "featureFlag",
     ANNOUNCEMENT = "announcement",
+    PLAN = "plan",
 }
+
+export type AuditPriceChange = {
+    currency: string;
+    /** Both in the smallest unit of `currency`. */
+    from: number;
+    to: number;
+    interval: PlanInterval;
+    intervalCount: number;
+};
 
 export type AuditEventDTO = {
     id: string;
@@ -74,6 +87,8 @@ export type AuditEventDTO = {
     targetLabel: string | null;
     /** Field names only — never the values that changed. */
     changedFields: string[];
+    /** Only on a plan price change: a catalog price is not personal data. */
+    priceChange?: AuditPriceChange;
     /** Actor, target and subject merged, which is what the user filter matches against. */
     involvedUserIds: string[];
     requestId: string | null;

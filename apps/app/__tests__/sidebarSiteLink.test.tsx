@@ -10,6 +10,10 @@ const { envMock } = vi.hoisted(() => ({
 
 vi.mock("@/env", () => ({ env: envMock }));
 
+vi.mock("@/shared/hooks/useMyAccount", () => ({
+    useMyAccount: () => ({ data: undefined }),
+}));
+
 vi.mock("next/navigation", () => ({
     useParams: () => ({ locale: "pt-br" }),
     usePathname: () => "/pt-br",

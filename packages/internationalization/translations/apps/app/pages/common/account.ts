@@ -226,6 +226,7 @@ export const commonAccountPageTranslations = {
                     "announcement.create": "Você publicou um aviso",
                     "announcement.update": "Você alterou um aviso",
                     "announcement.end": "Você encerrou um aviso",
+                    "plan.price.update": "Você alterou o preço de um plano",
                 },
                 byOthers: {
                     "impersonation.session":
@@ -790,6 +791,7 @@ export const commonAccountPageTranslations = {
                     "announcement.create": "You published an announcement",
                     "announcement.update": "You changed an announcement",
                     "announcement.end": "You ended an announcement",
+                    "plan.price.update": "You changed a plan price",
                 },
                 byOthers: {
                     "impersonation.session":
@@ -1357,6 +1359,7 @@ export const commonAccountPageTranslations = {
                     "announcement.create": "Publicaste un aviso",
                     "announcement.update": "Modificaste un aviso",
                     "announcement.end": "Finalizaste un aviso",
+                    "plan.price.update": "Cambiaste el precio de un plan",
                 },
                 byOthers: {
                     "impersonation.session":

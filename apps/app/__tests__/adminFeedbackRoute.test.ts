@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/shared/hooks/useMyAccount", () => ({
+    useMyAccount: () => ({ data: undefined }),
+}));
 vi.mock("react", async (importOriginal) => ({
     ...(await importOriginal<object>()),
     useMemo: (factory: () => unknown) => factory(),
