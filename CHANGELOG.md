@@ -30,6 +30,7 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Avisar a lista de espera que o produto abriu ([`waitlist-launch-announcement`](docs/features/waitlist-launch-announcement/spec.md))
 - Erros do navegador no mesmo coletor dos erros do servidor ([`client-error-reporting`](docs/features/client-error-reporting/spec.md))
 - Regras e índices do Firebase publicados pelo CI, opt-in ([`firebase-rules-deploy-ci`](docs/features/firebase-rules-deploy-ci/spec.md))
 - Contas de exemplo com assinatura, créditos e equipe ([`emulator-seed-scenarios`](docs/features/emulator-seed-scenarios/spec.md))
@@ -101,6 +102,7 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `waitlist-launch-announcement`: opcional, só para quem liga a lista de espera. Defina `CRON_SECRET`, `NEXT_PUBLIC_APP_URL` e `NEXT_PUBLIC_WEB_URL` na `api`, configure a Resend e faça um deploy novo para registrar o cron (`docs/PRE-PRODUCTION.md`, item 22).
 - `client-error-reporting`: opcional. Com `SENTRY_DSN` nos três projetos, faça um deploy novo de `app` e `web`, que
   leem a variável no build (`docs/PRE-PRODUCTION.md`, item 11).
 - `firebase-rules-deploy-ci`: opcional. Para o CI publicar regras e índices, crie a identidade e as variáveis do

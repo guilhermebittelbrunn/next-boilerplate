@@ -1,6 +1,6 @@
 # Plano: Avisar a lista de espera que o produto abriu
 
-Spec de origem: [`specs/features/waitlist-launch-announcement.md`](../../../../specs/features/waitlist-launch-announcement.md).
+Spec de origem: [`spec.md`](../spec.md).
 Problema, evidência e corte de MVP já estão decididos lá. Este plano trata do como.
 
 Ninguém respondeu perguntas durante a análise. As decisões seguiram a ordem `.claude/cycle-policy.md`, recomendação

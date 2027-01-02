@@ -1,7 +1,7 @@
 ---
 id: waitlist-launch-announcement
 title: Avisar a lista de espera que o produto abriu
-status: in-progress
+status: done
 value: médio
 effort: M
 audience: produto
@@ -18,8 +18,8 @@ updated: 2027-01-01
 > **Resumo**
 > - **O quê:** o admin envia o aviso de lançamento a toda a lista de espera pelo painel e apaga a lista quando terminar.
 > - **Por quê:** a lista existe para esse e-mail, e é justamente ele que o core deixa para o fork resolver por fora.
-> - **Status:** `in-progress` · valor médio · esforço M · produto
-> - **Próximo passo:** `/develop`, com o [plano](../../docs/features/waitlist-launch-announcement/analyze/plan.md)
+> - **Status:** `done` · valor médio · esforço M · produto
+> - **Próximo passo:** entregue; ver [Entrega](#entrega)
 
 ## Problema
 
@@ -44,7 +44,7 @@ ela recebeu não vai junto. Se ninguém lembrar de apagar, dado pessoal sem fina
   destinatários e para em 50 envios por execução (`apps/api/(shared)/lib/lifecycle-emails.ts:26`).
 - **Lacuna:** o envio do aviso, o acompanhamento e a remoção da lista.
 
-A spec [`prelaunch-waitlist`](../../docs/features/prelaunch-waitlist/spec.md) deixou o envio pelo admin fora do corte
+A spec [`prelaunch-waitlist`](../prelaunch-waitlist/spec.md) deixou o envio pelo admin fora do corte
 ("exportar basta no MVP"). O argumento novo é o que sobrou para o roteiro: apagar dado pessoal à mão e mandar e-mail sem
 o link de saída da pessoa. Num portfólio em que todo fork começa pela lista, o trabalho se repete em cada um.
 
@@ -55,8 +55,8 @@ o link de saída da pessoa. Num portfólio em que todo fork começa pela lista, 
 - **Resend:** até 100 e-mails por chamada. O plano gratuito tem 100 por dia e 3.000 por mês; acima disso responde `429`,
   sem fila nem nova tentativa.
 - Lista de espera é recurso de nicho entre starters: 2 de 10 na medição do backlog.
-- Notas: [`saas-starter-feature-benchmark.md`](../reference/research/saas-starter-feature-benchmark.md) (prevalência) ·
-  [`portfolio-validation-and-monetization.md`](../reference/research/portfolio-validation-and-monetization.md) (Makerkit
+- Notas: [`saas-starter-feature-benchmark.md`](../../../specs/reference/research/saas-starter-feature-benchmark.md) (prevalência) ·
+  [`portfolio-validation-and-monetization.md`](../../../specs/reference/research/portfolio-validation-and-monetization.md) (Makerkit
   e LGPD)
 - Fontes, lidas em 2026-12-24: <https://clerk.com/docs/guides/secure/restricting-access> ·
   <https://www.resend.com/docs/api-reference/emails/send-batch-emails> ·
@@ -118,3 +118,24 @@ Nenhuma impede o `/analyze`. Sem outra resposta na triagem, vale a recomendaçã
 
 - Apagar a lista automaticamente um tempo depois do envio? **Recomendação:** não no MVP; lembrar o admin no painel, porque
   a remoção é irreversível.
+
+## Entrega
+
+Conferida em 2027-01-01 na branch `feat/waitlist-launch-announcement`. PR: pendente de merge.
+
+| Item do corte | Veredito | Evidência |
+|---------------|----------|-----------|
+| O admin vê o e-mail e manda um teste para si | implementado | `apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/(components)/SendLaunchNoticeDialog.tsx:91`, `apps/api/app/(routes)/waitlist/launch-notice/preview/route.ts:12`, `apps/api/app/(routes)/waitlist/launch-notice/test/route.ts:19` |
+| Cada inscrito recebe uma vez, no próprio idioma, com link de conta e de saída | implementado | `apps/api/(shared)/lib/launch-notice.ts`, `apps/api/(shared)/lib/launch-notice-delivery.ts:52-53`, `:85` |
+| O envio respeita o limite diário e continua de onde parou | implementado | `apps/api/(shared)/lib/launch-notice.ts:11`, `apps/api/(shared)/repositories/waitlist-launch-notice.repository.ts:100`, `apps/api/vercel.json` (`/cron/waitlist-launch-notice`) |
+| O painel mostra enviados, restantes e falhas | implementado | `apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/(components)/LaunchNoticeStatus.tsx:64` |
+| O admin apaga a lista pelo painel, com confirmação | implementado | `apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/(components)/WaitlistActions.tsx:42`, `apps/api/app/(routes)/waitlist/route.ts:89` |
+| A exportação continua disponível | implementado | `apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/(components)/WaitlistActions.tsx:19-34` |
+
+O `/test` não reprovou nenhum critério: 19 aprovados e 3 não verificados (Resend real, corte de tempo da Vercel e
+clientes de e-mail). Fica um P2 de foco de teclado: depois de confirmar o envio ou a remoção, o foco vai para o
+`body`. O relatório está em [`test/report.md`](test/report.md).
+
+Pendências de infraestrutura: publicar a `api` para registrar o cron; `CRON_SECRET`, `NEXT_PUBLIC_APP_URL`,
+`NEXT_PUBLIC_WEB_URL` e Resend com domínio verificado na `api`; conferir entrega real e disparo do cron depois do
+deploy.
