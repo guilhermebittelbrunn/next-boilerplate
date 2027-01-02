@@ -173,7 +173,8 @@ Como ler e quando ligar: [`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 10.
 ### Coletor de erro (opcional) · `@repo/shared` (`packages/shared/utils/helpers/errorCollector.ts`)
 `SENTRY_DSN` nos três apps: DSN de um coletor compatível com o Sentry (Sentry, GlitchTip). Vazia ou ausente,
 o erro de servidor fica só no stdout, como antes. Preenchida com algo que não é DSN, o envio fica desligado e
-a API avisa no boot. Passos de produção em [`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 11.
+a API avisa no boot. A tela que quebra no navegador também chega ao coletor, passando pela API. `app` e `web` leem a
+variável no build para saber se enviam, então ligar ou desligar o coletor exige deploy novo das duas. Passos de produção em [`docs/PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 11.
 
 ### Analytics (opcional) · `@repo/analytics`
 `NEXT_PUBLIC_GA_MEASUREMENT_ID` (Google Analytics). Opcional; deixe vazio para desligar.

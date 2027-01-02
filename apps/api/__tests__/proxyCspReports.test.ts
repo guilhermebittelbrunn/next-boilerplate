@@ -120,6 +120,7 @@ describe("report delivery through the proxy", () => {
 
     it.each([
         [CSP_REPORTS_PATH, 1],
+        ["/client-errors", 1],
         ["/notifications", THROTTLED_CALLS],
     ])(
         "writes for a burst of throttled calls to %s: %i lines",
@@ -138,12 +139,23 @@ describe("report delivery through the proxy", () => {
         }
     );
 
-    it("counts reports in a bucket of their own", async () => {
-        await proxy(request("POST", CSP_REPORTS_PATH, { origin: ORIGIN }));
+    it.each([
+        [CSP_REPORTS_PATH, "csp-report"],
+        ["/client-errors", "client-error"],
+    ])("counts %s in a bucket of its own", async (p, subject) => {
+        await proxy(request("POST", p, { origin: ORIGIN }));
 
         expect(checkRateLimitMock.mock.calls[0]?.[1]).toEqual({
             budget: "standard",
-            subject: "csp-report",
+            subject,
         });
+    });
+
+    it("keeps refusing an opaque origin on the browser error route", async () => {
+        const response = await proxy(
+            request("POST", "/client-errors", { origin: "null" })
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.FORBIDDEN);
     });
 });

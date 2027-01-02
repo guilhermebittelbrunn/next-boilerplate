@@ -6,6 +6,7 @@ import {
     APP_ZONE_ASSET_PREFIX,
     isSingleLayout,
 } from "@repo/next-config/app-layout";
+import { collectorDsnState } from "@repo/shared/utils/helpers/errorCollector";
 import type { NextConfig } from "next";
 
 assertLaunchLocales();
@@ -21,6 +22,12 @@ const storageBucket =
 
 let nextConfig: NextConfig = {
     ...config,
+    env: {
+        // Only whether this project has a collector: the DSN itself must not reach the bundle.
+        CLIENT_ERROR_REPORTING_ENABLED: String(
+            collectorDsnState(process.env.SENTRY_DSN) === "valid"
+        ),
+    },
     turbopack: {
         ...config.turbopack,
         root: monorepoRoot,
