@@ -72,6 +72,9 @@ O proxy da `apps/app` faz a mesma pergunta quando alguém com cookie válido no 
 pública (sign-in, sign-up). Sessão encerrada: o proxy apaga o cookie e serve a página, em vez de mandar
 para a home. Sem isso, o layout recusaria a sessão e devolveria a pessoa ao sign-in, num loop.
 
+Com o cadastro restrito (`SIGNUP_ACCESS_MODE`), a API também encerra a sessão de uma conta sem perfil que ela
+recusou, pelo mesmo motivo.
+
 A aba Segurança da conta lista as sessões ativas e encerra uma específica ou todas as outras. O
 Firebase não revoga refresh token de uma sessão só (`revokeRefreshTokens` derruba todas), então a
 recusa acontece na API, nos dois transportes (ID token e cookie). O aparelho encerrado ainda tem um
