@@ -9,6 +9,7 @@ import { rememberLastSignInMethod } from "@repo/auth/last-sign-in-method";
 import type { SocialProviderId } from "@repo/auth/providers";
 import { getDictionary } from "@repo/internationalization/client";
 import type { AuthMePayload } from "@repo/sdk/src/actions/auth/action";
+import { isSignUpRefused } from "@repo/shared/utils/helpers/signUpRefusal";
 import { signOut, type UserCredential } from "firebase/auth";
 import { apiClient } from "@/shared/lib/client";
 import { isSecondFactorRequiredCode } from "@/shared/lib/secondFactorNavigation";
@@ -46,16 +47,14 @@ export async function signInWithProviderViaApi(
     const result = await signInWithProvider(providerId);
     rememberLastSignInMethod(providerId);
 
-    // Reported here and not after the API exchange: the sign-in screens follow a
-    // successful exchange with a full page load, which can drop an event sent after it.
-    if (isNewAccount(result)) {
-        onAccountCreated?.();
-    }
+    const reportAccountCreated = isNewAccount(result)
+        ? onAccountCreated
+        : undefined;
 
     // The popup has already signed the Firebase client in. If the API turns the account
     // away, that client user has to go, or the screens keep treating it as signed in.
     try {
-        return await exchangeForApiSession(result);
+        return await exchangeForApiSession(result, reportAccountCreated);
     } catch (error) {
         if (!(error instanceof SecondFactorRequiredError)) {
             await signOut(auth).catch(() => null);
@@ -82,18 +81,29 @@ function sessionNotEstablishedError(): Error {
 }
 
 async function exchangeForApiSession(
-    result: UserCredential
+    result: UserCredential,
+    reportAccountCreated: (() => void) | undefined
 ): Promise<SocialApiSignInResult> {
     const idToken = await result.user.getIdToken();
     if (!idToken) {
         throw sessionNotEstablishedError();
     }
 
-    const { user } = await apiClient.authApi.signInWithProvider({
-        idToken,
-        locale: getDictionary().locale,
-        signupOrigin: readPanelSignupOrigin(),
-    });
+    // A refused sign-up is not an account. Reported before the session write: the sign-in
+    // screens follow it with a full page load, which can drop an event sent later.
+    const { user } = await apiClient.authApi
+        .signInWithProvider({
+            idToken,
+            locale: getDictionary().locale,
+            signupOrigin: readPanelSignupOrigin(),
+        })
+        .catch((error: unknown) => {
+            if (!isSignUpRefused(error)) {
+                reportAccountCreated?.();
+            }
+            throw error;
+        });
+    reportAccountCreated?.();
 
     const origin = typeof window !== "undefined" ? window.location.origin : "";
     const sessionRes = await fetch(`${origin}/api/auth/session`, {
