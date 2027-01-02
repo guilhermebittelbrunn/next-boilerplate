@@ -207,7 +207,7 @@ export default function PanelNavbarControls({
                     <PopoverTrigger asChild>
                         <Button
                             className={cn(
-                                "h-9 justify-between gap-2 bg-sidebar-border px-3",
+                                "h-9 min-w-0 shrink justify-between gap-2 bg-sidebar-border px-3",
                                 compact
                                     ? "max-w-[min(40vw,16rem)]"
                                     : "max-w-[55vw]"
