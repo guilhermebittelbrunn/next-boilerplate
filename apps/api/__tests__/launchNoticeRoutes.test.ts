@@ -184,6 +184,62 @@ describe("authorization", () => {
         expect(mocks.purgeEntries).not.toHaveBeenCalled();
         expect(mocks.sendEmail).not.toHaveBeenCalled();
     });
+
+    const acting = {
+        [AUTH_REQUEST_HEADER.REQUEST_ROLE]: UserRoleLevel.COMMON,
+        [AUTH_REQUEST_HEADER.REQUEST_USER_ID]: "common-1",
+    };
+
+    it.each([
+        ["start", () => start(request("POST", "/waitlist", {}, acting))],
+        [
+            "test",
+            () =>
+                sendTest(
+                    request("POST", "/waitlist", { locale: "en" }, acting)
+                ),
+        ],
+        ["delete", () => deleteAll(request("DELETE", "/waitlist", {}, acting))],
+    ])("refuses %s while acting as another user", async (_name, call) => {
+        mocks.profile.mockImplementation(async (id: string) => ({
+            id,
+            reference_id: id,
+            type: id === ADMIN.uid ? UserType.ADMIN : UserType.COMMON,
+        }));
+
+        await expect(answer(await call())).resolves.toEqual(
+            refusal(403, "AUTH_REQUEST_IMPERSONATION_READ_ONLY")
+        );
+        expect(mocks.start).not.toHaveBeenCalled();
+        expect(mocks.startDeletion).not.toHaveBeenCalled();
+        expect(mocks.purgeEntries).not.toHaveBeenCalled();
+        expect(mocks.sendEmail).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [401, "AUTH_INVALID_TOKEN", () => mocks.actor.mockResolvedValue(null)],
+        [
+            403,
+            "ADMIN_FORBIDDEN",
+            () =>
+                mocks.profile.mockResolvedValue({
+                    id: "p2",
+                    reference_id: ADMIN.uid,
+                    type: UserType.COMMON,
+                }),
+        ],
+    ])("answers %s %s to the preview", async (status, code, arrange) => {
+        arrange();
+
+        await expect(
+            answer(
+                await preview(
+                    request("GET", "/waitlist/launch-notice/preview?locale=en")
+                )
+            )
+        ).resolves.toEqual(refusal(status, code));
+        expect(mocks.renderEmail).not.toHaveBeenCalled();
+    });
 });
 
 describe("POST /waitlist/launch-notice", () => {

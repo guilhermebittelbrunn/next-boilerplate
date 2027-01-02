@@ -1,6 +1,16 @@
+/** biome-ignore-all lint/style/noMagicNumbers: windows and counts are the inputs and expectations under test. */
+
 import { randomUUID } from "node:crypto";
 import { JobType } from "@repo/sdk/src/types";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+    afterAll,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    it,
+    vi,
+} from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/env", () => ({ env: {} }));
@@ -21,6 +31,40 @@ const ids = [`${PREFIX}-a`, `${PREFIX}-b`];
 const notice = () => db.collection("waitlistLaunchNotice").doc("current");
 const entry = (id: string) => db.collection("waitlistEntry").doc(id);
 const now = () => new Date();
+const HOUR_MS = 3_600_000;
+
+/** What the SDK does when the answer to a commit is lost: the callback runs again. */
+async function withCommitRepeated<T>(operation: () => Promise<T>): Promise<T> {
+    const run = db.runTransaction.bind(db);
+    const spy = vi
+        .spyOn(db, "runTransaction")
+        .mockImplementationOnce(async (update) => {
+            await run(update);
+            return run(update);
+        });
+    try {
+        return await operation();
+    } finally {
+        spy.mockRestore();
+    }
+}
+
+const clearNotice = async () => {
+    await notice().delete();
+    await waitlistEntryRepository.purgeEntries();
+};
+
+const joinEntry = (id: string) =>
+    waitlistEntryRepository.join(
+        {
+            id,
+            email: `${id}@example.com`,
+            locale: "en",
+            source: "home",
+            consentVersion: "v1",
+        },
+        null
+    );
 
 beforeAll(async () => {
     await notice().delete();
@@ -47,7 +91,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-    await notice().delete();
+    await clearNotice();
     await jobRepository.purgeByType(JobType.WAITLIST_CONFIRMATION);
     await Promise.all(ids.map((id) => entry(id).delete()));
 });
@@ -149,5 +193,96 @@ describe("launch notice against the Firestore emulator", () => {
         expect((await waitlistLaunchNoticeRepository.find())?.phase).toBe(
             "deleted"
         );
+    });
+});
+
+describe("launch notice edges against the Firestore emulator", () => {
+    const id = `${PREFIX}-edge`;
+
+    beforeEach(async () => {
+        await clearNotice();
+        await joinEntry(id);
+    });
+
+    it("recognizes its own start when the commit is repeated", async () => {
+        const started = await withCommitRepeated(() =>
+            waitlistLaunchNoticeRepository.start(now())
+        );
+
+        expect(started).toMatchObject({ windowSent: 0 });
+        expect((await notice().get()).get("leaseId")).toBe(started?.leaseId);
+    });
+
+    it("recognizes its own claim when the commit is repeated", async () => {
+        await expect(
+            withCommitRepeated(() =>
+                waitlistEntryRepository.claimLaunchNotice(id, "own", now())
+            )
+        ).resolves.toBe("claimed");
+        await expect(
+            waitlistEntryRepository.claimLaunchNotice(id, "other", now())
+        ).resolves.toBe("handled");
+    });
+
+    it("opens a new batch only sixteen hours after the spent one", async () => {
+        const run = await waitlistLaunchNoticeRepository.start(now());
+        await waitlistLaunchNoticeRepository.release(
+            run?.leaseId ?? "",
+            null,
+            now()
+        );
+        await notice().update({
+            windowSent: 50,
+            windowStartedAt: new Date(Date.now() - 15 * HOUR_MS),
+        });
+
+        await expect(
+            waitlistLaunchNoticeRepository.acquire(now())
+        ).resolves.toBeNull();
+
+        await notice().update({
+            windowStartedAt: new Date(Date.now() - 16 * HOUR_MS),
+        });
+
+        await expect(
+            waitlistLaunchNoticeRepository.acquire(now())
+        ).resolves.toMatchObject({ windowSent: 0 });
+    });
+
+    it("refuses the removal while a run holds the lease", async () => {
+        await waitlistLaunchNoticeRepository.start(now());
+
+        await expect(
+            waitlistLaunchNoticeRepository.startDeletion(now())
+        ).resolves.toBe(false);
+        expect((await notice().get()).get("phase")).toBe("sending");
+    });
+
+    it("counts a send to someone who left meanwhile without bringing them back", async () => {
+        await waitlistLaunchNoticeRepository.start(now());
+        await waitlistEntryRepository.claimLaunchNotice(id, "gone", now());
+        await waitlistEntryRepository.leaveByTokenHash("gone");
+
+        await waitlistLaunchNoticeRepository.settle({
+            entryId: id,
+            result: { status: "sent" },
+            cursor: now(),
+            now: now(),
+        });
+
+        expect((await entry(id).get()).exists).toBe(false);
+        expect((await notice().get()).get("sent")).toBe(1);
+        await expect(
+            waitlistEntryRepository.claimLaunchNotice(id, "late", now())
+        ).resolves.toBe("gone");
+    });
+
+    it("removes the entry through the link the notice carried", async () => {
+        await waitlistEntryRepository.claimLaunchNotice(id, "notice", now());
+
+        await expect(
+            waitlistEntryRepository.leaveByTokenHash("notice")
+        ).resolves.toBe(id);
+        expect((await entry(id).get()).exists).toBe(false);
     });
 });

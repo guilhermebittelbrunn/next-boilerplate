@@ -230,6 +230,25 @@ describe("runLaunchNotice", () => {
         expect(mocks.releaseEntry).not.toHaveBeenCalled();
     });
 
+    it("resumes a minute before the cursor and walks every page", async () => {
+        const [first, second] = entries(2);
+        const after = { createdAt: "position", id: "entry-0" };
+        mocks.list
+            .mockResolvedValueOnce({ entries: [first], next: after })
+            .mockResolvedValueOnce({ entries: [second], next: null });
+        const cursor = new Date("2027-01-01T12:00:00.000Z");
+
+        await expect(run({ ...RUN, cursor })).resolves.toMatchObject({
+            sent: 2,
+        });
+
+        const from = new Date("2027-01-01T11:59:00.000Z");
+        expect(mocks.list.mock.calls.map(([query]) => query)).toEqual([
+            { from, after: null, limit: 100 },
+            { from, after, limit: 100 },
+        ]);
+    });
+
     it("frees the lease when something throws", async () => {
         page(entries(1));
         mocks.settle.mockRejectedValue(new Error("firestore down"));
