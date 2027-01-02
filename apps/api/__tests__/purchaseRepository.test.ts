@@ -455,6 +455,67 @@ describe("purchaseRepository.applyDispute", () => {
             purchaseRepository.applyDispute(dispute())
         ).resolves.toMatchObject({ notice: null });
     });
+
+    const PACK = 100;
+    const balance = () => [...tables("creditBalance").values()][0]?.balance;
+    const entries = () => tables("creditEntry").size;
+
+    it("consulta do banco avisa sem mexer na compra paga", async () => {
+        await purchaseRepository.applyTransition(record());
+
+        await expect(
+            purchaseRepository.applyDispute(
+                dispute({ status: "warning_needs_response" })
+            )
+        ).resolves.toMatchObject({ notice: "inquiry" });
+
+        expect(status()).toBe("paid");
+        expect(userAccess()?.productIds).toEqual(["prod_1"]);
+    });
+
+    it("pacote: ganhar a disputa não cria lançamento nem muda o saldo", async () => {
+        await purchaseRepository.applyTransition(record({ credits: PACK }));
+        await purchaseRepository.applyDispute(dispute());
+
+        await purchaseRepository.applyDispute(
+            dispute({ status: "won", eventAt: LATEST })
+        );
+
+        expect(status()).toBe("paid");
+        expect(entries()).toBe(1);
+        expect(balance()).toBe(PACK);
+    });
+
+    it("pacote: estorno durante a disputa debita uma vez, mesmo com a perda depois", async () => {
+        await purchaseRepository.applyTransition(record({ credits: PACK }));
+        await purchaseRepository.applyDispute(dispute());
+
+        await expect(
+            purchaseRepository.markRefunded("pi_1", LATER)
+        ).resolves.toBe("applied");
+        await purchaseRepository.applyDispute(
+            dispute({ status: "lost", eventAt: LATEST })
+        );
+
+        expect(status()).toBe("refunded");
+        expect(entries()).toBe(2);
+        expect(balance()).toBe(0);
+    });
+
+    it("disputa de compra já estornada avisa e não debita de novo", async () => {
+        await purchaseRepository.applyTransition(record({ credits: PACK }));
+        await purchaseRepository.markRefunded("pi_1", LATER);
+
+        await expect(
+            purchaseRepository.applyDispute(
+                dispute({ status: "lost", eventAt: LATEST })
+            )
+        ).resolves.toEqual({ purchase: "skipped", notice: "dispute" });
+
+        expect(status()).toBe("refunded");
+        expect(entries()).toBe(2);
+        expect(balance()).toBe(0);
+    });
 });
 
 describe("purchaseRepository.listByUserId", () => {
