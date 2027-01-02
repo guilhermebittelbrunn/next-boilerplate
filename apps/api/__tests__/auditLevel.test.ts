@@ -17,7 +17,7 @@ const INFO_ACTIONS = [
     AuditAction.SUBSCRIPTION_END,
 ];
 
-/** The 18 actions recorded before levels existed, `user.create`, the four second factor actions, `job.retry`, the feature flag change the three announcement ones and the two waitlist ones. */
+/** The 18 actions recorded before levels existed, `user.create`, the four second factor actions, `job.retry`, the feature flag change, the three announcement ones and the two waitlist ones. */
 const SENSITIVE_ACTION_COUNT = 34;
 const DAYS_IN_A_NON_LEAP_YEAR = 365;
 
