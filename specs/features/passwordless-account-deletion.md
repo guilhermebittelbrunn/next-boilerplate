@@ -1,7 +1,7 @@
 ---
 id: passwordless-account-deletion
 title: Excluir a conta sem precisar criar uma senha
-status: proposed
+status: in-progress
 value: alto
 effort: P
 audience: confianca
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: [packages/sdk/src/types/account/account.ts]
-feature: "-"
-updated: 2026-12-24
+feature: passwordless-account-deletion
+updated: 2027-01-02
 ---
 
 # Excluir a conta sem precisar criar uma senha
@@ -19,8 +19,8 @@ updated: 2026-12-24
 > - **O quê:** quem entra só com Google, GitHub ou Microsoft exclui a própria conta confirmando o login com o provedor.
 > - **Por quê:** hoje essa pessoa precisa criar uma senha só para poder ir embora, ou pedir a exclusão pelo canal de
 >   privacidade.
-> - **Status:** `proposed` · valor alto · esforço P · confianca
-> - **Próximo passo:** aguardando triagem; aprovada, `/analyze passwordless-account-deletion`
+> - **Status:** `in-progress` · valor alto · esforço P · confianca
+> - **Próximo passo:** `/develop`, a partir do [plano](../../docs/features/passwordless-account-deletion/analyze/plan.md)
 
 ## Problema
 
