@@ -145,3 +145,53 @@ plano.
 8. `feat(internationalization)`: os dois dicionários.
 9. `docs`: os oito arquivos do item 4.9.
 10. `docs(features)`: `docs/features/payment-dispute-handling/`.
+
+## Retrabalho: sino sobre o seletor de ambiente
+
+Uma mudança, em `apps/app/shared/components/ui/PanelNavbarControls.tsx`: o `Button` do gatilho ganhou `min-w-0 shrink`.
+O `shrink` substitui o `shrink-0` da base do `Button` no `twMerge`. Os pais flex já tinham `min-w-0`. A mesma classe vale
+para a variante `compact` da `TopNavbar`.
+
+### Como foi medido
+
+Um teste temporário renderizou o `Navbar`, o `PanelNavbarControls` e o `Button` reais. Compilei o `styles.css` do app e
+medi com `getBoundingClientRect` no Chromium do `agent-browser`. Seletor de idioma, tema, perfil e sino entraram como
+blocos de 36 px. O teste e os arquivos gerados foram apagados. Não foi o app de pé.
+
+| Largura | Admin, antes | Admin, depois | Rótulo visível (de 95 px) | Personificando, antes | Personificando, depois |
+|---------|--------------|---------------|---------------------------|-----------------------|------------------------|
+| 320 | -91 | 8 | 0 | -100 | 8 |
+| 360 | -51 | 8 | 36 | -82 | 8 |
+| 375 | -36 | 8 | 51 | -75 | 8 |
+| 390 | -21 | 8 | 66 | -68 | 8 |
+| 414 | 3 | 8 | 90 | -58 | 8 |
+| 767 | 336 | 336 | 95 | 173 | 173 |
+
+Os valores são a folga em px entre o gatilho (incluindo o conteúdo) e o sino; negativo é sobreposição. Os de "antes"
+ficam a no máximo 1 px do que o `/test` mediu no app. O perfil termina 12 px antes da borda em todas as larguras, sem
+rolagem horizontal. Em 320 px aparecem só os ícones.
+
+O `Button` envolve os filhos num `div`, e testei também `*:min-w-0` para esse `div`. No Chromium os números saíram
+iguais, então a classe ficou de fora.
+
+Não escrevi teste: o jsdom não calcula layout, e conferir o nome da classe não prova a folga.
+
+### Gates
+
+- `pnpm --filter app typecheck`: sem erro.
+- `pnpm check`: 2216 arquivos, sem erro.
+- `pnpm test:changed` (JDK 21): na primeira execução, 4 testes e 2 suítes do emulador de Storage falharam com
+  `ECONNREFUSED 127.0.0.1:9199`, com outro processo Java ouvindo em 8080 e 9150. Na segunda, tudo passou (emulador: 16
+  arquivos).
+- `sloplint --scope component`: 1 `FAIL` (26a, sem `focus-visible`) e 2 `REFLEX` (26b), dispensados. O lint não enxerga os
+  estados que vêm da base do `Button`.
+
+Skills de design: só o `sloplint`. A mudança são duas classes de layout, sem tela, componente ou animação nova.
+
+### A verificar no `/test`
+
+- `/pt-br/admin` em 320, 360, 375 e 390 px, nos três idiomas, claro e escuro, no app de pé.
+- O painel comum com admin personificando um usuário de nome longo, nas mesmas larguras.
+- WebKit (Safari no iOS): não medido, porque o navegador não está instalado. Se o conteúdo do botão vazar ali, o próximo
+  passo é `*:min-w-0` no mesmo `Button`.
+- Layout `top` (`NEXT_PUBLIC_APP_LAYOUT`), que usa a variante `compact`: não medido.
