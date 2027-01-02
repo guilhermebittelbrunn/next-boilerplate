@@ -1,16 +1,16 @@
 # Revisão: reagir quando o cliente contesta a cobrança no cartão
 
-Segunda revisão, depois do retrabalho. Nenhum bloqueante. A correção do seletor de ambiente se sustenta pela leitura do
-código; falta medi-la no app de pé. A única mudança desta rodada é uma frase em `docs/PRE-PRODUCTION.md`. O código de
-produção não mudou nesta etapa.
+Terceira revisão, depois do 2º retrabalho. Nenhum bloqueante. A correção do seletor de ambiente em 768 px se sustenta pela
+leitura do código e falta medi-la no app de pé. Corrigi uma frase em `docs/ROPA.md` e um comentário em
+`PanelNavbarControls.tsx`; nenhum comportamento mudou nesta etapa.
 
-Esta rodada leu o que entrou depois de `eda6e937` (a correção em `PanelNavbarControls.tsx`, os testes do QA e os dois
-merges da `main`) e releu o núcleo de pagamentos, o webhook e as rotas de aviso.
+Li o que entrou depois de `274994f1` (a correção `0e1585fb` e o merge `8238c9b6`) e reli o núcleo de pagamentos, o webhook,
+o guard com as rotas de aviso e os tipos do SDK.
 
 ## Branch
 
 `feat/payment-dispute-handling`, reutilizada. O nome vem do board e passou no regex do padrão (forma sem `project`, aceita
-quando a mudança cobre vários apps).
+quando a mudança cobre vários apps). `origin/main` já está contida na branch.
 
 ## Achados
 
@@ -18,87 +18,78 @@ quando a mudança cobre vários apps).
 
 | Sev. | Onde | Problema | Ação |
 |------|------|----------|------|
-| 🟢 | `docs/PRE-PRODUCTION.md:834` | Não dizia que a primeira execução de `/cron/payment-events` depois do deploy aplica as disputas dos últimos 30 dias, com retirada de acesso e créditos nas perdidas. O risco estava só no plano | documento corrigido |
-| 🟢 | `apps/app/shared/components/ui/PanelNavbarControls.tsx:210` | `min-w-0` repete a regra global `* { min-w-0 }` de `packages/design-system/styles/globals.css:230-232`. Quem corrige é o `shrink` | aceito, sem efeito colateral |
-| 🟢 | `apps/app/shared/components/ui/PanelNavbarControls.tsx:220-225` | Em 320 px o rótulo fica com largura zero, e quem enxerga vê só os ícones. O nome acessível continua sendo o texto do rótulo | aceito |
+| 🟢 | `docs/ROPA.md:181` | A frase sobre os avisos de disputa entrou no meio do trecho sobre `actorUserId`. "Se essa pessoa excluir a conta" passou a parecer falar do comprador, num registro de tratamento de dados | frase movida para o fim do trecho |
+| 🟢 | `apps/app/shared/components/ui/PanelNavbarControls.tsx:235` | O comentário dizia "Fixed widths", e o seletor de ambiente do admin agora encolhe. A condição também não explicava por que os dois seletores juntos não encolhem | comentário corrigido |
+| 🟢 | `packages/design-system/components/ui/select/index.tsx:299` | Sem busca, a lista do `Select` tem a largura do gatilho. Em 768 px o gatilho cai para cerca de 153 px e sobram uns 79 px para o texto de cada opção; "Administração" pede 95. A opção trunca, com o nome inteiro só no `title` | aceito; item 2 do `/test` |
 
-### Da primeira rodada, ainda válidos
+### Das rodadas anteriores, ainda válidos
 
 | Sev. | Onde | Problema | Ação |
 |------|------|----------|------|
-| 🟢 | `packages/internationalization/translations/apps/app/shared/notifications.ts:15,101,187` | Sem valor ou com moeda inválida, o aviso saía "Valor: valor não informado." | corrigido em `8aeb1953` |
-| 🟢 | `docs/PAYMENTS.md`, item "Contestação" | Dizia que a reentrega sempre completa o aviso que faltou | corrigido em `09f0e3de` |
-| 🟢 | `docs/PRE-PRODUCTION.md:320` | Citava só o sino do painel comum como leitor dos índices de `notification` | corrigido em `09f0e3de` |
-| 🟢 | `apps/api/(shared)/lib/dispute-state.ts:48-65` | Consulta e disputa no mesmo segundo, entregues fora de ordem: a consulta sobrescreve a disputa e o selo volta a "Paga" até o próximo evento. O acesso não muda | aceito |
-| 🟢 | `apps/api/(shared)/repositories/purchase.repository.ts:475-485` | A marca `inquiry` pode sobrescrever `dispute` se as duas entregas correrem juntas. O `dedupeKey` impede o segundo aviso por 90 dias | aceito |
+| 🟢 | `apps/api/(shared)/lib/dispute-state.ts:46-61` | Consulta e disputa no mesmo segundo, entregues fora de ordem: a consulta sobrescreve a disputa e o selo volta a "Paga" até o próximo evento. O acesso não muda | aceito |
+| 🟢 | `apps/api/(shared)/repositories/purchase.repository.ts`, `markDisputeNoticed` | A marca `inquiry` pode sobrescrever `dispute` se as duas entregas correrem juntas. O `dedupeKey` impede o segundo aviso por 90 dias | aceito |
+| 🟢 | `PanelNavbarControls.tsx:184` | `min-w-0` repete a regra global do design system. Em 320 px o rótulo fica com largura zero, e o nome acessível continua sendo o texto dele | aceito |
 
-## A correção do seletor de ambiente
+Já corrigidos antes: texto de valor ausente (`8aeb1953`), reentrega do aviso e leitores dos índices (`09f0e3de`), efeito
+retroativo da recuperação de eventos (`8ddf3580`).
 
-O `/test` reprovou porque o sino cobria o seletor em telas de até 390 px. Lido no código:
+## A correção em 768 px
 
-- A base do `Button` traz `shrink-0`. O `className` do gatilho entra depois dela no `twMerge`, e o `shrink` a substitui.
-- O `Button` envolve os filhos num `div` sem classe de largura mínima. Ele encolhe porque a regra global aplica `min-w-0`
-  a todo elemento. Por isso `*:min-w-0`, testado no `/develop`, não mudou nada, e a ressalva do handoff sobre o Safari
-  perde força: a regra não depende do navegador.
-- Os pais têm `min-w-0`, e o grupo do sino, idioma, tema e perfil é `shrink-0` (`Navbar.tsx:26-37`). O espaço que falta sai
-  só do seletor.
-- Os ícones não encolhem (`[&_svg]:shrink-0`), e o rótulo tem `truncate`.
-- Conta em 320 px: sobram 68 px para o gatilho, e ícones, espaços e padding pedem 72 px. Os 4 px a mais ficam dentro do
-  padding direito, sem chegar ao sino.
-- A variante `compact`, da `TopNavbar`, usa o mesmo `Button`, e os pais dela também encolhem. O link da marca divide o
-  aperto, mas o avatar é `shrink-0`.
-- Acima de 768 px nada muda: ali aparecem os dois `Select`, que a correção não tocou.
+O `/test` reprovou porque o sino cobria 15 px do seletor no painel admin, com a barra lateral aberta.
 
-O `sloplint` acusa 26a (sem `focus-visible`). É falso positivo: o anel vem da base do `Button`. `web-design-guidelines`
-nesse arquivo não trouxe achado.
+- O gatilho do `Select` vem com `w-full`, e o `triggerClassName` entra depois no `twMerge`. Com `w-[11rem] min-w-0 shrink`
+  ele tem 176 px quando cabe e encolhe quando falta espaço.
+- Os pais encolhem (`min-w-0` em `Navbar.tsx` e no grupo dos controles), e o grupo do sino é `shrink-0`. O espaço que falta
+  sai só do seletor.
+- O ícone e o chevron não encolhem. O rótulo está num `span` com `truncate` dentro de pais com `min-w-0`.
+- Abaixo de 768 px vale o popover, com a correção anterior intacta depois do merge.
+- Com o seletor de usuário na barra, as classes são as da `main`. Encolher só o de ambiente não resolveria: o de usuário tem
+  240 px fixos. O painel comum da `main` já tem sino e seletores sem encolher, então esse estouro não vem desta branch.
+
+Os 8 px de folga que o handoff cita vieram de um estilo aplicado no DOM antes do merge. Não são medição do código atual.
+
+`web-design-guidelines` não trouxe achado. O `sloplint` acusa 26a nos dois arquivos, falso positivo: o anel de foco vem da
+base do `Button` e do `SelectTrigger`, e no item de aviso está na constante `TITLE_LINK_CLASSES`.
 
 ## Integração com a `main`
 
-Os dois merges entraram sem conflito de conteúdo.
+O merge trouxe a listagem paginada de usuários do admin e entrou sem resolução manual.
 
-- **Migração de dados: não precisa.** A regra nova pede migração quando muda a forma de um documento já gravado.
-  `purchaseDispute` é coleção nova, `disputed` é um valor novo de um campo que já existe e nenhuma compra antiga precisa
-  de campo novo.
-- **Documentação.** Nenhum documento da feature cita os scripts `backfill-*` apagados. O item 12 e as seções 1.4 e 1.9 do
-  `PRE-PRODUCTION.md` continuam com o mesmo número. Os 17 eventos e os 16 tipos de aviso conferem com o código.
-- **Valor do aviso.** A `main` trocou a conta de casas decimais do `formatPlanPrice`. O aviso de disputa usa essa função e
-  passa a seguir a unidade da Stripe também nas moedas em que o `Intl` diverge dela.
+- `listActiveAdminIds` continua necessária. `listPage` pagina e consulta o Firebase Auth para montar cada perfil; o aviso só
+  precisa dos ids.
+- A consulta por `deletedAt` e `type` tem índice declarado em `firestore.indexes.json`. Os índices novos da `main` não a
+  afetam, e o aviso não depende da publicação deles.
+- O layout do admin manteve o sino. A troca do segundo `Select` pelo `UserPicker` não alterou a correção para telas
+  estreitas.
+- `disputed` não pede migração: é valor novo de um campo que já existe. `purchaseDispute` é coleção nova.
 
-## O que foi conferido no núcleo
+Depois do merge o `/develop` rodou só um arquivo de teste da `app`. A suíte relacionada ainda não passou sobre o código
+integrado (item 1 do `/test`).
 
-A primeira revisão não achou bloqueante. Reli os arquivos sem partir dessa conclusão e cheguei ao mesmo resultado.
+## Núcleo de pagamentos
 
-**Ordem e reentrega**
+Reli sem partir da conclusão anterior e não achei caminho que dê ou tire acesso errado.
 
-- O evento mais antigo é ignorado pelo `created`, por disputa. Reentrega idêntica aplica de novo, mas a compra cai em
-  "duplicate" ou já é terminal, e `noticedAs` com o `dedupeKey` segura o aviso.
-- Estorno antes da disputa: a compra é `refunded`, e só a disputa é gravada. Estorno durante: `disputed` vai para
-  `refunded` uma vez. Estorno depois da derrota: estado terminal.
-- Disputa antes da compra: o `paid` lê `purchaseDispute` na própria transação e entra como `disputed` ou `refunded`.
-  `applyDispute` grava esse mesmo documento, então as duas transações não se cruzam.
-- Várias disputas: uma perdida basta; senão, uma aberta mantém `disputed`.
-- Falha entre gravar a disputa e avisar, ou entre avisar e marcar: 500, evento sem marca, e a nova tentativa avisa quem
-  faltou.
+- **Ordem.** Evento mais antigo é ignorado pelo `created`, por disputa. Várias disputas: uma perdida basta; senão, uma
+  aberta mantém `disputed`. Disputa antes da compra é lida pelo `paid` na própria transação.
+- **Créditos.** `creditDeltaOf` só debita ao sair de `paid` ou `disputed` para `refunded`, que é terminal. `disputed` e
+  `paid` trocam entre si sem lançamento.
+- **Acesso.** Só `toPurchaseAccess` escreve `purchaseAccess`, e ela usa `grantsAccess`. A desistência compara com `paid` e
+  recusa `disputed` de propósito.
+- **Transação.** Em `applyDispute` as leituras terminam antes do primeiro `set`. A regravação mantém `createdAt` e `paidAt`.
+- **Falha no aviso.** Responde 500, o evento fica sem marca e a nova tentativa avisa quem faltou.
 
-**Créditos.** `creditDeltaOf` só gera débito ao sair de `paid` ou `disputed` para `refunded`, que é terminal. `disputed` e
-`paid` trocam entre si sem lançamento. O id `refund_<sessionId>` é criado com `create`, então um segundo débito falharia em
-vez de somar.
+## Segurança
 
-**Acesso.** O gate lê `user.purchaseAccess`, que só `toPurchaseAccess` escreve, e ela usa `grantsAccess`. Não há outro
-consumidor que compare a compra com `paid` para dar acesso. A desistência compara, e recusa `disputed` de propósito.
+`security-audit` em modo de orientação, só leitura do diff. Nenhum achado com vítima e efeito concretos.
 
-**Transação.** Em `applyDispute`, as leituras terminam antes do primeiro `set`. A regravação da compra mantém `createdAt`,
-`paidAt` e os demais campos.
-
-**Segurança** (`security-audit`, modo de orientação, só leitura). Nenhum achado com vítima e efeito concretos.
-
-- O webhook confere a assinatura antes de tudo, e evento de teste em produção é ignorado antes do processamento.
-- O dono dos avisos vem do perfil resolvido no servidor; marcar o de outro dá 404. O guard aceita o admin só como ele
-  mesmo e sem personificação. Personificando, qualquer escrita é recusada antes de o guard resolver o sujeito.
-- O link externo só sai para `pi_`, `ch_` ou `py_` com caracteres de palavra, com origem fixa e `noopener noreferrer`.
-- Log sem id, valor ou dado do comprador. `purchaseDispute` cai na negação padrão das regras.
-
-**Testes do QA (`9ab364c7`).** Fazem o que dizem. O do emulador apaga o que criou e filtra pelos ids da própria rodada.
+- **Webhook.** A assinatura é conferida antes de qualquer processamento, e evento de teste em produção é ignorado antes dele.
+- **Rotas de aviso.** O dono vem do perfil resolvido no servidor, e o aviso de outro dá 404. O contexto recusa admin que aponte
+  para outro admin. Sob personificação, a escrita é recusada antes de o guard resolver o sujeito, e a leitura mostra os avisos
+  da pessoa, como antes.
+- **Link da Stripe.** Origem fixa, id conferido contra `^(pi|ch|py)_\w+$`, `noopener noreferrer`. O dado gravado não escolhe o
+  destino.
+- **Dados.** O log não leva id, valor nem comprador. `purchaseDispute` cai na negação padrão das regras.
 
 ## Raio de impacto
 
@@ -107,72 +98,70 @@ consumidor que compare a compra com `paid` para dar acesso. A desistência compa
 | `PurchaseStatus` com `disputed` | `purchase-state.ts`, `purchase.repository.ts`, `withdrawal-state.ts:91`, `PURCHASE_STATUS_BADGE`, `AccountPurchasesSection`, `UserBillingSection`, dicionário | cobertos |
 | `NotificationType` com dois tipos | `disputes.ts`, `notificationPresentation`, dicionário | cobertos pelo `Record` e pelo typecheck |
 | `describeNotification` com terceiro argumento | `NotificationItem` | atualizado |
-| `STRIPE_WEBHOOK_EVENTS` com 17 itens | webhook, recuperação de eventos, `stripe-setup` | cobertos; ver o efeito retroativo nos achados |
+| `STRIPE_WEBHOOK_EVENTS` com 17 itens | webhook, recuperação de eventos, `stripe-setup` | cobertos |
 | `requireOwnAccountApi` em `/notifications` | painel comum e admin | o guard não mudou, só o comentário |
-| Gatilho de `PanelNavbarControls` | `Navbar` (os dois painéis), `TopNavbar`, playground | muda só quando falta largura |
+| `PanelNavbarControls` | `Navbar` (os dois painéis), `TopNavbar` | a partir de 768 px muda só o painel admin, e só quando falta largura |
 
-O corte da spec está coberto no código. O link abre a página do pagamento, onde a Stripe recebe a resposta à disputa.
+O corte de MVP da spec está coberto no código. O link abre a página do pagamento, onde a Stripe recebe a resposta à disputa.
 
 ## Verificar no `/test`
 
-1. **Seletor de ambiente e sino, o defeito que reprovou.** Como admin, `/pt-br/admin` em 320, 360, 375, 390 e 414 px, em
-   pt-br, en e es, claro e escuro. Meça `sino.left - gatilho.right` com `getBoundingClientRect`, e também
-   `chevron.right` contra `gatilho.right`, para pegar conteúdo vazando do botão. Esperado: folga de cerca de 8 px, chevron
-   dentro do botão e nenhuma rolagem horizontal.
-2. **O mesmo personificando.** Painel comum, usuário com nome longo, mesmas larguras. Antes da correção a sobreposição era
-   de 82 px em 360 px.
-3. **Seletor em 320 px.** O gatilho abre o popover por toque e por teclado, o anel de foco aparece, e o nome na árvore de
-   acessibilidade é "Administração" (ou o nome do usuário), mesmo sem rótulo visível.
-4. **Layout `top`.** Com `NEXT_PUBLIC_APP_LAYOUT=single`, personificando, em 320, 360 e 1280 px: a variante `compact` não
-   encosta no sino nem no link da marca.
-5. **Larguras maiores.** 768 e 1280 px com a barra lateral aberta: os dois `Select` iguais aos de antes.
-6. **Regressão curta depois do merge.** Com `pi_seed_pack_100`, envie `needs_response`, `lost` e de novo o mesmo `lost`.
-   Esperado: "Em contestação", "Estornada", um lançamento `refund`, um aviso por admin.
-7. **Valor do aviso com o `formatPlanPrice` da `main`.** Avisos em `brl` e `jpy`. Esperado: `R$ 299,00` para 29900 e iene
-   sem divisão por 100.
+1. **Suíte sobre o código integrado.** `pnpm test:changed` com JDK 21. Esperado: tudo passa, inclusive
+   `firestoreIndexes.test.ts` e `userActiveAdmins.emulator.test.ts`.
+2. **O defeito que reprovou.** `/pt-br/admin` como admin, barra lateral aberta, em 768, 780, 790 e 800 px, três idiomas,
+   claro e escuro. Meça `sino.left - gatilho.right` e use `elementFromPoint` sobre o chevron. Esperado: cerca de 8 px até
+   790 px e o chevron devolvendo o seletor. Abra a lista em 768 px e confira se dá para distinguir as duas opções.
+3. **Larguras maiores.** 1024 e 1280 px no admin: seletor com 176 px.
+4. **Celular.** 320, 360 e 414 px no admin e personificando: folga de 8 px, sem rolagem horizontal.
+5. **Painel comum personificando em 768 px.** Compare com a `main`: nenhuma piora. O estouro de lá é conhecido e está fora
+   desta branch.
+6. **Layout `top`** (`NEXT_PUBLIC_APP_LAYOUT=single`), 360 e 1280 px: o popover abre e não encosta no sino.
+7. **Regressão curta do webhook.** Com `pi_seed_pack_100`, envie `needs_response`, `lost` e de novo o mesmo `lost`. Esperado:
+   "Em contestação", "Estornada", um lançamento `refund` e um aviso por admin.
 
-Os itens 1 a 5, 7 e 8 da primeira revisão e a desistência do item 9 foram confirmados no `/test`, e o código deles não
-mudou. A recompra com 409 continua sem medição, porque a rota consulta o preço na Stripe antes.
+O WebKit continua sem medição em todas as rodadas.
 
 ## Lacunas de teste
 
 | Lacuna | Situação |
 |--------|----------|
-| As seis da primeira revisão (desistência, vitória de pacote, estorno durante a disputa, disputa de compra estornada, consulta sobre compra paga, `listActiveAdminIds`) | fechadas em `9ab364c7` |
-| Folga entre o seletor e o sino em tela estreita | aberta; o jsdom não calcula layout. Só um teste no navegador seguraria a regressão |
-| Recompra respondendo 409 na rota real | aberta; precisa de preço na Stripe |
+| As seis da primeira revisão | fechadas em `9ab364c7` |
+| Folga entre o seletor e o sino | aberta; o jsdom não calcula layout. Já reprovou duas vezes, e só um teste no navegador seguraria |
+| Recompra respondendo 409 na rota real | coberta pela soma de dois testes; na pilha de pé continua aberta, porque precisa de preço na Stripe |
 | Link do Dashboard, escalada de consulta, `prevented` e disputa em fatura de assinatura | abertas; precisam do sandbox |
 
 ## Decisões
 
 | Decisão | Regra | Produto |
 |---------|-------|---------|
-| Não criar migração para `purchaseDispute` nem para `disputed` | `repo_pattern` | não |
-| Manter o `min-w-0` redundante no gatilho | `least_impact` | não |
-| Aceitar o seletor só com ícones em 320 px | `least_impact` | sim |
-| Documentar o efeito retroativo da recuperação de eventos em vez de filtrar disputas antigas | `repo_pattern` | sim |
-| Texto de valor ausente: "não informado" / "not available" / "no informado" (primeira rodada) | `least_impact` | sim |
-| Não tratar consulta e disputa no mesmo segundo (primeira rodada) | `least_impact` | não |
-| Manter `markDisputeNoticed` fora da transação (primeira rodada) | `repo_pattern` | não |
+| Manter a condição que só encolhe o seletor quando ele está sozinho | `least_impact` | não |
+| Aceitar o rótulo truncado, no gatilho e na lista, entre 768 e cerca de 790 px | `least_impact` | sim |
+| Deixar o estouro do painel comum para outra tarefa | `least_impact` | sim |
+| Aceitar o seletor só com ícones em 320 px (2ª rodada) | `least_impact` | sim |
+| Documentar o efeito retroativo da recuperação de eventos em vez de filtrar disputas antigas (2ª rodada) | `repo_pattern` | sim |
+| Texto de valor ausente: "não informado" / "not available" / "no informado" (1ª rodada) | `least_impact` | sim |
+| Não tratar consulta e disputa no mesmo segundo (1ª rodada) | `least_impact` | não |
+| Manter `markDisputeNoticed` fora da transação (1ª rodada) | `repo_pattern` | não |
 
 Nenhuma decisão em aberto.
 
 ## Fora do escopo
 
-A desistência de assinatura não olha `purchaseDispute`. Em `apps/api/(shared)/lib/withdrawals.ts:181-204`,
-`acceptSubscription` aceita o pedido mesmo com a primeira fatura em disputa. A assinatura é cancelada e depois a Stripe
-recusa o reembolso. A compra avulsa já é recusada nesse caso. Fica como sugestão de outra tarefa.
+- `apps/app/shared/components/ui/PanelNavbarControls.tsx:257`: personificando, os dois seletores somam 424 px e não cabem na
+  barra em 768 px com a barra lateral aberta. Já acontece na `main`.
+- `apps/api/(shared)/lib/withdrawals.ts:181-204`: `acceptSubscription` aceita a desistência mesmo com a primeira fatura em
+  disputa. A assinatura é cancelada e depois a Stripe recusa o reembolso. A compra avulsa já é recusada nesse caso.
 
 ## Gates
 
 | Comando | Resultado |
 |---------|-----------|
-| `pnpm check` | 2215 arquivos, sem erro |
 | `pnpm turbo run typecheck` em api, app, sdk, payments e internationalization | 5 de 5, nenhum do cache |
+| `pnpm --filter app typecheck`, depois do ajuste no comentário | sem erro |
+| `pnpm check` | 2224 arquivos, sem erro |
 | `pnpm --filter @repo/internationalization test` | 13 arquivos, 108 testes |
 
-Não rodei a suíte, o emulador, `/code-review` nem `/security-review`; a leitura do diff e o `security-audit` ocuparam esse
-papel. Nada foi renderizado.
+Não rodei a suíte, o emulador, `/code-review` nem `/security-review`. Nada foi renderizado.
 
 Procurei segredo, token e e-mail real em `docs/features/payment-dispute-handling/`. Só há ids fictícios e contas
 `example.com` do seed.
@@ -187,17 +176,13 @@ Procurei segredo, token e e-mail real em `docs/features/payment-dispute-handling
 
 ## Plano de commits
 
-1. `docs: warn that past disputes are applied on the first recovery run`: `docs/PRE-PRODUCTION.md`
-2. `docs(features): payment-dispute-handling second review`: `docs/features/payment-dispute-handling/review/review.md`,
+1. `docs(app): explain when the environment switcher shrinks`: `apps/app/shared/components/ui/PanelNavbarControls.tsx`
+2. `docs: keep the account deletion note next to the actor id in the processing record`: `docs/ROPA.md`
+3. `docs(features): payment-dispute-handling third review`: `docs/features/payment-dispute-handling/review/review.md`,
    `docs/features/payment-dispute-handling/STATE.md`
 
 ## Commits realizados
 
-Primeira rodada: `8aeb1953`, `09f0e3de` e `eda6e937`.
+Primeira rodada: `8aeb1953`, `09f0e3de` e `eda6e937`. Segunda: `8ddf3580` e `274994f1`.
 
-Segunda rodada:
-
-- `8ddf3580` docs: warn that past disputes are applied on the first recovery run
-- Este relatório e o `STATE.md` entram no commit seguinte, `docs(features): payment-dispute-handling second review`.
-
-Os dois são enviados para `origin/feat/payment-dispute-handling`, junto com o merge da `main` (`45d0bd0a`).
+Terceira: `95484ea8`, `d0a429f8` e o commit que traz este arquivo. Todos enviados para `origin/feat/payment-dispute-handling`.
