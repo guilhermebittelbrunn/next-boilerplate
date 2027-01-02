@@ -46,6 +46,7 @@ beforeEach(() => {
     resolveApiCredentialMock.mockReset();
     revokeMock.mockReset();
     revokeMock.mockResolvedValue(undefined);
+    getUserMock.mockReset();
     purgeAllByUidMock.mockReset();
     purgeAllByUidMock.mockResolvedValue(1);
 });
@@ -133,6 +134,22 @@ describe("DELETE /auth/session", () => {
 
         expect(response.status).toBe(NO_CONTENT);
         expect(purgeAllByUidMock).toHaveBeenCalledWith(UID);
+    });
+
+    it("não consulta o Firebase no logout de uma conta antiga", async () => {
+        resolveApiCredentialMock.mockResolvedValue({
+            status: "active",
+            user: {
+                uid: UID,
+                metadata: { creationTime: "Mon, 01 Jun 2026 10:00:00 GMT" },
+                providerData: [{ providerId: "google.com" }],
+            },
+            sessionKey: KEY,
+        });
+
+        await DELETE(request());
+
+        expect(getUserMock).not.toHaveBeenCalled();
     });
 
     it("encerra também o login que desistiu no desafio do segundo fator", async () => {
