@@ -1,0 +1,25 @@
+---
+slug: admin-users-pagination
+title: Lista de usuários do admin que aguenta crescer
+task: -
+spec: admin-users-pagination
+branch: feat/admin-users-pagination
+epic: -
+updated: 2027-01-01 21:34
+---
+
+# Pipeline: Lista de usuários do admin que aguenta crescer
+
+| etapa   | status  | quando           | artefato        | resumo (1 linha) |
+|---------|---------|------------------|-----------------|------------------|
+| analyze | done    | 2027-01-01 21:34 | analyze/plan.md | `GET /users` em páginas com `type` e `email` exato; um `getUsers` por página; `UserPicker` novo no topo, na auditoria e nas feature flags; dois índices novos em `user`; nenhum código de erro, dependência ou env nova |
+| develop | pending | -                | -               | -                |
+| review  | pending | -                | -               | -                |
+| test    | pending | -                | -               | -                |
+| observe | pending | -                | -               | - (opcional)     |
+
+## Notas
+
+- Plano feito dentro de um ciclo do board, sem ninguém no teclado. As 14 decisões (D1 a D14) estão na seção 13 do
+  `analyze/plan.md`.
+- Pendência de infraestrutura: publicar os dois índices de `user` antes do deploy.
