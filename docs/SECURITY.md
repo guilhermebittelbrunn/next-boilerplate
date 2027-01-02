@@ -93,11 +93,15 @@ Consequências:
 
 ### Publicar rules e índices
 
+Com uma identidade configurada, o job `firebase-deploy` do CI publica a cada merge na `main`
+([`docs/FORKING.md`](FORKING.md#publicar-regras-e-índices-pelo-ci)). À mão:
+
 ```bash
 npx -y firebase-tools@latest login                                          # uma vez por máquina
 npx -y firebase-tools@latest deploy --only firestore:rules --dry-run        # valida a sintaxe
 npx -y firebase-tools@latest deploy --only firestore:rules
 npx -y firebase-tools@latest deploy --only firestore:indexes                # apaga o que já venceu: leia antes PRE-PRODUCTION.md §1.15
+npx -y firebase-tools@latest deploy --only storage                          # só com Storage ativado
 ```
 
 As rules vão primeiro, num comando só delas: junto com os índices, um erro na fase de índices deixa as regras novas enviadas e inativas.
@@ -105,6 +109,10 @@ As rules vão primeiro, num comando só delas: junto com os índices, um erro na
 O projeto alvo vem do [`.firebaserc`](../.firebaserc) versionado. **Um fork publica com `--project <id-do-fork>`** — ver [`docs/SETUP.md`](SETUP.md).
 
 ⛔ **Ordem e rollback**: publique as rules **depois** de a API estar rodando no Admin SDK; o inverso deixa a API sem acesso. E o rollback correto é **reverter o código da API primeiro** — republicar rules permissivas sem reverter reexpõe a base inteira, o que não é rollback.
+
+Com o job ligado, reverter um arquivo de regras na `main` já republica a versão antiga. A `main` também publica as
+regras antes de a `production` publicar a API. As regras `deny-all` não dependem da API, mas um fork que libere
+coleção ao cliente precisa pensar nessa ordem.
 
 ### Verificar que o furo está fechado
 
