@@ -226,7 +226,7 @@ raiz (passo 6, só no core) e trocar o alvo dos links que o movimento quebrou, e
      ``- <title da spec> ([`<id>`](docs/features/<slug>/spec.md))``.
    - Se a "Conferência da entrega" lista pendência de infra, ou o diff da branch traz variável nova em
      `.env.example`, índice em `firestore.indexes.json`, mudança em `firestore.rules`/`storage.rules`,
-     script novo de backfill ou export/campo removido ou renomeado em `packages/sdk/src`, acrescente em
+     migração nova em `apps/api/migrations` ou export/campo removido ou renomeado em `packages/sdk/src`, acrescente em
      `### O que o fork precisa fazer` uma linha por passo, começando pelo `id` e apontando a seção do
      `docs/PRE-PRODUCTION.md`. Remoção ou renomeação no SDK é quebra: diga isso na linha.
    - Não suba a versão nem crie tag. Cortar a versão é manual (cabeçalho do `CHANGELOG.md`).

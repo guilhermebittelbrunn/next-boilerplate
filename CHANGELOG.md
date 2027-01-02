@@ -13,7 +13,7 @@ O core derivou do next-forge 5.2.3. O histórico daquele projeto está em
   ação ou campo do `@repo/sdk` removido ou renomeado; rota da API removida; campo de documento renomeado;
   variável de ambiente nova sem a qual a app não sobe.
 - **Minor** (`1.1.0`): funcionalidade nova que não quebra o fork, inclusive quando pede passo manual
-  (índice, regra, backfill, variável opcional). É o caso normal de uma spec entregue.
+  (índice, regra, migração de dados, variável opcional). É o caso normal de uma spec entregue.
 - **Patch** (`1.0.1`): correção ou documentação, sem passo manual.
 
 ## Como cortar uma versão
@@ -89,6 +89,7 @@ tag é sempre manual.
 - Recusa de senha comum ou vazada no cadastro, na redefinição, na troca e na criação pelo admin ([`compromised-password-check`](docs/features/compromised-password-check/spec.md))
 - Saber quando o e-mail não chegou ([`email-delivery-status`](docs/features/email-delivery-status/spec.md))
 - Dependência sem uso ou não declarada reprova o CI (`pnpm unused`) ([`unused-code-gate`](docs/features/unused-code-gate/spec.md))
+- Migrações de dados versionadas para o Firestore ([`firestore-data-migrations`](docs/features/firestore-data-migrations/spec.md))
 
 ### Alterado
 
@@ -104,6 +105,9 @@ tag é sempre manual.
 ### O que o fork precisa fazer
 
 - `admin-users-pagination`: publique os dois índices de `user` antes do deploy e suba API e app juntos ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.18). Quebra no SDK: `apiClient.user.list` e `GET /users` passam a responder `{ items, nextCursor }`
+- `firestore-data-migrations`: depois do deploy, rode `pnpm --filter api migrate`, confira o projeto e as contagens e
+  repita com `--apply --project=<id>` ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.4). Os comandos
+  `backfill-*` saíram; isto substitui o passo que a 1.0.0 mandava rodar com eles.
 - `admin-plan-prices`: com chave restrita da Stripe, dar escrita em preços, produtos e portal, e medir a troca na sandbox ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md))
 - `client-error-reporting`: opcional. Com `SENTRY_DSN` nos três projetos, faça um deploy novo de `app` e `web`, que
   leem a variável no build (`docs/PRE-PRODUCTION.md`, item 11).
@@ -138,7 +142,7 @@ tag é sempre manual.
 - `crud-code-generator`: cada recurso criado com `pnpm crud` acrescenta um índice a `firestore.indexes.json`.
   Publique-o antes de usar a listagem; ver [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md).
 - `server-side-list-search`: busca da listagem de `entity` no servidor. Publique os índices do Firestore, suba a API antes do app e
-  rode `pnpm --filter api backfill-search-terms`, nesta ordem
+  aplique as migrações de dados (`pnpm --filter api migrate`, e de novo com `--apply --project=<id>`), nesta ordem
   ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.13). A busca de `entity` passa a olhar só o nome,
   pelo começo de cada palavra: deixa de achar pela descrição e pelo meio da palavra.
 - `declared-data-retention`: ⚠️ a próxima publicação de índices, feita por qualquer motivo, liga a TTL e apaga em
