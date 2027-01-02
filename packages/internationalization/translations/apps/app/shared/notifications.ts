@@ -12,7 +12,7 @@ export const notificationsTranslations = {
         emptyDescription: "Avisos sobre a sua conta aparecem aqui.",
         readOnlyHint: "Somente leitura enquanto você atua como este usuário.",
         unknownActor: "Um membro",
-        unknownAmount: "valor não informado",
+        unknownAmount: "não informado",
         noDeadline: "não há",
         types: {
             welcome: {
@@ -98,7 +98,7 @@ export const notificationsTranslations = {
         emptyDescription: "Updates about your account show up here.",
         readOnlyHint: "Read-only while you act as this user.",
         unknownActor: "A member",
-        unknownAmount: "an unknown amount",
+        unknownAmount: "not available",
         noDeadline: "none",
         types: {
             welcome: {
@@ -184,7 +184,7 @@ export const notificationsTranslations = {
         emptyDescription: "Los avisos sobre tu cuenta aparecen aquí.",
         readOnlyHint: "Solo lectura mientras actúas como este usuario.",
         unknownActor: "Un miembro",
-        unknownAmount: "importe no informado",
+        unknownAmount: "no informado",
         noDeadline: "no hay",
         types: {
             welcome: {
