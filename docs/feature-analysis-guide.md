@@ -67,7 +67,7 @@ Regras por escopo (auto-carregadas): `apps/api/CLAUDE.md`, `apps/app/CLAUDE.md`,
 
 ## 2. Dados (Firestore)
 
-Não há migrations nem schema declarado: a "modelagem" é o **DTO do SDK** + o que o mapper normaliza.
+Não há schema declarado: a "modelagem" é o **DTO do SDK** + o que o mapper normaliza.
 Mudança de forma de documento é retrocompatível por natureza — o risco está nos documentos **antigos**.
 
 ### 2.1 Coleção e documento
@@ -100,7 +100,8 @@ Mudança de forma de documento é retrocompatível por natureza — o risco est�
 
 - [ ] Documentos já gravados ficam válidos com o campo novo ausente? O mapper trata a ausência
       (`?? null`, `?? true`, `stringIfExists`)?
-- [ ] Precisa de script de backfill? Quem roda, quando, e é idempotente?
+- [ ] Precisa de migração em `apps/api/migrations`? O `patch` é idempotente e a API nova lê a forma antiga
+      até ela rodar?
 - [ ] **Tarefa de "ajustar algo que já existe"**: mapeie **cada campo/elemento exigido à sua origem de
       dado real** — já existe no DTO? precisa de campo novo? precisa de tela de configuração/upload que
       ainda não existe? Nunca conclua "é só refatorar" sem checar a infraestrutura de suporte.

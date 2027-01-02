@@ -2,15 +2,13 @@ import {
     buildSearchTerms,
     SEARCH_TERMS_FIELD,
 } from "../(shared)/lib/search-terms.mjs";
+import { SEARCHABLE_FIELDS } from "../(shared)/lib/searchable-fields.mjs";
 
-/**
- * `null` when the stored terms are already what the current fields produce, which is what
- * makes the backfill safe to run again.
- * @param {Record<string, unknown>} data
- * @param {readonly string[]} fields
- */
-export function buildSearchTermsPatch(data, fields) {
-    const expected = buildSearchTerms(data, fields);
+export const collections = Object.keys(SEARCHABLE_FIELDS);
+
+/** @param {Record<string, unknown>} data @param {string} collection */
+export function patch(data, collection) {
+    const expected = buildSearchTerms(data, SEARCHABLE_FIELDS[collection]);
     const stored = data[SEARCH_TERMS_FIELD];
     const upToDate =
         Array.isArray(stored) &&
