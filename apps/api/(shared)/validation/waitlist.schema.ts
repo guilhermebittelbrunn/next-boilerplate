@@ -1,4 +1,8 @@
-import { locales } from "@repo/internationalization/utils";
+import {
+    isPublishedLocale,
+    type Locale,
+    locales,
+} from "@repo/internationalization/utils";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { z } from "zod";
 import { signupOriginSchema } from "./signup-origin.schema";
@@ -20,6 +24,10 @@ export const joinWaitlistSchema = z.object({
 
 export const leaveWaitlistSchema = z.object({
     token: z.string().min(1).max(LEAVE_TOKEN_MAX),
+});
+
+const launchNoticeLocaleSchema = z.object({
+    locale: z.custom<Locale>(isPublishedLocale),
 });
 
 export type JoinWaitlistInput = z.infer<typeof joinWaitlistSchema>;
@@ -50,6 +58,15 @@ export function parseLeaveWaitlist(
     body: unknown
 ): ParseResult<LeaveWaitlistInput> {
     const parsed = leaveWaitlistSchema.safeParse(body);
+    return parsed.success
+        ? { ok: true, value: parsed.data }
+        : validationFailed();
+}
+
+export function parseLaunchNoticeLocale(
+    body: unknown
+): ParseResult<{ locale: Locale }> {
+    const parsed = launchNoticeLocaleSchema.safeParse(body);
     return parsed.success
         ? { ok: true, value: parsed.data }
         : validationFailed();

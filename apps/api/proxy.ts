@@ -77,7 +77,8 @@ const claimCspRefusalLine = createLogBudget({
  * is the visitor's.
  *
  * `/waitlist` is public too, and every new address costs one confirmation email. Only its
- * POST counts. `/waitlist/leave` is public and consumes a token. Without `ARCJET_KEY` the
+ * POST counts. `/waitlist/leave` is public and consumes a token. The launch notice test is
+ * an admin route that sends an email on every call. Without `ARCJET_KEY` the
  * honeypot field and the one-document-per-address id are all that is left.
  * `/email-preferences/unsubscribe` is public and consumes a token for the same reason.
  *
@@ -131,6 +132,7 @@ const STRICT_RATE_LIMITED_PATHS = [
     "/contact",
     "/waitlist",
     "/waitlist/leave",
+    "/waitlist/launch-notice/test",
     "/email-preferences/unsubscribe",
     "/organization/invitations",
     "/invitations/preview",
