@@ -13,8 +13,12 @@ vi.mock("next/navigation", () => ({
     useParams: () => ({ locale: "pt-br" }),
 }));
 
-vi.mock("@/shared/hooks/useListUsers", () => ({
-    useListUsers: () => ({ data: [] }),
+vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(hooks)/useFindUserById",
+    () => ({ useFindUserById: () => ({ data: undefined }) })
+);
+vi.mock("@/shared/components/ui/UserPicker", () => ({
+    UserPicker: () => null,
 }));
 
 vi.mock("@repo/design-system/components/ui/select", () => ({
