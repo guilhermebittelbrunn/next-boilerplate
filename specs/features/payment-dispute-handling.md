@@ -1,16 +1,16 @@
 ---
 id: payment-dispute-handling
 title: Reagir quando o cliente contesta a cobrança no cartão
-status: proposed
+status: in-progress
 value: médio
 effort: M
 audience: produto
 area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: subscription
 depends_on: []
-contends_on: ["apps/api/app/(routes)/webhooks/payments/route.ts", "apps/api/(shared)/repositories/purchase.repository.ts"]
-feature: "-"
-updated: 2026-12-24
+contends_on: ["apps/api/(shared)/lib/payment-events.ts", "apps/api/(shared)/repositories/purchase.repository.ts"]
+feature: payment-dispute-handling
+updated: 2027-01-01
 ---
 
 # Reagir quando o cliente contesta a cobrança no cartão
@@ -19,8 +19,8 @@ updated: 2026-12-24
 > - **O quê:** o produto percebe a contestação (chargeback), avisa o admin com o prazo e retira o que foi comprado se a
 >   disputa for perdida.
 > - **Por quê:** hoje o dinheiro volta para o cliente e o acesso vitalício ou os créditos continuam com ele.
-> - **Status:** `proposed` · valor médio · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor médio · esforço M · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
