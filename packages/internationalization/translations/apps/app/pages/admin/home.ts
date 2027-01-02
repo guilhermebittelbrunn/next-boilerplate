@@ -289,7 +289,7 @@ export const adminHomePageTranslations = {
         waitlist: {
             title: "Waitlist",
             description:
-                "Who asked for the launch notice on the landing page. Send the notice from here or export the list.",
+                "People who asked for the launch notice on the landing page. Send the notice from here or export the list.",
             closedNotice:
                 "The list is closed to new sign-ups. Whoever joined stays here until they leave or the list is deleted.",
             metrics: {
@@ -542,7 +542,7 @@ export const adminHomePageTranslations = {
         waitlist: {
             title: "Lista de espera",
             description:
-                "Quién pidió el aviso de lanzamiento en la landing. Envía el aviso desde aquí o exporta la lista.",
+                "Quienes pidieron el aviso de lanzamiento en la landing. Envía el aviso desde aquí o exporta la lista.",
             closedNotice:
                 "La lista está cerrada a nuevas inscripciones. Quien ya se unió sigue aquí hasta que salga o se borre la lista.",
             metrics: {
