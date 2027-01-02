@@ -47,10 +47,14 @@ import {
 
 type SignUpFormClientProps = {
     redirect?: string | null;
+    inviteOnly?: boolean;
+    waitlistHref?: string | null;
 };
 
 export default function SignUpFormClient({
     redirect = null,
+    inviteOnly = false,
+    waitlistHref = null,
 }: SignUpFormClientProps) {
     const { dictionary, locale } = getDictionary();
     const signUpCopy = dictionary.apps.app.pages.signUp;
@@ -136,17 +140,37 @@ export default function SignUpFormClient({
 
     return (
         <AuthCard
-            description={signUpCopy.createYourAccount}
+            description={
+                inviteOnly
+                    ? signUpCopy.access.inviteDescription
+                    : signUpCopy.createYourAccount
+            }
             footer={
-                <p>
-                    {signUpCopy.alreadyHaveAccount}
-                    <Link
-                        className={authTextLinkClassName}
-                        href={withRedirectQuery(`/${locale}/sign-in`, redirect)}
-                    >
-                        {signUpCopy.signIn}
-                    </Link>
-                </p>
+                <div className="flex flex-col gap-2">
+                    <p>
+                        {signUpCopy.alreadyHaveAccount}
+                        <Link
+                            className={authTextLinkClassName}
+                            href={withRedirectQuery(
+                                `/${locale}/sign-in`,
+                                redirect
+                            )}
+                        >
+                            {signUpCopy.signIn}
+                        </Link>
+                    </p>
+                    {waitlistHref ? (
+                        <p>
+                            {signUpCopy.access.noInvitation}{" "}
+                            <a
+                                className={authTextLinkClassName}
+                                href={waitlistHref}
+                            >
+                                {signUpCopy.access.joinWaitlist}
+                            </a>
+                        </p>
+                    ) : null}
+                </div>
             }
             title={signUpCopy.meta.title}
         >
