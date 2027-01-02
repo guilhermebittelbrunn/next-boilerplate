@@ -1,4 +1,6 @@
 /** biome-ignore-all lint/style/noEnum: enums for role */
+
+import type { PageQuery } from "../pagination/pagination";
 import type { CheckoutPaymentState } from "../payments/checkout-payment";
 import type { SubscriptionState } from "../payments/payments";
 import type { EntitlementsState } from "../payments/plan-access";
@@ -172,4 +174,10 @@ export type UserActivitySummaryDTO = {
         inactiveDays: number;
         precisionMinutes: number;
     };
+};
+
+export type UserListQuery = PageQuery & {
+    type?: UserType;
+    /** The whole address, ignoring case. Answers a page with that person or with nobody. */
+    email?: string;
 };
