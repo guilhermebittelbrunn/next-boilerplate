@@ -60,7 +60,8 @@ const claimReportRefusalLine = createLogBudget({
  * Account entry and recovery endpoints have no guard to hang a budget on. `/auth/me` is
  * authenticated and on the hot path, so it stays off: GETs only count when listed here.
  * The GET on `/auth/sign-in/email-link` stays off for the same reason: every visit to the
- * sign-in screen reads it, and it only describes the configuration.
+ * sign-in screen reads it, and it only describes the configuration. So does the GET on
+ * `/auth/sign-up`, which the front-end servers send from their own addresses.
  *
  * `/files` is the exception that is authenticated: a guard is no budget when the caller
  * is a legitimate user in a loop, and every accepted request writes to the fork's bucket
@@ -153,6 +154,7 @@ const STRICT_RATE_LIMITED_METHODS = new Map<string, readonly string[]>([
     ["/organization/invitations", ["POST"]],
     ["/users/invitations", ["POST"]],
     ["/auth/email-verification/code", ["POST"]],
+    ["/auth/sign-up", ["POST"]],
     ["/auth/sign-in/provider", ["POST"]],
     ["/waitlist", ["POST"]],
     ["/ai/generations", ["POST"]],
