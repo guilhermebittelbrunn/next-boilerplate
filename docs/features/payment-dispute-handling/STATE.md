@@ -5,7 +5,7 @@ task: -
 spec: payment-dispute-handling
 branch: feat/payment-dispute-handling
 epic: -
-updated: 2027-01-01 23:32
+updated: 2027-01-01 23:59
 ---
 
 # Pipeline — Reagir quando o cliente contesta a cobrança no cartão
@@ -15,7 +15,7 @@ updated: 2027-01-01 23:32
 | analyze | done    | 2027-01-01 23:08 | analyze/plan.md | Estado `disputed` que mantém o acesso; `purchaseDispute` por pagamento, decidido por status e relógio; três eventos `charge.dispute.*`; aviso a cada admin com prazo e link; `requireOwnAccountApi` nas rotas de notificação e sino no painel admin; 19 decisões registradas |
 | develop | done    | 2027-01-01 23:27 | develop/handoff.md | Slice completo (SDK, API, app, i18n, docs); typecheck, check, test:changed e emulador (JDK 21) passaram; nada renderizado |
 | review  | done    | 2027-01-01 23:32 | review/review.md | Nenhum bloqueante; três correções de texto (copy do valor ausente e dois documentos); check, typecheck e paridade de i18n passaram; 9 itens para medir no `/test` |
-| test    | pending | -                | -               | -                |
+| test    | blocked | 2027-01-01 23:59 | test/report.md | Testes, typecheck e check passaram; 20 critérios ✅, 2 🔒 e 1 ❌: em telas de até 390 px o sino cobre o seletor de ambiente na barra do admin |
 | observe | pending | -                | -               | - (opcional)     |
 
 ## Notas
