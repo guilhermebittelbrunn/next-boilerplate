@@ -292,6 +292,21 @@ describe("AccountBillingPanel — carga e modo degradado", () => {
     });
 });
 
+describe("AccountBillingPanel — preço do assinante fora do catálogo", () => {
+    it("acha o nome pelo produto e mantém o valor que a pessoa paga", () => {
+        catalog([{ ...PRO_PLAN, priceId: "price_new", unitAmount: 5900 }]);
+
+        render(
+            <AccountBillingPanel
+                account={accountWith({ subscription: subscription() })}
+            />
+        );
+
+        expect(screen.queryByText(billingCopy.unknownPlan)).toBeNull();
+        expect(plain(document.body.textContent)).toContain("R$ 29,00 / mês");
+    });
+});
+
 describe("AccountBillingPanel — sem assinatura viva", () => {
     it("lista os planos com preço e botão de assinar", () => {
         render(<AccountBillingPanel account={accountWith()} />);

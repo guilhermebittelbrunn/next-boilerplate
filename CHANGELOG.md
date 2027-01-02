@@ -30,6 +30,7 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Editar o preço dos planos pelo admin ([`admin-plan-prices`](docs/features/admin-plan-prices/spec.md))
 - Erros do navegador no mesmo coletor dos erros do servidor ([`client-error-reporting`](docs/features/client-error-reporting/spec.md))
 - Regras e índices do Firebase publicados pelo CI, opt-in ([`firebase-rules-deploy-ci`](docs/features/firebase-rules-deploy-ci/spec.md))
 - Contas de exemplo com assinatura, créditos e equipe ([`emulator-seed-scenarios`](docs/features/emulator-seed-scenarios/spec.md))
@@ -103,6 +104,7 @@ tag é sempre manual.
 ### O que o fork precisa fazer
 
 - `admin-users-pagination`: publique os dois índices de `user` antes do deploy e suba API e app juntos ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.18). Quebra no SDK: `apiClient.user.list` e `GET /users` passam a responder `{ items, nextCursor }`
+- `admin-plan-prices`: com chave restrita da Stripe, dar escrita em preços, produtos e portal, e medir a troca na sandbox ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md))
 - `client-error-reporting`: opcional. Com `SENTRY_DSN` nos três projetos, faça um deploy novo de `app` e `web`, que
   leem a variável no build (`docs/PRE-PRODUCTION.md`, item 11).
 - `firebase-rules-deploy-ci`: opcional. Para o CI publicar regras e índices, crie a identidade e as variáveis do

@@ -123,6 +123,16 @@ export const sharedUtilsTranslations = {
                 "Esta compra não aceita desistência automática. Fale com o suporte.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "O serviço de pagamento não respondeu. Tente de novo em instantes.",
+            PAYMENTS_PLAN_PRICE_AMOUNT_INVALID:
+                "Informe um valor diferente do atual e aceito para esta moeda.",
+            PAYMENTS_PLAN_PRICE_NOT_EDITABLE:
+                "Este preço não pode ser alterado aqui. Use o Dashboard da Stripe.",
+            PAYMENTS_PLAN_PRICE_CHANGED:
+                "Este preço já foi alterado. A lista foi atualizada.",
+            PAYMENTS_PLAN_PRICE_INCOMPLETE:
+                "O valor novo já está à venda, mas o antigo não foi arquivado. Conclua a troca na lista.",
+            PAYMENTS_PROVIDER_PERMISSION_DENIED:
+                "A chave da Stripe foi recusada ou não tem permissão para esta ação. Confira as permissões de preços e produtos.",
             EMAIL_WEBHOOK_HANDLER_FAILED:
                 "Não foi possível processar o evento de e-mail.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
@@ -433,6 +443,16 @@ export const sharedUtilsTranslations = {
                 "This purchase can't be withdrawn automatically. Contact support.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "The payment service did not respond. Try again in a moment.",
+            PAYMENTS_PLAN_PRICE_AMOUNT_INVALID:
+                "Enter an amount different from the current one and accepted for this currency.",
+            PAYMENTS_PLAN_PRICE_NOT_EDITABLE:
+                "This price cannot be changed here. Use the Stripe Dashboard.",
+            PAYMENTS_PLAN_PRICE_CHANGED:
+                "This price was already changed. The list has been updated.",
+            PAYMENTS_PLAN_PRICE_INCOMPLETE:
+                "The new amount is on sale, but the old price was not archived. Finish the change from the list.",
+            PAYMENTS_PROVIDER_PERMISSION_DENIED:
+                "The Stripe key was refused or lacks permission for this action. Check the price and product permissions.",
             EMAIL_WEBHOOK_HANDLER_FAILED:
                 "The email event could not be processed.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:
@@ -746,6 +766,16 @@ export const sharedUtilsTranslations = {
                 "Esta compra no admite el desistimiento automático. Contacta con soporte.",
             PAYMENTS_PROVIDER_UNAVAILABLE:
                 "El servicio de pago no respondió. Inténtalo de nuevo en unos instantes.",
+            PAYMENTS_PLAN_PRICE_AMOUNT_INVALID:
+                "Escribe un importe distinto del actual y aceptado por esta moneda.",
+            PAYMENTS_PLAN_PRICE_NOT_EDITABLE:
+                "Este precio no se puede cambiar aquí. Usa el Dashboard de Stripe.",
+            PAYMENTS_PLAN_PRICE_CHANGED:
+                "Este precio ya se cambió. La lista se actualizó.",
+            PAYMENTS_PLAN_PRICE_INCOMPLETE:
+                "El nuevo importe ya está a la venta, pero el anterior no se archivó. Completa el cambio desde la lista.",
+            PAYMENTS_PROVIDER_PERMISSION_DENIED:
+                "La clave de Stripe fue rechazada o no tiene permiso para esta acción. Revisa los permisos de precios y productos.",
             EMAIL_WEBHOOK_HANDLER_FAILED:
                 "No se pudo procesar el evento de correo.",
             PAYMENTS_WEBHOOK_HANDLER_FAILED:

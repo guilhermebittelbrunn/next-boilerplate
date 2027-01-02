@@ -91,7 +91,7 @@ sabendo.
 
 ### Fora do corte
 
-- Mudar o preço de um plano existente: é a spec [`admin-plan-prices`](../../../specs/features/admin-plan-prices.md). Aqui a diferença só é
+- Mudar o preço de um plano existente: é a spec [`admin-plan-prices`](../admin-plan-prices/spec.md). Aqui a diferença só é
   relatada.
 - Corrigir um endpoint que já existe. O comando relata o que falta e a pessoa ajusta no Dashboard.
 - Apagar ou arquivar o que está na conta e não está no `kickoff.json`.
