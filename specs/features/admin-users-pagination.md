@@ -1,7 +1,7 @@
 ---
 id: admin-users-pagination
 title: Lista de usuários do admin que aguenta crescer
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: produto
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, packages/sdk, packages/internationalization]
 mode: ambos
 depends_on: []
 contends_on: ["apps/api/(shared)/repositories/user.repository.ts", firestore.indexes.json, packages/sdk/src/actions/user/user/action.ts, "apps/app/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(pages)/(home)/UsersListClient.tsx"]
-feature: "-"
-updated: 2026-12-24
+feature: admin-users-pagination
+updated: 2027-01-01
 ---
 
 # Lista de usuários do admin que aguenta crescer
@@ -18,8 +18,9 @@ updated: 2026-12-24
 > **Resumo**
 > - **O quê:** a lista de usuários e o seletor de personificação carregam uma página por vez.
 > - **Por quê:** o custo do painel do admin cresce com o total de usuários, em leituras do banco e em tempo de espera.
-> - **Status:** `proposed` · valor alto · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço M · produto
+> - **Próximo passo:** `/develop`, pelo plano em
+>   [`docs/features/admin-users-pagination/`](../../docs/features/admin-users-pagination/analyze/plan.md)
 
 ## Problema
 
