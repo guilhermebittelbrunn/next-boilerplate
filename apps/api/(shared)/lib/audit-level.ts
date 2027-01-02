@@ -51,6 +51,8 @@ export const AUDIT_ACTION_LEVEL: Record<AuditAction, AuditLevel> = {
     [AuditAction.ANNOUNCEMENT_CREATE]: AuditLevel.SENSITIVE,
     [AuditAction.ANNOUNCEMENT_UPDATE]: AuditLevel.SENSITIVE,
     [AuditAction.ANNOUNCEMENT_END]: AuditLevel.SENSITIVE,
+    [AuditAction.WAITLIST_LAUNCH_NOTICE_START]: AuditLevel.SENSITIVE,
+    [AuditAction.WAITLIST_DELETE]: AuditLevel.SENSITIVE,
 };
 
 export function auditLevelOf(action: AuditAction): AuditLevel {

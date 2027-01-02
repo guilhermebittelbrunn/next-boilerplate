@@ -19,7 +19,7 @@ import { Check, Languages } from "lucide-react";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { navigateInLocale } from "@/shared/lib/localeNavigation";
 
-const languages: { label: string; value: Locale }[] = [
+export const languages: { label: string; value: Locale }[] = [
     { label: "Português", value: "pt-br" },
     { label: "English", value: "en" },
     { label: "Español", value: "es" },

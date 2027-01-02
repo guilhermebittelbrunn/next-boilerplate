@@ -226,6 +226,12 @@ class JobRepository extends BaseRepository<FailedJobDTO> {
         );
     }
 
+    purgeByType(type: JobType): Promise<number> {
+        return this.purgeAll(
+            this.db.collection(this.table).where("type", "==", type)
+        );
+    }
+
     /**
      * Active jobs carry `expiresAt: null`, which a range query never matches. The
      * precondition refuses the batch when a job in it went back to the queue meanwhile.

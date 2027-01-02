@@ -177,6 +177,17 @@ export const emailTranslations = {
             footerNote:
                 "Você recebeu este e-mail porque entrou na lista de espera de {brand}.",
         },
+        waitlistLaunch: {
+            subject: "{brand} abriu",
+            preview: "Já dá para criar sua conta",
+            title: "{brand} abriu",
+            body: "Você pediu para saber quando {brand} abrisse. Já dá para criar sua conta.",
+            cta: "Criar conta",
+            leaveNote: "Este é o único aviso que mandamos para a lista.",
+            leaveLink: "Sair da lista e apagar meu e-mail",
+            footerNote:
+                "Você recebeu este e-mail porque entrou na lista de espera de {brand}.",
+        },
         reengagement: {
             subject: "Sentimos sua falta em {brand}",
             preview: "Sua conta em {brand} continua aqui",
@@ -407,6 +418,17 @@ export const emailTranslations = {
             leaveNote:
                 "Changed your mind? Use the button below to leave the list. Your email is deleted right away.",
             cta: "Leave the list",
+            footerNote:
+                "You received this email because you joined the {brand} waitlist.",
+        },
+        waitlistLaunch: {
+            subject: "{brand} is open",
+            preview: "You can create your account now",
+            title: "{brand} is open",
+            body: "You asked to know when {brand} opened. You can create your account now.",
+            cta: "Create account",
+            leaveNote: "This is the only notice we send to the list.",
+            leaveLink: "Leave the list and delete my email",
             footerNote:
                 "You received this email because you joined the {brand} waitlist.",
         },
@@ -645,6 +667,17 @@ export const emailTranslations = {
             leaveNote:
                 "¿Cambiaste de idea? Usa el botón de abajo para salir de la lista. Tu correo se borra en el acto.",
             cta: "Salir de la lista",
+            footerNote:
+                "Recibiste este correo porque te uniste a la lista de espera de {brand}.",
+        },
+        waitlistLaunch: {
+            subject: "{brand} ya abrió",
+            preview: "Ya puedes crear tu cuenta",
+            title: "{brand} ya abrió",
+            body: "Pediste saber cuándo abriría {brand}. Ya puedes crear tu cuenta.",
+            cta: "Crear cuenta",
+            leaveNote: "Este es el único aviso que enviamos a la lista.",
+            leaveLink: "Salir de la lista y borrar mi correo",
             footerNote:
                 "Recibiste este correo porque te uniste a la lista de espera de {brand}.",
         },

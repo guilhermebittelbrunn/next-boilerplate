@@ -7,6 +7,8 @@ import type {
     LeaveWaitlistRequest,
     WaitlistEntryDTO,
     WaitlistJoined,
+    WaitlistLaunchNoticeLocaleRequest,
+    WaitlistLaunchNoticePreviewDTO,
     WaitlistLeft,
     WaitlistSummaryDTO,
 } from "../../types";
@@ -58,5 +60,41 @@ export default class WaitlistActions {
         });
 
         return data.data;
+    }
+
+    async launchNoticePreview(
+        locale: string
+    ): Promise<WaitlistLaunchNoticePreviewDTO> {
+        const { data } = await this.client.request<
+            Response<WaitlistLaunchNoticePreviewDTO>
+        >({
+            url: "/waitlist/launch-notice/preview",
+            method: "GET",
+            params: { locale },
+        });
+
+        return data.data;
+    }
+
+    /** Goes only to the address of the admin who asks. */
+    async sendLaunchNoticeTest(
+        body: WaitlistLaunchNoticeLocaleRequest
+    ): Promise<void> {
+        await this.client.request({
+            url: "/waitlist/launch-notice/test",
+            method: "POST",
+            data: body,
+        });
+    }
+
+    async startLaunchNotice(): Promise<void> {
+        await this.client.request({
+            url: "/waitlist/launch-notice",
+            method: "POST",
+        });
+    }
+
+    async deleteAll(): Promise<void> {
+        await this.client.request({ url: "/waitlist", method: "DELETE" });
     }
 }

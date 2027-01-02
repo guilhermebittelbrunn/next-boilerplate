@@ -76,6 +76,17 @@ describe("runWaitlistConfirmation", () => {
         expect(sendEmailMock).not.toHaveBeenCalled();
     });
 
+    it("sends nothing once the launch notice reached the entry", async () => {
+        findByIdMock.mockResolvedValue({
+            email: "qa-waitlist@example.com",
+            locale: "es",
+            launchNotice: "sent",
+        });
+
+        await expect(run()).resolves.toEqual({ kind: "obsolete" });
+        expect(sendEmailMock).not.toHaveBeenCalled();
+    });
+
     it("sends nothing when the entry goes away before the hash lands", async () => {
         addTokenHashMock.mockResolvedValue(false);
 

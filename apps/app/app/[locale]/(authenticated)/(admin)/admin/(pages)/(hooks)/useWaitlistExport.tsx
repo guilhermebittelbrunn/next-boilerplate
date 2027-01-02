@@ -29,12 +29,14 @@ export const useWaitlistExport = () => {
                     columnsCopy.locale,
                     columnsCopy.source,
                     columnsCopy.createdAt,
+                    columnsCopy.launchNotice,
                 ],
                 entries.map((entry) => [
                     entry.email,
                     entry.locale,
                     entry.source,
                     entry.createdAt,
+                    entry.launchNotice ?? "",
                 ])
             );
             downloadTextFile(

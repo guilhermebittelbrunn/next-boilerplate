@@ -1,4 +1,5 @@
 import "server-only";
+import { render } from "@react-email/components";
 import { type Locale, resolveLocale } from "@repo/internationalization/utils";
 import { getBrand } from "@repo/next-config/brand";
 import { Resend } from "resend";
@@ -18,7 +19,12 @@ export type SendFailureReason =
 
 export type SendResult =
     | { sent: true; id: string | null }
-    | { sent: false; reason: SendFailureReason };
+    | {
+          sent: false;
+          reason: SendFailureReason;
+          /** HTTP status of the refusal. `null` when the provider did not answer. */
+          status?: number | null;
+      };
 
 export type SendEmailInput<TData> = {
     template: EmailTemplate<TData>;
@@ -161,13 +167,31 @@ export const sendEmail = async <TData>({
 
         if (error) {
             logEmail("failed", template.id, "provider-error", resolvedLocale);
-            return { sent: false, reason: "provider-error" };
+            return {
+                sent: false,
+                reason: "provider-error",
+                status: error.statusCode ?? null,
+            };
         }
 
         return { sent: true, id: sent?.id ?? null };
     } catch {
         // The provider message can carry the recipient address, so it is deliberately dropped.
         logEmail("failed", template.id, "provider-error", resolvedLocale);
-        return { sent: false, reason: "provider-error" };
+        return { sent: false, reason: "provider-error", status: null };
     }
 };
+
+/** What `sendEmail` would send, without sending it. */
+export const renderEmail = async <TData>({
+    template,
+    data,
+    locale,
+}: {
+    template: EmailTemplate<TData>;
+    data: TData;
+    locale: Locale;
+}): Promise<{ subject: string; html: string }> => ({
+    subject: template.subject(emailCopy(locale), data),
+    html: await render(template.render({ locale, data })),
+});

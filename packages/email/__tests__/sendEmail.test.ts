@@ -1,3 +1,5 @@
+/** biome-ignore-all lint/style/noMagicNumbers: statuses and counts are the inputs and expectations under test. */
+
 import {
     afterAll,
     afterEach,
@@ -235,7 +237,11 @@ describe("sendEmail with credentials", () => {
 
         await expect(
             sendEmail({ template: contactEmail, to: FROM, data: contactData })
-        ).resolves.toEqual({ sent: false, reason: "provider-error" });
+        ).resolves.toEqual({
+            sent: false,
+            reason: "provider-error",
+            status: null,
+        });
 
         const line = String(warnSpy.mock.calls[0]?.[0]);
         expect(line).toBe(
@@ -244,13 +250,41 @@ describe("sendEmail with credentials", () => {
         expect(line).not.toContain(VISITOR);
     });
 
+    it.each([429, 422, 500])(
+        "carries the status %i of the refusal, never the message",
+        async (statusCode) => {
+            sendMock.mockResolvedValue({
+                data: null,
+                error: { message: `refused ${VISITOR}`, statusCode },
+            });
+            const sendEmail = await loadSendEmail();
+
+            const result = await sendEmail({
+                template: contactEmail,
+                to: FROM,
+                data: contactData,
+            });
+
+            expect(result).toEqual({
+                sent: false,
+                reason: "provider-error",
+                status: statusCode,
+            });
+            expect(String(warnSpy.mock.calls[0]?.[0])).not.toContain(VISITOR);
+        }
+    );
+
     it("reports provider-error when Resend throws", async () => {
         sendMock.mockRejectedValue(new Error(`network failure for ${VISITOR}`));
         const sendEmail = await loadSendEmail();
 
         await expect(
             sendEmail({ template: contactEmail, to: FROM, data: contactData })
-        ).resolves.toEqual({ sent: false, reason: "provider-error" });
+        ).resolves.toEqual({
+            sent: false,
+            reason: "provider-error",
+            status: null,
+        });
 
         expect(String(warnSpy.mock.calls[0]?.[0])).not.toContain(VISITOR);
     });

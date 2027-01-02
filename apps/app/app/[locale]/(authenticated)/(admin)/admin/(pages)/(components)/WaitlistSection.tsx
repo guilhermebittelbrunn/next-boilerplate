@@ -1,14 +1,13 @@
 "use client";
 
-import { Button } from "@repo/design-system/components/ui/button";
 import { getDictionary } from "@repo/internationalization/client";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
-import { Download } from "lucide-react";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { MetricStrip } from "@/shared/components/ui/MetricStrip";
-import { useWaitlistExport } from "../(hooks)/useWaitlistExport";
 import { useWaitlistSummary } from "../(hooks)/useWaitlistSummary";
+import { LaunchNoticeStatus } from "./LaunchNoticeStatus";
+import { WaitlistActions } from "./WaitlistActions";
 
 /**
  * Shown while sign-ups are open, and afterwards for as long as anyone is left on the list,
@@ -22,11 +21,17 @@ export function WaitlistSection() {
         refetch,
         isFetching,
     } = useWaitlistSummary();
-    const { exportList, isExporting } = useWaitlistExport();
     const { dictionary, locale } = getDictionary();
     const waitlistCopy = dictionary.apps.app.pages.admin.home.waitlist;
 
-    if (summary && !summary.enabled && summary.total === 0) {
+    const notice = summary?.launchNotice;
+
+    if (
+        summary &&
+        !summary.enabled &&
+        summary.total === 0 &&
+        notice?.status !== "deleting"
+    ) {
         return null;
     }
 
@@ -68,17 +73,7 @@ export function WaitlistSection() {
                         {waitlistCopy.description}
                     </p>
                 </div>
-                {loadError ? null : (
-                    <Button
-                        disabled={loading || total === 0 || isExporting}
-                        loading={isExporting}
-                        onClick={exportList}
-                        variant="outline"
-                    >
-                        <Download aria-hidden="true" />
-                        {waitlistCopy.export.button}
-                    </Button>
-                )}
+                {loadError ? null : <WaitlistActions summary={summary} />}
             </div>
             {loadError ? (
                 <LoadErrorState
@@ -93,6 +88,7 @@ export function WaitlistSection() {
                         loading={loading}
                         locale={locale}
                     />
+                    {summary ? <LaunchNoticeStatus summary={summary} /> : null}
                     {summary && !summary.enabled ? (
                         <p className="text-pretty border-border border-t px-5 py-4 text-muted-foreground text-sm">
                             {waitlistCopy.closedNotice}

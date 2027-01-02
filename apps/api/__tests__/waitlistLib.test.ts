@@ -117,8 +117,21 @@ describe("waitlistEntryMapper", () => {
             source: "pricing",
             consentVersion: "2026-12-16",
             createdAt: CREATED.toISOString(),
+            launchNotice: null,
         });
         expect(JSON.stringify(dto)).not.toContain("secret-hash");
+    });
+
+    it.each([
+        [{ status: "sent", reason: null }, "sent"],
+        [{ status: "failed", reason: "refused" }, "failed"],
+        [{ status: "failed", reason: "undeliverable" }, "failed"],
+        [{ status: "failed", reason: "unconfirmed" }, "unconfirmed"],
+        [{ status: "sending", reason: null }, "unconfirmed"],
+    ])("reads the launch notice %o as %s", (launchNotice, expected) => {
+        expect(
+            waitlistEntryMapper.toDTO({ id: "hash", launchNotice }).launchNotice
+        ).toBe(expected);
     });
 
     it("falls back to the default language and source on a malformed row", () => {

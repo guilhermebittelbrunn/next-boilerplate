@@ -1053,7 +1053,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 |-----|------|------|------------|-------|
 | `RESEND_TOKEN` · `RESEND_FROM` | api | obrigatória | Envio de e-mail. `RESEND_FROM` é o remetente; o formulário de contato entrega na caixa de `NEXT_PUBLIC_APP_SUPPORT_EMAIL` | Sem recuperação de senha, sem verificação de e-mail, sem formulário de contato |
 | `RESEND_WEBHOOK_SECRET` | api | opcional | Segredo do webhook do Resend em `<api>/webhooks/email`: avisa no painel, nos convites e no admin quando um e-mail não chega, e faz o lembrete a inativos pular o endereço | Rota responde `503 EMAIL_NOT_CONFIGURED`; nada é rastreado |
-| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement`, `GET /cron/jobs`, `GET /cron/weekly-digest` e `GET /cron/payment-events` | As rotas respondem `503 CRON_NOT_CONFIGURED` (o resumo semanal sem destinatários e a recuperação de eventos sem as chaves Stripe respondem 200), e a tarefa em segundo plano que falha na primeira tentativa fica pendente, fora da tela do admin |
+| `CRON_SECRET` | api | opcional | Segredo que o agendador manda em `Authorization: Bearer <segredo>` para `GET /cron/reengagement`, `GET /cron/jobs`, `GET /cron/weekly-digest`, `GET /cron/payment-events` e `GET /cron/waitlist-launch-notice` | As rotas respondem `503 CRON_NOT_CONFIGURED` (o resumo semanal sem destinatários e a recuperação de eventos sem as chaves Stripe respondem 200), e a tarefa em segundo plano que falha na primeira tentativa fica pendente, fora da tela do admin |
 | `REENGAGEMENT_EMAILS_ENABLED` | api | opcional | `"true"` liga o e-mail de retorno a inativos e mostra o switch na aba de preferências. Ver "Ligar o e-mail de retorno a inativos" | Job responde `503 REENGAGEMENT_UNAVAILABLE`; switch oculto |
 | `REENGAGEMENT_INACTIVE_DAYS` | api | opcional | Dias sem entrar até o lembrete (inteiro, 1 ou mais) | 30 dias |
 | `WEEKLY_DIGEST_RECIPIENTS` | api | opcional | Endereços separados por vírgula, até 5, que recebem o resumo semanal do produto. Ver "Ligar o resumo semanal" | Nada é enviado; `GET /cron/weekly-digest` responde 200 com `enabled: false` |
@@ -1180,9 +1180,24 @@ Para um produto que ainda não abriu, a landing pode juntar e-mails em vez de ca
 4. O texto da caixa de consentimento tem versão. Se mudar `apps.web.pages.waitlist.form.consent` em
    `packages/internationalization`, troque também `WAITLIST_CONSENT_VERSION` em `apps/api/(shared)/lib/waitlist.ts`,
    no mesmo commit: é ela que diz qual texto cada inscrito aceitou.
-5. No lançamento: exporte o CSV na home do admin, mande o aviso, apague a coleção `waitlistEntry` (console do
-   Firebase ou `firebase firestore:delete waitlistEntry --recursive`) e desligue a variável. A saída pelo link
-   continua funcionando com a variável desligada.
+5. No lançamento, abra a home do admin e use "Enviar aviso". Antes, confira que a `apps/api` tem `CRON_SECRET`,
+   `NEXT_PUBLIC_APP_URL` e `NEXT_PUBLIC_WEB_URL`, além da Resend. O diálogo mostra o e-mail como ele vai sair e
+   manda um teste para o endereço da sua conta.
+   - Saem até 50 e-mails por lote, metade da cota diária grátis da Resend. O primeiro lote sai na confirmação e os
+     seguintes no cron das 14h UTC: 500 inscritos levam cerca de 10 dias. Quem entra na lista durante o envio
+     também recebe.
+   - Com `REENGAGEMENT_EMAILS_ENABLED` ligado, os dois envios somam até 100 por dia, a cota grátis inteira.
+     Desligue o reengajamento até o aviso terminar.
+6. Desligue `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` e refaça o deploy das duas apps. A saída pelo link continua
+   funcionando com a variável desligada.
+7. Terminado o envio, use "Apagar lista" no painel. Feche a inscrição antes (passo 6): cada e-mail novo volta a
+   contar como pendente, e a API recusa apagar enquanto falta alguém.
+
+A exportação em CSV continua disponível, com a coluna "Aviso", para quem prefere outra ferramenta; nesse caso,
+apague a lista pelo painel sem enviar. Se o envio não conseguir terminar (a Resend desligada no meio, por
+exemplo), o painel não apaga: use o console do Firebase ou `firebase firestore:delete <coleção> --recursive` para
+apagar `waitlistEntry` e `waitlistLaunchNotice`. Se a segunda ficar, o envio continua aberto, e quem se inscrever
+depois recebe o aviso no cron seguinte sem ninguém confirmar.
 
 Para pré-venda, crie um Payment Link no painel da Stripe e troque o `href` do botão do CTA final da home
 (`apps/web/app/[locale]/(home)/components/cta.tsx`) por ele. Não há código de cobrança para isso no core: o
@@ -1233,10 +1248,12 @@ dias a rota vê que a semana já foi enviada e não faz nada. Se a chamada de se
 envio, a do dia seguinte tenta de novo com a mesma semana. Quem liga o recurso, ou acrescenta um endereço, no meio
 da semana recebe a última semana fechada na execução seguinte.
 
-A semana fecha em UTC, de segunda 00:00 a segunda 00:00. Quatro limites dos números:
+A semana fecha em UTC, de segunda 00:00 a segunda 00:00. Cinco limites dos números:
 
 - A contagem da lista de espera só inclui quem continua inscrito na hora do envio, então o valor de uma mesma
   semana pode cair de um e-mail para o outro.
+- Apagar a lista de espera pelo painel zera a contagem dela, inclusive a da semana anterior, e a coluna da lista
+  em "Origem dos cadastros".
 - Perfis excluídos continuam na contagem de cadastros.
 - Uma fatura que o webhook entrega depois do envio só aparece na coluna da semana anterior do e-mail seguinte.
 - A receita soma toda fatura paga que chega pelo webhook, sem impostos e sem descontar reembolsos. Uma fatura avulsa

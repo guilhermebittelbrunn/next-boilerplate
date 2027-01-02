@@ -149,6 +149,8 @@ export const queryKeys = {
     waitlist: {
         all: ["waitlist"] as const,
         summary: () => [...queryKeys.waitlist.all, "summary"] as const,
+        launchNoticePreview: (locale: string) =>
+            [...queryKeys.waitlist.all, "launchNoticePreview", locale] as const,
     },
     failedJobs: {
         all: ["failedJobs"] as const,

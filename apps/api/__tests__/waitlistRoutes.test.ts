@@ -29,6 +29,15 @@ vi.mock("@/(shared)/repositories/waitlist-entry.repository", () => ({
         leaveByTokenHash: (...args: unknown[]) => leaveMock(...args),
     },
 }));
+vi.mock("@/(shared)/repositories/waitlist-launch-notice.repository", () => ({
+    waitlistLaunchNoticeRepository: {},
+}));
+vi.mock("@/app/(guards)/admin", () => ({
+    requireAdminApi: (handler: unknown) => handler,
+}));
+vi.mock("@/(shared)/lib/audit-recorder", () => ({
+    recordAuditEvent: vi.fn(),
+}));
 vi.mock("@/(shared)/lib/jobs/queue", () => ({
     jobQueue: { run: (id: string) => runMock(id) },
 }));

@@ -30,6 +30,7 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Avisar a lista de espera que o produto abriu ([`waitlist-launch-announcement`](docs/features/waitlist-launch-announcement/spec.md))
 - Editar o preço dos planos pelo admin ([`admin-plan-prices`](docs/features/admin-plan-prices/spec.md))
 - Erros do navegador no mesmo coletor dos erros do servidor ([`client-error-reporting`](docs/features/client-error-reporting/spec.md))
 - Regras e índices do Firebase publicados pelo CI, opt-in ([`firebase-rules-deploy-ci`](docs/features/firebase-rules-deploy-ci/spec.md))
@@ -108,6 +109,7 @@ tag é sempre manual.
 - `firestore-data-migrations`: depois do deploy, rode `pnpm --filter api migrate`, confira o projeto e as contagens e
   repita com `--apply --project=<id>` ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.4). Os comandos
   `backfill-*` saíram; isto substitui o passo que a 1.0.0 mandava rodar com eles.
+- `waitlist-launch-announcement`: opcional, só para quem liga a lista de espera. Defina `CRON_SECRET`, `NEXT_PUBLIC_APP_URL` e `NEXT_PUBLIC_WEB_URL` na `api`, configure a Resend e faça um deploy novo para registrar o cron (`docs/PRE-PRODUCTION.md`, item 22).
 - `admin-plan-prices`: com chave restrita da Stripe, dar escrita em preços, produtos e portal, e medir a troca na sandbox ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md))
 - `client-error-reporting`: opcional. Com `SENTRY_DSN` nos três projetos, faça um deploy novo de `app` e `web`, que
   leem a variável no build (`docs/PRE-PRODUCTION.md`, item 11).

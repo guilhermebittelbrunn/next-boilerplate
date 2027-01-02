@@ -38,6 +38,9 @@ describe("waitlist rate limit budget", () => {
         ["POST", "/waitlist/leave", "strict"],
         ["GET", "/waitlist/summary", null],
         ["GET", "/waitlist/export", null],
+        ["POST", "/waitlist/launch-notice/test", "strict"],
+        ["POST", "/waitlist/launch-notice", "standard"],
+        ["DELETE", "/waitlist", "standard"],
     ])("%s %s counts in %s", async (method, path, expected) => {
         await proxy(request(method, path));
 

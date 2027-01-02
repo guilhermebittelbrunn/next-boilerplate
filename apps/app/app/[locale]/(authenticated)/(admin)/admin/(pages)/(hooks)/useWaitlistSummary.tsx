@@ -7,10 +7,16 @@ export function fetchWaitlistSummary(): Promise<WaitlistSummaryDTO> {
     return apiClient.waitlist.summary();
 }
 
+const RUNNING_REFRESH_MS = 5000;
+
 export const useWaitlistSummary = () => {
     const query = useAuthorizedQuery({
         queryKey: queryKeys.waitlist.summary(),
         queryFn: fetchWaitlistSummary,
+        refetchInterval: (current) =>
+            current.state.data?.launchNotice.running
+                ? RUNNING_REFRESH_MS
+                : false,
     });
 
     return {

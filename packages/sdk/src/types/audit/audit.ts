@@ -41,6 +41,8 @@ export enum AuditAction {
     ANNOUNCEMENT_CREATE = "announcement.create",
     ANNOUNCEMENT_UPDATE = "announcement.update",
     ANNOUNCEMENT_END = "announcement.end",
+    WAITLIST_LAUNCH_NOTICE_START = "waitlist.launchNotice.start",
+    WAITLIST_DELETE = "waitlist.delete",
     PLAN_PRICE_UPDATE = "plan.price.update",
 }
 
@@ -58,6 +60,7 @@ export enum AuditTargetType {
     JOB = "job",
     FEATURE_FLAG = "featureFlag",
     ANNOUNCEMENT = "announcement",
+    WAITLIST = "waitlist",
     PLAN = "plan",
 }
 

@@ -12,6 +12,7 @@ import {
     securityAlertPreviewData,
     verificationCodePreviewData,
     waitlistConfirmationPreviewData,
+    waitlistLaunchPreviewData,
     weeklyDigestPreviewData,
     welcomePreviewData,
     withdrawalConfirmationPreviewData,
@@ -26,6 +27,7 @@ import {
 } from "../templates/security-alert";
 import { verificationCodeEmail } from "../templates/verification-code";
 import { waitlistConfirmationEmail } from "../templates/waitlist-confirmation";
+import { waitlistLaunchEmail } from "../templates/waitlist-launch";
 import { weeklyDigestEmail } from "../templates/weekly-digest";
 import { welcomeEmail } from "../templates/welcome";
 import { withdrawalConfirmationEmail } from "../templates/withdrawal-confirmation";
@@ -45,6 +47,7 @@ const templates = [
     { template: reengagementEmail, data: reengagementPreviewData },
     { template: securityAlertEmail, data: securityAlertPreviewData },
     { template: weeklyDigestEmail, data: weeklyDigestPreviewData },
+    { template: waitlistLaunchEmail, data: waitlistLaunchPreviewData },
 ] as const;
 
 const renderFor = (
@@ -522,6 +525,25 @@ describe("waitlist-confirmation template", () => {
             })
         );
     });
+});
+
+describe("waitlist launch template", () => {
+    const entry = templates[9];
+
+    it.each(locales)(
+        "in %s carries both links and the reason for the email",
+        async (locale) => {
+            const html = await renderFor(entry, locale);
+            const copy = emailCopy(locale).waitlistLaunch;
+            const brand = getBrand().name;
+
+            expect(html).toContain(waitlistLaunchPreviewData.signUpUrl);
+            expect(html).toContain(waitlistLaunchPreviewData.leaveUrl);
+            expect(html).toContain(copy.cta);
+            expect(html).toContain(copy.leaveLink);
+            expect(html).toContain(interpolate(copy.footerNote, { brand }));
+        }
+    );
 });
 
 describe("reengagement template", () => {

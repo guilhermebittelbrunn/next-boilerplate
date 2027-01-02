@@ -64,6 +64,9 @@ export const adminAuditTrailPageTranslations = {
                 "announcement.create": "Aviso publicado",
                 "announcement.update": "Aviso alterado",
                 "announcement.end": "Aviso encerrado",
+                "waitlist.launchNotice.start":
+                    "Aviso de lançamento enviado à lista de espera",
+                "waitlist.delete": "Lista de espera apagada",
                 "plan.price.update": "Preço de plano alterado",
             },
         },
@@ -144,6 +147,9 @@ export const adminAuditTrailPageTranslations = {
                 "announcement.create": "Announcement published",
                 "announcement.update": "Announcement changed",
                 "announcement.end": "Announcement ended",
+                "waitlist.launchNotice.start":
+                    "Launch notice sent to the waitlist",
+                "waitlist.delete": "Waitlist deleted",
                 "plan.price.update": "Plan price changed",
             },
         },
@@ -230,6 +236,9 @@ export const adminAuditTrailPageTranslations = {
                 "announcement.create": "Aviso publicado",
                 "announcement.update": "Aviso modificado",
                 "announcement.end": "Aviso finalizado",
+                "waitlist.launchNotice.start":
+                    "Aviso de lanzamiento enviado a la lista de espera",
+                "waitlist.delete": "Lista de espera borrada",
                 "plan.price.update": "Precio de plan cambiado",
             },
         },

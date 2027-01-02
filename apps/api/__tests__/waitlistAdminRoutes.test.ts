@@ -18,6 +18,10 @@ const {
     summaryMock: vi.fn(),
     listForExportMock: vi.fn(),
 }));
+vi.mock("@repo/email/enabled", () => ({ isEmailEnabled: () => true }));
+vi.mock("@/(shared)/repositories/waitlist-launch-notice.repository", () => ({
+    waitlistLaunchNoticeRepository: { find: async () => null },
+}));
 
 vi.mock("@/env", () => ({ env: envMock }));
 vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
@@ -34,6 +38,7 @@ vi.mock("@/(shared)/repositories/waitlist-entry.repository", () => ({
     waitlistEntryRepository: {
         summary: (...args: unknown[]) => summaryMock(...args),
         listForExport: (...args: unknown[]) => listForExportMock(...args),
+        countLaunchNoticeHandled: async () => 0,
     },
 }));
 vi.mock("@repo/email", () => ({ sendEmail: vi.fn() }));
@@ -101,8 +106,17 @@ describe("GET /waitlist/summary", () => {
         const response = await summary(adminRequest("/waitlist/summary"));
 
         expect(response.status).toBe(HTTP_STATUS.OK);
-        await expect(response.json()).resolves.toEqual({
-            data: { enabled: true, total: 42, last7Days: 9 },
+        await expect(response.json()).resolves.toMatchObject({
+            data: {
+                enabled: true,
+                total: 42,
+                last7Days: 9,
+                launchNotice: {
+                    status: "idle",
+                    remaining: 42,
+                    missing: ["webUrl", "appUrl", "scheduler"],
+                },
+            },
         });
     });
 
@@ -111,7 +125,7 @@ describe("GET /waitlist/summary", () => {
 
         const response = await summary(adminRequest("/waitlist/summary"));
 
-        await expect(response.json()).resolves.toEqual({
+        await expect(response.json()).resolves.toMatchObject({
             data: { enabled: false, total: 42, last7Days: 9 },
         });
     });
