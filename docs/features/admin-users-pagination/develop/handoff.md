@@ -17,7 +17,7 @@ está medido aqui veio de teste ou de gate estático.
 | Auditoria | `audit/(components)/AuditFilters.tsx` |
 | Feature flags | `feature-flags/(components)/FeatureFlagAccountsField.tsx` e `FeatureFlagForm.tsx` |
 | Textos | `shared/userPicker.ts` (novo) e `shared/index.ts`, `pages/admin/users.ts`, `pages/admin/featureFlags.ts`, `pages/navbar/index.ts`, `packages/shared/utils.ts` |
-| Documentação | `docs/PRE-PRODUCTION.md` (§1.8 e §1.17), `docs/AUTH-PANEL.md` (§5 e §8), `docs/ROPA.md` |
+| Documentação | `docs/PRE-PRODUCTION.md` (§1.8 e §1.18), `docs/AUTH-PANEL.md` (§5 e §8), `docs/ROPA.md` |
 
 `CHANGELOG.md` não foi editado: o plano deixa isso para o `/spec --close` (texto proposto na §9).
 
@@ -128,4 +128,4 @@ Nenhum smoke foi feito.
 
 ## Pendências de infra
 
-Publicar os dois índices de `user` antes do deploy e subir API e app juntos (`PRE-PRODUCTION.md` §1.17).
+Publicar os dois índices de `user` antes do deploy e subir API e app juntos (`PRE-PRODUCTION.md` §1.18).
