@@ -243,7 +243,12 @@ export default function PanelNavbarControls({
                         onValueChange={handleEnvironmentChange}
                         options={environmentOptions}
                         searchable={false}
-                        triggerClassName="w-[11rem] shrink-0"
+                        triggerClassName={cn(
+                            "w-[11rem]",
+                            showImpersonationSelect
+                                ? "shrink-0"
+                                : "min-w-0 shrink"
+                        )}
                         value={panelRequestRole}
                     />
 
