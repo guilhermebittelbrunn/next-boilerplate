@@ -76,7 +76,7 @@ export const env = createEnv({
         // Shared secret the scheduler sends as "Authorization: Bearer <secret>". Empty keeps
         // every scheduled job from running: the routes answer 503 CRON_NOT_CONFIGURED, except
         // the weekly digest without recipients and the payment event recovery without the
-        // Stripe keys, which answer 200.
+        // Stripe keys, which answer 200. The waitlist launch notice cannot start without it.
         CRON_SECRET: z.string().optional(),
         // "true" lets the daily job email people past the inactivity limit. Anything else,
         // empty included, keeps it off.
