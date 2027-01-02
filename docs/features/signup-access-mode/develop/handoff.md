@@ -68,8 +68,8 @@ três idiomas (paridade: `pnpm --filter @repo/internationalization test`, 108 te
 
 - Cartão fechado sem redirecionamento de quem já tem sessão (decisão 1). Rever se alguém relatar que caiu nele
   logado.
-- O provider espera `onNewAccount` por 3 s (limite anterior). Uma recusa que demore mais é ignorada ali: a API
-  ainda recusa e apaga, e o navegador segue tentando abrir sessão. Rever se o `/test` mostrar a recusa lenta.
+- O provider espera `onNewAccount` por 15 s e depois desfaz o login com o aviso de sessão não iniciada. Detalhes no
+  retrabalho, no fim do arquivo.
 - `hasOpenByEmail` e `listOpenByEmail` leem todos os convites do endereço e filtram em memória. Há um documento
   por escopo e endereço, então o número é pequeno.
 - A falha na leitura do modo registra `[auth] sign-up-access-unavailable` sem status nem causa.
@@ -159,3 +159,86 @@ na `api` e na `web`; convite gravado direto em `userInvitation` ou `organization
 De infraestrutura, as da seção 12 do plano, registradas no item 32 de `docs/PRE-PRODUCTION.md`. Hipótese não
 testada: desligar o cadastro pelo cliente no Identity Platform pode bloquear o primeiro login social do
 convidado e o `POST /users` sem e-mail.
+
+## Retrabalho depois do `/test` (D1 e D2)
+
+### D1: recusa lenta aparecia como sucesso na web
+
+O provider (`packages/auth/provider.tsx`) corria `onNewAccount` contra 3 s e tratava o fim do prazo como liberação.
+Agora o prazo é de 15 s e há três saídas:
+
+| Resposta | O que acontece |
+|----------|----------------|
+| Recusa | como antes: desloga, mostra o erro do código e rejeita a mutação |
+| Nenhuma em 15 s | desloga, mostra `session.notEstablished` e rejeita a mutação. Sem toast de sucesso, sem navegação, sem contar cadastro |
+| Sucesso ou outra falha | segue o login |
+
+Nas duas primeiras o cookie que o observador do ID token possa ter gravado é apagado (`syncSessionCookie(null)`).
+Os formulários da web não mudaram: `trackEvent` só roda quando a mutação resolve.
+
+O limite continua existindo para a API pendurada. Quem já tem conta não passa por esse caminho (`isNewAccount`).
+Uma conta nova que estoure o prazo tenta de novo e entra, porque na segunda vez ela já existe no Firebase. A app
+também espera a resposta da API antes de declarar sucesso.
+
+### D2: recusa deixava documento em `session`
+
+Um pedido verificado antes do `deleteUser` podia gravar a sessão depois do `purgeAllByUid`. Quem grava agora
+pergunta ao Firebase Auth, depois da gravação, se a conta ainda existe, e apaga os documentos do uid quando não
+existe. Se a conta ainda existe, o `deleteUser` não aconteceu, e o expurgo, que vem depois dele, leva o documento.
+Nas duas ordens não sobra registro, sem depender de memória do processo, então vale com várias instâncias.
+
+- Arquivo novo: `apps/api/(shared)/lib/refused-signup-sessions.ts` (`isBrandNewSocialAccount`, que saiu de
+  `refused-signup.ts`, e `purgeSessionsIfAccountDeleted`).
+- Três gravações cobertas: primeiro contato da sessão (`session-tracker.ts`, com `mayBeDeleted` vindo de
+  `resolve-api-actor.ts`), `endRefusedSession` (usada pelo `GET /auth/me`) e `DELETE /auth/session`.
+- Custo: um `getUser` a mais na primeira requisição de cada sessão de conta social com menos de 5 minutos, no
+  logout dessa mesma conta e a cada sessão encerrada por recusa. Contas antigas e com senha não fazem a consulta
+  no primeiro contato nem no logout.
+- Nenhuma resposta muda. Falha na consulta é registrada em `[auth] refused-signup-session-failed`.
+
+### Comportamento medido no retrabalho
+
+| Afirmação | Instrumento |
+|-----------|-------------|
+| Recusa aos 4 s: sem sucesso, sem navegação, deslogado, cookie apagado | `apps/app/__tests__/authProviderLastSignInMethod.test.tsx` |
+| Sem resposta em 15 s: o mesmo, com o toast `notEstablished` | mesmo arquivo |
+| Gravação depois da exclusão é expurgada; conta viva mantém o registro; conta antiga não é consultada de novo | `resolveApiActorSession.test.ts` |
+| O mesmo no `DELETE /auth/session` e em `endRefusedSession`; falha da consulta não derruba o pedido | `authSessionRoute.test.ts`, `refusedSignup.test.ts` |
+
+### Validação do retrabalho
+
+| Comando | Resultado |
+|---------|-----------|
+| `pnpm --filter <ws> typecheck` (api, app, web, auth) | sem erro |
+| `pnpm check` | 2237 arquivos, sem correção pendente |
+| `pnpm --filter api exec vitest run` | 300 arquivos, 4294 testes |
+| `pnpm test:changed` com JDK 21 | saída 0: api 2650, app 114, web 61, sdk 29, internationalization 39, emulador 94 |
+
+i18n não mudou. Nenhum serviço ou browser foi aberto. Nenhuma tela mudou de marcação, então as skills de design não
+rodaram de novo.
+
+### Decisões do retrabalho
+
+| # | Decisão | Regra | Produto ou visível |
+|---|---------|-------|--------------------|
+| 6 | Sem resposta a tempo, o login da conta nova é desfeito em vez de seguir | spec (recusa não deixa conta nem acesso) | sim |
+| 7 | Prazo de 15 s (a recusa medida levou de 40 a 600 ms no emulador; sobra folga para partida a frio, que não foi medida) | least_impact | sim |
+| 8 | Reusar o texto `session.notEstablished` | repo_pattern | sim |
+| 9 | Fechar a corrida conferindo a conta depois de gravar, sem marca de exclusão nova no Firestore | least_impact | não |
+
+### Atalhos e limites do retrabalho
+
+- Se a instância morrer entre a gravação e a consulta, ou o `getUser` falhar ali, o documento pode sobrar. Rever se
+  aparecer `refused-signup-session-failed` em produção; a saída seria um TTL na coleção `session`.
+- Depois do estouro de 15 s, uma nova tentativa feita antes de a API responder trata a conta como existente: a web
+  mostra sucesso e o painel decide. Nesse caso a origem do cadastro e o evento `sign_up` se perdem.
+- A exclusão de conta pelo titular (`account-erasure.ts`) tem a mesma janela entre gravação e expurgo. Não foi
+  tratada aqui.
+
+### A verificar no `/test`
+
+- Atrasar `POST /auth/sign-in/provider` em 4 s, em `closed` e `invite`, com Google na web (`/sign-in` e `/sign-up`):
+  um toast de recusa, nenhum de sucesso, sem navegação.
+- Atrasar em mais de 15 s: toast de sessão não iniciada, sem navegação, e a segunda tentativa em modo aberto entra.
+- Repetir a recusa social umas 20 vezes, app e web, e contar em `session` documentos de uid que não existe no Auth.
+

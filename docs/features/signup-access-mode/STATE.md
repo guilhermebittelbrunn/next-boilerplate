@@ -5,7 +5,7 @@ task: -
 spec: signup-access-mode
 branch: feat/signup-access-mode
 epic: -
-updated: 2027-01-02 00:30
+updated: 2027-01-02 00:40
 ---
 
 # Pipeline: decidir quem pode criar conta
@@ -13,7 +13,7 @@ updated: 2027-01-02 00:30
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2027-01-01 23:14 | analyze/plan.md | Variável `SIGNUP_ACCESS_MODE` na API (aberto, convite, fechado); uma regra usada pelo cadastro e pela criação automática de perfil; recusa social apaga só a conta recém-criada; `/sign-up` da app e da web lê o modo no servidor |
-| develop | done    | 2027-01-01 23:41 | develop/handoff.md | Três modos aplicados na API, telas da app e da web, env tooling, i18n e docs; api, app, web e scripts verdes; nada renderizado |
+| develop | done    | 2027-01-02 00:40 | develop/handoff.md | Retrabalho: a web espera a resposta da recusa (15 s, sem resposta desfaz o login) e quem grava `session` confere se a conta ainda existe; gates verdes, nada renderizado |
 | review  | done    | 2027-01-01 23:48 | review/review.md | Sem bloqueante; duas correções de documentação; conta sem perfil impede o convite do admin (sugestão); recusa acima de 3 s na web vai para o `/test` |
 | test    | blocked | 2027-01-02 00:30 | test/report.md  | Testes passam; dois defeitos na recusa social: na web, recusa acima de 3 s aparece como sucesso; em parte das recusas sobra documento em `session` |
 | observe | pending | -                | -               | - (opcional) |
