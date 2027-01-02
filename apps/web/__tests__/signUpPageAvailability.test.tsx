@@ -2,17 +2,25 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@repo/internationalization/server", () => ({
     getDictionary: vi.fn(),
+    getTranslations: vi.fn(),
 }));
 
 vi.mock("@/app/[locale]/sign-up/components/sign-up-form", () => ({
     SignUpForm: () => null,
 }));
 
+vi.mock("@/shared/lib/signUpAccess", () => ({
+    loadSignUpAccess: () => Promise.resolve({ mode: "open", waitlist: false }),
+}));
+
 const { default: SignUp } = await import("@/app/[locale]/sign-up/page");
 
-function renderedAvailability(apiUrl: string | undefined) {
+async function renderedAvailability(apiUrl: string | undefined) {
     vi.stubEnv("NEXT_PUBLIC_API_URL", apiUrl);
-    return (SignUp() as { props: { available: boolean } }).props.available;
+    const element = await SignUp({
+        params: Promise.resolve({ locale: "en" }),
+    });
+    return (element as { props: { available: boolean } }).props.available;
 }
 
 afterEach(() => {
@@ -20,8 +28,10 @@ afterEach(() => {
 });
 
 describe("sign-up page availability", () => {
-    it("shows the email form when the API URL is set", () => {
-        expect(renderedAvailability("http://localhost:3002")).toBe(true);
+    it("shows the email form when the API URL is set", async () => {
+        await expect(
+            renderedAvailability("http://localhost:3002")
+        ).resolves.toBe(true);
     });
 
     it.each([
@@ -29,8 +39,8 @@ describe("sign-up page availability", () => {
         ["empty", ""],
     ])(
         "shows the unavailable notice when the API URL is %s",
-        (_case, value) => {
-            expect(renderedAvailability(value)).toBe(false);
+        async (_case, value) => {
+            await expect(renderedAvailability(value)).resolves.toBe(false);
         }
     );
 });

@@ -38,9 +38,15 @@ const inlineLinkClassName =
 
 type SignUpFormClientProps = {
     readonly available: boolean;
+    readonly inviteOnly?: boolean;
+    readonly waitlistHref?: string | null;
 };
 
-export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
+export const SignUpFormClient = ({
+    available,
+    inviteOnly = false,
+    waitlistHref = null,
+}: SignUpFormClientProps) => {
     const router = useRouter();
     const { dictionary, locale } = getDictionary();
     const signUpCopy = dictionary.apps.web.pages.signUp;
@@ -148,7 +154,9 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
                         {dictionary.apps.web.pages.signUp.meta.title}
                     </h1>
                     <p className="text-muted-foreground text-sm">
-                        {dictionary.apps.web.pages.signUp.createYourAccount}
+                        {inviteOnly
+                            ? signUpCopy.access.inviteDescription
+                            : signUpCopy.createYourAccount}
                     </p>
                 </div>
 
@@ -292,6 +300,20 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
                         {dictionary.apps.web.pages.signUp.signIn}
                     </Link>
                 </div>
+
+                {waitlistHref ? (
+                    <div className="text-center text-sm">
+                        <span className="text-muted-foreground">
+                            {signUpCopy.access.noInvitation}{" "}
+                        </span>
+                        <Link
+                            className="text-primary hover:underline"
+                            href={waitlistHref}
+                        >
+                            {signUpCopy.access.joinWaitlist}
+                        </Link>
+                    </div>
+                ) : null}
             </div>
         </div>
     );
