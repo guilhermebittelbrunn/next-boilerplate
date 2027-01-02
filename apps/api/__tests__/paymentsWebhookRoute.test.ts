@@ -31,7 +31,13 @@ const {
     applyPurchaseTransitionMock,
     markRefundedMock,
     reconcileCancellationMock,
+    applyDisputeMock,
+    markDisputeNoticedMock,
+    listActiveAdminIdsMock,
 } = vi.hoisted(() => ({
+    applyDisputeMock: vi.fn(),
+    markDisputeNoticedMock: vi.fn(),
+    listActiveAdminIdsMock: vi.fn(),
     applyPurchaseTransitionMock: vi.fn(),
     markRefundedMock: vi.fn(),
     reconcileCancellationMock: vi.fn(),
@@ -91,6 +97,7 @@ vi.mock("@/(shared)/repositories/payment-event.repository", () => ({
 
 vi.mock("@/(shared)/repositories/user.repository", () => ({
     userRepository: {
+        listActiveAdminIds: () => listActiveAdminIdsMock(),
         findById: (...args: unknown[]) => findByIdMock(...args),
         findByStripeCustomerId: (...args: unknown[]) =>
             findByStripeCustomerIdMock(...args),
@@ -115,6 +122,9 @@ vi.mock("@/(shared)/repositories/user.repository", () => ({
 
 vi.mock("@/(shared)/repositories/purchase.repository", () => ({
     purchaseRepository: {
+        applyDispute: (...args: unknown[]) => applyDisputeMock(...args),
+        markDisputeNoticed: (...args: unknown[]) =>
+            markDisputeNoticedMock(...args),
         applyTransition: (...args: unknown[]) => {
             calls.push("applyPurchaseTransition");
             return applyPurchaseTransitionMock(...args);
@@ -2396,5 +2406,73 @@ describe("POST /webhooks/payments — chave de teste em produção", () => {
         const response = await POST(request());
 
         expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+    });
+});
+
+describe("POST /webhooks/payments — disputas", () => {
+    const disputeEvent = (type: string) => ({
+        id: "evt_dp",
+        type,
+        created: EVENT_CREATED,
+        data: {
+            object: {
+                id: "dp_1",
+                object: "dispute",
+                charge: "ch_1",
+                payment_intent: "pi_1",
+                status: "needs_response",
+                amount: 29_900,
+                currency: "brl",
+                livemode: false,
+                evidence_details: { due_by: PERIOD_END },
+            },
+        },
+    });
+
+    beforeEach(() => {
+        applyDisputeMock.mockResolvedValue({
+            purchase: "applied",
+            notice: "dispute",
+        });
+        listActiveAdminIdsMock.mockResolvedValue(["admin-1"]);
+    });
+
+    it.each([
+        "charge.dispute.created",
+        "charge.dispute.updated",
+        "charge.dispute.closed",
+    ])("%s chega à disputa, avisa o admin e marca o evento", async (type) => {
+        constructEventMock.mockReturnValue(disputeEvent(type));
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.OK);
+        expect(applyDisputeMock).toHaveBeenCalledWith(
+            expect.objectContaining({ id: "dp_1", paymentId: "pi_1" })
+        );
+        expect(emitOnceMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: "admin-1",
+                type: "paymentDisputeOpened",
+            }),
+            "paymentDisputeOpened_dp_1_admin-1"
+        );
+        expect(markProcessedMock).toHaveBeenCalled();
+    });
+
+    it("responde 500 e não marca o evento quando o aviso falha", async () => {
+        constructEventMock.mockReturnValue(
+            disputeEvent("charge.dispute.created")
+        );
+        emitOnceMock.mockRejectedValue(new Error("unavailable"));
+
+        const response = await POST(request());
+
+        expect(response.status).toBe(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+        await expect(response.json()).resolves.toEqual({
+            error: { code: "PAYMENTS_WEBHOOK_HANDLER_FAILED" },
+        });
+        expect(markDisputeNoticedMock).not.toHaveBeenCalled();
+        expect(markProcessedMock).not.toHaveBeenCalled();
     });
 });
