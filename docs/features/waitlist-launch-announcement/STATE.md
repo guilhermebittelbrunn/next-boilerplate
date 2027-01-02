@@ -5,7 +5,7 @@ task: -
 spec: waitlist-launch-announcement
 branch: feat/waitlist-launch-announcement
 epic: -
-updated: 2027-01-01 22:04
+updated: 2027-01-01 22:20
 ---
 
 # Pipeline — Avisar a lista de espera que o produto abriu
@@ -14,7 +14,7 @@ updated: 2027-01-01 22:04
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2027-01-01 21:34 | analyze/plan.md | Aviso enviado em lotes de 50 com estado no próprio inscrito, sem repetir ninguém; cron próprio às 14h UTC; envio, andamento e remoção na seção da home do admin |
 | develop | done    | 2027-01-01 22:04 | develop/handoff.md | Contrato, API, template, painel, i18n e docs implementados; gates verdes; tela ainda não vista na aplicação |
-| review  | pending | -                | -               | -                |
+| review  | done    | 2027-01-01 22:20 | review/review.md | Sem bloqueante; corrigida a repetição de transação que deixava inscrito preso em `sending`; 15 itens para medir no `/test` |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
 
