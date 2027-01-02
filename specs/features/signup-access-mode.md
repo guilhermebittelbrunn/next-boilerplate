@@ -1,7 +1,7 @@
 ---
 id: signup-access-mode
 title: Decidir quem pode criar conta
-status: proposed
+status: in-progress
 value: alto
 effort: M
 audience: produto
@@ -9,8 +9,8 @@ area: [apps/api, apps/app, apps/web, packages/sdk, packages/internationalization
 mode: ambos
 depends_on: []
 contends_on: [apps/api/env.ts, "apps/api/(shared)/lib/user-merge.ts", "apps/api/app/(routes)/auth/sign-up/route.ts"]
-feature: "-"
-updated: 2026-12-24
+feature: signup-access-mode
+updated: 2027-01-01
 ---
 
 # Decidir quem pode criar conta
@@ -19,8 +19,8 @@ updated: 2026-12-24
 > - **O quê:** o fork escolhe se o cadastro é aberto, só com convite ou fechado, e a API faz valer a escolha.
 > - **Por quê:** beta fechado, ferramenta interna e pré-lançamento precisam controlar quem entra; hoje qualquer pessoa
 >   com o link cria conta.
-> - **Status:** `proposed` · valor alto · esforço M · produto
-> - **Próximo passo:** aguardando triagem
+> - **Status:** `in-progress` · valor alto · esforço M · produto
+> - **Próximo passo:** `/develop`
 
 ## Problema
 
