@@ -65,6 +65,7 @@ describe("purchaseRefusal", () => {
     it.each([
         ["turned off", {}, 100, 0, 1, "unavailable"],
         ["pending", { status: "pending" }, 100, 7, 1, "unavailable"],
+        ["disputed", { status: "disputed" }, 100, 7, 1, "unavailable"],
         ["free", { amountTotal: 0 }, 100, 7, 1, "unavailable"],
         ["no intent", { paymentIntentId: null }, 100, 7, 1, "unavailable"],
         ["late", {}, 0, 7, 9, "expired"],

@@ -406,3 +406,64 @@ describe("POST /notifications/read-all", () => {
         expect(await errorCode(response)).toBe("NOTIFICATIONS_INDEX_MISSING");
     });
 });
+
+describe("admin lendo os próprios avisos", () => {
+    const ADMIN_UID = "admin-1";
+    const ADMIN_PROFILE = {
+        id: "p-admin",
+        reference_id: ADMIN_UID,
+        type: UserType.ADMIN,
+    };
+
+    const adminRequest = (method: string): NextRequest =>
+        ({
+            method,
+            url: "http://localhost:3002/notifications",
+            headers: new Headers({
+                [AUTH_REQUEST_HEADER.USER_ID]: ADMIN_UID,
+                [AUTH_REQUEST_HEADER.USER_ROLE]: UserRoleLevel.ADMIN,
+                [AUTH_REQUEST_HEADER.REQUEST_ROLE]: UserRoleLevel.ADMIN,
+                [AUTH_REQUEST_HEADER.REQUEST_USER_ID]: ADMIN_UID,
+            }),
+            json: () => Promise.resolve({}),
+        }) as unknown as NextRequest;
+
+    beforeEach(() => {
+        resolveApiActorMock.mockResolvedValue({ uid: ADMIN_UID });
+        findByReferenceIdMock.mockResolvedValue(ADMIN_PROFILE);
+    });
+
+    it("lista, conta e marca todas com o perfil do próprio admin", async () => {
+        const responses = [
+            await listNotifications(adminRequest("GET")),
+            await unreadCount(adminRequest("GET")),
+            await markAllRead(adminRequest("POST")),
+        ];
+
+        expect(responses.map((response) => response.status)).toEqual([
+            HTTP_STATUS.OK,
+            HTTP_STATUS.OK,
+            HTTP_STATUS.OK,
+        ]);
+        expect(listByUserIdMock).toHaveBeenCalledWith(
+            ADMIN_PROFILE.id,
+            expect.anything()
+        );
+        expect(countUnreadMock).toHaveBeenCalledWith(ADMIN_PROFILE.id);
+        expect(markAllReadMock).toHaveBeenCalledWith(ADMIN_PROFILE.id);
+    });
+
+    it("marca o próprio aviso e devolve 404 para o de outro dono", async () => {
+        findByIdMock.mockResolvedValueOnce(
+            notification("n1", { userId: ADMIN_PROFILE.id })
+        );
+        const own = await markRead(adminRequest("POST"), idContext("n1"));
+
+        findByIdMock.mockResolvedValueOnce(notification("n2"));
+        const other = await markRead(adminRequest("POST"), idContext("n2"));
+
+        expect(own.status).toBe(HTTP_STATUS.OK);
+        expect(other.status).toBe(HTTP_STATUS.NOT_FOUND);
+        expect(await errorCode(other)).toBe("NOTIFICATION_NOT_FOUND");
+    });
+});

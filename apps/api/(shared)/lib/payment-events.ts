@@ -16,6 +16,7 @@ import {
     reconcileSubscription,
     webhookOrigin,
 } from "@/(shared)/lib/billing-sync";
+import { reconcileDispute } from "@/(shared)/lib/disputes";
 import { ensurePlanLabel } from "@/(shared)/lib/plan-label";
 import { purchaseStatusOf } from "@/(shared)/lib/purchase-state";
 import { toRefundSnapshot } from "@/(shared)/lib/withdrawal-state";
@@ -206,6 +207,12 @@ async function dispatch(
         case "refund.updated":
         case "refund.failed": {
             await recordRefund(event, event.data.object, requestId);
+            break;
+        }
+        case "charge.dispute.created":
+        case "charge.dispute.updated":
+        case "charge.dispute.closed": {
+            await reconcileDispute(event, event.data.object, requestId);
             break;
         }
         // The subscription moves to `past_due` in its own event, which already notifies.

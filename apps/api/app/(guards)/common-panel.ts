@@ -204,8 +204,8 @@ export function requireCommonPanelApi<
 }
 
 /**
- * For the routes that act on the caller's own account: a common subject as in the common
- * panel, or an admin acting on themself without impersonation. Never another admin, and
+ * For the routes that act on the caller's own account or notifications: a common subject as in
+ * the common panel, or an admin acting on themself without impersonation. Never another admin, and
  * writes under impersonation are already refused before the subject is resolved.
  */
 export function requireOwnAccountApi<

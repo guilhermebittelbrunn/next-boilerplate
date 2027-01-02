@@ -10,7 +10,13 @@ import {
     toPurchaseRecord,
 } from "@/(shared)/lib/purchase-state";
 
-const STATUSES: PurchaseStatus[] = ["pending", "paid", "failed", "refunded"];
+const STATUSES: PurchaseStatus[] = [
+    "pending",
+    "paid",
+    "disputed",
+    "failed",
+    "refunded",
+];
 
 const PACK_CREDITS = 100;
 const EVENT_SECONDS = 1_700_000_000;
@@ -34,6 +40,13 @@ describe("decidePurchaseWrite", () => {
         ["paid", "paid", { kind: "skip", reason: "duplicate" }],
         ["paid", "pending", { kind: "skip", reason: "stale" }],
         ["paid", "failed", { kind: "skip", reason: "stale" }],
+        ["pending", "disputed", { kind: "apply" }],
+        ["paid", "disputed", { kind: "apply" }],
+        ["disputed", "paid", { kind: "apply" }],
+        ["disputed", "refunded", { kind: "apply" }],
+        ["disputed", "disputed", { kind: "skip", reason: "duplicate" }],
+        ["disputed", "pending", { kind: "skip", reason: "stale" }],
+        ["disputed", "failed", { kind: "skip", reason: "stale" }],
     ] as const)("%s → %s", (stored, next, expected) => {
         expect(decidePurchaseWrite(stored, next)).toEqual(expected);
     });
@@ -198,6 +211,26 @@ describe("toPurchaseAccess", () => {
                 },
             ])
         ).toEqual({ features: ["x"], productIds: ["prod_a"] });
+    });
+});
+
+describe("compra em disputa", () => {
+    it("mantém o acesso", () => {
+        expect(
+            toPurchaseAccess([
+                { status: "disputed", productId: "prod_a", features: ["a"] },
+            ])
+        ).toEqual({ features: ["a"], productIds: ["prod_a"] });
+    });
+
+    it.each([
+        [undefined, "disputed", { kind: "purchase", amount: 100 }],
+        ["pending", "disputed", { kind: "purchase", amount: 100 }],
+        ["paid", "disputed", null],
+        ["disputed", "paid", null],
+        ["disputed", "refunded", { kind: "refund", amount: -100 }],
+    ] as const)("crédito em %s → %s", (stored, next, expected) => {
+        expect(creditDeltaOf(stored, next, PACK_CREDITS)).toEqual(expected);
     });
 });
 

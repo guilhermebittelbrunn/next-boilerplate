@@ -423,6 +423,17 @@ class UserRepository extends BaseRepository<UserDTO> {
         ) as UserWithAuthDTO;
     }
 
+    async listActiveAdminIds(): Promise<string[]> {
+        const snapshot = await this.db
+            .collection(this.table)
+            .where("deletedAt", "==", null)
+            .where("type", "==", UserType.ADMIN)
+            .select()
+            .get();
+
+        return snapshot.docs.map((docSnap) => docSnap.id);
+    }
+
     /**
      * Counts the profiles without joining Firebase Auth. The join is what `listPage()` uses
      * to drop profiles whose Auth account is gone, and reproducing it here would mean reading

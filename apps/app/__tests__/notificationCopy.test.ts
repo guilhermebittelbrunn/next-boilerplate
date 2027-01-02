@@ -4,6 +4,7 @@ import { NOTIFICATION_TYPES } from "@repo/sdk/src/types";
 import { describe, expect, it } from "vitest";
 import {
     describeNotification,
+    notificationExternalHref,
     notificationHref,
     notificationLevel,
     notificationPresentation,
@@ -12,6 +13,11 @@ import {
 const copyFor = (locale: string) =>
     getDictionaryForLocale(locale).dictionary.apps.app.shared.notifications;
 
+const formatFor = (locale: string) => ({
+    locale,
+    formatDateTime: (iso: string) => `em ${iso}`,
+});
+
 describe("describeNotification", () => {
     it.each(locales)(
         "resolve título e corpo de cada tipo do core em %s",
@@ -19,13 +25,20 @@ describe("describeNotification", () => {
             const copy = copyFor(locale);
 
             for (const type of NOTIFICATION_TYPES) {
-                const { title, body } = describeNotification(copy, {
-                    type,
-                    params: {},
-                });
+                const { title, body } = describeNotification(
+                    copy,
+                    {
+                        type,
+                        params: {},
+                    },
+                    formatFor("en")
+                );
                 expect(title).toBe(copy.types[type].title);
                 expect(body).toBe(
-                    copy.types[type].body.replace("{name}", copy.unknownActor)
+                    copy.types[type].body
+                        .replace("{name}", copy.unknownActor)
+                        .replace("{amount}", copy.unknownAmount)
+                        .replace("{deadline}", copy.noDeadline)
                 );
                 expect(body).not.toContain("{");
                 expect(title.length).toBeGreaterThan(0);
@@ -46,7 +59,11 @@ describe("describeNotification", () => {
 
         const titles = locales.map(
             (locale) =>
-                describeNotification(copyFor(locale), notification).title
+                describeNotification(
+                    copyFor(locale),
+                    notification,
+                    formatFor(locale)
+                ).title
         );
 
         expect(new Set(titles).size).toBe(locales.length);
@@ -56,10 +73,14 @@ describe("describeNotification", () => {
         const copy = copyFor("en");
 
         expect(
-            describeNotification(copy, {
-                type: "legacyTypeRemoved",
-                params: {},
-            })
+            describeNotification(
+                copy,
+                {
+                    type: "legacyTypeRemoved",
+                    params: {},
+                },
+                formatFor("en")
+            )
         ).toEqual(copy.fallback);
     });
 
@@ -67,7 +88,11 @@ describe("describeNotification", () => {
         const copy = copyFor("en");
 
         expect(
-            describeNotification(copy, { type: "constructor", params: {} })
+            describeNotification(
+                copy,
+                { type: "constructor", params: {} },
+                formatFor("en")
+            )
         ).toEqual(copy.fallback);
     });
 
@@ -84,10 +109,14 @@ describe("describeNotification", () => {
         };
 
         expect(
-            describeNotification(copy, {
-                type: "welcome",
-                params: { name: "Ana", count: 3 },
-            })
+            describeNotification(
+                copy,
+                {
+                    type: "welcome",
+                    params: { name: "Ana", count: 3 },
+                },
+                formatFor("en")
+            )
         ).toEqual({ title: "Hi Ana", body: "3 seats, {missing}" });
     });
 });
@@ -105,11 +134,15 @@ describe("describeNotification com quem agiu", () => {
         const copy = copyFor(locale);
 
         for (const type of organizationTypes) {
-            const { body } = describeNotification(copy, {
-                type,
-                params: { actorUserId: "member-profile" },
-                actorName: "Ana Souza",
-            });
+            const { body } = describeNotification(
+                copy,
+                {
+                    type,
+                    params: { actorUserId: "member-profile" },
+                    actorName: "Ana Souza",
+                },
+                formatFor("en")
+            );
             expect(body.startsWith("Ana Souza ")).toBe(true);
             expect(body).not.toContain("member-profile");
         }
@@ -125,11 +158,15 @@ describe("describeNotification com quem agiu", () => {
             const copy = copyFor(locale);
 
             for (const type of organizationTypes) {
-                const { body } = describeNotification(copy, {
-                    type,
-                    params: { actorUserId: "member-profile" },
-                    actorName: null,
-                });
+                const { body } = describeNotification(
+                    copy,
+                    {
+                        type,
+                        params: { actorUserId: "member-profile" },
+                        actorName: null,
+                    },
+                    formatFor("en")
+                );
                 expect(body.startsWith(`${unknownActor} `)).toBe(true);
             }
         }
@@ -139,11 +176,15 @@ describe("describeNotification com quem agiu", () => {
         const copy = copyFor("pt-br");
 
         expect(
-            describeNotification(copy, {
-                type: "organizationMemberRemoved",
-                params: {},
-                actorName: "Ana Souza",
-            }).body
+            describeNotification(
+                copy,
+                {
+                    type: "organizationMemberRemoved",
+                    params: {},
+                    actorName: "Ana Souza",
+                },
+                formatFor("en")
+            ).body
         ).toBe(copy.types.organizationMemberRemoved.body);
     });
 });
@@ -220,4 +261,67 @@ describe("avisos de uso", () => {
             );
         }
     );
+});
+
+describe("avisos de disputa", () => {
+    const types = ["paymentDisputeOpened", "paymentInquiryOpened"] as const;
+    const respondBy = "2027-01-09T00:00:00.000Z";
+    const params = {
+        amount: 29_900,
+        currency: "brl",
+        respondBy,
+        paymentId: "pi_1",
+        livemode: true,
+    };
+
+    it.each([
+        ["pt-br", "R$ 299,00"],
+        ["en", "R$299.00"],
+        ["es", "299,00 BRL"],
+    ])("formata valor e prazo em %s", (locale, amount) => {
+        for (const type of types) {
+            const { body } = describeNotification(
+                copyFor(locale),
+                { type, params },
+                formatFor(locale)
+            );
+
+            expect(body.replaceAll("\u00a0", " ")).toContain(amount);
+            expect(body).toContain(`em ${respondBy}`);
+        }
+    });
+
+    it("sem prazo, com data inválida ou moeda inválida, o texto continua legível", () => {
+        const copy = copyFor("en");
+        const { body } = describeNotification(
+            copy,
+            {
+                type: "paymentDisputeOpened",
+                params: {
+                    amount: 100,
+                    currency: "???",
+                    respondBy: "depois",
+                },
+            },
+            formatFor("en")
+        );
+
+        expect(body).toContain(copy.unknownAmount);
+        expect(body).toContain(copy.noDeadline);
+        expect(body).not.toContain("{");
+    });
+
+    it("separa disputa de consulta pelo nível e aponta para a Stripe", () => {
+        expect(notificationLevel("paymentDisputeOpened")).toBe("error");
+        expect(notificationLevel("paymentInquiryOpened")).toBe("warning");
+        for (const type of types) {
+            expect(notificationHref("en", { type, params })).toBeNull();
+            expect(notificationExternalHref({ type, params })).toBe(
+                "https://dashboard.stripe.com/payments/pi_1"
+            );
+        }
+        expect(
+            notificationExternalHref({ type: "welcome", params })
+        ).toBeNull();
+    });
 });

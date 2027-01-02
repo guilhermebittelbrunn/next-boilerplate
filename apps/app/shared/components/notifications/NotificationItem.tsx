@@ -10,10 +10,12 @@ import {
     ItemTitle,
 } from "@repo/design-system/components/ui/item";
 import { cn } from "@repo/design-system/lib/utils";
+import { getDictionary } from "@repo/internationalization/client";
 import type { NotificationListItemDTO } from "@repo/sdk/src/types";
 import {
     CheckIcon,
     CircleAlertIcon,
+    ExternalLinkIcon,
     InfoIcon,
     TriangleAlertIcon,
 } from "lucide-react";
@@ -23,6 +25,7 @@ import {
     describeNotification,
     type NotificationLevel,
     type NotificationsCopy,
+    notificationExternalHref,
     notificationHref,
     notificationLevel,
 } from "@/shared/lib/notifications";
@@ -39,6 +42,9 @@ const LEVEL_ICON_CLASSES: Record<NotificationLevel, string> = {
     warning: "text-warning",
     error: "text-destructive",
 };
+
+const TITLE_LINK_CLASSES =
+    "min-w-0 underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40";
 
 type NotificationItemProps = {
     notification: NotificationListItemDTO;
@@ -60,10 +66,15 @@ export function NotificationItem({
     onNavigate,
 }: NotificationItemProps) {
     const formatDateTime = useFormatDisplayDateTime();
-    const { title, body } = describeNotification(copy, notification);
+    const { dictionary } = getDictionary();
+    const { title, body } = describeNotification(copy, notification, {
+        locale,
+        formatDateTime,
+    });
     const level = notificationLevel(notification.type);
     const LevelIcon = LEVEL_ICONS[level];
     const href = notificationHref(locale, notification);
+    const externalHref = notificationExternalHref(notification);
     const unread = notification.readAt === null;
     const guardNavigation = useGuardedLinkNavigate();
 
@@ -72,6 +83,44 @@ export function NotificationItem({
             onMarkRead(notification.id);
         }
         onNavigate();
+    };
+
+    const renderTitle = () => {
+        if (href) {
+            return (
+                <Link
+                    className={TITLE_LINK_CLASSES}
+                    href={href}
+                    onClick={followLink}
+                    onNavigate={guardNavigation(href)}
+                >
+                    {title}
+                </Link>
+            );
+        }
+        if (externalHref) {
+            return (
+                <a
+                    className={TITLE_LINK_CLASSES}
+                    href={externalHref}
+                    onClick={followLink}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                >
+                    {title}
+                    <ExternalLinkIcon
+                        aria-hidden="true"
+                        className="ml-1 inline size-3.5 align-text-bottom"
+                    />
+                    <span className="sr-only">
+                        {` ${dictionary.apps.app.shared.siteLink.opensInNewTab}`}
+                    </span>
+                </a>
+            );
+        }
+        return (
+            <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
+        );
     };
 
     return (
@@ -93,20 +142,7 @@ export function NotificationItem({
                             <span className="sr-only">{copy.unread}</span>
                         </span>
                     )}
-                    {href ? (
-                        <Link
-                            className="min-w-0 underline-offset-4 [overflow-wrap:anywhere] hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40"
-                            href={href}
-                            onClick={followLink}
-                            onNavigate={guardNavigation(href)}
-                        >
-                            {title}
-                        </Link>
-                    ) : (
-                        <span className="min-w-0 [overflow-wrap:anywhere]">
-                            {title}
-                        </span>
-                    )}
+                    {renderTitle()}
                 </ItemTitle>
                 <ItemDescription className="line-clamp-3 text-pretty [overflow-wrap:anywhere]">
                     {body}

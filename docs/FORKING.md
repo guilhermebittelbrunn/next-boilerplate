@@ -1305,8 +1305,8 @@ O envio grava o caminho da página, com os ids. Se o produto puser token ou dado
 
 ### Avisar o usuário: um tipo de notificação novo
 
-O sino do painel comum mostra avisos que o servidor grava para o dono da conta. O core traz catorze tipos:
-boas-vindas, cinco de cobrança, seis da organização (convite aceito, membro removido, propriedade
+O sino do painel comum e do painel admin mostra avisos que o servidor grava para o dono da conta. O core traz
+dezesseis tipos: boas-vindas, cinco de cobrança, dois de disputa no cartão (para os admins), seis da organização (convite aceito, membro removido, propriedade
 transferida, membro que saiu, papel de administrador dado e papel retirado) e dois de uso (limite do plano
 perto e saldo de créditos baixo). Um tipo do produto entra em cinco passos:
 
@@ -1319,7 +1319,8 @@ perto e saldo de créditos baixo). Um tipo do produto entra em cinco passos:
    tipo existir no contrato e faltar no dicionário.
 3. Declare nível (`info`, `warning`, `error`) e, se houver, o destino em `notificationPresentation`
    (`apps/app/shared/lib/notifications.ts`). O destino é um caminho sem locale montado a partir dos
-   parâmetros; o documento nunca guarda URL.
+   parâmetros (`href`); o documento nunca guarda URL. Para um endereço fora da app, use `externalHref`, que
+   monta a URL a partir de ids validados e abre em aba nova.
 4. No ponto do servidor onde o evento acontece, chame `emitNotificationQuietly` de
    `apps/api/(shared)/lib/notifications.ts` com o id do perfil dono e um `dedupeKey` estável (o id do
    evento, do pedido, do registro). A mesma chave nunca gera dois avisos. Use `emitNotification` quando a

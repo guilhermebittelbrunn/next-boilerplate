@@ -216,6 +216,51 @@ describe("NotificationsBell", () => {
         expect(markReadMutateMock).toHaveBeenCalledWith("n1");
     });
 
+    it("abre o pagamento na Stripe em aba nova e marca como lido", () => {
+        givenList([
+            notification("d1", {
+                type: "paymentDisputeOpened",
+                params: { paymentId: "pi_1", livemode: false },
+            }),
+        ]);
+
+        render(<NotificationsBell />);
+        openBell();
+        const link = screen.getByRole("link", {
+            name: new RegExp(
+                notificationsCopy.types.paymentDisputeOpened.title
+            ),
+        });
+
+        expect(link.getAttribute("href")).toBe(
+            "https://dashboard.stripe.com/test/payments/pi_1"
+        );
+        expect(link.getAttribute("target")).toBe("_blank");
+        expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+        expect(link.textContent).toContain(
+            getDictionary().dictionary.apps.app.shared.siteLink.opensInNewTab
+        );
+        fireEvent.click(link);
+        expect(markReadMutateMock).toHaveBeenCalledWith("d1");
+    });
+
+    it("deixa o título como texto quando o id não é de pagamento", () => {
+        givenList([
+            notification("d2", {
+                type: "paymentDisputeOpened",
+                params: { paymentId: "javascript:alert(1)" },
+            }),
+        ]);
+
+        render(<NotificationsBell />);
+        openBell();
+
+        expect(
+            screen.getByText(notificationsCopy.types.paymentDisputeOpened.title)
+        ).toBeTruthy();
+        expect(screen.queryByRole("link")).toBeNull();
+    });
+
     it("cai no texto genérico para um tipo desconhecido", () => {
         givenList([notification("n9", { type: "legacyTypeRemoved" })]);
 

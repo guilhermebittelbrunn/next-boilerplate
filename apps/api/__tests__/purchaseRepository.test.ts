@@ -1,5 +1,6 @@
 import { Timestamp } from "firebase-admin/firestore";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DisputeSnapshot } from "@/(shared)/lib/dispute-state";
 import type { PurchaseRecord } from "@/(shared)/lib/purchase-state";
 
 type Row = Record<string, unknown>;
@@ -13,7 +14,13 @@ type QueryRef = {
     where: (field: string, op: string, value: unknown) => QueryRef;
     get: () => Promise<{ empty: boolean; docs: DocSnap[] }>;
 };
-type DocSnap = { id: string; exists: boolean; data: () => Row; ref: Ref };
+type DocSnap = {
+    id: string;
+    exists: boolean;
+    data: () => Row;
+    get: (field: string) => unknown;
+    ref: Ref;
+};
 
 const { fakeDb, tables, opLog } = vi.hoisted(() => {
     const store = new Map<string, Map<string, Row>>();
@@ -32,6 +39,7 @@ const { fakeDb, tables, opLog } = vi.hoisted(() => {
             id: ref.id,
             exists: Boolean(row),
             data: () => ({ ...(row ?? {}) }),
+            get: (field) => row?.[field],
             ref,
         };
     };
@@ -95,6 +103,15 @@ const { fakeDb, tables, opLog } = vi.hoisted(() => {
                     log.push(`write:${ref.table}`);
                     writes.push(() => table(ref.table).set(ref.id, data));
                 },
+                create: (ref: Ref, data: Row) => {
+                    log.push(`write:${ref.table}`);
+                    writes.push(() => {
+                        if (table(ref.table).has(ref.id)) {
+                            throw new Error("ALREADY_EXISTS");
+                        }
+                        table(ref.table).set(ref.id, data);
+                    });
+                },
                 update: (ref: Ref, data: Row) => {
                     log.push(`write:${ref.table}`);
                     writes.push(() => {
@@ -149,7 +166,14 @@ const userAccess = () =>
         | undefined;
 
 beforeEach(() => {
-    for (const name of ["user", "purchase", "purchaseRefund"]) {
+    for (const name of [
+        "user",
+        "purchase",
+        "purchaseRefund",
+        "purchaseDispute",
+        "creditBalance",
+        "creditEntry",
+    ]) {
         tables(name).clear();
     }
     opLog.length = 0;
@@ -187,6 +211,7 @@ describe("purchaseRepository.applyTransition", () => {
             "read:user",
             "read:purchase",
             "read:purchaseRefund",
+            "read:purchaseDispute",
         ]);
     });
 
@@ -295,6 +320,201 @@ describe("purchaseRepository.markRefunded", () => {
         ).resolves.toBe("applied");
         expect(tables("purchase").get("cs_1")?.status).toBe("refunded");
         expect(userAccess()).toMatchObject({ features: [], productIds: [] });
+    });
+});
+
+describe("purchaseRepository.applyDispute", () => {
+    const dispute = (overrides: Partial<DisputeSnapshot> = {}) => ({
+        id: "dp_1",
+        paymentId: "pi_1",
+        paymentIntentId: "pi_1",
+        status: "needs_response",
+        amount: 29_900,
+        currency: "brl",
+        respondBy: null,
+        livemode: false,
+        eventAt: LATER,
+        ...overrides,
+    });
+    const LATEST = new Date("2026-12-01T10:00:00.000Z");
+    const status = () => tables("purchase").get("cs_1")?.status;
+
+    it("abre a disputa: mantém o acesso e a data do pagamento", async () => {
+        await purchaseRepository.applyTransition(record());
+
+        await expect(
+            purchaseRepository.applyDispute(dispute())
+        ).resolves.toEqual({ purchase: "applied", notice: "dispute" });
+
+        expect(tables("purchase").get("cs_1")).toMatchObject({
+            status: "disputed",
+            paidAt: PAID_AT,
+            createdAt: PAID_AT,
+            refundedAt: null,
+        });
+        expect(userAccess()?.productIds).toEqual(["prod_1"]);
+    });
+
+    it("ganha volta a paga sem mudar paidAt", async () => {
+        await purchaseRepository.applyTransition(record());
+        await purchaseRepository.applyDispute(dispute());
+
+        await expect(
+            purchaseRepository.applyDispute(
+                dispute({ status: "won", eventAt: LATEST })
+            )
+        ).resolves.toEqual({ purchase: "applied", notice: null });
+
+        expect(tables("purchase").get("cs_1")).toMatchObject({
+            status: "paid",
+            paidAt: PAID_AT,
+        });
+    });
+
+    it("perdida retira o acesso, e o created atrasado não muda nem avisa", async () => {
+        await purchaseRepository.applyTransition(record());
+        await purchaseRepository.applyDispute(
+            dispute({ status: "lost", eventAt: LATEST })
+        );
+
+        expect(status()).toBe("refunded");
+        expect(userAccess()?.productIds).toEqual([]);
+        await expect(
+            purchaseRepository.applyDispute(dispute())
+        ).resolves.toEqual({ purchase: "skipped", notice: null });
+        expect(status()).toBe("refunded");
+    });
+
+    it.each([
+        ["needs_response", "disputed"],
+        ["lost", "refunded"],
+    ])(
+        "disputa %s antes da compra: o pago entra como %s",
+        async (disputeStatus, expected) => {
+            await expect(
+                purchaseRepository.applyDispute(
+                    dispute({ status: disputeStatus })
+                )
+            ).resolves.toEqual({ purchase: "unmatched", notice: "dispute" });
+
+            await purchaseRepository.applyTransition(record());
+
+            expect(status()).toBe(expected);
+        }
+    );
+
+    it("compra pendente só guarda a disputa", async () => {
+        await purchaseRepository.applyTransition(record({ status: "pending" }));
+
+        await expect(
+            purchaseRepository.applyDispute(dispute())
+        ).resolves.toEqual({ purchase: "skipped", notice: "dispute" });
+        expect(status()).toBe("pending");
+
+        await purchaseRepository.applyTransition(record({ eventAt: LATEST }));
+        expect(status()).toBe("disputed");
+    });
+
+    it("duas disputas: ganhar uma mantém em disputa, perder a outra estorna", async () => {
+        await purchaseRepository.applyTransition(record());
+        await purchaseRepository.applyDispute(dispute());
+        await purchaseRepository.applyDispute(dispute({ id: "dp_2" }));
+
+        await purchaseRepository.applyDispute(
+            dispute({ status: "won", eventAt: LATEST })
+        );
+        expect(status()).toBe("disputed");
+
+        await purchaseRepository.applyDispute(
+            dispute({ id: "dp_2", status: "lost", eventAt: LATEST })
+        );
+        expect(status()).toBe("refunded");
+    });
+
+    it("pacote: perder debita uma vez só", async () => {
+        await purchaseRepository.applyTransition(record({ credits: 100 }));
+        await purchaseRepository.applyDispute(dispute());
+        const lost = dispute({ status: "lost", eventAt: LATEST });
+
+        await purchaseRepository.applyDispute(lost);
+        await purchaseRepository.applyDispute(lost);
+
+        expect([...tables("creditEntry").keys()]).toHaveLength(2);
+        expect([...tables("creditBalance").values()][0]?.balance).toBe(0);
+    });
+
+    it("a reentrega depois de avisado não avisa de novo", async () => {
+        await purchaseRepository.applyDispute(dispute());
+        const entry = tables("purchaseDispute").get("pi_1")?.disputes as Record<
+            string,
+            Row
+        >;
+        entry.dp_1.noticedAs = "dispute";
+
+        await expect(
+            purchaseRepository.applyDispute(dispute())
+        ).resolves.toMatchObject({ notice: null });
+    });
+
+    const PACK = 100;
+    const balance = () => [...tables("creditBalance").values()][0]?.balance;
+    const entries = () => tables("creditEntry").size;
+
+    it("consulta do banco avisa sem mexer na compra paga", async () => {
+        await purchaseRepository.applyTransition(record());
+
+        await expect(
+            purchaseRepository.applyDispute(
+                dispute({ status: "warning_needs_response" })
+            )
+        ).resolves.toMatchObject({ notice: "inquiry" });
+
+        expect(status()).toBe("paid");
+        expect(userAccess()?.productIds).toEqual(["prod_1"]);
+    });
+
+    it("pacote: ganhar a disputa não cria lançamento nem muda o saldo", async () => {
+        await purchaseRepository.applyTransition(record({ credits: PACK }));
+        await purchaseRepository.applyDispute(dispute());
+
+        await purchaseRepository.applyDispute(
+            dispute({ status: "won", eventAt: LATEST })
+        );
+
+        expect(status()).toBe("paid");
+        expect(entries()).toBe(1);
+        expect(balance()).toBe(PACK);
+    });
+
+    it("pacote: estorno durante a disputa debita uma vez, mesmo com a perda depois", async () => {
+        await purchaseRepository.applyTransition(record({ credits: PACK }));
+        await purchaseRepository.applyDispute(dispute());
+
+        await expect(
+            purchaseRepository.markRefunded("pi_1", LATER)
+        ).resolves.toBe("applied");
+        await purchaseRepository.applyDispute(
+            dispute({ status: "lost", eventAt: LATEST })
+        );
+
+        expect(status()).toBe("refunded");
+        expect(entries()).toBe(2);
+        expect(balance()).toBe(0);
+    });
+
+    it("disputa de compra já estornada avisa e não debita de novo", async () => {
+        await purchaseRepository.applyTransition(record({ credits: PACK }));
+        await purchaseRepository.markRefunded("pi_1", LATER);
+
+        await expect(
+            purchaseRepository.applyDispute(
+                dispute({ status: "lost", eventAt: LATEST })
+            )
+        ).resolves.toEqual({ purchase: "skipped", notice: "dispute" });
+
+        expect(status()).toBe("refunded");
+        expect(entries()).toBe(2);
+        expect(balance()).toBe(0);
     });
 });
 

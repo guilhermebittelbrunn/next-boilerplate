@@ -181,7 +181,7 @@ export default function PanelNavbarControls({
                     <PopoverTrigger asChild>
                         <Button
                             className={cn(
-                                "h-9 justify-between gap-2 bg-sidebar-border px-3",
+                                "h-9 min-w-0 shrink justify-between gap-2 bg-sidebar-border px-3",
                                 compact
                                     ? "max-w-[min(40vw,16rem)]"
                                     : "max-w-[55vw]"
@@ -232,9 +232,9 @@ export default function PanelNavbarControls({
                 </Popover>
             </div>
 
-            {/* Fixed widths, never content-driven: the trigger defaults to `w-fit`, so a long
-                display name used to stretch the navbar until the layout broke on narrow
-                viewports with the sidebar open. */}
+            {/* The trigger defaults to `w-fit`, so a long display name would stretch the navbar.
+                Alone, the environment trigger shrinks to fit; next to the user picker it would
+                be squeezed to a sliver. */}
             {compact ? null : (
                 <div className="hidden min-w-0 items-center gap-2 pl-2 md:flex">
                     <Select
@@ -243,7 +243,12 @@ export default function PanelNavbarControls({
                         onValueChange={handleEnvironmentChange}
                         options={environmentOptions}
                         searchable={false}
-                        triggerClassName="w-[11rem] shrink-0"
+                        triggerClassName={cn(
+                            "w-[11rem]",
+                            showImpersonationSelect
+                                ? "shrink-0"
+                                : "min-w-0 shrink"
+                        )}
                         value={panelRequestRole}
                     />
 

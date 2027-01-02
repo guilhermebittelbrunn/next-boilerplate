@@ -3,11 +3,21 @@ import {
     normalizeFirestoreInstant,
     readFirestoreInstant,
 } from "@repo/shared/utils";
-import type { Transaction } from "firebase-admin/firestore";
+import { FieldPath, type Transaction } from "firebase-admin/firestore";
 import db from "../infra/database";
+import {
+    type DisputeNotice,
+    type DisputeSnapshot,
+    decideDisputeWrite,
+    disputedStatusOf,
+    dueNoticeOf,
+    type StoredDispute,
+    type StoredDisputes,
+} from "../lib/dispute-state";
 import {
     creditDeltaOf,
     decidePurchaseWrite,
+    grantsAccess,
     type PurchaseRecord,
     toPurchaseAccess,
 } from "../lib/purchase-state";
@@ -20,10 +30,16 @@ import { balanceOf, creditRepository } from "./credit.repository";
 
 const USER_TABLE = "user";
 const REFUND_MARKER_TABLE = "purchaseRefund";
+const DISPUTE_TABLE = "purchaseDispute";
 
 type PurchaseRow = Record<string, unknown>;
 
 export type PurchaseTransitionResult = "applied" | "skipped" | "missing";
+
+export type DisputeWriteResult = {
+    purchase: PurchaseTransitionResult | "unmatched";
+    notice: DisputeNotice | null;
+};
 
 const stringOr = (value: unknown, fallback: string): string =>
     typeof value === "string" ? value : fallback;
@@ -33,6 +49,31 @@ const nullableString = (value: unknown): string | null =>
 
 const nullableInstant = (value: unknown): string | null =>
     value ? normalizeFirestoreInstant(value) : null;
+
+function readDisputes(data: unknown): StoredDisputes {
+    const stored = (data as { disputes?: Record<string, PurchaseRow> })
+        ?.disputes;
+    const disputes: StoredDisputes = {};
+    for (const [id, entry] of Object.entries(stored ?? {})) {
+        const eventAt = readFirestoreInstant(entry?.eventAt);
+        if (typeof entry?.status === "string" && eventAt) {
+            disputes[id] = {
+                status: entry.status,
+                eventAt,
+                noticedAs: nullableString(
+                    entry.noticedAs
+                ) as DisputeNotice | null,
+            };
+        }
+    }
+    return disputes;
+}
+
+/** A refund beats any dispute: the money already left. */
+const paidStatusOf = (
+    refunded: boolean,
+    disputes: StoredDisputes
+): PurchaseStatus => (refunded ? "refunded" : disputedStatusOf(disputes));
 
 function toPurchaseDTO(id: string, raw: PurchaseRow): PurchaseDTO {
     return {
@@ -69,18 +110,18 @@ function toStoredPurchase(
         status,
         createdAt: stored?.createdAt ?? record.eventAt,
         paidAt:
-            record.status === "paid"
-                ? record.eventAt
-                : (stored?.paidAt ?? null),
+            stored?.paidAt ??
+            (record.status === "paid" ? record.eventAt : null),
         refundedAt: status === "refunded" ? record.eventAt : null,
         lastEventAt: record.eventAt,
     };
 }
 
-/** The stored purchase as the write that takes it back. */
-function refundRecordOf(
+/** The stored purchase as a new write of it. */
+function storedRecordOf(
     id: string,
     row: PurchaseRow,
+    status: PurchaseStatus,
     eventAt: Date
 ): PurchaseRecord {
     return {
@@ -99,7 +140,7 @@ function refundRecordOf(
         amountTotal:
             typeof row.amountTotal === "number" ? row.amountTotal : null,
         currency: nullableString(row.currency),
-        status: "refunded",
+        status,
         eventAt,
     };
 }
@@ -151,6 +192,13 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
         return this.db.collection(this.table).where("userId", "==", userId);
     }
 
+    private byPaymentIntent(paymentIntentId: string) {
+        return this.db
+            .collection(this.table)
+            .where("paymentIntentId", "==", paymentIntentId)
+            .limit(1);
+    }
+
     applyTransition(record: PurchaseRecord): Promise<PurchaseTransitionResult> {
         return this.db.runTransaction(async (transaction) =>
             this.writeTransition(
@@ -181,14 +229,25 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
             ? creditRepository.balanceRef(record.userId)
             : null;
 
-        const [purchaseSnap, userSnap, ownedSnap, markerSnap, balanceSnap] =
-            await Promise.all([
-                transaction.get(purchaseRef),
-                transaction.get(userRef),
-                transaction.get(this.byOwner(record.userId)),
-                markerRef ? transaction.get(markerRef) : null,
-                balanceRef ? transaction.get(balanceRef) : null,
-            ]);
+        const disputeRef = record.paymentIntentId
+            ? this.db.collection(DISPUTE_TABLE).doc(record.paymentIntentId)
+            : null;
+
+        const [
+            purchaseSnap,
+            userSnap,
+            ownedSnap,
+            markerSnap,
+            disputeSnap,
+            balanceSnap,
+        ] = await Promise.all([
+            transaction.get(purchaseRef),
+            transaction.get(userRef),
+            transaction.get(this.byOwner(record.userId)),
+            markerRef ? transaction.get(markerRef) : null,
+            disputeRef ? transaction.get(disputeRef) : null,
+            balanceRef ? transaction.get(balanceRef) : null,
+        ]);
 
         return {
             purchaseRef,
@@ -197,6 +256,7 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
             userSnap,
             ownedSnap,
             markerSnap,
+            disputes: readDisputes(disputeSnap?.data()),
             balanceSnap,
         };
     }
@@ -213,6 +273,7 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
             userSnap,
             ownedSnap,
             markerSnap,
+            disputes,
             balanceSnap,
         } = reads;
 
@@ -223,11 +284,10 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
         const stored = purchaseSnap.exists
             ? (purchaseSnap.data() as PurchaseRow)
             : null;
-        const refundedFirst =
-            record.status === "paid" && Boolean(markerSnap?.exists);
-        const nextStatus: PurchaseStatus = refundedFirst
-            ? "refunded"
-            : record.status;
+        const nextStatus: PurchaseStatus =
+            record.status === "paid"
+                ? paidStatusOf(Boolean(markerSnap?.exists), disputes)
+                : record.status;
 
         const decision = decidePurchaseWrite(stored?.status, nextStatus);
         if (decision.kind === "skip") {
@@ -298,7 +358,7 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
                 return "notFound";
             }
 
-            const record = refundRecordOf(snap.id, row, input.at);
+            const record = storedRecordOf(snap.id, row, "refunded", input.at);
             const reads = await this.readTransition(tx, record);
             if (!reads.userSnap.exists) {
                 return "notFound";
@@ -340,10 +400,7 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
         const markerRef = this.db
             .collection(REFUND_MARKER_TABLE)
             .doc(paymentIntentId);
-        const byIntent = this.db
-            .collection(this.table)
-            .where("paymentIntentId", "==", paymentIntentId)
-            .limit(1);
+        const byIntent = this.byPaymentIntent(paymentIntentId);
 
         const found = await this.db.runTransaction(async (transaction) => {
             const snapshot = await transaction.get(byIntent);
@@ -360,8 +417,68 @@ class PurchaseRepository extends BaseRepository<PurchaseDTO> {
         }
 
         return this.applyTransition(
-            refundRecordOf(found.id, found.row, eventAt)
+            storedRecordOf(found.id, found.row, "refunded", eventAt)
         );
+    }
+
+    /**
+     * The dispute and the purchase it moves are written together. A purchase that is not
+     * there yet, or not paid yet, only keeps the dispute, which the `paid` write reads later.
+     */
+    applyDispute(dispute: DisputeSnapshot): Promise<DisputeWriteResult> {
+        const disputeRef = this.db
+            .collection(DISPUTE_TABLE)
+            .doc(dispute.paymentId);
+
+        return this.db.runTransaction(async (tx) => {
+            const known = readDisputes((await tx.get(disputeRef)).data());
+            const stored = known[dispute.id];
+            if (decideDisputeWrite(stored, dispute) === "skip") {
+                return { purchase: "skipped", notice: null };
+            }
+            const entry: StoredDispute = {
+                status: dispute.status,
+                eventAt: dispute.eventAt,
+                noticedAs: stored?.noticedAs ?? null,
+            };
+            const disputes = { ...known, [dispute.id]: entry };
+
+            const match = dispute.paymentIntentId
+                ? (await tx.get(this.byPaymentIntent(dispute.paymentIntentId)))
+                      .docs[0]
+                : undefined;
+            const row = match?.data() as PurchaseRow | undefined;
+            const record =
+                match && row && grantsAccess(row.status)
+                    ? storedRecordOf(match.id, row, "paid", dispute.eventAt)
+                    : null;
+            const reads = record ? await this.readTransition(tx, record) : null;
+
+            tx.set(disputeRef, { disputes, updatedAt: new Date() });
+
+            let purchase: DisputeWriteResult["purchase"] = match
+                ? "skipped"
+                : "unmatched";
+            if (record && reads) {
+                // The reads hold the disputes as they were before this event.
+                purchase = this.writeTransition(tx, record, {
+                    ...reads,
+                    disputes,
+                });
+            }
+            return { purchase, notice: dueNoticeOf(entry) };
+        });
+    }
+
+    async markDisputeNoticed(
+        paymentId: string,
+        disputeId: string,
+        notice: DisputeNotice
+    ): Promise<void> {
+        await this.db
+            .collection(DISPUTE_TABLE)
+            .doc(paymentId)
+            .update(new FieldPath("disputes", disputeId, "noticedAs"), notice);
     }
 
     /** Reads one over the cap to tell a full list apart from a truncated one. */

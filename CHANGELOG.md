@@ -90,6 +90,7 @@ tag é sempre manual.
 - Saber quando o e-mail não chegou ([`email-delivery-status`](docs/features/email-delivery-status/spec.md))
 - Dependência sem uso ou não declarada reprova o CI (`pnpm unused`) ([`unused-code-gate`](docs/features/unused-code-gate/spec.md))
 - Migrações de dados versionadas para o Firestore ([`firestore-data-migrations`](docs/features/firestore-data-migrations/spec.md))
+- Reagir quando o cliente contesta a cobrança no cartão ([`payment-dispute-handling`](docs/features/payment-dispute-handling/spec.md))
 
 ### Alterado
 
@@ -104,6 +105,8 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `payment-dispute-handling`: acrescente os três eventos `charge.dispute.*` ao endpoint de webhook e publique a `apps/app`
+  antes da `apps/api`, ou as duas juntas ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md), item 12)
 - `admin-users-pagination`: publique os dois índices de `user` antes do deploy e suba API e app juntos ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.18). Quebra no SDK: `apiClient.user.list` e `GET /users` passam a responder `{ items, nextCursor }`
 - `firestore-data-migrations`: depois do deploy, rode `pnpm --filter api migrate`, confira o projeto e as contagens e
   repita com `--apply --project=<id>` ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.4). Os comandos

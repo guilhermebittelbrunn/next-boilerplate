@@ -6,6 +6,11 @@ const MS_PER_SECOND = 1000;
 
 const TERMINAL_STATUSES: readonly PurchaseStatus[] = ["failed", "refunded"];
 
+const ACCESS_STATUSES: readonly unknown[] = ["paid", "disputed"];
+
+export const grantsAccess = (status: unknown): boolean =>
+    ACCESS_STATUSES.includes(status);
+
 const idOf = (
     value: string | { id: string } | null | undefined
 ): string | null => {
@@ -111,9 +116,9 @@ export type PurchaseWriteDecision =
     | { kind: "skip"; reason: "terminal" | "duplicate" | "stale" };
 
 /**
- * The order comes from the state, not the clock: a purchase only moves forward, so a late
- * `completed` (pending) after the payment cleared is dropped, and nothing revives a failed
- * or refunded one.
+ * The order comes from the state, not the clock: a late `completed` (pending) after the
+ * payment cleared is dropped, and nothing revives a failed or refunded purchase. Only `paid`
+ * and `disputed` move both ways, and which of the two is decided by the dispute's own clock.
  */
 export function decidePurchaseWrite(
     storedStatus: unknown,
@@ -133,7 +138,7 @@ export function decidePurchaseWrite(
     if (storedStatus === "pending") {
         return { kind: "apply" };
     }
-    return next === "refunded"
+    return next === "refunded" || grantsAccess(next)
         ? { kind: "apply" }
         : { kind: "skip", reason: "stale" };
 }
@@ -142,7 +147,7 @@ const sortedUnique = (values: string[]): string[] =>
     [...new Set(values)].sort();
 
 /**
- * Only a paid purchase grants anything; a refunded one gives it back. A credit pack stays
+ * A paid or disputed purchase grants; a refunded one gives it back. A credit pack stays
  * out of `productIds`, so it can be bought again.
  */
 export function toPurchaseAccess(
@@ -153,11 +158,13 @@ export function toPurchaseAccess(
         credits?: unknown;
     }[]
 ): { features: string[]; productIds: string[] } {
-    const paid = purchases.filter((purchase) => purchase.status === "paid");
+    const granting = purchases.filter((purchase) =>
+        grantsAccess(purchase.status)
+    );
 
     return {
         features: sortedUnique(
-            paid.flatMap((purchase) =>
+            granting.flatMap((purchase) =>
                 Array.isArray(purchase.features)
                     ? purchase.features.filter(
                           (feature): feature is string =>
@@ -167,7 +174,7 @@ export function toPurchaseAccess(
             )
         ),
         productIds: sortedUnique(
-            paid
+            granting
                 .filter((purchase) => !isCreditPack(purchase.credits))
                 .map((purchase) => purchase.productId)
                 .filter(
@@ -185,8 +192,8 @@ export type CreditDelta = { kind: "purchase" | "refund"; amount: number };
 
 /**
  * Runs inside the purchase transaction, after `decidePurchaseWrite` let the write through,
- * so a repeated `paid` never reaches it. Credits land once on the way to `paid` and leave
- * once on `paid → refunded`; a refund before any payment never credited anything.
+ * so a repeated `paid` never reaches it. Credits land once on the way to `paid` or `disputed`
+ * and leave once from either to `refunded`; a refund before any payment never credited anything.
  */
 export function creditDeltaOf(
     storedStatus: unknown,
@@ -196,11 +203,11 @@ export function creditDeltaOf(
     if (!isCreditPack(credits)) {
         return null;
     }
-    const wasPaid = storedStatus === "paid";
-    if (next === "paid" && !wasPaid) {
+    const hadAccess = grantsAccess(storedStatus);
+    if (grantsAccess(next) && !hadAccess) {
         return { kind: "purchase", amount: credits };
     }
-    if (next === "refunded" && wasPaid) {
+    if (next === "refunded" && hadAccess) {
         return { kind: "refund", amount: -credits };
     }
     return null;

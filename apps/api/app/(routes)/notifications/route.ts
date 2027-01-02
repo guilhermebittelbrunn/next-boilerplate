@@ -4,9 +4,9 @@ import { encodeCursor, isMissingIndexError } from "@/(shared)/lib/pagination";
 import { PaginationCursorError } from "@/(shared)/repositories/base.repository";
 import { notificationRepository } from "@/(shared)/repositories/notification.repository";
 import { parseListQuery } from "@/(shared)/validation/pagination.schema";
-import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
+import { requireOwnAccountApi } from "@/app/(guards)/common-panel";
 
-export const GET = requireCommonPanelApi(async (req, ctx) => {
+export const GET = requireOwnAccountApi(async (req, ctx) => {
     const parsedQuery = parseListQuery(req);
     if (!parsedQuery.ok) {
         return parsedQuery.response;

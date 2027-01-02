@@ -319,7 +319,7 @@ ordena por `FieldPath.documentId()` sobre um `array-contains`, e todo índice de
 - [ ] índices de `notification` publicados no projeto de referência
 - [ ] índices de `notification` publicados **no projeto do seu fork**
 
-O sino do painel comum lê duas consultas que pedem índice composto. As duas estão declaradas em
+O sino dos painéis comum e admin lê duas consultas que pedem índice composto. As duas estão declaradas em
 [`firestore.indexes.json`](../firestore.indexes.json) e cobertas por
 `apps/api/__tests__/firestoreIndexes.test.ts`.
 
@@ -860,6 +860,8 @@ para quem vende assinatura; quem não vende pula inteiro.
 - [ ] Produtos e preços **recorrentes** na conta Stripe
 - [ ] Customer Portal configurado (cancelamento, troca de plano, cartão)
 - [ ] Eventos `refund.created`, `refund.updated` e `refund.failed` no endpoint (o `stripe-setup` só relata a falta em endpoint existente)
+- [ ] Eventos `charge.dispute.created`, `charge.dispute.updated` e `charge.dispute.closed` no endpoint já existente (o `stripe-setup` só relata a falta). Publique a `apps/app` antes da `apps/api`, ou as duas juntas: a app antiga não tem o texto do status `disputed`. Com o agendamento ligado, a primeira execução de `GET /cron/payment-events` depois do deploy aplica também as disputas dos últimos 30 dias que não tinham chegado ao endpoint: avisa os admins e retira o acesso e os créditos das já perdidas. Antes dela, `pnpm --filter api recover-payment-events --api-url=https://<api>`, sem `--apply`, lista esses eventos
+- [ ] 🔒 Sandbox de disputas, com os cartões de <https://docs.stripe.com/testing>. `4000000000000259` (fraude): aviso ao admin, selo "Em contestação" e link; encerre com `losing_evidence` e com `winning_evidence` em `uncategorized_text`. `4000000000001976` (consulta): escale com `escalate_inquiry_evidence` e anote qual evento chega e se o id da disputa é o mesmo. `4000000404000079`: várias disputas no mesmo pagamento. `4000000001000050`: estornada e depois contestada. `4000000404004816`: anote se `charge.refunded` chega junto com `prevented`; se não chegar, a compra fica `paid` com o dinheiro devolvido. Meça também uma disputa em fatura de assinatura e abra o link nos modos de teste e de produção (o formato `dashboard.stripe.com[/test]/payments/<id>` não foi confirmado)
 - [ ] Chave restrita: escrita em reembolsos, assinaturas e itens de fatura; leitura em faturas
 - [ ] Desistência da compra: decidir `BILLING_WITHDRAWAL_DAYS` (7; União Europeia pede 14), preencher `NEXT_PUBLIC_APP_SUPPORT_EMAIL` na `apps/app` (novo build), `CRON_SECRET` com o agendamento de `/cron/jobs`, e revisão jurídica do prazo, da regra de créditos e dos termos
 - [ ] 🔒 Sandbox da desistência: cartão, Pix e boleto nos três tipos de compra; `refund.failed`; trocar de plano, desistir e conferir o ciclo seguinte sem fatura
@@ -1061,7 +1063,7 @@ precisa ler aquela seção antes de rodar o comando, para não criar planos repe
     Em *Features* do produto, ligue as features que a compra libera, com as mesmas lookup keys que o fork
     pede no `requirePlanApi` ou em `NEXT_PUBLIC_ENTITY_REQUIRED_FEATURE`. Sem feature ligada, a compra é
     registrada mas não libera nada. A lista vai nos metadados da sessão e não passa de 500 caracteres; acima
-    disso o checkout responde 503. Acrescente `charge.refunded` e os três `refund.*` ao endpoint (passo 3). Arquive todo preço
+    disso o checkout responde 503. Acrescente `charge.refunded`, os três `refund.*` e os três `charge.dispute.*` ao endpoint (passo 3). Arquive todo preço
     avulso ativo que não seja para venda (taxa antiga, teste): ele passa a aparecer na aba. Não há variável
     de ambiente.
     - **Risco aceito:** um Boleto de compra que compense depois do expurgo da conta não acha o perfil
@@ -1323,7 +1325,8 @@ não debita nada. Detalhes em [`PAYMENTS.md`](PAYMENTS.md), "Créditos por uso".
 
 - [ ] Item 12 (Stripe) pronto, com os eventos da compra avulsa assinados no webhook (`checkout.session.completed`,
       `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`,
-      `refund.created`, `refund.updated`, `refund.failed`).
+      `refund.created`, `refund.updated`, `refund.failed`, `charge.dispute.created`, `charge.dispute.updated`,
+      `charge.dispute.closed`).
 - [ ] Opcional: `CREDITS_LOW_BALANCE` na `apps/api`, para avisar a pessoa quando o saldo cair abaixo desse número.
 - [ ] Produto com preço One-off e Metadata `credits` = inteiro de 1 a 1 000 000 no Dashboard. Valor que não é
       inteiro tira o produto do catálogo em vez de vendê-lo como compra comum.

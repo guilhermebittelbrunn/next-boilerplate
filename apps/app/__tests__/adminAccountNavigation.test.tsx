@@ -47,7 +47,14 @@ vi.mock("@/app/[locale]/(authenticated)/(admin)/admin/sidebar", () => ({
     SidebarAdmin: ({ children }: { children: ReactNode }) => children,
 }));
 
+vi.mock("@/shared/components/notifications/NotificationsBell", () => ({
+    default: () => null,
+}));
+
 const Navbar = (await import("@/shared/components/ui/Navbar")).default;
+const NotificationsBell = (
+    await import("@/shared/components/notifications/NotificationsBell")
+).default;
 const { default: AdminLayout } = await import(
     "@/app/[locale]/(authenticated)/(admin)/admin/layout"
 );
@@ -107,6 +114,18 @@ describe("layout do painel admin", () => {
         const navbar = findElementOfType(tree, Navbar);
         expect(navbar?.props.accountPath).toBe("/admin/account");
         expect(redirectMock).not.toHaveBeenCalled();
+    });
+
+    it("entrega o sino à navbar do admin", async () => {
+        const tree = await AdminLayout({
+            children: null,
+            params: Promise.resolve({ locale: "pt-br" }),
+        });
+
+        const navbar = findElementOfType(tree, Navbar);
+        expect(
+            (navbar?.props.notifications as ReactElement | undefined)?.type
+        ).toBe(NotificationsBell);
     });
 
     it("manda o admin personificando para a raiz do painel comum", async () => {

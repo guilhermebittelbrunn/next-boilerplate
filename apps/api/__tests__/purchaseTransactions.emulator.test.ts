@@ -17,6 +17,7 @@ const RUN_ID = randomUUID();
 const ROUNDS = 4;
 const RACE_TIMEOUT_MS = 60_000;
 const LIST_LIMIT = 100;
+const ONE_SECOND_MS = 1000;
 const db = () => getFirestoreAdmin();
 
 const usedUserIds: string[] = [];
@@ -83,6 +84,9 @@ afterAll(async () => {
         ]),
         ...usedIntents.map((intent) =>
             db().collection("purchaseRefund").doc(intent).delete()
+        ),
+        ...usedIntents.map((intent) =>
+            db().collection("purchaseDispute").doc(intent).delete()
         ),
     ]);
 });
@@ -298,5 +302,90 @@ describe("compra avulsa contra o emulador do Firestore", () => {
         expect(
             (await creditRepository.listByUserId(userId, LIST_LIMIT)).items
         ).toEqual([]);
+    });
+});
+
+const disputeOf = (
+    paymentIntentId: string,
+    status: string,
+    eventAt = new Date()
+) => ({
+    id: "dp_emu",
+    paymentId: paymentIntentId,
+    paymentIntentId,
+    status,
+    amount: 4900,
+    currency: "brl",
+    respondBy: null,
+    livemode: false,
+    eventAt,
+});
+
+describe("disputa contra o emulador do Firestore", () => {
+    it(
+        "pagamento e disputa perdida ao mesmo tempo terminam estornados e sem crédito sobrando",
+        async () => {
+            for (let round = 0; round < ROUNDS; round += 1) {
+                const userId = await newProfile(`dispute-race-${round}`);
+                const record = paidRecord({
+                    userId,
+                    sessionId: `cs_dispute_race_${round}_${RUN_ID}`,
+                    paymentIntentId: `pi_dispute_race_${round}_${RUN_ID}`,
+                    productId: "prod_dispute_race",
+                    feature: "lifetime-dispute-race",
+                    credits: PACK_CREDITS,
+                });
+
+                await Promise.all([
+                    purchaseRepository.applyTransition(record),
+                    purchaseRepository.applyDispute(
+                        disputeOf(record.paymentIntentId, "lost")
+                    ),
+                ]);
+
+                expect(
+                    (await readPurchase(record.id))?.status,
+                    `rodada ${round}`
+                ).toBe("refunded");
+                const balance = await db()
+                    .collection("creditBalance")
+                    .doc(userId)
+                    .get();
+                expect(balance.get("balance") ?? 0, `rodada ${round}`).toBe(0);
+            }
+        },
+        RACE_TIMEOUT_MS
+    );
+
+    it("marcar o aviso muda só o campo da disputa, e o relógio relido ordena os eventos", async () => {
+        const intent = `pi_dispute_mark_${RUN_ID}`;
+        usedIntents.push(intent);
+        const openedAt = new Date("2026-12-01T10:00:00.000Z");
+        await purchaseRepository.applyDispute(
+            disputeOf(intent, "needs_response", openedAt)
+        );
+
+        await purchaseRepository.markDisputeNoticed(
+            intent,
+            "dp_emu",
+            "dispute"
+        );
+
+        const stored = (
+            await db().collection("purchaseDispute").doc(intent).get()
+        ).get("disputes.dp_emu");
+        expect(stored.status).toBe("needs_response");
+        expect(stored.noticedAs).toBe("dispute");
+        expect(stored.eventAt.toDate()).toEqual(openedAt);
+
+        await expect(
+            purchaseRepository.applyDispute(
+                disputeOf(
+                    intent,
+                    "lost",
+                    new Date(openedAt.getTime() - ONE_SECOND_MS)
+                )
+            )
+        ).resolves.toEqual({ purchase: "skipped", notice: null });
     });
 });
