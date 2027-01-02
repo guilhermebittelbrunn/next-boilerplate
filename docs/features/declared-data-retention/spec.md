@@ -77,7 +77,7 @@ a documentação de privacidade declara.
 - Coleção de sessões: apagar uma sessão encerrada deixaria um cliente antigo voltar a entrar
   (`apps/api/(shared)/repositories/session.repository.ts:56-60`).
 - Livro de faturas pagas e datas de ativação: o roteiro proíbe TTL neles (`docs/PRE-PRODUCTION.md:780`).
-- Publicar pelo CI: é a [`firebase-rules-deploy-ci`](../../../specs/features/firebase-rules-deploy-ci.md). As duas specs não dependem uma da
+- Publicar pelo CI: é a [`firebase-rules-deploy-ci`](../firebase-rules-deploy-ci/spec.md). As duas specs não dependem uma da
   outra, mas o job dela passaria a publicar também a retenção.
 
 ## Impacto por camada
