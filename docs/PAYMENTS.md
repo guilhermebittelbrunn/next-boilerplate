@@ -606,8 +606,9 @@ Fork sem preço avulso e conta sem compra veem a aba exatamente como antes: a se
   depois de uma derrota não devolve o acesso: a compra já é terminal. Disputa parcial perdida retira o acesso
   inteiro. Em cobrança de assinatura só sai o aviso; nada é cancelado. O aviso vai a cada perfil admin não
   apagado, com valor, prazo e link para o pagamento na Stripe, uma vez por fase. Se a gravação de algum
-  falhar, o webhook responde 500 e a reentrega completa o que faltou. O comprador vê "Em contestação" no
-  histórico e não é avisado. A evidência é enviada pelo painel da Stripe. Fork que não acrescentar os eventos
+  falhar, o webhook responde 500 e a reentrega completa o que faltou, salvo se a disputa for encerrada sem
+  derrota antes dela: o evento antigo é ignorado e o encerramento não avisa. O comprador vê "Em contestação"
+  no histórico e não é avisado. A evidência é enviada pelo painel da Stripe. Fork que não acrescentar os eventos
   ao endpoint não reage à disputa, salvo pela tarefa de [Eventos perdidos](#eventos-perdidos).
 - **Lista:** `GET /payments/purchases` devolve as compras do dono, da mais nova para a mais antiga, sem tocar
   a Stripe (responde com a cobrança desligada também). Personificando, o admin lê a lista e não compra.

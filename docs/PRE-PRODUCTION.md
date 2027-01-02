@@ -287,7 +287,7 @@ ordena por `FieldPath.documentId()` sobre um `array-contains`, e todo índice de
 - [ ] índices de `notification` publicados no projeto de referência
 - [ ] índices de `notification` publicados **no projeto do seu fork**
 
-O sino do painel comum lê duas consultas que pedem índice composto. As duas estão declaradas em
+O sino dos painéis comum e admin lê duas consultas que pedem índice composto. As duas estão declaradas em
 [`firestore.indexes.json`](../firestore.indexes.json) e cobertas por
 `apps/api/__tests__/firestoreIndexes.test.ts`.
 
