@@ -526,6 +526,9 @@ npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 a
 topo e a ida do admin ao painel comum falham com `503 PAGINATION_INDEX_MISSING`. O emulador serve a consulta
 sem índice. API e app sobem juntas porque o formato da resposta mudou.
 
+O job `firebase-deploy` (§1.17) não garante a ordem: ele publica os índices depois do merge, no mesmo push que dispara o
+deploy da Vercel, e o Firestore ainda leva um tempo para construí-los. Publique à mão antes do merge, mesmo com o job ligado.
+
 Um perfil sem `createdAt`, importado por fora da API, some da lista (a busca por e-mail ainda o encontra). Um
 perfil com `createdAt` em texto aparece no topo. Confira no console e converta os textos com o script de
 instantes, que também preenche `deletedAt` ausente; ele não cria `createdAt`:
