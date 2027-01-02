@@ -34,6 +34,8 @@
       "vitest": {
         "config": ["vitest.config.mts", "vitest.emulator.config.mts"]
       },
+      // Carregadas pelo nome do arquivo em scripts/migrate.mjs.
+      "entry": ["migrations/*.mjs"],
       // CLI da Stripe, instalada fora do npm.
       "ignoreBinaries": ["stripe"]
     },

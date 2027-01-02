@@ -29,6 +29,14 @@ Regras de escopo para a API Next — rotas, validação, auth na borda. O Claude
 - `POST` após `create`: pode devolver diretamente o DTO retornado pelo repositório.
 - `PUT` opcional: resposta mínima `{ data: { id } }` quando não for necessário devolver o registo completo.
 
+## Migrações de dados
+
+- Mudou a forma de documento já gravado: crie `migrations/<AAAAMMDDHHmm>-<descricao-em-kebab>.mjs` com `collections` (coleções a percorrer) e `patch(data, collection)`, que devolve os campos a gravar ou `null`. O `pnpm --filter api migrate` pagina, simula, grava e registra (`docs/PRE-PRODUCTION.md` §1.4).
+- O `patch` precisa ser idempotente: uma falha no meio é resolvida repetindo o comando.
+- A migração roda depois do deploy, então o código novo lê a forma antiga. Não toque em `updatedAt`.
+- Cubra o `patch` em `__tests__/dataMigrationPatches.test.ts`. Não renomeie arquivo já aplicado.
+- A migração só atualiza documento existente. Criar documento ou mover dado entre coleções não cabe no contrato.
+
 ## Segurança e i18n
 
 - Repetir checagens de permissão mesmo que o front já restrinja rotas. Cheque o escopo em todo handler que recebe id. Recurso da organização (dado de negócio, como `entity`): `requireOrganizationApi` + predicado no repositório (`findInOrganization(id, ctx.organization.organizationId)` → `null` → 404). Recurso da pessoa (como `notification`): `row.userId !== ctx.subjectProfile.id` → 404. Ver "Escopo de dados: organização" em `docs/ARCHITECTURE.md`.
