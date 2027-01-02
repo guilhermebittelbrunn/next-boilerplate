@@ -29,11 +29,31 @@ const {
     applyOobMock: vi.fn(),
 }));
 
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: () => Promise.resolve(false),
+}));
+
+vi.mock("@/(shared)/repositories/email-delivery-issue.repository", () => ({
+    emailDeliveryIssueRepository: {},
+}));
 vi.mock("next/server", () => ({
     after: (task: () => unknown) => {
         afterTasks.push(task);
     },
 }));
+// An in-memory queue: the job runs the real handler, without Firestore.
+vi.mock("@/(shared)/lib/jobs/queue", async () => {
+    const { runWelcomeEmail } = await import("@/(shared)/lib/welcome-email");
+    return {
+        jobQueue: {
+            enqueue: (job: { payload: { uid: string } }) =>
+                Promise.resolve(job.payload.uid),
+            run: async (uid: string) => {
+                await runWelcomeEmail({ uid });
+            },
+        },
+    };
+});
 vi.mock("@/env", () => ({ env: envMock }));
 vi.mock("@repo/email", () => ({
     isEmailEnabled: () => true,
@@ -102,17 +122,15 @@ vi.mock("@/(shared)/repositories/user.repository", () => ({
             profiles.set(created.id, created);
             return Promise.resolve(created);
         },
-        claimWelcomeEmail: (id: string) => {
+        markWelcomeSent: (id: string) => {
             const lifecycle = profiles.get(id)?.lifecycleEmails as
                 | { welcome?: string }
                 | undefined;
-            if (lifecycle?.welcome !== "pending") {
-                return Promise.resolve(false);
+            if (lifecycle) {
+                lifecycle.welcome = "sent";
             }
-            lifecycle.welcome = "sent";
-            return Promise.resolve(true);
+            return Promise.resolve();
         },
-        releaseWelcomeEmail: () => Promise.resolve(),
     },
 }));
 vi.mock("@/(shared)/repositories/email-unsubscribe-token.repository", () => ({

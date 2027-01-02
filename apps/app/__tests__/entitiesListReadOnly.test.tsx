@@ -33,6 +33,12 @@ vi.mock(
     () => ({ useEntityUsage: () => ({ data: entityUsageMock() }) })
 );
 vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityExport",
+    () => ({
+        useEntityExport: () => ({ exportList: vi.fn(), isExporting: false }),
+    })
+);
+vi.mock(
     "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityCrud",
     () => ({
         useEntityCrud: () => ({
@@ -42,6 +48,17 @@ vi.mock(
                 isPending: false,
                 variables: undefined,
             },
+        }),
+    })
+);
+
+vi.mock(
+    "@/app/[locale]/(authenticated)/(common)/(pages)/entities/(hooks)/useEntityBulkActions",
+    () => ({
+        useEntityBulkActions: () => ({
+            deleteEntitiesMutation: { isPending: false },
+            restoreEntitiesMutation: { isPending: false },
+            updateEntitiesStatusMutation: { isPending: false },
         }),
     })
 );
@@ -111,14 +128,16 @@ vi.mock("@repo/design-system/components/ui", () => ({
     Table: <TRow,>({
         columns,
         dataSource,
+        selection,
     }: {
         columns: {
             dataIndex: string;
             render?: (value: unknown, row: TRow) => ReactNode;
         }[];
         dataSource: TRow[];
+        selection?: object;
     }) => (
-        <div data-testid="table">
+        <div data-selectable={Boolean(selection)} data-testid="table">
             {dataSource.map((row, rowIndex) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: stable fixture order
                 <div data-testid="table-row" key={rowIndex}>
@@ -208,6 +227,9 @@ describe("EntitiesListClient while acting as another user", () => {
         render(<EntitiesListClient />);
 
         expect(isDisabled(screen.getByTestId("add-entity"))).toBe(true);
+        for (const name of ["Exportar todas", "Importar planilha"]) {
+            expect(isDisabled(screen.getByRole("button", { name }))).toBe(true);
+        }
         expect(isDisabled(firstSwitch())).toBe(true);
         expect(
             screen.getByRole("switch", {
@@ -218,6 +240,8 @@ describe("EntitiesListClient while acting as another user", () => {
         // Reading a record is still the point of the mode.
         expect(screen.getByTestId("edit-entity")).toBeTruthy();
         expect(screen.getByRole("alert").textContent).toContain("Alice");
+        expect(screen.getByTestId("table").dataset.selectable).toBe("false");
+        expect(screen.queryByRole("status")).toBeNull();
     });
 
     it("falls back to the truncated uid before the display name hydrates", () => {
@@ -249,6 +273,7 @@ describe("EntitiesListClient while acting as another user", () => {
         expect(screen.getByTestId("delete-entity")).toBeTruthy();
         expect(screen.getByTestId("edit-entity")).toBeTruthy();
         expect(screen.queryByRole("alert")).toBeNull();
+        expect(screen.getByTestId("table").dataset.selectable).toBe("true");
     });
 });
 
@@ -295,6 +320,24 @@ const USAGE_TEXT = /entidades no seu plano/;
 
 describe("EntitiesListClient against the plan limit", () => {
     const limitTitle = "Limite do plano atingido";
+    const nearTitle = "Perto do limite do plano";
+
+    it.each([
+        [{ limit: 10, used: 7 }, false, false],
+        [{ limit: 10, used: 8 }, true, false],
+        [{ limit: 10, used: 9 }, true, false],
+        [{ limit: 10, used: 10 }, false, true],
+        [{ limit: 3, used: 2 }, false, false],
+    ])("warns before the limit and never twice (%o)", (usage, near, full) => {
+        givenPanel({ isImpersonating: false });
+        entityUsageMock.mockReturnValue(usage);
+
+        render(<EntitiesListClient />);
+
+        expect(Boolean(screen.queryByText(nearTitle))).toBe(near);
+        expect(Boolean(screen.queryByText(limitTitle))).toBe(full);
+        expect(isDisabled(screen.getByTestId("add-entity"))).toBe(full);
+    });
 
     it("shows nothing new when no limit applies", () => {
         givenPanel({ isImpersonating: false });

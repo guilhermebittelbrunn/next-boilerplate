@@ -18,11 +18,14 @@ Regras de escopo para a aplicação do usuário (dashboard, cadastro, **admin** 
 - Busca por identificador: prefixo **`useFind`** + recurso + **`By`** + parâmetro, ex.: `useFindUserById`. Para vários filtros, mantenha `useList…` com query params no `queryKey`.
 - No cliente, use nomes de domínio genéricos (`id`, `userId`); **não** use termos de infraestrutura (`firestoreId`, `docId`) salvo em código exclusivo de infraestrutura da API.
 - No **mesmo ficheiro** do hook, exporte sempre uma função imperativa (`fetchEntitiesList`, `findEntityById`, …) que chama o `apiClient`/SDK. Se faltarem parâmetros obrigatórios, essa função pode devolver `undefined`; o `useQuery` correspondente deve usar `enabled` coerente com esses parâmetros.
-- Em CRUDs, mutations de **toggle de `enabled`** só atualizam cache (`setQueryData` na lista e na query por id, fazendo merge de `enabled` quando a API devolve só `{ id }`), **sem** `invalidateQueries`, salvo regra explícita do produto.
+- Em CRUDs, mutations de **toggle de `enabled`** só atualizam cache (`setQueryData` na lista e na query por id, fazendo merge de `enabled` quando a API devolve só `{ id }`), **sem** `invalidateQueries`, salvo regra explícita do produto. No sucesso, o detalhe inativo sai do cache (`removeQueries` com `type: "inactive"`), porque guarda a versão anterior à escrita.
+- Formulário de edição que envia todos os campos manda `expectedUpdatedAt` com a versão que **preencheu o formulário** (guardada junto do `form.reset`, não a do cache) e trata 409 `RECORD_CHANGED` com o `EditConflictDialog`. Referência: `EditEntityClient.tsx`.
 
 ## Tabelas e listas
 
 - Busca em memória sobre `dataSource` + botão de atualizar: use o **`Table`** do design system com `searchFields`, `onRefresh` e `refreshLoading` em vez de duplicar toolbar + `useMemo` filter em cada página. Ele é HTML semântico (sem antd): `columns` com `title`/`dataIndex`/`render(value, record, index)`/`align`/`width`, `rowKey`, `loading` (esqueleto quando ainda não há linhas), `locale.emptyText` (estado vazio com ícone) e `pagination` (`false` ou `{ pageSize, showSizeChanger, hideOnSinglePage }`).
+- `searchFields` só serve para lista que está inteira em memória. Em listagem paginada pelo servidor, use `search={{ value, onChange, maxLength }}` (o `Table` não filtra), com `useDebouncedValue`, o termo na `queryKey` e `errorContent` para o erro da busca, como em `entities`.
+- Seleção de linhas: passe `selection` (`selectedKeys`, `onChange`, `getRowName`) ao `Table` e monte a barra de ações em lote pela prop `footer` do `Container`. Referência: `useEntitySelection` e `EntitySelectionBar`.
 - Tabela dentro de um cartão (`SettingsSection`, `Card`): `variant="flush"`, que troca a superfície por um anel de 1 px.
 - Ações por linha: **`ActionsMenu`** (`onEdit`, `onDelete` com confirmação em `AlertDialog`, `items` extras). No jsdom o menu do Radix abre com `fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false })`, não com `click`.
 - Status em célula: `Badge` tonal (`success`, `warning`, `destructive`, `secondary`) com texto; nome em `font-medium`, dado secundário em `text-muted-foreground`.

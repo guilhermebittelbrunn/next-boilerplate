@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const {
     errorAlertMock,
     getIdTokenMock,
+    isNewAccountMock,
     logoutMock,
     params,
     pushMock,
@@ -22,6 +23,7 @@ const {
 } = vi.hoisted(() => ({
     errorAlertMock: vi.fn(),
     getIdTokenMock: vi.fn(),
+    isNewAccountMock: vi.fn(),
     logoutMock: vi.fn(),
     params: { locale: "en" } as Record<string, string>,
     pushMock: vi.fn(),
@@ -35,6 +37,7 @@ const {
 
 vi.mock("@repo/auth/client", () => ({
     getIdToken: () => getIdTokenMock(),
+    isNewAccount: () => isNewAccountMock(),
     loginWithCustomToken: vi.fn(),
     logout: () => logoutMock(),
     signIn: (...args: unknown[]) => signInMock(...args),
@@ -47,14 +50,10 @@ vi.mock("@repo/auth/client", () => ({
     },
 }));
 
-vi.mock("@repo/design-system/hooks/useAlert", () => ({
-    default: () => ({
-        errorAlert: errorAlertMock,
-        infoAlert: vi.fn(),
-        successAlert: successAlertMock,
-        warningAlert: vi.fn(),
-    }),
-}));
+const alerts = {
+    errorAlert: errorAlertMock,
+    successAlert: successAlertMock,
+};
 
 vi.mock("next/navigation", () => ({
     useParams: () => params,
@@ -84,6 +83,7 @@ const CREDENTIALS = {
     password: "irrelevant",
 };
 const DESTINATION = "/en/entities";
+const NEW_ACCOUNT_WAIT_MS = 3000;
 
 const fetchMock = vi.fn();
 const originalLocation = window.location;
@@ -107,7 +107,9 @@ function firebaseUser() {
     return { getIdToken: () => Promise.resolve("id-token") } as unknown as User;
 }
 
-function renderProvider(providerProps: Omit<AuthProviderProps, "children">) {
+function renderProvider(
+    providerProps: Omit<AuthProviderProps, "alerts" | "children">
+) {
     const queryClient = new QueryClient({
         defaultOptions: {
             mutations: { retry: false },
@@ -122,7 +124,7 @@ function renderProvider(providerProps: Omit<AuthProviderProps, "children">) {
     render(
         <LocaleProvider>
             <QueryClientProvider client={queryClient}>
-                <AuthProvider {...providerProps}>
+                <AuthProvider alerts={alerts} {...providerProps}>
                     <ContextProbe />
                 </AuthProvider>
             </QueryClientProvider>
@@ -135,7 +137,7 @@ const withChallenge = {
     postLoginNavigation: "full-page",
     resolveDefaultPostLoginPath: async () => DESTINATION,
     secondFactorPath: (locale: string) => `/${locale}/sign-in/second-factor`,
-} satisfies Omit<AuthProviderProps, "children">;
+} satisfies Omit<AuthProviderProps, "alerts" | "children">;
 
 function givenSearch(search: string) {
     Object.defineProperty(window, "location", {
@@ -250,5 +252,69 @@ describe("AuthProvider grava o último método de login", () => {
 
         expect(logoutMock).toHaveBeenCalled();
         expect(getCookie(LAST_SIGN_IN_METHOD_COOKIE)).toBe("password");
+    });
+});
+
+describe("AuthProvider onNewAccount", () => {
+    async function signInWithNewAccountHandler(
+        onNewAccount: () => Promise<unknown>,
+        isNew = true
+    ) {
+        isNewAccountMock.mockReturnValue(isNew);
+        fetchMock.mockResolvedValue(jsonResponse(STATUS_OK));
+        const getAuth = renderProvider({ ...withChallenge, onNewAccount });
+
+        await act(async () => {
+            await getAuth()?.signInWithGoogle.mutateAsync();
+        });
+    }
+
+    it("runs before the navigation, only for a new account", async () => {
+        const onNewAccount = vi.fn().mockResolvedValue(undefined);
+
+        await signInWithNewAccountHandler(onNewAccount);
+
+        expect(onNewAccount).toHaveBeenCalledWith({
+            idToken: "id-token",
+            locale: "en",
+        });
+        expect(onNewAccount.mock.invocationCallOrder[0]).toBeLessThan(
+            windowReplaceMock.mock.invocationCallOrder[0] ?? 0
+        );
+    });
+
+    it("is not called for an existing account", async () => {
+        const onNewAccount = vi.fn();
+
+        await signInWithNewAccountHandler(onNewAccount, false);
+
+        expect(onNewAccount).not.toHaveBeenCalled();
+    });
+
+    it("never blocks the sign-in when it fails", async () => {
+        await signInWithNewAccountHandler(() =>
+            Promise.reject(new Error("down"))
+        );
+
+        expect(windowReplaceMock).toHaveBeenCalledWith(DESTINATION);
+    });
+
+    it("gives up waiting after the timeout", async () => {
+        vi.useFakeTimers();
+        isNewAccountMock.mockReturnValue(true);
+        fetchMock.mockResolvedValue(jsonResponse(STATUS_OK));
+        const getAuth = renderProvider({
+            ...withChallenge,
+            onNewAccount: () => new Promise(() => null),
+        });
+
+        await act(async () => {
+            const signing = getAuth()?.signInWithGoogle.mutateAsync();
+            await vi.advanceTimersByTimeAsync(NEW_ACCOUNT_WAIT_MS);
+            await signing;
+        });
+        vi.useRealTimers();
+
+        expect(windowReplaceMock).toHaveBeenCalledWith(DESTINATION);
     });
 });

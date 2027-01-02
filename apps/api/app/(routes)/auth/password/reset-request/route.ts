@@ -1,23 +1,22 @@
-import { sendEmail } from "@repo/email";
-import { actionLinkEmail } from "@repo/email/templates/action-link";
 import { type Locale, resolveLocale } from "@repo/internationalization/utils";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { after } from "next/server";
+import { sendAuthActionEmail } from "@/(shared)/lib/auth-action-email";
 import {
-    buildAuthActionLink,
     canSendAuthActionLink,
+    findAuthActionAccount,
 } from "@/(shared)/lib/auth-action-links";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { parsePasswordResetRequest } from "@/(shared)/validation/auth.schema";
 
 /**
  * Runs after the response is already out. Nothing it learns may reach the caller:
- * an address with an account costs an account lookup, a link generation and a round
- * trip to the mail provider, while an unknown one returns at the first step — a gap
- * of hundreds of milliseconds that answers the very question the identical response
- * body refuses to answer.
+ * an address with an account costs an account lookup, a send counter transaction, a
+ * link generation and a round trip to the mail provider, while an unknown one returns
+ * at the first step — a gap of hundreds of milliseconds that answers the very question
+ * the identical response body refuses to answer.
  */
 function deliverResetLink(
     email: string,
@@ -26,20 +25,21 @@ function deliverResetLink(
 ): void {
     after(async () => {
         try {
-            const url = await buildAuthActionLink(
+            const account = await findAuthActionAccount(
                 "reset-password",
-                email,
-                locale
+                email
             );
-            if (!url) {
+            if (!account) {
                 return;
             }
 
-            await sendEmail({
-                template: actionLinkEmail,
-                to: email,
+            await sendAuthActionEmail({
+                kind: "reset-password",
+                uid: account.uid,
+                email,
+                name: email,
                 locale,
-                data: { name: email, url, action: "resetPassword" },
+                requestId,
             });
         } catch {
             // No address in the line: a failure here is not a reason to start

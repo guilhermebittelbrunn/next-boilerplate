@@ -14,6 +14,8 @@ import {
 } from "./base.repository";
 
 const BALANCE_TABLE = "creditBalance";
+/** The minimum in force when the low-balance notice went out; `null` once it may go again. */
+const LOW_NOTICE_FIELD = "lowBalanceNoticeBelow";
 
 export type CreditDebitResult =
     | { ok: true; entryId: string; balance: number }
@@ -21,7 +23,8 @@ export type CreditDebitResult =
 
 export type StagedCreditEntry = {
     userId: string;
-    currentBalance: number;
+    /** The balance document as the caller's transaction read it. */
+    balanceSnap: DocumentSnapshot | null;
     entryId: string;
     kind: CreditEntryKind;
     amount: number;
@@ -69,13 +72,17 @@ class CreditRepository extends BaseRepository<CreditEntryDTO> {
      * follows a write.
      */
     stageEntry(tx: Transaction, input: StagedCreditEntry): number {
-        const balanceAfter = input.currentBalance + input.amount;
+        const balanceAfter = balanceOf(input.balanceSnap) + input.amount;
+        const noticedBelow = input.balanceSnap?.get(LOW_NOTICE_FIELD);
+        const recovered =
+            typeof noticedBelow === "number" && balanceAfter >= noticedBelow;
         tx.set(
             this.balanceRef(input.userId),
             {
                 userId: input.userId,
                 balance: balanceAfter,
                 updatedAt: input.at,
+                ...(recovered ? { [LOW_NOTICE_FIELD]: null } : {}),
             },
             { merge: true }
         );
@@ -92,32 +99,73 @@ class CreditRepository extends BaseRepository<CreditEntryDTO> {
         return balanceAfter;
     }
 
+    /**
+     * The debit inside a transaction the caller owns, for a charge that has to commit
+     * together with what it pays for. Writes nothing when the balance does not cover it.
+     */
+    async stageDebit(
+        tx: Transaction,
+        input: {
+            userId: string;
+            amount: number;
+            reason: string;
+            entryId: string;
+        }
+    ): Promise<CreditDebitResult> {
+        const balanceSnap = await tx.get(this.balanceRef(input.userId));
+        const balance = balanceOf(balanceSnap);
+        if (balance < input.amount) {
+            return { ok: false, balance };
+        }
+        const balanceAfter = this.stageEntry(tx, {
+            userId: input.userId,
+            balanceSnap,
+            entryId: input.entryId,
+            kind: "debit",
+            amount: -input.amount,
+            reason: input.reason,
+            purchaseId: null,
+            at: new Date(),
+        });
+        return { ok: true, entryId: input.entryId, balance: balanceAfter };
+    }
+
+    newEntryId(): string {
+        return this.db.collection(this.table).doc().id;
+    }
+
     /** The balance is compared inside the transaction, so a debit never takes it below zero. */
     debit(input: {
         userId: string;
         amount: number;
         reason: string;
     }): Promise<CreditDebitResult> {
-        const entryId = this.db.collection(this.table).doc().id;
+        const entryId = this.newEntryId();
+
+        return this.db.runTransaction((tx) =>
+            this.stageDebit(tx, { ...input, entryId })
+        );
+    }
+
+    /**
+     * `true` when the balance is under `minimum` and nobody was told since it last reached
+     * it. Read here rather than taken from the debit: an action running at the same time may
+     * have been refunded, or a purchase may have landed.
+     */
+    claimLowBalanceNotice(userId: string, minimum: number): Promise<boolean> {
+        const ref = this.balanceRef(userId);
 
         return this.db.runTransaction(async (tx) => {
-            const balance = balanceOf(
-                await tx.get(this.balanceRef(input.userId))
-            );
-            if (balance < input.amount) {
-                return { ok: false, balance };
+            const snap = await tx.get(ref);
+            if (
+                !snap.exists ||
+                balanceOf(snap) >= minimum ||
+                typeof snap.get(LOW_NOTICE_FIELD) === "number"
+            ) {
+                return false;
             }
-            const balanceAfter = this.stageEntry(tx, {
-                userId: input.userId,
-                currentBalance: balance,
-                entryId,
-                kind: "debit",
-                amount: -input.amount,
-                reason: input.reason,
-                purchaseId: null,
-                at: new Date(),
-            });
-            return { ok: true, entryId, balance: balanceAfter };
+            tx.update(ref, { [LOW_NOTICE_FIELD]: minimum });
+            return true;
         });
     }
 
@@ -146,7 +194,7 @@ class CreditRepository extends BaseRepository<CreditEntryDTO> {
             const at = new Date();
             this.stageEntry(tx, {
                 userId,
-                currentBalance: balanceOf(balanceSnap),
+                balanceSnap,
                 entryId: `reversal_${entryId}`,
                 kind: "reversal",
                 amount: -amount,

@@ -18,6 +18,7 @@ import {
 } from "@repo/design-system/components/ui/navigation-menu";
 import { cn } from "@repo/design-system/lib/utils";
 import { getDictionary } from "@repo/internationalization/client";
+import type { Locale } from "@repo/internationalization/utils";
 import { getBrand } from "@repo/next-config/brand";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
@@ -25,6 +26,7 @@ import { usePathname } from "next/navigation";
 import { type MouseEvent, useEffect, useId, useRef, useState } from "react";
 import { env } from "@/env";
 import { ZoneLink } from "@/shared/components/ZoneLink";
+import { externalLinkProps, isExternal } from "@/shared/lib/externalLink";
 import { resolveSessionLinks } from "@/shared/lib/landingSession";
 import { MAIN_CONTENT_ID, pageContainer } from "@/shared/lib/layout";
 import { isPrelaunchMode, waitlistHref } from "@/shared/lib/prelaunch";
@@ -34,25 +36,23 @@ import { LanguageSwitcher } from "./language-switcher";
 import { SessionSlot } from "./sessionSlot";
 import { useLandingSession } from "./useLandingSession";
 
-// The docs link adds a fourth item to the bar; with the sign-in buttons and the
-// longest translations it only fits from 1280 px.
+// The docs link is the longest label of the bar; with it, the sign-in buttons and the
+// longest translations only fit from 1280 px.
 const FULL_BAR_FROM = {
     lg: { nav: "lg:flex", menu: "lg:hidden" },
     xl: { nav: "xl:flex", menu: "xl:hidden" },
 } as const;
 
-const isExternal = (href: string) => href.startsWith("http");
-
-const externalLinkProps = (href: string) =>
-    isExternal(href)
-        ? { rel: "noopener noreferrer", target: "_blank" }
-        : { rel: undefined, target: undefined };
-
 const opensInPlace = (event: MouseEvent<HTMLAnchorElement>) =>
     event.button === 0 &&
     !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
-export const Header = () => {
+type HeaderProps = {
+    /** Languages with a published article; the others get no blog link. */
+    readonly blogLocales?: readonly Locale[];
+};
+
+export const Header = ({ blogLocales = [] }: HeaderProps) => {
     const { dictionary, locale } = getDictionary();
     const headerCopy = dictionary.components.header;
     const brand = getBrand();
@@ -91,6 +91,9 @@ export const Header = () => {
             title: headerCopy.product.pricing,
             href: `/${locale}${WEB_PATHS.pricing}`,
         },
+        ...(blogLocales.includes(locale)
+            ? [{ title: headerCopy.blog, href: `/${locale}${WEB_PATHS.blog}` }]
+            : []),
         { title: headerCopy.contact, href: `/${locale}${WEB_PATHS.contact}` },
         ...(docsUrl ? [{ title: headerCopy.docs, href: docsUrl }] : []),
     ];
@@ -233,7 +236,10 @@ export const Header = () => {
 
                 <div className="ml-auto flex items-center gap-2">
                     <div className="hidden items-center gap-1 md:flex">
-                        <LanguageSwitcher label="xl" />
+                        <LanguageSwitcher
+                            blogLocales={blogLocales}
+                            label="xl"
+                        />
                         <ModeToggle />
                     </div>
                     <SessionSlot
@@ -334,7 +340,9 @@ export const Header = () => {
                                     </ZoneLink>
                                 ) : null}
                                 <div className="mt-3 flex items-center gap-1 md:hidden">
-                                    <LanguageSwitcher />
+                                    <LanguageSwitcher
+                                        blogLocales={blogLocales}
+                                    />
                                     <ModeToggle />
                                 </div>
                             </nav>

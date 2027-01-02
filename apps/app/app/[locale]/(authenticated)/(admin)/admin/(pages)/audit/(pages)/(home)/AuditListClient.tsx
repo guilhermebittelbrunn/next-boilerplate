@@ -1,16 +1,14 @@
 "use client";
 
-import { Badge } from "@repo/design-system/components/ui/badge";
 import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
-import {
-    type AuditAction,
-    type AuditEventDTO,
+import type {
+    AuditAction,
+    AuditEventDTO,
     AuditLevel,
 } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
-import { ShieldAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { Container } from "@/shared/components/ui/Container";
 import { Header } from "@/shared/components/ui/Header";
@@ -19,13 +17,31 @@ import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
 import { ADMIN_ROUTES } from "../../../../paths";
 import { AuditFilters } from "../../(components)/AuditFilters";
+import { AuditLevelBadge } from "../../(components)/AuditLevelBadge";
 import {
     type AuditEventFilters,
     useListAuditEvents,
 } from "../../(hooks)/useListAuditEvents";
 
-export function AuditListClient() {
-    const [filters, setFilters] = useState<AuditEventFilters>({});
+/** Only the person goes to the URL, so a link from their overview survives a reload. */
+function syncUserParam(userId: string | undefined) {
+    const url = new URL(window.location.href);
+    if (userId) {
+        url.searchParams.set("userId", userId);
+    } else {
+        url.searchParams.delete("userId");
+    }
+    window.history.replaceState(null, "", url);
+}
+
+export function AuditListClient({ initialUserId }: { initialUserId?: string }) {
+    const [filters, setFilters] = useState<AuditEventFilters>(
+        initialUserId ? { userId: initialUserId } : {}
+    );
+    const applyFilters = (next: AuditEventFilters) => {
+        setFilters(next);
+        syncUserParam(next.userId);
+    };
     const {
         data: auditEvents,
         isLoading,
@@ -73,17 +89,7 @@ export function AuditListClient() {
         {
             title: auditTrailList.columns.level,
             dataIndex: "level",
-            render: (value: AuditLevel) =>
-                value === AuditLevel.INFO ? (
-                    <Badge variant="secondary">
-                        {auditTrailList.levelLabels[value]}
-                    </Badge>
-                ) : (
-                    <Badge variant="warning">
-                        <ShieldAlertIcon aria-hidden="true" />
-                        {auditTrailList.levelLabels[value]}
-                    </Badge>
-                ),
+            render: (value: AuditLevel) => <AuditLevelBadge level={value} />,
         },
         {
             title: auditTrailList.columns.actor,
@@ -139,7 +145,10 @@ export function AuditListClient() {
                 and leave no way back from a combination the server refuses. */}
             <Container header={<PageHeader title={routes.audit.list.label} />}>
                 <div className="flex w-full flex-col gap-6">
-                    <AuditFilters onApply={setFilters} />
+                    <AuditFilters
+                        initialUserId={initialUserId}
+                        onApply={applyFilters}
+                    />
                     {listLoadError ? (
                         <LoadErrorState
                             message={listLoadError}

@@ -1,12 +1,14 @@
 import { getAuthInstance, revokeUserSessionsOrThrow } from "@repo/auth/server";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
+import { refuseCompromisedPassword } from "@/(shared)/lib/compromised-password";
 import {
     IdentityToolkitError,
     identityResetPassword,
 } from "@/(shared)/lib/firebase-identity-toolkit";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { clearSecondFactorFailures } from "@/(shared)/lib/second-factor-failures";
+import { scheduleSecurityAlert } from "@/(shared)/lib/security-alerts";
 import { sessionsNotRevokedResponse } from "@/(shared)/lib/session-revocation";
 import {
     mapOobActionMessageToCode,
@@ -23,6 +25,11 @@ export async function POST(req: Request) {
     const parsed = parsePasswordResetConfirm(parsedBody.value);
     if (!parsed.ok) {
         return parsed.response;
+    }
+
+    const refusal = await refuseCompromisedPassword(parsed.value.password, req);
+    if (refusal) {
+        return refusal;
     }
 
     let email: string;
@@ -44,6 +51,14 @@ export async function POST(req: Request) {
         }
         throw error;
     }
+
+    scheduleSecurityAlert({
+        uid: null,
+        to: email,
+        name: null,
+        event: { kind: "passwordReset" },
+        requestId: requestIdFrom(req),
+    });
 
     // Every open session must stop working: the shared session cookie is verified
     // with the revocation check on, so dropping the refresh tokens invalidates it

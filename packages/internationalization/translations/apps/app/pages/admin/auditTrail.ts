@@ -36,11 +36,18 @@ export const adminAuditTrailPageTranslations = {
                 "account.secondFactor.recoveryUsed":
                     "Código de recuperação usado",
                 "account.email.change": "E-mail alterado pelo titular",
+                "job.retry": "Tarefa em segundo plano repetida",
                 "account.data.export": "Dados exportados",
                 "account.delete": "Conta excluída pelo titular",
                 "organization.ownership.transfer":
                     "Propriedade da equipe transferida",
+                "organization.admin.grant":
+                    "Membro tornado administrador da organização",
+                "organization.admin.revoke":
+                    "Administrador da organização tornado membro comum",
                 "organization.invitation.send": "Convite para a equipe enviado",
+                "user.invitation.send": "Convite de usuário enviado",
+                "user.invitation.accept": "Convite de usuário aceito",
                 "organization.invitation.accept":
                     "Convite para a equipe aceito",
                 "organization.member.remove": "Membro removido da equipe",
@@ -53,6 +60,10 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plano alterado",
                 "subscription.cancellation.schedule": "Cancelamento agendado",
                 "subscription.end": "Assinatura encerrada",
+                "featureFlag.update": "Chave de recurso alterada",
+                "announcement.create": "Aviso publicado",
+                "announcement.update": "Aviso alterado",
+                "announcement.end": "Aviso encerrado",
             },
         },
         filters: {
@@ -107,10 +118,16 @@ export const adminAuditTrailPageTranslations = {
                     "Recovery codes generated",
                 "account.secondFactor.recoveryUsed": "Recovery code used",
                 "account.email.change": "Email changed by the account holder",
+                "job.retry": "Background job retried",
                 "account.data.export": "Data exported",
                 "account.delete": "Account deleted by its owner",
                 "organization.ownership.transfer": "Team ownership transferred",
+                "organization.admin.grant": "Member made organization admin",
+                "organization.admin.revoke":
+                    "Organization admin made regular member",
                 "organization.invitation.send": "Team invitation sent",
+                "user.invitation.send": "User invitation sent",
+                "user.invitation.accept": "User invitation accepted",
                 "organization.invitation.accept": "Team invitation accepted",
                 "organization.member.remove": "Member removed from the team",
                 "organization.member.leave": "Left the team",
@@ -122,6 +139,10 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plan changed",
                 "subscription.cancellation.schedule": "Cancellation scheduled",
                 "subscription.end": "Subscription ended",
+                "featureFlag.update": "Feature flag changed",
+                "announcement.create": "Announcement published",
+                "announcement.update": "Announcement changed",
+                "announcement.end": "Announcement ended",
             },
         },
         filters: {
@@ -179,11 +200,18 @@ export const adminAuditTrailPageTranslations = {
                 "account.secondFactor.recoveryUsed":
                     "Código de recuperación usado",
                 "account.email.change": "Correo cambiado por el titular",
+                "job.retry": "Tarea en segundo plano reintentada",
                 "account.data.export": "Datos exportados",
                 "account.delete": "Cuenta eliminada por su titular",
                 "organization.ownership.transfer":
                     "Propiedad del equipo transferida",
+                "organization.admin.grant":
+                    "Miembro hecho administrador de la organización",
+                "organization.admin.revoke":
+                    "Administrador de la organización hecho miembro común",
                 "organization.invitation.send": "Invitación al equipo enviada",
+                "user.invitation.send": "Invitación de usuario enviada",
+                "user.invitation.accept": "Invitación de usuario aceptada",
                 "organization.invitation.accept":
                     "Invitación al equipo aceptada",
                 "organization.member.remove": "Miembro quitado del equipo",
@@ -196,6 +224,10 @@ export const adminAuditTrailPageTranslations = {
                 "subscription.plan.change": "Plan cambiado",
                 "subscription.cancellation.schedule": "Cancelación programada",
                 "subscription.end": "Suscripción finalizada",
+                "featureFlag.update": "Control de función modificado",
+                "announcement.create": "Aviso publicado",
+                "announcement.update": "Aviso modificado",
+                "announcement.end": "Aviso finalizado",
             },
         },
         filters: {

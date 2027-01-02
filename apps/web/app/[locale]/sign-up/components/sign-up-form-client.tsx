@@ -14,14 +14,19 @@ import { getDictionary } from "@repo/internationalization/client";
 import type { SignUpRequest } from "@repo/sdk/src/actions/auth/action";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import {
+    isPasswordCompromised,
+    showPasswordCompromised,
+} from "@repo/shared/utils/helpers/passwordRefusal";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useForm } from "react-hook-form";
 import { FcGoogle } from "react-icons/fc";
 import { env } from "@/env";
 import { apiClient } from "@/shared/lib/client";
+import { readWebSignupOrigin } from "@/shared/lib/signupOrigin";
 import {
     buildSignUpSchema,
     type SignUpFormValues,
@@ -61,8 +66,16 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
 
     const createAccount = useMutation({
         mutationFn: (credentials: SignUpRequest) =>
-            apiClient.authApi.signUp({ ...credentials, locale }),
+            apiClient.authApi.signUp({
+                ...credentials,
+                locale,
+                signupOrigin: readWebSignupOrigin(),
+            }),
         onError: (error) => {
+            if (isPasswordCompromised(error)) {
+                showPasswordCompromised(form, error, locale);
+                return;
+            }
             const message = handleClientError(
                 new FormattedError(error, locale)
             );
@@ -89,8 +102,12 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
         },
     });
 
+    // A provider sign-in started here is navigated by the auth provider, after it has
+    // registered a new account.
+    const socialStartedHereRef = useRef(false);
+
     useEffect(() => {
-        if (!authLoading && user) {
+        if (!(authLoading || !user || socialStartedHereRef.current)) {
             router.push(`/${locale}`);
         }
     }, [user, authLoading, router, locale]);
@@ -107,9 +124,11 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
     // The auth provider's own `onError` already alerts the visitor; the catch only keeps
     // the rejection from going unhandled.
     const handleGoogleSignIn = async () => {
-        const credential = await signInWithGoogle
-            .mutateAsync()
-            .catch(() => null);
+        socialStartedHereRef.current = true;
+        const credential = await signInWithGoogle.mutateAsync().catch(() => {
+            socialStartedHereRef.current = false;
+            return null;
+        });
         if (credential && isNewAccount(credential)) {
             trackEvent(ANALYTICS_EVENT.signUp, { method: "google" });
         }
@@ -117,7 +136,7 @@ export const SignUpFormClient = ({ available }: SignUpFormClientProps) => {
 
     // If user is already logged in, redirect (will redirect via useEffect)
     // But still show the form briefly to avoid flash
-    if (user && !authLoading) {
+    if (user && !(authLoading || signInWithGoogle.isPending)) {
         return null;
     }
 

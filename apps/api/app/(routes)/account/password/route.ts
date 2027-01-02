@@ -3,12 +3,14 @@ import { AuditAction, AuditTargetType } from "@repo/sdk/src/types";
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import { recordAuditEvent } from "@/(shared)/lib/audit-recorder";
+import { refuseCompromisedPassword } from "@/(shared)/lib/compromised-password";
 import {
     IdentityToolkitError,
     identitySignInWithPassword,
 } from "@/(shared)/lib/firebase-identity-toolkit";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { clearSecondFactorFailures } from "@/(shared)/lib/second-factor-failures";
+import { scheduleSecurityAlert } from "@/(shared)/lib/security-alerts";
 import {
     revokeSessionsOrReport,
     sessionsNotRevokedResponse,
@@ -39,6 +41,11 @@ export const POST = requireOwnAccountApi(async (req, ctx) => {
         );
     }
 
+    const refusal = await refuseCompromisedPassword(parsed.value.password, req);
+    if (refusal) {
+        return refusal;
+    }
+
     try {
         await identitySignInWithPassword(email, parsed.value.currentPassword);
     } catch (error) {
@@ -65,6 +72,15 @@ export const POST = requireOwnAccountApi(async (req, ctx) => {
             { status: HTTP_STATUS.INTERNAL_SERVER_ERROR }
         );
     }
+
+    scheduleSecurityAlert({
+        uid: ctx.user.uid,
+        to: email,
+        name: ctx.user.displayName,
+        profile: ctx.subjectProfile,
+        event: { kind: "passwordChanged" },
+        requestId: requestIdFrom(req),
+    });
 
     // Every session of this account is dropped, including the caller's: Firebase cannot
     // revoke selectively, and leaving a stolen session alive would defeat the change.

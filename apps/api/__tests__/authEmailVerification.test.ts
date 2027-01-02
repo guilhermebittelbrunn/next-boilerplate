@@ -6,20 +6,22 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const {
     resolveApiActorMock,
     canSendAuthActionLinkMock,
-    buildAuthActionLinkMock,
+    mintAuthActionLinkMock,
     sendEmailMock,
     identityCheckOobCodeMock,
     identityApplyOobCodeMock,
     findByReferenceIdMock,
     recordLifecycleMock,
     purgeCodeMock,
+    reserveMock,
 } = vi.hoisted(() => ({
     purgeCodeMock: vi.fn(),
+    reserveMock: vi.fn(),
     findByReferenceIdMock: vi.fn(),
     recordLifecycleMock: vi.fn(),
     resolveApiActorMock: vi.fn(),
     canSendAuthActionLinkMock: vi.fn(),
-    buildAuthActionLinkMock: vi.fn(),
+    mintAuthActionLinkMock: vi.fn(),
     sendEmailMock: vi.fn(),
     identityCheckOobCodeMock: vi.fn(),
     identityApplyOobCodeMock: vi.fn(),
@@ -27,8 +29,8 @@ const {
 
 class FakeToolkitError extends Error {}
 
-const { deliverWelcomeEmailOnceMock, afterTasks } = vi.hoisted(() => ({
-    deliverWelcomeEmailOnceMock: vi.fn(),
+const { scheduleWelcomeEmailMock, afterTasks } = vi.hoisted(() => ({
+    scheduleWelcomeEmailMock: vi.fn(),
     afterTasks: [] as Array<() => unknown>,
 }));
 
@@ -38,9 +40,9 @@ vi.mock("next/server", () => ({
     },
 }));
 
-vi.mock("@/(shared)/lib/lifecycle-email-delivery", () => ({
-    deliverWelcomeEmailOnce: (...args: unknown[]) =>
-        deliverWelcomeEmailOnceMock(...args),
+vi.mock("@/(shared)/lib/schedule-welcome-email", () => ({
+    scheduleWelcomeEmail: (...args: unknown[]) =>
+        scheduleWelcomeEmailMock(...args),
 }));
 
 vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
@@ -49,8 +51,14 @@ vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
 
 vi.mock("@/(shared)/lib/auth-action-links", () => ({
     canSendAuthActionLink: () => canSendAuthActionLinkMock(),
-    buildAuthActionLink: (...args: unknown[]) =>
-        buildAuthActionLinkMock(...args),
+    mintAuthActionLink: (...args: unknown[]) => mintAuthActionLinkMock(...args),
+}));
+
+vi.mock("@/(shared)/repositories/auth-email-send.repository", () => ({
+    authEmailSendRepository: {
+        reserve: (...args: unknown[]) => reserveMock(...args),
+        releaseInterval: () => Promise.resolve(),
+    },
 }));
 
 vi.mock("@repo/email", () => ({
@@ -126,7 +134,8 @@ beforeEach(() => {
         displayName: "Jane",
     });
     canSendAuthActionLinkMock.mockReturnValue(true);
-    buildAuthActionLinkMock.mockResolvedValue(ACTION_URL);
+    mintAuthActionLinkMock.mockResolvedValue(ACTION_URL);
+    reserveMock.mockResolvedValue({ status: "reserved" });
     sendEmailMock.mockResolvedValue({ sent: true, id: "mail-1" });
     identityCheckOobCodeMock.mockResolvedValue({
         requestType: "VERIFY_EMAIL",
@@ -157,7 +166,7 @@ describe("POST /auth/email-verification/send", () => {
     it("mails the actor, never an address taken from the body", async () => {
         await postSend({ locale: "en", email: "someone-else@example.com" });
 
-        expect(buildAuthActionLinkMock).toHaveBeenCalledWith(
+        expect(mintAuthActionLinkMock).toHaveBeenCalledWith(
             "verify-email",
             ACTOR_EMAIL,
             "en"
@@ -187,7 +196,28 @@ describe("POST /auth/email-verification/send", () => {
         expect(response.status).toBe(HTTP_STATUS.OK);
         expect(await response.json()).toEqual({ data: { requested: true } });
         expect(sendEmailMock).not.toHaveBeenCalled();
+        expect(reserveMock).not.toHaveBeenCalled();
     });
+
+    it.each(["recently-sent", "limit-reached"])(
+        "answers 429 with Retry-After when the send is %s",
+        async (status) => {
+            reserveMock.mockResolvedValue({ status, retryAfterSeconds: 42 });
+            const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {
+                // silence the expected report
+            });
+
+            const response = await postSend({});
+
+            expect(response.status).toBe(HTTP_STATUS.TOO_MANY_REQUESTS);
+            expect(response.headers.get("Retry-After")).toBe("42");
+            expect(await response.json()).toEqual({
+                error: { code: "AUTH_EMAIL_VERIFICATION_SEND_LIMIT" },
+            });
+            expect(sendEmailMock).not.toHaveBeenCalled();
+            warnSpy.mockRestore();
+        }
+    );
 
     it("reports a delivery failure to the account holder", async () => {
         sendEmailMock.mockResolvedValue({
@@ -220,7 +250,7 @@ describe("POST /auth/email-verification/send", () => {
      * link, which is the button they just pressed.
      */
     it("reports a link the provider would not mint as a failed send", async () => {
-        buildAuthActionLinkMock.mockResolvedValue(null);
+        mintAuthActionLinkMock.mockResolvedValue(null);
 
         const response = await postSend({});
 
@@ -232,7 +262,7 @@ describe("POST /auth/email-verification/send", () => {
     });
 
     it("never answers the resend with a confirmation error code", async () => {
-        buildAuthActionLinkMock.mockResolvedValue(null);
+        mintAuthActionLinkMock.mockResolvedValue(null);
 
         const response = await postSend({});
 
@@ -246,6 +276,7 @@ describe("POST /auth/email-verification/send", () => {
 
         expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
         expect(sendEmailMock).not.toHaveBeenCalled();
+        expect(reserveMock).not.toHaveBeenCalled();
     });
 });
 
@@ -265,7 +296,7 @@ describe("POST /auth/email-verification/confirm", () => {
         expect(response.status).toBe(HTTP_STATUS.OK);
 
         await Promise.all(afterTasks.map((task) => task()));
-        expect(deliverWelcomeEmailOnceMock).toHaveBeenCalledWith(
+        expect(scheduleWelcomeEmailMock).toHaveBeenCalledWith(
             expect.objectContaining({ uid: "uid-1" })
         );
     });

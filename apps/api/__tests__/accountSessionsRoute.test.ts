@@ -74,6 +74,10 @@ vi.mock("@repo/auth/server", () => ({
     verifyIdTokenClaims: vi.fn(),
 }));
 
+vi.mock("@/(shared)/lib/new-device-alert", () => ({
+    scheduleNewDeviceCheck: vi.fn(),
+}));
+
 const { GET: listSessions } = await import(
     "@/app/(routes)/account/sessions/route"
 );
@@ -138,6 +142,8 @@ function session(
         secondFactorRequired: false,
         secondFactorVerifiedAt: null,
         secondFactorFailures: 0,
+        newDeviceCheckRequired: false,
+        newDeviceCheckedAt: null,
         createdAt: signedInAt,
         updatedAt: signedInAt,
         deletedAt: null,

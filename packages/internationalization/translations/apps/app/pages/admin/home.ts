@@ -16,6 +16,23 @@ export const adminHomePageTranslations = {
                 hint: "Perfis que operam o painel comum.",
             },
         },
+        signupOrigins: {
+            title: "Origem dos cadastros",
+            description:
+                "Campanha do link ou site de onde a pessoa veio. O dado é informado pelo navegador e serve para comparar canais.",
+            period: { label: "Período", option: "Últimos {days} dias" },
+            columns: {
+                origin: "Origem",
+                signUps: "Cadastros",
+                waitlist: "Lista de espera",
+            },
+            unknown: "Sem origem identificada",
+            others: "Outras origens ({count})",
+            empty: "Nenhum cadastro nos últimos {days} dias.",
+            hint: "Para identificar um canal, acrescente ?utm_source=nome ao link que você divulga.",
+            truncated:
+                "A contagem usa os 2.000 registros mais recentes de cada coluna.",
+        },
         waitlist: {
             title: "Lista de espera",
             description:
@@ -79,7 +96,7 @@ export const adminHomePageTranslations = {
             empty: {
                 title: "Nenhuma assinatura ainda",
                 description:
-                    "Quando a primeira assinatura for paga, as contratações, os planos e o valor recebido aparecem aqui. Os números contam a partir do momento em que o webhook passou a receber o evento invoice.paid; vendas anteriores não entram.",
+                    "Quando a primeira assinatura for paga, as contratações, os planos, o valor recebido e os cancelamentos aparecem aqui. Os números contam a partir do momento em que o webhook passou a receber o evento invoice.paid; vendas anteriores não entram.",
             },
             missingInvoiceEvent:
                 "Há assinaturas vigentes, mas nenhuma fatura paga foi registrada. Confira se o evento invoice.paid está cadastrado no endpoint do webhook da Stripe.",
@@ -133,6 +150,33 @@ export const adminHomePageTranslations = {
                 empty: "Nenhuma contratação registrada ainda.",
                 removedUser: "Usuário removido",
             },
+            cancellations: {
+                title: "Cancelamentos nos últimos {days} dias",
+                description:
+                    "Pela data do pedido. Quem desiste do cancelamento antes do fim do período sai da conta.",
+                requestedTitle: "Pediram para sair",
+                otherCausesTitle: "Outros encerramentos",
+                reasons: {
+                    too_expensive: "Muito caro",
+                    missing_features: "Faltam recursos",
+                    switched_service: "Trocou por outro serviço",
+                    unused: "Não usa mais",
+                    customer_service: "Atendimento ruim",
+                    too_complex: "Difícil de usar",
+                    low_quality: "Qualidade abaixo do esperado",
+                    other: "Outro",
+                    not_informed: "Não informado",
+                },
+                causes: {
+                    payment_failed: "Falha no pagamento",
+                    payment_disputed: "Cobrança contestada",
+                    withdrawal: "Desistência no prazo legal",
+                    account_closed: "Conta excluída ou arquivada",
+                },
+                commentNote:
+                    "Se a pessoa deixou um comentário, ele fica na página da assinatura, no painel da Stripe.",
+                empty: "Nenhum cancelamento registrado neste período. Os próximos chegam pelo webhook da Stripe; os anteriores a esta contagem não entram. Para receber o motivo, deixe ligada a pergunta de cancelamento no portal do cliente da Stripe.",
+            },
         },
     },
     en: {
@@ -151,6 +195,23 @@ export const adminHomePageTranslations = {
                 label: "Common users",
                 hint: "Profiles that operate the common panel.",
             },
+        },
+        signupOrigins: {
+            title: "Sign-up sources",
+            description:
+                "The link's campaign or the site the person came from. It is reported by the browser and is meant for comparing channels.",
+            period: { label: "Period", option: "Last {days} days" },
+            columns: {
+                origin: "Source",
+                signUps: "Sign-ups",
+                waitlist: "Waitlist",
+            },
+            unknown: "No identified source",
+            others: "Other sources ({count})",
+            empty: "No sign-ups in the last {days} days.",
+            hint: "To identify a channel, add ?utm_source=name to the link you share.",
+            truncated:
+                "The count uses the 2,000 most recent records in each column.",
         },
         waitlist: {
             title: "Waitlist",
@@ -215,7 +276,7 @@ export const adminHomePageTranslations = {
             empty: {
                 title: "No subscriptions yet",
                 description:
-                    "Once the first subscription is paid, new subscriptions, plans and the amount received show up here. The numbers count from the moment the webhook started receiving the invoice.paid event; earlier sales are not included.",
+                    "Once the first subscription is paid, new subscriptions, plans, the amount received and cancellations show up here. The numbers count from the moment the webhook started receiving the invoice.paid event; earlier sales are not included.",
             },
             missingInvoiceEvent:
                 "There are live subscriptions, but no paid invoice has been recorded. Check that the invoice.paid event is registered on the Stripe webhook endpoint.",
@@ -269,6 +330,33 @@ export const adminHomePageTranslations = {
                 empty: "No subscriptions recorded yet.",
                 removedUser: "Removed user",
             },
+            cancellations: {
+                title: "Cancellations in the last {days} days",
+                description:
+                    "By request date. Anyone who changes their mind before the period ends is not counted.",
+                requestedTitle: "Asked to leave",
+                otherCausesTitle: "Ended for other causes",
+                reasons: {
+                    too_expensive: "Too expensive",
+                    missing_features: "Missing features",
+                    switched_service: "Switched to another service",
+                    unused: "No longer uses it",
+                    customer_service: "Poor customer service",
+                    too_complex: "Too hard to use",
+                    low_quality: "Lower quality than expected",
+                    other: "Other",
+                    not_informed: "Not given",
+                },
+                causes: {
+                    payment_failed: "Payment failed",
+                    payment_disputed: "Disputed charge",
+                    withdrawal: "Withdrawal within the legal period",
+                    account_closed: "Account deleted or archived",
+                },
+                commentNote:
+                    "If someone left a comment, it is on the subscription page in the Stripe Dashboard.",
+                empty: "No cancellations recorded in this period. New ones arrive through the Stripe webhook; earlier ones are not included. To receive the reason, keep the cancellation question on in the Stripe customer portal.",
+            },
         },
     },
     es: {
@@ -287,6 +375,23 @@ export const adminHomePageTranslations = {
                 label: "Usuarios comunes",
                 hint: "Perfiles que operan el panel común.",
             },
+        },
+        signupOrigins: {
+            title: "Origen de los registros",
+            description:
+                "La campaña del enlace o el sitio de donde vino la persona. Lo informa el navegador y sirve para comparar canales.",
+            period: { label: "Período", option: "Últimos {days} días" },
+            columns: {
+                origin: "Origen",
+                signUps: "Registros",
+                waitlist: "Lista de espera",
+            },
+            unknown: "Sin origen identificado",
+            others: "Otros orígenes ({count})",
+            empty: "Ningún registro en los últimos {days} días.",
+            hint: "Para identificar un canal, agrega ?utm_source=nombre al enlace que compartes.",
+            truncated:
+                "El conteo usa los 2.000 registros más recientes de cada columna.",
         },
         waitlist: {
             title: "Lista de espera",
@@ -351,7 +456,7 @@ export const adminHomePageTranslations = {
             empty: {
                 title: "Todavía no hay suscripciones",
                 description:
-                    "Cuando se pague la primera suscripción, las contrataciones, los planes y el importe recibido aparecerán aquí. Los números cuentan desde el momento en que el webhook empezó a recibir el evento invoice.paid; las ventas anteriores no se incluyen.",
+                    "Cuando se pague la primera suscripción, las contrataciones, los planes, el importe recibido y las cancelaciones aparecerán aquí. Los números cuentan desde el momento en que el webhook empezó a recibir el evento invoice.paid; las ventas anteriores no se incluyen.",
             },
             missingInvoiceEvent:
                 "Hay suscripciones vigentes, pero no se ha registrado ninguna factura pagada. Comprueba que el evento invoice.paid esté registrado en el endpoint del webhook de Stripe.",
@@ -404,6 +509,33 @@ export const adminHomePageTranslations = {
                     "Por la fecha del primer cobro pagado. Fechas en UTC.",
                 empty: "Todavía no hay contrataciones registradas.",
                 removedUser: "Usuario eliminado",
+            },
+            cancellations: {
+                title: "Cancelaciones en los últimos {days} días",
+                description:
+                    "Por fecha de solicitud. Quien se arrepiente antes de que termine el período no se cuenta.",
+                requestedTitle: "Pidieron irse",
+                otherCausesTitle: "Otros cierres",
+                reasons: {
+                    too_expensive: "Demasiado caro",
+                    missing_features: "Faltan funciones",
+                    switched_service: "Cambió a otro servicio",
+                    unused: "Ya no lo usa",
+                    customer_service: "Mala atención",
+                    too_complex: "Difícil de usar",
+                    low_quality: "Calidad inferior a la esperada",
+                    other: "Otro",
+                    not_informed: "No informado",
+                },
+                causes: {
+                    payment_failed: "Pago fallido",
+                    payment_disputed: "Cargo disputado",
+                    withdrawal: "Desistimiento dentro del plazo legal",
+                    account_closed: "Cuenta eliminada o archivada",
+                },
+                commentNote:
+                    "Si la persona dejó un comentario, está en la página de la suscripción, en el panel de Stripe.",
+                empty: "Ninguna cancelación registrada en este período. Las próximas llegan por el webhook de Stripe; las anteriores a este conteo no se incluyen. Para recibir el motivo, mantén activada la pregunta de cancelación en el portal del cliente de Stripe.",
             },
         },
     },

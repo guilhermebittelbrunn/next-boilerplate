@@ -61,6 +61,13 @@ describe("email dictionary branch", () => {
                 "supportEmail",
                 "newEmail",
                 "minutes",
+                "when",
+                "method",
+                "browser",
+                "os",
+                "period",
+                "product",
+                "amount",
             ]);
 
             const unknown = leafEntries(copy)

@@ -19,6 +19,11 @@ vi.mock("@repo/auth/provider", () => ({
     default: () => ({ accessToken: null }),
 }));
 
+vi.mock("@/shared/lib/blog/source", () => ({
+    articleMetadata: {},
+    articleBodies: {},
+}));
+
 vi.mock("@repo/analytics/server", () => ({
     resolveConsentConfig: () => ({}),
 }));
@@ -96,6 +101,16 @@ describe("landing root layout", () => {
         expect(generateStaticParams()).toEqual(
             locales.map((locale) => ({ locale }))
         );
+    });
+
+    it("prerenders only the published locales", () => {
+        vi.stubEnv("NEXT_PUBLIC_LAUNCH_LOCALES", "pt-br,es");
+
+        expect(generateStaticParams()).toEqual([
+            { locale: "pt-br" },
+            { locale: "es" },
+        ]);
+        vi.unstubAllEnvs();
     });
 
     it("publishes the design system theme-color for light and dark", () => {

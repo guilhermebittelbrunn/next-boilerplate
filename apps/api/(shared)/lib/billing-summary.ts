@@ -14,13 +14,20 @@ import {
 import { planLabelRepository } from "../repositories/plan-label.repository";
 import { purchaseRepository } from "../repositories/purchase.repository";
 import { subscriptionActivationRepository } from "../repositories/subscription-activation.repository";
+import { subscriptionCancellationRepository } from "../repositories/subscription-cancellation.repository";
 import {
     type LivePlanCount,
     userRepository,
 } from "../repositories/user.repository";
 import type { PlanLabel } from "./billing-state";
+import {
+    CANCELLATION_WINDOW_DAYS,
+    summarizeCancellations,
+} from "./subscription-cancellation";
 
 export const RECENT_ACTIVATIONS_LIMIT = 5;
+
+const MS_PER_DAY = 86_400_000;
 
 /**
  * The calendar month is closed in UTC so the server-rendered page and the browser agree on
@@ -41,7 +48,7 @@ export function previousUtcMonthRange(now: Date): { start: Date; end: Date } {
     );
 }
 
-async function countFunnelMonth(range: {
+export async function countFunnelPeriod(range: {
     start: Date;
     end: Date;
 }): Promise<BillingFunnelMonthDTO> {
@@ -148,6 +155,9 @@ export async function buildBillingSummary(
     now: Date
 ): Promise<BillingSummaryDataDTO> {
     const month = utcMonthRange(now);
+    const cancellationsStart = new Date(
+        now.getTime() - CANCELLATION_WINDOW_DAYS * MS_PER_DAY
+    );
 
     const [
         activations,
@@ -156,13 +166,17 @@ export async function buildBillingSummary(
         trackingSince,
         currentFunnel,
         previousFunnel,
+        cancellationRows,
     ] = await Promise.all([
         subscriptionActivationRepository.listRecent(RECENT_ACTIVATIONS_LIMIT),
         userRepository.countLiveSubscriptionsByPrice(),
         paidInvoiceRepository.listPaidBetween(month.start, month.end),
         paidInvoiceRepository.firstPaidAt(),
-        countFunnelMonth(month),
-        countFunnelMonth(previousUtcMonthRange(now)),
+        countFunnelPeriod(month),
+        countFunnelPeriod(previousUtcMonthRange(now)),
+        subscriptionCancellationRepository.listRequestedSince(
+            cancellationsStart
+        ),
     ]);
 
     const priceIds = [...planCounts, ...activations]
@@ -188,5 +202,6 @@ export async function buildBillingSummary(
             trackingSince,
         },
         conversion: { current: currentFunnel, previous: previousFunnel },
+        cancellations: summarizeCancellations(cancellationRows),
     };
 }

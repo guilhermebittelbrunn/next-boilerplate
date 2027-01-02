@@ -2,7 +2,7 @@ import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
 /**
- * Both settings are optional and the example env files ship them declared but
+ * Every setting is optional and the example env files ship them declared but
  * empty, so an empty value has to mean "absent" — otherwise merely copying
  * `.env.example` refuses the schema and takes down every app that imports this
  * package. A value that is present but malformed still fails, on purpose.
@@ -41,14 +41,21 @@ const optionalToken = z.preprocess(
     z.string().startsWith("re_").optional()
 );
 
+const optionalWebhookSecret = z.preprocess(
+    emptyToUndefined,
+    z.string().startsWith("whsec_").optional()
+);
+
 export const keys = () =>
     createEnv({
         server: {
             RESEND_FROM: optionalSender,
             RESEND_TOKEN: optionalToken,
+            RESEND_WEBHOOK_SECRET: optionalWebhookSecret,
         },
         runtimeEnv: {
             RESEND_FROM: process.env.RESEND_FROM,
             RESEND_TOKEN: process.env.RESEND_TOKEN,
+            RESEND_WEBHOOK_SECRET: process.env.RESEND_WEBHOOK_SECRET,
         },
     });

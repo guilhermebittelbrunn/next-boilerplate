@@ -7,9 +7,24 @@ export const adminRoutesTranslations = {
                 list: "Usuários",
                 create: "Criar Usuário",
                 update: "Editar Usuário",
+                overview: "Ficha do usuário",
             },
             audit: {
                 list: "Auditoria",
+            },
+            jobs: {
+                list: "Tarefas em segundo plano",
+            },
+            featureFlags: {
+                list: "Chaves de recurso",
+            },
+            announcements: {
+                list: "Avisos",
+                create: "Criar aviso",
+                update: "Editar aviso",
+            },
+            feedback: {
+                list: "Feedback",
             },
             account: "Minha conta",
             settings: {
@@ -27,9 +42,24 @@ export const adminRoutesTranslations = {
                 list: "Users",
                 create: "Create User",
                 update: "Edit User",
+                overview: "User overview",
             },
             audit: {
                 list: "Audit trail",
+            },
+            jobs: {
+                list: "Background jobs",
+            },
+            featureFlags: {
+                list: "Feature flags",
+            },
+            announcements: {
+                list: "Announcements",
+                create: "Create announcement",
+                update: "Edit announcement",
+            },
+            feedback: {
+                list: "Feedback",
             },
             account: "My account",
             settings: {
@@ -47,9 +77,24 @@ export const adminRoutesTranslations = {
                 list: "Usuarios",
                 create: "Crear Usuario",
                 update: "Editar Usuario",
+                overview: "Ficha del usuario",
             },
             audit: {
                 list: "Auditoría",
+            },
+            jobs: {
+                list: "Tareas en segundo plano",
+            },
+            featureFlags: {
+                list: "Control de funciones",
+            },
+            announcements: {
+                list: "Avisos",
+                create: "Crear aviso",
+                update: "Editar aviso",
+            },
+            feedback: {
+                list: "Comentarios",
             },
             account: "Mi cuenta",
             settings: {

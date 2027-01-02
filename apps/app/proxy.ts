@@ -1,18 +1,20 @@
+import { analyticsPolicySources } from "@repo/analytics/policy-sources";
 import { postAuthRedirectTarget } from "@repo/auth/redirect";
 import { getUserFromSessionCookie } from "@repo/auth/server";
 import { clearSessionCookie } from "@repo/auth/session";
 import {
     LOCALE_REQUEST_HEADER,
-    locales,
-    resolveLocale,
+    toPublishedPath,
 } from "@repo/internationalization/utils";
 import { getBrandLogoOrigin } from "@repo/next-config/brand";
 import { secure } from "@repo/security";
+import { cspReportUrl } from "@repo/security/csp-report";
 import {
     applySecurityHeaders,
     buildBrowserAppOptions,
 } from "@repo/security/middleware";
 import { handleClientError, preferenceCookieOptions } from "@repo/shared/utils";
+import { SIGNUP_ORIGIN_PARAMS } from "@repo/shared/utils/helpers/signupOrigin";
 import { cookies } from "next/headers";
 import { type NextRequest, NextResponse } from "next/server";
 import { env } from "@/env";
@@ -26,20 +28,11 @@ const SECURE_TOKEN_ORIGIN = "https://securetoken.googleapis.com";
 const GOOGLE_AVATAR_ORIGIN = "https://lh3.googleusercontent.com";
 /** Host of the V4 signed URLs Cloud Storage issues (path-style, one fixed host). */
 const STORAGE_ORIGIN = "https://storage.googleapis.com";
-const TAG_MANAGER_ORIGIN = "https://www.googletagmanager.com";
-const GOOGLE_ANALYTICS_ORIGINS = [
-    TAG_MANAGER_ORIGIN,
-    "https://www.google-analytics.com",
-    "https://region1.google-analytics.com",
-];
-/** Vercel Analytics only loads from this host while developing; in production it is served same-origin. */
-const VERCEL_SCRIPTS_ORIGIN = "https://va.vercel-scripts.com";
-
-const isDevelopment = process.env.NODE_ENV === "development";
-const isAnalyticsEnabled = Boolean(
-    env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.startsWith("G-")
-);
 const isStorageConfigured = Boolean(env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET);
+/** Browser uploads post to the bucket; the path keeps other buckets of the host out. */
+const storageUploadSource = isStorageConfigured
+    ? `${STORAGE_ORIGIN}/${env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}/`
+    : null;
 const firebaseAuthOrigin = env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN
     ? `https://${env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}`
     : null;
@@ -56,23 +49,24 @@ const storageEmulatorOrigin = env.NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST
     : null;
 const brandLogoOrigin = getBrandLogoOrigin();
 
+const analytics = analyticsPolicySources(env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
+
 const securityOptions = buildBrowserAppOptions({
-    scriptSrc: [
-        ...(isAnalyticsEnabled ? [TAG_MANAGER_ORIGIN] : []),
-        ...(isDevelopment ? [VERCEL_SCRIPTS_ORIGIN] : []),
-    ],
+    scriptSrc: analytics.scriptSrc,
     connectSrc: [
         env.NEXT_PUBLIC_API_URL ?? "",
         IDENTITY_TOOLKIT_ORIGIN,
         SECURE_TOKEN_ORIGIN,
         ...(authEmulatorOrigin ? [authEmulatorOrigin] : []),
-        ...(isAnalyticsEnabled ? GOOGLE_ANALYTICS_ORIGINS : []),
+        ...(storageUploadSource ? [storageUploadSource] : []),
+        ...(storageEmulatorOrigin ? [storageEmulatorOrigin] : []),
+        ...analytics.connectSrc,
     ],
     imgSrc: [
         GOOGLE_AVATAR_ORIGIN,
         ...(isStorageConfigured ? [STORAGE_ORIGIN] : []),
         ...(storageEmulatorOrigin ? [storageEmulatorOrigin] : []),
-        ...(isAnalyticsEnabled ? [TAG_MANAGER_ORIGIN] : []),
+        ...analytics.imgSrc,
         ...(brandLogoOrigin ? [brandLogoOrigin] : []),
     ],
     // The Google sign-in flow embeds a relay iframe served by whichever auth backend is
@@ -121,6 +115,11 @@ function isPublicPath(path: string): boolean {
 function isOobActionPath(path: string): boolean {
     return matchesPathPrefix(path, OOB_ACTION_PATHS);
 }
+
+const securityFlags = {
+    noIndex: true,
+    reportUrl: cspReportUrl(env.NEXT_PUBLIC_API_URL),
+};
 
 export const config = {
     // matcher tells Next.js which routes to run the proxy on. This runs on all
@@ -198,14 +197,18 @@ export default async function proxy(request: NextRequest) {
     // Route handlers answer JSON on their own: no locale to resolve, no page session to
     // enforce and no bot check, only the headers every response carries.
     if (isApiPath(request.nextUrl.pathname)) {
-        return applySecurityHeaders(NextResponse.next(), securityOptions, {
-            noIndex: true,
-        });
+        return applySecurityHeaders(
+            NextResponse.next(),
+            securityOptions,
+            securityFlags
+        );
     }
 
-    return applySecurityHeaders(await route(request), securityOptions, {
-        noIndex: true,
-    });
+    return applySecurityHeaders(
+        await route(request),
+        securityOptions,
+        securityFlags
+    );
 }
 
 /**
@@ -224,6 +227,22 @@ async function isEndedElsewhere(
     return standing === "revoked";
 }
 
+function signInUrl(request: NextRequest, locale: string) {
+    const { pathname, search, searchParams } = request.nextUrl;
+    const url = request.nextUrl.clone();
+    url.pathname = `/${locale}/sign-in`;
+    url.search = "";
+    url.searchParams.set("redirect", `${pathname}${search}`);
+    // The sign-up screen reads them from its own address, not from `redirect`.
+    for (const param of Object.values(SIGNUP_ORIGIN_PARAMS)) {
+        const value = searchParams.get(param);
+        if (value) {
+            url.searchParams.set(param, value);
+        }
+    }
+    return url;
+}
+
 async function route(request: NextRequest) {
     const { pathname, search } = request.nextUrl;
 
@@ -234,26 +253,16 @@ async function route(request: NextRequest) {
     const cookieStore = await cookies();
     const localeCookie = preferenceCookieOptions(request.nextUrl.protocol);
 
-    const currentLocale = pathname.split("/")[1];
-
-    if (
-        !(
-            currentLocale &&
-            locales.includes(currentLocale as "pt-br" | "en" | "es")
-        )
-    ) {
-        const targetLocale = resolveLocale(
-            request.cookies.get("x-locale")?.value
-        );
-        const newUrl = new URL(
-            `/${targetLocale}${pathname}${search}`,
-            request.url
-        );
-        cookieStore.set("x-locale", targetLocale, localeCookie);
-        return NextResponse.redirect(newUrl);
-    }
-
+    const { locale: currentLocale, pathname: publishedPath } = toPublishedPath(
+        pathname,
+        request.cookies.get("x-locale")?.value
+    );
     cookieStore.set("x-locale", currentLocale, localeCookie);
+    if (publishedPath !== pathname) {
+        return NextResponse.redirect(
+            new URL(`${publishedPath}${search}`, request.url)
+        );
+    }
 
     const appPath = pathWithoutLocale(pathname, currentLocale);
     const isPublic = isPublicPath(appPath);
@@ -263,11 +272,7 @@ async function route(request: NextRequest) {
     const sessionUser = token ? await getUserFromSessionCookie(token) : null;
 
     if (!(isPublic || sessionUser)) {
-        const url = request.nextUrl.clone();
-        url.pathname = `/${currentLocale}/sign-in`;
-        url.search = "";
-        url.searchParams.set("redirect", `${pathname}${search}`);
-        return NextResponse.redirect(url);
+        return NextResponse.redirect(signInUrl(request, currentLocale));
     }
 
     // Without the API URL the authenticated layouts cannot confirm any session and send the

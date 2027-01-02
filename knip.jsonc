@@ -1,0 +1,62 @@
+{
+  "$schema": "./node_modules/knip/schema-jsonc.json",
+  // Arquivo e export sem uso só avisam: vários são superfície para os forks.
+  "rules": {
+    "files": "warn",
+    "exports": "warn",
+    "types": "warn",
+    "nsExports": "warn",
+    "nsTypes": "warn",
+    "enumMembers": "warn",
+    "namespaceMembers": "warn",
+    "duplicates": "warn"
+  },
+  // "next" ali é o plugin do TypeScript, resolvido no workspace que estende o tsconfig.
+  "ignoreIssues": {
+    "packages/typescript-config/nextjs.json": ["unlisted"]
+  },
+  "workspaces": {
+    ".": {
+      // Só o que é da raiz. As skills vendorizadas e o material de docs/ não são código do produto.
+      "project": ["*.{js,mjs,mts,ts}", "scripts/**/*.{js,mjs}"],
+      "entry": [
+        // Servido pelo formulário do kickoff num <script src>.
+        "scripts/kickoff/public/app.js",
+        // Carregado por --import num processo filho do teste.
+        "scripts/kickoff/__tests__/stripe-redirect.mjs"
+      ],
+      // O servidor do kickoff publica os módulos na raiz da URL.
+      "paths": {
+        "/*": ["./scripts/kickoff/*"]
+      }
+    },
+    "apps/api": {
+      "vitest": {
+        "config": ["vitest.config.mts", "vitest.emulator.config.mts"]
+      },
+      // CLI da Stripe, instalada fora do npm.
+      "ignoreBinaries": ["stripe"]
+    },
+    "apps/app": {
+      // CSS compilado no build: fica em devDependencies, e só o passe estrito reclama.
+      "ignoreDependencies": ["tailwindcss!"]
+    },
+    "apps/e2e": {
+      // O projeto "setup" do Playwright o acha por testMatch.
+      "entry": ["tests/global.setup.ts"]
+    },
+    "apps/email": {
+      // `email dev|build --dir ../../packages/email/templates` compila os templates do
+      // pacote. A dependência declarada é o que invalida o cache quando um deles muda.
+      "ignoreDependencies": ["@repo/email"]
+    },
+    "packages/design-system": {
+      // Mesmo caso do tailwindcss da apps/app.
+      "ignoreDependencies": ["tailwindcss!", "@tailwindcss/typography!"]
+    },
+    "packages/email": {
+      // Peer do @react-email/render, que chega pelo @react-email/components.
+      "ignoreDependencies": ["react-dom"]
+    }
+  }
+}

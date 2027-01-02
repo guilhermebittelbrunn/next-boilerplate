@@ -136,6 +136,15 @@ describe("connect sources", () => {
     });
 });
 
+describe("violation report destination", () => {
+    it("announces none without an API url", async () => {
+        const policy = await policyWith({ NEXT_PUBLIC_API_URL: undefined });
+
+        expect(policy.has("report-uri")).toBe(false);
+        expect(policy.has("report-to")).toBe(false);
+    });
+});
+
 /**
  * The policy here is blocking, so a fork pointed at the Auth emulator cannot sign in
  * unless its plain-http origin is named. The mirror case matters just as much: a fork
@@ -223,7 +232,7 @@ describe("image sources follow the storage bucket", () => {
         expect(imgSrc).toContain(STORAGE_ORIGIN);
     });
 
-    it("does not let the bucket reach connect-src, which the browser never uses", async () => {
+    it("opens connect-src to this bucket's path only, for the upload", async () => {
         const connectSrc =
             (
                 await policyWith({
@@ -232,7 +241,18 @@ describe("image sources follow the storage bucket", () => {
                 })
             ).get("connect-src") ?? [];
 
+        expect(connectSrc).toContain(
+            `${STORAGE_ORIGIN}/demo-project.firebasestorage.app/`
+        );
         expect(connectSrc).not.toContain(STORAGE_ORIGIN);
+    });
+
+    it("keeps connect-src closed to the host while no bucket is configured", async () => {
+        const connectSrc = (await policyWith({})).get("connect-src") ?? [];
+
+        expect(
+            connectSrc.filter((source) => source.startsWith(STORAGE_ORIGIN))
+        ).toEqual([]);
     });
 });
 
@@ -287,7 +307,7 @@ describe("image sources follow the storage emulator host", () => {
         expect(imgSrc).toContain(EMULATOR_ORIGIN);
     });
 
-    it("does not reach connect-src", async () => {
+    it("reaches connect-src, where the upload is posted", async () => {
         const connectSrc =
             (
                 await policyWith({
@@ -295,7 +315,7 @@ describe("image sources follow the storage emulator host", () => {
                 })
             ).get("connect-src") ?? [];
 
-        expect(connectSrc).not.toContain(EMULATOR_ORIGIN);
+        expect(connectSrc).toContain(EMULATOR_ORIGIN);
     });
 });
 

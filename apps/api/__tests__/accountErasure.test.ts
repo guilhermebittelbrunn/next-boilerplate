@@ -13,9 +13,11 @@ const {
     purgeMembershipsMock,
     purgeInvitationsByOrganizationMock,
     purgeInvitationsByEmailMock,
+    clearInviterEmailMock,
     anonymizeUserLabelsMock,
     purgeSessionsMock,
     purgeNotificationsMock,
+    purgeFeedbackMock,
     purgeProfileMock,
     revokeUserSessionsMock,
     deleteUserMock,
@@ -24,10 +26,13 @@ const {
     cancelSubscriptionMock,
     purgeVerificationCodeMock,
     purgeSecondFactorMock,
+    purgeEmailSendMock,
     purgePurchasesMock,
     purgeCreditsMock,
     purgeUnsubscribeTokensMock,
+    purgeAiUsageMock,
 } = vi.hoisted(() => ({
+    purgeAiUsageMock: vi.fn(),
     purgeUnsubscribeTokensMock: vi.fn(),
     purgePurchasesMock: vi.fn(),
     purgeCreditsMock: vi.fn(),
@@ -42,9 +47,11 @@ const {
     purgeMembershipsMock: vi.fn(),
     purgeInvitationsByOrganizationMock: vi.fn(),
     purgeInvitationsByEmailMock: vi.fn(),
+    clearInviterEmailMock: vi.fn(),
     anonymizeUserLabelsMock: vi.fn(),
     purgeSessionsMock: vi.fn(),
     purgeNotificationsMock: vi.fn(),
+    purgeFeedbackMock: vi.fn(),
     purgeProfileMock: vi.fn(),
     revokeUserSessionsMock: vi.fn(),
     deleteUserMock: vi.fn(),
@@ -53,10 +60,15 @@ const {
     cancelSubscriptionMock: vi.fn(),
     purgeVerificationCodeMock: vi.fn(),
     purgeSecondFactorMock: vi.fn(),
+    purgeEmailSendMock: vi.fn(),
 }));
 
 /** Records the order the orchestrator touched each collaborator in. */
 const calls: string[] = [];
+
+vi.mock("@/(shared)/lib/organization-records", () => ({
+    registeredRecordSources: () => [],
+}));
 
 vi.mock("@/(shared)/lib/storage", () => ({
     isStorageConfigured: () => isStorageConfiguredMock(),
@@ -106,11 +118,19 @@ vi.mock("@/(shared)/repositories/organization-member.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/user-invitation.repository", () => ({
+    userInvitationRepository: { purgeByEmail: vi.fn().mockResolvedValue(0) },
+}));
+
 vi.mock("@/(shared)/repositories/organization-invitation.repository", () => ({
     organizationInvitationRepository: {
         purgeByOrganization: (...args: unknown[]) => {
             calls.push("invitations");
             return purgeInvitationsByOrganizationMock(...args);
+        },
+        clearInviterEmail: (...args: unknown[]) => {
+            calls.push("inviterEmail");
+            return clearInviterEmailMock(...args);
         },
         purgeByEmail: (...args: unknown[]) => {
             calls.push("invitationsToSubject");
@@ -155,12 +175,47 @@ vi.mock("@/(shared)/repositories/user-second-factor.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/auth-email-send.repository", () => ({
+    authEmailSendRepository: {
+        purgeByUid: (...args: unknown[]) => {
+            calls.push("emailSend");
+            return purgeEmailSendMock(...args);
+        },
+    },
+}));
+
+vi.mock("@/(shared)/repositories/feedback.repository", () => ({
+    feedbackRepository: {
+        purgeAllByUserId: (userId: string) => {
+            calls.push("feedback");
+            return purgeFeedbackMock(userId);
+        },
+    },
+}));
+
 vi.mock("@/(shared)/repositories/notification.repository", () => ({
     notificationRepository: {
         purgeAllByUserId: (...args: unknown[]) => {
             calls.push("notifications");
             return purgeNotificationsMock(...args);
         },
+    },
+}));
+
+const { listOpenWithdrawalsMock, completeWithdrawalMock } = vi.hoisted(() => ({
+    listOpenWithdrawalsMock: vi.fn(),
+    completeWithdrawalMock: vi.fn(),
+}));
+
+vi.mock("@/(shared)/lib/withdrawals", () => ({
+    completeWithdrawal: (...args: unknown[]) => completeWithdrawalMock(...args),
+}));
+
+vi.mock("@/(shared)/repositories/withdrawal.repository", () => ({
+    withdrawalRepository: {
+        listOpenByUserId: (...args: unknown[]) =>
+            listOpenWithdrawalsMock(...args),
+        purgeAllByUserId: () => Promise.resolve(0),
     },
 }));
 
@@ -182,11 +237,39 @@ vi.mock("@/(shared)/repositories/credit.repository", () => ({
     },
 }));
 
+vi.mock("@/(shared)/repositories/job.repository", () => ({
+    jobRepository: {
+        purgeBySubject: (subjectId: string) => {
+            calls.push(`jobs:${subjectId}`);
+            return Promise.resolve(0);
+        },
+    },
+}));
+
 vi.mock("@/(shared)/repositories/email-unsubscribe-token.repository", () => ({
     emailUnsubscribeTokenRepository: {
         purgeByUserId: (...args: unknown[]) => {
             calls.push("unsubscribeTokens");
             return purgeUnsubscribeTokensMock(...args);
+        },
+    },
+}));
+
+const { purgeDeliveryIssueMock } = vi.hoisted(() => ({
+    purgeDeliveryIssueMock: vi.fn(),
+}));
+
+vi.mock("@/(shared)/repositories/email-delivery-issue.repository", () => ({
+    emailDeliveryIssueRepository: {
+        purgeByEmail: (...args: unknown[]) => purgeDeliveryIssueMock(...args),
+    },
+}));
+
+vi.mock("@/(shared)/repositories/ai-usage.repository", () => ({
+    aiUsageRepository: {
+        purgeByUserId: (...args: unknown[]) => {
+            calls.push("aiUsage");
+            return purgeAiUsageMock(...args);
         },
     },
 }));
@@ -241,6 +324,7 @@ const INPUT = {
     profile: PROFILE,
     uid: "uid-1",
     email: "Owner@Example.com",
+    accountEmail: "Owner@Example.com",
     requestId: "req-1",
 };
 
@@ -291,6 +375,8 @@ function statusOf(
 }
 
 beforeEach(() => {
+    listOpenWithdrawalsMock.mockReset().mockResolvedValue([]);
+    completeWithdrawalMock.mockReset().mockResolvedValue(undefined);
     calls.length = 0;
     for (const mock of [
         isStorageConfiguredMock,
@@ -304,9 +390,11 @@ beforeEach(() => {
         purgeMembershipsMock,
         purgeInvitationsByOrganizationMock,
         purgeInvitationsByEmailMock,
+        clearInviterEmailMock,
         anonymizeUserLabelsMock,
         purgeSessionsMock,
         purgeNotificationsMock,
+        purgeFeedbackMock,
         purgePurchasesMock,
         purgeCreditsMock,
         purgeProfileMock,
@@ -345,6 +433,7 @@ beforeEach(() => {
     anonymizeUserLabelsMock.mockResolvedValue(ANONYMIZED_EVENTS);
     purgeSessionsMock.mockResolvedValue(PURGED_SESSIONS);
     purgeNotificationsMock.mockResolvedValue(PURGED_NOTIFICATIONS);
+    purgeFeedbackMock.mockResolvedValue(0);
     purgePurchasesMock.mockResolvedValue(PURGED_PURCHASES);
     purgeCreditsMock.mockResolvedValue(PURGED_CREDIT_ENTRIES);
     purgeProfileMock.mockResolvedValue(undefined);
@@ -363,31 +452,58 @@ describe("runAccountErasure", () => {
             "memberships",
             "invitations",
             "organization",
+            "inviterEmail",
             "auditTrail",
             "sessions",
             "notifications",
+            "feedback",
             "purchases",
             "credits",
             "unsubscribeTokens",
             "profile",
+            "jobs:uid-1",
+            "aiUsage",
             "verificationCode",
             "secondFactor",
+            "emailSend",
             "revokeSessions",
             "authAccount",
         ]);
+    });
+
+    it("limpa o e-mail do titular dos convites que ele enviou", async () => {
+        await runAccountErasure(INPUT);
+
+        expect(clearInviterEmailMock).toHaveBeenCalledWith("profile-1");
     });
 
     it("apaga os links de descadastro do titular pelo id do perfil, junto do perfil", async () => {
         const report = await runAccountErasure(INPUT);
 
         expect(purgeUnsubscribeTokensMock).toHaveBeenCalledWith("profile-1");
+        expect(purgeAiUsageMock).toHaveBeenCalledWith("profile-1");
         expect(statusOf(report, "profile")?.status).toBe("done");
+    });
+
+    it("apaga a situação de entrega do e-mail da conta, mesmo sem endereço confirmado", async () => {
+        purgeDeliveryIssueMock.mockClear();
+
+        await runAccountErasure({ ...INPUT, email: null });
+
+        expect(purgeDeliveryIssueMock).toHaveBeenCalledWith(INPUT.accountEmail);
     });
 
     it("apaga o desafio do código de confirmação pelo uid, junto da conta de Auth", async () => {
         const report = await runAccountErasure(INPUT);
 
         expect(purgeVerificationCodeMock).toHaveBeenCalledWith("uid-1");
+        expect(statusOf(report, "authAccount")?.status).not.toBe("failed");
+    });
+
+    it("apaga os contadores de e-mail de acesso pelo uid, junto da conta de Auth", async () => {
+        const report = await runAccountErasure(INPUT);
+
+        expect(purgeEmailSendMock).toHaveBeenCalledWith("uid-1");
         expect(statusOf(report, "authAccount")?.status).not.toBe("failed");
     });
 
@@ -409,6 +525,7 @@ describe("runAccountErasure", () => {
             "auditTrail",
             "sessions",
             "notifications",
+            "feedback",
             "purchases",
             "credits",
             "profile",
@@ -487,6 +604,15 @@ describe("runAccountErasure", () => {
         });
         expect(purgeProfileMock).toHaveBeenCalledWith("profile-1");
         expect(deleteUserMock).toHaveBeenCalledWith("uid-1");
+    });
+
+    it("já apagou o perfil quando o expurgo do contador de IA falha", async () => {
+        purgeAiUsageMock.mockRejectedValue(new TypeError("firestore down"));
+
+        await runAccountErasure(INPUT);
+
+        expect(purgeAiUsageMock).toHaveBeenCalledWith("profile-1");
+        expect(purgeProfileMock).toHaveBeenCalledWith("profile-1");
     });
 
     it("pula o expurgo de arquivos e diz por quê quando não há bucket", async () => {
@@ -724,7 +850,9 @@ describe("runAccountErasure", () => {
             inputWithSubscription("past_due")
         );
 
-        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa");
+        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa", {
+            cancellation_details: { comment: "account_closed_by_product" },
+        });
         expect(statusOf(report, "billing")).toEqual({
             step: "billing",
             status: "done",
@@ -738,7 +866,9 @@ describe("runAccountErasure", () => {
             inputWithSubscription("incomplete")
         );
 
-        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa");
+        expect(cancelSubscriptionMock).toHaveBeenCalledWith("sub_qa", {
+            cancellation_details: { comment: "account_closed_by_product" },
+        });
         expect(statusOf(report, "billing")?.status).toBe("done");
         expect(calls[0]).toBe("billing");
     });
@@ -854,5 +984,33 @@ describe("runAccountErasure", () => {
             status: "done",
             count: ANONYMIZED_EVENTS,
         });
+    });
+});
+
+describe("runAccountErasure with a refund still owed", () => {
+    const owed = { id: "pi_1", targetId: "sub_qa" };
+
+    it("stops before erasing anything when it cannot be completed", async () => {
+        listOpenWithdrawalsMock.mockResolvedValue([owed]);
+
+        const report = await runAccountErasure(INPUT);
+
+        expect(statusOf(report, "billing")).toMatchObject({
+            status: "failed",
+            reason: "withdrawal-pending",
+        });
+        expect(calls).not.toContain("purchases");
+    });
+
+    it("completes it and leaves that subscription alone", async () => {
+        listOpenWithdrawalsMock
+            .mockResolvedValueOnce([owed])
+            .mockResolvedValue([]);
+
+        const report = await runAccountErasure(inputWithSubscription("active"));
+
+        expect(completeWithdrawalMock).toHaveBeenCalledWith("pi_1", "req-1");
+        expect(statusOf(report, "billing")).toMatchObject({ status: "done" });
+        expect(cancelSubscriptionMock).not.toHaveBeenCalled();
     });
 });

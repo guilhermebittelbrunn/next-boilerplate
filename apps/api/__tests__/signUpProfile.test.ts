@@ -22,6 +22,11 @@ const {
     ensureMembershipMock: vi.fn(),
 }));
 
+const isPwnedMock = vi.hoisted(() => vi.fn(() => Promise.resolve(false)));
+vi.mock("@/(shared)/lib/pwned-passwords", () => ({
+    isPwnedPassword: isPwnedMock,
+}));
+
 vi.mock("@/(shared)/lib/organization-membership", () => ({
     ensureOrganizationMembershipQuietly: (...args: unknown[]) =>
         ensureMembershipMock(...args),
@@ -60,7 +65,7 @@ const { POST } = await import("@/app/(routes)/auth/sign-up/route");
 
 const UID = "new-uid-1";
 const EMAIL = "qa-onboarding@example.com";
-const ACCEPTED_PASSWORD = "a".repeat(PASSWORD_MIN_LENGTH);
+const ACCEPTED_PASSWORD = "zq".repeat(PASSWORD_MIN_LENGTH / 2);
 
 function signUpRequest(
     body: unknown = { email: EMAIL, password: ACCEPTED_PASSWORD }
@@ -304,6 +309,29 @@ describe("POST /auth/sign-up", () => {
         expect(logged).not.toContain(ACCEPTED_PASSWORD);
         warnSpy.mockRestore();
     });
+
+    it.each([
+        ["a common password", "12345678", false],
+        ["a leaked password", "brand-new-secret", true],
+    ])(
+        "refuses %s before anything happens",
+        async (_case, password, leaked) => {
+            if (leaked) {
+                isPwnedMock.mockResolvedValueOnce(true);
+            }
+
+            const response = await POST(
+                signUpRequest({ email: EMAIL, password })
+            );
+
+            expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+            expect(await response.json()).toEqual({
+                error: { code: "AUTH_PASSWORD_COMPROMISED" },
+            });
+            expect(createUserMock).not.toHaveBeenCalled();
+            expect(createMock).not.toHaveBeenCalled();
+        }
+    );
 });
 
 describe("POST /auth/sign-up — idioma dos e-mails de ciclo de vida", () => {
@@ -330,5 +358,37 @@ describe("POST /auth/sign-up — idioma dos e-mails de ciclo de vida", () => {
             })
         );
         expect(createMock.mock.calls[0][0]).not.toHaveProperty("preferences");
+    });
+});
+
+describe("POST /auth/sign-up origin", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        createUserMock.mockResolvedValue({ uid: UID });
+        createMock.mockImplementation((data: Record<string, unknown>) =>
+            Promise.resolve({ id: "profile-1", ...data })
+        );
+    });
+
+    it("stores the origin sent with the account", async () => {
+        await POST(
+            signUpRequest({
+                email: EMAIL,
+                password: ACCEPTED_PASSWORD,
+                signupOrigin: { source: "Newsletter" },
+            })
+        );
+
+        expect(createMock.mock.calls[0]?.[0].signupOrigin).toEqual({
+            source: "newsletter",
+        });
+    });
+
+    it("leaves the key out without an origin", async () => {
+        await POST(signUpRequest());
+
+        expect(createMock.mock.calls[0]?.[0]).not.toHaveProperty(
+            "signupOrigin"
+        );
     });
 });

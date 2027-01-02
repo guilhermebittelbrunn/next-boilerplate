@@ -1,4 +1,5 @@
 import { UserRoleLevel } from "@repo/auth/types";
+import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -13,6 +14,7 @@ const {
     removeMemberMock,
     leaveMock,
     transferOwnershipMock,
+    changeMemberRoleMock,
     successAlertMock,
     warningAlertMock,
     errorAlertMock,
@@ -25,6 +27,7 @@ const {
     removeMemberMock: vi.fn(),
     leaveMock: vi.fn(),
     transferOwnershipMock: vi.fn(),
+    changeMemberRoleMock: vi.fn(),
     successAlertMock: vi.fn(),
     warningAlertMock: vi.fn(),
     errorAlertMock: vi.fn(),
@@ -44,6 +47,8 @@ vi.mock("@/shared/lib/client", () => ({
             leave: (...args: unknown[]) => leaveMock(...args),
             transferOwnership: (...args: unknown[]) =>
                 transferOwnershipMock(...args),
+            changeMemberRole: (...args: unknown[]) =>
+                changeMemberRoleMock(...args),
         },
     },
 }));
@@ -64,8 +69,10 @@ vi.mock("@repo/shared/utils/helpers/handleClientError", () => ({
 vi.mock("@repo/shared/utils/helpers/formattedError", () => ({
     default: class {
         message: string;
-        constructor(error: { code?: string }) {
+        status: number;
+        constructor(error: { code?: string; status?: number }) {
             this.message = error.code ?? "unknown";
+            this.status = error.status ?? HTTP_STATUS.INTERNAL_SERVER_ERROR;
         }
     },
 }));
@@ -334,5 +341,86 @@ describe("useOrganizationActions", () => {
             )
         );
         expect(successAlertMock).not.toHaveBeenCalled();
+    });
+
+    it("names who changed role and reloads only the members", async () => {
+        const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+        changeMemberRoleMock.mockResolvedValue({
+            userId: "member-b",
+            role: "admin",
+        });
+        const { result } = renderHook(() => useOrganizationActions(), {
+            wrapper,
+        });
+
+        result.current.changeMemberRoleMutation.mutate({
+            member: TRANSFER_TARGET,
+            role: "admin",
+        });
+
+        await waitFor(() =>
+            expect(successAlertMock).toHaveBeenCalledWith(
+                organizationCopy.roleChange.promoted.replace(
+                    "{name}",
+                    TRANSFER_TARGET.displayName
+                )
+            )
+        );
+        expect(changeMemberRoleMock).toHaveBeenCalledWith("member-b", {
+            role: "admin",
+        });
+        expect(invalidate.mock.calls.map(([filters]) => filters)).toEqual([
+            { queryKey: queryKeys.organization.members() },
+        ]);
+    });
+
+    it.each([
+        HTTP_STATUS.FORBIDDEN,
+        HTTP_STATUS.NOT_FOUND,
+        HTTP_STATUS.CONFLICT,
+    ])(
+        "rereads the role, then members and invitations, after a %i refusal",
+        async (status) => {
+            removeMemberMock.mockRejectedValue({
+                code: "ORGANIZATION_ADMIN_REQUIRED",
+                status,
+            });
+            const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+            const { result } = renderHook(() => useOrganizationActions(), {
+                wrapper,
+            });
+
+            result.current.removeMemberMutation.mutate("member-b");
+
+            const refreshed = [
+                { queryKey: queryKeys.organization.detail() },
+                { queryKey: queryKeys.organization.members() },
+                { queryKey: queryKeys.organization.invitations() },
+            ];
+            await waitFor(() =>
+                expect(invalidate).toHaveBeenCalledTimes(refreshed.length)
+            );
+            expect(invalidate.mock.calls.map(([filters]) => filters)).toEqual(
+                refreshed
+            );
+            expect(errorAlertMock).toHaveBeenCalledWith(
+                "traduzido: ORGANIZATION_ADMIN_REQUIRED"
+            );
+        }
+    );
+
+    it("keeps the screen as it is after a server failure", async () => {
+        removeMemberMock.mockRejectedValue({
+            status: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+        });
+        const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+        const { result } = renderHook(() => useOrganizationActions(), {
+            wrapper,
+        });
+
+        result.current.removeMemberMutation.mutate("member-b");
+
+        await waitFor(() => expect(errorAlertMock).toHaveBeenCalled());
+        expect(invalidate).not.toHaveBeenCalled();
     });
 });

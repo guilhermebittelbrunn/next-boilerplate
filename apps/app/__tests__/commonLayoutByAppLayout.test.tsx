@@ -3,12 +3,15 @@ import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { resolveSidebarDefaultOpenMock, resolvePanelSnapshotMock } = vi.hoisted(
-    () => ({
-        resolveSidebarDefaultOpenMock: vi.fn(),
-        resolvePanelSnapshotMock: vi.fn(),
-    })
-);
+const {
+    resolveSidebarDefaultOpenMock,
+    resolvePanelSnapshotMock,
+    resolveActiveAnnouncementMock,
+} = vi.hoisted(() => ({
+    resolveSidebarDefaultOpenMock: vi.fn(),
+    resolvePanelSnapshotMock: vi.fn(),
+    resolveActiveAnnouncementMock: vi.fn(),
+}));
 
 const Passthrough = ({ children }: { children?: ReactNode }) => children;
 const marker =
@@ -22,6 +25,12 @@ vi.mock("@repo/security", () => ({ secure: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("@/lib/server/panelSnapshot", () => ({
     resolvePanelSnapshot: () => resolvePanelSnapshotMock(),
+}));
+vi.mock("@/lib/server/activeAnnouncement", () => ({
+    resolveActiveAnnouncement: () => resolveActiveAnnouncementMock(),
+}));
+vi.mock("@/shared/components/announcements/AnnouncementBanner", () => ({
+    AnnouncementBanner: marker("announcement"),
 }));
 vi.mock("@/lib/server/emailVerification", () => ({
     resolveEmailVerificationRedirect: () => Promise.resolve(null),
@@ -46,6 +55,9 @@ vi.mock("@/shared/components/ui/Navbar", () => ({
 }));
 vi.mock("@/shared/components/notifications/NotificationsBell", () => ({
     default: () => null,
+}));
+vi.mock("@/shared/components/ui/EmailDeliveryNotice", () => ({
+    EmailDeliveryNotice: marker("delivery-notice"),
 }));
 vi.mock("@/shared/components/ui/EmailNotVerifiedNotice", () => ({
     EmailNotVerifiedNotice: marker("email-notice"),
@@ -143,6 +155,56 @@ describe("layout da área comum por NEXT_PUBLIC_APP_LAYOUT", () => {
             expect(screen.queryByTestId("top-navigation")).toBeNull();
         }
     );
+});
+
+describe("faixa de aviso", () => {
+    it.each(["single", "split"])(
+        "%s: entra acima da faixa de e-mail",
+        async (layout) => {
+            vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", layout);
+            resolvePanelSnapshotMock.mockResolvedValue({
+                profileKind: "common",
+            });
+            resolveActiveAnnouncementMock.mockResolvedValue({
+                dismissKey: "0000000000000001",
+            });
+
+            await renderLayout(commonLayoutModule.default);
+
+            const banner = screen.getByTestId("announcement");
+            expect(banner.nextElementSibling).toBe(
+                screen.getByTestId("email-notice")
+            );
+        }
+    );
+});
+
+describe("aviso de entrega de e-mail", () => {
+    it.each(["single", "split"])(
+        "%s: montado entre a faixa de confirmação e a página",
+        async (layout) => {
+            vi.stubEnv("NEXT_PUBLIC_APP_LAYOUT", layout);
+            resolvePanelSnapshotMock.mockResolvedValue({
+                profileKind: "common",
+            });
+
+            await renderLayout(commonLayoutModule.default);
+
+            const notice = screen.getByTestId("delivery-notice");
+            expect(screen.getByTestId("email-notice").nextElementSibling).toBe(
+                notice
+            );
+            expect(notice.nextElementSibling).toBe(screen.getByTestId("page"));
+        }
+    );
+
+    it("não aparece no /admin", async () => {
+        resolvePanelSnapshotMock.mockResolvedValue({ profileKind: "admin" });
+
+        await renderLayout(adminLayoutModule.default);
+
+        expect(screen.queryByTestId("delivery-notice")).toBeNull();
+    });
 });
 
 describe("título da aba da área comum por modo", () => {

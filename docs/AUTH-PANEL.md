@@ -79,6 +79,9 @@ proxy.ts                  default-deny: tudo exige sessão, exceto /sign-in e /s
   `403 ACCOUNT_EXPORT_IMPERSONATION_FORBIDDEN` enquanto o admin personifica (gerar o dossiê inteiro num
   arquivo é extração, não suporte), e a exclusão responde `403 AUTH_REQUEST_IMPERSONATION_FORBIDDEN`
   quando o sujeito não é o ator.
+- **Exportar a listagem de entidades** (`GET /entities/export`) recusa do mesmo jeito, com
+  `403 ENTITY_EXPORT_IMPERSONATION_FORBIDDEN`. A importação (`POST /entities/import`) já cai na recusa de
+  escrita sob personificação.
 - **UI oculta nunca é proteção.** Cada camada acima é redundante de propósito; a última palavra é sempre
   o guard da API, que revalida papel e alvo a cada request.
 - **Onboarding pós-cadastro.** O layout comum desvia o usuário comum cujo perfil tem
@@ -136,9 +139,10 @@ de UI sobrevivem.
 2. **Sem alvo salvo, usa o primeiro da lista.** O seletor nunca fica vazio
    (`PanelNavbarControls` → `resolveImpersonationTarget`).
 3. Escolher um alvo **é** a intenção de entrar no painel comum — as duas coisas mudam juntas, senão a
-   normalização descartaria o alvo. O item "Ver conta" da lista de usuários do admin é uma segunda entrada
-   para a mesma troca: chama `setPanelEnvironment(COMMON, alvo)`, aparece só em linha de usuário comum e
-   leva à home comum do layout (`commonHomePath`).
+   normalização descartaria o alvo. O item "Ver conta", na lista de usuários do admin e na ficha
+   (`/admin/users/[id]`), é uma segunda entrada para a mesma troca: chama
+   `setPanelEnvironment(COMMON, alvo)`, aparece só para usuário comum e leva à home comum do layout
+   (`commonHomePath`).
 4. Voltar para o painel admin **limpa** o alvo.
 5. Um usuário comum **nunca** tem painel ou alvo: qualquer tentativa é normalizada de volta.
 6. Enquanto impersonando, o **prefetch RSC é desligado** (`isImpersonating()`): o cliente do servidor só

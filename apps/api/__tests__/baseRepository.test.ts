@@ -52,6 +52,10 @@ const { fakeDb } = vi.hoisted(() => {
 
     const matches = (row: Record<string, unknown>, clauses: Clause[]) =>
         clauses.every(([field, op, value]) => {
+            if (op === "array-contains") {
+                const list = row[field];
+                return Array.isArray(list) && list.includes(value);
+            }
             if (op !== "==") {
                 throw new Error(`Unsupported query operator: ${op}`);
             }
@@ -233,6 +237,22 @@ const { fakeDb } = vi.hoisted(() => {
     });
 
     const db = {
+        runTransaction<T>(
+            work: (tx: {
+                get: (ref: { get: () => unknown }) => unknown;
+                update: (
+                    ref: { update: (patch: Row) => unknown },
+                    patch: Row
+                ) => void;
+            }) => Promise<T>
+        ) {
+            return work({
+                get: (ref) => ref.get(),
+                update: (ref, patch) => {
+                    ref.update(patch);
+                },
+            });
+        },
         batch() {
             const removals: { id: string; table: string }[] = [];
             const patches: {
@@ -277,6 +297,7 @@ const { fakeDb } = vi.hoisted(() => {
                                 id,
                                 exists: row !== undefined,
                                 data: () => (row ? { ...row } : undefined),
+                                get: (field: string) => row?.[field],
                             });
                         },
                         update(patch: Row) {
@@ -338,6 +359,7 @@ vi.mock("@repo/auth/server", () => ({
     getCurrentUser: vi.fn(),
 }));
 
+const { buildSearchTerms } = await import("@/(shared)/lib/search-terms.mjs");
 const { BaseRepository, PaginationCursorError, PurgeNotFinishedError } =
     await import("@/(shared)/repositories/base.repository");
 const { entityMapper } = await import("@/(shared)/mappers/entity.mapper");
@@ -357,6 +379,7 @@ const repository = new BaseRepository<EntityDTO>(
 const CREATED_AT_ISO = "2024-03-01T10:00:00.000Z";
 const DOCUMENT_ID_MAX_BYTES = 1500;
 const TWO_BYTE_CHAR = "é";
+const CLOCK_LEAD_MS = 60_000;
 
 function entityRow(overrides: Row = {}): Row {
     return {
@@ -565,6 +588,7 @@ describe("BaseRepository.create", () => {
             description: "an entity",
             type: EntityType.CUSTOMER,
             photo: null,
+            attachments: [],
             genre: null,
             birthdate: null,
             enabled: true,
@@ -640,6 +664,7 @@ describe("BaseRepository document id precedence", () => {
             description: "an entity",
             type: EntityType.CUSTOMER,
             photo: null,
+            attachments: [],
             genre: null,
             birthdate: null,
             enabled: true,
@@ -703,6 +728,135 @@ describe("BaseRepository.update and delete", () => {
         expect(stored).toBeDefined();
         expect(stored?.deletedAt).toBeInstanceOf(Date);
         await expect(repository.findById("e1")).resolves.toBeNull();
+    });
+});
+
+describe("BaseRepository.updateIfUnchanged", () => {
+    const reachable = (current: EntityDTO) =>
+        current.organizationId === "org-1";
+    const unreachable = (current: EntityDTO) =>
+        current.organizationId === "org-2";
+    const rename = (expected: string, isReachable = reachable) =>
+        repository.updateIfUnchanged(
+            { id: "e1", name: "Renamed" },
+            expected,
+            isReachable
+        );
+    const stored = () => fakeDb.read("entity", "e1");
+    const stampOf = () => (stored()?.updatedAt as Date).getTime();
+
+    it.each([
+        ["a Date", new Date(CREATED_AT_ISO), CREATED_AT_ISO],
+        [
+            "a Timestamp with digits past the millisecond",
+            adminTimestamp("2024-03-01T10:00:00.000456Z"),
+            CREATED_AT_ISO,
+        ],
+        [
+            "an old ISO string without milliseconds",
+            "2024-03-01T10:00:00Z",
+            "2024-03-01T10:00:00Z",
+        ],
+        ["absent", undefined, new Date(0).toISOString()],
+    ])(
+        "writes over the version it was read at, stored as %s",
+        async (_label, updatedAt, expected) => {
+            fakeDb.seed("entity", "e1", entityRow({ updatedAt }));
+
+            const result = await rename(expected);
+
+            expect(result.status).toBe("updated");
+            expect(stored()?.name).toBe("Renamed");
+        }
+    );
+
+    it("answers the record as it was before the write", async () => {
+        fakeDb.seed("entity", "e1", entityRow());
+
+        const result = await rename(CREATED_AT_ISO);
+
+        expect(result.status === "updated" && result.previous.name).toBe(
+            "Acme"
+        );
+    });
+
+    it("writes nothing over another version", async () => {
+        fakeDb.seed("entity", "e1", entityRow());
+
+        await expect(rename("2020-01-01T00:00:00.000Z")).resolves.toEqual({
+            status: "changed",
+        });
+        expect(stored()?.name).toBe("Acme");
+    });
+
+    it.each([
+        ["soft-deleted", { deletedAt: new Date() }, reachable],
+        ["out of reach", {}, unreachable],
+    ])(
+        "answers not-found for a %s record, whatever the version",
+        async (_label, overrides, isReachable) => {
+            fakeDb.seed("entity", "e1", entityRow(overrides));
+
+            for (const expected of [CREATED_AT_ISO, "stale"]) {
+                await expect(rename(expected, isReachable)).resolves.toEqual({
+                    status: "not-found",
+                });
+            }
+            expect(stored()?.name).toBe("Acme");
+        }
+    );
+
+    it.each(["missing", "a/b"])(
+        "answers not-found for the id %s",
+        async (id) => {
+            await expect(
+                repository.updateIfUnchanged(
+                    { id, name: "x" },
+                    CREATED_AT_ISO,
+                    reachable
+                )
+            ).resolves.toEqual({ status: "not-found" });
+        }
+    );
+
+    it("stamps after the version it replaces, even with the clock behind", async () => {
+        const ahead = new Date(Date.now() + CLOCK_LEAD_MS);
+        fakeDb.seed("entity", "e1", entityRow({ updatedAt: ahead }));
+
+        await rename(ahead.toISOString());
+
+        expect(stampOf()).toBe(ahead.getTime() + 1);
+    });
+
+    it("rewrites the search terms of a renamed record", async () => {
+        fakeDb.seed("entity", "e1", entityRow());
+
+        await rename(CREATED_AT_ISO);
+
+        expect(stored()?.searchTerms).toContain("renamed");
+    });
+
+    it("rewrites the search terms when a rename travels with files", async () => {
+        fakeDb.seed("entity", "e1", entityRow({ attachments: [] }));
+
+        await entityRepository.updateWithAttachments({
+            id: "e1",
+            organizationId: "org-1",
+            fields: { name: "Renamed" },
+            add: [
+                {
+                    id: "f1",
+                    name: "contract.pdf",
+                    contentType: "application/pdf",
+                    size: 1,
+                },
+            ],
+            removeIds: [],
+            maxFiles: 10,
+            expectedUpdatedAt: CREATED_AT_ISO,
+        });
+
+        expect(stored()?.searchTerms).toContain("renamed");
     });
 });
 
@@ -1681,5 +1835,221 @@ describe("EntityRepository.claimUnscopedByUserId", () => {
             clauses: [["userId", "==", "profile-1"]],
             orders: [],
         });
+    });
+});
+
+const newEntity = (name: string) => ({
+    organizationId: "org-1",
+    userId: "profile-1",
+    name,
+    description: "an entity",
+    type: EntityType.CUSTOMER,
+    photo: null,
+    attachments: [],
+    genre: null,
+    birthdate: null,
+    enabled: true,
+});
+
+describe("BaseRepository search terms", () => {
+    const storedTerms = (id: string) => fakeDb.read("entity", id)?.searchTerms;
+
+    it("stores them on create and keeps them out of the DTO", async () => {
+        const created = await repository.create(newEntity("Sá"));
+
+        expect(storedTerms(created.id)).toEqual(["s", "sa"]);
+        expect(created).not.toHaveProperty("searchTerms");
+        await expect(
+            repository.findById(created.id)
+        ).resolves.not.toHaveProperty("searchTerms");
+    });
+
+    it("keeps them out of a repository that has no mapper", async () => {
+        const unmapped = new BaseRepository<EntityDTO>(
+            fakeDb as never,
+            "entity"
+        );
+
+        const created = await unmapped.create(newEntity("Sá"));
+
+        expect(created).not.toHaveProperty("searchTerms");
+        await expect(unmapped.findById(created.id)).resolves.not.toHaveProperty(
+            "searchTerms"
+        );
+        const [listed] = await unmapped.findAll();
+        expect(listed).not.toHaveProperty("searchTerms");
+    });
+
+    it("rebuilds them on a rename and leaves them alone otherwise", async () => {
+        const { id } = await repository.create(newEntity("Sá"));
+
+        await repository.update({ id, enabled: false });
+        await repository.delete(id);
+        await repository.restore(id);
+        expect(storedTerms(id)).toEqual(["s", "sa"]);
+
+        await repository.update({ id, name: "Bo" });
+        expect(storedTerms(id)).toEqual(["b", "bo"]);
+    });
+
+    it("ignores terms sent in a patch that renames", async () => {
+        const { id } = await repository.create(newEntity("Sá"));
+
+        await repository.update({
+            id,
+            name: "Bo",
+            searchTerms: ["forged"],
+        } as never);
+
+        expect(storedTerms(id)).toEqual(["b", "bo"]);
+    });
+
+    it("keeps the other field's terms when a patch carries only one of two", async () => {
+        const twoFields = new BaseRepository<EntityDTO>(
+            fakeDb as never,
+            "entity",
+            undefined,
+            ["name", "description"]
+        );
+        const { id } = await twoFields.create({
+            ...newEntity("Sá"),
+            description: "Ox",
+        });
+
+        await twoFields.update({ id, name: "Bo" });
+
+        expect(storedTerms(id)).toEqual(["b", "bo", "o", "ox"]);
+    });
+
+    it("writes no terms for a collection that declares no search", async () => {
+        const plain = new BaseRepository<EntityDTO>(fakeDb as never, "other");
+
+        const { id } = await plain.create(newEntity("Sá"));
+
+        expect(fakeDb.read("other", id)).not.toHaveProperty("searchTerms");
+    });
+});
+
+describe("EntityRepository.searchInOrganization", () => {
+    const BASE = Date.parse(CREATED_AT_ISO);
+    const PAGE_LIMIT = 20;
+    const SCAN_MAX = 300;
+    /** More matches of the anchor word than one request reads. */
+    const PAST_THE_SCAN = SCAN_MAX + PAGE_LIMIT;
+    const SEVERAL_PAGES = 130;
+    const ID_WIDTH = 3;
+    const MATCH_EVERY = 3;
+    const idOf = (index: number) => `r${String(index).padStart(ID_WIDTH, "0")}`;
+
+    /** Seeded newest first: `r000` is the newest, so the listing order is the id order. */
+    function seedNames(names: string[]) {
+        names.forEach((name, index) => {
+            fakeDb.seed(
+                "entity",
+                idOf(index),
+                entityRow({
+                    name,
+                    searchTerms: buildSearchTerms({ name }, ["name"]),
+                    createdAt: new Date(BASE - index),
+                })
+            );
+        });
+    }
+
+    const search = (
+        words: string[],
+        limit = PAGE_LIMIT,
+        cursorId: string | null = null
+    ) =>
+        entityRepository.searchInOrganization("org-1", words, {
+            limit,
+            cursorId,
+        });
+
+    it("narrows by the longest word inside the organization's live records", async () => {
+        seedNames(["João da Silva"]);
+        fakeDb.seed(
+            "entity",
+            "foreign",
+            entityRow({
+                organizationId: "org-2",
+                searchTerms: ["silva", "joao"],
+                name: "João Silva",
+            })
+        );
+        fakeDb.seed(
+            "entity",
+            "gone",
+            entityRow({
+                deletedAt: new Date(),
+                searchTerms: ["silva", "joao"],
+                name: "João Silva",
+            })
+        );
+
+        const page = await search(["joao", "silva"]);
+
+        expect(page.items.map((row) => row.id)).toEqual([idOf(0)]);
+        expect(fakeDb.queries.at(-1)?.clauses).toEqual([
+            ["organizationId", "==", "org-1"],
+            ["deletedAt", "==", null],
+            ["searchTerms", "array-contains", "silva"],
+        ]);
+    });
+
+    it("walks every match once across pages and chunks", async () => {
+        const names = Array.from({ length: SEVERAL_PAGES }, (_, index) =>
+            index % MATCH_EVERY === 0 ? "Silva Joao" : "Silva Ana"
+        );
+        seedNames(names);
+        const expected = names.flatMap((name, index) =>
+            name.endsWith("Joao") ? [idOf(index)] : []
+        );
+
+        const seen: string[] = [];
+        let cursor: string | null = null;
+        do {
+            const page = await search(["silva", "joao"], PAGE_LIMIT, cursor);
+            expect(page.items.length).toBeLessThanOrEqual(PAGE_LIMIT);
+            seen.push(...page.items.map((row) => row.id));
+            cursor = page.nextCursorId;
+        } while (cursor);
+
+        expect(seen).toEqual(expected);
+    });
+
+    it("stops at 300 documents and points the cursor at the last one read", async () => {
+        seedNames([
+            ...Array.from({ length: PAST_THE_SCAN }, () => "Silva Ana"),
+            "Silva Jo",
+        ]);
+
+        const first = await search(["silva", "jo"]);
+
+        expect(first).toEqual({
+            items: [],
+            nextCursorId: idOf(SCAN_MAX - 1),
+        });
+
+        const second = await search(
+            ["silva", "jo"],
+            PAGE_LIMIT,
+            first.nextCursorId
+        );
+
+        expect(second.items.map((row) => row.id)).toEqual([
+            idOf(PAST_THE_SCAN),
+        ]);
+        expect(second.nextCursorId).toBeNull();
+    });
+
+    it("answers empty without querying when there is no word to look for", async () => {
+        seedNames(["Ana"]);
+
+        await expect(search([])).resolves.toEqual({
+            items: [],
+            nextCursorId: null,
+        });
+        expect(fakeDb.queries).toHaveLength(0);
     });
 });

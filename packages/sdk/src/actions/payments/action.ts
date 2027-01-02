@@ -16,6 +16,9 @@ import type {
     PaymentProductsDTO,
     PaymentRedirectDTO,
     PurchaseDTO,
+    RequestWithdrawalRequest,
+    WithdrawalDTO,
+    WithdrawalsDTO,
 } from "../../types";
 
 /**
@@ -127,6 +130,27 @@ export default class PaymentsActions {
             Response<PaymentRedirectDTO>
         >({
             url: "/payments/purchases",
+            method: "POST",
+            data: body,
+        });
+
+        return data.data;
+    }
+
+    async listWithdrawals(): Promise<WithdrawalsDTO> {
+        const { data } = await this.client.request<Response<WithdrawalsDTO>>({
+            url: "/payments/withdrawals",
+            method: "GET",
+        });
+
+        return data.data;
+    }
+
+    async requestWithdrawal(
+        body: RequestWithdrawalRequest
+    ): Promise<WithdrawalDTO> {
+        const { data } = await this.client.request<Response<WithdrawalDTO>>({
+            url: "/payments/withdrawals",
             method: "POST",
             data: body,
         });
