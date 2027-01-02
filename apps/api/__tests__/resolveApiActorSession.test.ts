@@ -15,6 +15,7 @@ const {
     listByUidMock,
     createSeenMock,
     touchSeenMock,
+    purgeAllByUidMock,
 } = vi.hoisted(() => ({
     verifyIdTokenMock: vi.fn(),
     verifySessionCookieMock: vi.fn(),
@@ -23,6 +24,7 @@ const {
     listByUidMock: vi.fn(),
     createSeenMock: vi.fn(),
     touchSeenMock: vi.fn(),
+    purgeAllByUidMock: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -62,6 +64,7 @@ vi.mock("@/(shared)/repositories/session.repository", () => ({
         listByUid: (...args: unknown[]) => listByUidMock(...args),
         createSeen: (...args: unknown[]) => createSeenMock(...args),
         touchSeen: (...args: unknown[]) => touchSeenMock(...args),
+        purgeAllByUid: (...args: unknown[]) => purgeAllByUidMock(...args),
     },
 }));
 
@@ -149,6 +152,7 @@ beforeEach(() => {
     listByUidMock.mockResolvedValue([]);
     createSeenMock.mockResolvedValue(undefined);
     touchSeenMock.mockResolvedValue(undefined);
+    purgeAllByUidMock.mockResolvedValue(1);
 });
 
 describe("resolveApiActor — sessão encerrada noutro aparelho", () => {
@@ -256,5 +260,50 @@ describe("resolveApiActor — sessão ativa", () => {
             status: "anonymous",
         });
         expect(findByUidAndKeyMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("resolveApiActor — conta social apagada durante o pedido", () => {
+    const newSocialUser = () => ({
+        ...USER,
+        providerData: [{ providerId: "google.com" }],
+        metadata: { creationTime: new Date().toUTCString() },
+    });
+
+    beforeEach(() => {
+        givenIdToken();
+        findByUidAndKeyMock.mockResolvedValue(null);
+    });
+
+    it("apaga a sessão que gravou depois da exclusão da conta", async () => {
+        const writes: string[] = [];
+        getUserMock.mockResolvedValueOnce(newSocialUser()).mockRejectedValue(
+            Object.assign(new Error("gone"), {
+                code: "auth/user-not-found",
+            })
+        );
+        createSeenMock.mockImplementation(async () => writes.push("create"));
+        purgeAllByUidMock.mockImplementation(async () => writes.push("purge"));
+
+        await resolveApiCredential(request({ bearer: "id-token" }));
+
+        expect(writes).toEqual(["create", "purge"]);
+    });
+
+    it("mantém a sessão quando a conta continua existindo", async () => {
+        getUserMock.mockResolvedValue(newSocialUser());
+
+        await expect(
+            resolveApiCredential(request({ bearer: "id-token" }))
+        ).resolves.toMatchObject({ status: "active" });
+        expect(createSeenMock).toHaveBeenCalled();
+        expect(purgeAllByUidMock).not.toHaveBeenCalled();
+    });
+
+    it("não consulta a conta de novo quando ela não pode ser recusada", async () => {
+        await resolveApiCredential(request({ bearer: "id-token" }));
+
+        expect(createSeenMock).toHaveBeenCalled();
+        expect(getUserMock).toHaveBeenCalledTimes(1);
     });
 });

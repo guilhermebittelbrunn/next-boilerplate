@@ -7,6 +7,7 @@ import { sessionRepository } from "../repositories/session.repository";
 import { userSecondFactorRepository } from "../repositories/user-second-factor.repository";
 import { ACTIVITY_WINDOW_MINUTES } from "./activity-windows";
 import { scheduleNewDeviceCheck } from "./new-device-alert";
+import { purgeSessionsIfAccountDeleted } from "./refused-signup-sessions";
 import { isSecondFactorAvailable } from "./second-factor-key";
 import { type DeviceDescription, describeUserAgent } from "./user-agent";
 
@@ -25,6 +26,8 @@ export type SessionTrackInput = {
     userAgent: string | null;
     requestId?: string | null;
     now?: Date;
+    /** A refused sign-up may delete this account while the request is still running. */
+    mayBeDeleted?: boolean;
 };
 
 function reasonOf(error: unknown): string {
@@ -149,6 +152,9 @@ async function recordNewSession(
             newDeviceCheckRequired: isEmailEnabled(),
         });
         recorded = true;
+        if (input.mayBeDeleted) {
+            await purgeSessionsIfAccountDeleted(input.uid);
+        }
     } catch (error) {
         logEvent("auth", "session-touch-failed", { reason: reasonOf(error) });
     }

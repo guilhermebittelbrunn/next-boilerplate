@@ -376,6 +376,19 @@ class OrganizationInvitationRepository extends BaseRepository<OrganizationInvita
         return this.purgeAll(this.ofOrganization(organizationId));
     }
 
+    async listOpenByEmail(
+        email: string,
+        now: Date
+    ): Promise<OrganizationInvitationRecord[]> {
+        const found = await this.db
+            .collection(this.table)
+            .where("email", "==", email)
+            .get();
+        return found.docs
+            .filter((docSnap) => isInvitationOpen(docSnap.data(), now))
+            .map((docSnap) => this.toDTO(docSnap.id, docSnap.data()));
+    }
+
     /** Invitations sent to the address carry it whatever their state, so all of them go. */
     purgeByEmail(email: string): Promise<number> {
         return this.purgeAll(

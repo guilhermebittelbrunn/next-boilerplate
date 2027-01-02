@@ -14,6 +14,11 @@ vi.mock("@repo/auth/server", () => ({
     getAuthInstance: () => ({ createUser: createUserMock }),
 }));
 
+vi.mock("@/(shared)/lib/signup-access", () => ({
+    signupAccessMode: () => "open",
+    signupRefusalFor: () => Promise.resolve(null),
+}));
+
 const { POST } = await import("@/app/(routes)/auth/sign-up/route");
 
 afterEach(() => {

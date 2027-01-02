@@ -1,6 +1,9 @@
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import type { NextRequest } from "next/server";
+import { endRefusedSession } from "@/(shared)/lib/refused-signup";
 import { resolveApiActor } from "@/(shared)/lib/resolve-api-actor";
+import { resolveRequestSessionKey } from "@/(shared)/lib/session-key";
+import { SignupRefusedError } from "@/(shared)/lib/signup-refused-error";
 import { getMergedUserByUid } from "@/(shared)/lib/user-merge";
 import { toSessionUser } from "@/(shared)/mappers/user.mapper";
 
@@ -17,7 +20,16 @@ export async function GET(req: NextRequest) {
         return invalidToken();
     }
 
-    const user = await getMergedUserByUid(actor.uid);
+    let user: Awaited<ReturnType<typeof getMergedUserByUid>>;
+    try {
+        user = await getMergedUserByUid(actor.uid);
+    } catch (error) {
+        if (!(error instanceof SignupRefusedError)) {
+            throw error;
+        }
+        await endRefusedSession(actor.uid, await resolveRequestSessionKey(req));
+        return invalidToken();
+    }
 
     if (!user) {
         return invalidToken();

@@ -96,6 +96,21 @@ async function warnOnMalformedSecondFactorKey(): Promise<void> {
 }
 
 /**
+ * An unknown value closes sign-up instead of stopping the API, which would take existing
+ * customers down over a typo. The value is never echoed.
+ */
+async function reportInvalidSignupAccessMode(): Promise<void> {
+    const { readSignupAccessMode } = await import(
+        "@/(shared)/lib/signup-access-mode"
+    );
+    if (!readSignupAccessMode(process.env.SIGNUP_ACCESS_MODE).valid) {
+        console.error(
+            "[auth] sign-up is CLOSED (SIGNUP_ACCESS_MODE is set but is not open, invite or closed)."
+        );
+    }
+}
+
+/**
  * A key without the Arcjet prefix is read as no key, so the limiter stays off rather than
  * failing every request. That is a configuration mistake, not a choice, hence an error. The
  * value is never logged: whatever was pasted there may be another service's credential.
@@ -154,6 +169,7 @@ async function prepareServer(): Promise<void> {
     }
 
     await warnOnMalformedSecondFactorKey();
+    await reportInvalidSignupAccessMode();
     warnOnDisabledRateLimit();
     warnOnHalfConfiguredPayments();
     reportTestKeyInProduction();

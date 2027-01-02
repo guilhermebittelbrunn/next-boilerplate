@@ -1024,6 +1024,7 @@ Legenda da coluna "Prod": **obrigatória** (sem ela o app não sobe ou uma funç
 | `NEXT_PUBLIC_LAUNCH_LOCALES` | api, app, web | opcional | Idiomas publicados, separados por vírgula. Mesmo valor nos três; lida no build. Ver seção 3.4 | Os três no ar |
 | `NEXT_PUBLIC_ORGANIZATION_MEMBERS_ENABLED` | api, app | opcional | `"true"` liga membros e convites: a página "Equipe" e o aceite em `/invite`. Mesmo valor nas duas. Ver "Ligar membros e convites" abaixo | Produto B2C: nenhuma tela nova, rotas de membros em 404 |
 | `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED` | api, web | opcional | `"true"` troca o "Criar conta" da landing pelo formulário da lista de espera e abre `POST /waitlist`. Mesmo valor nas duas. Ver "Ligar a lista de espera" abaixo | Landing como antes; `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE` |
+| `SIGNUP_ACCESS_MODE` | api | opcional | Quem cria conta por conta própria: `open`, `invite` (só quem tem convite aberto) ou `closed`. Ver "Restringir quem cria conta" abaixo | `open`, o cadastro aberto |
 | `NEXT_PUBLIC_PRIVACY_CONTACT` | web | recomendada | Endereço publicado como canal de privacidade nas páginas legais | As páginas apontam para o formulário de `/contact` |
 | `EMAIL_LINK_SIGN_IN_ENABLED` | api | opcional | `"true"` liga o login com link por e-mail. Precisa da Resend, de `NEXT_PUBLIC_APP_URL` e do provedor habilitado no Firebase | Desligado |
 | `GITHUB_SIGN_IN_ENABLED` | api | opcional | `"true"` mostra o botão do GitHub e aceita o provedor, que também precisa ser habilitado no Firebase | Desligado |
@@ -1171,8 +1172,8 @@ Para um produto que ainda não abriu, a landing pode juntar e-mails em vez de ca
 
 1. Defina `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED="true"` na `apps/api` e na `apps/web` e refaça o deploy das
    duas. O hero da home e o `/pricing` mostram o formulário (e-mail e caixa de consentimento desmarcada); o header
-   diz "Entrar na lista" e os botões de plano levam ao formulário. A página `/sign-up` continua no ar, só sai dos
-   chamados. Ligar só a web deixa o formulário respondendo "A lista de espera não está aberta no momento".
+   diz "Entrar na lista" e os botões de plano levam ao formulário. A página `/sign-up` continua no ar e continua
+   criando conta, só sai dos chamados (para fechar, veja "Restringir quem cria conta"). Ligar só a web deixa o formulário respondendo "A lista de espera não está aberta no momento".
 2. Configure a Resend e `NEXT_PUBLIC_WEB_URL` na `apps/api`. Cada inscrição nova recebe um e-mail com o link para
    sair (`/<idioma>/waitlist/leave`). Sem os dois, a inscrição é gravada e o e-mail não sai, e a pessoa só consegue
    sair pelo canal de privacidade.
@@ -1183,6 +1184,31 @@ Para um produto que ainda não abriu, a landing pode juntar e-mails em vez de ca
 5. No lançamento: exporte o CSV na home do admin, mande o aviso, apague a coleção `waitlistEntry` (console do
    Firebase ou `firebase firestore:delete waitlistEntry --recursive`) e desligue a variável. A saída pelo link
    continua funcionando com a variável desligada.
+
+### Restringir quem cria conta
+
+`SIGNUP_ACCESS_MODE`, só na `apps/api`, decide quem vira usuário por conta própria:
+
+| Valor | Quem cria conta | Tela `/sign-up` (app e web) |
+|-------|-----------------|-----------------------------|
+| vazio ou `open` | qualquer pessoa | o formulário de sempre |
+| `invite` | quem tem convite aberto para aquele e-mail, do admin ou de uma organização (esta com membros ligados) | o formulário, com a explicação do convite |
+| `closed` | ninguém | aviso de cadastro fechado e botão de entrar |
+
+A regra vale para e-mail e senha e para o login social. Quem já tem conta entra em qualquer modo, e o admin
+continua criando e convidando usuário. Um valor diferente desses fecha o cadastro e registra um erro na subida
+da API.
+
+1. A lista de espera não fecha o cadastro, e fechar o cadastro não liga a lista. No pré-lançamento use as duas:
+   `NEXT_PUBLIC_PRELAUNCH_WAITLIST_ENABLED="true"` e `SIGNUP_ACCESS_MODE="closed"` (ou `invite`). Com a lista
+   ligada, a tela de cadastro oferece o link para ela. Na app em `split`, o link depende de
+   `NEXT_PUBLIC_WEB_URL`.
+2. Em `invite`, todo dono de organização pode trazer gente. Com os membros desligados, só o admin convida.
+3. Em `invite`, configure a Resend e `NEXT_PUBLIC_APP_URL` na `apps/api`. Sem eles nenhum convite sai. O
+   `pnpm run env:doctor` aponta o que falta.
+4. Para abrir o cadastro, esvazie a variável e refaça o deploy da API.
+
+O que a chave pública do Firebase ainda permite está em [`PRE-PRODUCTION.md`](PRE-PRODUCTION.md), item 32.
 
 Para pré-venda, crie um Payment Link no painel da Stripe e troque o `href` do botão do CTA final da home
 (`apps/web/app/[locale]/(home)/components/cta.tsx`) por ele. Não há código de cobrança para isso no core: o

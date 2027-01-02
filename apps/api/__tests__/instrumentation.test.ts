@@ -222,6 +222,36 @@ describe("instrumentation register", () => {
         });
     });
 
+    describe("sign-up access mode", () => {
+        afterEach(() => {
+            vi.unstubAllEnvs();
+            vi.restoreAllMocks();
+        });
+
+        it("says once that an unknown value closes sign-up, without echoing it", async () => {
+            process.env.NEXT_RUNTIME = "nodejs";
+            vi.stubEnv("SIGNUP_ACCESS_MODE", "invit-qa-typo");
+            const error = vi.spyOn(console, "error").mockImplementation(() => {
+                // asserted below, kept out of the test output
+            });
+            vi.spyOn(console, "warn").mockImplementation(() => {
+                // other notices are not under test here
+            });
+
+            await register();
+
+            const lines = error.mock.calls.filter(([line]) =>
+                String(line).includes("SIGNUP_ACCESS_MODE")
+            );
+            expect(lines).toEqual([
+                [
+                    "[auth] sign-up is CLOSED (SIGNUP_ACCESS_MODE is set but is not open, invite or closed).",
+                ],
+            ]);
+            expect(getFirestoreAdminMock).toHaveBeenCalledTimes(1);
+        });
+    });
+
     describe("second factor key", () => {
         const MALFORMED_KEY = "not-thirty-two-bytes";
         const KEY_BYTES = 32;

@@ -38,6 +38,7 @@ export const env = createEnv({
         // "false" turns off the lookup of new passwords in Pwned Passwords. Anything else,
         // empty included, keeps it on. The local list of common passwords ignores it.
         PWNED_PASSWORDS_ENABLED: z.string().optional(),
+        SIGNUP_ACCESS_MODE: z.string().optional(),
         // Comma-separated "<COUNTRY>:<currency>" and "<locale>:<currency>" pairs. Empty or
         // without one valid pair keeps every price in its default currency.
         BILLING_CURRENCY_BY_COUNTRY: z.string().optional(),
@@ -130,6 +131,7 @@ export const env = createEnv({
         AUTH_SECOND_FACTOR_KEY: process.env.AUTH_SECOND_FACTOR_KEY || undefined,
         PWNED_PASSWORDS_ENABLED:
             process.env.PWNED_PASSWORDS_ENABLED || undefined,
+        SIGNUP_ACCESS_MODE: process.env.SIGNUP_ACCESS_MODE || undefined,
         BILLING_CURRENCY_BY_COUNTRY:
             process.env.BILLING_CURRENCY_BY_COUNTRY || undefined,
         BILLING_CURRENCY_BY_LOCALE:

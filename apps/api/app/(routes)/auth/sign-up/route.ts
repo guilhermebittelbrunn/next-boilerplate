@@ -8,12 +8,27 @@ import { refuseCompromisedPassword } from "@/(shared)/lib/compromised-password";
 import { issueAndSendVerificationCode } from "@/(shared)/lib/email-verification-code-delivery";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import {
+    signupAccessMode,
+    signupRefusalFor,
+} from "@/(shared)/lib/signup-access";
+import {
     adminAuthErrorReason,
     mapAdminCreateUserErrorToCode,
     statusForAuthErrorCode,
 } from "@/(shared)/lib/toolkit-error-codes";
 import { createDefaultUserProfile } from "@/(shared)/lib/user-merge";
+import { isWaitlistEnabled } from "@/(shared)/lib/waitlist";
 import { parseSignUp } from "@/(shared)/validation/auth.schema";
+
+// Without this the answer is computed once at build time and frozen, while it describes
+// the configuration of the running process.
+export const dynamic = "force-dynamic";
+
+export function GET() {
+    return Response.json({
+        data: { mode: signupAccessMode(), waitlist: isWaitlistEnabled() },
+    });
+}
 
 /**
  * The account already exists at this point, so nothing here may fail the sign-up: a code
@@ -62,6 +77,15 @@ export async function POST(req: Request) {
     const parsed = parseSignUp(parsedBody.value);
     if (!parsed.ok) {
         return parsed.response;
+    }
+
+    // Before anything else is looked up: a closed sign-up answers the same for every address.
+    const refusalCode = await signupRefusalFor(parsed.value.email);
+    if (refusalCode) {
+        return Response.json(
+            { error: { code: refusalCode } },
+            { status: HTTP_STATUS.FORBIDDEN }
+        );
     }
 
     const refusal = await refuseCompromisedPassword(parsed.value.password, req);

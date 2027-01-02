@@ -15,6 +15,22 @@ vi.mock("@/(shared)/lib/user-merge", () => ({
     getMergedUserByUid: (...args: unknown[]) => getMergedUserByUidMock(...args),
 }));
 
+const { endRefusedSessionMock } = vi.hoisted(() => ({
+    endRefusedSessionMock: vi.fn(),
+}));
+
+vi.mock("@/(shared)/lib/refused-signup", () => ({
+    endRefusedSession: (...args: unknown[]) => endRefusedSessionMock(...args),
+}));
+
+vi.mock("@/(shared)/lib/session-key", () => ({
+    resolveRequestSessionKey: () => Promise.resolve("1700000000"),
+}));
+
+const { SignupRefusedError } = await import(
+    "@/(shared)/lib/signup-refused-error"
+);
+
 const { GET } = await import("@/app/(routes)/auth/me/route");
 
 const UID = "uid-me-1";
@@ -88,5 +104,22 @@ describe("GET /auth/me", () => {
 
         expect(response.status).toBe(HTTP_STATUS.OK);
         await expect(response.json()).resolves.toEqual({ data: SESSION_USER });
+    });
+});
+
+describe("GET /auth/me with sign-up restricted", () => {
+    it("keeps the 401 and ends that session", async () => {
+        resolveApiActorMock.mockResolvedValue({ uid: UID });
+        getMergedUserByUidMock.mockRejectedValue(
+            new SignupRefusedError("AUTH_SIGN_UP_CLOSED")
+        );
+
+        const response = await GET(request());
+
+        expect(response.status).toBe(HTTP_STATUS.UNAUTHORIZED);
+        await expect(response.json()).resolves.toEqual({
+            error: { code: "AUTH_INVALID_TOKEN" },
+        });
+        expect(endRefusedSessionMock).toHaveBeenCalledWith(UID, "1700000000");
     });
 });

@@ -40,6 +40,7 @@ try {
             "apps/api/(shared)/lib/second-factor-key-format.ts",
             "apps/api/(shared)/lib/billing-currency.ts",
             "apps/api/(shared)/lib/entity-plan.ts",
+            "apps/api/(shared)/lib/signup-access-mode.ts",
         ].map(load)
     );
 } finally {
@@ -62,6 +63,7 @@ export const [
     factor,
     currency,
     plan,
+    signup,
 ] = modules;
 
 const analyticsSchemas = analytics.keys().declared;

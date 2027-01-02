@@ -13,6 +13,7 @@ import {
 import { useDictionary } from "@repo/internationalization/client";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import { isSignUpRefused } from "@repo/shared/utils/helpers/signUpRefusal";
 import {
     type UseMutationResult,
     useMutation,
@@ -99,7 +100,7 @@ function useStableMutation<TData, TError, TVariables, TOnMutateResult>(
 }
 
 const UNAUTHORIZED_STATUS = 401;
-const NEW_ACCOUNT_TIMEOUT_MS = 3000;
+const NEW_ACCOUNT_TIMEOUT_MS = 15_000;
 const SESSION_EXPIRED_CODE = "AUTH_SESSION_EXPIRED";
 const SESSION_REVOKED_CODE = "AUTH_SESSION_REVOKED";
 const NO_SESSION_CODE = "AUTH_NO_SESSION";
@@ -229,7 +230,9 @@ export type AuthProviderProps = {
     secondFactorPath?: (locale: string) => string;
     /**
      * Runs when a sign-in creates the Firebase account, before anyone is navigated.
-     * The sign-in waits a few seconds at most and ignores a failure.
+     * The sign-in waits for the answer: a refused sign-up signs the visitor out and fails
+     * the sign-in, and so does no answer in time, since it may still be a refusal. Any
+     * other failure is ignored.
      */
     onNewAccount?: (args: {
         idToken: string;
@@ -567,15 +570,45 @@ export function AuthProvider({
             return;
         }
         let timer: ReturnType<typeof setTimeout> | undefined;
-        const timeout = new Promise<void>((resolve) => {
-            timer = setTimeout(resolve, NEW_ACCOUNT_TIMEOUT_MS);
+        const timeout = new Promise<false>((resolve) => {
+            timer = setTimeout(resolve, NEW_ACCOUNT_TIMEOUT_MS, false);
         });
+        let failure: unknown;
         const report = async () => {
             const idToken = await credential.user.getIdToken();
             await onNewAccount({ idToken, locale });
         };
-        await Promise.race([report().catch(() => null), timeout]);
+        const answered = await Promise.race([
+            report().then(
+                () => true,
+                (error: unknown) => {
+                    failure = error;
+                    return true;
+                }
+            ),
+            timeout,
+        ]);
         clearTimeout(timer);
+        if (answered && !isSignUpRefused(failure)) {
+            return;
+        }
+        const cookieWrite = sessionWriteRef.current?.written;
+        setAccessToken(null);
+        await logout().catch(() => null);
+        await syncSessionCookie(null).catch(() => null);
+        // The ID-token observer may still be writing the cookie for this account, and that
+        // write would bring it back. Not awaited: it waits on the same API that may be stuck.
+        // A newer sign-in owns the cookie by then, so its write is left alone.
+        cookieWrite
+            ?.then(() =>
+                sessionWriteRef.current ? undefined : syncSessionCookie(null)
+            )
+            .catch(() => null);
+        throw answered
+            ? failure
+            : new Error(
+                  dictionary.packages.auth.provider.session.notEstablished
+              );
     };
 
     // Recorded once the first factor is accepted: a second-factor challenge the person

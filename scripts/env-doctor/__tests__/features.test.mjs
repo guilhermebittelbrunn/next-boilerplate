@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { readFeatures } from "../features.mjs";
 import { exampleEnvs } from "./examples.mjs";
 
-const FEATURE_COUNT = 23;
+const FEATURE_COUNT = 24;
 const SECOND_FACTOR_KEY_BYTES = 32;
 
 const read = (envs, label) =>
@@ -56,6 +56,20 @@ describe("readFeatures", () => {
             }).state,
             "ligado"
         );
+    });
+
+    it("reports restricted sign-up only when somebody can get in through it", () => {
+        const signUp = (api) => read({ api }, "Cadastro restrito");
+        const mode = (value) => ({ SIGNUP_ACCESS_MODE: value });
+
+        assert.equal(signUp(mode("open")).state, "desligado");
+        assert.equal(signUp(mode("closed")).state, "ligado");
+        assert.equal(signUp(mode("invit")).state, "incompleto");
+        assert.deepEqual(signUp(mode("invite")).missing, [
+            "RESEND_TOKEN (api)",
+            "RESEND_FROM (api)",
+            "NEXT_PUBLIC_APP_URL (api)",
+        ]);
     });
 
     it("turns each remaining feature on once its pieces are there", () => {

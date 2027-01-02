@@ -3,6 +3,7 @@ import { SESSION_COOKIE_NAME } from "@repo/auth/session";
 import { requestIdFrom } from "@repo/shared/utils/helpers/request-id";
 import type { DecodedIdToken, UserRecord } from "firebase-admin/auth";
 import type { NextRequest } from "next/server";
+import { isBrandNewSocialAccount } from "./refused-signup-sessions";
 import { bearerFrom, sessionKeyFromClaims } from "./session-key";
 import { accountOwesSecondFactor, trackSession } from "./session-tracker";
 
@@ -86,6 +87,7 @@ export async function resolveApiCredential(
         sessionKey,
         userAgent: req.headers.get("user-agent"),
         requestId: requestIdFrom(req),
+        mayBeDeleted: isBrandNewSocialAccount(credential.user),
     });
 
     if (standing === "revoked") {

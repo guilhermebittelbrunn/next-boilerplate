@@ -2,9 +2,16 @@ import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import type { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { resolveApiCredentialMock, revokeMock } = vi.hoisted(() => ({
-    resolveApiCredentialMock: vi.fn(),
-    revokeMock: vi.fn(),
+const { resolveApiCredentialMock, revokeMock, purgeAllByUidMock, getUserMock } =
+    vi.hoisted(() => ({
+        resolveApiCredentialMock: vi.fn(),
+        revokeMock: vi.fn(),
+        purgeAllByUidMock: vi.fn(),
+        getUserMock: vi.fn(),
+    }));
+
+vi.mock("@repo/auth/server", () => ({
+    getAuthInstance: () => ({ getUser: getUserMock }),
 }));
 
 vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
@@ -15,6 +22,7 @@ vi.mock("@/(shared)/lib/resolve-api-actor", () => ({
 vi.mock("@/(shared)/repositories/session.repository", () => ({
     sessionRepository: {
         revoke: (...args: unknown[]) => revokeMock(...args),
+        purgeAllByUid: (...args: unknown[]) => purgeAllByUidMock(...args),
     },
 }));
 
@@ -38,6 +46,9 @@ beforeEach(() => {
     resolveApiCredentialMock.mockReset();
     revokeMock.mockReset();
     revokeMock.mockResolvedValue(undefined);
+    getUserMock.mockReset();
+    purgeAllByUidMock.mockReset();
+    purgeAllByUidMock.mockResolvedValue(1);
 });
 
 describe("GET /auth/session", () => {
@@ -105,6 +116,40 @@ describe("DELETE /auth/session", () => {
             "signed-out",
             expect.any(Date)
         );
+    });
+
+    it("não deixa o registro de uma conta recém-criada que a recusa já apagou", async () => {
+        resolveApiCredentialMock.mockResolvedValue({
+            status: "active",
+            user: {
+                ...USER,
+                providerData: [{ providerId: "google.com" }],
+                metadata: { creationTime: new Date().toUTCString() },
+            },
+            sessionKey: KEY,
+        });
+        getUserMock.mockRejectedValue({ code: "auth/user-not-found" });
+
+        const response = await DELETE(request());
+
+        expect(response.status).toBe(NO_CONTENT);
+        expect(purgeAllByUidMock).toHaveBeenCalledWith(UID);
+    });
+
+    it("não consulta o Firebase no logout de uma conta antiga", async () => {
+        resolveApiCredentialMock.mockResolvedValue({
+            status: "active",
+            user: {
+                uid: UID,
+                metadata: { creationTime: "Mon, 01 Jun 2026 10:00:00 GMT" },
+                providerData: [{ providerId: "google.com" }],
+            },
+            sessionKey: KEY,
+        });
+
+        await DELETE(request());
+
+        expect(getUserMock).not.toHaveBeenCalled();
     });
 
     it("encerra também o login que desistiu no desafio do segundo fator", async () => {

@@ -6,6 +6,7 @@ import {
     isEmulated,
     plan,
     security,
+    signup,
     withEnv,
 } from "./codebase.mjs";
 
@@ -119,6 +120,20 @@ const members = (envs) => {
     ]);
 };
 
+/** Invitations only leave with e-mail delivery, so "invite" without it lets nobody in. */
+const restrictedSignUp = (api) => {
+    const { mode, valid } = signup.readSignupAccessMode(api.SIGNUP_ACCESS_MODE);
+    if (!valid) {
+        return wanted(true, ["SIGNUP_ACCESS_MODE válida (api)"]);
+    }
+    return wanted(
+        mode !== "open",
+        mode === "invite"
+            ? lacking(api, "api", [...RESEND, "NEXT_PUBLIC_APP_URL"])
+            : []
+    );
+};
+
 const singleDomain = (web) =>
     wanted(
         web.NEXT_PUBLIC_APP_LAYOUT === "single",
@@ -176,6 +191,7 @@ export const readFeatures = (given) => {
             []
         ),
         "Membros e convites": members(envs),
+        "Cadastro restrito": restrictedSignUp(api),
         "Lista de espera": onBothSides(
             envs,
             ["api", "web"],

@@ -16,6 +16,8 @@ import { emitNotificationQuietly } from "./notifications";
 import { initialOnboardingState } from "./onboarding";
 import { ensureOrganizationMembershipQuietly } from "./organization-membership";
 import { RECENT_SIGN_IN_MAX_AGE_SECONDS } from "./recent-social-sign-in";
+import { signupRefusalFor } from "./signup-access";
+import { SignupRefusedError } from "./signup-refused-error";
 import { adminAuthErrorReason } from "./toolkit-error-codes";
 
 export const USER_COLLECTION = "user";
@@ -38,7 +40,7 @@ export async function getMergedUserByUid(
     } catch {
         return null;
     }
-    const profile = await findOrCreateProfile(uid, options);
+    const profile = await findOrCreateProfile(userRecord, options);
     if (!profile) {
         return null;
     }
@@ -78,7 +80,7 @@ async function fillMissingSignupOrigin(
  * Auth are disabled here, on their first contact; a failure is retried on the next one.
  */
 async function findOrCreateProfile(
-    uid: string,
+    { uid, email }: UserRecord,
     { locale, signupOrigin }: ProfileCreationOptions
 ): Promise<UserDTO | null> {
     const profile = await userRepository.findByReferenceId(uid);
@@ -94,6 +96,11 @@ async function findOrCreateProfile(
             })
         );
         return null;
+    }
+
+    const refusal = await signupRefusalFor(email);
+    if (refusal) {
+        throw new SignupRefusedError(refusal);
     }
 
     return createDefaultUserProfile(

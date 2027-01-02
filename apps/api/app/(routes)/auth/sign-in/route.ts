@@ -4,6 +4,7 @@ import {
     identitySignInWithPassword,
 } from "@/(shared)/lib/firebase-identity-toolkit";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
+import { SignupRefusedError } from "@/(shared)/lib/signup-refused-error";
 import {
     mapPasswordCheckMessageToCode,
     statusForAuthErrorCode,
@@ -43,7 +44,18 @@ export async function POST(req: Request) {
         );
     }
 
-    const user = await getMergedUserByUid(session.localId);
+    let user: Awaited<ReturnType<typeof getMergedUserByUid>>;
+    try {
+        user = await getMergedUserByUid(session.localId);
+    } catch (error) {
+        if (!(error instanceof SignupRefusedError)) {
+            throw error;
+        }
+        return Response.json(
+            { error: { code: error.code } },
+            { status: HTTP_STATUS.FORBIDDEN }
+        );
+    }
 
     if (!user) {
         return Response.json(

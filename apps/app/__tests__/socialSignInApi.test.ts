@@ -263,7 +263,7 @@ describe("signInWithProviderViaApi", () => {
         expect(signInWithProviderApiMock).not.toHaveBeenCalled();
     });
 
-    it("avisa a conta nova assim que o popup a cria, antes da troca com a API", async () => {
+    it("avisa a conta nova depois que a API aceita, antes de gravar a sessão", async () => {
         isNewAccountMock.mockReturnValue(true);
         const onAccountCreated = vi.fn();
 
@@ -271,10 +271,30 @@ describe("signInWithProviderViaApi", () => {
 
         expect(isNewAccountMock).toHaveBeenCalledWith(POPUP_CREDENTIAL);
         expect(onAccountCreated).toHaveBeenCalledTimes(1);
-        expect(onAccountCreated.mock.invocationCallOrder[0]).toBeLessThan(
+        const reportedAt = onAccountCreated.mock.invocationCallOrder[0] ?? 0;
+        expect(reportedAt).toBeGreaterThan(
             signInWithProviderApiMock.mock.invocationCallOrder[0] ?? 0
         );
+        expect(reportedAt).toBeLessThan(
+            fetchMock.mock.invocationCallOrder[0] ?? 0
+        );
     });
+
+    it.each(["AUTH_SIGN_UP_CLOSED", "AUTH_SIGN_UP_INVITE_REQUIRED"])(
+        "não conta como cadastro a recusa %s",
+        async (code) => {
+            isNewAccountMock.mockReturnValue(true);
+            signInWithProviderApiMock.mockRejectedValue({
+                response: { data: { error: { code } } },
+            });
+            const onAccountCreated = vi.fn();
+
+            await expect(
+                signInWithProviderViaApi("google.com", { onAccountCreated })
+            ).rejects.toBeDefined();
+            expect(onAccountCreated).not.toHaveBeenCalled();
+        }
+    );
 
     it("não avisa uma conta que já existia", async () => {
         const onAccountCreated = vi.fn();

@@ -1458,6 +1458,27 @@ Nenhum índice e nenhuma regra nova do Firestore: a coleção `weeklyDigest` fic
 padrão. ⛔ A entrega numa caixa de entrada real, a inversão de cores de cada cliente de e-mail no modo escuro e o
 disparo pela Vercel não rodaram em nenhum ambiente.
 
+### 32. Cadastro restrito — só se o fork liga
+
+- [ ] `SIGNUP_ACCESS_MODE` (`invite` ou `closed`) no projeto da `api`, seguido de deploy.
+- [ ] Em `invite`, Resend e `NEXT_PUBLIC_APP_URL` na `api`, sem os quais nenhum convite sai.
+- [ ] `ARCJET_KEY` na `api` (item 8). Em `invite`, a resposta do cadastro revela se um e-mail foi convidado, e
+      sem a chave não há limite por IP.
+
+**O que a chave pública ainda permite.** A regra vive na API. Quem chama o Firebase direto com a chave web
+cria a conta no Firebase Authentication, mas ela não ganha perfil e não acessa nada. No primeiro acesso a API
+recusa e encerra a sessão.
+
+Essa conta sem perfil ainda ocupa o e-mail. O convite do admin e a criação com senha respondem que o endereço já
+está em uso (`USERS_AUTH_EMAIL_ALREADY_IN_USE`), e no modo fechado a pessoa também não entra sozinha. Para
+convidá-la, apague antes a conta no console do Firebase (Authentication, Users), depois de conferir que o uid não
+aparece em `reference_id` na coleção `user`. No modo com convite, o convite de organização funciona sem isso.
+
+No modo fechado, dá para desligar também o cadastro pelo cliente, o que exige o upgrade para Identity Platform
+(ver "Declaração — o que a política de senha não alcança"). **Hipótese a testar antes:** se essa opção também
+bloqueia o primeiro login social de um convidado e o cadastro que o admin faz sem e-mail configurado
+(`POST /users`), ela só serve a um fork que não usa nenhum dos dois.
+
 ---
 
 ## ⚠️ Fortemente recomendados

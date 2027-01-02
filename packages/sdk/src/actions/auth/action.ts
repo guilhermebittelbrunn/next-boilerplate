@@ -49,6 +49,11 @@ export type SocialSignInResponse = {
     user: AuthMePayload | null;
 };
 
+/** Who may create an account on their own. Existing accounts sign in under any of them. */
+export type SignUpAccessMode = "open" | "invite" | "closed";
+
+export type SignUpAccess = { mode: SignUpAccessMode; waitlist: boolean };
+
 /** Federated provider ids (`google.com`, `github.com`, `microsoft.com`) the deployment accepts. */
 export type SignInProvidersAvailability = { providers: string[] };
 
@@ -122,6 +127,9 @@ export type AuthSecondFactorVerifyRequest =
 
 export type AuthSecondFactorVerified = { verified: true };
 
+/** The sign-up page waits on this answer before it renders. */
+const SIGN_UP_ACCESS_TIMEOUT_MS = 3000;
+
 /**
  * The front-ends ask on the way to writing the session cookie and from their proxy, so a
  * slow API has to give up before it holds a page load hostage.
@@ -151,6 +159,16 @@ export default class AuthActions {
             url: "/auth/sign-up",
             method: "POST",
             data: body,
+        });
+
+        return data.data;
+    }
+
+    async signUpAccess(): Promise<SignUpAccess> {
+        const { data } = await this.client.request<Response<SignUpAccess>>({
+            url: "/auth/sign-up",
+            method: "GET",
+            timeout: SIGN_UP_ACCESS_TIMEOUT_MS,
         });
 
         return data.data;

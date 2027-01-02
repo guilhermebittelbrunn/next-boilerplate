@@ -1,5 +1,9 @@
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import type { NextRequest } from "next/server";
+import {
+    isBrandNewSocialAccount,
+    purgeSessionsIfAccountDeleted,
+} from "@/(shared)/lib/refused-signup-sessions";
 import { resolveApiCredential } from "@/(shared)/lib/resolve-api-actor";
 import { sessionRepository } from "@/(shared)/repositories/session.repository";
 
@@ -52,6 +56,9 @@ export async function DELETE(req: NextRequest) {
             "signed-out",
             new Date()
         );
+        if (isBrandNewSocialAccount(credential.user)) {
+            await purgeSessionsIfAccountDeleted(credential.user.uid);
+        }
     }
 
     return new Response(null, { status: NO_CONTENT });

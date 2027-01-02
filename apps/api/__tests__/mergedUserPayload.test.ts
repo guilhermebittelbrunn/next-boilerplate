@@ -39,6 +39,8 @@ vi.mock("@/(shared)/lib/notifications", () => ({
     emitNotificationQuietly: vi.fn(),
 }));
 
+vi.mock("server-only", () => ({}));
+
 vi.mock("@repo/auth/server", () => ({
     getAuthInstance: () => ({ getUser: getUserMock, updateUser: vi.fn() }),
     getCurrentUser: vi.fn(),
@@ -63,6 +65,7 @@ vi.mock("@/(shared)/repositories/user.repository", () => ({
         touchLastAccess: vi.fn(),
         findById: (...args: unknown[]) => findByIdMock(...args),
         create: (...args: unknown[]) => createMock(...args),
+        hasArchivedProfile: () => Promise.resolve(false),
     },
 }));
 
@@ -73,6 +76,17 @@ vi.mock("@repo/payments", () => ({
 
 vi.mock("@/env", () => ({
     env: { NEXT_PUBLIC_APP_URL: "http://localhost:3000" },
+}));
+
+const signupRefusalForMock = vi.hoisted(() => vi.fn());
+
+vi.mock("@/(shared)/lib/signup-access", () => ({
+    signupRefusalFor: (...args: unknown[]) => signupRefusalForMock(...args),
+}));
+
+vi.mock("@/(shared)/lib/refused-signup", () => ({
+    discardRefusedSignup: vi.fn(),
+    endRefusedSession: vi.fn(),
 }));
 
 const { GET: getMe } = await import("@/app/(routes)/auth/me/route");
@@ -136,6 +150,7 @@ beforeEach(() => {
     findByReferenceIdMock.mockReset();
     findByIdMock.mockReset();
     createMock.mockReset();
+    signupRefusalForMock.mockReset();
 
     resolveApiActorMock.mockResolvedValue(authRecord(ADMIN_UID));
     getUserMock.mockImplementation((uid: string) =>
@@ -215,6 +230,24 @@ describe("GET /users/:id", () => {
         expect(await response.json()).toEqual({
             error: { code: "USERS_NOT_FOUND" },
         });
+    });
+
+    it("answers 404, not 500, for a uid that may not be given a profile", async () => {
+        findByIdMock.mockResolvedValue(null);
+        findByReferenceIdMock.mockImplementation((uid: string) =>
+            Promise.resolve(uid === ADMIN_UID ? ADMIN_PROFILE : null)
+        );
+        signupRefusalForMock.mockResolvedValue("AUTH_SIGN_UP_CLOSED");
+        const response = await getUserById(
+            request("GET", UserRoleLevel.ADMIN),
+            routeContext
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.NOT_FOUND);
+        expect(await response.json()).toEqual({
+            error: { code: "USERS_NOT_FOUND" },
+        });
+        expect(createMock).not.toHaveBeenCalled();
     });
 
     it("refuses a caller whose profile is not an admin", async () => {
