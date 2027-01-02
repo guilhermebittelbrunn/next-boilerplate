@@ -94,6 +94,9 @@ vi.mock("@/(shared)/lib/auth-action-links", () => ({
 
 const { GET, POST } = await import("@/app/(routes)/users/route");
 const { encodeCursor } = await import("@/(shared)/lib/pagination");
+const { PaginationCursorError } = await import(
+    "@/(shared)/repositories/base.repository"
+);
 
 const ACTOR_UID = "admin-1";
 const TARGET_UID = "common-9";
@@ -310,6 +313,19 @@ describe("GET /users pages and address search", () => {
         expect(await response.json()).toEqual({ error: { code } });
         expect(listMock).not.toHaveBeenCalled();
         expect(findByEmailMock).not.toHaveBeenCalled();
+    });
+
+    it("refuses a cursor whose anchor record no longer exists", async () => {
+        listMock.mockRejectedValue(new PaginationCursorError("gone"));
+
+        const response = await GET(
+            request(UserRoleLevel.ADMIN, `?cursor=${cursorOf("gone")}`)
+        );
+
+        expect(response.status).toBe(HTTP_STATUS.BAD_REQUEST);
+        expect(await response.json()).toEqual({
+            error: { code: "PAGINATION_CURSOR_INVALID" },
+        });
     });
 
     it("answers 503 when the index is not published", async () => {
