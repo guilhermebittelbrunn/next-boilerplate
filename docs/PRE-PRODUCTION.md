@@ -1212,19 +1212,26 @@ fica como antes e `POST /waitlist` responde `503 WAITLIST_UNAVAILABLE`.
       quem quiser sair depende do canal de privacidade.
 - [ ] Item 8 (`ARCJET_KEY`). Sem ele, `POST /waitlist` e `POST /waitlist/leave` ficam sem limite por IP, e cada
       inscrição nova gasta um envio da Resend. O campo-isca do formulário e o id por e-mail continuam valendo.
-- [ ] No lançamento: exportar o CSV na home do admin, mandar o aviso e apagar a coleção `waitlistEntry`
-      (`firebase firestore:delete waitlistEntry --recursive --project=<project-id>`). É a regra de retenção do
-      registro 13 da [`ROPA.md`](ROPA.md).
+- [ ] Antes do lançamento, para o envio do aviso pelo painel: `CRON_SECRET` (`openssl rand -hex 32`),
+      `NEXT_PUBLIC_APP_URL` e `NEXT_PUBLIC_WEB_URL` na `apps/api`, e um deploy novo dela para a Vercel registrar o
+      cron `GET /cron/waitlist-launch-notice`.
+- [ ] Conferir por `curl` depois do deploy: sem cabeçalho, `401 CRON_UNAUTHORIZED`; com
+      `-H "Authorization: Bearer <segredo>"` e nenhum envio em andamento, `200` com `{ "data": { "active": false } }`.
+- [ ] No lançamento: enviar o aviso pela home do admin e, terminado o envio, apagar a lista pelo painel. É a regra
+      de retenção do registro 13 da [`ROPA.md`](ROPA.md). Passo a passo em [`FORKING.md`](FORKING.md), "Ligar a
+      lista de espera".
 
 Nenhum índice composto nem regra nova do Firestore: as contagens e a exportação usam índices de campo único, e a
-coleção fica fechada ao cliente pela negação padrão. ⛔ O envio real do e-mail de confirmação e o clique no link
-dentro de uma caixa de entrada ainda não rodaram em nenhum ambiente.
+coleção fica fechada ao cliente pela negação padrão. ⛔ O envio real do e-mail de confirmação e do aviso de
+lançamento, o clique nos links dentro de uma caixa de entrada, o `429` da própria Resend e o disparo do cron pela
+Vercel ainda não rodaram em nenhum ambiente.
 
 ### 23. E-mail de retorno a inativos — só se o fork liga
 
 Numerado depois dos demais pelo mesmo motivo do item 12. O `apps/api/vercel.json` agenda `GET /cron/reengagement`
-uma vez por dia em todo fork que faz deploy da `api` na Vercel (os outros três são `GET /cron/jobs` e
-`GET /cron/weekly-digest`, nos itens 27 e 30, e `GET /cron/payment-events`, no item 12).
+uma vez por dia em todo fork que faz deploy da `api` na Vercel (os outros quatro são `GET /cron/jobs` e
+`GET /cron/weekly-digest`, nos itens 27 e 30, `GET /cron/payment-events`, no item 12, e
+`GET /cron/waitlist-launch-notice`, no item 22).
 Enquanto `CRON_SECRET` não existe, a rota responde
 `503 CRON_NOT_CONFIGURED` e o painel da Vercel registra o cron como falho todo dia. É o comportamento esperado,
 não bug. Passo a passo em [`FORKING.md`](FORKING.md), "Ligar o e-mail de retorno a inativos".
