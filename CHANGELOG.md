@@ -30,6 +30,7 @@ tag é sempre manual.
 
 ### Adicionado
 
+- Regras e índices do Firebase publicados pelo CI, opt-in ([`firebase-rules-deploy-ci`](docs/features/firebase-rules-deploy-ci/spec.md))
 - Contas de exemplo com assinatura, créditos e equipe ([`emulator-seed-scenarios`](docs/features/emulator-seed-scenarios/spec.md))
 - Desistir da compra dentro do prazo legal, com reembolso ([`purchase-withdrawal`](docs/features/purchase-withdrawal/spec.md))
 - Ficha do usuário no painel do admin ([`admin-user-overview`](docs/features/admin-user-overview/spec.md))
@@ -103,6 +104,9 @@ tag é sempre manual.
 - `firestore-data-migrations`: depois do deploy, rode `pnpm --filter api migrate`, confira o projeto e as contagens e
   repita com `--apply --project=<id>` ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.4). Os comandos
   `backfill-*` saíram; isto substitui o passo que a 1.0.0 mandava rodar com eles.
+- `firebase-rules-deploy-ci`: opcional. Para o CI publicar regras e índices, crie a identidade e as variáveis do
+  [`docs/FORKING.md`](docs/FORKING.md#publicar-regras-e-índices-pelo-ci) e proteja a `main`; leia antes
+  [`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.15 e §1.17.
 - `purchase-withdrawal`: inscrever os eventos `refund.*` no webhook, ajustar a chave restrita, decidir `BILLING_WITHDRAWAL_DAYS`, definir `NEXT_PUBLIC_APP_SUPPORT_EMAIL` e agendar `/cron/jobs` (`docs/PRE-PRODUCTION.md`)
 - `environment-mismatch-guard`: ⚠️ **muda o comportamento de quem publica na Vercel.** Produção com chave de teste da
   Stripe para de vender: checkout, compra avulsa e portal respondem `PAYMENTS_NOT_CONFIGURED`, e o que é pago continua
