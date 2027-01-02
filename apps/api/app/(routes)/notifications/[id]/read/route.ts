@@ -5,7 +5,7 @@ import {
     resolveIdFromContext,
 } from "@/(shared)/lib/resolve-route-id";
 import { notificationRepository } from "@/(shared)/repositories/notification.repository";
-import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
+import { requireOwnAccountApi } from "@/app/(guards)/common-panel";
 
 const notFound = () =>
     Response.json(
@@ -13,7 +13,7 @@ const notFound = () =>
         { status: HTTP_STATUS.NOT_FOUND }
     );
 
-export const POST = requireCommonPanelApi<RouteIdParamsContext>(
+export const POST = requireOwnAccountApi<RouteIdParamsContext>(
     async (_req, ctx) => {
         const id = await resolveIdFromContext(ctx);
         // An encoded `/` or a reserved id would make the Firestore driver throw on the path.

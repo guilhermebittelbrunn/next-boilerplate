@@ -1,9 +1,9 @@
 import { HTTP_STATUS } from "@repo/shared/utils/helpers/httpStatus";
 import { isMissingIndexError } from "@/(shared)/lib/pagination";
 import { notificationRepository } from "@/(shared)/repositories/notification.repository";
-import { requireCommonPanelApi } from "@/app/(guards)/common-panel";
+import { requireOwnAccountApi } from "@/app/(guards)/common-panel";
 
-export const GET = requireCommonPanelApi(async (_req, ctx) => {
+export const GET = requireOwnAccountApi(async (_req, ctx) => {
     try {
         const count = await notificationRepository.countUnreadByUserId(
             ctx.subjectProfile.id
