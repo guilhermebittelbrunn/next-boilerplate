@@ -5,6 +5,7 @@ import type { ReengagementData } from "./templates/reengagement";
 import type { SecurityAlertData } from "./templates/security-alert";
 import type { VerificationCodeData } from "./templates/verification-code";
 import type { WaitlistConfirmationData } from "./templates/waitlist-confirmation";
+import type { WaitlistLaunchData } from "./templates/waitlist-launch";
 import type { WeeklyDigestData } from "./templates/weekly-digest";
 import type { WelcomeData } from "./templates/welcome";
 import type { WithdrawalConfirmationData } from "./templates/withdrawal-confirmation";
@@ -38,6 +39,11 @@ export const verificationCodePreviewData: VerificationCodeData = {
 };
 
 export const waitlistConfirmationPreviewData: WaitlistConfirmationData = {
+    leaveUrl: "https://example.com/pt-br/waitlist/leave?token=example-token",
+};
+
+export const waitlistLaunchPreviewData: WaitlistLaunchData = {
+    signUpUrl: "https://app.example.com/pt-br/sign-up",
     leaveUrl: "https://example.com/pt-br/waitlist/leave?token=example-token",
 };
 

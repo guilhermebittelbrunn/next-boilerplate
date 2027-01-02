@@ -12,6 +12,7 @@ import {
     securityAlertPreviewData,
     verificationCodePreviewData,
     waitlistConfirmationPreviewData,
+    waitlistLaunchPreviewData,
     weeklyDigestPreviewData,
     welcomePreviewData,
     withdrawalConfirmationPreviewData,
@@ -33,6 +34,8 @@ import VerificationCodeEmailEn from "../templates/previews/verification-code.en"
 import VerificationCodeEmailEs from "../templates/previews/verification-code.es";
 import WaitlistConfirmationEmailEn from "../templates/previews/waitlist-confirmation.en";
 import WaitlistConfirmationEmailEs from "../templates/previews/waitlist-confirmation.es";
+import WaitlistLaunchEmailEn from "../templates/previews/waitlist-launch.en";
+import WaitlistLaunchEmailEs from "../templates/previews/waitlist-launch.es";
 import WeeklyDigestEmailEn from "../templates/previews/weekly-digest.en";
 import WeeklyDigestEmailEs from "../templates/previews/weekly-digest.es";
 import WelcomeEmailEn from "../templates/previews/welcome.en";
@@ -43,6 +46,7 @@ import ReengagementEmail from "../templates/reengagement";
 import SecurityAlertEmail from "../templates/security-alert";
 import VerificationCodeEmail from "../templates/verification-code";
 import WaitlistConfirmationEmail from "../templates/waitlist-confirmation";
+import WaitlistLaunchEmail from "../templates/waitlist-launch";
 import WeeklyDigestEmail from "../templates/weekly-digest";
 import WelcomeEmail from "../templates/welcome";
 import WithdrawalConfirmationEmail from "../templates/withdrawal-confirmation";
@@ -62,6 +66,8 @@ const distinctiveCopy = {
         emailCopy(locale).verificationCode.body,
     "waitlist-confirmation": (locale: Locale) =>
         emailCopy(locale).waitlistConfirmation.leaveNote,
+    "waitlist-launch": (locale: Locale) =>
+        emailCopy(locale).waitlistLaunch.leaveNote,
     reengagement: (locale: Locale) =>
         emailCopy(locale).reengagement.unsubscribeNote,
     "security-alert": (locale: Locale) =>
@@ -161,6 +167,27 @@ const previews: PreviewEntry[] = [
         template: "waitlist-confirmation",
         locale: "es",
         html: () => render(<WaitlistConfirmationEmailEs />),
+    },
+    {
+        template: "waitlist-launch",
+        locale: "pt-br",
+        html: () =>
+            render(
+                <WaitlistLaunchEmail
+                    data={waitlistLaunchPreviewData}
+                    locale="pt-br"
+                />
+            ),
+    },
+    {
+        template: "waitlist-launch",
+        locale: "en",
+        html: () => render(<WaitlistLaunchEmailEn />),
+    },
+    {
+        template: "waitlist-launch",
+        locale: "es",
+        html: () => render(<WaitlistLaunchEmailEs />),
     },
     {
         template: "welcome",
