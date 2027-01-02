@@ -5,7 +5,7 @@ task: -
 spec: payment-dispute-handling
 branch: feat/payment-dispute-handling
 epic: -
-updated: 2027-01-01 23:08
+updated: 2027-01-01 23:27
 ---
 
 # Pipeline — Reagir quando o cliente contesta a cobrança no cartão
@@ -13,7 +13,7 @@ updated: 2027-01-01 23:08
 | etapa   | status  | quando           | artefato        | resumo (1 linha) |
 |---------|---------|------------------|-----------------|------------------|
 | analyze | done    | 2027-01-01 23:08 | analyze/plan.md | Estado `disputed` que mantém o acesso; `purchaseDispute` por pagamento, decidido por status e relógio; três eventos `charge.dispute.*`; aviso a cada admin com prazo e link; `requireOwnAccountApi` nas rotas de notificação e sino no painel admin; 19 decisões registradas |
-| develop | pending | -                | -               | -                |
+| develop | done    | 2027-01-01 23:27 | develop/handoff.md | Slice completo (SDK, API, app, i18n, docs); typecheck, check, test:changed e emulador (JDK 21) passaram; nada renderizado |
 | review  | pending | -                | -               | -                |
 | test    | pending | -                | -               | -                |
 | observe | pending | -                | -               | - (opcional)     |
