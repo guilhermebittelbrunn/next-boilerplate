@@ -1,5 +1,114 @@
 # QA: reagir quando o cliente contesta a cobrança no cartão
 
+## 3ª rodada (2027-01-02)
+
+Branch `feat/payment-dispute-handling` em `501a534a`, em dia com `origin/main` (`3ad3f355`). Resultado: **aprovado**. O
+sino deixou de cobrir o seletor de ambiente em 768 px no painel admin. Critérios: 23 ✅, 0 ❌, 1 🔒
+([`criterios-aceite.md`](criterios-aceite.md)).
+
+Desde a 2ª rodada (`48467acc`) mudaram a classe do seletor de ambiente em `PanelNavbarControls.tsx` e o merge da `main`,
+que trouxe a listagem paginada de usuários. Medi de novo o que esses dois pontos tocam e o webhook. O restante vem da 2ª
+rodada, indicado critério a critério.
+
+### Lista "Verificar no `/test`"
+
+| # | Item | Veredito | O que foi medido |
+|---|------|----------|------------------|
+| 1 | Suíte sobre o código integrado | confirmado | `pnpm test:changed` com JDK 21 passou. `userActiveAdmins.emulator.test.ts` rodou nele; `firestoreIndexes.test.ts` rodei à parte, 4 de 4 |
+| 2 | O defeito de 768 px | confirmado corrigido | tabela abaixo; `elementFromPoint` sobre o chevron devolve o seletor. Na lista aberta as duas opções aparecem cortadas e distinguíveis (texto de 81 px, com 93 e 110 px necessários) |
+| 3 | 1024 e 1280 px no admin | confirmado | seletor com 176 px |
+| 4 | Celular, admin e personificando | confirmado | 8 px em 320, 360, 375 e 414 px, sem rolagem horizontal |
+| 5 | Painel comum personificando em 768 px | confirmado anterior, com ressalva | o estouro existe (números abaixo). A partir de `md` as classes desse caso são as da `origin/main`, e a branch não altera a `Navbar`, o layout comum nem o `UserPicker`. Não renderizei a `main` |
+| 6 | Layout `top` (`single`) | confirmado | painel comum: 8 px até o sino em 360 px e 12 px em 1280; o popover abre de x=29 a x=360 em 360 px, sem cobrir o sino |
+| 7 | Regressão do webhook | confirmado | `needs_response` leva a `disputed` com saldo 85; `lost` leva a `refunded` com saldo -15; o mesmo `lost` reenviado duas vezes responde `duplicate: true`; há um só `refund_cs_seed_pack_100` e um aviso |
+
+Do handoff, o WebKit (Safari no iOS) continua 🔒: o navegador não está instalado aqui.
+
+### Sino e seletor no painel admin
+
+Coordenadas em px, iguais em claro e escuro. Os três idiomas deram a mesma geometria; só o texto necessário do rótulo
+muda (pt-br 93 px, en 95, es 97 a partir de 768 px).
+
+| Largura | Barra lateral | Seletor (x) | Sino (x) | Folga | Rótulo visível em pt-br |
+|---------|---------------|-------------|----------|-------|-------------------------|
+| 320 | gaveta | 64 a 132 | 140 | 8 | 0 |
+| 360 | gaveta | 64 a 172 | 180 | 8 | 36 de 96 |
+| 375 | gaveta | 64 a 187 | 195 | 8 | 51 de 96 |
+| 414 | gaveta | 64 a 226 | 234 | 8 | 90 de 96 |
+| 768 | aberta | 333 a 485,8 | 493,8 | 8 | 80 de 93 |
+| 780 | aberta | 333 a 497,8 | 505,8 | 8 | 91 de 93 |
+| 790 | aberta | 333 a 507,8 | 515,8 | 8 | inteiro |
+| 800 | aberta | 333 a 509 | 525,8 | 16,8 | inteiro |
+| 1024 | aberta | 333 a 509 | 749,8 | 240,8 | inteiro |
+| 1280 | aberta | 333 a 509 | 1005,8 | 496,8 | inteiro |
+| 768 | fechada | 141 a 317 | 493,8 | 176,8 | inteiro |
+| 800 | fechada | 141 a 317 | 525,8 | 208,8 | inteiro |
+| 1024 | fechada | 141 a 317 | 749,8 | 432,8 | inteiro |
+| 1280 | fechada | 141 a 317 | 1005,8 | 688,8 | inteiro |
+
+Nenhum par de controles da barra se sobrepõe nessas medidas.
+
+### Painel comum personificando (anterior à branch)
+
+No celular está certo: 8 px em 320, 360, 375 e 414 px, nos três idiomas e nos dois temas. A partir de 768 px os dois
+seletores (176 e 240 px) não encolhem:
+
+| Largura | Barra lateral | O que se sobrepõe |
+|---------|---------------|-------------------|
+| 768 | aberta | sino 69,5 px sobre o seletor de ambiente; seletor de usuário 221,5 px sobre o botão de tema |
+| 800 | aberta | sino 37,5 px sobre o seletor de ambiente |
+| 1024 | aberta | seletor de usuário 61,5 px sobre o sino |
+| 1280 | aberta | nada |
+| 768 | fechada | seletor de usuário 125,5 px sobre o sino |
+| 800 | fechada | 93,5 px |
+| 1024 e 1280 | fechada | nada |
+
+A sugestão de tarefa registrada no handoff fala em tablet; em 1024 px com a barra aberta o problema também aparece.
+
+### Testes
+
+| Comando | Resultado |
+|---------|-----------|
+| `pnpm test:changed --dry-run` | 52 arquivos desde `origin/main` |
+| `pnpm test:changed` (JDK 21), uma vez | saída 0: `api` 147 arquivos e 2506 testes; `app` 19 e 292; `internationalization` 7 e 39; `sdk` 2 e 4; `payments` sem arquivo de teste; `scripts/` sem falha; emulador relacionado 17 e 77 |
+| `pnpm --filter api exec vitest run __tests__/firestoreIndexes.test.ts` | 4 de 4 |
+| `pnpm --filter app typecheck`, `--filter api`, `--filter @repo/sdk` | sem erro |
+| `pnpm check` | 2224 arquivos, sem erro |
+
+Ficou para o CI: "consumidores do que mudou em pacotes (@repo/analytics, @repo/auth, @repo/design-system, @repo/email,
+@repo/sdk, @repo/shared, api, app, e2e, web)", além da suíte completa, do `build`, do `pnpm e2e` e do `pnpm visual`.
+
+Nenhum teste novo. O que mudou desde a 2ª rodada no código da feature é uma classe de layout, que o jsdom não calcula, e
+nenhum teste de rota ou de repositório faltava.
+
+| Lacuna herdada | Situação |
+|----------------|----------|
+| As seis da 1ª revisão | fechadas, rodaram de novo |
+| Desistência com compra `disputed` (handoff) | fechada: `withdrawalState.test.ts` rodou, e a API de pé foi medida na 2ª rodada |
+| Folga entre o seletor e o sino sem teste | aberta; pede teste em navegador |
+| Recompra 409 | fechada no nível de teste; aberta na pilha de pé (precisa de preço na Stripe) |
+| Link do Dashboard, escalada de consulta, `prevented`, disputa em fatura de assinatura | abertas; precisam do sandbox |
+| WebKit | aberta |
+
+### Impeccable
+
+Não rodei de novo. A única mudança visual desde a 2ª rodada é a largura do seletor. O P1 daquela rodada (sobreposição em
+768 px) está fechado por medição; os P2 e P3 abaixo continuam valendo.
+
+### Ambiente
+
+- Subi uma pilha própria: emuladores Auth 9579, Firestore 8560 e Storage 9679 (hub 4960, logging 4970, websocket 9162,
+  configuração fora do repositório), `api` em 3142 e `app` em 3140. O `app` foi reiniciado uma vez para o layout `single`.
+- 3110, 3111 e 3112 pertenciam a outro worktree e não foram tocadas. O `pnpm test:changed` usou o emulador dele em 8080
+  e 9199, que estavam livres.
+- Derrubei por PID o que subi; as oito portas saíram vazias no `lsof`.
+- Dados fictícios do seed (`admin@example.com`, `credits@example.com`). Renomeei a conta de créditos com um nome longo de
+  teste, rodei o seed uma segunda vez e apaguei os documentos de `purchaseDispute` para abrir disputas novas. Tudo morreu
+  com o emulador.
+- O log da `api` não trouxe id de pagamento nem de disputa.
+- Enviei 12 prints ao board: barra do admin em 768 e 360 px, sino no desktop e em 360 px, ficha do usuário e histórico de
+  compras, em claro e escuro. Os arquivos ficam em `test/e2e/`, que o `.gitignore` descarta.
+
 ## 2ª rodada (2027-01-02)
 
 Branch `feat/payment-dispute-handling`, em dia com `origin/main`. Resultado: **bloqueado**. A sobreposição no celular, que
