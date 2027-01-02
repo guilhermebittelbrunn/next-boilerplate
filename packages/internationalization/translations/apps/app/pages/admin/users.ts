@@ -1,7 +1,11 @@
 export const adminUsersPageTranslations = {
     "pt-br": {
         list: {
-            searchPlaceholder: "Buscar por nome ou e-mail",
+            searchPlaceholder: "Buscar por nome ou e-mail completo",
+            searchHint:
+                "Parte do nome ou do e-mail busca só entre as pessoas já carregadas. O e-mail completo encontra qualquer pessoa.",
+            emptyPage:
+                "Ninguém para mostrar nesta página. Carregue mais para continuar.",
             statusToggle: "Usuário ativo: {name}",
             selfStatusLocked: "Você não pode desativar a sua própria conta.",
             refresh: "Atualizar",
@@ -114,12 +118,14 @@ export const adminUsersPageTranslations = {
             inviteDeliveryFailed:
                 "O convite foi criado, mas o e-mail não saiu. Reenvie pela lista em um minuto.",
             invitationsLoadError: "Não foi possível carregar os convites.",
-            listLoadError: "Não foi possível carregar os usuários.",
         },
     },
     en: {
         list: {
-            searchPlaceholder: "Search by name or email",
+            searchPlaceholder: "Search by name or full email",
+            searchHint:
+                "Part of a name or email only searches the people already loaded. A full email finds anyone.",
+            emptyPage: "No one to show on this page. Load more to continue.",
             statusToggle: "User active: {name}",
             selfStatusLocked: "You can't disable your own account.",
             refresh: "Refresh",
@@ -231,12 +237,15 @@ export const adminUsersPageTranslations = {
             inviteDeliveryFailed:
                 "The invitation was created, but the email did not go out. Resend it from the list in a minute.",
             invitationsLoadError: "Could not load the invitations.",
-            listLoadError: "Could not load the users.",
         },
     },
     es: {
         list: {
-            searchPlaceholder: "Buscar por nombre o correo",
+            searchPlaceholder: "Buscar por nombre o correo completo",
+            searchHint:
+                "Una parte del nombre o del correo busca solo entre las personas ya cargadas. El correo completo encuentra a cualquier persona.",
+            emptyPage:
+                "No hay nadie que mostrar en esta página. Carga más para continuar.",
             statusToggle: "Usuario activo: {name}",
             selfStatusLocked: "No puedes desactivar tu propia cuenta.",
             refresh: "Actualizar",
@@ -348,7 +357,6 @@ export const adminUsersPageTranslations = {
             inviteDeliveryFailed:
                 "La invitación se creó, pero el correo no salió. Reenvíala desde la lista en un minuto.",
             invitationsLoadError: "No se pudieron cargar las invitaciones.",
-            listLoadError: "No se pudieron cargar los usuarios.",
         },
     },
 };

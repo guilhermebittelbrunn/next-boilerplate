@@ -280,7 +280,7 @@ declara **9**: as duas de `notification` (§1.9) entraram depois da medição e 
 publicadas. Em 2026-10-22 as três de `entity` trocaram `userId` por `organizationId` (§1.10); as novas também
 nunca foram medidas. Em 2026-11-26 entraram as duas de `auditEvent` por `level` (§1.11), e o arquivo passou
 a declarar **11**. A tabela não contava a de `creditEntry`, que também está no arquivo, a busca por nome
-somou mais uma em `entity` (§1.13), o filtro por situação do feedback outra (§1.14), e há ainda a de `job`: são **15**. Contam como pendentes até alguém rodar o comando de novo.
+somou mais uma em `entity` (§1.13), o filtro por situação do feedback outra (§1.14), e há ainda a de `job`: eram **15**. A lista de usuários do admin somou duas em `user` (§1.18), e são **17**. Contam como pendentes até alguém rodar o comando de novo.
 
 | coleção | campos | publicado no projeto de referência |
 |---------|--------|-----------------------------------|
@@ -292,6 +292,8 @@ somou mais uma em `entity` (§1.13), o filtro por situação do feedback outra (
 | `creditEntry` | `userId` + `createdAt` | não medido |
 | `user` | `deletedAt` + `type` | não |
 | `user` | `deletedAt` + `lastAccessAt` | não |
+| `user` | `deletedAt` + `createdAt` | não medido (entrada posterior, §1.18) |
+| `user` | `deletedAt` + `type` + `createdAt` | não medido (entrada posterior, §1.18) |
 | `auditEvent` | `involvedUserIds` + `createdAt` | não |
 | `auditEvent` | `level` + `createdAt` | não medido (entrada posterior, §1.11) |
 | `auditEvent` | `involvedUserIds` + `level` + `createdAt` | não medido (entrada posterior, §1.11) |
@@ -305,7 +307,7 @@ substância e escondia que a de `reference_id` já tinha subido — provavelment
 rules. Publicar as restantes é o mesmo comando único, e ele é idempotente para a que já existe.
 
 ⛔ **Não leia esta tabela como estado do seu fork.** Ela descreve o projeto de referência
-(`next-boilerplate-576d0`). Um fork roda em outro projeto Firebase, onde **nenhuma** das quinze existe.
+(`next-boilerplate-576d0`). Um fork roda em outro projeto Firebase, onde **nenhuma** das dezessete existe.
 
 Uma consulta que esta entrega acrescentou **não** entrou nessa fila, de propósito: o expurgo da trilha
 ordena por `FieldPath.documentId()` sobre um `array-contains`, e todo índice de campo único termina em
@@ -522,6 +524,33 @@ e a troca de token ainda não foram exercitados contra um projeto real.
 - [ ] job verde num projeto sem faturamento com as duas variáveis em `false` (não foi confirmado se o Google Cloud
       deixa criar o pool de identidade sem faturamento)
 - [ ] no repositório do core, depois do merge, o job aparece pulado, com o aviso
+
+#### 1.18 Índices da lista de usuários do admin
+
+- [ ] `user` (`deletedAt` + `createdAt`) e `user` (`deletedAt` + `type` + `createdAt`) publicados no projeto de referência, **antes** do deploy
+- [ ] os dois publicados no projeto do seu fork, **antes** do deploy
+- [ ] API e app publicadas juntas
+- [ ] perfis sem `createdAt` conferidos
+
+```bash
+npx -y firebase-tools@latest deploy --only firestore:indexes   # leia a §1.15 antes: também liga a retenção
+```
+
+`GET /users` responde em páginas, ordenadas por `createdAt`. Sem os índices, a lista de usuários, o seletor do
+topo e a ida do admin ao painel comum falham com `503 PAGINATION_INDEX_MISSING`. O emulador serve a consulta
+sem índice. API e app sobem juntas porque o formato da resposta mudou.
+
+O job `firebase-deploy` (§1.17) não garante a ordem: ele publica os índices depois do merge, no mesmo push que dispara o
+deploy da Vercel, e o Firestore ainda leva um tempo para construí-los. Publique à mão antes do merge, mesmo com o job ligado.
+
+Um perfil sem `createdAt`, importado por fora da API, some da lista (a busca por e-mail ainda o encontra). Um
+perfil com `createdAt` em texto aparece no topo. Confira no console e converta os textos com o script de
+instantes, que também preenche `deletedAt` ausente; ele não cria `createdAt`:
+
+```bash
+pnpm --filter api backfill-instants --collection=user           # dry-run: confira o projeto no cabeçalho
+pnpm --filter api backfill-instants --collection=user --apply
+```
 
 ### 2. Service account do Firebase Admin
 

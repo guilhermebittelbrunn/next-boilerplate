@@ -93,6 +93,7 @@ tag é sempre manual.
 
 ### Alterado
 
+- Lista de usuários do admin e seletor de personificação por página, com busca por e-mail completo ([`admin-users-pagination`](docs/features/admin-users-pagination/spec.md))
 - O `vercel.json` de cada app só libera deploy da branch `production`; PR e merge na `main` não gastam mais a cota
 - O `pnpm vercel:provision` define `production` como branch de produção dos projetos que cria
 
@@ -103,6 +104,7 @@ tag é sempre manual.
 
 ### O que o fork precisa fazer
 
+- `admin-users-pagination`: publique os dois índices de `user` antes do deploy e suba API e app juntos ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.18). Quebra no SDK: `apiClient.user.list` e `GET /users` passam a responder `{ items, nextCursor }`
 - `firestore-data-migrations`: depois do deploy, rode `pnpm --filter api migrate`, confira o projeto e as contagens e
   repita com `--apply --project=<id>` ([`docs/PRE-PRODUCTION.md`](docs/PRE-PRODUCTION.md) §1.4). Os comandos
   `backfill-*` saíram; isto substitui o passo que a 1.0.0 mandava rodar com eles.

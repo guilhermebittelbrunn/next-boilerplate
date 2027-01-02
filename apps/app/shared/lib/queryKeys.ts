@@ -112,10 +112,15 @@ export const queryKeys = {
     },
     users: {
         all: ["users"] as const,
+        lists: () => [...queryKeys.users.all, "list"] as const,
         // `type` is part of the key because the API scopes the listing server-side —
         // the admin list and the impersonation (common-only) list are different data.
-        list: (type?: string) =>
-            [...queryKeys.users.all, "list", type ?? "all"] as const,
+        list: (filter: { type?: string; email?: string } = {}) =>
+            [
+                ...queryKeys.users.lists(),
+                filter.type ?? "all",
+                filter.email ?? "",
+            ] as const,
         summary: () => [...queryKeys.users.all, "summary"] as const,
         invitations: () => [...queryKeys.users.all, "invitations"] as const,
         activitySummary: () =>

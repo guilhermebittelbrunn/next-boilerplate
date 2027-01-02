@@ -4,14 +4,22 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { HookFormDateInput } from "@repo/design-system/components/form/hookform/hookformDateInput";
 import { HookFormSelect } from "@repo/design-system/components/form/hookform/hookformSelect";
 import { Button } from "@repo/design-system/components/ui/button";
-import { Form } from "@repo/design-system/components/ui/form";
+import {
+    Form,
+    FormControl,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
+} from "@repo/design-system/components/ui/form";
 import type { SelectOption } from "@repo/design-system/components/ui/select";
 import { getDictionary } from "@repo/internationalization/client";
-import { AuditLevel, UserType } from "@repo/sdk/src/types";
-import { useMemo } from "react";
-import { useForm } from "react-hook-form";
+import { AuditLevel, type UserWithAuthDTO } from "@repo/sdk/src/types";
+import { useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { FormContainer } from "@/shared/components/ui/FormContainer";
-import { useListUsers } from "@/shared/hooks/useListUsers";
+import { UserPicker } from "@/shared/components/ui/UserPicker";
+import { useFindUserById } from "../../users/(hooks)/useFindUserById";
 import type { AuditEventFilters } from "../(hooks)/useListAuditEvents";
 import {
     type AuditFiltersFormValues,
@@ -37,11 +45,19 @@ function toQueryFilters(values: AuditFiltersFormValues): AuditEventFilters {
     };
 }
 
+const personLabel = (user: UserWithAuthDTO) =>
+    user.email ?? user.displayName ?? user.id;
+
 export function AuditFilters({ onApply, initialUserId }: AuditFiltersProps) {
     const { dictionary } = getDictionary();
     const auditTrail = dictionary.apps.app.pages.admin.auditTrail;
     const auditFilters = auditTrail.filters;
-    const { data: users } = useListUsers();
+    const [chosen, setChosen] = useState<{ id: string; label: string } | null>(
+        null
+    );
+    const { data: userFromUrl } = useFindUserById(
+        initialUserId === auditUserAll ? undefined : initialUserId
+    );
 
     const schema = useMemo(
         () => buildAuditFiltersSchema(dictionary),
@@ -56,27 +72,18 @@ export function AuditFilters({ onApply, initialUserId }: AuditFiltersProps) {
         },
     });
 
-    const userOptions = useMemo<SelectOption[]>(() => {
-        const options = [
-            { value: auditUserAll, label: auditFilters.userAll },
-            ...(users ?? []).map((user) => ({
-                value: user.id,
-                label:
-                    user.email ??
-                    user.displayName ??
-                    (user.type === UserType.ADMIN ? user.uid : user.id),
-            })),
-        ];
-        // A value with no option shows the placeholder, which reads "all users": the list
-        // still loading, or an archived person, must not look unfiltered.
-        if (
-            initialUserId &&
-            !options.some((option) => option.value === initialUserId)
-        ) {
-            options.push({ value: initialUserId, label: initialUserId });
+    const userId = useWatch({ control: form.control, name: "userId" });
+
+    // Never the "all users" text while a person is applied, even if they cannot be read.
+    const selectedUserLabel = () => {
+        if (userId === auditUserAll) {
+            return auditFilters.userAll;
         }
-        return options;
-    }, [users, auditFilters.userAll, initialUserId]);
+        if (chosen?.id === userId) {
+            return chosen.label;
+        }
+        return userFromUrl?.id === userId ? personLabel(userFromUrl) : userId;
+    };
 
     const levelOptions = useMemo<SelectOption[]>(
         () => [
@@ -102,12 +109,40 @@ export function AuditFilters({ onApply, initialUserId }: AuditFiltersProps) {
                 )}
             >
                 <FormContainer className="md:grid-cols-2 lg:grid-cols-4">
-                    <HookFormSelect
-                        label={auditFilters.userLabel}
+                    <FormField
+                        control={form.control}
                         name="userId"
-                        options={userOptions}
-                        placeholder={auditFilters.userPlaceholder}
-                        searchable
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>{auditFilters.userLabel}</FormLabel>
+                                <FormControl>
+                                    <UserPicker
+                                        clearOption={{
+                                            label: auditFilters.userAll,
+                                            onSelect: () =>
+                                                field.onChange(auditUserAll),
+                                        }}
+                                        isSelected={(user) =>
+                                            user.id === field.value
+                                        }
+                                        label={auditFilters.userLabel}
+                                        onSelect={(user) => {
+                                            setChosen({
+                                                id: user.id,
+                                                label: personLabel(user),
+                                            });
+                                            field.onChange(user.id);
+                                        }}
+                                        placeholder={
+                                            auditFilters.userPlaceholder
+                                        }
+                                        selectedLabel={selectedUserLabel()}
+                                        triggerClassName="w-full"
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
                     />
                     <HookFormSelect
                         label={auditFilters.levelLabel}

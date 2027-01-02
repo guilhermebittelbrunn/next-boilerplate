@@ -28,8 +28,6 @@ export const adminFeatureFlagsPageTranslations = {
             archived: "Conta arquivada ({id})",
             teamHint: "A liberação vale para toda a organização da pessoa.",
             listLabel: "Contas liberadas",
-            loadError:
-                "Não foi possível carregar as pessoas. As contas já salvas continuam editáveis.",
         },
         badges: {
             codeDefault: "Padrão do código",
@@ -77,8 +75,6 @@ export const adminFeatureFlagsPageTranslations = {
             archived: "Archived account ({id})",
             teamHint: "Access applies to the person's whole organization.",
             listLabel: "Accounts with access",
-            loadError:
-                "Could not load people. Accounts already saved can still be edited.",
         },
         badges: {
             codeDefault: "Code default",
@@ -126,8 +122,6 @@ export const adminFeatureFlagsPageTranslations = {
             archived: "Cuenta archivada ({id})",
             teamHint: "El acceso vale para toda la organización de la persona.",
             listLabel: "Cuentas con acceso",
-            loadError:
-                "No se pudieron cargar las personas. Las cuentas ya guardadas se pueden editar.",
         },
         badges: {
             codeDefault: "Valor del código",
