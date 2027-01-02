@@ -13,6 +13,7 @@ import {
 import { useDictionary } from "@repo/internationalization/client";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
+import { isSignUpRefused } from "@repo/shared/utils/helpers/signUpRefusal";
 import {
     type UseMutationResult,
     useMutation,
@@ -229,7 +230,8 @@ export type AuthProviderProps = {
     secondFactorPath?: (locale: string) => string;
     /**
      * Runs when a sign-in creates the Firebase account, before anyone is navigated.
-     * The sign-in waits a few seconds at most and ignores a failure.
+     * The sign-in waits a few seconds at most. A refused sign-up signs the visitor out
+     * and fails the sign-in; any other failure is ignored.
      */
     onNewAccount?: (args: {
         idToken: string;
@@ -570,12 +572,23 @@ export function AuthProvider({
         const timeout = new Promise<void>((resolve) => {
             timer = setTimeout(resolve, NEW_ACCOUNT_TIMEOUT_MS);
         });
+        let failure: unknown;
         const report = async () => {
             const idToken = await credential.user.getIdToken();
             await onNewAccount({ idToken, locale });
         };
-        await Promise.race([report().catch(() => null), timeout]);
+        await Promise.race([
+            report().catch((error: unknown) => {
+                failure = error;
+            }),
+            timeout,
+        ]);
         clearTimeout(timer);
+        if (isSignUpRefused(failure)) {
+            setAccessToken(null);
+            await logout().catch(() => null);
+            throw failure;
+        }
     };
 
     // Recorded once the first factor is accepted: a second-factor challenge the person

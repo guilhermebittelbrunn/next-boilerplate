@@ -1,6 +1,7 @@
 import { LAST_SIGN_IN_METHOD_COOKIE } from "@repo/auth/last-sign-in-method";
 import useAuth, { type AuthProviderProps } from "@repo/auth/provider";
 import { LocaleProvider } from "@repo/internationalization/client";
+import { globalTranslations } from "@repo/internationalization/translations/global";
 import { getCookie, removeCookie } from "@repo/shared/utils/helpers/cookies";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, render } from "@testing-library/react";
@@ -289,6 +290,30 @@ describe("AuthProvider onNewAccount", () => {
         await signInWithNewAccountHandler(onNewAccount, false);
 
         expect(onNewAccount).not.toHaveBeenCalled();
+    });
+
+    it("signs out, shows the reason and fails the sign-in on a refused sign-up", async () => {
+        isNewAccountMock.mockReturnValue(true);
+        const refusal = {
+            isAxiosError: true,
+            response: { data: { error: { code: "AUTH_SIGN_UP_CLOSED" } } },
+        };
+        const getAuth = renderProvider({
+            ...withChallenge,
+            onNewAccount: () => Promise.reject(refusal),
+        });
+
+        await act(async () => {
+            await expect(
+                getAuth()?.signInWithGoogle.mutateAsync()
+            ).rejects.toBe(refusal);
+        });
+
+        expect(logoutMock).toHaveBeenCalled();
+        expect(errorAlertMock).toHaveBeenCalledWith(
+            globalTranslations.en.packages.utils.apiErrors.AUTH_SIGN_UP_CLOSED
+        );
+        expect(windowReplaceMock).not.toHaveBeenCalled();
     });
 
     it("never blocks the sign-in when it fails", async () => {
