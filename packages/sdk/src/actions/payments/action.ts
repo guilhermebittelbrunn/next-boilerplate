@@ -15,8 +15,11 @@ import type {
     PaymentPlansDTO,
     PaymentProductsDTO,
     PaymentRedirectDTO,
+    PlanPricesDTO,
     PurchaseDTO,
     RequestWithdrawalRequest,
+    UpdatedPlanPriceDTO,
+    UpdatePlanPriceRequest,
     WithdrawalDTO,
     WithdrawalsDTO,
 } from "../../types";
@@ -179,6 +182,30 @@ export default class PaymentsActions {
                 ...(query?.limit ? { limit: query.limit } : {}),
                 ...(query?.cursor ? { cursor: query.cursor } : {}),
             },
+        });
+
+        return data.data;
+    }
+
+    async listPlanPrices(): Promise<PlanPricesDTO> {
+        const { data } = await this.client.request<Response<PlanPricesDTO>>({
+            url: "/payments/plan-prices",
+            method: "GET",
+        });
+
+        return data.data;
+    }
+
+    async updatePlanPrice(
+        priceId: string,
+        body: UpdatePlanPriceRequest
+    ): Promise<UpdatedPlanPriceDTO> {
+        const { data } = await this.client.request<
+            Response<UpdatedPlanPriceDTO>
+        >({
+            url: `/payments/plan-prices/${encodeURIComponent(priceId)}`,
+            method: "PUT",
+            data: body,
         });
 
         return data.data;

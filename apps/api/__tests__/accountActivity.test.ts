@@ -85,6 +85,31 @@ describe("toAccountActivityItem", () => {
         expect(serialized).not.toContain("admin@example.com");
         expect(serialized).not.toContain("imp_");
     });
+
+    it("keeps the amounts and the plan name of a price change out", () => {
+        const item = toAccountActivityItem(
+            event({
+                action: AuditAction.PLAN_PRICE_UPDATE,
+                targetType: AuditTargetType.PLAN,
+                targetLabel: "Pro",
+                priceChange: {
+                    currency: "brl",
+                    from: 4990,
+                    to: 5990,
+                    interval: "month",
+                    intervalCount: 1,
+                },
+            }),
+            HOLDER_PROFILE
+        );
+
+        expect(Object.keys(item).sort()).toEqual([
+            "action",
+            "actorRole",
+            "createdAt",
+            "id",
+        ]);
+    });
 });
 
 describe("activityRefOf", () => {

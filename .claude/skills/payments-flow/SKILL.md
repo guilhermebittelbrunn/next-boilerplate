@@ -30,6 +30,7 @@ Compõe [`/new-api-route`](../new-api-route/SKILL.md) (rotas) e [`/i18n-sync`](.
 | Catálogo público | `apps/api/app/(routes)/payments/catalog` (sem guard) e `(shared)/lib/plan-catalog-cache.ts` (1 h em memória) |
 | UI | `apps/app/.../account/(components)/AccountBillingPanel.tsx`, `BillingPlanCard.tsx`, hooks em `(hooks)/` |
 | Landing | `apps/web/app/[locale]/pricing/`, `apps/web/shared/lib/planCatalog.ts`, `pricingCta.ts` |
+| Troca de preço pelo admin | `apps/api/(shared)/lib/plan-price.ts`, rotas `payments/plan-prices`, tela `apps/app/.../admin/(pages)/prices/` |
 | Formatação de preço | `packages/shared/utils/helpers/formatPlanPrice.ts` (usada pela app e pela landing) |
 
 ## Invariantes (não quebre)

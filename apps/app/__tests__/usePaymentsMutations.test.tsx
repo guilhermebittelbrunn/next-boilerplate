@@ -130,6 +130,27 @@ describe("usePaymentsMutations — checkout", () => {
     });
 });
 
+describe("usePaymentsMutations — plano fora do catálogo", () => {
+    it("refaz a lista de planos quando o preço não existe mais", async () => {
+        createCheckoutMock.mockRejectedValue({
+            response: { data: { error: { code: "PAYMENTS_PLAN_NOT_FOUND" } } },
+            isAxiosError: true,
+        });
+        const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+        const { result } = renderHook(() => usePaymentsMutations(), {
+            wrapper,
+        });
+
+        result.current.checkoutMutation.mutate({ priceId: "price_old" });
+
+        await waitFor(() =>
+            expect(invalidate).toHaveBeenCalledWith({
+                queryKey: ["payments", "plans", "es"],
+            })
+        );
+    });
+});
+
 describe("usePaymentsMutations — begin_checkout", () => {
     it("envia begin_checkout da assinatura antes de navegar", async () => {
         createCheckoutMock.mockResolvedValue({ url: "https://stripe.test/a" });

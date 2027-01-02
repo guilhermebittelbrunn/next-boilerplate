@@ -4,9 +4,15 @@ import useAlert from "@repo/design-system/hooks/useAlert";
 import { getDictionary } from "@repo/internationalization/client";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
-import { useMutation, useMutationState } from "@tanstack/react-query";
+import {
+    useMutation,
+    useMutationState,
+    useQueryClient,
+} from "@tanstack/react-query";
+import { apiErrorCodeOf } from "@/shared/lib/apiErrorCode";
 import { buildBeginCheckoutParams } from "@/shared/lib/checkoutAnalytics";
 import { apiClient } from "@/shared/lib/client";
+import { queryKeys } from "@/shared/lib/queryKeys";
 
 const PURCHASE_MUTATION_KEY = ["payments", "purchase"] as const;
 
@@ -28,6 +34,7 @@ export function useIsPurchaseRedirecting(): boolean {
 export const usePaymentsMutations = () => {
     const { errorAlert } = useAlert();
     const { locale } = getDictionary();
+    const queryClient = useQueryClient();
     const trackEvent = useAnalyticsEvent();
 
     const formatClientError = (error: unknown) =>
@@ -46,7 +53,15 @@ export const usePaymentsMutations = () => {
             );
             window.location.assign(url);
         },
-        onError: (error) => errorAlert(formatClientError(error)),
+        onError: (error) => {
+            errorAlert(formatClientError(error));
+            // The price left the catalog: the list on screen would offer it again.
+            if (apiErrorCodeOf(error) === "PAYMENTS_PLAN_NOT_FOUND") {
+                queryClient.invalidateQueries({
+                    queryKey: queryKeys.payments.plans(locale),
+                });
+            }
+        },
     });
 
     const portalMutation = useMutation({
