@@ -38,13 +38,17 @@ para **ambiente novo**, não dívida em aberto do projeto de referência.
 ⛔ **O comando de índices também liga a retenção.** Em base que já tem dados, a primeira publicação apaga em massa, sem
 volta, o que já venceu. Vale para todo passo deste arquivo que publica índices: leia a §1.15 antes.
 
-A `apps/api` acessa o Firestore pelo Admin SDK e **ignora** as rules, então publicar não quebra a API:
+A `apps/api` acessa o Firestore pelo Admin SDK e **ignora** as rules, então publicar não quebra a API.
+
+Com uma identidade do Google Cloud configurada no repositório, o CI publica regras e índices a cada merge na `main`
+([`FORKING.md`](FORKING.md#publicar-regras-e-índices-pelo-ci)). Sem ela, publique à mão:
 
 ```bash
 npx -y firebase-tools@latest login
 npx -y firebase-tools@latest deploy --only firestore:rules --dry-run   # valida a sintaxe
 npx -y firebase-tools@latest deploy --only firestore:rules
 npx -y firebase-tools@latest deploy --only firestore:indexes           # projeto com faturamento; leia a §1.15 antes
+npx -y firebase-tools@latest deploy --only storage                     # só com Storage ativado
 ```
 
 Publique as regras primeiro, sozinhas. No mesmo comando, um erro nos índices impede a ativação das regras novas. Em
@@ -334,7 +338,8 @@ dessa pessoa os apaga mesmo assim. Falha na migração aparece no log como `[org
 pedido seguinte tenta de novo.
 
 **Os índices antigos.** O arquivo não declara mais os três índices de `entity` por `userId`. Um `firebase deploy`
-pergunta antes de apagar índice publicado que não está no arquivo, e a resposta padrão é não. Mantenha-os até ter
+pergunta antes de apagar índice publicado que não está no arquivo, e a resposta padrão é não. No CI ela não
+pergunta: avisa, mantém o índice e termina com sucesso. Mantenha-os até ter
 certeza de que não vai reverter o deploy: o código anterior consulta por `userId` e precisa deles. Sem removê-los,
 nada quebra; o projeto só paga a gravação de entradas de índice que ninguém lê.
 
@@ -444,7 +449,8 @@ dias), `notification` (90), `organizationInvitation` (7), `userInvitation` (7) e
 [`firestore.indexes.json`](../firestore.indexes.json), em `fieldOverrides`, e sobem com os índices.
 
 ⛔ **A primeira ativação apaga em massa tudo o que já venceu.** Não dá para desfazer, e cada remoção é cobrada como
-exclusão. Vale também para a base que já tem dados e vai publicar índices por outro motivo. Antes da primeira
+exclusão. Vale também para a base que já tem dados e vai publicar índices por outro motivo, e para o primeiro merge
+com o job `firebase-deploy` ligado (`FIREBASE_DEPLOY_TTL=false` deixa a retenção de fora). Antes da primeira
 publicação, confira no console do Firestore quantos documentos de cada coleção têm `expiresAt` no passado, e faça um
 backup se algum deles ainda interessa ([`BACKUP.md`](BACKUP.md)). Depois de publicar, o console não filtra mais por esse
 campo, porque os índices simples dele são desligados.
@@ -459,7 +465,7 @@ npx -y firebase-tools@latest deploy --only firestore:indexes
 npx -y firebase-tools@latest firestore:indexes --pretty
 ```
 
-A saída precisa ter uma linha `[<coleção>.expiresAt] -- (no indexes) TTL(ACTIVE)` para cada uma das cinco. `CREATING`
+A saída precisa ter uma linha `[<coleção>.expiresAt] -- (no indexes) TTL(ACTIVE)` para cada uma das seis. `CREATING`
 quer dizer que o Firestore ainda percorre os documentos existentes: espere e repita. Em `NEEDS_REPAIR`, publicar de novo
 não adianta, porque a CLI só confere se a política existe; trate pelo console do Firestore. A remoção costuma acontecer
 em até 24 horas depois do vencimento, então não dá para observá-la num teste curto.
@@ -489,6 +495,19 @@ as duas:
 
 Se alguma for recusada, mova o bloco da exceção para `firestore.indexes.json`, apague a exceção e publique. Leia a
 §1.15 antes: publicar os índices também liga a retenção.
+
+#### 1.17 Publicação pelo CI: provar num projeto real
+
+Só para quem liga o `firebase-deploy` ([`FORKING.md`](FORKING.md#publicar-regras-e-índices-pelo-ci)). Os quatro papéis
+e a troca de token ainda não foram exercitados contra um projeto real.
+
+- [ ] federação criada pelo roteiro, com o job verde num projeto com faturamento e Storage
+- [ ] os quatro papéis bastam: nenhum 403 nas regras, nos índices, na TTL ou no bucket padrão
+- [ ] o merge de um índice novo aparece no console
+- [ ] o token é recusado fora da `main`: um workflow noutra branch falha na autenticação
+- [ ] job verde num projeto sem faturamento com as duas variáveis em `false` (não foi confirmado se o Google Cloud
+      deixa criar o pool de identidade sem faturamento)
+- [ ] no repositório do core, depois do merge, o job aparece pulado, com o aviso
 
 ### 2. Service account do Firebase Admin
 
@@ -640,7 +659,8 @@ primeiro byte.
    ```
    ⛔ **Nunca conceda `allUsers` nem `allAuthenticatedUsers`**, em nenhum papel. Isso torna o bucket
    público e anula todo o desenho de acesso — a URL deixa de precisar de assinatura e nunca expira.
-4. **Publicar as rules do bucket** (com ensaio antes, como nas do Firestore):
+4. **Publicar as rules do bucket** (com ensaio antes, como nas do Firestore). O job `firebase-deploy`, se ligado,
+   já faz isso a cada merge na `main`:
    ```bash
    npx -y firebase-tools@latest deploy --only storage --dry-run   # valida a sintaxe
    npx -y firebase-tools@latest deploy --only storage
