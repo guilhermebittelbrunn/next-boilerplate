@@ -1,4 +1,4 @@
-import type { EntityDTO, UserWithAuthDTO } from "@repo/sdk/src/types";
+import type { EntityDTO } from "@repo/sdk/src/types";
 import { EntityType, UserType } from "@repo/sdk/src/types";
 import { Timestamp } from "firebase-admin/firestore";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -351,11 +351,11 @@ const { fakeDb } = vi.hoisted(() => {
     return { fakeDb: db };
 });
 
-const { getUserMock } = vi.hoisted(() => ({ getUserMock: vi.fn() }));
+const { getUsersMock } = vi.hoisted(() => ({ getUsersMock: vi.fn() }));
 
 vi.mock("@/(shared)/infra/database", () => ({ default: fakeDb }));
 vi.mock("@repo/auth/server", () => ({
-    getAuthInstance: () => ({ getUser: getUserMock }),
+    getAuthInstance: () => ({ getUsers: getUsersMock }),
     getCurrentUser: vi.fn(),
 }));
 
@@ -443,9 +443,12 @@ function authRecord(uid: string) {
 
 beforeEach(() => {
     fakeDb.reset();
-    getUserMock.mockReset();
-    getUserMock.mockImplementation((uid: string) =>
-        Promise.resolve(authRecord(uid))
+    getUsersMock.mockReset();
+    getUsersMock.mockImplementation((ids: { uid: string }[]) =>
+        Promise.resolve({
+            users: ids.map(({ uid }) => authRecord(uid)),
+            notFound: [],
+        })
     );
 });
 
@@ -1210,7 +1213,10 @@ describe("UserRepository.findById", () => {
     });
 });
 
-describe("UserRepository.list over the Firestore driver", () => {
+describe("UserRepository.listPage over the Firestore driver", () => {
+    const PAGE = { limit: 20, cursorId: null };
+    const PROFILES = 300;
+
     function seedProfile(id: string, referenceId: string, type: UserType) {
         fakeDb.seed("user", id, {
             reference_id: referenceId,
@@ -1224,12 +1230,28 @@ describe("UserRepository.list over the Firestore driver", () => {
     it("serializes the stored timestamps and merges the auth account", async () => {
         seedProfile("p1", "auth-1", UserType.COMMON);
 
-        const [user] = (await userRepository.list()) as UserWithAuthDTO[];
+        const { items } = await userRepository.listPage({}, PAGE);
 
-        expect(user.id).toBe("p1");
-        expect(user.email).toBe("auth-1@example.com");
-        expect(user.createdAt).toBe(CREATED_AT_ISO);
-        expect(JSON.stringify(user)).not.toContain("_seconds");
+        expect(items[0].id).toBe("p1");
+        expect(items[0].email).toBe("auth-1@example.com");
+        expect(items[0].createdAt).toBe(CREATED_AT_ISO);
+        expect(JSON.stringify(items)).not.toContain("_seconds");
+    });
+
+    it("reads one page, not the collection", async () => {
+        for (let index = 0; index < PROFILES; index += 1) {
+            seedProfile(`p${index}`, `auth-${index}`, UserType.COMMON);
+        }
+
+        const page = await userRepository.listPage({}, PAGE);
+
+        expect(page.items).toHaveLength(PAGE.limit);
+        expect(page.nextCursorId).not.toBeNull();
+        expect(fakeDb.queries.map((query) => query.limit)).toEqual([
+            PAGE.limit + 1,
+        ]);
+        expect(getUsersMock).toHaveBeenCalledTimes(1);
+        expect(getUsersMock.mock.calls[0][0]).toHaveLength(PAGE.limit);
     });
 
     it("leaves out soft-deleted profiles", async () => {
@@ -1237,40 +1259,26 @@ describe("UserRepository.list over the Firestore driver", () => {
         fakeDb.seed("user", "p2", {
             reference_id: "auth-2",
             type: UserType.COMMON,
+            createdAt: Timestamp.fromDate(new Date(CREATED_AT_ISO)),
             deletedAt: Timestamp.fromDate(new Date("2024-04-01T00:00:00.000Z")),
         });
 
-        const users = await userRepository.list();
+        const { items } = await userRepository.listPage({}, PAGE);
 
-        expect(users.map((user) => user.id)).toEqual(["p1"]);
+        expect(items.map((user) => user.id)).toEqual(["p1"]);
     });
 
     it("keeps only the requested type", async () => {
         seedProfile("p1", "auth-1", UserType.COMMON);
         seedProfile("p2", "auth-2", UserType.ADMIN);
 
-        const users = await userRepository.list({ type: UserType.ADMIN });
-
-        expect(users.map((user) => user.id)).toEqual(["p2"]);
-        expect(getUserMock).toHaveBeenCalledTimes(1);
-    });
-
-    it("drops a profile whose auth account was deleted outside the app", async () => {
-        seedProfile("p1", "auth-1", UserType.COMMON);
-        seedProfile("p2", "auth-ghost", UserType.COMMON);
-        getUserMock.mockImplementation((uid: string) =>
-            uid === "auth-ghost"
-                ? Promise.reject(
-                      Object.assign(new Error("no user"), {
-                          code: "auth/user-not-found",
-                      })
-                  )
-                : Promise.resolve(authRecord(uid))
+        const { items } = await userRepository.listPage(
+            { type: UserType.ADMIN },
+            PAGE
         );
 
-        const users = await userRepository.list();
-
-        expect(users.map((user) => user.id)).toEqual(["p1"]);
+        expect(items.map((user) => user.id)).toEqual(["p2"]);
+        expect(getUsersMock.mock.calls[0][0]).toEqual([{ uid: "auth-2" }]);
     });
 });
 
@@ -1494,13 +1502,11 @@ describe("UserRepository.summary", () => {
 
     it("counts a profile whose Firebase Auth account is gone, unlike the listing", async () => {
         fakeDb.seed("user", "p1", profileRow());
-        getUserMock.mockRejectedValue(
-            Object.assign(new Error("no such user"), {
-                code: "auth/user-not-found",
-            })
-        );
+        getUsersMock.mockResolvedValue({ users: [], notFound: [] });
 
-        await expect(userRepository.list()).resolves.toHaveLength(0);
+        await expect(
+            userRepository.listPage({}, { limit: 20, cursorId: null })
+        ).resolves.toMatchObject({ items: [] });
         await expect(userRepository.summary()).resolves.toMatchObject({
             total: 1,
         });

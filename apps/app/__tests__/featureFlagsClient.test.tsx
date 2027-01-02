@@ -15,12 +15,6 @@ vi.mock("@/shared/components/ui/Header", () => ({ Header: () => null }));
 vi.mock("@/shared/lib/organizationMembersEnabled", () => ({
     isOrganizationMembersEnabled: () => false,
 }));
-vi.mock("@/shared/hooks/useListUsers", () => ({
-    useListUsers: () => ({
-        data: [{ id: "profile_b", email: "b@example.com" }],
-        isError: false,
-    }),
-}));
 vi.mock(
     "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/feature-flags/(hooks)/useListFeatureFlags",
     () => ({ useListFeatureFlags: () => listMock() })
@@ -31,35 +25,50 @@ vi.mock(
         useUpdateFeatureFlag: () => ({ mutate: mutateMock, isPending: false }),
     })
 );
-// The popover picker has its own tests; here only what it offers and returns matters.
-vi.mock("@repo/design-system/components/ui/select", () => ({
-    Select: ({
+// The picker has its own tests; here only what it is handed and hands back matters.
+vi.mock("@/shared/components/ui/UserPicker", () => ({
+    UserPicker: ({
         label,
-        onValueChange,
-        options,
-        value,
+        selectedLabel,
+        excludedIds,
+        onSelect,
     }: {
-        value?: string | null;
-        label?: string;
-        onValueChange?: (next: string) => void;
-        options: { value: string; label: string }[];
-    }) => (
-        <>
-            <button type="button">{label}</button>
-            <select
-                data-testid="picker"
-                onChange={(event) => onValueChange?.(event.target.value)}
-                value={value ?? ""}
-            >
-                <option value="">-</option>
-                {options.map((option) => (
-                    <option key={option.value} value={option.value}>
-                        {option.label}
-                    </option>
-                ))}
-            </select>
-        </>
-    ),
+        label: string;
+        selectedLabel: string | null;
+        excludedIds?: string[];
+        onSelect: (user: unknown) => void;
+    }) => {
+        const users = [{ id: "profile_b", email: "b@example.com" }].filter(
+            (user) => !excludedIds?.includes(user.id)
+        );
+        return (
+            <>
+                <button type="button">{label}</button>
+                <select
+                    data-testid="picker"
+                    onChange={(event) => {
+                        const user = users.find(
+                            ({ id }) => id === event.target.value
+                        );
+                        if (user) {
+                            onSelect(user);
+                        }
+                    }}
+                    value={
+                        users.find(({ email }) => email === selectedLabel)
+                            ?.id ?? ""
+                    }
+                >
+                    <option value="">-</option>
+                    {users.map((user) => (
+                        <option key={user.id} value={user.id}>
+                            {user.email}
+                        </option>
+                    ))}
+                </select>
+            </>
+        );
+    },
 }));
 
 const { FeatureFlagsClient } = await import(

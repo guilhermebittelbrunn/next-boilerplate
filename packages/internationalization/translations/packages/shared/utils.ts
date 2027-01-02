@@ -20,7 +20,7 @@ export const sharedUtilsTranslations = {
             AUTH_REQUEST_IMPERSONATION_REQUIRED:
                 "Selecione um usuário para este painel.",
             AUTH_REQUEST_IMPERSONATION_TARGET_INVALID:
-                "Usuário inválido para atuação.",
+                "Esta conta não está mais disponível. Volte para Administração e escolha outra pessoa.",
             AUTH_REQUEST_IMPERSONATION_READ_ONLY:
                 "Somente leitura: você está atuando como outro usuário.",
             AUTH_MISSING_TOKEN: "Token de autenticação ausente.",
@@ -344,7 +344,7 @@ export const sharedUtilsTranslations = {
             AUTH_REQUEST_IMPERSONATION_REQUIRED:
                 "Select a user for this panel.",
             AUTH_REQUEST_IMPERSONATION_TARGET_INVALID:
-                "Invalid user for impersonation.",
+                "This account is no longer available. Go back to Administration and choose someone else.",
             AUTH_REQUEST_IMPERSONATION_READ_ONLY:
                 "Read-only: you are acting as another user.",
             AUTH_MISSING_TOKEN: "Missing authentication token.",
@@ -669,7 +669,7 @@ export const sharedUtilsTranslations = {
             AUTH_REQUEST_IMPERSONATION_REQUIRED:
                 "Selecciona un usuario para este panel.",
             AUTH_REQUEST_IMPERSONATION_TARGET_INVALID:
-                "Usuario no válido para la suplantación.",
+                "Esta cuenta ya no está disponible. Vuelve a Administración y elige a otra persona.",
             AUTH_REQUEST_IMPERSONATION_READ_ONLY:
                 "Solo lectura: estás actuando como otro usuario.",
             AUTH_MISSING_TOKEN: "Falta el token de autenticación.",

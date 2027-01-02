@@ -5,21 +5,31 @@ import {
     FormControl,
     FormField,
     FormItem,
+    FormLabel,
     FormMessage,
 } from "@repo/design-system/components/ui/form";
-import { Select } from "@repo/design-system/components/ui/select";
 import { getDictionary } from "@repo/internationalization/client";
 import { FEATURE_FLAG_ACCOUNTS_MAX, UserType } from "@repo/sdk/src/types";
 import { useEffect, useRef } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
-import { useListUsers } from "@/shared/hooks/useListUsers";
+import { UserPicker } from "@/shared/components/ui/UserPicker";
 import { isOrganizationMembersEnabled } from "@/shared/lib/organizationMembersEnabled";
 import type { FeatureFlagFormValues } from "../(validations)/featureFlagFormSchema";
 
 /** Where focus goes once the list has re-rendered: a row's remove button or the picker. */
 type FocusTarget = number | "picker" | null;
 
-export function FeatureFlagAccountsField() {
+export type PickedAccount = { id: string; label: string } | null;
+
+type FeatureFlagAccountsFieldProps = {
+    chosen: PickedAccount;
+    onChoose: (account: PickedAccount) => void;
+};
+
+export function FeatureFlagAccountsField({
+    chosen,
+    onChoose,
+}: FeatureFlagAccountsFieldProps) {
     const { dictionary } = getDictionary();
     const accountsCopy = dictionary.apps.app.pages.admin.featureFlags.accounts;
     const { clearErrors, control, setValue } =
@@ -27,7 +37,6 @@ export function FeatureFlagAccountsField() {
     const organizations = useWatch({ control, name: "organizations" });
     const addedUsers = useWatch({ control, name: "addedUsers" });
     const pickedUserId = useWatch({ control, name: "pickedUserId" });
-    const { data: users, isError } = useListUsers({ type: UserType.COMMON });
     const pickerRef = useRef<HTMLDivElement>(null);
     const listRef = useRef<HTMLUListElement>(null);
     const focusTarget = useRef<FocusTarget>(null);
@@ -56,20 +65,7 @@ export function FeatureFlagAccountsField() {
         element?.focus();
     });
 
-    const options = (users ?? [])
-        .filter((user) => !addedUsers.some(({ id }) => id === user.id))
-        .map((user) => ({
-            value: user.id,
-            label: user.email ?? user.displayName ?? user.id,
-        }));
-    const picked = options.find(({ value }) => value === pickedUserId);
-
-    const pick = (id: string) => {
-        // The picker reports an empty value while its options are not mounted yet.
-        if (options.some(({ value }) => value === id)) {
-            setValue("pickedUserId", id, { shouldDirty: true });
-        }
-    };
+    const picked = chosen?.id === pickedUserId ? chosen : undefined;
 
     const clearPick = () => {
         focusTarget.current = "picker";
@@ -81,11 +77,7 @@ export function FeatureFlagAccountsField() {
         if (!picked) {
             return;
         }
-        setValue(
-            "addedUsers",
-            [...addedUsers, { id: picked.value, label: picked.label }],
-            { shouldDirty: true }
-        );
+        setValue("addedUsers", [...addedUsers, picked], { shouldDirty: true });
         clearPick();
     };
 
@@ -111,21 +103,36 @@ export function FeatureFlagAccountsField() {
                     <FormItem>
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
                             <div
-                                className="min-w-0 flex-1"
+                                className="flex min-w-0 flex-1 flex-col gap-2"
                                 ref={(element) => {
                                     pickerRef.current = element;
                                     // Lets a refused submit move focus here.
                                     field.ref(element?.querySelector("button"));
                                 }}
                             >
+                                <FormLabel>{accountsCopy.label}</FormLabel>
                                 <FormControl>
-                                    <Select
+                                    <UserPicker
+                                        excludedIds={addedUsers.map(
+                                            ({ id }) => id
+                                        )}
                                         label={accountsCopy.label}
-                                        onValueChange={pick}
-                                        options={options}
+                                        onSelect={(user) => {
+                                            onChoose({
+                                                id: user.id,
+                                                label:
+                                                    user.email ??
+                                                    user.displayName ??
+                                                    user.id,
+                                            });
+                                            setValue("pickedUserId", user.id, {
+                                                shouldDirty: true,
+                                            });
+                                        }}
                                         placeholder={accountsCopy.placeholder}
+                                        selectedLabel={picked?.label ?? null}
                                         triggerClassName="w-full"
-                                        value={picked?.value ?? null}
+                                        type={UserType.COMMON}
                                     />
                                 </FormControl>
                             </div>
@@ -154,11 +161,6 @@ export function FeatureFlagAccountsField() {
                     </FormItem>
                 )}
             />
-            {isError ? (
-                <p className="text-destructive text-sm" role="alert">
-                    {accountsCopy.loadError}
-                </p>
-            ) : null}
             {isOrganizationMembersEnabled() ? (
                 <p className="text-muted-foreground text-sm">
                     {accountsCopy.teamHint}
