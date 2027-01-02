@@ -211,6 +211,10 @@ export const sharedUtilsTranslations = {
             AUTH_OOB_CODE_INVALID: "Este link não é válido. Peça um novo.",
             AUTH_OOB_CODE_EXPIRED: "Este link expirou. Peça um novo.",
             AUTH_EMAIL_LINK_DISABLED: "Entrar por link não está disponível.",
+            AUTH_SIGN_UP_CLOSED:
+                "O cadastro está fechado no momento. Se você já tem conta, entre com ela.",
+            AUTH_SIGN_UP_INVITE_REQUIRED:
+                "O cadastro é só por convite. Use o e-mail que recebeu o convite ou, se já tem conta, entre com ela.",
             AUTH_SIGN_IN_PROVIDER_DISABLED:
                 "Entrar por este provedor não está disponível.",
             AUTH_PASSWORD_RESET_FAILED:
@@ -517,6 +521,10 @@ export const sharedUtilsTranslations = {
             AUTH_OOB_CODE_INVALID: "This link is not valid. Request a new one.",
             AUTH_OOB_CODE_EXPIRED: "This link has expired. Request a new one.",
             AUTH_EMAIL_LINK_DISABLED: "Sign-in by email link is not available.",
+            AUTH_SIGN_UP_CLOSED:
+                "Sign-up is closed right now. If you already have an account, sign in with it.",
+            AUTH_SIGN_UP_INVITE_REQUIRED:
+                "Sign-up is by invitation only. Use the email address that was invited or, if you already have an account, sign in with it.",
             AUTH_SIGN_IN_PROVIDER_DISABLED:
                 "Sign-in with this provider is not available.",
             AUTH_PASSWORD_RESET_FAILED:
@@ -838,6 +846,10 @@ export const sharedUtilsTranslations = {
                 "Este enlace ha caducado. Solicita uno nuevo.",
             AUTH_EMAIL_LINK_DISABLED:
                 "El acceso por enlace no está disponible.",
+            AUTH_SIGN_UP_CLOSED:
+                "El registro está cerrado por ahora. Si ya tienes una cuenta, inicia sesión con ella.",
+            AUTH_SIGN_UP_INVITE_REQUIRED:
+                "El registro es solo por invitación. Usa el correo que recibió la invitación o, si ya tienes una cuenta, inicia sesión con ella.",
             AUTH_SIGN_IN_PROVIDER_DISABLED:
                 "Entrar con este proveedor no está disponible.",
             AUTH_PASSWORD_RESET_FAILED:
