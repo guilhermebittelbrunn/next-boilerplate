@@ -1,12 +1,14 @@
 "use client";
 
 import { getDictionaryForLocale } from "@repo/internationalization/client";
+import { isSubscriptionMode } from "@repo/next-config/product-mode";
 import { isFeedbackEnabled } from "@repo/shared/utils/helpers/feedback";
 import {
     ListRestartIcon,
     MegaphoneIcon,
     MessageSquareTextIcon,
     ScrollTextIcon,
+    TagIcon,
     ToggleRightIcon,
     UserIcon,
     UsersIcon,
@@ -14,6 +16,7 @@ import {
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
 import type { NavItem } from "@/shared/components/ui/Sidebar";
+import { useMyAccount } from "@/shared/hooks/useMyAccount";
 import { ADMIN_ROUTES } from "./paths";
 
 export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
@@ -23,6 +26,8 @@ export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
     const { dictionary } = getDictionaryForLocale(locale);
 
     const routes = ADMIN_ROUTES(dictionary, locale);
+    const billingEnforced = useMyAccount().data?.planAccess.enforced;
+    const showPrices = isSubscriptionMode() && Boolean(billingEnforced);
 
     const SIDEBAR_ELEMENTS = useMemo(
         () => [
@@ -67,6 +72,16 @@ export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
                 url: routes.announcements.list.url,
                 icon: MegaphoneIcon,
             },
+            ...(showPrices
+                ? [
+                      {
+                          title: dictionary.apps.app.pages.admin.routes.platform
+                              .prices.list,
+                          url: routes.prices.list.url,
+                          icon: TagIcon,
+                      },
+                  ]
+                : []),
             {
                 title: dictionary.apps.app.pages.admin.routes.platform.account,
                 url: routes.account.url,
@@ -81,6 +96,9 @@ export function useAdminNavRoutes(): { SIDEBAR_ELEMENTS: NavItem[] } {
             dictionary.apps.app.pages.admin.routes.platform.featureFlags,
             dictionary.apps.app.pages.admin.routes.platform.announcements,
             dictionary.apps.app.pages.admin.routes.platform.account,
+            dictionary.apps.app.pages.admin.routes.platform.prices,
+            showPrices,
+            routes.prices.list.url,
             routes.users.list.url,
             routes.audit.list.url,
             routes.feedback.list.url,

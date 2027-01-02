@@ -152,3 +152,29 @@ describe("auditEventMapper.toPersistence", () => {
         ).toEqual({ level: AuditLevel.INFO });
     });
 });
+
+describe("auditEventMapper price change", () => {
+    const priceChange = {
+        currency: "brl",
+        from: 4990,
+        to: 5990,
+        interval: "month" as const,
+        intervalCount: 1,
+    };
+
+    it("goes to the database and comes back", () => {
+        const stored = auditEventMapper.toPersistence({ priceChange });
+
+        expect(stored).toEqual({ priceChange });
+        expect(auditEventMapper.toDTO(row(stored)).priceChange).toEqual(
+            priceChange
+        );
+    });
+
+    it("is absent on events without it and dropped when malformed", () => {
+        expect(auditEventMapper.toDTO(row())).not.toHaveProperty("priceChange");
+        expect(
+            auditEventMapper.toDTO(row({ priceChange: { from: "4990" } }))
+        ).not.toHaveProperty("priceChange");
+    });
+});

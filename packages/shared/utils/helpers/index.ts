@@ -3,6 +3,7 @@ export * from "./attachmentPolicy";
 export * from "./auth-request-headers";
 export * from "./contactMessage";
 export * from "./cookies";
+export * from "./currencyMinorUnit";
 export * from "./emailVerificationCode";
 export * from "./feedback";
 export * from "./formatPlanPrice";

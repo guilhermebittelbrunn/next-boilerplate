@@ -36,7 +36,7 @@ export function listPlansCached(stripe: Stripe): Promise<PlanDTO[]> {
     return entry.plans;
 }
 
-/** Test seam: the cache outlives a single request by design. */
+/** Only clears this process: other instances keep their copy until it expires. */
 export function resetPlanCatalogCache(): void {
     cachedCatalog = null;
 }
