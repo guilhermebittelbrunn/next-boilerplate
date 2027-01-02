@@ -1,18 +1,22 @@
 import { UserRoleLevel } from "@repo/auth/types";
 import type { UserWithAuthDTO } from "@repo/sdk/src/types";
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import type { ReactElement, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProfileKind } from "@/shared/lib/authRequestHeaders";
 
 const {
-    listUsersMock,
+    errorAlertMock,
+    findFirstCommonUserMock,
+    myAccountMock,
     panelMock,
     reloadMock,
     setImpersonatedUserMock,
     setPanelEnvironmentMock,
 } = vi.hoisted(() => ({
-    listUsersMock: vi.fn(),
+    errorAlertMock: vi.fn(),
+    findFirstCommonUserMock: vi.fn(),
+    myAccountMock: vi.fn(),
     panelMock: vi.fn(),
     reloadMock: vi.fn(),
     setImpersonatedUserMock: vi.fn(),
@@ -20,7 +24,52 @@ const {
 }));
 
 vi.mock("@/shared/hooks/useListUsers", () => ({
-    useListUsers: () => listUsersMock(),
+    findFirstCommonUser: () => findFirstCommonUserMock(),
+}));
+vi.mock("@/shared/hooks/useMyAccount", () => ({
+    useMyAccount: () => ({ data: myAccountMock() }),
+}));
+vi.mock("@/shared/stores/panelStore", () => ({
+    usePanelState: (select: (state: { sdkAuthorized: boolean }) => unknown) =>
+        select({ sdkAuthorized: true }),
+}));
+vi.mock("@repo/design-system/hooks/useAlert", () => ({
+    default: () => ({ errorAlert: errorAlertMock }),
+}));
+// The picker has its own tests; it fetches nothing until opened.
+vi.mock("@/shared/components/ui/UserPicker", () => ({
+    UserPicker: ({
+        label,
+        placeholder,
+        selectedLabel,
+        onSelect,
+        isSelected,
+    }: {
+        label: string;
+        placeholder: string;
+        selectedLabel: string | null;
+        onSelect: (user: unknown) => void;
+        isSelected: (user: unknown) => boolean;
+    }) => (
+        <div
+            data-aria-label={label}
+            data-placeholder={placeholder}
+            data-testid="select"
+            data-value={users.find(isSelected)?.reference_id ?? ""}
+        >
+            <output>{selectedLabel}</output>
+            {users.map((user) => (
+                <button
+                    data-value={user.reference_id}
+                    key={user.reference_id}
+                    onClick={() => onSelect(user)}
+                    type="button"
+                >
+                    {user.displayName}
+                </button>
+            ))}
+        </div>
+    ),
 }));
 vi.mock("@/shared/providers/AuthRequestPanelContext", () => ({
     useAuthRequestPanel: () => panelMock(),
@@ -44,6 +93,7 @@ vi.mock("@repo/internationalization/client", () => {
         environmentCommonSingle: "Área do usuário",
         actingAsUserLabel: "Atuando como",
         selectUserPlaceholder: "Selecione o usuário",
+        noCommonUsers: "Sem usuário comum",
     };
     const response = {
         locale: "pt-br",
@@ -150,12 +200,14 @@ afterEach(() => {
 });
 
 beforeEach(() => {
-    listUsersMock.mockReset();
+    errorAlertMock.mockReset();
+    findFirstCommonUserMock.mockReset();
+    findFirstCommonUserMock.mockResolvedValue(users[0]);
+    myAccountMock.mockReset();
     panelMock.mockReset();
     reloadMock.mockReset();
     setImpersonatedUserMock.mockReset();
     setPanelEnvironmentMock.mockReset();
-    listUsersMock.mockReturnValue({ data: users, isLoading: false });
     Object.defineProperty(window, "location", {
         configurable: true,
         value: { reload: reloadMock },
@@ -212,48 +264,59 @@ describe("PanelNavbarControls", () => {
         );
     });
 
-    it("defaults to the first common user when the common panel has no target", () => {
+    it("asks for nobody when it mounts", () => {
         givenPanel({
             profileKind: "admin",
-            panelRequestRole: UserRoleLevel.COMMON,
-            impersonatedFirebaseUid: null,
+            panelRequestRole: UserRoleLevel.ADMIN,
         });
 
         renderControls();
 
-        expect(setImpersonatedUserMock).toHaveBeenCalledWith(
-            "uid-alice",
-            "Alice"
-        );
+        expect(findFirstCommonUserMock).not.toHaveBeenCalled();
     });
 
-    it("defaults to the first common user when the saved target is no longer listed", () => {
+    it.each([
+        ["outside the first page", "uid-old", "Old account"],
+        ["still listed", "uid-bruno", "Bruno"],
+    ])("never replaces a saved target that is %s", (_case, uid, label) => {
         givenPanel({
             profileKind: "admin",
             panelRequestRole: UserRoleLevel.COMMON,
-            impersonatedFirebaseUid: "uid-removed",
-            impersonatedLabel: "Removed",
+            impersonatedFirebaseUid: uid,
+            impersonatedLabel: label,
         });
 
-        renderControls();
-
-        expect(setImpersonatedUserMock).toHaveBeenCalledWith(
-            "uid-alice",
-            "Alice"
-        );
-    });
-
-    it("keeps the saved target when it is still listed", () => {
-        givenPanel({
-            profileKind: "admin",
-            panelRequestRole: UserRoleLevel.COMMON,
-            impersonatedFirebaseUid: "uid-bruno",
-            impersonatedLabel: "Bruno",
-        });
-
-        renderControls();
+        const { mobileLayout } = renderControls();
 
         expect(setImpersonatedUserMock).not.toHaveBeenCalled();
+        expect(mobileLayout.querySelector("button")?.textContent).toContain(
+            label
+        );
+    });
+
+    it.each([
+        [
+            "the account's name",
+            { reference_id: "uid-old1234567", displayName: "Old" },
+            "Old",
+        ],
+        [
+            "the start of the uid, not someone else's name",
+            { reference_id: "uid-admin", displayName: "Admin" },
+            "uid-old1",
+        ],
+    ])("falls back to %s without a saved label", (_case, account, label) => {
+        myAccountMock.mockReturnValue(account);
+        givenPanel({
+            profileKind: "admin",
+            panelRequestRole: UserRoleLevel.COMMON,
+            impersonatedFirebaseUid: "uid-old1234567",
+        });
+
+        const { mobileLayout } = renderControls();
+
+        const trigger = mobileLayout.querySelector("button");
+        expect(trigger?.textContent).toBe(label);
     });
 
     it("hands the picked user to the panel instead of reloading the page", () => {
@@ -274,7 +337,7 @@ describe("PanelNavbarControls", () => {
         expect(reloadMock).not.toHaveBeenCalled();
     });
 
-    it("switches the environment with a target when entering the common panel", () => {
+    it("switches the environment with a target when entering the common panel", async () => {
         givenPanel({
             profileKind: "admin",
             panelRequestRole: UserRoleLevel.ADMIN,
@@ -283,11 +346,56 @@ describe("PanelNavbarControls", () => {
         const { selects } = renderControls();
         pickOption(selects[0], UserRoleLevel.COMMON);
 
-        expect(setPanelEnvironmentMock).toHaveBeenCalledWith(
-            UserRoleLevel.COMMON,
-            { uid: "uid-alice", label: "Alice" }
+        await waitFor(() =>
+            expect(setPanelEnvironmentMock).toHaveBeenCalledWith(
+                UserRoleLevel.COMMON,
+                { uid: "uid-alice", label: "Alice" }
+            )
         );
         expect(reloadMock).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ["nobody to act as", () => Promise.resolve(null), "Sem usuário comum"],
+        [
+            "a failed request",
+            () => Promise.reject(new Error("offline")),
+            expect.any(String),
+        ],
+    ])(
+        "stays in the admin panel with %s and says so",
+        async (_case, answer, message) => {
+            findFirstCommonUserMock.mockImplementation(answer);
+            givenPanel({
+                profileKind: "admin",
+                panelRequestRole: UserRoleLevel.ADMIN,
+            });
+
+            const { selects } = renderControls();
+            pickOption(selects[0], UserRoleLevel.COMMON);
+
+            await waitFor(() =>
+                expect(errorAlertMock).toHaveBeenCalledWith(message)
+            );
+            expect(setPanelEnvironmentMock).not.toHaveBeenCalled();
+        }
+    );
+
+    it("goes back to administration without asking for anyone", () => {
+        givenPanel({
+            profileKind: "admin",
+            panelRequestRole: UserRoleLevel.COMMON,
+            impersonatedFirebaseUid: "uid-alice",
+            impersonatedLabel: "Alice",
+        });
+
+        const { selects } = renderControls();
+        pickOption(selects[0], UserRoleLevel.ADMIN);
+
+        expect(setPanelEnvironmentMock).toHaveBeenCalledWith(
+            UserRoleLevel.ADMIN
+        );
+        expect(findFirstCommonUserMock).not.toHaveBeenCalled();
     });
 
     it("names both pickers after their role, in both layouts", () => {

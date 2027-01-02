@@ -55,6 +55,16 @@ function activeRow(): UserWithAuthDTO {
 
 let queryClient: QueryClient;
 
+const pagesOf = (...items: UserWithAuthDTO[]) => ({
+    pages: [{ items, nextCursor: null }],
+    pageParams: [null],
+});
+
+const listedRows = () =>
+    queryClient
+        .getQueryData<ReturnType<typeof pagesOf>>(queryKeys.users.list())
+        ?.pages.flatMap((page) => page.items);
+
 function wrapper({ children }: { children: ReactNode }) {
     return (
         <QueryClientProvider client={queryClient}>
@@ -64,7 +74,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 function cachedList() {
-    return queryClient.getQueryData<UserWithAuthDTO[]>(queryKeys.users.list());
+    return listedRows();
 }
 
 function cachedDetail() {
@@ -94,7 +104,7 @@ beforeEach(() => {
             mutations: { retry: false },
         },
     });
-    queryClient.setQueryData(queryKeys.users.list(), [activeRow()]);
+    queryClient.setQueryData(queryKeys.users.list(), pagesOf(activeRow()));
     queryClient.setQueryData(queryKeys.users.detail(USER_ID), activeRow());
     updateMock.mockReset();
     errorAlertMock.mockReset();
@@ -116,6 +126,19 @@ describe("useUserCrud when disabling succeeds but the sessions stay open", () =>
             );
         }
     );
+
+    it("rolls back every cached list, searches included", async () => {
+        setCookie("x-locale", "pt-br", ONE_HOUR_IN_SECONDS);
+        const searchKey = queryKeys.users.list({ email: "a@b.co" });
+        queryClient.setQueryData(searchKey, pagesOf(activeRow()));
+
+        await disableAndFail("ACCOUNT_UPDATE_FAILED");
+
+        expect(cachedList()).toEqual([activeRow()]);
+        expect(queryClient.getQueryData(searchKey)).toEqual(
+            pagesOf(activeRow())
+        );
+    });
 
     it("rolls the toggle back for any other error", async () => {
         setCookie("x-locale", "pt-br", ONE_HOUR_IN_SECONDS);

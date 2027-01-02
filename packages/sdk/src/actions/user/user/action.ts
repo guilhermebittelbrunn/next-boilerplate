@@ -9,14 +9,15 @@ import type {
     AdminUpdateUserRequest,
     CreateUserInvitationRequest,
     CreateUserInvitationResponse,
+    PageDTO,
     SignupOriginPeriod,
     SignupOriginsDTO,
     UserActivitySummaryDTO,
     UserInvitationPreviewDTO,
     UserInvitationsDTO,
+    UserListQuery,
     UserOverviewDTO,
     UserSummaryDTO,
-    UserType,
     UserWithAuthDTO,
 } from "../../../types";
 
@@ -29,14 +30,19 @@ export default class UserActions {
      * `type` narrows the listing. The API also scopes it by request context: an admin
      * operating the common panel only ever receives common users.
      */
-    async list(params?: { type?: UserType }): Promise<UserWithAuthDTO[]> {
-        const { data } = await this.client.request<Response<UserWithAuthDTO[]>>(
-            {
-                url: "/users",
-                method: "GET",
-                params: params?.type ? { type: params.type } : undefined,
-            }
-        );
+    async list(query?: UserListQuery): Promise<PageDTO<UserWithAuthDTO>> {
+        const { data } = await this.client.request<
+            Response<PageDTO<UserWithAuthDTO>>
+        >({
+            url: "/users",
+            method: "GET",
+            params: {
+                ...(query?.limit ? { limit: query.limit } : {}),
+                ...(query?.cursor ? { cursor: query.cursor } : {}),
+                ...(query?.type ? { type: query.type } : {}),
+                ...(query?.email ? { email: query.email } : {}),
+            },
+        });
 
         return data.data;
     }

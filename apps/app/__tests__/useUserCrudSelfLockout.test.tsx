@@ -57,6 +57,16 @@ function ownRow(): UserWithAuthDTO {
 
 let queryClient: QueryClient;
 
+const pagesOf = (...items: UserWithAuthDTO[]) => ({
+    pages: [{ items, nextCursor: null }],
+    pageParams: [null],
+});
+
+const listedRows = () =>
+    queryClient
+        .getQueryData<ReturnType<typeof pagesOf>>(queryKeys.users.list())
+        ?.pages.flatMap((page) => page.items);
+
 function wrapper({ children }: { children: ReactNode }) {
     return (
         <QueryClientProvider client={queryClient}>
@@ -72,7 +82,7 @@ beforeEach(() => {
             mutations: { retry: false },
         },
     });
-    queryClient.setQueryData(queryKeys.users.list(), [ownRow()]);
+    queryClient.setQueryData(queryKeys.users.list(), pagesOf(ownRow()));
     updateMock.mockReset();
     deleteMock.mockReset();
     errorAlertMock.mockReset();
@@ -96,11 +106,7 @@ describe("useUserCrud when the API refuses a self-lockout", () => {
                     true
                 )
             );
-            expect(
-                queryClient.getQueryData<UserWithAuthDTO[]>(
-                    queryKeys.users.list()
-                )
-            ).toEqual([ownRow()]);
+            expect(listedRows()).toEqual([ownRow()]);
             expect(errorAlertMock).toHaveBeenCalledWith(
                 globalTranslations[locale].packages.utils.apiErrors
                     .USERS_SELF_LOCKOUT_FORBIDDEN
@@ -122,8 +128,6 @@ describe("useUserCrud when the API refuses a self-lockout", () => {
             globalTranslations["pt-br"].packages.utils.apiErrors
                 .USERS_SELF_LOCKOUT_FORBIDDEN
         );
-        expect(
-            queryClient.getQueryData<UserWithAuthDTO[]>(queryKeys.users.list())
-        ).toEqual([ownRow()]);
+        expect(listedRows()).toEqual([ownRow()]);
     });
 });
