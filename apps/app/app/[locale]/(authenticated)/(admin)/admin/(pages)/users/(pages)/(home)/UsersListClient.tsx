@@ -6,20 +6,27 @@ import { Badge } from "@repo/design-system/components/ui/badge";
 import { Table } from "@repo/design-system/components/ui/table";
 import { getDictionary } from "@repo/internationalization/client";
 import {
+    LIST_SEARCH_MAX_LENGTH,
     type UserInvitationDTO,
     UserType,
     type UserWithAuthDTO,
 } from "@repo/sdk/src/types";
+import FormattedError from "@repo/shared/utils/helpers/formattedError";
+import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
 import { SendIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Container } from "@/shared/components/ui/Container";
 import { Header } from "@/shared/components/ui/Header";
 import { LoadErrorState } from "@/shared/components/ui/LoadErrorState";
 import { PageHeader } from "@/shared/components/ui/PageHeader";
 import { RecordAvatar } from "@/shared/components/ui/RecordAvatar";
+import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { useListUsers } from "@/shared/hooks/useListUsers";
 import { useFormatDisplayDateTime } from "@/shared/lib/formatDisplayDateTime";
+import { LIST_SEARCH_DEBOUNCE_MS } from "@/shared/lib/pagination";
+import { completeEmailOf, matchesUserSearch } from "@/shared/lib/userSearch";
 import { ADMIN_ROUTES } from "../../../../paths";
 import { UserActionsMenu } from "../../(components)/UserActionsMenu";
 import { UserLastAccess } from "../../(components)/UserLastAccess";
@@ -30,13 +37,29 @@ import { useUserInvitationActions } from "../../(hooks)/useUserInvitationActions
 import { buildUserListRows, type UserListRow } from "./userListRows";
 
 export function UsersListClient() {
+    const [searchInput, setSearchInput] = useState("");
+    const typedSearch = searchInput.trim();
+    const debouncedSearch = useDebouncedValue(
+        typedSearch,
+        LIST_SEARCH_DEBOUNCE_MS
+    );
+    // Only a whole address goes to the server; clearing the field is immediate.
+    const email = typedSearch ? completeEmailOf(debouncedSearch) : undefined;
     const {
         data: users,
         isLoading,
-        isError,
+        isPlaceholderData,
+        error: listError,
         refetch,
         isFetching,
-    } = useListUsers();
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useListUsers({ email });
+    const isSearchActive = typedSearch !== "";
+    const isSearchPending =
+        completeEmailOf(typedSearch) !== email ||
+        (Boolean(email) && (isLoading || isPlaceholderData));
     const invitations = useListUserInvitations();
     const { inviteUserMutation, cancelInvitationMutation } =
         useUserInvitationActions();
@@ -51,6 +74,9 @@ export function UsersListClient() {
 
     const routes = ADMIN_ROUTES(dictionary, locale);
     const adminUsersList = dictionary.apps.app.pages.admin.users.list;
+    const listLoadError = listError
+        ? handleClientError(new FormattedError(listError, locale))
+        : null;
 
     const typeLabel = (type: UserType) =>
         type === UserType.ADMIN
@@ -94,8 +120,12 @@ export function UsersListClient() {
                         })
                     }
                     pending={
-                        toggleUserStatusMutation.isPending &&
-                        toggleUserStatusMutation.variables?.id === account.id
+                        // A toggle cancels list requests in flight, which would
+                        // leave the pending search without an answer.
+                        isSearchPending ||
+                        (toggleUserStatusMutation.isPending &&
+                            toggleUserStatusMutation.variables?.id ===
+                                account.id)
                     }
                     user={account}
                 />
@@ -300,13 +330,8 @@ export function UsersListClient() {
                         title={routes.users.list.label}
                     />
                 }
-                loadError={
-                    isError
-                        ? dictionary.apps.app.pages.admin.users.messages
-                              .listLoadError
-                        : null
-                }
-                loading={isLoading}
+                loadError={isSearchActive ? null : listLoadError}
+                loading={isLoading && !isSearchActive}
                 onRetry={() => refetch()}
                 retrying={isFetching}
             >
@@ -321,22 +346,46 @@ export function UsersListClient() {
                             retrying={invitations.isFetching}
                         />
                     )}
+                    {hasNextPage && !email ? (
+                        <p className="text-muted-foreground text-sm">
+                            {adminUsersList.searchHint}
+                        </p>
+                    ) : null}
                     <Table<UserListRow>
                         columns={columns}
                         dataSource={buildUserListRows(
-                            users ?? [],
+                            users,
                             invitations.data?.items ?? []
-                        )}
-                        locale={{ emptyText: adminUsersList.empty }}
-                        onRefresh={refresh}
-                        pagination={{
-                            pageSize: 10,
-                            showSizeChanger: true,
-                            hideOnSinglePage: true,
+                        ).filter((row) => matchesUserSearch(row, typedSearch))}
+                        errorContent={
+                            isSearchActive &&
+                            listLoadError &&
+                            !isSearchPending ? (
+                                <LoadErrorState
+                                    message={listLoadError}
+                                    onRetry={() => refetch()}
+                                    retrying={isFetching}
+                                />
+                            ) : undefined
+                        }
+                        hasMore={hasNextPage}
+                        loading={isSearchPending}
+                        loadMoreLoading={isFetchingNextPage}
+                        locale={{
+                            emptyText: hasNextPage
+                                ? adminUsersList.emptyPage
+                                : adminUsersList.empty,
                         }}
+                        onLoadMore={() => fetchNextPage()}
+                        onRefresh={refresh}
+                        pagination={false}
                         refreshLoading={isFetching || invitations.isFetching}
                         rowKey={(row) => row.id}
-                        searchFields={["displayName", "email"]}
+                        search={{
+                            value: searchInput,
+                            onChange: setSearchInput,
+                            maxLength: LIST_SEARCH_MAX_LENGTH,
+                        }}
                         searchPlaceholder={adminUsersList.searchPlaceholder}
                     />
                 </div>

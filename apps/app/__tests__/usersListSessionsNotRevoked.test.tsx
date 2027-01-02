@@ -185,7 +185,10 @@ beforeEach(() => {
     listMock.mockReset();
     updateMock.mockReset();
     errorAlertMock.mockReset();
-    listMock.mockResolvedValue([activeUser()]);
+    listMock.mockResolvedValue({
+        items: [activeUser()],
+        nextCursor: null,
+    });
 });
 
 afterEach(cleanup);

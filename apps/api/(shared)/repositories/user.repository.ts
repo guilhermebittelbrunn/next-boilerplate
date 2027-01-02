@@ -9,8 +9,10 @@ import type {
     UserActivitySummaryDTO,
     UserDTO,
     UserSummaryDTO,
+    UserWithAuthDTO,
 } from "@repo/sdk/src/types";
 import { LIVE_SUBSCRIPTION_STATUSES, UserType } from "@repo/sdk/src/types";
+import type { UserRecord } from "firebase-admin/auth";
 import { FieldPath } from "firebase-admin/firestore";
 import db from "../infra/database";
 import {
@@ -31,7 +33,11 @@ import {
     serializeFirestoreData,
     userMapper,
 } from "../mappers/user.mapper";
-import { BaseRepository } from "./base.repository";
+import {
+    BaseRepository,
+    type PageRequest,
+    type RepositoryPage,
+} from "./base.repository";
 
 export type LivePlanCount = {
     priceId: string | null;
@@ -373,22 +379,53 @@ class UserRepository extends BaseRepository<UserDTO> {
         return this.purge(id);
     }
 
-    async list(options?: { type?: UserType }): Promise<UserDTO[]> {
-        const users = await this.findAll();
-        const scoped = options?.type
-            ? users.filter((user) => user.type === options.type)
-            : users;
+    /**
+     * Profiles whose Auth account is gone are dropped after the page is read, so a page may
+     * come back short, or even empty, and still carry a cursor.
+     */
+    async listPage(
+        filter: { type?: UserType },
+        page: PageRequest
+    ): Promise<RepositoryPage<UserWithAuthDTO>> {
+        let query = this.db
+            .collection(this.table)
+            .where("deletedAt", "==", null);
+        if (filter.type) {
+            query = query.where("type", "==", filter.type);
+        }
+        const { items, nextCursorId } = await this.paginate(query, page);
+        return { items: await this.withAuthUsers(items), nextCursorId };
+    }
 
-        const merged = await Promise.all(
-            scoped.map((user) => this.mergeWithAuthUser(user))
-        );
+    /** Read only: an address without an account or a live profile answers `null`. */
+    async findByEmail(
+        email: string,
+        type?: UserType
+    ): Promise<UserWithAuthDTO | null> {
+        let authUser: UserRecord;
+        try {
+            authUser = await getAuthInstance().getUserByEmail(email);
+        } catch (error) {
+            if ((error as { code?: string }).code === "auth/user-not-found") {
+                return null;
+            }
+            throw error;
+        }
 
-        return merged.filter((user): user is UserDTO => user !== null);
+        const profile = await this.findByReferenceId(authUser.uid);
+        if (!profile || (type && profile.type !== type)) {
+            return null;
+        }
+
+        return mergeAuthAndFirestore(
+            authUser,
+            serializeFirestoreData(profile)
+        ) as UserWithAuthDTO;
     }
 
     /**
-     * Counts the profiles without joining Firebase Auth. The join is what `list()` uses to
-     * drop profiles whose Auth account is gone, and reproducing it here would mean reading
+     * Counts the profiles without joining Firebase Auth. The join is what `listPage()` uses
+     * to drop profiles whose Auth account is gone, and reproducing it here would mean reading
      * every profile — the cost the aggregation exists to avoid. The total can therefore be
      * higher than the number of rows the admin listing shows.
      */
@@ -538,7 +575,7 @@ class UserRepository extends BaseRepository<UserDTO> {
     /**
      * Resolves the people behind a handful of provider customers in one query and one Auth
      * lookup. A customer whose profile was deleted, or whose Auth account is gone, is left
-     * out of the map. A transient Admin SDK failure surfaces, as in `mergeWithAuthUser`.
+     * out of the map. A transient Admin SDK failure surfaces.
      */
     async identifyByStripeCustomerIds(
         customerIds: string[]
@@ -598,23 +635,41 @@ class UserRepository extends BaseRepository<UserDTO> {
     }
 
     /**
-     * A profile whose Firebase Auth account was deleted outside the app would otherwise
-     * reject the whole listing, so it is dropped from the result instead.
-     *
-     * Only that specific case is swallowed: a transient Admin SDK failure must surface,
-     * because silently hiding records from a management screen is worse than failing.
+     * A profile whose Firebase Auth account was deleted outside the app is dropped instead
+     * of rejecting the page. Any other Admin SDK failure surfaces: silently hiding records
+     * from a management screen is worse than failing.
      */
-    private async mergeWithAuthUser(user: UserDTO): Promise<UserDTO | null> {
-        const profile = serializeFirestoreData(user);
-        try {
-            const authUser = await getAuthInstance().getUser(user.reference_id);
-            return mergeAuthAndFirestore(authUser, profile) as UserDTO;
-        } catch (error) {
-            if ((error as { code?: string }).code === "auth/user-not-found") {
-                return null;
-            }
-            throw error;
+    private async withAuthUsers(
+        profiles: UserDTO[]
+    ): Promise<UserWithAuthDTO[]> {
+        const uids = [
+            ...new Set(
+                profiles
+                    .map((profile) => stringOrNull(profile.reference_id))
+                    .filter((uid): uid is string => uid !== null)
+            ),
+        ];
+        if (uids.length === 0) {
+            return [];
         }
+
+        const { users } = await getAuthInstance().getUsers(
+            uids.map((uid) => ({ uid }))
+        );
+        const authByUid = new Map(users.map((user) => [user.uid, user]));
+
+        // `getUsers` does not keep the order it was asked in.
+        return profiles.flatMap((profile) => {
+            const authUser = authByUid.get(profile.reference_id);
+            return authUser
+                ? [
+                      mergeAuthAndFirestore(
+                          authUser,
+                          serializeFirestoreData(profile)
+                      ) as UserWithAuthDTO,
+                  ]
+                : [];
+        });
     }
 }
 

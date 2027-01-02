@@ -1,5 +1,4 @@
 import { globalTranslations } from "@repo/internationalization/translations/global";
-import { UserType } from "@repo/sdk/src/types";
 import {
     cleanup,
     fireEvent,
@@ -9,10 +8,54 @@ import {
 } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { listUsersMock } = vi.hoisted(() => ({ listUsersMock: vi.fn() }));
+const { findUserMock, pickerUsers } = vi.hoisted(() => ({
+    findUserMock: vi.fn(),
+    pickerUsers: [
+        {
+            id: "p2",
+            email: "cliente@example.com",
+            displayName: "Cliente",
+        },
+        { id: "p3", email: null, displayName: null },
+    ],
+}));
 
-vi.mock("@/shared/hooks/useListUsers", () => ({
-    useListUsers: () => listUsersMock(),
+vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(hooks)/useFindUserById",
+    () => ({
+        useFindUserById: (id: string | undefined) => ({
+            data: findUserMock(id),
+        }),
+    })
+);
+
+// The picker has its own tests; here only what it is handed and hands back matters.
+vi.mock("@/shared/components/ui/UserPicker", () => ({
+    UserPicker: ({
+        selectedLabel,
+        onSelect,
+        clearOption,
+    }: {
+        selectedLabel: string | null;
+        onSelect: (user: unknown) => void;
+        clearOption: { label: string; onSelect: () => void };
+    }) => (
+        <div>
+            <output data-testid="picked">{selectedLabel}</output>
+            <button onClick={clearOption.onSelect} type="button">
+                {`option:${clearOption.label}`}
+            </button>
+            {pickerUsers.map((user) => (
+                <button
+                    key={user.id}
+                    onClick={() => onSelect(user)}
+                    type="button"
+                >
+                    {`option:${user.id}`}
+                </button>
+            ))}
+        </div>
+    ),
 }));
 
 /**
@@ -31,11 +74,7 @@ vi.mock("@repo/design-system/components/ui/select", () => ({
         options: { value: string; label: string }[];
     }) => (
         <select
-            data-testid={
-                options.some((option) => option.value === "sensitive")
-                    ? "level-select"
-                    : "user-select"
-            }
+            data-testid="level-select"
             onChange={(event) => onValueChange?.(event.target.value)}
             value={value ?? ""}
         >
@@ -76,34 +115,17 @@ const levelLabels =
     globalTranslations["pt-br"].apps.app.pages.admin.auditTrail.list
         .levelLabels;
 
-const USERS = [
-    {
-        id: "p2",
-        uid: "auth-common",
-        email: "cliente@example.com",
-        displayName: "Cliente",
-        type: UserType.COMMON,
-    },
-    {
-        id: "p3",
-        uid: "auth-nameless",
-        email: null,
-        displayName: null,
-        type: UserType.COMMON,
-    },
-];
-
-function renderFilters() {
+function renderFilters(initialUserId?: string) {
     const onApply = vi.fn();
-    render(<AuditFilters onApply={onApply} />);
+    render(<AuditFilters initialUserId={initialUserId} onApply={onApply} />);
     return onApply;
 }
 
 function chooseUser(id: string) {
-    fireEvent.change(screen.getByTestId("user-select"), {
-        target: { value: id },
-    });
+    fireEvent.click(screen.getByRole("button", { name: `option:${id}` }));
 }
+
+const pickedLabel = () => screen.getByTestId("picked").textContent;
 
 function chooseLevel(level: string) {
     fireEvent.change(screen.getByTestId("level-select"), {
@@ -126,47 +148,53 @@ function apply() {
 
 beforeEach(() => {
     cleanup();
-    listUsersMock.mockReset();
-    listUsersMock.mockReturnValue({ data: USERS });
+    findUserMock.mockReset();
 });
 
-describe("AuditFilters user options", () => {
-    it("offers every user the admin listing returns", () => {
+describe("AuditFilters person", () => {
+    it("starts on all users without reading anyone", () => {
         renderFilters();
 
-        const labels = Array.from(
-            screen.getByTestId("user-select").querySelectorAll("option")
-        ).map((option) => option.textContent);
-
-        expect(labels).toContain("cliente@example.com");
+        expect(pickedLabel()).toBe(filtersCopy.userAll);
+        expect(findUserMock).toHaveBeenCalledWith(undefined);
     });
 
-    it("leads with the option that clears the user filter", () => {
-        renderFilters();
+    it("names the person from the URL by their email", () => {
+        findUserMock.mockReturnValue({
+            id: "p2",
+            email: "cliente@example.com",
+        });
 
-        const first = screen.getByTestId("user-select").querySelector("option");
+        renderFilters("p2");
 
-        expect(first?.textContent).toBe(filtersCopy.userAll);
+        expect(findUserMock).toHaveBeenCalledWith("p2");
+        expect(pickedLabel()).toBe("cliente@example.com");
     });
 
-    it("names a user with neither email nor display name by their id", () => {
-        renderFilters();
+    it("shows the id, never all users, for a person it cannot read", () => {
+        renderFilters("archived-1");
 
-        const labels = Array.from(
-            screen.getByTestId("user-select").querySelectorAll("option")
-        ).map((option) => option.textContent);
-
-        expect(labels).toContain("p3");
+        expect(pickedLabel()).toBe("archived-1");
     });
 
-    it("renders with no user list at all", () => {
-        listUsersMock.mockReturnValue({ data: undefined });
-
+    it("names the chosen person, by id when there is nothing else", () => {
         renderFilters();
 
-        expect(
-            screen.getByTestId("user-select").querySelectorAll("option")
-        ).toHaveLength(1);
+        chooseUser("p2");
+        expect(pickedLabel()).toBe("cliente@example.com");
+
+        chooseUser("p3");
+        expect(pickedLabel()).toBe("p3");
+    });
+
+    it("goes back to all users through the leading option", async () => {
+        const onApply = renderFilters();
+
+        chooseUser("p2");
+        chooseUser(filtersCopy.userAll);
+        apply();
+
+        await waitFor(() => expect(onApply).toHaveBeenCalledWith({}));
     });
 });
 
@@ -323,11 +351,7 @@ describe("AuditFilters clearing", () => {
             screen.getByRole("button", { name: filtersCopy.clear })
         );
 
-        await waitFor(() =>
-            expect(
-                (screen.getByTestId("user-select") as HTMLSelectElement).value
-            ).toBe("__all__")
-        );
+        await waitFor(() => expect(pickedLabel()).toBe(filtersCopy.userAll));
         expect(
             (screen.getByLabelText(filtersCopy.fromLabel) as HTMLInputElement)
                 .value

@@ -9,7 +9,7 @@ import { getDictionary } from "@repo/internationalization/client";
 import { FEATURE_FLAG_MODES, type FeatureFlagDTO } from "@repo/sdk/src/types";
 import FormattedError from "@repo/shared/utils/helpers/formattedError";
 import { handleClientError } from "@repo/shared/utils/helpers/handleClientError";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { Footer } from "@/shared/components/ui/Footer";
 import { useUnsavedChangesGuard } from "@/shared/hooks/useUnsavedChangesGuard";
@@ -20,7 +20,10 @@ import {
     toFeatureFlagFormValues,
     toFeatureFlagRequest,
 } from "../(validations)/featureFlagFormSchema";
-import { FeatureFlagAccountsField } from "./FeatureFlagAccountsField";
+import {
+    FeatureFlagAccountsField,
+    type PickedAccount,
+} from "./FeatureFlagAccountsField";
 
 const ISO_DATE_LENGTH = "YYYY-MM-DD".length;
 
@@ -48,6 +51,8 @@ export function FeatureFlagForm({ flag }: { flag: FeatureFlagDTO }) {
     const { isDirty } = form.formState;
     const mode = useWatch({ control: form.control, name: "mode" });
     useUnsavedChangesGuard(isDirty);
+    // Outside the accounts field, which unmounts while another mode is looked at.
+    const [pickedAccount, setPickedAccount] = useState<PickedAccount>(null);
 
     // A refetch must not wipe what the admin is in the middle of editing.
     useEffect(() => {
@@ -104,7 +109,12 @@ export function FeatureFlagForm({ flag }: { flag: FeatureFlagDTO }) {
                         name="mode"
                         options={modeOptions}
                     />
-                    {mode === "selected" ? <FeatureFlagAccountsField /> : null}
+                    {mode === "selected" ? (
+                        <FeatureFlagAccountsField
+                            chosen={pickedAccount}
+                            onChoose={setPickedAccount}
+                        />
+                    ) : null}
                     <Footer
                         className="mt-0"
                         confirmLabel={featureFlagsCopy.actions.save}

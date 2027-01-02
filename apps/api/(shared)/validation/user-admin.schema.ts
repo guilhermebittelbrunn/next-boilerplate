@@ -5,6 +5,33 @@ import { newPasswordSchema } from "./password.schema";
 const MAX_DISPLAY_NAME_LENGTH = 120;
 const EMAIL_MAX = 320;
 
+const emailFilterSchema = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.union([z.literal(""), z.string().max(EMAIL_MAX).email()]));
+
+/** `null` when no address was asked for. */
+export function parseUserEmailFilter(
+    req: Request
+): { ok: true; value: string | null } | { ok: false; response: Response } {
+    const parsed = emailFilterSchema.safeParse(
+        new URL(req.url).searchParams.get("email") ?? ""
+    );
+
+    if (!parsed.success) {
+        return {
+            ok: false,
+            response: Response.json(
+                { error: { code: "VALIDATION_FAILED" } },
+                { status: 400 }
+            ),
+        };
+    }
+
+    return { ok: true, value: parsed.data || null };
+}
+
 export const adminCreateUserSchema = z.object({
     email: z.string().max(EMAIL_MAX).email(),
     password: newPasswordSchema,

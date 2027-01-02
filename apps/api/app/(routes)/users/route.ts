@@ -18,21 +18,38 @@ import {
     IdentityToolkitError,
     identitySignUp,
 } from "@/(shared)/lib/firebase-identity-toolkit";
+import { encodeCursor, isMissingIndexError } from "@/(shared)/lib/pagination";
 import { parseRequestJson } from "@/(shared)/lib/parse-request-json";
 import { mapIdentityToolkitMessageToCode } from "@/(shared)/lib/toolkit-error-codes";
 import { getMergedUserByFirestoreDocId } from "@/(shared)/lib/user-merge";
+import {
+    PaginationCursorError,
+    type RepositoryPage,
+} from "@/(shared)/repositories/base.repository";
 import { userRepository } from "@/(shared)/repositories/user.repository";
+import { parseListQuery } from "@/(shared)/validation/pagination.schema";
 import {
     isPasswordTooShort,
     passwordTooShortResponse,
 } from "@/(shared)/validation/password.schema";
-import { adminCreateUserSchema } from "@/(shared)/validation/user-admin.schema";
+import {
+    adminCreateUserSchema,
+    parseUserEmailFilter,
+} from "@/(shared)/validation/user-admin.schema";
 import { requireAdminApi } from "@/app/(guards)/admin";
 
 function parseUserTypeFilter(value: string | null): UserType | undefined {
     return value === UserType.ADMIN || value === UserType.COMMON
         ? value
         : undefined;
+}
+
+async function findPageByEmail(
+    email: string,
+    type: UserType | undefined
+): Promise<RepositoryPage<UserWithAuthDTO>> {
+    const user = await userRepository.findByEmail(email, type);
+    return { items: user ? [user] : [], nextCursorId: null };
 }
 
 export const GET = requireAdminApi(async (req, ctx) => {
@@ -44,17 +61,55 @@ export const GET = requireAdminApi(async (req, ctx) => {
         ? UserType.COMMON
         : parseUserTypeFilter(new URL(req.url).searchParams.get("type"));
 
-    // `list` merges each profile with its Auth account, which its type does not say.
-    const users = (await userRepository.list(
-        type ? { type } : undefined
-    )) as UserWithAuthDTO[];
-    const issues = await readEmailDeliveryIssues(users.map((u) => u.email));
-    return Response.json({
-        data: users.map((user) => {
-            const emailDeliveryIssue = issues.issueOf(user.email);
-            return emailDeliveryIssue ? { ...user, emailDeliveryIssue } : user;
-        }),
-    });
+    const parsedQuery = parseListQuery(req);
+    if (!parsedQuery.ok) {
+        return parsedQuery.response;
+    }
+
+    const parsedEmail = parseUserEmailFilter(req);
+    if (!parsedEmail.ok) {
+        return parsedEmail.response;
+    }
+
+    try {
+        const page = parsedEmail.value
+            ? await findPageByEmail(parsedEmail.value, type)
+            : await userRepository.listPage(
+                  type ? { type } : {},
+                  parsedQuery.value
+              );
+        const issues = await readEmailDeliveryIssues(
+            page.items.map((u) => u.email)
+        );
+
+        return Response.json({
+            data: {
+                items: page.items.map((user) => {
+                    const emailDeliveryIssue = issues.issueOf(user.email);
+                    return emailDeliveryIssue
+                        ? { ...user, emailDeliveryIssue }
+                        : user;
+                }),
+                nextCursor: page.nextCursorId
+                    ? encodeCursor(page.nextCursorId)
+                    : null,
+            },
+        });
+    } catch (error) {
+        if (error instanceof PaginationCursorError) {
+            return Response.json(
+                { error: { code: "PAGINATION_CURSOR_INVALID" } },
+                { status: HTTP_STATUS.BAD_REQUEST }
+            );
+        }
+        if (isMissingIndexError(error)) {
+            return Response.json(
+                { error: { code: "PAGINATION_INDEX_MISSING" } },
+                { status: HTTP_STATUS.SERVICE_UNAVAILABLE }
+            );
+        }
+        throw error;
+    }
 });
 
 export const POST = requireAdminApi(async (req, ctx) => {

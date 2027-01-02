@@ -23,6 +23,11 @@ vi.mock(
     () => ({ useListAuditEvents: listAuditEventsMock })
 );
 
+vi.mock(
+    "@/app/[locale]/(authenticated)/(admin)/admin/(pages)/users/(hooks)/useFindUserById",
+    () => ({ useFindUserById: () => ({ data: undefined }) })
+);
+
 vi.mock("@/shared/hooks/useListUsers", () => ({
     useListUsers: () => ({ data: [] }),
 }));
