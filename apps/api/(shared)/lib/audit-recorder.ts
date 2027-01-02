@@ -1,4 +1,8 @@
-import { AuditAction, AuditTargetType } from "@repo/sdk/src/types";
+import {
+    AuditAction,
+    type AuditPriceChange,
+    AuditTargetType,
+} from "@repo/sdk/src/types";
 import { logEvent } from "@repo/shared/utils/helpers/log";
 import { resolveUserAuditLabel } from "@/(shared)/lib/audit-label";
 import { auditExpiresAtFor, auditLevelOf } from "@/(shared)/lib/audit-level";
@@ -24,6 +28,7 @@ export type AuditEventInput = {
     targetUserId: string | null;
     targetLabel: string | null;
     changedFields?: string[];
+    priceChange?: AuditPriceChange;
     onBehalfOfUserId?: string | null;
     requestId: string | null;
 };
@@ -95,6 +100,8 @@ function buildAuditEvent(input: AuditEventInput) {
         targetUserId: input.targetUserId,
         targetLabel: input.targetLabel,
         changedFields: input.changedFields ?? [],
+        // Firestore refuses `undefined`, so the key only exists when there is a change.
+        ...(input.priceChange ? { priceChange: input.priceChange } : {}),
         involvedUserIds: involvedUserIdsOf([
             input.actorUserId,
             input.targetUserId,

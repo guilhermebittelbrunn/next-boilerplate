@@ -7,8 +7,10 @@ const CHECKOUT_SESSION_ID_MAX = 255;
 
 const localeSchema = z.enum(locales).optional();
 
+const priceIdSchema = z.string().trim().startsWith("price_").max(PRICE_ID_MAX);
+
 export const createCheckoutSchema = z.object({
-    priceId: z.string().trim().startsWith("price_").max(PRICE_ID_MAX),
+    priceId: priceIdSchema,
     locale: localeSchema,
 });
 
@@ -68,6 +70,26 @@ const validationFailed = (): { ok: false; response: Response } => ({
         { status: HTTP_STATUS.BAD_REQUEST }
     ),
 });
+
+export const updatePlanPriceSchema = z.strictObject({
+    unitAmount: z.int().positive(),
+});
+
+export function parsePlanPriceId(id: string): Parsed<string> {
+    const parsed = priceIdSchema.safeParse(id);
+    return parsed.success
+        ? { ok: true, value: parsed.data }
+        : validationFailed();
+}
+
+export function parseUpdatePlanPrice(
+    body: unknown
+): Parsed<z.infer<typeof updatePlanPriceSchema>> {
+    const parsed = updatePlanPriceSchema.safeParse(body);
+    return parsed.success
+        ? { ok: true, value: parsed.data }
+        : validationFailed();
+}
 
 export function parseCreateCheckout(
     body: unknown

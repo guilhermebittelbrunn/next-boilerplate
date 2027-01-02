@@ -81,6 +81,13 @@ export const ADMIN_ROUTES = (
                 url: buildPath(`/admin/announcements/edit/${id}`),
             }),
         },
+        prices: {
+            list: {
+                label: dictionary?.apps.app.pages.admin.routes.platform.prices
+                    .list,
+                url: buildPath("/admin/prices"),
+            },
+        },
         account: {
             label: dictionary?.apps.app.pages.admin.routes.platform.account,
             url: buildPath("/admin/account"),
